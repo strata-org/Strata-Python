@@ -496,6 +496,7 @@ partial def executeNeg (inline : InlineFn) (p : Pos) (value : AbsVal)
   let mut out := AbsVal.bot
   let mut outSt : Option AState := none
   let mut exc : Exc := {}
+  if !(← spendClasses st value) then return {}
   for tag in value.tags do
     let input := value.restrictTags [tag]
     match tag with
@@ -649,6 +650,7 @@ partial def executeHooks (inline : InlineFn) (p : Pos)
   let mut values := AbsVal.bot
   let mut exc : Exc := {}
   let mut raised : Fset String := []
+  if !(← spendClasses st right) then return (st, false, AbsVal.bot, {}, [])
   for tag in right.tags do
     if let .tobj cn := tag then
       let mut tagNormal := true
@@ -714,6 +716,7 @@ partial def executeConversion (inline : InlineFn) (p : Pos)
   let mut normal := false
   let mut exc : Exc := {}
   let mut raised : Fset String := []
+  if !(← spendClasses st value) then return (st, false, {}, [])
   for tag in value.tags do
     match tag with
     | .tobj cn =>

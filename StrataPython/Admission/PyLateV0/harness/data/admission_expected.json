@@ -824,6 +824,12 @@
     "recursive-call"
    ]
   },
+  "admission/reject_recursion_methods.py": {
+   "admission": "rejected",
+   "violations": [
+    "recursive-call"
+   ]
+  },
   "admission/reject_reflected_dunder.py": {
    "admission": "rejected",
    "violations": [
@@ -1331,6 +1337,9 @@
    "admission": "accepted"
   },
   "semantics/td_demo.py": {
+   "admission": "accepted"
+  },
+  "semantics/unary_literal_loop.py": {
    "admission": "accepted"
   },
   "semantics/wb_inventory.py": {

@@ -79,7 +79,7 @@ def runAll : IO Unit := do
   let plan : Plan :=
     .evalChild 0 <| .evalChild 1 <|
       .normal (.join (.read (.evaluated 0)) (.read (.evaluated 1)))
-  let flow := (executePlan (orderedServices log) position plan frame {}).run' {}
+  let flow := (executePlan (orderedServices log) position plan frame AState.empty).run' {}
   match flow.flow.normal with
   | none => throw (IO.userError "evalChild: no normal completion")
   | some (value, _) =>
@@ -89,7 +89,7 @@ def runAll : IO Unit := do
   -- joinEvaluated smashes every child, which is what a literal needs.
   let literalPlan : Plan := .evalChildren 0 (.normal .joinEvaluated)
   let literalFlow :=
-    (executePlan (orderedServices log) position literalPlan frame {}).run' {}
+    (executePlan (orderedServices log) position literalPlan frame AState.empty).run' {}
   match literalFlow.flow.normal with
   | none => throw (IO.userError "evalChildren: no normal completion")
   | some (value, _) =>
@@ -100,7 +100,7 @@ def runAll : IO Unit := do
   let badFrame : Frame := { subterms := [nameExpr "ok", nameExpr "bad"] }
   let badPlan : Plan :=
     .evalChild 0 <| .evalChild 1 <| .normal (.read (.evaluated 1))
-  let badFlow := (executePlan raisingServices position badPlan badFrame {}).run' {}
+  let badFlow := (executePlan raisingServices position badPlan badFrame AState.empty).run' {}
   ensure badFlow.flow.normal.isNone
     "a raised child must abandon the rest of the plan"
   ensure (badFlow.flow.raised.classes.contains "ValueError")
@@ -119,20 +119,20 @@ def runAll : IO Unit := do
   -- be a plan. This is the design step section 1 named as blocking them.
   let bare : Frame := {}
   let ret := (executePlan (orderedServices log) position
-    (.returnWith .int) bare {}).run' {}
+    (.returnWith .int) bare AState.empty).run' {}
   ensure ret.returned.isSome "returnWith must produce a returned completion"
   ensure ret.flow.normal.isNone
     "a return is not also a normal completion"
   ensure (PlanResult.toCompletion ret).returned.isSome
     "toCompletion must carry the return through to the statement kernel"
-  let brk := (executePlan (orderedServices log) position .breakLoop bare {}).run' {}
+  let brk := (executePlan (orderedServices log) position .breakLoop bare AState.empty).run' {}
   ensure brk.broke.isSome "breakLoop must produce a broke completion"
-  let cont := (executePlan (orderedServices log) position .continueLoop bare {}).run' {}
+  let cont := (executePlan (orderedServices log) position .continueLoop bare AState.empty).run' {}
   ensure cont.continued.isSome "continueLoop must produce a continued completion"
   -- All five can be live at once, which is the property the statement kernel
   -- relies on: a plan whose alternatives return and fall through yields both.
   let both := (executePlan (orderedServices log) position
-    (.alternatives [.returnWith .int, .normal .none]) bare {}).run' {}
+    (.alternatives [.returnWith .int, .normal .none]) bare AState.empty).run' {}
   ensure (both.returned.isSome && both.flow.normal.isSome)
     "alternatives must keep a return and a normal completion side by side"
 

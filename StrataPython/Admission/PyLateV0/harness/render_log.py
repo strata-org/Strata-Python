@@ -424,6 +424,10 @@ def state_panel(line_state, contexts=1):
 def render_section(log):
     out = [f"<h2 id='{esc(log['file'])}'>{esc(log['file'])}</h2>"]
     src = log.get("source") or []
+    if log["status"] == "budget_spent":
+        out.append(f"<p class='stats'>NOT ANALYSED: the run spent its budget after "
+                   f"{log.get('steps', 0)} steps, so it has no results</p>")
+        return "\n".join(out)
     if log["status"] == "rejected":
         vs = log["violations"]
         by_line = {}

@@ -66,7 +66,7 @@ def runMethod (name : String) (receiver : AbsVal) (arguments : List AbsVal)
 
 def listWith (site : NodeId) (element : AbsVal) : AbsVal × AState :=
   let location : Loc := ⟨site, .list, true⟩
-  let (_, allocated) := allocate {} site .list []
+  let (_, allocated) := allocate AState.empty site .list []
   (V [.tlist] [location], allocated.heapSet location .elem element)
 
 def testFailingIndexBlocksMutation : IO Unit := do
@@ -110,21 +110,21 @@ def testMixedIndexKeepsBothOutcomes : IO Unit := do
     "the invalid arm of a mixed index observed the mutation"
 
 def testStringContract : IO Unit := do
-  let (invalid, _) := runMethod "replace" (V [.tstr]) [V [.tint], V [.tstr]] {}
+  let (invalid, _) := runMethod "replace" (V [.tstr]) [V [.tint], V [.tstr]] AState.empty
   ensure invalid.normal.isNone
     "a non-string replace operand retained a normal result"
   ensure (hasRaised invalid "TypeError")
     "a non-string replace operand did not raise TypeError"
-  let (valid, _) := runMethod "replace" (V [.tstr]) [V [.tstr], V [.tstr]] {}
+  let (valid, _) := runMethod "replace" (V [.tstr]) [V [.tstr], V [.tstr]] AState.empty
   ensure valid.normal.isSome "valid replace lost its normal result"
   ensure (!(hasRaised valid "TypeError"))
     "valid replace invented a TypeError"
 
 def testOptionalStringContract : IO Unit := do
-  let (none', _) := runMethod "strip" (V [.tstr]) [V [.tnone]] {}
+  let (none', _) := runMethod "strip" (V [.tstr]) [V [.tnone]] AState.empty
   ensure (none'.normal.isSome && !(hasRaised none' "TypeError"))
     "strip(None) must be accepted"
-  let (bad, _) := runMethod "strip" (V [.tstr]) [V [.tint]] {}
+  let (bad, _) := runMethod "strip" (V [.tstr]) [V [.tint]] AState.empty
   ensure (bad.normal.isNone && hasRaised bad "TypeError")
     "strip(int) must raise only TypeError"
 

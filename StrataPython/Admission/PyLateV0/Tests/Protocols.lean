@@ -28,7 +28,7 @@ def services : Protocols.Services where
 
 def run (name : String) (arguments : List AbsVal) :
     Flow × Actx :=
-  (execute services position name arguments [] {}).run
+  (execute services position name arguments [] AState.empty).run
     { policy := Policy.audit }
 
 def hasRaised (flow : Flow) (cls : String) : Bool :=

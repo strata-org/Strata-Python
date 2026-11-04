@@ -48,17 +48,27 @@ def insert (a : A) (s : Fset A) : Fset A :=
 section Fast
 variable {A : Type} [BEq A] [Hashable A]
 
+/-- Prepend `a` to `out` and add it to `seen`, unless `seen` contains it. -/
+def unionStep : HashSet A × Fset A → A → HashSet A × Fset A
+  | (seen, out), a => if seen.contains a then (seen, out) else (seen.insert a, a :: out)
+
+/-- `(seen, out)` after prepending, in order, each element of `s` that `seen` doesn't
+    contain, and adding it to `seen`. `seen` holds the elements of `out`. -/
+def unionInto (seen : HashSet A) (out : Fset A) (s : Fset A) : HashSet A × Fset A :=
+  s.reverse.foldl unionStep (seen, out)
+
 /-- Elements of `s` not already in `t`, prepended in order. Matches the old
     `s.foldr insert t` on duplicate-free inputs, which every `Fset` is, and the
     accumulator is tracked so a duplicated input still yields a set. -/
-def union (s t : Fset A) : Fset A := Id.run do
-  let mut seen := HashSet.ofList t
-  let mut out := t
-  for a in s.reverse do
-    if !seen.contains a then
-      seen := seen.insert a
-      out := a :: out
-  return out
+def union (s t : Fset A) : Fset A :=
+  (unionInto (HashSet.ofList t) t s).2
+
+/-- `xs.foldr union []`, in one pass: one hash set serves every union, so the cost is the
+    total size of `xs`, where the fold rebuilds a hash set of the growing result at each
+    step (`unionAll_eq_foldr`). -/
+def unionAll (xs : List (Fset A)) : Fset A :=
+  (xs.reverse.foldl (init := ((∅ : HashSet A), ([] : Fset A))) fun (seen, out) s =>
+    unionInto seen out s).2
 
 def inter (s t : Fset A) : Fset A :=
   let keep := HashSet.ofList t

@@ -65,8 +65,8 @@ def testReduction : IO Unit := do
 
 def testStateJoinAndOrder : IO Unit := do
   let location : Loc := ⟨5, .list, true⟩
-  let empty := ({} : AState).emptinessSet location .empty
-  let nonempty := ({} : AState).emptinessSet location .nonempty
+  let empty := AState.empty.emptinessSet location .empty
+  let nonempty := AState.empty.emptinessSet location .nonempty
   let joined := empty.join nonempty
   ensure (joined.emptinessGet location == .top)
     "state join did not join collection emptiness"
@@ -74,21 +74,21 @@ def testStateJoinAndOrder : IO Unit := do
     "state order does not place inputs below their join"
   ensure (!(joined.le empty) && !(joined.le nonempty))
     "state order collapsed incomparable emptiness states"
-  ensure (({} : AState).le empty)
+  ensure (AState.empty.le empty)
     "a state with bottom emptiness does not order below empty"
 
 def testFreshAllocation : IO Unit := do
-  let (value, state) := allocate {} 10 .list []
+  let (value, state) := allocate AState.empty 10 .list []
   let location : Loc := ⟨10, .list, true⟩
   ensure (value.locs == [location]) "allocation returned the wrong location"
   ensure (state.emptinessGet location == .empty)
     "fresh collection was not initialized empty"
-  let (_, objectState) := allocate {} 11 (.obj "Box") []
+  let (_, objectState) := allocate AState.empty 11 (.obj "Box") []
   ensure (!(objectState.emptinessTracked ⟨11, .obj "Box", true⟩))
     "ordinary objects unexpectedly received collection emptiness"
 
 def testStrongTransitions : IO Unit := do
-  let (receiver, initial) := allocate {} 20 .list []
+  let (receiver, initial) := allocate AState.empty 20 .list []
   let location : Loc := ⟨20, .list, true⟩
   let withElement := initial.heapSet location .elem (V [.tint])
   let nonempty := collectionBecomesNonempty withElement receiver .list
@@ -103,7 +103,7 @@ def testWeakMayTargets : IO Unit := do
   let left : Loc := ⟨30, .list, true⟩
   let right : Loc := ⟨31, .list, true⟩
   let receiver := V [.tlist] [left, right]
-  let initial := (({} : AState).emptinessSet left .empty)
+  let initial := (AState.empty.emptinessSet left .empty)
     |>.emptinessSet right .nonempty
   let grown := collectionBecomesNonempty initial receiver .list
   ensure (grown.emptinessGet left == .top)
@@ -117,7 +117,7 @@ def testWeakMayTargets : IO Unit := do
     "may-target clear marked a nonempty candidate definitely empty"
 
 def testAliases : IO Unit := do
-  let (value, allocated) := allocate {} 40 .set []
+  let (value, allocated) := allocate AState.empty 40 .set []
   let aliased := (allocated.envSet "left" value).envSet "right" value
   let updated := collectionBecomesNonempty aliased
     (aliased.envGet "left") .set
@@ -129,7 +129,7 @@ def testAliases : IO Unit := do
 def testRecencyFolding : IO Unit := do
   let recent : Loc := ⟨50, .list, true⟩
   let summary : Loc := ⟨50, .list, false⟩
-  let (oldValue, allocated) := allocate {} 50 .list []
+  let (oldValue, allocated) := allocate AState.empty 50 .list []
   let oldState := ((allocated.heapSet recent .elem (V [.tstr]))
       |>.emptinessSet summary .empty)
     |>.envSet "old" oldValue

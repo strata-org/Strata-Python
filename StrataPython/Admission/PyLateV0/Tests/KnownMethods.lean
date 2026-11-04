@@ -42,7 +42,7 @@ def hasTag (value : AbsVal) (tag : Tag) : Bool :=
 def testSetUpdates : IO Unit := do
   let location : Loc := ⟨10, .set, true⟩
   let receiver := V [.tset] [location]
-  let state := (({} : AState).heapSet location .elem (V [.tint]))
+  let state := (AState.empty.heapSet location .elem (V [.tint]))
     |> (strongEmptinessUpdate · location .nonempty)
   let (result, _) :=
     run .setDifferenceUpdate receiver [receiver] state
@@ -72,7 +72,7 @@ def testSetUpdates : IO Unit := do
 def testPartition : IO Unit := do
   let receiver := strLitV "left,right"
   let (result, _) :=
-    run .strPartition receiver [strLitV ","] {}
+    run .strPartition receiver [strLitV ","] AState.empty
   let some flow := result
     | throw (IO.userError "partition remained opaque")
   let (value, output) <- normal flow
@@ -85,14 +85,14 @@ def testPartition : IO Unit := do
       s!"partition tuple slot {index} is not str"
 
   let (emptyResult, _) :=
-    run .strPartition receiver [strLitV ""] {}
+    run .strPartition receiver [strLitV ""] AState.empty
   let some emptyFlow := emptyResult
     | throw (IO.userError "empty-separator partition remained opaque")
   ensure (emptyFlow.normal.isNone && hasRaised emptyFlow "ValueError")
     "empty partition separator did not raise only ValueError"
 
   let (badResult, _) :=
-    run .strPartition receiver [V [.tint]] {}
+    run .strPartition receiver [V [.tint]] AState.empty
   let some badFlow := badResult
     | throw (IO.userError "invalid partition remained opaque")
   ensure (badFlow.normal.isNone && hasRaised badFlow "TypeError")
@@ -101,7 +101,7 @@ def testPartition : IO Unit := do
 def testPopitem : IO Unit := do
   let location : Loc := ⟨20, .dict, true⟩
   let receiver := V [.tdict] [location]
-  let emptyState : AState := {}
+  let emptyState : AState := AState.empty
   let (emptyResult, _) :=
     run .dictPopitem receiver [] emptyState
   let some emptyFlow := emptyResult
@@ -110,7 +110,7 @@ def testPopitem : IO Unit := do
     "empty popitem did not raise only KeyError"
 
   let nonemptyState :=
-    ((({} : AState).heapSet location .dictKeys (V [.tstr]))
+    ((AState.empty.heapSet location .dictKeys (V [.tstr]))
       |>.heapSet location .dictValues (V [.tint]))
       |> (strongEmptinessUpdate · location .nonempty)
   let (fullResult, _) :=
@@ -129,7 +129,7 @@ def testPopitem : IO Unit := do
   let typedLocation : Loc := ⟨21, .td "Row", true⟩
   let typedReceiver := V [.tdict] [typedLocation]
   let typedState :=
-    ((({} : AState).heapSet typedLocation (.literalKey "name") (V [.tstr]))
+    ((AState.empty.heapSet typedLocation (.literalKey "name") (V [.tstr]))
       |>.heapSet typedLocation (.literalKey "note")
         (V [.tstr, .tmissing]))
       |>.heapSet typedLocation .dictKeys (V [.tstr])
@@ -173,7 +173,7 @@ def testMaketrans : IO Unit := do
   let sourceLocation : Loc := ⟨30, .dict, true⟩
   let source := V [.tdict] [sourceLocation]
   let mappingState :=
-    (({} : AState).heapSet sourceLocation .dictKeys (strLitV "a"))
+    (AState.empty.heapSet sourceLocation .dictKeys (strLitV "a"))
       |>.heapSet sourceLocation .dictValues (V [.tstr])
   let (mappingResult, _) :=
     run .strMaketrans receiver [source] mappingState
@@ -190,7 +190,7 @@ def testMaketrans : IO Unit := do
     "mapping maketrans lost source values"
 
   let badKeyState :=
-    (({} : AState).heapSet sourceLocation .dictKeys (strLitV "ab"))
+    (AState.empty.heapSet sourceLocation .dictKeys (strLitV "ab"))
       |>.heapSet sourceLocation .dictValues (V [.tint])
   let (badKeyResult, _) :=
     run .strMaketrans receiver [source] badKeyState
@@ -200,14 +200,14 @@ def testMaketrans : IO Unit := do
     "wrong-length mapping key did not raise only ValueError"
 
   let (badSourceResult, _) :=
-    run .strMaketrans receiver [V [.tlist]] {}
+    run .strMaketrans receiver [V [.tlist]] AState.empty
   let some badSourceFlow := badSourceResult
     | throw (IO.userError "bad-source maketrans remained opaque")
   ensure (badSourceFlow.normal.isNone && hasRaised badSourceFlow "TypeError")
     "non-dict one-argument maketrans did not raise only TypeError"
 
   let (result, _) :=
-    run .strMaketrans receiver [strLitV "ab", strLitV "AB"] {}
+    run .strMaketrans receiver [strLitV "ab", strLitV "AB"] AState.empty
   let some flow := result
     | throw (IO.userError "maketrans remained opaque")
   let (value, output) <- normal flow
@@ -220,14 +220,14 @@ def testMaketrans : IO Unit := do
     "maketrans value summary omitted int"
 
   let (lengthResult, _) :=
-    run .strMaketrans receiver [strLitV "a", strLitV "AB"] {}
+    run .strMaketrans receiver [strLitV "a", strLitV "AB"] AState.empty
   let some lengthFlow := lengthResult
     | throw (IO.userError "unequal-length maketrans remained opaque")
   ensure (lengthFlow.normal.isNone && hasRaised lengthFlow "ValueError")
     "unequal-length maketrans did not raise only ValueError"
 
   let (typeResult, _) :=
-    run .strMaketrans receiver [V [.tint], strLitV "AB"] {}
+    run .strMaketrans receiver [V [.tint], strLitV "AB"] AState.empty
   let some typeFlow := typeResult
     | throw (IO.userError "invalid maketrans remained opaque")
   ensure (typeFlow.normal.isNone && hasRaised typeFlow "TypeError")

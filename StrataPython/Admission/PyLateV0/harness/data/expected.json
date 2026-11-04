@@ -843,6 +843,16 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_recursion_methods.py": {
+  "rules": [
+   "recursive-call",
+   "recursive-call",
+   "recursive-call",
+   "recursive-call",
+   "recursive-call"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_reflected_dunder.py": {
   "rules": [
    "reflected-dunder"
@@ -3457,6 +3467,32 @@
    "aborts": 1,
    "deferred": 0,
    "devirt": 3,
+   "policy": "strict",
+   "sites": 4,
+   "status": "accepted"
+  }
+ },
+ "semantics/unary_literal_loop.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 4,
+   "policy": "audit",
+   "sites": 4,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 4,
+   "policy": "eafp",
+   "sites": 4,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 4,
    "policy": "strict",
    "sites": 4,
    "status": "accepted"

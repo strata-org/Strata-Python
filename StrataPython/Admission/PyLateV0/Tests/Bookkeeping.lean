@@ -58,23 +58,23 @@ def testResultJoinsContexts : IO Unit := do
 def testAliasPairs : IO Unit := do
   let d : Loc := ⟨1, .dict, true⟩
   let s : Loc := ⟨2, .set, true⟩
-  ensure (aliasPairs {} [("d", V [.tdict] [d]), ("s", V [.tset] [s])] == (#[], false))
+  ensure (aliasPairs AState.empty [("d", V [.tdict] [d]), ("s", V [.tset] [s])] == (#[], false))
     "a dict and a set can't be the same object"
   let a : Loc := ⟨3, .obj "A", true⟩
   let b : Loc := ⟨4, .obj "B", true⟩
-  ensure (aliasPairs {} [("a", V [.tobj "A"] [a]), ("b", V [.tobj "B"] [b])] == (#[("a", "b")], false))
+  ensure (aliasPairs AState.empty [("a", V [.tobj "A"] [a]), ("b", V [.tobj "B"] [b])] == (#[("a", "b")], false))
     "two user classes may share a subclass"
   let x : Loc := ⟨5, .obj "Box", true⟩
   let xa : Loc := ⟨6, .dict, true⟩
   let xb : Loc := ⟨7, .dict, true⟩
-  let box := ((({} : AState).heapSet x (.field "a") (V [.tdict] [xa])).heapSet x (.field "b")
+  let box := ((AState.empty.heapSet x (.field "a") (V [.tdict] [xa])).heapSet x (.field "b")
     (V [.tdict] [xb]))
   let pairs := aliasPairs box [("x", V [.tobj "Box"] [x])]
   ensure (pairs == (#[("x", "x.a"), ("x", "x.b"), ("x.a", "x.b")], false))
     s!"unexpected pairs inside one parameter: {pairs}"
   -- A tuple has an `elem` summary of its slots, as a materialized `tuple[dict, dict]` has.
   let p : Loc := ⟨8, .tuple, true⟩
-  let st := (((({} : AState).heapSet p (.tupleSlot 0) (V [.tdict] [xa])).heapSet p (.tupleSlot 1)
+  let st := (((AState.empty.heapSet p (.tupleSlot 0) (V [.tdict] [xa])).heapSet p (.tupleSlot 1)
     (V [.tdict] [xb])).heapSet p .elem (V [.tdict] [xa, xb]))
   let pairs := aliasPairs st [("p", V [.ttuple] [p])]
   ensure (pairs == (#[("p.t:0", "p.t:1")], false)) s!"unexpected pairs inside a tuple: {pairs}"
@@ -84,17 +84,177 @@ def testAliasPairs : IO Unit := do
 
 /-- Which classes a root's parameters are assumed to have exactly. -/
 def testExactClasses : IO Unit := do
-  ensure (exactClassesReached {} [V [.tbool], V [.tnone]] == []) "bool and None can't be subclassed"
+  ensure (exactClassesReached AState.empty [V [.tbool], V [.tnone]] == []) "bool and None can't be subclassed"
   let x : Loc := ⟨9, .obj "Box", true⟩
-  let st := ({} : AState).heapSet x (.field "n") (V [.tint])
+  let st := AState.empty.heapSet x (.field "n") (V [.tint])
   let classes := exactClassesReached st [V [.tobj "Box"] [x], V [.tstr]]
   ensure (classes == ["Box", "int", "str"]) s!"unexpected classes: {classes}"
 
+/-- The budget: a step on a state costs one, one more per 64 cells and names (`stepCost`), and
+one more per 64 frames of the call stack (`frameUnit`). It is spent while it can pay, and a step
+it can't pay for marks the run. -/
+def testSpendOn : IO Unit := do
+  let big := (List.range 130).foldl (fun (st : AState) i =>
+    st.heapSet ⟨NodeId.root.child i, .list, true⟩ .elem (V [.tint])) AState.empty
+  ensure (stepCost AState.empty == 1 && stepCost big == 3)
+    s!"unexpected costs: {stepCost AState.empty}, {stepCost big}"
+  let (results, context) := (do
+      let a ← spendOn AState.empty
+      let b ← spendOn big
+      let c ← spendOn big
+      pure [a, b, c] : M (List Bool)).run { policy := Policy.audit, budget := 5 }
+  ensure (results == [true, true, false]) s!"unexpected spends: {results}"
+  ensure (context.budgetSpent && context.steps == 4 && context.budget == 0)
+    s!"unexpected budget state: spent {context.budgetSpent}, steps {context.steps}"
+  -- A step 130 calls deep costs two more.
+  let (paid, deep) := (spendOn AState.empty).run
+    { policy := Policy.audit, budget := 10, callStack := List.replicate 130 "f" }
+  ensure (paid && deep.steps == 3 && deep.budget == 7)
+    s!"unexpected deep step: paid {paid}, steps {deep.steps}"
+
+/-- The passes of a step over several objects: each one beyond the first costs one more per 64
+cells and names (`spendPasses`). One object costs nothing more, and passes that the budget can't
+pay for mark the run and give `false`, so that the caller skips them. -/
+def testSpendPasses : IO Unit := do
+  let big := (List.range 130).foldl (fun (st : AState) i =>
+    st.heapSet ⟨NodeId.root.child i, .list, true⟩ .elem (V [.tint])) AState.empty
+  let (results, context) := (do
+      let a ← spendPasses big 1
+      let b ← spendPasses big 3
+      let c ← spendPasses big 2
+      pure [a, b, c] : M (List Bool)).run { policy := Policy.audit, budget := 5 }
+  ensure (results == [true, true, false]) s!"unexpected passes: {results}"
+  ensure (context.budgetSpent && context.steps == 4 && context.budget == 0)
+    s!"unexpected budget state: spent {context.budgetSpent}, steps {context.steps}"
+
+/-- The one-pass scans give what the scan of each location gives. `exactDictCellsOf` gives each
+dict's literal-key cells as `exactDictCells` does: the same cells in the same order, without a key
+that is only missing, and nothing for a location that isn't asked for. `tupleSlotCounts` gives each
+tuple's slots as `tupleSlotCount` does. The keys and the values of a value that may be any of three
+dicts are what the per-dict reads (`dictKeysAt`, `dictValuesAt`) give, joined in source order. -/
+def testOnePassScans : IO Unit := do
+  let dicts : List Loc := (List.range 3).map fun i => ⟨NodeId.root.child (10 + i), .dict, true⟩
+  let st := dicts.zipIdx.foldl (fun (st : AState) (d, i) =>
+    let st := (st.heapSet d .dictKeys (strLitV s!"k{i}")).heapSet d .dictValues (V [.tint])
+    let st := (st.heapSet d (.literalKey s!"k{i}") (V [.tint])).heapSet d (.literalKey "both") (V [.tstr])
+    st.heapSet d (.literalKey "gone") (V [.tmissing])) AState.empty
+  let tuples : List Loc := (List.range 2).map fun i => ⟨NodeId.root.child (20 + i), .tuple, true⟩
+  let st := tuples.zipIdx.foldl (fun (st : AState) (t, i) =>
+    (List.range (i + 2)).foldl (fun st k => st.heapSet t (.tupleSlot k) (V [.tint])) st) st
+  let cells := exactDictCellsOf st (dicts.take 2)
+  for d in dicts.take 2 do
+    ensure (reprStr (cells.getD d []) == reprStr (exactDictCells st d))
+      s!"one pass gives other cells for {d.render}: {reprStr (cells.getD d [])}"
+  ensure (!cells.contains (dicts.getD 2 default)) "one pass gives cells for a dict not asked for"
+  let counts := st.tupleSlotCounts tuples
+  for t in tuples do
+    ensure (counts.getD t 0 == st.tupleSlotCount t) s!"one pass counts other slots for {t.render}"
+  let sources := V [.tdict] dicts
+  let keys := (dicts.foldl (fun out d => out.join (dictKeysAt st d)) AbsVal.bot).reduce
+  let values := (dicts.foldl (fun out d => out.join (dictValuesAt st d)) AbsVal.bot).reduce
+  ensure (reprStr (dictKeysOfSources st sources) == reprStr keys)
+    s!"one pass reads other keys: {reprStr (dictKeysOfSources st sources)}"
+  ensure (reprStr (dictValuesOfSources st sources) == reprStr values)
+    s!"one pass reads other values: {reprStr (dictValuesOfSources st sources)}"
+
+/-- The readers that read several dicts or tuples in one pass give what reading each one on its own
+gives: the elements of two keys views, two items views and two item pairs (`elemOf`), the slots of
+the pairs (`dictItemSlot`), the cases of the items views (`dictViewItemCases`), and the check of a
+`tuple[int, int]` annotation on a value that may be any of several tuples (`annEntailedDeep`),
+which holds exactly when it holds for each of them. -/
+def testOnePassCallers : IO Unit := do
+  let dicts : List Loc := (List.range 3).map fun i => ⟨NodeId.root.child (30 + i), .dict, true⟩
+  let dict (i : Nat) : Loc := dicts.getD i default
+  let st := dicts.zipIdx.foldl (fun (st : AState) (d, i) =>
+    let st := (st.heapSet d .dictKeys (strLitV s!"k{i}")).heapSet d .dictValues (V [.tint])
+    (st.heapSet d (.literalKey s!"k{i}") (V [.tint])).heapSet d (.literalKey "both") (V [.tstr]))
+    AState.empty
+  -- A view or an item pair at a location of its own, over the dicts `ds`.
+  let make (cls : LocCls) (k : Nat) (ds : List Loc) (st : AState) : Loc × AState :=
+    let l : Loc := ⟨NodeId.root.child (40 + k), cls, true⟩
+    (l, (st.heapSet l .dictViewSource (V [.tdict] ds)).heapSet l .elem (V [.tstr]))
+  let (k1, st) := make .dictkeys 0 [dict 0, dict 1] st
+  let (k2, st) := make .dictkeys 1 [dict 1, dict 2] st
+  let (i1, st) := make .dictitems 2 [dict 0] st
+  let (i2, st) := make .dictitems 3 [dict 2] st
+  let (p1, st) := make .tuple 4 [dict 0, dict 1] st
+  let (p2, st) := make .tuple 5 [dict 2] st
+  -- What each one reads on its own, one dict at a time.
+  let keysOf (ds : List Loc) := (ds.foldl (fun out d => out.join (dictKeysAt st d)) AbsVal.bot).reduce
+  let valuesOf (ds : List Loc) :=
+    (ds.foldl (fun out d => out.join (dictValuesAt st d)) AbsVal.bot).reduce
+  let same (what : String) (got want : AbsVal) :=
+    ensure (reprStr got == reprStr want) s!"{what}: {reprStr got}, but each on its own gives {reprStr want}"
+  same "keys views" (elemOf st (V [.tdictkeys] [k1, k2]))
+    ((keysOf [dict 0, dict 1]).join (keysOf [dict 1, dict 2])).reduce
+  same "items views" (elemOf st (V [.tdictitems] [i1, i2])) ((V [.tstr]).join (V [.tstr])).reduce
+  same "pairs" (elemOf st (V [.ttuple] [p1, p2]))
+    ((((keysOf [dict 0, dict 1]).join (valuesOf [dict 0, dict 1])).join
+      (keysOf [dict 2])).join (valuesOf [dict 2])).reduce
+  same "first slots" (dictItemSlot st (V [.ttuple] [p1, p2]) 0)
+    ((keysOf [dict 0, dict 1]).join (keysOf [dict 2])).reduce
+  same "second slots" (dictItemSlot st (V [.ttuple] [p1, p2]) 1)
+    ((valuesOf [dict 0, dict 1]).join (valuesOf [dict 2])).reduce
+  let cases (d : Loc) : List DictItemCase :=
+    (exactDictCells st d).map fun (key, value) => { key := strLitV key, value }
+  ensure (reprStr (dictViewItemCases st (V [.tdictitems] [i1, i2])) ==
+      reprStr (cases (dict 0) ++ cases (dict 2))) "items cases differ from each dict's own"
+  -- Tuples of 2, 3 and 2 int slots.
+  let tuples : List Loc := (List.range 3).map fun i => ⟨NodeId.root.child (50 + i), .tuple, true⟩
+  let st := tuples.zipIdx.foldl (fun (st : AState) (t, i) =>
+    (List.range (if i == 1 then 3 else 2)).foldl (fun st k => st.heapSet t (.tupleSlot k) (V [.tint]))
+      st) st
+  let pair : Ann := .generic "tuple" [.atom "int", .atom "int"]
+  let check (ls : List Loc) := annEntailedDeep 16 [] st (V [.ttuple] ls) pair
+  for ls in [[tuples.getD 0 default, tuples.getD 2 default], tuples] do
+    ensure (check ls == ls.all (fun t => check [t]))
+      s!"the annotation check of {ls.length} tuples differs from each tuple's own"
+  ensure (check [tuples.getD 0 default, tuples.getD 2 default] && !check tuples)
+    "a tuple of 3 slots satisfies tuple[int, int], or tuples of 2 don't"
+
+/-- The materialization cap: once it is spent, the run counts as out of budget. -/
+def testSpendMaterialize : IO Unit := do
+  let (results, context) := (do
+      let a ← spendMaterialize
+      let b ← spendMaterialize
+      pure [a, b] : M (List Bool)).run { policy := Policy.audit, materializeBudget := 1 }
+  ensure (results == [true, false]) s!"unexpected spends: {results}"
+  ensure (context.budgetSpent && context.budget == 0 && context.materializeBudget == 0)
+    s!"unexpected budget state: spent {context.budgetSpent}, budget {context.budget}"
+
+/-- A change of a dict's keys marks the iterators over it. A state without an iterator skips the
+search for them, and a join and an allocation keep the knowledge that an iterator exists. -/
+def testKeysChanged : IO Unit := do
+  let d : Loc := ⟨1, .dict, true⟩
+  let iterator : Loc := ⟨2, .gen, true⟩
+  let plain := AState.empty.heapSet d .dictKeys (V [.tstr])
+  ensure (!plain.hasIterators && plain.heap.size == 1) "a dict write without an iterator marks something"
+  let walking := (AState.empty.heapSet iterator .iteratorSource (V [.tdict] [d])).join AState.empty
+  ensure walking.hasIterators "a join forgets the iterator"
+  ensure (walking.heapGet iterator .keysChanged).isBot "a fresh iterator is marked"
+  let changed := walking.heapSet d .dictKeys (V [.tstr])
+  ensure (!(changed.heapGet iterator .keysChanged).isBot) "a change of the keys isn't marked"
+  -- A second allocation at one site folds the first block into its summary (`foldRecent`), as
+  -- a list made in a loop body does, and a later change of the keys still marks the iterator.
+  let site : NodeId := NodeId.root.child 7
+  let (_, once) := allocate walking site .list []
+  let (_, twice) := allocate once site .list []
+  ensure twice.hasIterators "an allocation forgets the iterator"
+  let changedAfter := twice.heapSet d .dictKeys (V [.tstr])
+  ensure (!(changedAfter.heapGet iterator .keysChanged).isBot)
+    "a change of the keys after an allocation isn't marked"
+
 def runAll : IO Unit := do
+  testSpendOn
+  testKeysChanged
+  testSpendMaterialize
   testObligationsByDetail
   testResultJoinsContexts
   testAliasPairs
   testExactClasses
+  testSpendPasses
+  testOnePassScans
+  testOnePassCallers
   IO.println "Bookkeeping tests passed"
 
 end StrataPython.Admission.PyLateV0.Tests.Bookkeeping

@@ -23,7 +23,7 @@ def containsTag (value : AbsVal) (tag : Tag) : Bool :=
   decide (tag ∈ value.tags)
 
 def markedState (name : String) (tag : Tag) : AState :=
-  ({} : AState).envSet name (V [tag])
+  AState.empty.envSet name (V [tag])
 
 def expectStateTag (state : Option AState) (name : String) (tag : Tag)
     (message : String) : IO Unit :=

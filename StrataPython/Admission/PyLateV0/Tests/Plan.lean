@@ -49,7 +49,7 @@ def runMethod (name : String) (receiver : AbsVal)
     input.positional input.keywords state).run { policy := Policy.audit }
 
 def runFunction (name : String) (input : CallInput)
-    (state : AState := {}) : Flow × Actx :=
+    (state : AState := AState.empty) : Flow × Actx :=
   let services := compiledBuiltinRules.services planFallback
   (services.invoke testPos (.function name) none
     input.positional input.keywords state).run { policy := Policy.audit }
@@ -67,7 +67,7 @@ def raisedCase (flow : Flow) (cls : String) : IO RaisedCase :=
 def testAppend : IO Unit := do
   let location : Loc := ⟨10, .list, true⟩
   let receiver := V [.tlist] [location]
-  let state := ({} : AState).heapSet location .elem (V [.tint])
+  let state := AState.empty.heapSet location .elem (V [.tint])
   let (flow, _) := runMethod "append" receiver
     ⟨[V [.tstr]], []⟩ state
   let (value, output) <- normalState flow
@@ -82,7 +82,7 @@ def testAppend : IO Unit := do
 def testClear : IO Unit := do
   let location : Loc := ⟨17, .list, true⟩
   let receiver := V [.tlist] [location]
-  let state := ({} : AState).heapSet location .elem (V [.tint])
+  let state := AState.empty.heapSet location .elem (V [.tint])
   let (flow, _) := runMethod "clear" receiver {} state
   let (value, output) <- normalState flow
   ensure (containsTag value .tnone) "clear did not return None"
@@ -95,7 +95,7 @@ def testClear : IO Unit := do
 def testCopy : IO Unit := do
   let source : Loc := ⟨18, .list, true⟩
   let receiver := V [.tlist] [source]
-  let state := ({} : AState).heapSet source .elem (V [.tstr])
+  let state := AState.empty.heapSet source .elem (V [.tstr])
   let (flow, _) := runMethod "copy" receiver {} state
   let (value, output) <- normalState flow
   let copied : Loc := ⟨testPos.id, .list, true⟩
@@ -110,7 +110,7 @@ def testCopy : IO Unit := do
 def testSignatureFailurePrecedesMutation : IO Unit := do
   let location : Loc := ⟨11, .list, true⟩
   let receiver := V [.tlist] [location]
-  let state := ({} : AState).heapSet location .elem (V [.tint])
+  let state := AState.empty.heapSet location .elem (V [.tint])
   let (flow, _) := runMethod "append" receiver {} state
   ensure flow.normal.isNone "missing append argument had a normal path"
   let raised <- raisedCase flow "TypeError"
@@ -123,7 +123,7 @@ def testHashabilityFailurePrecedesMutation : IO Unit := do
   let listLocation : Loc := ⟨13, .list, true⟩
   let receiver := V [.tset] [setLocation]
   let argument := V [.tlist] [listLocation]
-  let state := (({} : AState).heapSet setLocation .elem (V [.tint]))
+  let state := (AState.empty.heapSet setLocation .elem (V [.tint]))
     |>.heapSet listLocation .elem (V [.tstr])
   let (flow, _) := runMethod "add" receiver ⟨[argument], []⟩ state
   ensure flow.normal.isNone "unhashable set element had a normal path"
@@ -135,7 +135,7 @@ def testHashabilityFailurePrecedesMutation : IO Unit := do
 def testSameInputAlternatives : IO Unit := do
   let location : Loc := ⟨14, .list, true⟩
   let receiver := V [.tlist] [location]
-  let state := ({} : AState).heapSet location .elem (V [.tbool])
+  let state := AState.empty.heapSet location .elem (V [.tbool])
   let overwrite (value : ValueExpr) : Plan :=
     .mutate (.clear (.read .receiver) .list (.fixed .elem))
       (.mutate (.grow (.read .receiver) .list (.fixed .elem) value)
@@ -154,7 +154,7 @@ def testSameInputAlternatives : IO Unit := do
 def testProtocolThreadsPostHookState : IO Unit := do
   let location : Loc := ⟨15, .list, true⟩
   let receiver := V [.tlist] [location]
-  let state := ({} : AState).heapSet location .elem (V [.tint])
+  let state := AState.empty.heapSet location .elem (V [.tint])
   let grow (value : ValueExpr) (result : ValueExpr) : Plan :=
     .mutate (.grow (.read .receiver) .list (.fixed .elem) value) (.normal result)
   let plan := Plan.protocolChain
@@ -173,7 +173,7 @@ def testProtocolThreadsPostHookState : IO Unit := do
 def testPostMutationRaise : IO Unit := do
   let location : Loc := ⟨16, .list, true⟩
   let receiver := V [.tlist] [location]
-  let state := ({} : AState).heapSet location .elem (V [.tint])
+  let state := AState.empty.heapSet location .elem (V [.tint])
   let plan := Plan.mutate
     (.grow (.read .receiver) .list (.fixed .elem) .str)
     (.raise { kind := .user, classes := ["ValueError"] })

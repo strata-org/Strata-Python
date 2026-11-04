@@ -130,7 +130,7 @@ def machineRaise (position : Pos) (cls : String)
 /-- Only the environment is caller-local: the heap and the emptiness
     component are keyed by location and survive the call. -/
 def restoreCaller (caller callee : AState) : AState :=
-  { env := caller.env, heap := callee.heap, sizes := callee.sizes }
+  { callee with env := caller.env }
 
 def restoreRaised (caller : AState)
     (raised : RaisedFlow) : RaisedFlow :=
@@ -386,9 +386,7 @@ def finishGenerator (position : Pos) (qualifiedName : String)
     (yielded : List AbsVal) : M Flow := do
   let element := yielded.foldl AbsVal.join AbsVal.bot
   let bodyState := (joinedCompletionState completion).getD caller
-  let postBody : AState :=
-    { env := caller.env, heap := bodyState.heap
-      sizes := bodyState.sizes }
+  let postBody : AState := { bodyState with env := caller.env }
   let (generator, allocated) := allocate postBody position.id .gen []
   let location : Loc :=
     { site := position.id, cls := .gen, recent := true }
@@ -520,6 +518,9 @@ mutual
 
   partial def executeUserCall (services : Services) (position : Pos)
       (rule : UserCallRule) (input : Input) (state : AState) : M Flow := do
+    -- Out of budget: the run is marked, and the call is not analysed. Every call of a user
+    -- function comes here: a direct call, a constructor's `__init__`, or a call through a value.
+    if !(← spendOn state) then return {}
     markCalled rule.qualifiedName
     let bound <- bindParameters position rule input.arguments input.keywords state
     let .ok environment := bound
@@ -551,10 +552,10 @@ mutual
     -- `bindParameters` builds the frame as an ordered list, because binding order
     -- is part of the signature; the state stores it as a map.
     let calleeState : AState :=
-      { env := environment.foldl
+      { state with
+        env := environment.foldl
           (init := ({} : Std.HashMap String AbsVal))
-          (fun acc (name, value) => acc.insert name value)
-        heap := state.heap, sizes := state.sizes }
+          (fun acc (name, value) => acc.insert name value) }
     match rule.completion with
     | .eagerGenerator =>
       modify fun current => { current with yields := [] :: current.yields }

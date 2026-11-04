@@ -7,9 +7,9 @@
 /-
 Checked loop and comprehension fixpoints for the rule interpreter.
 
-The only recursion below is an ascending lattice iteration.  There is no
-fuel-based successful exit: `close` returns only after the newly computed
-backedge is below the current invariant.
+The only recursion below is an ascending lattice iteration. `close` returns when the newly
+computed backedge is below the current invariant, or when the run's budget is spent; then the
+run is marked (`Actx.budgetSpent`) and its results don't hold.
 -/
 module
 
@@ -325,13 +325,16 @@ def executeIteration (services : Services) (position : Pos)
     comprehensionStep services position form target source filters
       location invariant
 
-/-- Least ascending post-fixpoint for a closed iteration specification.
-    `rounds` is diagnostic only and never controls termination. -/
+/-- Least ascending post-fixpoint for a closed iteration specification, or the invariant so
+    far when the run's budget is spent. `rounds` is diagnostic only. -/
 partial def close (services : Services) (position : Pos)
     (spec : IterationSpec)
     (invariant : AState) (escaped : Completion := {})
     (produced : Bool := false) (progressed : Bool := false)
     (rounds : Nat := 0) : M Result := do
+  -- Out of budget: the run is marked, and this invariant is not a fixpoint.
+  if !(← spendOn invariant) then
+    return Result.mk invariant escaped produced progressed rounds
   -- The loop head is the widening point, and now has a name: every round's
   -- invariant is recorded against it rather than against the enclosing line,
   -- which is what used to overwrite the statement's own snapshot.

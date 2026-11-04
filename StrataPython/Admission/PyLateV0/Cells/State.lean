@@ -44,7 +44,15 @@ structure AState where
       `Size.emptiness_join` proves the projection is a lattice homomorphism, so
       every reader that wants only emptiness gets exactly what it got before. -/
   sizes     : HashMap Loc Size := {}
+  /-- Whether the heap may hold an iterator's `.iteratorSource` cell. Without one,
+      `markKeysChanged` has no iterator to mark and skips its scan of the heap. It has no
+      default, so that a builder that doesn't set it doesn't build. -/
+  hasIterators : Bool
 deriving Inhabited
+
+/-- The state with no names, cells or sizes, outside any call. -/
+def AState.empty : AState :=
+  { hasIterators := false }
 
 /-- Debug rendering only. Keys are sorted so the output is deterministic: a hash
     map's iteration order is not, and an unstable `Repr` makes a failing test
@@ -100,7 +108,8 @@ def heapHas (st : AState) (l : Loc) (f : CellSelector) : Bool :=
 
 /-- Mark every builtin iterator over the dict or set `l`, or over a view of it: its keys may
 have changed, so the iterator's next step may raise RuntimeError. -/
-def markKeysChanged (st : AState) (l : Loc) : AState :=
+def markKeysChanged (st : AState) (l : Loc) : AState := Id.run do
+  if !st.hasIterators then return st
   let sources := st.heap.fold (init := [l]) fun acc key v =>
     if key.2 == .dictViewSource && v.locs.contains l then key.1 :: acc else acc
   let iterators := st.heap.fold (init := ([] : List Loc)) fun acc key v =>
@@ -131,7 +140,8 @@ def changesKeys (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : Bool :
 
 def heapSet (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
   let st := if changesKeys st l f v then markKeysChanged st l else st
-  { st with heap := st.heap.insert (l, f) v.reduce }
+  { st with heap := st.heap.insert (l, f) v.reduce,
+            hasIterators := st.hasIterators || f == .iteratorSource }
 
 def heapJoin (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
   st.heapSet l f ((st.heapGet l f).join v)
@@ -155,6 +165,16 @@ def tupleSlotCount (st : AState) (l : Loc) : Nat :=
       | .tupleSlot _ => count + 1
       | _ => count
     else count
+
+/-- `tupleSlotCount st l` for each `l` of `ls`, in one pass over the heap, where `tupleSlotCount`
+passes over the whole heap for each. A location without slots has no entry. -/
+def tupleSlotCounts (st : AState) (ls : List Loc) : HashMap Loc Nat :=
+  if ls.isEmpty then {} else
+  let wanted := HashSet.ofList ls
+  st.heap.fold (init := {}) fun counts key _ =>
+    match key.2 with
+    | .tupleSlot _ => if wanted.contains key.1 then counts.insert key.1 (counts.getD key.1 0 + 1) else counts
+    | _ => counts
 
 def heapDel (st : AState) (l : Loc) (f : CellSelector) : AState :=
   let keyCell := match f with
@@ -300,14 +320,15 @@ def join (a b : AState) : AState :=
   let heap := b.heap.fold (init := heap)
     (fun acc key value =>
       if acc.contains key then acc else mergeCell acc a key value)
-  let ekeys := Fset.union (a.emptinessKeys.foldr Fset.insert [])
-    (b.emptinessKeys.foldr Fset.insert [])
+  -- A hash map's keys have no duplicates, so the union needs no `Fset.insert`, whose membership
+  -- test made this quadratic in the number of tracked collections.
+  let ekeys := Fset.union a.emptinessKeys b.emptinessKeys
   let sizes := ekeys.foldl (init := ({} : HashMap Loc Size))
     (fun out location =>
       let value := (a.sizeContribution location).join
         (b.sizeContribution location)
       if value == .bottom then out else out.insert location value)
-  { env, heap, sizes }
+  { a with env, heap, sizes, hasIterators := a.hasIterators || b.hasIterators }
 
 def le (a b : AState) : Bool :=
   (Fset.union a.envKeys b.envKeys).all
@@ -345,7 +366,7 @@ def foldRecent (st : AState) (site : NodeId) (cls : LocCls) : AState :=
       let joined := previous.join value
       if joined == .bottom then acc.erase location'
       else acc.insert location' joined)
-  { env, heap, sizes }
+  { st with env, heap, sizes }
 
 end AState
 

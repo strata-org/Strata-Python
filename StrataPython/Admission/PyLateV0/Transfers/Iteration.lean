@@ -159,6 +159,7 @@ def allocateIterator (position : Pos) (cell : CellSelector)
 partial def validateIteratorResult (services : Services)
     (position : Pos) (value : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tgen =>
@@ -189,6 +190,7 @@ partial def validateIteratorResult (services : Services)
 partial def iter (services : Services) (position : Pos) (source : AbsVal)
     (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state source) then return {}
   for tag in source.tags do
     let selected := onlyTag source tag
     match tag with
@@ -282,6 +284,7 @@ def keysChangedRaise (position : Pos) (iterator : AbsVal) (state : AState) : M F
 partial def sequenceNext (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state source) then return {}
   for tag in source.tags do
     let selected := onlyTag source tag
     match tag with
@@ -345,6 +348,7 @@ partial def generatorNext (services : Services) (position : Pos)
 partial def next (services : Services) (position : Pos)
     (iterator : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state iterator) then return {}
   for tag in iterator.tags do
     let selected := onlyTag iterator tag
     match tag with
@@ -356,6 +360,7 @@ partial def next (services : Services) (position : Pos)
         output := output.join (Flow.ofNormal anyV state)
         output := addExhaustion position output state
       else
+        if !(← spendPasses state locations.length) then return {}
         for location in locations do
           output := output.join
             (← generatorNext services position selected location state)
@@ -569,6 +574,7 @@ partial def unpackViaProtocol (services : Services)
 partial def unpackPair (services : Services) (position : Pos)
     (pair : AbsVal) (state : AState) : M PairFlow := do
   let mut output : PairFlow := {}
+  if !(← spendClasses state pair) then return {}
   for tag in pair.tags do
     let selected := onlyTag pair tag
     if tag == .ttuple || tag == .tlist then
@@ -577,6 +583,7 @@ partial def unpackPair (services : Services) (position : Pos)
         output := output.join
           (← unpackViaProtocol services position selected state)
       else
+        if !(← spendPasses state locations.length) then return {}
         for location in locations do
           let slots := indexedSlots state location
           if slots.isEmpty then
@@ -614,6 +621,7 @@ def typedDictKeys (info : ClassInfo) (location : Loc)
 partial def mappingKeySummary (services : Services)
     (source : AbsVal) (state : AState) : M AbsVal := do
   let mut keys : AbsVal := AbsVal.bot
+  if !(← spendLocations state source) then return AbsVal.bot
   for location in source.locs do
     match location.cls with
     | .dict =>
@@ -649,6 +657,7 @@ partial def builtinMappingKeys (services : Services)
 partial def mappingKeys (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state source) then return {}
   for tag in source.tags do
     let selected := onlyTag source tag
     match tag with
@@ -696,6 +705,7 @@ def exactMappingValue (source : AbsVal) (key : AbsVal)
 partial def mappingGetItem (services : Services) (position : Pos)
     (source key : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state source) then return {}
   for tag in source.tags do
     let selected := onlyTag source tag
     match tag with
@@ -836,6 +846,7 @@ partial def writeTypedLocation (services : Services)
 partial def writeTarget (services : Services) (position : Pos)
     (target key value : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendLocations state target) then return {}
   for location in target.locs do
     match location.cls with
     | .dict =>

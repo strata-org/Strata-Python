@@ -193,11 +193,11 @@ def services : Statements.Services where
 
 def context : Actx := { policy := Policy.audit }
 
-def runStatement (statement : Stmt) (state : AState := {}) :
+def runStatement (statement : Stmt) (state : AState := AState.empty) :
     Completion × Actx :=
   (executeStatement services statement state).run context
 
-def runBody (body : List Stmt) (state : AState := {}) :
+def runBody (body : List Stmt) (state : AState := AState.empty) :
     Completion × Actx :=
   (executeBody services body state).run context
 
@@ -238,11 +238,11 @@ def testBodyDriverSnapshots : IO Unit := do
     "unreachable statement was snapshotted"
 
 def testNormalOnlySequencing : IO Unit := do
-  let normalState := ({} : AState).envSet "route" (V [.tint])
-  let returnState := ({} : AState).envSet "route" (V [.tstr])
-  let breakState := ({} : AState).envSet "route" (V [.tbool])
-  let continueState := ({} : AState).envSet "route" (V [.tfloat])
-  let raiseState := ({} : AState).envSet "route" (V [.tnone])
+  let normalState := AState.empty.envSet "route" (V [.tint])
+  let returnState := AState.empty.envSet "route" (V [.tstr])
+  let breakState := AState.empty.envSet "route" (V [.tbool])
+  let continueState := AState.empty.envSet "route" (V [.tfloat])
+  let raiseState := AState.empty.envSet "route" (V [.tnone])
   let first : Completion := {
     normal := some normalState
     returned := some (V [.tstr], returnState)
@@ -282,7 +282,7 @@ def testNormalOnlySequencing : IO Unit := do
     "raise entered the normal continuation"
 
 def testExceptionalAssignments : IO Unit := do
-  let initial := ({} : AState).envSet "x" (V [.tstr])
+  let initial := AState.empty.envSet "x" (V [.tstr])
   let assignment : Stmt :=
     .assign (position 100) (.tname (position 101) "x")
       (intExpr 900 1)
@@ -350,7 +350,7 @@ def testExpressionReturnAndSimpleCompletions : IO Unit := do
   | none => throw (IO.userError "bare return completion missing")
 
 def testDeleteSemantics : IO Unit := do
-  let initial := ({} : AState).envSet "x" (V [.tint])
+  let initial := AState.empty.envSet "x" (V [.tint])
   let deleting : Stmt :=
     .delS (position 120) (.tname (position 121) "x")
   let (deleted, _) := runStatement deleting initial
@@ -469,7 +469,7 @@ def testExplicitAndBareRaise : IO Unit := do
     handling := [["ValueError", "TypeError"]]
   }
   let (reraised, _) :=
-    (executeStatement services (.raiseS (position 153) none none) {}).run
+    (executeStatement services (.raiseS (position 153) none none) AState.empty).run
       activeContext
   let _ <- findRaised reraised "ValueError"
   let _ <- findRaised reraised "TypeError"
@@ -496,13 +496,13 @@ def testGroupedFirstMatchHandlers : IO Unit := do
           cls := "ValueError"
           value := AbsVal.bot
           origin := {}
-          state := ({} : AState).envSet "origin" (V [.tint])
+          state := AState.empty.envSet "origin" (V [.tint])
         },
         {
           cls := "UnicodeError"
           value := AbsVal.bot
           origin := {}
-          state := ({} : AState).envSet "origin" (V [.tstr])
+          state := AState.empty.envSet "origin" (V [.tstr])
         }
       ]
     }
@@ -547,7 +547,7 @@ def testUnmatchedHandlerPropagation : IO Unit := do
     ]
   ]
   let body := raised {} "KeyboardInterrupt"
-    (V [.tobj "KeyboardInterrupt"]) {}
+    (V [.tobj "KeyboardInterrupt"]) AState.empty
   let (result, finalContext) :=
     (routeHandlers services (executeBody services) (position 1692 67)
       handlers body).run context
@@ -575,13 +575,13 @@ def testHandlerReraiseAndCleanup : IO Unit := do
           cls := "KeyError"
           value := AbsVal.bot
           origin := {}
-          state := {}
+          state := AState.empty
         },
         {
           cls := "TypeError"
           value := AbsVal.bot
           origin := {}
-          state := {}
+          state := AState.empty
         }
       ]
     }
@@ -619,7 +619,7 @@ def testHandlerCleanupOnControlCompletions : IO Unit := do
         ]
     ]
   ]
-  let body := raised {} "ValueError" (V [.tobj "ValueError"]) {}
+  let body := raised {} "ValueError" (V [.tobj "ValueError"]) AState.empty
   let (result, _) :=
     (routeHandlers services (executeBody services) (position 1768 75)
       handlers body).run context
@@ -681,7 +681,7 @@ def runFinallyWith (pending : Completion) (body : List Stmt) :
 
 def testFinallyResumesEveryPendingCompletion : IO Unit := do
   let returnResult := runFinallyWith
-    (returned (V [.tint]) {}) finalNormalBody
+    (returned (V [.tint]) AState.empty) finalNormalBody
   match returnResult.returned with
   | some (value, state) =>
     ensure (containsTag value .tint) "finally changed the return value"
@@ -690,19 +690,19 @@ def testFinallyResumesEveryPendingCompletion : IO Unit := do
   | none => throw (IO.userError "normal finally swallowed return")
 
   let raiseResult := runFinallyWith
-    (raised {} "ValueError" (V [.tobj "ValueError"]) {}) finalNormalBody
+    (raised {} "ValueError" (V [.tobj "ValueError"]) AState.empty) finalNormalBody
   let raised <- findRaised raiseResult "ValueError"
   ensure (containsTag (raised.state.envGet "finalized") .tbool)
     "raise did not resume from post-finally state"
 
-  let breakResult := runFinallyWith (broke {}) finalNormalBody
+  let breakResult := runFinallyWith (broke AState.empty) finalNormalBody
   match breakResult.broke with
   | some state =>
     ensure (containsTag (state.envGet "finalized") .tbool)
       "break did not resume from post-finally state"
   | none => throw (IO.userError "normal finally swallowed break")
 
-  let continueResult := runFinallyWith (continued {}) finalNormalBody
+  let continueResult := runFinallyWith (continued AState.empty) finalNormalBody
   match continueResult.continued with
   | some state =>
     ensure (containsTag (state.envGet "finalized") .tbool)
@@ -711,25 +711,25 @@ def testFinallyResumesEveryPendingCompletion : IO Unit := do
 
 def testFinallyReplacesEveryPendingCompletion : IO Unit := do
   let returnReplaced := runFinallyWith
-    (returned (V [.tint]) {}) finalRaiseBody
+    (returned (V [.tint]) AState.empty) finalRaiseBody
   ensure returnReplaced.returned.isNone
     "raising finally failed to replace return"
   let _ <- findRaised returnReplaced "RuntimeError"
 
   let raiseReplaced := runFinallyWith
-    (raised {} "ValueError" (V [.tobj "ValueError"]) {}) finalReturnBody
+    (raised {} "ValueError" (V [.tobj "ValueError"]) AState.empty) finalReturnBody
   ensure raiseReplaced.raised.cases.isEmpty
     "returning finally failed to replace raise"
   ensure raiseReplaced.returned.isSome
     "returning finally did not produce return"
 
-  let breakReplaced := runFinallyWith (broke {}) finalContinueBody
+  let breakReplaced := runFinallyWith (broke AState.empty) finalContinueBody
   ensure breakReplaced.broke.isNone
     "continuing finally failed to replace break"
   ensure breakReplaced.continued.isSome
     "continuing finally did not produce continue"
 
-  let continueReplaced := runFinallyWith (continued {}) finalBreakBody
+  let continueReplaced := runFinallyWith (continued AState.empty) finalBreakBody
   ensure continueReplaced.continued.isNone
     "breaking finally failed to replace continue"
   ensure continueReplaced.broke.isSome
@@ -757,24 +757,24 @@ def orderServices : Statements.Services := {
 
 def testFinallyOracleOrderAndCollapsedExceptions : IO Unit := do
   let pending : Completion := {
-    normal := some (({} : AState).envSet "mode" (V [.tint]))
-    broke := some (({} : AState).envSet "mode" (V [.tbool]))
-    continued := some (({} : AState).envSet "mode" (V [.tfloat]))
+    normal := some (AState.empty.envSet "mode" (V [.tint]))
+    broke := some (AState.empty.envSet "mode" (V [.tbool]))
+    continued := some (AState.empty.envSet "mode" (V [.tfloat]))
     returned := some (V [.tnone],
-      ({} : AState).envSet "mode" (V [.tstr]))
+      AState.empty.envSet "mode" (V [.tstr]))
     raised := {
       cases := [
         {
           cls := "ValueError"
           value := V [.tobj "ValueError"]
           origin := {}
-          state := ({} : AState).envSet "mode" (V [.tnone])
+          state := AState.empty.envSet "mode" (V [.tnone])
         },
         {
           cls := "TypeError"
           value := V [.tobj "TypeError"]
           origin := {}
-          state := ({} : AState).envSet "mode" (V [.tcomplex])
+          state := AState.empty.envSet "mode" (V [.tcomplex])
         }
       ]
     }

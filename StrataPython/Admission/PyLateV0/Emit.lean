@@ -547,6 +547,8 @@ def emitAccepted (file : String) (src : List String) (ctx : Actx)
     ("file", Json.str file),
     ("source", Json.arr (src.map Json.str).toArray),
     ("status", Json.str "accepted"),
+    ("budget_spent", Json.bool false),
+    ("steps", Json.num ctx.steps),
     ("policy", Json.mkObj [
       ("preset", Json.str ctx.policy.preset),
       ("modes", Json.mkObj (ctx.policy.modes.map (fun (c, m) =>
@@ -615,6 +617,18 @@ def emitCheckOnly (file : String) (src : List String) : Json :=
                             ("deferred", Json.num 0)]),
     ("module", Json.mkObj [("may_raise", Json.arr #[]),
                            ("unreached", Json.arr #[])])]
+
+/-- The log of a run that spent its budget. Its results don't hold, so none is reported: the
+log has no result fields at all, so a consumer that ignores the status fails on a missing key
+instead of reading an empty result as a clean one. -/
+def emitBudgetSpent (file : String) (src : List String) (steps : Nat) : Json :=
+  Json.mkObj [
+    ("pylate_log", Json.num 1),
+    ("file", Json.str file),
+    ("source", Json.arr (src.map Json.str).toArray),
+    ("status", Json.str "budget_spent"),
+    ("budget_spent", Json.bool true),
+    ("steps", Json.num steps)]
 
 def emitRejected (file : String) (src : List String)
     (vs : Array Violation) : Json :=

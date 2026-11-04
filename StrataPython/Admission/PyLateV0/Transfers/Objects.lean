@@ -164,6 +164,7 @@ partial def attributeRead (services : Services) (p : Pos)
     (receiverExpr : Option Expr := none) : M Flow := do
   let context ← get
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tobj className =>
@@ -180,6 +181,7 @@ partial def attributeRead (services : Services) (p : Pos)
           |>.getD []
         if layout.contains name then
           let mut fieldValue : AbsVal := AbsVal.bot
+          if !(← spendLocations state taggedReceiver) then return {}
           for location in taggedReceiver.locs do
             if location.cls == .obj className then
               fieldValue := fieldValue.join (state.heapGet location (.field name))
@@ -215,6 +217,7 @@ partial def attributeRead (services : Services) (p : Pos)
             -- `tuninit` rather than a missing cell, so a weak store is as
             -- precise here as it is there and no more.
             let mut stored : AbsVal := AbsVal.bot
+            if !(← spendLocations state taggedReceiver) then return {}
             for location in taggedReceiver.locs do
               if location.cls == .obj className then
                 stored := stored.join (state.heapGet location (.field name))
@@ -346,9 +349,11 @@ partial def itemRead (services : Services) (p : Pos)
     (literalIndex : Option Nat) (state : AState) : M Flow := do
   let context ← get
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .ttuple =>
+      if !(← spendLocations state receiver) then return {}
       for location in receiver.locs do
         if location.cls.tag == .ttuple then
           match literalIndex with
@@ -369,6 +374,7 @@ partial def itemRead (services : Services) (p : Pos)
               (state.indexDefinitelyInRange (receiver.restrictTags [tag]) index)
     | .tlist =>
       let mut element : AbsVal := AbsVal.bot
+      if !(← spendLocations state receiver) then return {}
       for location in receiver.locs do
         if location.cls.tag == .tlist then
           element := element.join (state.heapGet location .elem)
@@ -394,6 +400,7 @@ partial def itemRead (services : Services) (p : Pos)
     | .trange =>
       result ← sequenceItemRead p tag index AbsVal.bot state result
     | .tdict =>
+      if !(← spendLocations state receiver) then return {}
       for location in receiver.locs do
         match location.cls with
         | .td typeName =>
@@ -570,6 +577,7 @@ partial def attributeWrite (services : Services) (p : Pos)
               outputState := outputState.heapSet locations.head! (.field name) value
               resUpdate p "strong"
             else
+              if !(← spendPasses state locations.length) then return {}
               for location in locations do
                 outputState := outputState.heapJoin location (.field name) value
               if !locations.isEmpty then
@@ -598,6 +606,7 @@ partial def itemWrite (services : Services) (p : Pos)
     (_literalIndex : Option Nat) (state : AState) : M Flow := do
   let context ← get
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tlist =>

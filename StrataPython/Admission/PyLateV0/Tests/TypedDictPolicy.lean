@@ -52,7 +52,7 @@ def receiver : AbsVal := V [.tdict] [location]
 
 /-- Required and read-only fields present, the optional one possibly absent. -/
 def state : AState :=
-  (((({} : AState).heapSet location (.literalKey "name") (V [.tstr]))
+  (((AState.empty.heapSet location (.literalKey "name") (V [.tstr]))
       |>.heapSet location (.literalKey "id") (V [.tint]))
       |>.heapSet location (.literalKey "note") (V [.tstr, .tmissing]))
       |>.heapSet location (.literalKey "tag") (V [.tstr, .tmissing])

@@ -88,7 +88,7 @@ def requireNormalCompletion (flow : Completion) : IO AState :=
   | none => throw (IO.userError "expected normal statement completion")
 
 def chainState (depth : Nat) : AState := Id.run do
-  let mut state := ({} : AState).envSet "x0" (V [.tstr])
+  let mut state := AState.empty.envSet "x0" (V [.tstr])
   for i in [1:depth + 1] do
     state := state.envSet s!"x{i}" (V [.tnone])
   return state
@@ -149,7 +149,7 @@ def testWhileRoutingAndExceptionStates : IO Unit := do
         state.envSet "refineTrue" (V [.tbool])
       let falseState := truth.falsy.map fun (_, state) =>
         state.envSet "refineFalse" (V [.tbool])
-      let raisedState := (trueState.getD ({} : AState)).envSet
+      let raisedState := (trueState.getD AState.empty).envSet
         "refineRaised" (V [.tfloat])
       pure {
         truthy := trueState
@@ -180,7 +180,7 @@ def testWhileRoutingAndExceptionStates : IO Unit := do
     body := markerBody 120
     elseBody := markerBody 121
   }
-  let (result, _) := (whileFixpoint services spec {}).run context
+  let (result, _) := (whileFixpoint services spec AState.empty).run context
   ensure result.broke.isNone "loop-local break escaped the while"
   ensure result.continued.isNone "loop-local continue escaped the while"
   let normal <- requireNormalCompletion result
@@ -216,7 +216,7 @@ def testWhileRoutingAndExceptionStates : IO Unit := do
 def iterableValue (site : NodeId) (cls : LocCls) (element : AbsVal)
     (nonempty : Bool := true) : AbsVal × AState :=
   let location : Loc := ⟨site, cls, true⟩
-  let state := ({} : AState).heapSet location .elem element
+  let state := AState.empty.heapSet location .elem element
   let state := if nonempty
     then strongEmptinessUpdate state location .nonempty
     else state
@@ -244,7 +244,7 @@ def testForBindingFailureBlocksBodyAndElse : IO Unit := do
     elseBody := markerBody 205
   }
   let (result, finalContext) :=
-    (forFixpoint services spec {}).run context
+    (forFixpoint services spec AState.empty).run context
   ensure result.normal.isNone
     "guaranteed binding failure on a nonempty iterable invented exhaustion"
   ensure finalContext.called.isEmpty
@@ -276,7 +276,7 @@ def testIterationProtocolFailure : IO Unit := do
     elseBody := markerBody 210
   }
   let (result, finalContext) :=
-    (forFixpoint services spec {}).run context
+    (forFixpoint services spec AState.empty).run context
   ensure result.normal.isNone
     "failed iter protocol invented a loop exhaustion"
   ensure finalContext.called.isEmpty
@@ -331,7 +331,7 @@ def testForBackedgesBreakElseAndGeneratorErrors : IO Unit := do
     body := markerBody 214
     elseBody := markerBody 215
   }
-  let (result, _) := (forFixpoint services spec {}).run context
+  let (result, _) := (forFixpoint services spec AState.empty).run context
   let normal <- requireNormalCompletion result
   ensure (containsTag (normal.envGet "sawWitness") .tbool)
     "for target did not receive a multiplicity witness"
@@ -434,7 +434,7 @@ def testAllComprehensionKinds : IO Unit := do
       | .cdict => 312
       | .cgen => 313
     let (flow, _) :=
-      (comprehension harness.services (compSpec kind site true) {}).run
+      (comprehension harness.services (compSpec kind site true) AState.empty).run
         context
     let (value, state) <- requireNormal flow
     ensure (containsTag value expectedTag)
@@ -481,7 +481,7 @@ def testComprehensionRecencyAndBeyondOldFuel : IO Unit := do
     iterable := markerExpr 322
   }
   let (flow, finalContext) :=
-    (comprehension services spec {}).run context
+    (comprehension services spec AState.empty).run context
   let (_, state) <- requireNormal flow
   ensure (containsTag (state.envGet s!"x{depth}") .tstr)
     "comprehension fixpoint stopped before a 25-edge propagation stabilized"
@@ -503,7 +503,7 @@ def testGeneratorComprehensionDefersBodyErrors : IO Unit := do
     ["StopIteration", "ValueError"]
   let spec := compSpec .cgen 330
   let (flow, finalContext) :=
-    (comprehension harness.services spec {}).run context
+    (comprehension harness.services spec AState.empty).run context
   let (value, _) <- requireNormal flow
   ensure (containsTag value .tgen)
     "generator comprehension did not return a generator"
@@ -527,7 +527,7 @@ def testOrdinaryComprehensionPropagatesBodyErrors : IO Unit := do
   let harness := compHarness .tint (some "BodyError")
     ["GeneratorError"]
   let (flow, _) :=
-    (comprehension harness.services (compSpec .clist 331) {}).run context
+    (comprehension harness.services (compSpec .clist 331) AState.empty).run context
   let _ <- requireNormal flow
   let _ <- findRaised flow.raised "BodyError"
   let generatorError <- findRaised flow.raised "GeneratorError"
@@ -550,7 +550,7 @@ def testGuaranteedComprehensionFailureHasNoNormalResult : IO Unit := do
     target := "item"
     iterable := markerExpr 341
   }
-  let (flow, _) := (comprehension services spec {}).run context
+  let (flow, _) := (comprehension services spec AState.empty).run context
   ensure flow.normal.isNone
     "guaranteed element failure on a nonempty source invented a result"
   let _ <- findRaised flow.raised "ElementError"

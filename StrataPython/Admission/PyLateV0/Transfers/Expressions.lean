@@ -95,6 +95,7 @@ def builtinTruth (value : AbsVal) (tag : Tag)
 partial def truth (services : Services) (p : Pos) (value : AbsVal)
     (state : AState) : M TruthFlow := do
   let mut result : TruthFlow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     let input := value.restrictTags [tag]
     match tag with
@@ -144,18 +145,24 @@ def logicalNot (services : Services) (p : Pos) (value : AbsVal)
   let converted ← truth services p value state
   pure (boolFlowOfTruth converted)
 
+/-- The most int literals an operand may have for `unaryLits` to compute the result's literals
+exactly. An operand with more gives an open int. Each nesting level of a loop like
+`while c: x = -~x` needs about `unaryLitBound` + 2 fixpoint rounds, so a nest of d such loops,
+each resetting the counter of the loop inside it, can need about (`unaryLitBound` + 2)^d rounds.
+Apart from `StrataPython/Admission/PyLateV0/corpus/semantics/unary_literal_loop.py`, which tests this bound, no unary
+operand in the PyLate, admission or translator corpus has more than one int literal. -/
+def unaryLitBound : Nat := 8
+
 /-- The literal set of an int-valued unary result.
 
-    Computing new literals is normally what makes a value domain
-    non-terminating, and the rule elsewhere is to set the open marker instead.
-    These three are the exception because they are *closed* on a finite set:
-    `+` is the identity, `-` is an involution, and `~` is one too
-    (`~~n = n`), so the closure of a program's literals under them is at most
-    twice their number. The unbounded case is `n = n - 1` in a loop, and that is
-    a binary operator, which keeps setting the marker.
-
-    Worth having because `xs[-1]` is ordinary Python, and without it the index
-    is an unknown int and every such subscript owes a bounds obligation. -/
+    Computing new literals can make a value domain grow without end, and the
+    rule elsewhere is to set the open marker instead. These three operators
+    keep a small set exact, because `xs[-1]` is ordinary Python: without it the
+    index is an unknown int and every such subscript owes a bounds obligation.
+    But their closure is not finite: `-~x == x + 1`, so `while c: x = -~x` adds
+    one literal to x per fixpoint round. So an operand with more than
+    `unaryLitBound` literals gives an open int, and the literal set at the loop
+    head stops growing. -/
 def unaryLits (op : UnOp) (produced : Tag) (input : AbsVal) : AbsVal :=
   let intLike := fun (tag : Tag) => tag == Tag.tint || tag == Tag.tbool
   if produced != Tag.tint || !input.tags.all intLike ||
@@ -167,7 +174,7 @@ def unaryLits (op : UnOp) (produced : Tag) (input : AbsVal) : AbsVal :=
       | .lint i => some i
       | .lbool b => some (if b then 1 else 0)
       | _ => none
-    if sources.isEmpty then V [produced]
+    if sources.isEmpty || sources.length > unaryLitBound then V [produced]
     else
       let apply := fun (i : Int) => match op with
         | .pos => i
@@ -185,6 +192,7 @@ partial def unaryOp (services : Services) (op : UnOp) (p : Pos)
   let dunder := op.dunder
   resSite p "unary" desc
   let mut result : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     let input := value.restrictTags [tag]
     let numeric : Option Tag := match tag with
@@ -336,6 +344,7 @@ partial def binary (services : Services) (p : Pos) (operator : BinOp)
   -- Claim the site before any operand hook can record against this node.
   resSite p "binop" s!"binop {operator.astName}"
   let mut result : Flow := {}
+  if !(← spendClassPairs state left right) then return {}
   for leftTag in left.tags do
     for rightTag in right.tags do
       result := result.join
@@ -481,6 +490,7 @@ partial def membership (services : Services) (p : Pos) (negated : Bool)
   let desc := s!"comparison {operator.astName}"
   resSite p "membership" desc
   let mut result : Flow := {}
+  if !(← spendClasses state container) then return {}
   for tag in container.tags do
     let receiver := container.restrictTags [tag]
     match tag with

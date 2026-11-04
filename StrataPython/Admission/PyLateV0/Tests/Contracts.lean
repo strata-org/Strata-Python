@@ -312,7 +312,7 @@ def services : StrataPython.Admission.PyLateV0.RuleDriven.Contracts.Services whe
   recursiveAnnotation := recursiveAnnotation
 
 def run (contract : ArgContract) (value : AbsVal)
-    (state : AState := {}) : Flow × Actx :=
+    (state : AState := AState.empty) : Flow × Actx :=
   (execute services position contract value state).run
     { policy := .audit }
 
@@ -375,7 +375,7 @@ def testIterable : IO Unit := do
   let listLocation : Loc := ⟨20, .list, true⟩
   let listValue := V [.tlist] [listLocation]
   let input := listValue.join (V [.tint])
-  let inputState := ({} : AState).heapSet listLocation .elem (V [.tstr])
+  let inputState := AState.empty.heapSet listLocation .elem (V [.tstr])
   let (mixed, _) := run .iterable input inputState
   let (iterator, iteratorState) <- normal mixed
   let iteratorLocation : Loc := ⟨position.id, .gen, true⟩
@@ -414,7 +414,7 @@ def tupleValue (site : NodeId) (slots : List AbsVal) :
   let tuple := V [.ttuple] [location]
   let state := slots.zipIdx.foldl
     (fun current (slot, index) =>
-      current.heapSet location (.tupleSlot index) slot) ({} : AState)
+      current.heapSet location (.tupleSlot index) slot) AState.empty
   let elements := slots.foldl AbsVal.join AbsVal.bot
   let state := state.heapSet location .elem elements
   let state := if slots.isEmpty then state
@@ -463,7 +463,7 @@ def testHashable : IO Unit := do
 
   let summaryLocation : Loc := ⟨38, .tuple, false⟩
   let summaryTuple := V [.ttuple] [summaryLocation]
-  let maybeEmptyState := ({} : AState).heapSet summaryLocation .elem (V [.tlist] [listLocation])
+  let maybeEmptyState := AState.empty.heapSet summaryLocation .elem (V [.tlist] [listLocation])
   let (maybeEmpty, _) :=
     run .hashable summaryTuple maybeEmptyState
   ensure (maybeEmpty.normal.isSome &&
@@ -479,7 +479,7 @@ def testHashable : IO Unit := do
 
   let dataclassLocation : Loc := ⟨39, .obj "FrozenPair", true⟩
   let dataclassValue := objectValue 39 "FrozenPair"
-  let dataclassState := (({} : AState).heapSet dataclassLocation (.field "first") (objectValue 391 "HashFirst")).heapSet dataclassLocation (.field "second") (objectValue 392 "HashSecond")
+  let dataclassState := (AState.empty.heapSet dataclassLocation (.field "first") (objectValue 391 "HashFirst")).heapSet dataclassLocation (.field "second") (objectValue 392 "HashSecond")
   let (dataclassHash, _) :=
     run .hashable dataclassValue dataclassState
   let (_, dataclassPost) <- normal dataclassHash
@@ -538,7 +538,7 @@ def testStringContracts : IO Unit := do
 
   let summaryLocation : Loc := ⟨43, .tuple, false⟩
   let summaryTuple := V [.ttuple] [summaryLocation]
-  let maybeEmptyState := ({} : AState).heapSet summaryLocation .elem (V [.tint])
+  let maybeEmptyState := AState.empty.heapSet summaryLocation .elem (V [.tint])
   let (maybeEmpty, _) :=
     run .stringOrTupleOfStrings summaryTuple maybeEmptyState
   ensure (maybeEmpty.normal.isSome &&
@@ -581,7 +581,7 @@ def freshMappingLocation : Loc :=
 def testMappingOrIterablePairs : IO Unit := do
   let sourceLocation : Loc := ⟨60, .dict, true⟩
   let source := V [.tdict] [sourceLocation]
-  let sourceState := (({} : AState).heapSet sourceLocation .dictKeys (strLitV "source-key")).heapSet sourceLocation .dictValues (V [.tfloat])
+  let sourceState := (AState.empty.heapSet sourceLocation .dictKeys (strLitV "source-key")).heapSet sourceLocation .dictValues (V [.tfloat])
   let (mappingFlow, _) :=
     run .mappingOrIterablePairs source sourceState
   let (mappingResult, mappingState) <- normal mappingFlow
@@ -677,7 +677,7 @@ def testMappingOrIterablePairs : IO Unit := do
 
   let updateLocation : Loc := ⟨67, .dict, true⟩
   let updateTarget := V [.tdict] [updateLocation]
-  let updateState := (({} : AState).heapSet updateLocation .dictKeys (strLitV "existing")).heapSet updateLocation .dictValues (V [.tstr])
+  let updateState := (AState.empty.heapSet updateLocation .dictKeys (strLitV "existing")).heapSet updateLocation .dictValues (V [.tstr])
   let (updateFlow, _) :=
     (executeMappingOrIterablePairsInto services position
       (objectValue 68 "PartialPairs") updateTarget updateState).run
@@ -723,7 +723,7 @@ def testOrderedArgumentPrelude : IO Unit := do
     }
   ]
   let (ordered, _) :=
-    (executeArguments services position arguments {}).run
+    (executeArguments services position arguments AState.empty).run
       { policy := .audit }
   match ordered.normal with
   | none => throw (IO.userError "ordered contract prelude lost normal flow")
@@ -749,7 +749,7 @@ def testOrderedArgumentPrelude : IO Unit := do
     }
   ]
   let (stopped, _) :=
-    (executeArguments services position stoppedArguments {}).run
+    (executeArguments services position stoppedArguments AState.empty).run
       { policy := .audit }
   ensure stopped.normal.isNone
     "guaranteed contract failure entered the operation body"

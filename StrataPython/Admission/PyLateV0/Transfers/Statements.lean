@@ -551,7 +551,9 @@ partial def statementPlan? (services : Services) (statement : Stmt)
     independently. -/
 partial def executeStatement (services : Services) (statement : Stmt)
     (state : AState) : M Completion := do
-  let reportedBefore := reportedClasses (<- get)
+  -- Out of budget: the run is marked, and the statement is not analysed.
+  if !(← spendOn state) then return {}
+  let reportedBefore := (<- get).reportedErrors
   let result <- match <- statementPlan? services statement state with
     | some completion => pure completion
     | none => executeStatementCore services statement state

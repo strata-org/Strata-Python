@@ -333,6 +333,7 @@ partial def v2InvokeCallable (position : Pos) (callee : AbsVal)
       handled := true
       output := output.join
         (← v2InvokeUser position name function arguments [] state)
+  if !(← spendClasses state callee) then return {}
   for tag in callee.tags do
     if let .tobj className := tag then
       if let some (owner, function) ← resolveMethodM className "__call__" then
@@ -512,15 +513,15 @@ partial def evalExprFlow (expression : Expr)
       | .cgen => .generator element
     let result <- RuleDriven.Fixpoint.comprehension v2FixpointServices
       { position, form, target, iterable, filters } state
-    modify fun after => {
-      after with
-      obligations := match kind with
-        | .cgen =>
-          after.obligations.filter fun obligation =>
-            obligation.node != position.id ||
-              obligation.kind != "special-method"
-        | _ => after.obligations
-    }
+    modify fun after => match kind with
+      | .cgen =>
+        let dropped := fun (obligation : Oblig) =>
+          obligation.node == position.id && obligation.kind == "special-method"
+        { after with
+          obligationList := after.obligationList.filter (!dropped ·)
+          obligationKeys := after.obligationList.foldl (init := after.obligationKeys)
+            fun keys o => if dropped o then keys.erase (o.node, o.kind, o.detail) else keys }
+      | _ => after
     pure result
   | _ =>
     match <- RuleDriven.StructuralExpressions.evaluate? v2StructuralServices
@@ -984,6 +985,7 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
   let mut out : AbsVal := AbsVal.bot
   let mut outSt : Option AState := none
   let mut exc := exc0
+  if !(← spendClasses st recv) then return {}
   for t in recv.tags do
     match t with
     | .tobj cn =>
@@ -1080,6 +1082,7 @@ partial def superCall (p : Pos) (owner m : String) (args : List Expr)
   let mut out : AbsVal := AbsVal.bot
   let mut outSt : Option AState := none
   let mut exc := argRs.exc.joinE kwRs.exc
+  if !(← spendClasses st recv) then return {}
   for t in recv.tags do
     match t with
     | .tobj cn =>
@@ -1191,6 +1194,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     (avs : List AbsVal) (kvs : List (String × AbsVal))
     (litKey : Option String) (st : AState) :
     M (Option Flow) := do
+  if !(← spendLocations st recv) then return some {}
   let c ← get
   let arg0 := avs.headD AbsVal.bot
   let elemJoin := fun (cls : LocCls) (edge : CellSelector) (v : AbsVal)
@@ -1449,6 +1453,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
         | some ci =>
           for (k, value) in kvs do
             st ← updateTypedDictField p recv l tn k ci value true st
+          if !(← spendLocations inputSt arg0) then return some {}
           for source in arg0.locs do
             match source.cls with
             | .td sourceName =>
@@ -1503,6 +1508,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
           | some ci =>
             for field in ci.fields do
               let mut fv : AbsVal := AbsVal.bot
+              if !(← spendLocations st recv) then return some {}
               for source in recv.locs do
                 if source.cls == LocCls.td tn then
                   fv := fv.join (st.heapGet source (.literalKey field.name))
@@ -1575,6 +1581,7 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
   | "len" => do
     let mut normal : Option AState := none
     let mut exc : Exc := {}
+    if !(← spendClasses st arg0) then return {}
     for tag in arg0.tags do
       match tag with
       | .tlist | .ttuple | .tdict | .tset | .tstr | .trange
@@ -1617,6 +1624,7 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
       return (Flow.of (V [.tstr]) (st) ({}))
     let mut normal : Option AState := none
     let mut exc : Exc := {}
+    if !(← spendClasses st arg0) then return {}
     for tag in arg0.tags do
       match tag with
       | .tobj className =>
@@ -1660,6 +1668,7 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
     let mut out : AbsVal := AbsVal.bot
     let mut normal : Option AState := none
     let mut exc : Exc := {}
+    if !(← spendClasses st arg0) then return {}
     for tag in arg0.tags do
       match tag with
       | .tgen =>
@@ -1691,6 +1700,7 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
             [arg0.restrictTags [tag]] [] st
           exc := exc.joinE result.exc
           let mut valid : AbsVal := result.val.restrictTags [.tgen, .tany]
+          if !(← spendClasses st result.val) then return {}
           for resultTag in result.val.tags do
             if let .tobj resultClass := resultTag then
               if (← resolveMethodM resultClass "__next__").isSome then
@@ -1733,6 +1743,7 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
     let mut out : AbsVal := AbsVal.bot
     let mut normal : Option AState := none
     let mut exc : Exc := {}
+    if !(← spendClasses st arg0) then return {}
     for tag in arg0.tags do
       match tag with
       | .tgen =>
@@ -1973,6 +1984,9 @@ end
 partial def materializeAnn (fuel : Nat) (site : NodeId) (a : Ann) (st : AState) :
     M (AbsVal × AState) := do
   if fuel == 0 then return (anyV, st)
+  -- Each value it builds spends the materialization cap: a recursive class gives a tree of
+  -- objects.
+  if !(← spendMaterialize) then return (anyV, st)
   let c ← get
   match a with
   | .any => pure (anyV, st)
@@ -2090,13 +2104,17 @@ def runProgram (prog : Program) : M AMulti := do
     glb }
   let stmts := prog.items.filterMap (fun i => match i with
     | .stmt s => some s | _ => none)
-  let moduleResult ← execBody stmts {}
+  let moduleResult ← execBody stmts AState.empty
   -- Every annotated top-level function is a verification boundary, even
   -- when no module-level call reaches it. Analyze it from a fresh contract
   -- state so the residual dashboard never reports a vacuous zero-site pass.
   for (fd, functionIndex) in fds.zipIdx do
     if !fd.params.all (·.ann.isSome) then continue
-    let mut rootSt : AState := {}
+    -- A spent run analyses nothing more.
+    if (← get).budgetSpent then break
+    -- Each root function's parameters get a cap of their own.
+    modify fun c => { c with materializeBudget := materializeCap }
+    let mut rootSt : AState := AState.empty
     let mut args : List AbsVal := []
     for (param, paramIndex) in fd.params.zipIdx do
       let (value, nextSt) ← match param.ann with

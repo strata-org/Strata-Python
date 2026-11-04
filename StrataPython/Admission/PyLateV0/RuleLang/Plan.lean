@@ -312,6 +312,11 @@ inductive ValueExpr
   | restrict (value : ValueExpr) (tags : Fset Tag)
 deriving Repr, Inhabited
 
+/-- The elements of `values` at the positions `parity`, `parity + 2`, …: with `0` a dict
+    literal's keys, and with `1` its values. -/
+def alternate (values : List AbsVal) (parity : Nat) : List AbsVal :=
+  values.zipIdx.filterMap fun (value, index) => if index % 2 == parity then some value else none
+
 partial def ValueExpr.eval (expression : ValueExpr) (frame : Frame)
     (state : AState) : AbsVal :=
   match expression with
@@ -321,8 +326,7 @@ partial def ValueExpr.eval (expression : ValueExpr) (frame : Frame)
     -- An attribute the node does not carry yields bottom, which the rule
     -- compiler rejects statically, so this is unreachable for a compiled rule.
     | _ => AbsVal.bot
-  | .joinEvaluated =>
-    frame.evaluated.foldl AbsVal.join AbsVal.bot
+  | .joinEvaluated => AbsVal.joinAll frame.evaluated
   | .bottom => AbsVal.bot
   | .none => V [.tnone]
   | .bool => V [.tbool]
@@ -334,8 +338,7 @@ partial def ValueExpr.eval (expression : ValueExpr) (frame : Frame)
   | .read source => frame.read source
   | .elements source => elemOf state (frame.read source)
   | .argumentElements =>
-    frame.call.input.positional.foldl
-      (fun out value => out.join (elemOf state value)) AbsVal.bot
+    AbsVal.joinAll (frame.call.input.positional.map (elemOf state))
   | .join left right => (left.eval frame state).join (right.eval frame state)
   | .without value tags => (value.eval frame state).withoutTags tags
   | .restrict value tags => (value.eval frame state).restrictTags tags
@@ -974,6 +977,14 @@ def clearCell (receiver : AbsVal) (cls : LocCls) (cell : CellSelector)
     else state
   | _ => state
 
+/-- The objects that `effect` writes into, as passes of `spendPasses`: one per location of its
+target, which `executeMutation` writes into one by one; one for a binding. -/
+def mutationPasses (effect : Mutation) (frame : Frame) (state : AState) : Nat :=
+  match effect with
+  | .grow target .. | .clear target .. | .emptiness target .. | .sizeOfChildren target .. =>
+    (target.eval frame state).locs.length
+  | .bind .. | .unbind .. => 1
+
 def executeMutation (effect : Mutation) (frame : Frame)
     (state : AState) : AState :=
   match effect with
@@ -1129,6 +1140,7 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
     result.bindNormal fun value nextState =>
       executePlan services p next (frame.push value) nextState
   | .mutate effect next =>
+    if !(← spendPasses state (mutationPasses effect frame state)) then return {}
     executePlan services p next frame (executeMutation effect frame state)
   | .letValue value next =>
     executePlan services p next (frame.push (value.eval frame state)) state
@@ -1242,7 +1254,7 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
   | .allocateSlots cls next =>
     let (fresh, allocated) := allocate state p.id cls []
     let location : Loc := ⟨p.id, cls, true⟩
-    let elements := frame.evaluated.foldl AbsVal.join AbsVal.bot
+    let elements := AbsVal.joinAll frame.evaluated
     let withSlots := frame.evaluated.zipIdx.foldl
       (fun current (value, index) =>
         current.heapSet location (.tupleSlot index) value) allocated
@@ -1253,29 +1265,17 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
   | .allocateMapping cls next =>
     let (fresh, allocated) := allocate state p.id cls []
     let location : Loc := ⟨p.id, cls, true⟩
-    let pairs := frame.evaluated.zipIdx
-    let keys := pairs.foldl
-      (fun out (value, index) =>
-        if index % 2 == 0 then out.join value else out) AbsVal.bot
-    let values := pairs.foldl
-      (fun out (value, index) =>
-        if index % 2 == 1 then out.join value else out) AbsVal.bot
+    let keyList := alternate frame.evaluated 0
+    let valueList := alternate frame.evaluated 1
     let initialized :=
-      (allocated.heapSet location .dictKeys keys).heapSet location .dictValues
-        values
+      (allocated.heapSet location .dictKeys (AbsVal.joinAll keyList)).heapSet location
+        .dictValues (AbsVal.joinAll valueList)
     -- A literal key gets its own cell, so a later read can prove it present.
-    let initialized := pairs.foldl
-      (fun current (value, index) =>
-        if index % 2 == 0 then
-          match value.strLits with
-          | [only] =>
-            if value.strOpen then current
-            else
-              match frame.evaluated[index + 1]? with
-              | some paired => current.heapSet location (.literalKey only) paired
-              | none => current
-          | _ => current
-        else current) initialized
+    let initialized := (keyList.zip valueList).foldl
+      (fun current (value, paired) =>
+        match value.strLits with
+        | [only] => if value.strOpen then current else current.heapSet location (.literalKey only) paired
+        | _ => current) initialized
     let initialized := strongEmptinessUpdate initialized location
       (if frame.evaluated.isEmpty then .empty else .nonempty)
     executePlan services p next (frame.push fresh) initialized
@@ -1412,23 +1412,34 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
     being re-established in every syntax rule. -/
 partial def executeChildren (services : Services) (p : Pos)
     (indices : List Nat) (next : Plan) (frame : Frame)
+    (state : AState) : M PlanResult :=
+  executeChildrenFrom services p frame.subterms.toArray indices [] next frame state
+
+/-- `executeChildren` over the node's subterms as an array, with `done`, the values of the
+    subterms evaluated so far, newest first. The array and the reversed list keep each step
+    constant-time, so a literal with thousands of elements costs time linear in its size. -/
+partial def executeChildrenFrom (services : Services) (p : Pos) (subterms : Array Subterm)
+    (indices : List Nat) (done : List AbsVal) (next : Plan) (frame : Frame)
     (state : AState) : M PlanResult := do
   match indices with
-  | [] => executePlan services p next frame state
+  | [] => executePlan services p next { frame with evaluated := frame.evaluated ++ done.reverse } state
   | index :: rest =>
-    match frame.subterms[index]? with
+    match subterms[index]? with
     | none =>
       oblige p "subterm-index"
-        s!"plan names child {index} of a node with {frame.subterms.length}"
+        s!"plan names child {index} of a node with {subterms.size}"
       pure {}
     | some subterm =>
+      -- Each subterm costs a step, so that a statement with many subterms, e.g. a literal
+      -- with thousands of elements, spends the budget by its size.
+      if !(← spendOn state) then return {}
       let child <- services.evalSubterm p subterm state
       let raisedOnly : PlanResult := { flow := { raised := child.raised } }
       match child.normal with
       | none => pure raisedOnly
       | some (value, childState) =>
-        let grown := { frame with evaluated := frame.evaluated ++ [value] }
-        let rest <- executeChildren services p rest next grown childState
+        let rest <- executeChildrenFrom services p subterms rest (value :: done) next frame
+          childState
         pure (raisedOnly.join rest)
 
 partial def executeProtocol (services : Services) (p : Pos)

@@ -39,6 +39,9 @@ def run_one(path, workdir, policy=None, sorts=None):
         raise SystemExit(f"{path}: pylate failed: {lean.stderr}")
     with open(log_path) as f:
         log = json.load(f)
+    if log["status"] == "budget_spent":
+        print(f"{path}: budget_spent (steps: {log['steps']}; no results)")
+        return log_path
     n = (len(log["violations"]) if log["status"] == "rejected"
          else log["summary"]["sites"])
     print(f"{path}: {log['status']} "

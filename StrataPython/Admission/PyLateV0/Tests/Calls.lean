@@ -84,7 +84,7 @@ def testRuleDataAndAnnotatedCall : IO Unit := do
           (state.envGet "x", state.envSet "calleeOnly" (V [.tstr]))
       }
   }
-  let caller := ({} : AState).envSet "caller" (V [.tbool])
+  let caller := AState.empty.envSet "caller" (V [.tbool])
   let argument := V [.tint, .tstr]
   let (flow, context) :=
     (execute services (position 100) (.userCall rule)
@@ -112,7 +112,7 @@ def testBindingFailureHasNoNormalFlow : IO Unit := do
     executeBody := fun _ state =>
       pure (.ofNormal (state.envSet "entered" (V [.tbool])))
   }
-  let caller := ({} : AState).envSet "caller" (V [.tint])
+  let caller := AState.empty.envSet "caller" (V [.tint])
   let (flow, _) :=
     (invokeUser services (position 101) "required" function [] [] caller)
       |>.run (auditContext)
@@ -133,7 +133,7 @@ def testDefaultSummary : IO Unit := do
       pure { returned := some (state.envGet "x", state) }
   }
   let (flow, context) :=
-    (invokeUser services (position 102) "with_default" function [] [] {})
+    (invokeUser services (position 102) "with_default" function [] [] AState.empty)
       |>.run (auditContext)
   let (value, _) <- normalCase flow
   ensure (containsTag value .tany)
@@ -173,7 +173,7 @@ def testDistinctExceptionalStates : IO Unit := do
         }
       }
   }
-  let caller := ({} : AState).envSet "caller" (V [.tfloat])
+  let caller := AState.empty.envSet "caller" (V [.tfloat])
   let (flow, _) :=
     (invokeUser services (position 103) "fails" function [] [] caller)
       |>.run (auditContext)
@@ -208,7 +208,7 @@ def testRecursionFailsClosed : IO Unit := do
           cases := [{
             cls := "AssertionError"
             value := AbsVal.bot
-            state := {}
+            state := AState.empty
             origin := {}
           }]
         }
@@ -218,7 +218,7 @@ def testRecursionFailsClosed : IO Unit := do
     (auditContext) with callStack := ["recur"]
   }
   let (flow, context) :=
-    (invokeUser services (position 104) "recur" function [] [] {})
+    (invokeUser services (position 104) "recur" function [] [] AState.empty)
       |>.run initial
   -- Re-entry fails closed: no normal completion. Summarising it as the declared
   -- return annotation with no raise would assume the deeper levels return within
@@ -271,7 +271,7 @@ def testGeneratorSummary : IO Unit := do
   }
   let callPosition := position 105
   let (flow, context) :=
-    (invokeUser services callPosition "items" function [] [] {})
+    (invokeUser services callPosition "items" function [] [] AState.empty)
       |>.run (auditContext)
   let (value, output) <- normalCase flow
   let generator : Loc :=
@@ -339,7 +339,7 @@ def testFrozenDataclassConstruction : IO Unit := do
   let callPosition := position 106
   let (flow, context) :=
     (constructClass services callPosition "FrozenPoint"
-      [V [.tint]] [] {}).run initial
+      [V [.tint]] [] AState.empty).run initial
   let (value, output) <- normalCase flow
   let objectLocation : Loc :=
     { site := callPosition.id, cls := .obj "FrozenPoint", recent := true }
@@ -393,7 +393,7 @@ def testTypedDictConstruction : IO Unit := do
   let callPosition := position 107
   let (flow, context) :=
     (constructClass services callPosition "Movie" []
-      [("year", V [.tbool])] {}).run initial
+      [("year", V [.tbool])] AState.empty).run initial
   let (value, output) <- normalCase flow
   let location : Loc :=
     { site := callPosition.id, cls := .td "Movie", recent := true }
@@ -418,7 +418,7 @@ def testTypedDictConstruction : IO Unit := do
   let positionalCall := position 113
   let (positionalFlow, positionalContext) :=
     (constructClass services positionalCall "Movie"
-      [V [.tdict] [source]] [] {}).run initial
+      [V [.tdict] [source]] [] AState.empty).run initial
   let (_, positionalState) <- normalCase positionalFlow
   let positionalResult : Loc :=
     { site := positionalCall.id, cls := .td "Movie", recent := true }
@@ -436,7 +436,7 @@ def testExceptionConstruction : IO Unit := do
   }
   let callPosition := position 108
   let (flow, _) :=
-    (constructBuiltinException services callPosition "ValueError" {})
+    (constructBuiltinException services callPosition "ValueError" AState.empty)
       |>.run (auditContext)
   let (value, _) <- normalCase flow
   let location : Loc :=
@@ -481,14 +481,14 @@ def testConstructionSignaturesAndInitReturn : IO Unit := do
 
   let (emptyFlow, _) :=
     (constructClass services (position 110) "EmptyNoInit"
-      [V [.tint]] [] {}).run initial
+      [V [.tint]] [] AState.empty).run initial
   ensure emptyFlow.normal.isNone
     "object.__init__ accepted an unexpected positional argument"
   let _ <- raisedCase emptyFlow "TypeError"
 
   let badPosition := position 111
   let (badFlow, _) :=
-    (constructClass services badPosition "BadInit" [] [] {}).run initial
+    (constructClass services badPosition "BadInit" [] [] AState.empty).run initial
   ensure badFlow.normal.isNone
     "non-None __init__ return retained a constructed instance"
   let badRaise <- raisedCase badFlow "TypeError"
@@ -502,7 +502,7 @@ def testConstructionSignaturesAndInitReturn : IO Unit := do
     (.builtinException (builtinExceptionRule "ValueError"))
   let (keywordFlow, _) :=
     (execute services (position 112) exceptionRule
-      { keywords := [("x", V [.tint])] } {}).run initial
+      { keywords := [("x", V [.tint])] } AState.empty).run initial
   ensure keywordFlow.normal.isNone
     "builtin exception constructor accepted a keyword argument"
   let _ <- raisedCase keywordFlow "TypeError"
@@ -545,7 +545,7 @@ def testFirstClassDispatchPlanAndExecution : IO Unit := do
   }
   let callPosition := position 109
   let (flow, context) :=
-    (execute services callPosition (.dispatch planned) {} {})
+    (execute services callPosition (.dispatch planned) {} AState.empty)
       |>.run initial
   let (value, _) <- normalCase flow
   ensure (containsTag value .tint && containsTag value (.tobj "Empty"))

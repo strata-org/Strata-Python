@@ -38,6 +38,34 @@ def exactDictCells (st : AState) (source : Loc) :
       else out
     | _ => out
 
+/-- `exactDictCells st source` for each `source` of `sources`, in one pass over the heap, where
+`exactDictCells` passes over the whole heap for each. A location's list is the one that
+`exactDictCells` gives: the same cells, in the same order. -/
+def exactDictCellsOf (st : AState) (sources : List Loc) :
+    Std.HashMap Loc (List (String × AbsVal)) :=
+  if sources.isEmpty then {} else
+  let wanted := Std.HashSet.ofList sources
+  st.heap.fold (init := {}) fun out key stored =>
+    let (location, cell) := key
+    match cell with
+    | .literalKey key =>
+      if wanted.contains location then
+        let present := stored.withoutTags [.tmissing]
+        if present.isBot then out else out.insert location ((key, present) :: out.getD location [])
+      else out
+    | _ => out
+
+/-- The dicts among `sources`, whose literal-key cells a read of a view over them reads. -/
+def dictSources (sources : AbsVal) : List Loc :=
+  sources.locs.filter (·.cls.tag == .tdict)
+
+/-- The literal-key cells of every dict that the views or item pairs at `locations` read
+(`dictViewSourceCell`), in one pass over the heap. -/
+def viewSourceCells (st : AState) (locations : List Loc) :
+    Std.HashMap Loc (List (String × AbsVal)) :=
+  exactDictCellsOf st (locations.flatMap fun location =>
+    dictSources (st.heapGet location dictViewSourceCell))
+
 def exactDictKeys (entries : List (String × AbsVal)) : AbsVal :=
   entries.foldl
     (fun out entry => out.join (strLitV entry.1))
@@ -55,8 +83,7 @@ field does not leak back in through the declaration-wide `key` summary.
 Generic dictionaries retain their smashed summary alongside exact literal
 cells.
 -/
-def dictKeysAt (st : AState) (source : Loc) : AbsVal :=
-  let entries := exactDictCells st source
+def dictKeysOf (st : AState) (source : Loc) (entries : List (String × AbsVal)) : AbsVal :=
   let exact := exactDictKeys entries
   match source.cls with
   | .td _ =>
@@ -64,9 +91,13 @@ def dictKeysAt (st : AState) (source : Loc) : AbsVal :=
   | .dict => exact.join (st.heapGet source .dictKeys)
   | _ => AbsVal.bot
 
-/-- Current value summary, with TypedDict missing sentinels removed. -/
-def dictValuesAt (st : AState) (source : Loc) : AbsVal :=
-  let entries := exactDictCells st source
+/-- `dictKeysOf` with the dict's own literal-key cells. -/
+def dictKeysAt (st : AState) (source : Loc) : AbsVal :=
+  dictKeysOf st source (exactDictCells st source)
+
+/-- Current value summary, with TypedDict missing sentinels removed, given the dict's literal-key
+cells `entries` (`exactDictCells`). -/
+def dictValuesOf (st : AState) (source : Loc) (entries : List (String × AbsVal)) : AbsVal :=
   let exact := exactDictValues entries
   match source.cls with
   | .td _ =>
@@ -76,45 +107,56 @@ def dictValuesAt (st : AState) (source : Loc) : AbsVal :=
   | .dict => exact.join (st.heapGet source .dictValues)
   | _ => AbsVal.bot
 
-def dictKeysOfSources (st : AState) (sources : AbsVal) : AbsVal := Id.run do
-  let mut out : AbsVal := AbsVal.bot
-  for source in sources.locs do
-    if source.cls.tag == .tdict then
-      out := out.join (dictKeysAt st source)
-  if Tag.tany ∈ sources.tags then
-    out := out.join anyV
-  return out.reduce
+/-- `dictValuesOf` with the dict's own literal-key cells. -/
+def dictValuesAt (st : AState) (source : Loc) : AbsVal :=
+  dictValuesOf st source (exactDictCells st source)
 
-def dictValuesOfSources (st : AState) (sources : AbsVal) : AbsVal := Id.run do
-  let mut out : AbsVal := AbsVal.bot
-  for source in sources.locs do
-    if source.cls.tag == .tdict then
-      out := out.join (dictValuesAt st source)
-  if Tag.tany ∈ sources.tags then
-    out := out.join anyV
-  return out.reduce
+/-- The keys of the dicts that `sources` may be, given their literal-key cells `cells`
+(`exactDictCellsOf`). -/
+def dictKeysOfSourcesIn (st : AState) (cells : Std.HashMap Loc (List (String × AbsVal)))
+    (sources : AbsVal) : AbsVal :=
+  -- One join of all the dicts' keys, in one pass over them (`AbsVal.joinAll`).
+  let parts := (dictSources sources).map fun source => dictKeysOf st source (cells.getD source [])
+  let parts := if Tag.tany ∈ sources.tags then parts ++ [anyV] else parts
+  (AbsVal.joinAll parts).reduce
+
+def dictKeysOfSources (st : AState) (sources : AbsVal) : AbsVal :=
+  dictKeysOfSourcesIn st (exactDictCellsOf st (dictSources sources)) sources
+
+/-- The values of the dicts that `sources` may be, given their literal-key cells `cells`
+(`exactDictCellsOf`). -/
+def dictValuesOfSourcesIn (st : AState) (cells : Std.HashMap Loc (List (String × AbsVal)))
+    (sources : AbsVal) : AbsVal :=
+  -- One join of all the dicts' values, in one pass over them (`AbsVal.joinAll`).
+  let parts := (dictSources sources).map fun source => dictValuesOf st source (cells.getD source [])
+  let parts := if Tag.tany ∈ sources.tags then parts ++ [anyV] else parts
+  (AbsVal.joinAll parts).reduce
+
+def dictValuesOfSources (st : AState) (sources : AbsVal) : AbsVal :=
+  dictValuesOfSourcesIn st (exactDictCellsOf st (dictSources sources)) sources
 
 /--
 The relational part of an items view. Exact literal-key cells and TypedDict
 field cells remain paired here; callers that cannot consume alternatives use
 the sound smashed key/value summaries instead.
 -/
-def dictItemCasesOfSources (st : AState) (sources : AbsVal) :
-    List DictItemCase := Id.run do
+def dictItemCasesOfSources (cells : Std.HashMap Loc (List (String × AbsVal)))
+    (sources : AbsVal) : List DictItemCase := Id.run do
   let mut out : List DictItemCase := []
   for source in sources.locs do
     if source.cls.tag == .tdict then
-      for (key, value) in exactDictCells st source do
+      for (key, value) in cells.getD source [] do
         out := out ++ [{ key := strLitV key, value }]
   return out
 
 def dictViewItemCases (st : AState) (view : AbsVal) :
     List DictItemCase := Id.run do
+  let items := view.locs.filter (·.cls == .dictitems)
+  let cells := viewSourceCells st items
   let mut out : List DictItemCase := []
-  for location in view.locs do
-    if location.cls == .dictitems then
-      let sources := st.heapGet location dictViewSourceCell
-      out := out ++ dictItemCasesOfSources st sources
+  for location in items do
+    let sources := st.heapGet location dictViewSourceCell
+    out := out ++ dictItemCasesOfSources cells sources
   return out
 
 /--
@@ -123,32 +165,40 @@ linked: a mutation after `items()` but before tuple consumption is visible.
 -/
 def dictItemSlot (st : AState) (pair : AbsVal) (index : Nat) :
     AbsVal := Id.run do
+  let tuples := pair.locs.filter (·.cls == .tuple)
+  let cells := viewSourceCells st tuples
   let mut out : AbsVal := AbsVal.bot
-  for location in pair.locs do
-    if location.cls == .tuple then
-      let sources := st.heapGet location dictViewSourceCell
-      if sources.isBot then
-        out := out.join (st.heapGet location (.tupleSlot index))
-      else if index == 0 then
-        out := out.join (dictKeysOfSources st sources)
-      else if index == 1 then
-        out := out.join (dictValuesOfSources st sources)
+  for location in tuples do
+    let sources := st.heapGet location dictViewSourceCell
+    if sources.isBot then
+      out := out.join (st.heapGet location (.tupleSlot index))
+    else if index == 0 then
+      out := out.join (dictKeysOfSourcesIn st cells sources)
+    else if index == 1 then
+      out := out.join (dictValuesOfSourcesIn st cells sources)
   return out.reduce
 
-def dictViewElements (st : AState) (location : Loc) : AbsVal :=
+/-- The elements of the dict view at `location`, given the literal-key cells `cells` of the dicts
+that it reads (`viewSourceCells`). -/
+def dictViewElementsIn (st : AState) (cells : Std.HashMap Loc (List (String × AbsVal)))
+    (location : Loc) : AbsVal :=
   let sources := st.heapGet location dictViewSourceCell
   if sources.isBot then
     st.heapGet location .elem
   else
     match location.cls with
-    | .dictkeys => dictKeysOfSources st sources
-    | .dictvalues => dictValuesOfSources st sources
+    | .dictkeys => dictKeysOfSourcesIn st cells sources
+    | .dictvalues => dictValuesOfSourcesIn st cells sources
     | .dictitems =>
-      let keys := dictKeysOfSources st sources
-      let values := dictValuesOfSources st sources
+      let keys := dictKeysOfSourcesIn st cells sources
+      let values := dictValuesOfSourcesIn st cells sources
       if keys.isBot || values.isBot then AbsVal.bot
       else st.heapGet location .elem
     | _ => AbsVal.bot
+
+/-- The elements of the dict view at `location`. -/
+def dictViewElements (st : AState) (location : Loc) : AbsVal :=
+  dictViewElementsIn st (viewSourceCells st [location]) location
 
 /--
 Element value of an iterable (the may-join over its locations).

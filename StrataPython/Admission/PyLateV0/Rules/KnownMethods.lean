@@ -252,6 +252,7 @@ def executeSymmetricDifferenceUpdate (p : Pos)
     return none
   let cases := argumentCases argument state
   let aliases := mustAliasSet receiver argument
+  if !(← spendLocations state receiver) then return some {}
   let partialState :=
     if aliases then
       clearSet receiver state
@@ -327,6 +328,7 @@ def executePopitem (p : Pos) (receiver : AbsVal)
   let mut mayBeEmpty := false
   let mut typedAlternatives : Flow := {}
   let mut hasGeneric := false
+  if !(← spendLocations state receiver) then return some {}
   for location in receiver.locs do
     match location.cls with
     | .dict =>
@@ -437,10 +439,12 @@ def executeMaketransMapping (p : Pos) (source : AbsVal)
   let mut values : AbsVal := AbsVal.bot
   let mut mapping := false
   let mut invalidSource := false
+  if !(← spendClasses state source) then return {}
   for tag in source.tags do
     match tag with
     | .tdict =>
       mapping := true
+      if !(← spendLocations state source) then return {}
       for location in source.locs do
         if location.cls.tag == .tdict then
           keys := keys.join (state.heapGet location .dictKeys)

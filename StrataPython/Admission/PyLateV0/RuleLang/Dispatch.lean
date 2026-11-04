@@ -46,6 +46,7 @@ partial def invokeCompiled (rules : CompiledRules) (fallback : Services)
     | none => fallback.invoke p operation receiver arguments keywords state
     | some value =>
       let mut result : Flow := {}
+      if !(← spendClasses state value) then return {}
       for tag in value.tags do
         let restricted := value.restrictTags [tag]
         match rules.find? (.method tag name) with

@@ -41,7 +41,7 @@ def hasRaised (flow : Flow) (cls : String) : Bool :=
 
 def testTruthRows : IO Unit := do
   let (flow, context) :=
-    (truth services position (V [.tint]) {}).run
+    (truth services position (V [.tint]) AState.empty).run
       { policy := Policy.audit }
   let result ← residual context
   ensure (result.kind == "truth") "truth residual kind differs"
@@ -53,14 +53,14 @@ def testTruthRows : IO Unit := do
 
 def testUnaryRows : IO Unit := do
   let (normal, normalContext) :=
-    (negate services position (V [.tbool]) {}).run
+    (negate services position (V [.tbool]) AState.empty).run
       { policy := Policy.audit }
   let normalResult ← residual normalContext
   ensure (caseIs normalResult "bool" "builtin int.__neg__")
     "bool negation route differs"
   ensure normal.normal.isSome "bool negation lost normal completion"
   let (failed, failedContext) :=
-    (negate services position (V [.tstr]) {}).run
+    (negate services position (V [.tstr]) AState.empty).run
       { policy := Policy.audit }
   let failedResult ← residual failedContext
   ensure (errorIs failedResult "str" "TypeError")
@@ -70,7 +70,7 @@ def testUnaryRows : IO Unit := do
 
 def testBinaryRows : IO Unit := do
   let (added, addContext) :=
-    (binary services position .add (V [.tint]) (V [.tbool]) {}).run
+    (binary services position .add (V [.tint]) (V [.tbool]) AState.empty).run
       { policy := Policy.audit }
   let addResult ← residual addContext
   ensure (addResult.kind == "binop" && addResult.desc == "binop Add")
@@ -79,7 +79,7 @@ def testBinaryRows : IO Unit := do
     "binary builtin route differs"
   ensure added.normal.isSome "integer addition lost normal completion"
   let (divided, divContext) :=
-    (binary services position .div (V [.tint]) (V [.tint]) {}).run
+    (binary services position .div (V [.tint]) (V [.tint]) AState.empty).run
       { policy := Policy.audit }
   let divResult ← residual divContext
   ensure (caseIs divResult "(int,int)" "builtin int numeric slot")
@@ -89,7 +89,7 @@ def testBinaryRows : IO Unit := do
   ensure (divided.normal.isSome && hasRaised divided "ZeroDivisionError")
     "division flow differs"
   let (failed, failedContext) :=
-    (binary services position .add (V [.tint]) (V [.tstr]) {}).run
+    (binary services position .add (V [.tint]) (V [.tstr]) AState.empty).run
       { policy := Policy.audit }
   let failedResult ← residual failedContext
   ensure (errorIs failedResult "(int,str)" "TypeError")
@@ -99,7 +99,7 @@ def testBinaryRows : IO Unit := do
 
 def testComparisonRows : IO Unit := do
   let (equal, equalContext) :=
-    (comparison services position .eq (V [.tint]) (V [.tstr]) {}
+    (comparison services position .eq (V [.tint]) (V [.tstr]) AState.empty
       "left == right").run { policy := Policy.audit }
   let equalResult ← residual equalContext
   ensure (equalResult.kind == "comparison" &&
@@ -109,7 +109,7 @@ def testComparisonRows : IO Unit := do
     "equality fallback row differs"
   ensure equal.normal.isSome "equality fallback lost normal completion"
   let (ordered, orderedContext) :=
-    (comparison services position .lt (V [.tint]) (V [.tstr]) {}
+    (comparison services position .lt (V [.tint]) (V [.tstr]) AState.empty
       "left < right").run { policy := Policy.audit }
   let orderedResult ← residual orderedContext
   ensure (errorIs orderedResult "(int,str)" "TypeError")
@@ -121,7 +121,7 @@ def testIdentityRow : IO Unit := do
   let source := "left is right"
   let (flow, context) :=
     (comparison services position .isOp
-      (V [.tnone, .tint]) (V [.tnone]) {} source).run
+      (V [.tnone, .tint]) (V [.tnone]) AState.empty source).run
         { policy := Policy.audit }
   let result ← residual context
   ensure (result.kind == "identity" && result.desc == source)
@@ -132,7 +132,7 @@ def testIdentityRow : IO Unit := do
 
 def testMembershipRows : IO Unit := do
   let (builtin, builtinContext) :=
-    (membership services position false (V [.tlist]) (V [.tdict]) {}).run
+    (membership services position false (V [.tlist]) (V [.tdict]) AState.empty).run
       { policy := Policy.audit }
   let builtinResult ← residual builtinContext
   ensure (builtinResult.kind == "membership" &&
@@ -146,7 +146,7 @@ def testMembershipRows : IO Unit := do
   ensure (builtinContext.obligations.any (·.kind == "hashability"))
     "dict membership lost the oracle hashability obligation"
   let (failed, failedContext) :=
-    (membership services position true (V [.tint]) (V [.tint]) {}).run
+    (membership services position true (V [.tint]) (V [.tint]) AState.empty).run
       { policy := Policy.audit }
   let failedResult ← residual failedContext
   ensure (failedResult.desc == "comparison NotIn")
@@ -156,7 +156,22 @@ def testMembershipRows : IO Unit := do
   ensure (failed.normal.isNone && hasRaised failed "TypeError")
     "unsupported membership flow differs"
 
+/-- A unary operator keeps a small literal set exact, and gives an open int past
+`unaryLitBound`, so that `while c: x = -~x` stops growing. -/
+def testUnaryLitBound : IO Unit := do
+  let one : AbsVal := { tags := [.tint], lits := [.lint 1] }
+  let negOne := unaryLits .neg .tint one
+  ensure (negOne.lits == [.lint (-1)] && !negOne.intOpen) "-1 is not exact"
+  let ints := fun (n : Nat) => (List.range n).map (fun (i : Nat) => Lit.lint (Int.ofNat i))
+  let many : AbsVal := { tags := [.tint], lits := ints (unaryLitBound + 1) }
+  let opened := unaryLits .invert .tint many
+  ensure (opened.lits.isEmpty && opened.intOpen) "a large literal set is not opened"
+  let edge : AbsVal := { tags := [.tint], lits := ints unaryLitBound }
+  let kept := unaryLits .pos .tint edge
+  ensure (kept.lits == edge.lits && !kept.intOpen) "the bound itself is not kept"
+
 def runAll : IO Unit := do
+  testUnaryLitBound
   testTruthRows
   testUnaryRows
   testBinaryRows

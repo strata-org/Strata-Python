@@ -18,7 +18,9 @@ behind: those would pass against a stale file, which is the failure mode a gate
 exists to prevent.
 
 Admission is decided by the lowering, before any policy applies and without the
-fixpoint, so this uses `pylate --check-only` and each program is checked once.
+fixpoint, so this uses `pylate --check-only` and each program is checked once. The gate
+also pins the reader's speed on generated programs, and the analysis's budget, which needs
+the full analysis.
 """
 
 from __future__ import annotations
@@ -26,10 +28,12 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import json
+import re
 import os
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import paths  # noqa: E402
@@ -75,6 +79,141 @@ def admission_of(key: str) -> dict:
     return {"key": key, "admission": "accepted"}
 
 
+#: The generated programs that pin the reader's speed, with the seconds each may take. Each
+#: takes well under a second. A recursion check that is cubic in the number of functions takes
+#: 38 s and more than 10 minutes on them.
+SPEED_PROGRAMS = {
+    # 2000 functions, each with a method call.
+    "method_calls": ("xs = [0]\n" + "".join(
+        f"def f{i}(ys: list) -> int:\n    ys.append({i})\n    return {i}\n\n"
+        for i in range(2000)), 10.0),
+    # A chain of 2000 functions, each calling the one before.
+    "call_chain": ("def f0() -> int:\n    return 0\n\n" + "".join(
+        f"def f{i}() -> int:\n    return f{i - 1}()\n\n" for i in range(1, 2000)), 10.0),
+}
+
+
+def speed_failures() -> list[str]:
+    """The generated programs that the reader admits too slowly, or doesn't admit."""
+    failures = []
+    for name, (source, bound) in SPEED_PROGRAMS.items():
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, f"{name}.py")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(source)
+            ast_path = paths.make_analyzer_input(path, os.path.join(directory, name))
+            log_path = os.path.join(directory, "log.json")
+            start = time.monotonic()
+            try:
+                subprocess.run([paths.PYLATE, ast_path, "--src", path, "--check-only",
+                                "-o", log_path], check=True, capture_output=True,
+                               timeout=3 * bound)
+            except subprocess.TimeoutExpired:
+                failures.append(f"speed program {name}: stopped after {3 * bound} s")
+                continue
+            seconds = time.monotonic() - start
+            with open(log_path, encoding="utf-8") as handle:
+                status = json.load(handle)["status"]
+        if status != "accepted":
+            failures.append(f"speed program {name}: {status}, expected accepted")
+        if seconds > bound:
+            failures.append(f"speed program {name}: {seconds:.1f} s, more than {bound} s")
+    return failures
+
+
+def doubled_comp() -> str:
+    """`StrataPython/Admission/PyLateV0/corpus/generated/comp.py` with its functions and their calls twice: the second copy
+    renames each `U<n>` to `U<n>r1`. About twice the module, for the budget's bound on work."""
+    with open(os.path.join(paths.LIB, "corpus", "generated", "comp.py"),
+              encoding="utf-8") as handle:
+        source = handle.read()
+    start = source.index("\ndef U000")
+    head, units = source[:start + 1], source[start + 1:]
+    renamed = re.sub(r"\bU(\d{3})_", r"U\1r1_", units)
+    return head + units + "\n\n" + renamed
+
+
+#: Generated programs that pin PyLate's budget: their source, the extra arguments, the status
+#: and steps the run must report (None: any), and the seconds it may take. A step costs one, and
+#: one more per 64 cells and names of the state it runs on (`stepCost`).
+BUDGET_PROGRAMS = {
+    # A loop, analysed in full.
+    "loop": ("def f(c: bool) -> int:\n    x = 0\n    while c:\n        x = x + 1\n    return x\n\n\n"
+             "r = f(True)\n", [], "accepted", 34, 10.0),
+    # The same loop, cut at the call, at the first statement, and in the loop.
+    "call_cut": ("def f(c: bool) -> int:\n    x = 0\n    while c:\n        x = x + 1\n    return x\n\n\n"
+                 "r = f(True)\n", ["--budget", "1"], "budget_spent", 1, 10.0),
+    "statement_cut": ("def f(c: bool) -> int:\n    x = 0\n    while c:\n        x = x + 1\n    return x\n\n\n"
+                      "r = f(True)\n", ["--budget", "2"], "budget_spent", 2, 10.0),
+    "loop_cut": ("def f(c: bool) -> int:\n    x = 0\n    while c:\n        x = x + 1\n    return x\n\n\n"
+                 "r = f(True)\n", ["--budget", "6"], "budget_spent", 6, 10.0),
+    # Constructors that each run two of the level below: 2^17 calls of __init__. This and the
+    # programs below time the analysis without the log (`--status-only`).
+    "constructors": ("class C0:\n    def __init__(self) -> None:\n        pass\n\n\n" + "".join(
+        f"class C{i}:\n    def __init__(self) -> None:\n        C{i - 1}()\n        C{i - 1}()\n\n\n"
+        for i in range(1, 18)) + "c = C17()\n", ["--status-only"], "accepted", 917501, 30.0),
+    # A root function whose parameter is a class with two and three fields of its own type: a
+    # tree of objects of 12 levels, built from the annotation, which spends the materialization
+    # cap.
+    "recursive_two": ('from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\n'
+                      'class Node:\n    f0: "Node"\n    f1: "Node"\n\n\n'
+                      'def touch(n: Node) -> int:\n    return 0\n', [], "budget_spent", 1, 30.0),
+    "recursive_three": ('from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\n'
+                        'class Node:\n    f0: "Node"\n    f1: "Node"\n    f2: "Node"\n\n\n'
+                        'def touch(n: Node) -> int:\n    return 0\n', [], "budget_spent", 1, 30.0),
+    # 400 root functions with three annotated parameters each: the cap is per function.
+    "many_roots": ("".join(f"def f{i}(a: int, b: str, c: bool) -> int:\n    return a\n\n\n"
+                           for i in range(400)), [], "accepted", 1200, 30.0),
+    # Literals of 8000 elements: each element is a step, and the run takes time linear in it.
+    "dict_literal": ("d = {" + ", ".join(f'"k{i}": {i}' for i in range(8000)) + "}\n", [],
+                     "accepted", 16002, 3.0),
+    "list_literal": ("d = [" + ", ".join(str(i) for i in range(8000)) + "]\n", [],
+                     "accepted", 8002, 3.0),
+    "literal_cut": ("d = {" + ", ".join(f'"k{i}": {i}' for i in range(8000)) + "}\n",
+                    ["--budget", "100"], "budget_spent", 100, 3.0),
+    # About twice comp.py: a pinned budget stops it within the time. The steps it takes up to
+    # the stop depend on the transfers, so they aren't pinned.
+    "doubled_comp": (doubled_comp(), ["--budget", "300000", "--status-only"], "budget_spent",
+                     None, 60.0),
+    # The same at the default budget, which it spends: the time of the slowest run that the
+    # budget allows, with a generous limit.
+    "doubled_comp_default": (doubled_comp(), ["--status-only"], "budget_spent", None, 60.0),
+    # Functions that each call the level below twice: the run spends the whole default budget.
+    "calls": ("def g0() -> int:\n    return 0\n\n\n" + "".join(
+        f"def g{i}() -> int:\n    return g{i - 1}() + g{i - 1}()\n\n\n" for i in range(1, 30))
+        + "r = g29()\n", ["--status-only"], "budget_spent", 1000000, 30.0),
+}
+
+
+def budget_failures() -> list[str]:
+    """The generated programs whose run reports the wrong status or steps, or takes too long."""
+    failures = []
+    for name, (source, extra, status, steps, bound) in BUDGET_PROGRAMS.items():
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, f"{name}.py")
+            with open(path, "w", encoding="utf-8") as handle:
+                handle.write(source)
+            ast_path = paths.make_analyzer_input(path, os.path.join(directory, name))
+            log_path = os.path.join(directory, "log.json")
+            start = time.monotonic()
+            try:
+                subprocess.run([paths.PYLATE, ast_path, "--src", path, "-o", log_path, *extra],
+                               check=True, capture_output=True, timeout=3 * bound)
+            except subprocess.TimeoutExpired:
+                failures.append(f"budget program {name}: stopped after {3 * bound} s")
+                continue
+            seconds = time.monotonic() - start
+            with open(log_path, encoding="utf-8") as handle:
+                log = json.load(handle)
+        if log["status"] != status:
+            failures.append(f"budget program {name}: {log['status']}, expected {status}")
+        if steps is not None and log.get("steps") != steps:
+            failures.append(f"budget program {name}: {log.get('steps')} steps, expected {steps}")
+        if seconds > bound:
+            failures.append(f"budget program {name}: {seconds:.1f} s, more than {bound} s")
+    return failures
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--verbose", action="store_true")
@@ -104,7 +243,7 @@ def main() -> int:
     with open(MANIFEST, encoding="utf-8") as handle:
         expected = json.load(handle)["programs"]
 
-    failures: list[str] = []
+    failures: list[str] = speed_failures() + budget_failures()
     for key in sorted(set(expected) | set(actual)):
         want, got = expected.get(key), actual.get(key)
         if want is None:

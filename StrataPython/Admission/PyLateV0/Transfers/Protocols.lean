@@ -94,6 +94,7 @@ def len (services : Services) (p : Pos) (arguments : List AbsVal)
     return ← wrongArity p state
   let receiver := arguments.headD AbsVal.bot
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     if builtinSized tag then
       record p "len" tag.render "builtin __len__"
@@ -148,6 +149,7 @@ def stringProtocol (services : Services) (p : Pos) (name : String)
     return Flow.ofNormal (V [.tstr]) state
   let receiver := arguments.headD AbsVal.bot
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tobj className =>
@@ -221,6 +223,7 @@ def iter (services : Services) (p : Pos) (arguments : List AbsVal)
     return ← wrongArity p state
   let receiver := arguments.headD AbsVal.bot
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tgen =>
@@ -298,6 +301,7 @@ def next (services : Services) (p : Pos) (arguments : List AbsVal)
   let hasDefault := arguments.length == 2
   let default := arguments[1]?.getD AbsVal.bot
   let mut result : Flow := {}
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tgen =>

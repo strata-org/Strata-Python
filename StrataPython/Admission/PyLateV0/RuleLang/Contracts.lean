@@ -228,6 +228,7 @@ partial def validateIteratorResult (services : Services)
     (position : Pos) (path : String) (result : AbsVal)
     (state : AState) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state result) then return {}
   for tag in result.tags do
     match tag with
     | .tgen =>
@@ -356,6 +357,7 @@ partial def executeFuel (services : Services) (fuel : Nat)
     -- Only a user object can carry the hook; every other value accepts.
     let mut output : Flow := {}
     let mut plain : AbsVal := AbsVal.bot
+    if !(← spendClasses state value) then return {}
     for tag in value.tags do
       match tag with
       | .tobj className =>
@@ -399,6 +401,7 @@ partial def executeRuntimeTags (_services : Services) (position : Pos)
     (path : String) : M Flow := do
   let accepted := expandedRuntimeTags accepted
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     if tag ∈ accepted then
       record position (ArgContract.runtimeTags accepted).label path
@@ -444,6 +447,7 @@ partial def executeOptional (services : Services) (fuel : Nat)
 partial def executeSupportsIndex (services : Services) (position : Pos)
     (value : AbsVal) (state : AState) (path : String) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tbool | .tint =>
@@ -492,6 +496,7 @@ partial def executeSupportsIndex (services : Services) (position : Pos)
 partial def executeIterable (services : Services) (position : Pos)
     (value : AbsVal) (state : AState) (path : String) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tlist | .ttuple | .tdict | .tdictkeys | .tdictitems
@@ -659,6 +664,7 @@ partial def executeHashableTuple (services : Services) (fuel : Nat)
     let output := Flow.ofNormal tuple state
     return ← addTypeError position output state
   let mut output : Flow := {}
+  if !(← spendPasses state locations.length) then return {}
   for location in locations do
     let selected := tupleAt tuple location
     if tupleMayBeEmpty state location then
@@ -672,6 +678,7 @@ partial def executeHashableTuple (services : Services) (fuel : Nat)
 partial def executeString (_services : Services) (position : Pos)
     (value : AbsVal) (state : AState) (path : String) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tstr =>
@@ -696,6 +703,7 @@ partial def executeFillCharacter (_services : Services) (position : Pos)
     (value : AbsVal) (state : AState) (path : String) : M Flow := do
   let mut output : Flow := {}
   let mut invalid := false
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tstr =>
@@ -730,6 +738,7 @@ partial def executeSeparatorString (_services : Services) (position : Pos)
   let mut output : Flow := {}
   let mut wrongType := false
   let mut empty := false
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     if tag == kind then
       let mayBeNonempty := tag != .tstr || value.strOpen ||
@@ -763,6 +772,7 @@ partial def executeStringOrTuple (services : Services) (fuel : Nat)
     (position : Pos) (value : AbsVal) (state : AState)
     (path : String) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tstr =>
@@ -793,6 +803,7 @@ partial def executeStringOrTuple (services : Services) (fuel : Nat)
 partial def executeCallableOrNone (services : Services) (position : Pos)
     (value : AbsVal) (state : AState) (path : String) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tnone =>
@@ -844,6 +855,7 @@ partial def executeMappingFresh (services : Services) (position : Pos)
 partial def executeMappingInto (services : Services) (position : Pos)
     (source target : AbsVal) (state : AState) (path : String) : M Flow := do
   let mut output : Flow := {}
+  if !(← spendClasses state source) then return {}
   for tag in source.tags do
     if !inertTag tag then
       let sourceCase := onlyTag source tag
@@ -893,6 +905,7 @@ partial def executeStringTuple (services : Services) (fuel : Nat)
     let output := Flow.ofNormal tuple state
     return ← addTypeError position output state
   let mut output : Flow := {}
+  if !(← spendPasses state locations.length) then return {}
   for location in locations do
     let selected := tupleAt tuple location
     if tupleMayBeEmpty state location then

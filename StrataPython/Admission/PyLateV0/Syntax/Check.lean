@@ -1413,34 +1413,42 @@ partial def calleeNames : Stmt -> List String
     Rejecting is the honest interim: the program is outside what can be analysed
     soundly today, and saying so is better than analysing it wrongly. -/
 def programRecursionViolations (program : Program) : List Violation :=
-  let functions := program.items.foldl (fun acc item =>
+  let functions := program.items.flatMap fun item =>
     match item with
-    | .fdef fn => acc ++ [(fn.name, fn.p, fn.body)]
-    | .cdef cls =>
-      acc ++ cls.methods.map (fun m => (s!"{cls.name}.{m.name}", m.p, m.body))
-    | .stmt _ => acc) []
-  let edges := functions.map (fun (name, _, body) =>
-    (name, (body.flatMap calleeNames).eraseDups))
-  let names := functions.map (·.1)
-  -- Reachability by iteration to a fixed point: `|names|` rounds suffice, since a
-  -- path through more than that many distinct functions must repeat one.
-  let step := fun (reach : List (String × List String)) =>
-    reach.map (fun (from_, tos) =>
-      (from_, (tos ++ tos.flatMap (fun t =>
-        (reach.find? (·.1 == t)).map (·.2) |>.getD [])).eraseDups))
-  let closure := names.foldl (fun acc _ => step acc) edges
+    | .fdef fn => [(fn.name, fn.p, fn.body)]
+    | .cdef cls => cls.methods.map (fun m => (s!"{cls.name}.{m.name}", m.p, m.body))
+    | .stmt _ => []
+  -- The callees of each function, by its name; the first function of a name wins.
+  let edges : Std.HashMap String (List String) := functions.foldl (fun m (name, _, body) =>
+    if m.contains name then m else m.insert name (body.flatMap calleeNames).eraseDups) {}
+  -- The names a function reaches through its callees, transitively. A round has callees to visit
+  -- only if the round before saw a function's name for the first time, so the frontier is empty
+  -- after `functions.length + 1` rounds. If it were not, the function would count as reaching
+  -- itself, which rejects it.
+  let rounds := functions.length + 1
+  let reach (name : String) : Std.HashSet String := Id.run do
+    let mut seen : Std.HashSet String := {}
+    let mut frontier := edges.getD name []
+    for _ in [0:rounds] do
+      if frontier.isEmpty then return seen
+      let mut next : List String := []
+      for t in frontier do
+        if seen.contains t then continue
+        seen := seen.insert t
+        next := edges.getD t [] ++ next
+      frontier := next
+    if frontier.isEmpty then return seen
+    return seen.insert name
   functions.filterMap (fun (name, position, _) =>
-    let short := (name.splitOn ".").getLast!
-    match closure.find? (·.1 == name) with
-    | some (_, reachable) =>
-      if reachable.contains name || reachable.contains short then
-        some {
-          line := position.line, col := position.col, node := position.id,
-          rule := "recursive-call",
-          detail := s!"{name} is reachable from itself: recursion needs a checked contract for the callee's result, raises and write set, which the subset does not yet have"
-        }
-      else none
-    | none => none)
+    let short := (name.splitOn ".").getLast?.getD name
+    let reachable := reach name
+    if reachable.contains name || reachable.contains short then
+      some {
+        line := position.line, col := position.col, node := position.id,
+        rule := "recursive-call",
+        detail := s!"{name} is reachable from itself: recursion needs a checked contract for the callee's result, raises and write set, which the subset does not yet have"
+      }
+    else none)
 
 def programHandlerFreshnessViolations (program : Program) : List Violation :=
   let declarations := program.items.filterMap (fun item => match item with

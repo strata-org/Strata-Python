@@ -7,10 +7,13 @@
 module
 
 public import StrataPython.Admission.PyLateV0.Fset
+public import StrataPython.Admission.PyLateV0.FsetProps
 public import StrataPython.Admission.PyLateV0.Domains.Value
+public import StrataPython.Admission.PyLateV0.Domains.ValueProps
 public import StrataPython.Admission.PyLateV0.Domains.Gamma
 public import StrataPython.Admission.PyLateV0.Domains.MroOrder
 public import StrataPython.Admission.PyLateV0.Cells.State
+public import StrataPython.Admission.PyLateV0.Cells.StateProps
 public import StrataPython.Admission.PyLateV0.Cells.Multi
 public import StrataPython.Admission.PyLateV0.Engine.Names
 public import StrataPython.Admission.PyLateV0.Engine.Policy
@@ -33,6 +36,7 @@ public import StrataPython.Admission.PyLateV0.Transfers.Dict
 public import StrataPython.Admission.PyLateV0.Rules.Opaque
 public import StrataPython.Admission.PyLateV0.Transfers.Protocols
 public import StrataPython.Admission.PyLateV0.Transfers.Expressions
+public import StrataPython.Admission.PyLateV0.Transfers.ExpressionsProps
 public import StrataPython.Admission.PyLateV0.Transfers.Fixpoint
 public import StrataPython.Admission.PyLateV0.Transfers.Objects
 public import StrataPython.Admission.PyLateV0.Transfers.Statements

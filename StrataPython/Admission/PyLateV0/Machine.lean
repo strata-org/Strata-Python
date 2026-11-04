@@ -74,13 +74,49 @@ structure MachineRaiseSite where
   mode : RMode
 deriving Repr, Inhabited
 
+/-- The annotation nodes that each root function's parameters may cost (`Actx.materializeBudget`). -/
+def materializeCap : Nat := 1000
+
+/-- The charged steps a run may take by default (`Actx.budget`, `stepCost`): about 1.6 times the
+613314 of the corpus program that takes the most,
+`StrataPython/Admission/PyLateV0/corpus/generated/comp.py`. A run that spends it gives
+`budget_spent`, which leaves every rule unchecked. A step costs more on a larger state, but the
+budget bounds the number of charged steps, not the time: a step doesn't count every cost of its
+work, e.g. the size of the values that it works on, such as a value that may be any of a thousand
+dicts. Measured without the log (`--status-only`), comp.py's run takes 9 s, and comp.py's functions
+and their calls five times over spend the budget in 18 s. A step also costs one more per `frameUnit`
+frames of the call stack (`spendOn`), so a chain of 4000 nested calls spends the budget in
+about 10 s. A step that works on several objects, e.g. a pop from a value that may be one of many
+dicts, goes over the state once for each of them, so it costs one more per `stateUnit` cells and
+names for each object beyond the first (`spendPasses`).
+
+The trade-off: a module larger than about 1.6 times comp.py, e.g. comp.py's functions and their
+calls twice, spends the budget, so every rule is unchecked for it. A larger budget would check
+such modules, at the cost of a longer worst case. -/
+def defaultBudget : Nat := 1000000
+
 structure Actx where
   classes     : ClassTable := []
   funcs       : List (String × FuncDef) := []
   glb         : List (String × AbsVal) := []
-  residuals   : List (NodeId × Residual) := []
-  obligations : List Oblig := []
-  machineRaises : List MachineRaiseSite := []
+  /-- The residual of each site. It is a hash map, as are the indexes of the obligations and
+      of the machine raises, because the analysis records into a site's row many times; a
+      search of a list at each record would take time quadratic in the program's size.
+      `Actx.residuals` gives the rows in the order the sites were first recorded
+      (`Residual.ord`). -/
+  residualMap : Std.HashMap NodeId Residual := {}
+  /-- The classes of the exceptions that some residual row reports (`verifyReported`). -/
+  reportedErrors : Std.HashSet String := {}
+  /-- The obligations in the order they were filed, and their keys, so that filing one twice
+      is found without a search. -/
+  obligationList : Array Oblig := #[]
+  obligationKeys : Std.HashSet (NodeId × String × String) := {}
+  /-- The machine raise sites in the order they were first recorded, and the index of each
+      (site, class) in that array. -/
+  machineRaiseList : Array MachineRaiseSite := #[]
+  machineRaiseIndex : Std.HashMap (NodeId × String) Nat := {}
+  /-- The classes of the machine raise sites. -/
+  machineRaisedClasses : Std.HashSet String := {}
   /-- Entry snapshots, keyed by `Addr` -- program point plus call context -- and
       carrying the `Pos` they were taken at so the per-line view can be derived
       from them.
@@ -128,9 +164,39 @@ structure Actx where
       raise the program handles is modelled rather than pruned: aborting a
       caught exception would kill a handler the source clearly relies on. -/
   activeHandlers : List (Fset String) := []
+  /-- The charged steps the run may still take: each statement, each subterm that a rule
+      evaluates (e.g. each element of a literal), each round of a loop's fixpoint and each call of
+      a user function costs `stepCost` of the state it runs on. It is a budget, not a proved bound.
+      Once it is spent, the run analyses nothing more, and its results don't hold
+      (`budgetSpent`). It bounds the charged steps, not the time (`defaultBudget`). -/
+  budget : Nat := defaultBudget
+  /-- Whether the run ran out of budget. -/
+  budgetSpent : Bool := false
+  /-- Whether the run keeps the states at its points (`states`, `Residual.atSts`), which the
+      log renders. The admission pass reads only which points have a state, so it doesn't keep
+      them: the states take memory and time that grow with the module. The analysis's results
+      don't depend on it. -/
+  keepStates : Bool := true
+  /-- The steps the run took. -/
+  steps : Nat := 0
+  /-- The annotation nodes that `materializeAnn` may still visit for the current root
+      function's parameters: each costs one, e.g. a bare `list` costs 3. Building a value
+      costs time that grows with the state, so a recursive class's tree of objects spends
+      this cap, not the steps: then the run's budget counts as spent. -/
+  materializeBudget : Nat := materializeCap
 deriving Inhabited
 
 abbrev M := StateM Actx
+
+/-- The residual rows, in the order their sites were first recorded. -/
+def Actx.residuals (c : Actx) : List (NodeId × Residual) :=
+  c.residualMap.toList.mergeSort fun a b => a.2.ord ≤ b.2.ord
+
+/-- The obligations, in the order they were filed. -/
+def Actx.obligations (c : Actx) : List Oblig := c.obligationList.toList
+
+/-- The machine raise sites, in the order they were first recorded. -/
+def Actx.machineRaises (c : Actx) : List MachineRaiseSite := c.machineRaiseList.toList
 
 /-- The current inlined call chain, outermost first; the module level is
     "module". Labels the per-invocation residual slices. -/
@@ -149,13 +215,91 @@ def addrAt (c : Actx) (pp : PP) : Addr :=
     frames := c.ctxFrames.map (·.1) }
 
 
+/-- Spend one value of the materialization cap. `false` when there is none left, which marks the
+run as out of budget. -/
+def spendMaterialize : M Bool := do
+  let c ← get
+  if c.materializeBudget == 0 then
+    set { c with budgetSpent := true, budget := 0 }
+    pure false
+  else
+    set { c with materializeBudget := c.materializeBudget - 1 }
+    pure true
+
+/-- The cells and names in a state, in units of `stateUnit`: what one step on it costs beyond
+the first. The work of a step grows with the state it reads, joins and copies, and the state
+grows with the module, e.g. every call of a module-level function leaves its objects. -/
+def stateUnit : Nat := 64
+
+/-- The steps that a step on `st` costs: one, and one more per `stateUnit` cells and names. -/
+def stepCost (st : AState) : Nat :=
+  1 + (st.heap.size + st.env.size) / stateUnit
+
+/-- The frames of the call stack that one more step pays for. A step's work also grows with the
+depth of the calls: each address that the step makes names every frame below it. -/
+def frameUnit : Nat := 64
+
+/-- Spend the steps of one step on `st` (`stepCost`), and one more per `frameUnit` frames of the
+call stack. `false` when the budget can't pay for them, which marks the run. -/
+def spendOn (st : AState) : M Bool := do
+  let c ← get
+  let cost := stepCost st + c.callStack.length / frameUnit
+  if c.budget < cost then
+    set { c with budgetSpent := true, budget := 0 }
+    pure false
+  else
+    set { c with budget := c.budget - cost, steps := c.steps + cost }
+    pure true
+
+/-- Spend `cost` steps more for the step in hand, which `spendOn` paid for once. `false` when the
+budget can't pay for them, which marks the run: the caller then skips that work, as a caller of
+`spendOn` skips its step, since nothing of a part in which the budget ran out counts. -/
+def spendSteps (cost : Nat) : M Bool := do
+  if cost == 0 then return true
+  let c ← get
+  if c.budget < cost then
+    set { c with budgetSpent := true, budget := 0 }
+    pure false
+  else
+    set { c with budget := c.budget - cost, steps := c.steps + cost }
+    pure true
+
+/-- Spend the steps of `n` passes of a step's work over `st`, beyond the first one, which `spendOn`
+paid for (`spendSteps`). An operation on a value that may be one of `n` objects, e.g. a pop from a
+value that may be any of `n` dicts, does its work once for each object, and that work may scan the
+whole state, e.g. for the iterators that a change of the dict's keys affects
+(`AState.markKeysChanged`). So each pass beyond the first costs one step per `stateUnit` cells and
+names of `st`. -/
+def spendPasses (st : AState) (n : Nat) : M Bool :=
+  spendSteps ((n - 1) * ((st.heap.size + st.env.size) / stateUnit))
+
+/-- `spendPasses` for an operation on each location of `v`. -/
+def spendLocations (st : AState) (v : AbsVal) : M Bool :=
+  spendPasses st v.locs.length
+
+/-- The number of classes whose instances `v` may be. -/
+def classCount (v : AbsVal) : Nat :=
+  v.tags.foldl (fun n tag => match tag with | .tobj _ => n + 1 | _ => n) 0
+
+/-- `spendPasses` for an operation that does its work once for each class whose instances `v` may
+be, e.g. an attribute read, which looks the name up in each class and joins its result with the
+others. -/
+def spendClasses (st : AState) (v : AbsVal) : M Bool :=
+  spendPasses st (classCount v)
+
+/-- `spendPasses` for an operation that does its work once for each pair of classes whose
+instances `left` and `right` may be, e.g. a comparison, which looks for the dunders of each pair. -/
+def spendClassPairs (st : AState) (left right : AbsVal) : M Bool :=
+  spendPasses st (max 1 (classCount left) * max 1 (classCount right))
+
 /-- File an obligation. Two obligations of one kind at one node are distinct when their
 details differ, e.g. two fields of a class that `__init__` leaves unset. -/
 def oblige (p : Pos) (kind detail : String) : M Unit :=
   modify fun c =>
-    if c.obligations.any (fun o => o.node == p.id && o.kind == kind && o.detail == detail) then c
-    else { c with obligations :=
-      c.obligations ++ [⟨p.line, p.col, p.id, kind, detail⟩] }
+    if c.obligationKeys.contains (p.id, kind, detail) then c
+    else { c with
+      obligationList := c.obligationList.push ⟨p.line, p.col, p.id, kind, detail⟩
+      obligationKeys := c.obligationKeys.insert (p.id, kind, detail) }
 
 /-- Whether one object may have both location classes: the same class, two dicts (a TypedDict is
 a dict), or a user class with anything, since a class may derive from it and from the other.
@@ -315,24 +459,29 @@ def resCase (p : Pos) (kind desc tag outcome : String) : M Unit :=
         errors := es
         reached := true
         perCtx := perCtx }
-    match c.residuals.find? (·.1 == p.id) with
-    | some _ =>
-      { c with residuals := c.residuals.map (fun (i, r) =>
-          if i == p.id then (i, upd r) else (i, r)) }
+    let reportedErrors := if outcome.startsWith "!" then
+        c.reportedErrors.insert (outcome.drop 1).toString
+      else c.reportedErrors
+    match c.residualMap[p.id]? with
+    | some r =>
+      -- The residual leaves the map before the update, so that the update owns it and its
+      -- per-context slices, which a recursion can make many of, instead of copying them.
+      { c with residualMap := (c.residualMap.erase p.id).insert p.id (upd r), reportedErrors }
     | none => { c with ordCtr := c.ordCtr + 1
-                       residuals := c.residuals ++ [(p.id, upd fresh)] }
+                       residualMap := c.residualMap.insert p.id (upd fresh)
+                       reportedErrors }
 
 /-- Claim a site's residual kind and description before anything it evaluates
     can record against the same node. Adds no outcome rows. -/
 def resSite (p : Pos) (kind desc : String) : M Unit :=
   modify fun c =>
-    match c.residuals.find? (·.1 == p.id) with
+    match c.residualMap[p.id]? with
     | some _ => c
     | none =>
       { c with
         ordCtr := c.ordCtr + 1
-        residuals := c.residuals ++ [(p.id,
-          { line := p.line, col := p.col, kind, desc, ord := c.ordCtr })] }
+        residualMap := c.residualMap.insert p.id
+          { line := p.line, col := p.col, kind, desc, ord := c.ordCtr } }
 
 /-- Record an outcome on a site that already has a residual, reusing its kind
     and description. A hook invoked while evaluating a site must not decide how
@@ -340,8 +489,8 @@ def resSite (p : Pos) (kind desc : String) : M Unit :=
 def resCaseAt (p : Pos) (fallbackKind fallbackDesc tag outcome : String) :
     M Unit := do
   let c ← get
-  match c.residuals.find? (·.1 == p.id) with
-  | some (_, existing) => resCase p existing.kind existing.desc tag outcome
+  match c.residualMap[p.id]? with
+  | some existing => resCase p existing.kind existing.desc tag outcome
   | none => resCase p fallbackKind fallbackDesc tag outcome
 
 /-- Report an outcome only if the site already has a residual.
@@ -354,80 +503,62 @@ def resCaseAt (p : Pos) (fallbackKind fallbackDesc tag outcome : String) :
     outcome and inventing a site. -/
 def resCaseIfPresent (p : Pos) (tag outcome : String) : M Unit := do
   let c <- get
-  match c.residuals.find? (·.1 == p.id) with
-  | some (_, existing) => resCase p existing.kind existing.desc tag outcome
+  match c.residualMap[p.id]? with
+  | some existing => resCase p existing.kind existing.desc tag outcome
   | none => pure ()
-
-/-- Classes that the residual table actually reports. `machineRaises` is
-    deliberately not consulted: it is populated by the raise itself, so counting
-    it would make the check below vacuous. -/
-def reportedClasses (c : Actx) : Fset String :=
-  c.residuals.foldl (fun out (_, residual) =>
-    residual.errors.foldl (fun out row =>
-      match (row.splitOn " -> ").getLast? with
-      | some outcome =>
-        Fset.insert (if outcome.startsWith "abort " then
-          (outcome.drop 6).toString else outcome) out
-      | none => out) out) []
 
 /-- `classes` are the exceptional outcomes a statement produced. Attribution to
     a particular operand site is the transfer's business; what must not happen
     is an outcome that no site reports at all, which is how an empty-list
     `list.pop` came to have `IndexError` in its flow and nothing in the log. -/
-def verifyReported (p : Pos) (before : Fset String)
+def verifyReported (p : Pos) (before : Std.HashSet String)
     (classes : Fset String) : M Unit := do
   if classes.isEmpty then return
   let c ← get
-  let reported := reportedClasses c
-  -- A class the interpreter never machine-raised cannot be an interpreter
-  -- outcome, so it came from an explicit `raise`, which is not a dispatch site.
+  -- The classes that the residual table reports are `reportedErrors`. A class the interpreter
+  -- never machine-raised cannot be an interpreter outcome, so it came from an explicit `raise`,
+  -- which is not a dispatch site. `machineRaises` is not consulted for the reported classes:
+  -- it is populated by the raise itself, so counting it would make the check vacuous.
   -- Provenance itself does not survive the legacy AMulti bridge, which carries
   -- only a class set, so this criterion stands in for it until statement
   -- routing stops going through AMulti.
-  let machineRaised : Fset String :=
-    c.machineRaises.foldl (fun out site => Fset.insert site.exc out) []
   for cls in classes do
-    if machineRaised.contains cls && !(reported.contains cls)
+    if c.machineRaisedClasses.contains cls && !(c.reportedErrors.contains cls)
         && !(before.contains cls) then
       oblige p "unreported-outcome"
         s!"{cls} is an outcome of this statement but no site reports it"
 
 def resExpr (p : Pos) (src : String) : M Unit :=
   modify fun c =>
-    { c with residuals := c.residuals.map (fun (i, r) =>
-        if i == p.id then (i, { r with expr := src }) else (i, r)) }
+    { c with residualMap := c.residualMap.modify p.id fun r => { r with expr := src } }
 
 def resAt (p : Pos) (st : AState) : M Unit :=
   modify fun c =>
-    { c with residuals := c.residuals.map (fun (i, r) =>
-        if i == p.id then
-          (i, { r with atSt := some (match r.atSt with
-                  | some prev => prev.join st
-                  | none => st) })
-        else (i, r)) }
+    if !c.keepStates then c else
+    { c with residualMap := c.residualMap.modify p.id fun r =>
+        { r with atSt := some (match r.atSt with
+                | some prev => prev.join st
+                | none => st) } }
 
 def resResult (p : Pos) (v : AbsVal) : M Unit :=
   modify fun c =>
     let lbl := ctxLabel c
-    { c with residuals := c.residuals.map (fun (i, r) =>
-        if i == p.id then
-          let slice := ((r.perCtx.find? (·.1 == lbl)).map (·.2)).getD {}
-          let slice' : CtxSlice := { slice with result := slice.result.join v }
-          let perCtx := if r.perCtx.any (·.1 == lbl)
-            then r.perCtx.map (fun (l, s) =>
-              if l == lbl then (l, slice') else (l, s))
-            else r.perCtx ++ [(lbl, slice')]
-          -- The site's result is the join of each context's result.
-          (i, { r with
-                result := r.result.join v
-                perCtx := perCtx })
-        else (i, r)) }
+    { c with residualMap := c.residualMap.modify p.id fun r =>
+        let slice := ((r.perCtx.find? (·.1 == lbl)).map (·.2)).getD {}
+        let slice' : CtxSlice := { slice with result := slice.result.join v }
+        let perCtx := if r.perCtx.any (·.1 == lbl)
+          then r.perCtx.map (fun (l, s) =>
+            if l == lbl then (l, slice') else (l, s))
+          else r.perCtx ++ [(lbl, slice')]
+        -- The site's result is the join of each context's result.
+        { r with
+          result := r.result.join v
+          perCtx := perCtx } }
 
 def resUpdate (p : Pos) (mode : String) : M Unit :=
   modify fun c =>
-    { c with residuals := c.residuals.map (fun (i, r) =>
-        if i == p.id then (i, { r with updates := Fset.insert mode r.updates })
-        else (i, r)) }
+    { c with residualMap := c.residualMap.modify p.id fun r =>
+        { r with updates := Fset.insert mode r.updates } }
 
 /-- Record the state at a program point.
 
@@ -438,7 +569,8 @@ def snapAt (pp : PP) (p : Pos) (st : AState) : M Unit :=
   if p.line == 0 then pure () else
   modify fun c =>
     let key := addrAt c pp
-    let joined := match c.states[key]? with
+    -- Without `keepStates`, the point only records that it has a state.
+    let joined := if !c.keepStates then AState.empty else match c.states[key]? with
       | some (_, old) => old.join st
       | none => st
     { c with states := c.states.insert key (p, joined) }
@@ -506,13 +638,14 @@ def mraise (p : Pos) (e : Exc) (st : AState) (ts : Fset String)
     -- wins, because it is a proof duty owed for the context that does not
     -- handle the raise, and dropping it would discharge that duty for free.
     modify fun c =>
-      match c.machineRaises.find? (fun r => r.node == p.id && r.exc == cls) with
-      | some existing =>
-        if existing.mode == RMode.abort || mode == RMode.model then c
-        else { c with machineRaises := c.machineRaises.map fun r =>
-          if r.node == p.id && r.exc == cls then { r with mode } else r }
-      | none => { c with machineRaises := c.machineRaises ++
-          [⟨p.id, p.line, p.col, cls, mode⟩] }
+      match c.machineRaiseIndex[(p.id, cls)]? with
+      | some i =>
+        if c.machineRaiseList[i]?.any (·.mode == RMode.abort) || mode == RMode.model then c
+        else { c with machineRaiseList := c.machineRaiseList.modify i fun r => { r with mode } }
+      | none => { c with
+          machineRaiseList := c.machineRaiseList.push ⟨p.id, p.line, p.col, cls, mode⟩
+          machineRaiseIndex := c.machineRaiseIndex.insert (p.id, cls) c.machineRaiseList.size
+          machineRaisedClasses := c.machineRaisedClasses.insert cls }
     if aborts then
       oblige p s!"abort:{cls}"
         s!"machine raise of {cls} aborts under policy ({cat}=abort): prove this site safe"
@@ -688,11 +821,14 @@ partial def annEntailedDeep (fuel : Nat) (t : ClassTable) (st : AState)
           recur (st.heapGet location .dictValues) (args[1]?.getD .any))
       | "tuple" | "Tuple" =>
         let locations := matching .tuple
-        !locations.isEmpty && locations.all (fun location =>
-          if variadic then
-            recur (st.heapGet location .elem) (args.headD .any)
-          else
-            st.tupleSlotCount location == args.length &&
+        if variadic then
+          !locations.isEmpty && locations.all (fun location =>
+            recur (st.heapGet location .elem) (args.headD .any))
+        else
+          -- The slot counts of all the tuples, in one pass over the heap.
+          let counts := st.tupleSlotCounts locations
+          !locations.isEmpty && locations.all (fun location =>
+            counts.getD location 0 == args.length &&
               args.zipIdx.all (fun (slotAnn, index) =>
                 let slot := st.heapGet location (.tupleSlot index)
                 !slot.isBot && recur slot slotAnn))

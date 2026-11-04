@@ -112,6 +112,7 @@ def executeGet (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
   let keys := keyCases key
   let mut value : AbsVal := AbsVal.bot
   let mut exceptions : Exc := {}
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
@@ -168,6 +169,7 @@ def executePop (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
   let mut value : AbsVal := AbsVal.bot
   let mut exceptions : Exc := {}
   let mut outputState := state
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
@@ -228,6 +230,7 @@ def executePop (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
     exceptions ← mraise p exceptions outputState ["TypeError"]
   -- A successful `pop` removes one key, so cardinality is no longer known and
   -- the removed literal may be gone.
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     if location.cls == .dict then
       let strong := isSoleRecentTarget receiver location
@@ -248,6 +251,7 @@ def executeKeysOrValues (p : Pos) (receiver : AbsVal)
     (keys : Bool) (state : AState) : M Flow := do
   let context ← get
   let mut elements : AbsVal := AbsVal.bot
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
@@ -372,6 +376,7 @@ def executeUpdate (p : Pos) (receiver : AbsVal)
     joinDictEdge receiver .dictKeys (edgeReadDict sourceValue .dictKeys inputState)
       (joinDictEdge receiver .dictValues
         (edgeReadDict sourceValue .dictValues inputState) inputState)
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     if location.cls == .dict then
       -- Keyword arguments are keys too. Only the positional source was folded
@@ -394,6 +399,7 @@ def executeUpdate (p : Pos) (receiver : AbsVal)
         for (key, value) in keywords do
           outputState ← updateTypedDictField p receiver location typeName key
             info value true outputState
+        if !(← spendLocations state sourceValue) then return {}
         for source in sourceValue.locs do
           match source.cls with
           | .td sourceName =>
@@ -441,6 +447,7 @@ def executeCopy (p : Pos) (receiver : AbsVal)
   let mut result : AbsVal := AbsVal.bot
   let mut outputState := state
   let mut seen : Fset LocCls := []
+  if !(← spendLocations state receiver) then return {}
   for source in receiver.locs do
     if source.cls.tag == .tdict && !(source.cls ∈ seen) then
       seen := Fset.insert source.cls seen
@@ -454,6 +461,7 @@ def executeCopy (p : Pos) (receiver : AbsVal)
         | some info =>
           for field in info.fields do
             let mut fieldValue : AbsVal := AbsVal.bot
+            if !(← spendLocations state receiver) then return {}
             for candidate in receiver.locs do
               if candidate.cls == LocCls.td typeName then
                 fieldValue := fieldValue.join
@@ -517,6 +525,7 @@ def executeClear (p : Pos) (receiver : AbsVal)
     (state : AState) : M Flow := do
   let context ← get
   let mut outputState := state
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
@@ -550,6 +559,7 @@ def executeClear (p : Pos) (receiver : AbsVal)
           (outputState.heapSet only .dictKeys AbsVal.bot).heapSet only .dictValues AbsVal.bot
     | _ => pure ()
   -- `clear` empties the dictionary: retire its keys and its cardinality.
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     if location.cls.tag == .tdict then
       outputState := retireKeys outputState receiver location .empty

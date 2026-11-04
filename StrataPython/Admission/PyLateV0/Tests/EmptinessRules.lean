@@ -50,7 +50,7 @@ def run (name : String) (receiver : AbsVal) (arguments : List AbsVal)
 def collection (site : NodeId) (cls : LocCls) (element : AbsVal)
     (emptiness : Emptiness) : AbsVal × AState :=
   let location : Loc := ⟨site, cls, true⟩
-  let state := (({} : AState).heapSet location .elem element)
+  let state := (AState.empty.heapSet location .elem element)
   (V [cls.tag] [location], strongEmptinessUpdate state location emptiness)
 
 def hasRaised (flow : Flow) (cls : String) : Bool :=

@@ -231,6 +231,18 @@ def join (v w : AbsVal) : AbsVal where
   litsOpen := Fset.union v.litsOpen w.litsOpen
   witness := v.witness || w.witness
 
+/-- `vs.foldr join bot`, with each component's union computed in one pass over `vs`
+    (`joinAll_eq_foldr`). As a value it also equals the left fold `vs.foldl join bot`
+    (`joinAll_le_foldl`). -/
+def joinAll (vs : List AbsVal) : AbsVal where
+  tags    := Fset.unionAll (vs.map (·.tags))
+  locs    := Fset.unionAll (vs.map (·.locs))
+  funcs   := Fset.unionAll (vs.map (·.funcs))
+  classes := Fset.unionAll (vs.map (·.classes))
+  lits    := Fset.unionAll (vs.map (·.lits))
+  litsOpen := Fset.unionAll (vs.map (·.litsOpen))
+  witness := vs.any (·.witness)
+
 def le (v w : AbsVal) : Bool :=
   Fset.subset v.tags w.tags && Fset.subset v.locs w.locs &&
   Fset.subset v.funcs w.funcs && Fset.subset v.classes w.classes &&

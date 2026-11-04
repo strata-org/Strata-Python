@@ -57,7 +57,7 @@ def leafServices : StructuralServices where
 def auditContext : Actx := { policy := .audit }
 
 def testConstantsAndNames : IO Unit := do
-  let stringFlow := evalConstant (.cstr "field") {}
+  let stringFlow := evalConstant (.cstr "field") AState.empty
   let (stringValue, _) <- requireNormal stringFlow "string constant"
   ensure (hasTag stringValue .tstr &&
       stringValue.strLits == ["field"] && !stringValue.strOpen)
@@ -66,14 +66,14 @@ def testConstantsAndNames : IO Unit := do
   let localContext : Actx :=
     { policy := .audit, localScopes := [["local"]] }
   let (missingLocal, _) :=
-    (evalName (position 1) "local" {}).run localContext
+    (evalName (position 1) "local" AState.empty).run localContext
   ensure missingLocal.normal.isNone
     "definitely unbound local retained a normal continuation"
   let localRaised <- requireRaised missingLocal "UnboundLocalError"
   ensure (hasTag (localRaised.state.envGet "local") .tunbound)
     "local unbound exception lost its raise-point state"
 
-  let maybeState := ({} : AState).envSet "local"
+  let maybeState := AState.empty.envSet "local"
     (V [.tint, .tunbound])
   let (maybeLocal, _) :=
     (evalName (position 2) "local" maybeState).run localContext
@@ -88,7 +88,7 @@ def testConstantsAndNames : IO Unit := do
     "exception state was narrowed along with the normal state"
 
   let (missingGlobal, _) :=
-    (evalName (position 3) "missing_global" {}).run auditContext
+    (evalName (position 3) "missing_global" AState.empty).run auditContext
   ensure (raisedCase? missingGlobal "NameError").isSome
     "missing global did not raise NameError"
 
@@ -140,7 +140,7 @@ def testSourceOrderedLists : IO Unit := do
     .name (position 12) "third"
   ]
   let (result, _) :=
-    (evalExpressions orderedServices expressions {}).run auditContext
+    (evalExpressions orderedServices expressions AState.empty).run auditContext
   ensure (result.values.length == 3)
     "source-ordered list lost a normal value"
   match result.normal with
@@ -164,7 +164,7 @@ def testSourceOrderedLists : IO Unit := do
     .name (position 14) "after"
   ]
   let (stopped, _) :=
-    (evalExpressions orderedServices stoppedExpressions {}).run auditContext
+    (evalExpressions orderedServices stoppedExpressions AState.empty).run auditContext
   ensure stopped.normal.isNone
     "guaranteed expression failure retained normal flow"
   match stopped.raised.cases.find? (·.cls == "RuntimeError") with
@@ -203,7 +203,7 @@ def testBoolValueSemantics : IO Unit := do
     .name (position 21) "must_not_run"
   ]
   let (andFlow, _) :=
-    (evalBoolOp boolServices true falseAnd {}).run auditContext
+    (evalBoolOp boolServices true falseAnd AState.empty).run auditContext
   let (andValue, andState) <- requireNormal andFlow "and expression"
   ensure (hasTag andValue .tnone && lacksTag andValue .tbool)
     "`and` did not return its statically falsy operand"
@@ -216,7 +216,7 @@ def testBoolValueSemantics : IO Unit := do
     .name (position 23) "right"
   ]
   let (orFlow, _) :=
-    (evalBoolOp boolServices false falseOr {}).run auditContext
+    (evalBoolOp boolServices false falseOr AState.empty).run auditContext
   let (orValue, orState) <- requireNormal orFlow "or expression"
   ensure (hasTag orValue .tstr && lacksTag orValue .tbool &&
       hasTag (orState.envGet "right_seen") .tbool)
@@ -227,7 +227,7 @@ def testBoolValueSemantics : IO Unit := do
     .name (position 25) "must_not_run"
   ]
   let (shorted, _) :=
-    (evalBoolOp boolServices false trueOr {}).run auditContext
+    (evalBoolOp boolServices false trueOr AState.empty).run auditContext
   let (selected, _) <- requireNormal shorted "truthy or expression"
   ensure (selected.strLits == ["selected"] &&
       (raisedCase? shorted "RuntimeError").isNone)
@@ -238,14 +238,14 @@ def testBoolValueSemantics : IO Unit := do
     .name (position 27) "right"
   ]
   let (unknown, _) :=
-    (evalBoolOp boolServices true unknownOperands {}).run auditContext
+    (evalBoolOp boolServices true unknownOperands AState.empty).run auditContext
   let (unknownValue, _) <- requireNormal unknown "abstract and expression"
   ensure (hasTag unknownValue .tnone && hasTag unknownValue .tint &&
       hasTag unknownValue .tstr && lacksTag unknownValue .tbool)
     "abstract `and` stopped returning operand values"
 
   let (unknownOr, _) :=
-    (evalBoolOp boolServices false unknownOperands {}).run auditContext
+    (evalBoolOp boolServices false unknownOperands AState.empty).run auditContext
   let (unknownOrValue, _) <-
     requireNormal unknownOr "abstract or expression"
   ensure (lacksTag unknownOrValue .tnone &&
@@ -316,7 +316,7 @@ def refinementServices : StructuralServices :=
     refine := oracleRefine }
 
 def testPostTruthRefinement : IO Unit := do
-  let maybeNone := ({} : AState).envSet "x" (V [.tnone, .tint])
+  let maybeNone := AState.empty.envSet "x" (V [.tnone, .tint])
   let andOperands : List Expr := [
     .name (position 28) "x",
     .name (position 29) "rhs_probe"
@@ -345,7 +345,7 @@ def testPostTruthRefinement : IO Unit := do
       lacksTag (noneFalse.state.envGet "x") .tnone)
     "false arm of `x is None` did not exclude None"
 
-  let mixed := ({} : AState).envSet "x" (V [.tint, .tstr])
+  let mixed := AState.empty.envSet "x" (V [.tint, .tstr])
   let isinstanceCondition := Expr.call (position 296)
     (.name (position 297) "isinstance")
     [(.name (position 298) "x"), (.name (position 299) "int")] []
@@ -370,7 +370,7 @@ def testLiteralAllocations : IO Unit := do
   let listPosition := position 30
   let oldLocation : Loc := ⟨listPosition.id, .list, true⟩
   let oldValue := V [.tlist] [oldLocation]
-  let initial := (({} : AState).envSet "old" oldValue).heapSet oldLocation .elem (V [.tbool])
+  let initial := (AState.empty.envSet "old" oldValue).heapSet oldLocation .elem (V [.tbool])
   let listElements : List Expr := [
     .const (position 31) (.cint 1),
     .const (position 32) (.cstr "x")
@@ -397,7 +397,7 @@ def testLiteralAllocations : IO Unit := do
     .const (position 35) (.cstr "x")
   ]
   let (tupleFlow, _) :=
-    (evalTupleLiteral literalServices tuplePosition tupleElements {}).run
+    (evalTupleLiteral literalServices tuplePosition tupleElements AState.empty).run
       auditContext
   let (_, tupleState) <- requireNormal tupleFlow "tuple literal"
   let tupleLocation : Loc := ⟨tuplePosition.id, .tuple, true⟩
@@ -408,7 +408,7 @@ def testLiteralAllocations : IO Unit := do
   let setPosition := position 36
   let (setFlow, _) :=
     (evalSetLiteral literalServices setPosition
-      [.const (position 37) (.cint 1)] {}).run auditContext
+      [.const (position 37) (.cint 1)] AState.empty).run auditContext
   let (_, setState) <- requireNormal setFlow "set literal"
   ensure (hasTag
       (setState.heapGet ⟨setPosition.id, .set, true⟩ .elem) .tint)
@@ -422,7 +422,7 @@ def testLiteralAllocations : IO Unit := do
       .const (position 42) (.cbool true))
   ]
   let (dictFlow, _) :=
-    (evalDictLiteral literalServices dictPosition dictItems {}).run
+    (evalDictLiteral literalServices dictPosition dictItems AState.empty).run
       auditContext
   let (_, dictState) <- requireNormal dictFlow "dict literal"
   let dictLocation : Loc := ⟨dictPosition.id, .dict, true⟩
@@ -448,7 +448,7 @@ def testLiteralAllocations : IO Unit := do
   let failedPosition := position 43
   let (failed, _) :=
     (evalListLiteral failingServices failedPosition
-      [.name (position 44) "failure"] {}).run auditContext
+      [.name (position 44) "failure"] AState.empty).run auditContext
   ensure failed.normal.isNone
     "failed literal element still allocated a normal result"
   let failedRaised <- requireRaised failed "KeyError"
@@ -486,7 +486,7 @@ def testConditionalAndFString : IO Unit := do
     (evalConditional branchServices
       (.name (position 50) "condition")
       (.name (position 51) "yes")
-      (.name (position 52) "no") {}).run auditContext
+      (.name (position 52) "no") AState.empty).run auditContext
   let (value, _) <- requireNormal conditional "conditional expression"
   ensure (hasTag value .tint && hasTag value .tstr)
     "conditional expression did not join selected branch values"
@@ -500,7 +500,7 @@ def testConditionalAndFString : IO Unit := do
     .name (position 54) "second"
   ]
   let (formatted, _) :=
-    (evalFString orderedServices parts {}).run auditContext
+    (evalFString orderedServices parts AState.empty).run auditContext
   let (formattedValue, formattedState) <-
     requireNormal formatted "f-string"
   ensure (hasTag formattedValue .tstr &&
@@ -514,7 +514,7 @@ def testYieldForms : IO Unit := do
   let yieldContext : Actx := { policy := .audit, yields := [[]] }
   let (yielded, yieldOutput) :=
     (evalYield literalServices
-      (some (.const (position 60) (.cint 1))) {}).run yieldContext
+      (some (.const (position 60) (.cint 1))) AState.empty).run yieldContext
   let (yieldResult, _) <- requireNormal yielded "yield"
   ensure (hasTag yieldResult .tnone)
     "yield expression did not model the accepted no-send result"
@@ -526,7 +526,7 @@ def testYieldForms : IO Unit := do
 
   let sourceLocation : Loc := ⟨61, .list, true⟩
   let sourceValue := V [.tlist] [sourceLocation]
-  let sourceState := (({} : AState).envSet "source" sourceValue).heapSet sourceLocation .elem (V [.tstr])
+  let sourceState := (AState.empty.envSet "source" sourceValue).heapSet sourceLocation .elem (V [.tstr])
   let sourceContext : Actx :=
     { policy := .audit, localScopes := [["source"]], yields := [[]] }
   let (delegated, delegatedOutput) :=
@@ -561,14 +561,14 @@ def targetServices (receiver : AbsVal) : StructuralServices :=
 def testTargetBinding : IO Unit := do
   let (nameFlow, _) :=
     (bindTarget leafServices (.tname (position 70) "bound")
-      (V [.tstr]) {}).run auditContext
+      (V [.tstr]) AState.empty).run auditContext
   let (_, nameState) <- requireNormal nameFlow "name target"
   ensure (hasTag (nameState.envGet "bound") .tstr)
     "name target did not update the environment"
 
   let listLocation : Loc := ⟨71, .list, true⟩
   let receiver := V [.tlist] [listLocation]
-  let initial := ({} : AState).heapSet listLocation .elem (V [.tint])
+  let initial := AState.empty.heapSet listLocation .elem (V [.tint])
   let subscriptTarget := Target.tsub (position 72)
     (.name (position 73) "receiver")
     (.name (position 74) "index")
@@ -587,7 +587,7 @@ def testTargetBinding : IO Unit := do
 
   let tupleSource : Loc := ⟨75, .tuple, true⟩
   let tupleValue := V [.ttuple] [tupleSource]
-  let tupleState := ({} : AState).heapSet tupleSource .elem (V [.tint])
+  let tupleState := AState.empty.heapSet tupleSource .elem (V [.tint])
   let tupleTarget := Target.ttuple (position 76) [
     .tname (position 77) "first_target",
     .tsub (position 78)
@@ -606,7 +606,7 @@ def testTargetBinding : IO Unit := do
   let (attributeBound, _) :=
     (bindTarget (targetServices anyV)
       (.tattr (position 81) (.name (position 82) "receiver") "field")
-      (V [.tint]) {}).run auditContext
+      (V [.tint]) AState.empty).run auditContext
   ensure (attributeBound.normal.isSome &&
       (raisedCase? attributeBound "AttributeError").isSome)
     "attribute target did not route through RuleObjects"
@@ -620,7 +620,7 @@ def testOwnershipBoundary : IO Unit := do
       "closed list plan lost its allocation site"
   | _ => throw (IO.userError "list literal did not compile to closed plan data")
   let (plannedResult, _) :=
-    (evaluate? leafServices plannedList {}).run auditContext
+    (evaluate? leafServices plannedList AState.empty).run auditContext
   match plannedResult with
   | some flow =>
     ensure flow.normal.isSome
@@ -631,14 +631,14 @@ def testOwnershipBoundary : IO Unit := do
     (.const (position 91) (.cint 1)) none "x"
     (.name (position 92) "items") []
   let (unsupported, _) :=
-    (evaluate? leafServices comprehension {}).run auditContext
+    (evaluate? leafServices comprehension AState.empty).run auditContext
   ensure unsupported.isNone
     "comprehension was accidentally claimed by the structural module"
   let operation := Expr.binop (position 93) .add
     (.const (position 94) (.cint 1))
     (.const (position 95) (.cint 2))
   let (operationResult, _) :=
-    (evaluate? leafServices operation {}).run auditContext
+    (evaluate? leafServices operation AState.empty).run auditContext
   ensure operationResult.isNone
     "operation-level expression was accidentally claimed"
 

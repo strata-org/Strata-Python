@@ -70,6 +70,8 @@ def render_page(title, sections):
 
 
 def digest(log):
+    if log["status"] == "budget_spent":
+        return {"status": "budget_spent"}
     if log["status"] == "rejected":
         return {"status": "rejected",
                 "rules": sorted(v["rule"] for v in log["violations"])}
@@ -792,8 +794,9 @@ def run(path):
     emits = []
     for mode in MODES:
         emits += ["--emit", f"{mode}={base}.{mode}.log.json"]
+    # A run that never ends fails here instead of hanging the gate.
     lean = subprocess.run([LEAN, ast_p, "--src", path, *emits],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, timeout=300)
     if lean.returncode != 0:
         raise SystemExit(f"{name}: pylate failed: {lean.stderr.strip()}")
     per_mode = {}

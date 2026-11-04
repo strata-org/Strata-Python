@@ -7,7 +7,7 @@
 /-
 CLI: pylate INPUT [--src FILE.py] [-o LOG.json]
              [--policy strict|eafp|audit] [--abort CATS] [--model CATS]
-             [--sorts checked|residual] [--check-only]
+             [--sorts checked|residual] [--check-only] [--budget STEPS]
        pylate --dump-rules
 
 `INPUT` is a `.python.st.ion` Strata AST, produced by the repo's
@@ -40,12 +40,18 @@ structure Args where
   sorts  : String := "checked"
   /-- Stop after admission: report accept/reject and skip the analysis. -/
   checkOnly : Bool := false
+  /-- The analysis's budget (`Actx.budget`), if not the default. -/
+  budget : Option Nat := none
+  /-- Report only the run's status and steps, without the states and sites, whose rendering
+      can take far longer than the analysis on a large module. The run then doesn't keep its
+      states (`Actx.keepStates`), as in the admission pass. -/
+  statusOnly : Bool := false
   /-- Extra `(preset, output)` pairs from `--emit`. Analysing several policies in
       one process amortises the ~51ms of Lean runtime startup, which measured at
       roughly 83% of the CPU in a full corpus run: the analysis of a small file is
       about 5ms, the process coming up is ten times that. Parsing and lowering are
       shared too. Each policy still runs in a fresh context -- `runProgramDefault`
-      is `.run { policy }` on a default `Actx` -- so no cache leaks between them. -/
+      is run on a fresh `Actx` with its own budget -- so no cache leaks between them. -/
   emits  : List (String × String) := []
 
 def parseArgs (args : List String) : Option Args :=
@@ -57,6 +63,8 @@ def parseArgs (args : List String) : Option Args :=
     | "--policy" :: v :: rest => go rest { acc with preset := v }
     | "--sorts" :: v :: rest => go rest { acc with sorts := v }
     | "--check-only" :: rest => go rest { acc with checkOnly := true }
+    | "--status-only" :: rest => go rest { acc with statusOnly := true }
+    | "--budget" :: v :: rest => v.toNat?.bind fun n => go rest { acc with budget := some n }
     | "--abort" :: v :: rest =>
       go rest { acc with aborts := acc.aborts ++ v.splitOn "," }
     | "--model" :: v :: rest =>
@@ -111,7 +119,7 @@ def main (args : List String) : IO UInt32 := do
     return 0
   match parseArgs args with
   | none =>
-    IO.eprintln "usage: pylate INPUT.python.st.ion|AST.json [--src FILE.py] [-o LOG.json] [--policy strict|eafp|audit] [--emit POLICY=PATH ...] [--abort CATS] [--model CATS] [--dump-rules] [--check-only] [--sorts checked|residual]"
+    IO.eprintln "usage: pylate INPUT.python.st.ion|AST.json [--src FILE.py] [-o LOG.json] [--policy strict|eafp|audit] [--emit POLICY=PATH ...] [--abort CATS] [--model CATS] [--dump-rules] [--check-only] [--budget STEPS] [--sorts checked|residual]"
     return 2
   | some a =>
     if a.sorts != "checked" && a.sorts != "residual" then
@@ -163,8 +171,12 @@ def main (args : List String) : IO UInt32 := do
         if a.checkOnly then emitCheckOnly srcName srcLines
         else
           let (m, ctx) :=
-            (StrataPython.Admission.PyLateV0.RuleDriven.runProgramDefault prog).run { policy }
-          emitAccepted srcName srcLines ctx m a.sorts
+            (StrataPython.Admission.PyLateV0.RuleDriven.runProgramDefault prog).run
+              { policy, budget := a.budget.getD StrataPython.Admission.PyLateV0.defaultBudget, keepStates := !a.statusOnly }
+          if ctx.budgetSpent then emitBudgetSpent srcName srcLines ctx.steps
+          else if a.statusOnly then
+            Lean.Json.mkObj [("status", "accepted"), ("steps", Lean.Json.num ctx.steps)]
+          else emitAccepted srcName srcLines ctx m a.sorts
       | .err vs => emitRejected srcName srcLines vs
     if a.emits.isEmpty then
       let out := (analyse pol).pretty
