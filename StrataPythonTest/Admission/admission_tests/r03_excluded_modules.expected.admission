@@ -1,0 +1,18 @@
+3:7-3:16 by design threads-signals: import threading
+4:7-4:14 by design threads-signals: import _thread
+5:0-5:49 by design threads-signals: from concurrent.futures import ThreadPoolExecutor
+6:0-6:24 by design threads-signals: from signal import alarm
+7:7-7:19 by design finalization: import weakref as w
+8:7-8:18 by design finalization: import _weakrefset
+9:7-9:9 by design finalization: import gc
+10:7-10:18 by design raw-memory: import ctypes.util
+11:7-11:14 by design raw-memory: import _pickle
+12:7-12:14 by design raw-memory: import marshal
+13:7-13:15 by design builtins-module: import builtins
+14:20-14:34 by design threads-signals: from logging import threading as t
+15:24-15:36 by design dynamic-code: from dataclasses import FunctionType
+16:7-16:14 not yet unmodelled-module: import logging
+18:0-18:15 by design finalization: logging.weakref
+18:20-18:25 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+19:0-19:12 by design builtins-module: __builtins__
+20:4-20:14 by design raw-memory: memoryview

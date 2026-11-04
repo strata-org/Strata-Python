@@ -1,0 +1,2 @@
+main 4:15-4:18 not yet unmodelled-member: from ns import sub: ns is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what ns.sub reads
+main 6:0-6:6 not yet unmodelled-member: ns.sub: ns is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what ns.sub reads

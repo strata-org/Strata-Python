@@ -1,0 +1,4 @@
+main 7:5-7:12 by design module-value: the module pkg.sub used as a value
+main 8:5-8:12 by design module-value: the module lib.sub used as a value
+main 9:4-9:11 not yet unmodelled-builtin: getattr
+main 9:12-9:15 by design module-value: the module pkg used as a value

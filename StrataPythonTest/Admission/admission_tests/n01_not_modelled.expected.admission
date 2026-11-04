@@ -1,0 +1,9 @@
+3:7-3:11 not yet unmodelled-module: import json
+4:19-4:27 not yet unmodelled-member: from typing import overload
+5:0-5:24 not yet unmodelled-module: from mylib import Client
+9:4-10:19 not yet user-equality: __eq__ defined
+12:4-13:19 not yet unmodelled-dunder: __aiter__ defined
+17:5-17:11 not yet unmodelled-builtin: sorted
+18:4-18:24 not yet computed-name: getattr with a computed name
+18:4-18:11 not yet unmodelled-builtin: getattr
+22:8-22:21 not yet unmodelled-dunder: e.__context__

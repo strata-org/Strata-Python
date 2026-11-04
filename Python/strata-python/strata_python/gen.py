@@ -48,7 +48,8 @@ def py_to_strata_imp(args):
 
     path = Path(args.python)
     try:
-        (_, p) = parser.parse_module(path.read_bytes(), path)
+        (_, p) = parser.parse_module(path.read_bytes(), path,
+                                     compile_check=not args.no_compile_check)
     except SyntaxError as e:
         print(f"Parse failure:\n  {e}", file=sys.stderr)
         sys.exit(exit_parse_failure)
@@ -71,7 +72,8 @@ def check_ast_imp(args):
     for p in files:
         total += 1
         try:
-            _ = parser.parse_module(p.read_bytes(), p)
+            # This checks the AST parser only: a module that CPython's compiler refuses counts.
+            _ = parser.parse_module(p.read_bytes(), p, compile_check=False)
         except SyntaxError as e:
             print(f'{p} {type(e).__name__}: {e}')
             total -= 1
@@ -104,6 +106,14 @@ def main():
 
     py_to_strata_command = subparsers.add_parser('py_to_strata', help='Parse a Python file')
     py_to_strata_command.add_argument('--dialect', help='File to read Python dialect from.')
+    py_to_strata_command.add_argument('--no-compile-check', action='store_true',
+        help="Don't refuse a module that CPython's compiler refuses although it parses, e.g. "
+             "'x = *a'. Only tests that need the AST of such a module pass it: "
+             "DynTranslateTest and PyScopeTest (the translator's errors on such modules), "
+             "AdmissionCorpusTest (the syntax-error rule against CPython), AdmissionWalkTest "
+             "(the walk on every AST), AdmissionTest's refuse tests (what the pass says on the "
+             "module's AST), and CpythonDiffTest and run_test.sh (the parser's round trip of "
+             "CPython's test files). check_ast parses without the check too.")
     py_to_strata_command.add_argument('python', help='Path of file to read.')
     py_to_strata_command.add_argument('output', help='Path to write Strata')
     py_to_strata_command.set_defaults(func=py_to_strata_imp)

@@ -1,0 +1,4 @@
+5:16-5:19 by design introspection: from sys import foo, a member of sys that the pass doesn't admit
+7:0-7:7 by design introspection: sys.foo, a member of sys that the pass doesn't admit
+8:4-8:17 by design introspection: sys.getsizeof, a member of sys that the pass doesn't admit
+9:4-9:14 by design introspection: sys.intern, a member of sys that the pass doesn't admit

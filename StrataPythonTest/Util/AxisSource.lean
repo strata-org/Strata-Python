@@ -161,6 +161,7 @@ def generatorBug? (c : Case) (theirs : String) (ours : SemDiff.Ours) : Option St
   else if theirs == SemDiff.endlessTrace then bug "CPython's run doesn't end in time"
   else match ours, c.expect with
   | .syntax, _ => bug "the translator reports a syntax error"
+  | .refused, _ => bug "the parser refuses the program with a syntax error"
   | .unsupported cs, .rejects construct =>
     if cs.contains construct then none
     else bug s!"the translator rejects {", ".intercalate cs}, not {construct}"
@@ -586,6 +587,7 @@ def fuzzBug? (p : FuzzProgram) (theirs : String) (ours : SemDiff.Ours) : Option 
   match ours, runBug? theirs with
   | _, .error why => bug why
   | .syntax, _ => bug "the translator reports a syntax error"
+  | .refused, _ => bug "the parser refuses the program with a syntax error"
   | .unsupported cs, _ => bug s!"the translator rejects {", ".intercalate cs}"
   | .trace _, .ok out =>
     let lines := out.splitOn "\n"

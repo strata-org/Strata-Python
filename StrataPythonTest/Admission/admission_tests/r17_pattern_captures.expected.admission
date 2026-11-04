@@ -1,0 +1,4 @@
+5:10-5:22 by design dynamic-import: a module-level __getattr__
+7:9-7:20 by design dynamic-import: a module-level __dir__
+9:9-9:31 by design dynamic-import: a module-level __getattr__
+11:17-11:24 by design dynamic-import: a module-level __dir__

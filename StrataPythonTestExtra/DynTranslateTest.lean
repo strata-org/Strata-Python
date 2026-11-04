@@ -104,7 +104,8 @@ private inductive Outcome where
 private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool)
     (e : Entry) : IO Outcome := do
   let pyFile := testDir / s!"{e.path}.py"
-  let ionPath ← compilePython pythonCmd pyFile tmpDir
+  -- The `e*` programs test the translator's errors on modules that CPython's compiler refuses.
+  let ionPath ← compilePython pythonCmd pyFile tmpDir (compileCheck := false)
   let bytes ← StrataDDM.Util.readBinInputSource ionPath.toString
   let stmts ← match StrataPython.readPythonStrataBytes ionPath.toString bytes with
     | .ok stmts => pure stmts

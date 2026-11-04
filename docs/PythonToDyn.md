@@ -1107,7 +1107,10 @@ function evaluates, which the scope pass records in `Scope.generator`) are **rej
 
 `async def`, `await`, `async for`, `async with`, `match`, `try`/`except*`, `type` aliases
 and PEP 695 type parameters, `yield` and `yield from`, relative imports, and `import *`.
-Each is rejected as §3 describes.
+Each is rejected as §3 describes. Separately, the admission pass
+(`StrataPython/Admission.lean`) rejects what PyHard leaves out by design, `import *` among them,
+and by default what nothing models yet. It is meant to run before translation; nothing calls it
+yet.
 
 ### 6.11 Loop invariants
 

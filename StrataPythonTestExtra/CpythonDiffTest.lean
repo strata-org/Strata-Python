@@ -81,7 +81,9 @@ private def runPyToStrata (pythonCmd : System.FilePath)
     (dialectFile pyFile ionFile : System.FilePath) : IO (Except String Unit) := do
   let child ← IO.Process.spawn {
     cmd := pythonCmd.toString
-    args := #["-m", "strata_python.gen", "py_to_strata",
+    -- CPython's test files include modules that its compiler refuses on purpose, e.g.
+    -- `badsyntax_future*.py`; the round trip tests only the parser.
+    args := #["-m", "strata_python.gen", "py_to_strata", "--no-compile-check",
               "--dialect", dialectFile.toString,
               pyFile.toString, ionFile.toString]
     inheritEnv := true

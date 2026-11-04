@@ -272,6 +272,13 @@ meta def twoGlobals : String :=
 /-- info: fails: p: the translator reports a syntax error, but CPython compiles it -/
 #guard_msgs in #eval IO.println (verdictText (judge "p" .syntax cpy none))
 
+-- A program that the parser refuses with a syntax error has the same verdict.
+/-- info: p | syntax -/
+#guard_msgs in #eval IO.println (verdictText (judge "p" .refused syntaxTrace none))
+
+/-- info: fails: p: the parser refuses the program with a syntax error, but CPython compiles it -/
+#guard_msgs in #eval IO.println (verdictText (judge "p" .refused cpy none))
+
 /-- info: fails: p: CPython reports a syntax error, but the program runs -/
 #guard_msgs in #eval IO.println (verdictText (judge "p" (.trace (tr "" "--- gap g\n")) syntaxTrace none))
 
@@ -282,13 +289,17 @@ meta def twoGlobals : String :=
 #guard_msgs in #eval IO.println (verdictText (judge "p" (.unsupported ["async def"]) syntaxTrace none))
 
 -- What the translator's diagnostics say when `pydyn run` rejects a program.
-/-- The result of `readRejection`, as text. -/
-meta def rejectionText (stdout : String) : String :=
-  match readRejection stdout with
+/-- What `pydyn run` gave, as text. -/
+meta def oursText (r : Except String Ours) : String :=
+  match r with
   | .ok .syntax => "syntax"
+  | .ok .refused => "refused"
   | .ok (.unsupported cs) => s!"unsupported {cs}"
   | .ok (.trace _) => "trace"
   | .error e => s!"fails: {e}"
+
+/-- The result of `readRejection`, as text. -/
+meta def rejectionText (stdout : String) : String := oursText (readRejection stdout)
 
 /-- info: unsupported [async def, match] -/
 #guard_msgs in
@@ -312,6 +323,30 @@ meta def rejectionText (stdout : String) : String :=
 
 /-- info: fails: the translator rejects the program with no diagnostic -/
 #guard_msgs in #eval IO.println (rejectionText "\n")
+
+-- What `pydyn run` on `p.py` gave, from its exit status, stdout and stderr: the parser's syntax
+-- error on the program counts, and any other failure with status 2 fails the test.
+/-- info: refused -/
+#guard_msgs in
+#eval IO.println
+  (oursText (readRun "p.py" 2 "" "pydyn run: p.py parse error:\n  invalid syntax (p.py, line 1)\n"))
+
+/-- info: fails: pydyn run failed (2):
+pydyn run: Could not run Python: no such file -/
+#guard_msgs in
+#eval IO.println (oursText (readRun "p.py" 2 "" "pydyn run: Could not run Python: no such file"))
+
+/-- info: fails: pydyn run failed (2):
+pydyn run: q.py parse error: -/
+#guard_msgs in #eval IO.println (oursText (readRun "p.py" 2 "" "pydyn run: q.py parse error:"))
+
+/-- info: syntax -/
+#guard_msgs in
+#eval IO.println
+  (oursText (readRun "p.py" 1 "-- syntax error: 'return' outside function at 1:0-1:6\n" ""))
+
+/-- info: trace -/
+#guard_msgs in #eval IO.println (oursText (readRun "p.py" 0 cpy ""))
 
 -- Masking keeps the header's length right.
 /-- info: --- stdout 8

@@ -1,0 +1,2 @@
+main 8:4-9:16 by design mro-bypass: __getitem__ in class Sub, which Sub inherits from a builtin collection
+main 12:0-12:11 by design rigid-shapes: movie.Movie written from outside its module

@@ -1,0 +1,8 @@
+atexit: register
+gc: collect
+ctypes: c_int
+importlib: import_module
+signal: signal
+threading: get_ident
+weakref: finalize, ref
+sys: modules

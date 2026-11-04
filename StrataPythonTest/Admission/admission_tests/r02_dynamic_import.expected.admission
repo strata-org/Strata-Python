@@ -1,0 +1,6 @@
+2:4-2:14 by design dynamic-import: __import__
+3:0-3:21 by design dynamic-import: from os.path import *
+4:7-4:16 by design dynamic-import: import importlib
+5:0-5:35 by design dynamic-import: from importlib import import_module
+6:7-6:12 by design dynamic-import: import runpy
+9:0-10:15 by design dynamic-import: a module-level __getattr__

@@ -30,6 +30,7 @@ public import StrataPython.Dyn.TranslateProps
 public import StrataPython.Dyn.PySpec.CheckProps
 public import StrataPython.Dyn.PySpec.ClauseProps
 public import StrataPython.Dyn.PySpec.Load
+public import StrataPython.Admission
 
 open StrataDDM (SourceRange)
 open StrataPython (ModuleName)

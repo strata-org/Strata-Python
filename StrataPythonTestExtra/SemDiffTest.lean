@@ -23,7 +23,8 @@ verdicts are pinned in `StrataPythonTest/Dyn/sem_modules_expected.txt` (`Strata.
   not support the program (`the translator does not support <constructs>`);
 * `known`: a documented difference; the reason stays as pinned, and the run's own trace stays as
   its golden `NAME.known.trace` pins it;
-* `syntax`: the translator reports a syntax error, and CPython does not compile the program.
+* `syntax`: the translator reports a syntax error, or the parser refuses the program with one, and
+  CPython does not compile the program.
 
 A difference that is none of these fails, and so does a run out of fuel, except for a program
 whose CPython run doesn't end within `SemDiff.cpythonSeconds`: its run must not end with a result

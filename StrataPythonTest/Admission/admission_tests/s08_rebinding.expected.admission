@@ -1,0 +1,17 @@
+5:0-5:22 not yet unmodelled-module: from mylib import Base
+8:4-8:13 by design rebinding: TypedDict bound again
+11:12-11:21 not yet computed-base: a base of class Movie that the pass can't resolve
+15:0-16:13 by design rebinding: Movie bound again
+15:12-15:21 not yet computed-base: a base of class Movie that the pass can't resolve
+19:0-19:3 by design rebinding: the builtin int bound where a class statement can see it
+20:0-20:4 by design rebinding: Base bound again
+23:10-23:14 not yet computed-base: a base of class Sub that the pass can't resolve
+29:4-29:12 by design rebinding: Optional bound again
+33:9-33:12 by design rebinding: Sub bound again
+38:7-38:18 not yet unmodelled-builtin: ImportError
+39:4-39:8 by design rebinding: Dict bound again
+43:4-43:7 by design rebinding: the builtin str bound where a class statement can see it
+48:16-48:20 not yet computed-base: a base of class Inner that the pass can't resolve
+52:21-52:25 not yet computed-base: a base of class Inner2 that the pass can't resolve
+58:4-58:8 by design rebinding: Base bound again
+61:9-61:13 by design rebinding: the builtin list bound where a class statement can see it

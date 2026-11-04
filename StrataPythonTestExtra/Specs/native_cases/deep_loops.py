@@ -1,4 +1,5 @@
-# A nest of d loops reads its innermost body d + 1 times, not about 2^d times.
+# A nest of d loops reads its innermost body d + 1 times, not about 2^d times. CPython 3.11, the
+# oldest version that the harness accepts, compiles at most 20 nested loops.
 from typing import List
 
 def deep(xs: List[int]) -> None:
@@ -22,11 +23,7 @@ def deep(xs: List[int]) -> None:
                                                                         for v17 in xs:
                                                                             for v18 in xs:
                                                                                 for v19 in xs:
-                                                                                    for v20 in xs:
-                                                                                        for v21 in xs:
-                                                                                            for v22 in xs:
-                                                                                                for v23 in xs:
-                                                                                                    assert v0 > 0, "v0 is positive"
+                                                                                    assert v0 > 0, "v0 is positive"
 
 def deep_taint(xs: List[int]) -> None:
     for a in xs:

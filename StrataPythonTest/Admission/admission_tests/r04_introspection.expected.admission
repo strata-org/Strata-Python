@@ -1,0 +1,9 @@
+3:7-3:10 not yet unmodelled-module: import sys
+4:7-4:14 by design introspection: import inspect
+6:8-6:21 by design introspection: sys._getframe, a member of sys that the pass doesn't admit
+8:4-8:27 by design introspection: ….f_builtins
+8:4-8:16 by design introspection: gen.gi_frame
+12:9-12:33 by design introspection: ….tb_frame
+12:9-12:24 by design introspection: e.__traceback__
+13:4-13:18 by design introspection: print.__self__
+13:4-13:9 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=

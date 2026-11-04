@@ -1,0 +1,9 @@
+9:8-9:14 not yet unmodelled-syntax: * other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, or an element of an assignment target
+9:8-9:14 not yet computed-base: a base of class A that the pass can't resolve
+13:8-13:14 not yet computed-base: a base of class B that the pass can't resolve
+17:0-18:8 by design metaclass: metaclass= or ** on class M
+17:24-17:28 not yet unmodelled-builtin: type
+22:12-22:13 not yet computed-base: a base of class D that the pass can't resolve
+32:8-32:12 not yet computed-base: a base of class E that the pass can't resolve
+36:8-36:24 not yet unmodelled-dunder: object.__class__
+36:8-36:24 not yet computed-base: a base of class F that the pass can't resolve

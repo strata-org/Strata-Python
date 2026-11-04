@@ -1,0 +1,96 @@
+# The admission pass's tests, and whether it admits each.
+# Columns: the test under StrataPythonTest/Admission/admission_tests/ (a `.py` file without its
+# extension, or a directory of modules) | `admit`, `reject`, or `refuse` when the parser refuses
+# every module of the test | the rule IDs of its rejections. Every test has a golden,
+# NAME.expected.admission, with its verdict.
+a01_plain | admit |
+a02_lookalikes | admit |
+a03_every_position | reject | unmodelled-syntax
+a05_spec | admit |
+n01_not_modelled | reject | computed-name, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, user-equality
+r01_dynamic_code | reject | dynamic-code, rebinding, unmodelled-builtin
+r02_dynamic_import | reject | dynamic-import
+r03_excluded_modules | reject | builtins-module, dynamic-code, finalization, raw-memory, threads-signals, unmodelled-builtin, unmodelled-module
+r04_introspection | reject | introspection, unmodelled-builtin, unmodelled-module
+r05_identity_hashing | reject | hashing, identity, unmodelled-member
+r06_annotations | reject | annotations, unmodelled-member
+r07_modules_as_values | reject | module-value, rigid-shapes
+a07_module_paths | reject | unmodelled-member
+n02_not_modelled_forms | reject | rebinding, unmodelled-builtin, unmodelled-dunder
+r08_dunder_writes | reject | finalization, mro-bypass, rigid-shapes, unmodelled-dunder
+r09_module_dunders | reject | builtins-module, class-namespace, dynamic-import, finalization, unmodelled-builtin
+r10_hashing_spellings | reject | hashing
+r11_identity_forms | reject | identity
+r12_member_denials | reject | introspection, module-value, rigid-shapes, threads-signals, unmodelled-builtin, unmodelled-member, unmodelled-module
+r13_reexported_modules | reject | unmodelled-member
+n05_builtin_attributes | admit |
+a08_admitted_forms | admit |
+r14_value_aliases | reject | hashing, unmodelled-member
+r15_attribute_writers | reject | dynamic-code, finalization, module-value, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+r16_imported_and_assigned | reject | unmodelled-member
+r17_pattern_captures | reject | dynamic-import
+r18_annotation_forms | reject | unmodelled-member
+a09_exempt_bindings | admit |
+n04_typeddict_and_modulish | reject | unmodelled-builtin, unmodelled-member
+r19_import_dunders | reject | dynamic-import, unmodelled-dunder
+r20_syntax_errors | refuse |
+r144_set_recursion_limit | reject | introspection, module-value, unmodelled-builtin
+r145_set_int_max_str_digits | reject | introspection, module-value, unmodelled-builtin
+r146_sys_hooks | reject | introspection, module-value, rigid-shapes, unmodelled-builtin
+r147_sys_member_values | reject | introspection, unmodelled-builtin, unmodelled-member, unmodelled-module
+r148_model_denied_modules | reject | dynamic-import, finalization, introspection, raw-memory, threads-signals
+r149_module_computed_names | reject | computed-name, module-value, rigid-shapes, unmodelled-builtin
+r150_sys_members_unmodelled | reject | introspection, unmodelled-module
+a117_utf8_bom | admit |
+a118_coding_cp1252 | admit |
+r152_sys_setters_and_hooks | reject | introspection
+a119_sys_names_on_objects | admit |
+a122_sys_admitted_members | admit |
+r161_sys_unknown_members | reject | introspection
+r162_import_package_prefix | reject | unmodelled-module
+r163_keys_bindings | reject | keys-binding, unmodelled-builtin
+r164_collection_overrides | reject | mro-bypass
+r165_mro_receivers | reject | unmodelled-dunder
+a123_admitted_reject_by_default_forms | admit |
+r167_unmodelled_syntax | reject | unmodelled-syntax
+r170_keys_dataclass_field | reject | keys-binding
+r171_surrogate_constant | reject | unmodelled-syntax
+r172_print_file | reject | unmodelled-builtin
+r173_collection_names_slots_dataclass | reject | mro-bypass
+r174_percent_no_field | reject | unmodelled-syntax
+a20_classes | admit |
+a21_one_init_paths | admit |
+a22_no_false_positives | admit |
+a23_package_imports | admit |
+a49_imported_submodule | admit |
+s01_rigid_shapes | reject | dynamic-code, finalization, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s02_frozen_class_graph | reject | frozen-class-graph, unmodelled-builtin, unmodelled-dunder
+s03_mro_bypass | reject | mro-bypass, unmodelled-dunder
+s04_finalization | reject | finalization, module-value, unmodelled-module
+s05_class_namespace | reject | class-namespace
+s06_metaclass | reject | metaclass, unmodelled-builtin, unmodelled-member, unmodelled-module
+s07_computed_bases | reject | computed-base, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
+s19_decorated_classes | reject | computed-base, rigid-shapes
+s08_rebinding | reject | computed-base, rebinding, unmodelled-builtin, unmodelled-module
+s09_import_cycle | reject | import-cycle, unmodelled-member, unmodelled-module
+s10_across_modules | reject | mro-bypass, rigid-shapes
+s11_spec_bases | reject | computed-base
+s24_slot_and_decorated_dunders | reject | unmodelled-dunder
+s25_package_attributes | reject | unmodelled-member
+s26_scoped_module_names | reject | rebinding
+a190_local_import_names | admit |
+r324_class_body_default_alias | reject | hashing
+r325_class_body_reads | reject | hashing, rebinding
+r327_class_body_receivers | reject | rigid-shapes, unmodelled-builtin
+s27_import_as | reject | unmodelled-member
+s28_comprehension_iterable | reject | hashing
+s29_spec_parent | reject | unmodelled-member
+s32_namespace_package | reject | unmodelled-member
+n03_class_writes_not_modelled | reject | unmodelled-dunder
+r179_percent_right_operand | reject | unmodelled-syntax
+a125_percent_right_operand | admit |
+r180_json_members | reject | unmodelled-member
+a126_json_admitted_members | admit |
+r223_cpython_module_spec | reject | unmodelled-member, unmodelled-module
+r224_typing_spec | reject | unmodelled-member
+r225_submodule_values | reject | module-value, unmodelled-builtin

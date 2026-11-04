@@ -98,7 +98,17 @@ The output can be verified with:
 strata check --include dialects my_script.py.st.ion
 ```
 
-Exit code 100 indicates a Python parse failure.
+Exit code 100 indicates a Python parse failure. The parser also compiles the
+AST, without running it, and refuses with exit code 100 a module that CPython's
+compiler refuses although it parses, e.g. `x = *a` or `def f(__debug__): ...`.
+
+`--no-compile-check` turns the compile off. Only tests that need the AST of a
+module that CPython's compiler refuses pass it: DynTranslateTest and PyScopeTest
+(the translator's errors on such modules), AdmissionCorpusTest (the admission
+pass's `syntax-error` rule against CPython), AdmissionWalkTest (the admission
+pass's walk on every AST), AdmissionTest's refuse tests (what the pass says on
+the module's AST), and CpythonDiffTest and `scripts/run_test.sh` (the parser's
+round trip of CPython's test files).
 
 ### Checking the AST parser
 
@@ -108,7 +118,8 @@ python -m strata_python.gen check_ast [--dialect <path>] <dir>
 
 Batch-parses all `.py` files under `<dir>` and reports how many were
 successfully converted (prints "Analyzed X of Y files.").  Useful for
-validating the parser against a corpus.
+validating the parser against a corpus.  It parses without the compile check of
+`py_to_strata`, so a module that CPython's compiler refuses counts.
 
 ### Common flags
 
@@ -145,7 +156,7 @@ Construct a `Parser` from a Python `Dialect` (either from `gen_dialect()` or
 loaded from an Ion file with `Dialect.from_ion()`).  The constructor validates
 that the dialect matches the current Python version's AST via `check_ast`.
 
-#### parse_module(source, filename)
+#### parse_module(source, filename, compile_check=True)
 
 ```python
 mapping, program = parser.parse_module(source, filename)
@@ -153,6 +164,8 @@ mapping, program = parser.parse_module(source, filename)
 
 - `source` — Python source code as `bytes`.
 - `filename` — file path (used in error messages).
+- `compile_check` — whether to raise `SyntaxError` for a module that CPython's
+  compiler refuses although it parses.
 - Returns a `(FileMapping, Program)` tuple.
 
 The `FileMapping` can be used to convert byte offsets in `SourceRange`

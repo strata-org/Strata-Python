@@ -1,0 +1,7 @@
+6:16-6:33 by design introspection: from sys import setswitchinterval, a member of sys that the pass doesn't admit
+13:0-13:23 by design introspection: sys._settraceallthreads, a member of sys that the pass doesn't admit
+14:0-14:25 by design introspection: sys._setprofileallthreads, a member of sys that the pass doesn't admit
+15:0-15:18 by design introspection: sys.breakpointhook, a member of sys that the pass doesn't admit
+16:0-16:22 by design introspection: sys.set_asyncgen_hooks, a member of sys that the pass doesn't admit
+17:0-17:18 by design introspection: sys.setdlopenflags, a member of sys that the pass doesn't admit
+18:0-18:29 by design introspection: sys.activate_stack_trampoline, a member of sys that the pass doesn't admit

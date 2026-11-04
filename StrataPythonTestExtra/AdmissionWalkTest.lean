@@ -1,0 +1,176 @@
+/-
+  Copyright Strata Contributors
+
+  SPDX-License-Identifier: Apache-2.0 OR MIT
+-/
+module
+
+meta import StrataPython
+meta import StrataPython.Admission
+meta import StrataPython.AstWalk
+meta import StrataPython.ReadPython
+meta import StrataDDM.Util.IO
+meta import StrataPythonTest.Util.Python
+meta import StrataPythonTest.Dyn.TestUtil
+
+/-! # The AST walk visits every node
+
+For every `.py` file of the admission and translator corpora, the statements and expressions that
+`AstWalk.nodes` lists must be exactly those that CPython's `ast.walk` visits, counted with
+multiplicity (`StrataPythonTest/Admission/ast_nodes.py` prints them).
+
+On the same files, the admission pass's one-pass views of the scopes must agree with the
+definitions for one scope (`scopesDiff?`).
+-/
+
+namespace StrataPython.AdmissionWalkTest
+
+open StrataPython (withPython)
+open StrataPython.Dyn.TestUtil (compilePython firstDiff)
+open StrataDDM (SourceRange)
+open StrataPython.AstWalk (Node nodes)
+
+/-- A node as `ast_nodes.py` prints it: its class name, and a `Name`'s identifier. -/
+private meta def Node.text : Node SourceRange → String
+  | .stmt s => match s with
+    | .FunctionDef .. => "FunctionDef" | .AsyncFunctionDef .. => "AsyncFunctionDef"
+    | .ClassDef .. => "ClassDef" | .Return .. => "Return" | .Delete .. => "Delete"
+    | .Assign .. => "Assign" | .TypeAlias .. => "TypeAlias" | .AugAssign .. => "AugAssign"
+    | .AnnAssign .. => "AnnAssign" | .For .. => "For" | .AsyncFor .. => "AsyncFor"
+    | .While .. => "While" | .If .. => "If" | .With .. => "With" | .AsyncWith .. => "AsyncWith"
+    | .Match .. => "Match" | .Raise .. => "Raise" | .Try .. => "Try" | .TryStar .. => "TryStar"
+    | .Assert .. => "Assert" | .Import .. => "Import" | .ImportFrom .. => "ImportFrom"
+    | .Global .. => "Global" | .Nonlocal .. => "Nonlocal" | .Expr .. => "Expr"
+    | .Pass .. => "Pass" | .Break .. => "Break" | .Continue .. => "Continue"
+  | .expr e => match e with
+    | .BoolOp .. => "BoolOp" | .NamedExpr .. => "NamedExpr" | .BinOp .. => "BinOp"
+    | .UnaryOp .. => "UnaryOp" | .Lambda .. => "Lambda" | .IfExp .. => "IfExp"
+    | .Dict .. => "Dict" | .Set .. => "Set" | .ListComp .. => "ListComp"
+    | .SetComp .. => "SetComp" | .DictComp .. => "DictComp" | .GeneratorExp .. => "GeneratorExp"
+    | .Await .. => "Await" | .Yield .. => "Yield" | .YieldFrom .. => "YieldFrom"
+    | .Compare .. => "Compare" | .Call .. => "Call" | .FormattedValue .. => "FormattedValue"
+    | .Interpolation .. => "Interpolation" | .JoinedStr .. => "JoinedStr"
+    | .TemplateStr .. => "TemplateStr" | .Constant .. => "Constant"
+    | .Attribute .. => "Attribute" | .Subscript .. => "Subscript" | .Starred .. => "Starred"
+    | .Name _ n _ => s!"Name {n.val}" | .List .. => "List" | .Tuple .. => "Tuple"
+    | .Slice .. => "Slice"
+
+/-- Where the admission pass's one-pass views of a module's scopes differ from the definitions for
+one scope, if anywhere. For each function's and class's body, `scopeTable` must give what
+`scopeBindings`, `declaredOutside` and `scopeClasses` give on the body, the names that `global`
+declares in its own statements, and whether a class statement lies anywhere in it. For each node,
+`enclosingLocals` must give the names that `localScope?` gives the scopes that enclose it and that
+a node before it opens, a class's only when it is the innermost of them, and that class's names
+as its `classNames`. -/
+private meta def scopesDiff? (stmts : Array (StrataPython.stmt SourceRange)) : Option String :=
+  let ns := nodes stmts
+  let table := Admission.scopeTable ns
+  let sorted (s : Std.HashSet String) := s.toList.mergeSort (· ≤ ·)
+  let key (r : SourceRange) := (r.start.byteIdx, r.stop.byteIdx)
+  let source : Admission.BindingSource → String
+    | .cls => "class" | .fn => "def" | .importModule p => s!"import {p}"
+    | .importMember m x => s!"from {m} import {x}" | .assign v => s!"= {key v.ann}"
+    | .other => "other"
+  let text (b : Admission.Binding) := s!"{b.name} {key b.range} {b.isDef} {b.fromImport} " ++
+    s!"{b.decorators.map (key ·.ann)} {source b.source}"
+  let stmtKey (s : StrataPython.stmt SourceRange) := key s.ann
+  let isClass : Node SourceRange → Bool := fun | .stmt (.ClassDef ..) => true | _ => false
+  let bodies := ns.findSome? fun n =>
+    let body? := match n with
+      | .stmt (.FunctionDef _ _ _ body ..) | .stmt (.AsyncFunctionDef _ _ _ body ..) =>
+        some (body.val, true)
+      | .stmt (.ClassDef _ _ _ _ body ..) => some (body.val, false)
+      | _ => none
+    body?.bind fun (body, isFunction) => (Admission.blockRange? body).bind fun r =>
+      let bns := nodes body
+      let inner := Admission.outermost (bns.filterMap Admission.innerScope?)
+      let globals : Std.HashSet String := bns.foldl (fun s n => match n with
+        | .stmt (.Global gr xs) =>
+          if Admission.withinAny inner gr then s else xs.val.foldl (·.insert ·.val) s
+        | _ => s) {}
+      let differs := match table.get? (key r) with
+        | none => some "no entry"
+        | some t =>
+          if t.bindings.map text != (Admission.scopeBindings body (declaredLocal := isFunction)).map text
+          then some "bindings"
+          else if sorted t.outside != sorted (Admission.declaredOutside body) then some "outside"
+          else if sorted t.globals != sorted globals then some "globals"
+          else if t.classes.map stmtKey != (Admission.scopeClasses body).map stmtKey then
+            some "classes"
+          else if t.hasClass != bns.any isClass then some "hasClass"
+          else none
+      differs.map (s!"scopeTable: the body at bytes {key r}: " ++ ·)
+  -- Each scope with the index of the node that opens it, and whether it is a class's body.
+  let scopes := ns.zipIdx.filterMap fun (n, i) =>
+    (Admission.localScope? n).map (·, i, n matches .stmt (.ClassDef ..))
+  let locals := (ns.zip (Admission.enclosingLocals ns)).zipIdx.findSome? fun ((n, l), i) =>
+    let r := match n with
+      | .stmt s => s.ann
+      | .expr e => e.ann
+    -- The scopes that enclose the node, outermost first; a class's counts only for its own body.
+    let around := scopes.filter fun (s, j, _) => j < i && s.encloses r
+    let innermost := (around.back?).map (·.2.1)
+    let expected : Std.HashSet String := around.foldl (fun acc (s, j, isClass) =>
+      if isClass && innermost != some j then acc else s.names.fold (·.insert ·) acc) {}
+    let expectedClass : Std.HashSet String := match around.back? with
+      | some (s, _, true) => s.names
+      | _ => {}
+    if l.names.toList.mergeSort (· ≤ ·) == sorted expected &&
+        l.classNames.toList.mergeSort (· ≤ ·) == sorted expectedClass then none
+    else some s!"enclosingLocals: the node at bytes {key r}"
+  bodies <|> locals
+
+private meta def corpora : List System.FilePath :=
+  ["StrataPythonTest" / "Admission" / "admission_tests",
+   "StrataPythonTest" / "Dyn" / "dyn_tests"]
+
+/-- Compare the walk with `ast.walk` on one file: `none` if they agree. -/
+private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) : IO (Option String) := do
+  -- A file that CPython's parser refuses has no AST to walk (a `refuse` admission test).
+  let parses ← IO.Process.output {
+    cmd := toString pythonCmd
+    args := #["-c", "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read())", pyFile.toString] }
+  if parses.exitCode ≠ 0 then return none
+  -- The walk is checked on every AST, also of the corpus programs that CPython's compiler refuses.
+  let ionPath ← compilePython pythonCmd pyFile tmpDir (compileCheck := false)
+  let bytes ← StrataDDM.Util.readBinInputSource ionPath.toString
+  let stmts ← match StrataPython.readPythonStrataBytes ionPath.toString bytes with
+    | .ok stmts => pure stmts
+    | .error msg => throw <| .userError s!"Failed to read Ion: {msg}"
+  let walked := "\n".intercalate ((nodes stmts).toList.map Node.text |>.mergeSort (· ≤ ·))
+  let out ← IO.Process.output {
+    cmd := toString pythonCmd
+    args := #[((("StrataPythonTest" : System.FilePath) / "Admission" / "ast_nodes.py")).toString,
+      pyFile.toString] }
+  if out.exitCode ≠ 0 then
+    throw <| .userError s!"ast_nodes.py failed for {pyFile}: {out.stderr}"
+  if let some d := firstDiff walked out.stdout then
+    return some s!"{pyFile}: the walk differs from ast.walk at {d}"
+  return (scopesDiff? stmts).map (s!"{pyFile}: " ++ ·)
+
+#eval withPython fun pythonCmd => do
+  let mut files : Array System.FilePath := #[]
+  for dir in corpora do
+    -- Package-directory tests hold their modules in subdirectories.
+    for f in ← dir.walkDir do
+      if f.extension == some "py" then files := files.push f
+  files := files.qsort (·.toString < ·.toString)
+  let failures ← IO.FS.withTempDir fun tmpDir => do
+    -- One directory per file: two corpora may hold files with the same stem.
+    let tasks ← files.zipIdx.mapM fun (f, i) => do
+      let dir := tmpDir / toString i
+      IO.FS.createDirAll dir
+      IO.asTask (runCase pythonCmd dir f)
+    let mut failures : Array String := #[]
+    for (f, t) in files.zip tasks do
+      match ← IO.wait t with
+      | .ok none => pure ()
+      | .ok (some m) => failures := failures.push m
+      | .error err => failures := failures.push s!"{f}: {err}"
+    return failures
+  IO.println s!"AdmissionWalkTest: {files.size - failures.size}/{files.size} files agree"
+  if !failures.isEmpty then
+    for f in failures do IO.println f
+    throw <| IO.userError s!"AdmissionWalkTest: {failures.size} failure(s)"
+
+end StrataPython.AdmissionWalkTest

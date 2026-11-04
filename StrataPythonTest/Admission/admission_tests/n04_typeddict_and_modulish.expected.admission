@@ -1,0 +1,5 @@
+7:4-7:20 not yet unmodelled-member: typing.TypedDict other than as a class base
+8:5-8:14 not yet unmodelled-member: TypedDict other than as a class base
+18:0-18:9 not yet unmodelled-member: c.inspect
+19:0-19:24 not yet unmodelled-member: setattr(…, "inspect")
+19:0-19:7 not yet unmodelled-builtin: setattr

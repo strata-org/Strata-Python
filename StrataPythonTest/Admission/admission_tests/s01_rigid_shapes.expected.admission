@@ -1,0 +1,26 @@
+12:4-12:7 by design rigid-shapes: del o.x
+13:0-13:19 by design rigid-shapes: setattr with a computed name
+13:0-13:7 not yet unmodelled-builtin: setattr
+14:0-14:7 not yet unmodelled-builtin: delattr
+14:0-14:15 by design rigid-shapes: del o.y
+15:0-15:13 not yet unmodelled-dunder: o.__setattr__
+15:0-15:22 by design rigid-shapes: an attribute written by a computed name
+16:4-16:11 not yet unmodelled-builtin: setattr
+16:4-16:11 by design rigid-shapes: setattr used as a value
+17:5-17:18 not yet unmodelled-dunder: o.__setattr__
+17:5-17:18 by design rigid-shapes: o.__setattr__ used as a value
+18:4-18:14 by design rigid-shapes: o.__dict__
+19:0-19:10 by design dynamic-code: g.__code__ written
+19:0-19:10 by design rigid-shapes: g.__code__ written after the def
+19:13-19:23 by design dynamic-code: g.__code__
+20:0-20:7 by design rigid-shapes: g.calls written after the def
+21:0-21:7 by design rigid-shapes: C.extra written outside the class statement
+22:0-22:24 by design finalization: setattr(…, "__del__")
+22:0-22:7 not yet unmodelled-builtin: setattr
+22:0-22:24 by design rigid-shapes: C.__del__ written outside the class statement
+30:0-30:5 by design rigid-shapes: K.__p written outside the class statement
+31:0-31:3 by design rigid-shapes: K.x written outside the class statement
+32:0-32:7 not yet unmodelled-builtin: setattr
+32:0-32:7 by design rigid-shapes: setattr used as a value
+33:4-33:17 not yet unmodelled-dunder: g.__wrapped__ written
+33:4-33:17 by design rigid-shapes: del g.__wrapped__

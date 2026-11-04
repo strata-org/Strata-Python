@@ -1,0 +1,10 @@
+a 1:0-1:8 by design import-cycle: a imports in a cycle
+b 1:0-1:15 by design import-cycle: b imports in a cycle
+pkg 1:0-1:17 not yet unmodelled-module: from . import sub
+pkg 1:0-1:17 by design import-cycle: pkg imports in a cycle
+pkg.sub 1:0-1:15 not yet unmodelled-module: from . import X
+pkg.sub 1:0-1:15 by design import-cycle: pkg.sub imports in a cycle
+pkg3 1:0-1:20 by design import-cycle: pkg3 imports in a cycle
+pkg3.a 1:0-1:13 by design import-cycle: pkg3.a imports in a cycle
+selfie 1:0-1:20 by design import-cycle: selfie imports in a cycle
+selfie 1:19-1:20 not yet unmodelled-member: from selfie import y

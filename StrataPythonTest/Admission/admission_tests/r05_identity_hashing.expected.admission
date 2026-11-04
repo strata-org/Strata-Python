@@ -1,0 +1,6 @@
+2:35-2:40 not yet unmodelled-member: from dataclasses import field
+5:6-5:14 by design identity: is with a literal
+5:16-5:27 by design identity: is with a literal
+5:29-5:31 by design identity: id
+8:1-8:28 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+10:13-10:44 by design hashing: field(hash=True, compare=False)

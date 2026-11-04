@@ -1,0 +1,9 @@
+3:4-3:14 by design dynamic-import: __loader__
+4:4-4:12 by design dynamic-import: __spec__
+5:4-5:9 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+6:0-6:12 by design builtins-module: __builtins__ bound
+8:4-9:19 by design dynamic-import: a module-level __getattr__
+13:4-13:18 by design dynamic-import: a module-level __dir__
+17:7-17:18 by design dynamic-import: a module-level __getattr__
+21:4-23:16 by design class-namespace: a match statement in class C
+22:13-22:20 by design finalization: __del__ defined

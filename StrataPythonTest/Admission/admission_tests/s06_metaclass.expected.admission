@@ -1,0 +1,9 @@
+3:7-3:10 not yet unmodelled-module: import abc
+5:4-5:8 not yet unmodelled-builtin: type
+8:0-9:8 by design metaclass: class M derives from type
+8:8-8:12 not yet unmodelled-builtin: type
+12:0-13:8 by design metaclass: class M2 derives from type
+16:0-17:8 by design metaclass: class M3 derives from type
+16:9-16:20 not yet unmodelled-member: abc.ABCMeta
+20:0-21:8 by design metaclass: metaclass= or ** on class C
+24:0-24:5 by design metaclass: M.mro written

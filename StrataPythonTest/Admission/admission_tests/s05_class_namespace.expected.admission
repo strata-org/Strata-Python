@@ -1,0 +1,13 @@
+6:4-11:27 by design class-namespace: an if statement in class Conn
+15:4-16:12 by design class-namespace: a for statement in class Many
+18:4-19:12 by design class-namespace: a while statement in class Many
+21:4-23:16 by design class-namespace: a match statement in class Many
+29:4-29:5 by design class-namespace: x bound twice in class P
+34:8-34:9 by design class-namespace: x bound twice in class U
+41:4-42:12 by design class-namespace: m bound twice in class V
+45:4-45:5 by design class-namespace: n bound twice in class V
+47:4-47:9 by design class-namespace: _V__p bound twice in class V
+54:4-54:5 by design class-namespace: y bound twice in class W
+61:4-62:12 by design class-namespace: size bound twice in class X
+66:14-66:20 by design class-namespace: a walrus under a condition in class Y
+78:4-79:12 by design class-namespace: f bound twice in class Z

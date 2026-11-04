@@ -1,0 +1,2 @@
+4:16-4:19 not yet unmodelled-member: from pkg import sub: pkg is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what pkg.sub reads
+7:0-7:7 not yet unmodelled-member: pkg.sub: pkg is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what pkg.sub reads

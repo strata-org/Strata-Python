@@ -1,0 +1,2 @@
+8:4-8:15 not yet unmodelled-dunder: int.__mro__ on a receiver that isn't a program class
+12:11-12:20 not yet unmodelled-dunder: x.__mro__ on a receiver that isn't a program class

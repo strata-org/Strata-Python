@@ -1,0 +1,8 @@
+3:7-3:13 by design finalization: import atexit
+4:7-4:9 by design finalization: import gc
+6:0-6:24 by design raw-memory: from ctypes import c_int
+7:0-7:35 by design dynamic-import: from importlib import import_module
+8:0-8:25 by design threads-signals: from signal import signal
+9:0-9:31 by design threads-signals: from threading import get_ident
+10:0-10:33 by design finalization: from weakref import finalize, ref
+12:4-12:15 by design introspection: sys.modules, a member of sys that the pass doesn't admit

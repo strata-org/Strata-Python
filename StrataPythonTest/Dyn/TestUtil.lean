@@ -27,16 +27,24 @@ namespace StrataPython.Dyn.TestUtil
 
 public meta section
 
-/-- Parse `pyFile` to a Strata Ion file in `outDir`. -/
-def compilePython (pythonCmd pyFile outDir : System.FilePath) : IO System.FilePath := do
+/-- Parse `pyFile` to a Strata Ion file in `outDir`. The parser refuses a module that CPython's
+compiler refuses; `compileCheck := false` turns that off, only for the tests that need the AST
+of such a module: DynTranslateTest and PyScopeTest (the translator's errors on such modules),
+AdmissionCorpusTest (the `syntax-error` rule against CPython), AdmissionWalkTest (the walk on
+every AST) and AdmissionTest's refuse tests (what the pass says on the module's AST). Outside
+this function, CpythonDiffTest and `run_test.sh` pass `--no-compile-check` for the parser's round
+trip of CPython's test files, and `check_ast` parses without the check. -/
+def compilePython (pythonCmd pyFile outDir : System.FilePath) (compileCheck : Bool := true) :
+    IO System.FilePath := do
   let some stem := pyFile.fileStem | throw <| .userError s!"No stem for {pyFile}"
   let ionPath := outDir / s!"{stem}.python.st.ion"
   let dialectFile := outDir / s!"{stem}.dialect.st.ion"
   IO.FS.writeBinFile dialectFile StrataPython.Python.toIon
   let out ← IO.Process.output {
     cmd := toString pythonCmd
-    args := #["-m", "strata_python.gen", "py_to_strata", "--dialect", dialectFile.toString,
-              pyFile.toString, ionPath.toString] }
+    args := #["-m", "strata_python.gen", "py_to_strata", "--dialect", dialectFile.toString] ++
+      (if compileCheck then #[] else #["--no-compile-check"]) ++
+      #[pyFile.toString, ionPath.toString] }
   if out.exitCode ≠ 0 then
     throw <| .userError s!"py_to_strata failed for {pyFile} (exit {out.exitCode}): {out.stderr}"
   return ionPath

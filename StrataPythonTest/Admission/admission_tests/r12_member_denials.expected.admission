@@ -1,0 +1,10 @@
+3:7-3:10 not yet unmodelled-module: import sys
+6:7-6:16 by design threads-signals: import threading
+8:0-8:12 by design introspection: sys.settrace, a member of sys that the pass doesn't admit
+9:7-9:18 by design introspection: sys.modules, a member of sys that the pass doesn't admit
+10:4-10:19 by design rigid-shapes: typing.__dict__
+11:4-11:18 by design rigid-shapes: mylib.__dict__
+12:4-12:30 by design rigid-shapes: getattr(…, "__dict__")
+12:4-12:11 not yet unmodelled-builtin: getattr
+12:12-12:17 by design module-value: the module mylib used as a value
+13:4-13:15 not yet unmodelled-member: mylib.other

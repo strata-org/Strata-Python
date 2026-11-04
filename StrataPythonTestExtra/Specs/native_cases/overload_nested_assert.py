@@ -1,7 +1,8 @@
 from typing import overload
 
 # An @overload stub's body is not read, so an assert in it is rejected at any depth. Each
-# stub nests one assert in another kind of block; no_assert nests none.
+# stub nests one assert in another kind of block; no_assert nests none. CPython's compiler
+# allows async for and async with only in an async def, so their stubs nest one around them.
 @overload
 def in_while(x: int) -> int:
     while x > 0:
@@ -74,13 +75,15 @@ def in_class(x: int) -> int:
 
 @overload
 def in_async_for(x: int) -> int:
-    async for y in x:
-        assert x > 1
+    async def g() -> None:
+        async for y in x:
+            assert x > 1
 
 @overload
 def in_async_with(x: int) -> int:
-    async with x:
-        assert x > 1
+    async def g() -> None:
+        async with x:
+            assert x > 1
 
 @overload
 def in_async_def(x: int) -> int:

@@ -1,0 +1,12 @@
+7:4-8:19 by design mro-bypass: __instancecheck__ defined
+12:4-12:13 by design mro-bypass: __class__ defined
+16:4-17:16 not yet unmodelled-dunder: __missing__ defined
+16:4-17:16 by design mro-bypass: __missing__ in class D1, which D1 inherits from a builtin collection
+16:4-17:16 by design mro-bypass: __missing__ in class D1, which D3 inherits from a builtin collection
+21:4-22:16 by design mro-bypass: __getitem__ in class D2, which D2 inherits from a builtin collection
+26:4-27:16 by design mro-bypass: __len__ in class D3, which D3 inherits from a builtin collection
+31:4-32:19 by design mro-bypass: __contains__ in class Mixin, which D4 inherits from a builtin collection
+43:4-44:16 by design mro-bypass: __getitem__ in class D5, which D5 inherits from a builtin collection
+48:4-49:16 by design mro-bypass: __len__ in class Late, which Late inherits from a builtin collection
+62:4-63:16 by design mro-bypass: __getitem__ in class D6, which D6 inherits from a builtin collection
+67:4-68:16 by design mro-bypass: __len__ in class D7, which D7 inherits from a builtin collection

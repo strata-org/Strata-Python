@@ -1,0 +1,2 @@
+6:9-6:26 not yet unmodelled-member: an annotation of f with a string that isn't a dotted name or with Annotated metadata that isn't a constant, which the rules don't read yet
+6:31-6:49 not yet unmodelled-member: an annotation of f with a string that isn't a dotted name or with Annotated metadata that isn't a constant, which the rules don't read yet

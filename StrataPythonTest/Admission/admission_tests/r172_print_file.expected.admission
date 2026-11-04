@@ -1,0 +1,3 @@
+14:0-14:18 not yet unmodelled-builtin: print with file= or **, which calls the write method of the object that it gets
+16:4-16:9 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+18:5-18:10 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=

@@ -1,0 +1,6 @@
+6:16-6:38 by design introspection: from sys import set_int_max_str_digits, a member of sys that the pass doesn't admit
+7:16-7:47 by design introspection: from sys import set_int_max_str_digits as simsd, a member of sys that the pass doesn't admit
+9:0-9:26 by design introspection: sys.set_int_max_str_digits, a member of sys that the pass doesn't admit
+10:0-10:24 by design introspection: sys.set_int_max_str_digits, a member of sys that the pass doesn't admit
+11:0-11:7 not yet unmodelled-builtin: getattr
+11:8-11:11 by design module-value: the module sys used as a value

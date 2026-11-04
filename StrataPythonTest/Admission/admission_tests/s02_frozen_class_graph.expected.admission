@@ -1,0 +1,6 @@
+12:0-12:11 not yet unmodelled-dunder: a.__class__ written
+16:4-16:15 by design frozen-class-graph: o.__class__ written in a function
+17:4-17:11 not yet unmodelled-builtin: setattr
+17:4-17:33 by design frozen-class-graph: o.__bases__ written in a function
+20:9-20:16 not yet unmodelled-builtin: setattr
+20:9-20:35 by design frozen-class-graph: o.__class__ written in a function

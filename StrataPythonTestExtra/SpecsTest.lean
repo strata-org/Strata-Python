@@ -1008,13 +1008,13 @@ meta def expect (cond : Bool) (msg : String) : IO Unit :=
     let f ← findFn sigs name
     expect (f.dropped.map (·.source) == expected) s!"{name}: dropped {f.dropped.map (·.source)}"
 
--- A nest of 24 loops reads its innermost body 25 times, not about 2^24 times, and its assert
--- becomes one precondition under 24 quantifiers. An assignment two loops below an assert still
+-- A nest of 20 loops reads its innermost body 21 times, not about 2^20 times, and its assert
+-- becomes one precondition under 20 quantifiers. An assignment two loops below an assert still
 -- gets the assert recorded as dropped, although the scratch read reads those loops only once.
 #guard_msgs in
 #eval runNativeCase "deep_loops" fun sigs _ => do
   let f ← findFn sigs "deep"
-  let expected := (List.range 24).reverse.foldl (fun acc i => s!"forall(xs, v{i}, {acc})")
+  let expected := (List.range 20).reverse.foldl (fun acc i => s!"forall(xs, v{i}, {acc})")
     "pcmp(\"gt\", v0, 0)"
   expect f.dropped.isEmpty s!"dropped: {f.dropped.map (·.source)}"
   expect (f.preconditions.map (toString ·.formula) == #[expected])

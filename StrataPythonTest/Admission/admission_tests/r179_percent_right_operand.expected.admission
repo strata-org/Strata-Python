@@ -1,0 +1,4 @@
+5:10-5:15 not yet unmodelled-syntax: a % whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal: CPython reads the right operand by its type
+6:10-6:15 not yet unmodelled-syntax: a % whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal: CPython reads the right operand by its type
+7:4-7:10 not yet unmodelled-syntax: a % whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal: CPython reads the right operand by its type
+8:10-8:20 not yet unmodelled-syntax: a % whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal: CPython reads the right operand by its type

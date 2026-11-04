@@ -1,0 +1,12 @@
+11:0-11:45 not yet computed-name: getattr with a computed name
+11:0-11:7 not yet unmodelled-builtin: getattr
+11:8-11:11 by design module-value: the module sys used as a value
+12:0-12:44 by design rigid-shapes: setattr with a computed name
+12:0-12:7 not yet unmodelled-builtin: setattr
+12:8-12:11 by design module-value: the module sys used as a value
+13:0-13:36 not yet computed-name: hasattr with a computed name
+13:0-13:7 not yet unmodelled-builtin: hasattr
+13:8-13:9 by design module-value: the module s used as a value
+14:0-14:42 by design rigid-shapes: delattr with a computed name
+14:0-14:7 not yet unmodelled-builtin: delattr
+14:8-14:11 by design module-value: the module sys used as a value

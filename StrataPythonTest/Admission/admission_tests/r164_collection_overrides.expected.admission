@@ -1,0 +1,4 @@
+8:4-9:21 by design mro-bypass: upper in class S, which S inherits from a builtin collection
+13:4-14:12 by design mro-bypass: append in class L, which L inherits from a builtin collection
+18:4-19:17 by design mro-bypass: items in class D, which D inherits from a builtin collection
+21:4-22:26 by design mro-bypass: __iter__ in class D, which D inherits from a builtin collection

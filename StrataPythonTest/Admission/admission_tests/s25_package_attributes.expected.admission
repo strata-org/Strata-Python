@@ -1,0 +1,2 @@
+main 5:16-5:17 not yet unmodelled-member: from pkg import b: pkg may bind b to a value other than the module pkg.b
+main 11:7-11:12 not yet unmodelled-member: pkg.c: pkg may bind c to a value other than the module pkg.c

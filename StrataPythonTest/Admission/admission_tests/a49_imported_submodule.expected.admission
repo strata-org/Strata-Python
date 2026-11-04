@@ -1,0 +1,15 @@
+main unchecked first-write-after-init: the pass runs no analysis yet
+main unchecked mutation-during-iteration: the pass runs no analysis yet
+main unchecked getitem-iteration: the pass runs no analysis yet
+main unchecked typed-dict-shape: the pass runs no analysis yet
+main unchecked kind-change: the pass runs no analysis yet
+pkg unchecked first-write-after-init: the pass runs no analysis yet
+pkg unchecked mutation-during-iteration: the pass runs no analysis yet
+pkg unchecked getitem-iteration: the pass runs no analysis yet
+pkg unchecked typed-dict-shape: the pass runs no analysis yet
+pkg unchecked kind-change: the pass runs no analysis yet
+pkg.c unchecked first-write-after-init: the pass runs no analysis yet
+pkg.c unchecked mutation-during-iteration: the pass runs no analysis yet
+pkg.c unchecked getitem-iteration: the pass runs no analysis yet
+pkg.c unchecked typed-dict-shape: the pass runs no analysis yet
+pkg.c unchecked kind-change: the pass runs no analysis yet

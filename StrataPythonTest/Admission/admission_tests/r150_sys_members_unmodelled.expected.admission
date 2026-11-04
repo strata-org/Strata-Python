@@ -1,0 +1,7 @@
+3:7-3:10 not yet unmodelled-module: import sys
+4:16-4:26 by design introspection: from sys import excepthook, a member of sys that the pass doesn't admit
+4:28-4:45 by design introspection: from sys import setrecursionlimit, a member of sys that the pass doesn't admit
+6:0-6:26 by design introspection: sys.set_int_max_str_digits, a member of sys that the pass doesn't admit
+7:4-7:20 by design introspection: sys.addaudithook, a member of sys that the pass doesn't admit
+8:0-8:14 by design introspection: sys.monitoring, a member of sys that the pass doesn't admit
+9:4-9:22 by design introspection: sys.unraisablehook, a member of sys that the pass doesn't admit

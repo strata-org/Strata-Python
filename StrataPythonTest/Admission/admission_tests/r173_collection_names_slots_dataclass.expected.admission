@@ -1,0 +1,14 @@
+8:17-8:25 by design mro-bypass: append in class Z, which Z inherits from a builtin collection
+12:16-12:24 by design mro-bypass: append in class Y, which Y inherits from a builtin collection
+16:24-16:32 by design mro-bypass: append in class Q, which Q inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __init__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __repr__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __eq__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __hash__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __setattr__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __delattr__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __lt__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __le__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __gt__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __ge__ in class L, which L inherits from a builtin collection
+19:1-19:23 by design mro-bypass: __getstate__ in class L, which L inherits from a builtin collection

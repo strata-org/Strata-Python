@@ -43,7 +43,8 @@ private meta def companion (pyFile : System.FilePath) (suffix : String) : System
 /-- Run one case; return its failures. -/
 private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) (update : Bool) :
     IO (Array String) := do
-  let ionPath ← compilePython pythonCmd pyFile tmpDir
+  -- The scope pass's errors are on modules that CPython's compiler refuses.
+  let ionPath ← compilePython pythonCmd pyFile tmpDir (compileCheck := false)
   let bytes ← StrataDDM.Util.readBinInputSource ionPath.toString
   let stmts ← match StrataPython.readPythonStrataBytes ionPath.toString bytes with
     | .ok stmts => pure stmts

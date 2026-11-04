@@ -1,0 +1,2 @@
+32:8-32:9 not yet computed-base: a base of class D that the pass can't resolve
+43:0-43:3 by design rigid-shapes: P.y written outside the class statement

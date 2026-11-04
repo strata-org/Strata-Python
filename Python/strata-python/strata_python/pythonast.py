@@ -6,6 +6,7 @@
 Strata Python dialect and `parse_ast` function for creating Strata programs.
 """
 import ast
+import warnings
 from dataclasses import dataclass
 from os import PathLike
 import typing
@@ -356,9 +357,16 @@ class Parser:
             args.append(v)
         return decl(*args, ann=src)
 
-    def parse_module(self, source : bytes, filename : str | PathLike = "<unknown>") ->  tuple[FileMapping, strata.Program]:
+    def parse_module(self, source : bytes, filename : str | PathLike = "<unknown>",
+                     compile_check : bool = True) ->  tuple[FileMapping, strata.Program]:
         mapping = FileMapping(source)
         a = ast.parse(source, mode='exec', filename=filename)
+        # The compiler refuses some modules that parse, e.g. `x = *a` or `def f(__debug__): ...`.
+        # Compiling the AST, without running it, raises their SyntaxError too.
+        if compile_check:
+            with warnings.catch_warnings():
+                warnings.simplefilter('ignore')
+                compile(a, filename, 'exec', dont_inherit=True)
         p = strata.Program(self.PythonAST)
         p.add(self.ast_to_op(mapping, a))
         return (mapping, p)

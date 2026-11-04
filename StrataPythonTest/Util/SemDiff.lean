@@ -23,6 +23,10 @@ when there are two: its output is the beginning of CPython's, and if the gap com
 CPython's.  So a gap can't hide a wrong output or a wrong exception before it.  A trace's header
 `--- stdout <n>` gives the length of the output, so a line that the program prints is never taken
 for a section's header.
+
+The parser refuses every program that CPython's compiler refuses, so a run that the parser stops
+with a syntax error (`Ours.refused`) gets the verdict `syntax`, as when the translator reports
+one, and only if CPython doesn't compile the program either.
 -/
 
 public meta section
@@ -208,6 +212,8 @@ inductive Ours where
   | trace (text : String)
   /-- The translator reported a syntax error. -/
   | syntax
+  /-- The parser refused the program with a syntax error, so the translator didn't run. -/
+  | refused
   /-- The translator rejected these constructs. -/
   | unsupported (constructs : List String)
 
@@ -226,15 +232,25 @@ def readRejection (stdout : String) : Except String Ours := do
     | none => throw s!"the translator prints a line that is no diagnostic: {l}"
   return .unsupported constructs.eraseDups
 
+/-- What `pydyn run` on `pyFile` gave, from its exit status and output: the run's trace (status 0),
+the parser's refusal of the program with a syntax error (status 2, with the parser's message about
+`pyFile`), or the translator's diagnostics (status 1, `readRejection`); or why it gave none of
+these, which fails the test. -/
+def readRun (pyFile : System.FilePath) (exitCode : UInt32) (stdout stderr : String) :
+    Except String Ours := do
+  if exitCode == 0 then return .trace stdout
+  if exitCode == 2 && (stderr.splitOn "\n").contains s!"pydyn run: {pyFile} parse error:" then
+    return .refused
+  unless exitCode == 1 do
+    throw s!"pydyn run failed ({exitCode}):\n{stdout}{stderr}"
+  readRejection stdout
+
 /-- Run `pydyn run` on `pyFile`. -/
 def runOurs (pyFile : System.FilePath) (pydyn : System.FilePath := pydynPath)
     (fuel : Option Nat := none) : IO Ours := do
   let fuelArgs := match fuel with | some n => #["--fuel", toString n] | none => #[]
   let r ← IO.Process.output { cmd := pydyn.toString, args := #["run", pyFile.toString] ++ fuelArgs }
-  if r.exitCode == 0 then return .trace r.stdout
-  unless r.exitCode == 1 do
-    throw <| .userError s!"{pyFile}: pydyn run failed ({r.exitCode}):\n{r.stdout}{r.stderr}"
-  match readRejection r.stdout with
+  match readRun pyFile r.exitCode r.stdout r.stderr with
   | .ok o => return o
   | .error e => throw <| .userError s!"{pyFile}: {e}"
 
@@ -247,6 +263,10 @@ def judge (name : String) (ours : Ours) (theirs : String) (known : Option Diff.K
   | .syntax =>
     if theirs == syntaxTrace then .ok .syntax
     else .error s!"{name}: the translator reports a syntax error, but CPython compiles it"
+  | .refused =>
+    if theirs == syntaxTrace then .ok .syntax
+    else .error s!"{name}: the parser refuses the program with a syntax error, but CPython \
+      compiles it"
   | .unsupported cs =>
     if theirs == syntaxTrace then
       .error s!"{name}: CPython reports a syntax error, but the translator only rejects \
