@@ -7,6 +7,8 @@
 module
 
 public import StrataPython.Admission.PyLateV0.Transfers.StructuralExpressions
+-- `#guard` evaluates its check at compile time.
+public meta import StrataPython.Admission.PyLateV0.Transfers.StructuralExpressions
 
 @[expose] public section
 
@@ -56,6 +58,18 @@ def leafServices : StructuralServices where
 
 def auditContext : Actx := { policy := .audit }
 
+-- An empty dict literal hashes no key, so it completes normally: hashing an empty value can't fail.
+#guard ((evalDictLiteral leafServices (position 70) [] AState.empty).run auditContext).1.normal.isSome
+#guard ((hashOrRaise (position 71) AbsVal.bot AState.empty (Flow.ofNormal (V [.tnone]) AState.empty)).run
+  auditContext).1.normal.isSome
+
+-- An f-string of an int that isn't a known literal may raise ValueError, but needn't: its site
+-- records the normal case too, so that the raise doesn't read as certain.
+#guard
+  let (_, context) := (evalFString leafServices [.name (position 72) "n"]
+    (AState.empty.envSet "n" (V [.tint]))).run auditContext
+  (context.residualMap.get? (position 72).id).any (!·.cases.isEmpty)
+
 def testConstantsAndNames : IO Unit := do
   let stringFlow := evalConstant (.cstr "field") AState.empty
   let (stringValue, _) <- requireNormal stringFlow "string constant"
@@ -91,6 +105,18 @@ def testConstantsAndNames : IO Unit := do
     (evalName (position 3) "missing_global" AState.empty).run auditContext
   ensure (raisedCase? missingGlobal "NameError").isSome
     "missing global did not raise NameError"
+
+  -- In a generator expression's body, the function's local is a free variable, which raises
+  -- NameError; a function that the body calls reads its own locals in its own scope.
+  let (genexpLocal, _) := (evalName (position 4) "local" AState.empty).run
+    { localContext with genexpFrames := [1] }
+  ensure ((raisedCase? genexpLocal "NameError").isSome &&
+      (raisedCase? genexpLocal "UnboundLocalError").isNone)
+    "a generator expression's read of an unbound local of its function did not raise NameError"
+  let (calleeLocal, _) := (evalName (position 5) "local" AState.empty).run
+    { localContext with localScopes := [["local"], ["outer"]], genexpFrames := [1] }
+  ensure (raisedCase? calleeLocal "UnboundLocalError").isSome
+    "a callee's read of its own unbound local in a generator expression lost UnboundLocalError"
 
 def orderedEval (expression : Expr) (state : AState) : M Flow := do
   match expression with
@@ -540,6 +566,21 @@ def testYieldForms : IO Unit := do
     ensure (values.any (fun value => hasTag value .tstr))
       "yield-from did not record the source element abstraction"
   | [] => throw (IO.userError "yield-from stack disappeared")
+  ensure (raisedCase? delegated "TypeError").isNone
+    "yield-from of a list raised TypeError"
+
+  -- A generator delegates without a TypeError; an int raises one.
+  let genLocation : Loc := ⟨64, .gen, true⟩
+  let genState := (AState.empty.envSet "source" (V [.tgen] [genLocation])).heapSet genLocation
+    .elem (V [.tint])
+  let (fromGen, _) :=
+    (evalYieldFrom literalServices (.name (position 65) "source") genState).run sourceContext
+  let _ <- requireNormal fromGen "yield from a generator"
+  ensure (raisedCase? fromGen "TypeError").isNone
+    "yield-from of a generator raised TypeError"
+  let (fromInt, _) :=
+    (evalYieldFrom literalServices (.const (position 66) (.cint 5)) AState.empty).run sourceContext
+  let _ <- requireRaised fromInt "TypeError"
 
 def targetEval (receiver : AbsVal) (expression : Expr)
     (state : AState) : M Flow := do

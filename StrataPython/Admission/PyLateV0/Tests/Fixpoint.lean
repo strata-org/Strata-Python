@@ -321,8 +321,9 @@ def testForBackedgesBreakElseAndGeneratorErrors : IO Unit := do
         else
           pure (.ofNormal (state.envSet "elsePath" (V [.tbool])))
       | none => pure (.ofNormal state)
+    -- What `genExc` holds: a `StopIteration` from the body is already a `RuntimeError`.
     generatorExceptions := fun _ =>
-      pure ["StopIteration", "ValueError"]
+      pure ["RuntimeError", "ValueError"]
   }
   let spec : ForSpec := {
     position := position 211 730
@@ -350,8 +351,6 @@ def testForBackedgesBreakElseAndGeneratorErrors : IO Unit := do
   ensure (containsTag (runtime.state.envGet "normalBack") .tint)
     "generator summary did not use the stabilized post-body state"
   let _ <- findRaised result.raised "ValueError"
-  ensure (result.raised.cases.find? (·.cls == "StopIteration")).isNone
-    "escaping generator StopIteration was not wrapped as RuntimeError"
 
 structure CompHarness where
   services : Fixpoint.Services
@@ -457,6 +456,37 @@ def testAllComprehensionKinds : IO Unit := do
       ensure (containsTag (state.envGet "hashAfterValue") .tbool)
         "dict comprehension hashed before evaluating its value"
 
+/-- A generator expression's body, its element and its filters, runs in a scope of its own, so
+    a read there of an unbound local of the function raises NameError, as in CPython; its first
+    iterable, and every part of a list, set or dict comprehension, runs in the function's scope. -/
+def testGeneratorBodyScope : IO Unit := do
+  for kind in [CompKind.clist, .cset, .cdict, .cgen] do
+    let harness := compHarness .tint
+    let scopeMark : M AbsVal := do
+      pure (if (← get).unboundLocalRaisesUnboundLocalError then V [.tint] else V [.tstr])
+    let services : Fixpoint.Services := {
+      harness.services with
+      evalExpr := fun expression state => do
+        let mark <- scopeMark
+        if expression.pos.id == 301 then
+          pure (Flow.ofNormal harness.source (harness.sourceState.envSet "iterableScope" mark))
+        else
+          pure (Flow.ofNormal (V [.tint]) (state.envSet "bodyScope" mark))
+    }
+    let (flow, after) :=
+      (comprehension services (compSpec kind 330 true) AState.empty).run context
+    let (_, state) <- requireNormal flow
+    let inner := if kind == .cgen then Tag.tstr else Tag.tint
+    let outer := if kind == .cgen then Tag.tint else Tag.tstr
+    ensure (containsTag (state.envGet "iterableScope") .tint &&
+        !containsTag (state.envGet "iterableScope") .tstr)
+      s!"{repr kind} comprehension evaluated its first iterable outside the enclosing scope"
+    ensure (containsTag (state.envGet "bodyScope") inner &&
+        !containsTag (state.envGet "bodyScope") outer)
+      s!"{repr kind} comprehension evaluated its body in the wrong scope"
+    ensure after.genexpFrames.isEmpty
+      s!"{repr kind} comprehension left its scope marker behind"
+
 def testComprehensionRecencyAndBeyondOldFuel : IO Unit := do
   let depth := 25
   let (source, sourceState0) := iterableValue 320 .list (V [.tint])
@@ -469,7 +499,7 @@ def testComprehensionRecencyAndBeyondOldFuel : IO Unit := do
         pure (Flow.ofNormal source sourceState)
       else
         let shifted := advanceChain depth state
-        let (value, allocated) := allocate shifted elementSite .list []
+        let (value, allocated, _) := allocate shifted elementSite .list []
         let location : Loc := ⟨elementSite, .list, true⟩
         pure (Flow.ofNormal value
           (allocated.heapSet location .elem (V [.tstr])))
@@ -562,6 +592,7 @@ def runAll : IO Unit := do
   testIterationProtocolFailure
   testForBackedgesBreakElseAndGeneratorErrors
   testAllComprehensionKinds
+  testGeneratorBodyScope
   testComprehensionRecencyAndBeyondOldFuel
   testGeneratorComprehensionDefersBodyErrors
   testOrdinaryComprehensionPropagatesBodyErrors

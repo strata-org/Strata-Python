@@ -1647,23 +1647,23 @@
  "defects/defects.py": {
   "audit": {
    "aborts": 1,
-   "deferred": 7,
+   "deferred": 6,
    "devirt": 38,
    "policy": "audit",
    "sites": 54,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 7,
-   "deferred": 7,
+   "aborts": 8,
+   "deferred": 6,
    "devirt": 39,
    "policy": "eafp",
    "sites": 54,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 12,
-   "deferred": 7,
+   "aborts": 13,
+   "deferred": 6,
    "devirt": 39,
    "policy": "strict",
    "sites": 54,
@@ -2104,7 +2104,7 @@
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 0,
+   "aborts": 1,
    "deferred": 1,
    "devirt": 2,
    "policy": "eafp",
@@ -2112,7 +2112,7 @@
    "status": "accepted"
   },
   "strict": {
-   "aborts": 0,
+   "aborts": 1,
    "deferred": 1,
    "devirt": 2,
    "policy": "strict",
@@ -2546,7 +2546,7 @@
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 2,
+   "aborts": 5,
    "deferred": 1,
    "devirt": 1,
    "policy": "eafp",
@@ -2554,7 +2554,7 @@
    "status": "accepted"
   },
   "strict": {
-   "aborts": 3,
+   "aborts": 6,
    "deferred": 1,
    "devirt": 1,
    "policy": "strict",
@@ -2754,7 +2754,7 @@
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 3,
+   "aborts": 4,
    "deferred": 1,
    "devirt": 16,
    "policy": "eafp",
@@ -2762,7 +2762,7 @@
    "status": "accepted"
   },
   "strict": {
-   "aborts": 4,
+   "aborts": 5,
    "deferred": 1,
    "devirt": 16,
    "policy": "strict",
@@ -3066,7 +3066,7 @@
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 1,
+   "aborts": 4,
    "deferred": 2,
    "devirt": 0,
    "policy": "eafp",
@@ -3074,7 +3074,7 @@
    "status": "accepted"
   },
   "strict": {
-   "aborts": 2,
+   "aborts": 5,
    "deferred": 2,
    "devirt": 0,
    "policy": "strict",
@@ -3242,23 +3242,23 @@
   "audit": {
    "aborts": 0,
    "deferred": 9,
-   "devirt": 101,
+   "devirt": 97,
    "policy": "audit",
    "sites": 132,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 8,
+   "aborts": 10,
    "deferred": 9,
-   "devirt": 104,
+   "devirt": 100,
    "policy": "eafp",
    "sites": 132,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 21,
+   "aborts": 25,
    "deferred": 9,
-   "devirt": 120,
+   "devirt": 117,
    "policy": "strict",
    "sites": 132,
    "status": "accepted"
@@ -3498,25 +3498,51 @@
    "status": "accepted"
   }
  },
+ "semantics/unmodelled_success.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "audit",
+   "sites": 2,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 1,
+   "deferred": 0,
+   "devirt": 2,
+   "policy": "eafp",
+   "sites": 2,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 1,
+   "deferred": 0,
+   "devirt": 2,
+   "policy": "strict",
+   "sites": 2,
+   "status": "accepted"
+  }
+ },
  "semantics/wb_inventory.py": {
   "audit": {
    "aborts": 0,
    "deferred": 4,
-   "devirt": 6,
+   "devirt": 5,
    "policy": "audit",
    "sites": 12,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 3,
+   "aborts": 5,
    "deferred": 4,
-   "devirt": 6,
+   "devirt": 5,
    "policy": "eafp",
    "sites": 12,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 3,
+   "aborts": 6,
    "deferred": 4,
    "devirt": 6,
    "policy": "strict",
@@ -3554,23 +3580,23 @@
   "audit": {
    "aborts": 0,
    "deferred": 0,
-   "devirt": 91,
+   "devirt": 73,
    "policy": "audit",
    "sites": 972,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 879,
+   "aborts": 897,
    "deferred": 0,
-   "devirt": 91,
+   "devirt": 73,
    "policy": "eafp",
    "sites": 972,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 883,
+   "aborts": 901,
    "deferred": 0,
-   "devirt": 91,
+   "devirt": 73,
    "policy": "strict",
    "sites": 972,
    "status": "accepted"
@@ -3580,23 +3606,23 @@
   "audit": {
    "aborts": 0,
    "deferred": 3,
-   "devirt": 9,
+   "devirt": 6,
    "policy": "audit",
    "sites": 12,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 0,
+   "aborts": 1,
    "deferred": 3,
-   "devirt": 9,
+   "devirt": 6,
    "policy": "eafp",
    "sites": 12,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 0,
+   "aborts": 3,
    "deferred": 3,
-   "devirt": 9,
+   "devirt": 6,
    "policy": "strict",
    "sites": 12,
    "status": "accepted"
@@ -3606,23 +3632,23 @@
   "audit": {
    "aborts": 0,
    "deferred": 0,
-   "devirt": 73,
+   "devirt": 72,
    "policy": "audit",
    "sites": 81,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 3,
+   "aborts": 4,
    "deferred": 0,
-   "devirt": 73,
+   "devirt": 72,
    "policy": "eafp",
    "sites": 81,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 12,
+   "aborts": 13,
    "deferred": 0,
-   "devirt": 81,
+   "devirt": 80,
    "policy": "strict",
    "sites": 81,
    "status": "accepted"
@@ -4159,7 +4185,7 @@
   "audit": {
    "aborts": 0,
    "deferred": 0,
-   "devirt": 5,
+   "devirt": 3,
    "policy": "audit",
    "sites": 5,
    "status": "accepted"
@@ -4167,15 +4193,15 @@
   "eafp": {
    "aborts": 0,
    "deferred": 0,
-   "devirt": 5,
+   "devirt": 3,
    "policy": "eafp",
    "sites": 5,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 0,
+   "aborts": 1,
    "deferred": 0,
-   "devirt": 5,
+   "devirt": 4,
    "policy": "strict",
    "sites": 5,
    "status": "accepted"
@@ -4835,23 +4861,23 @@
   "audit": {
    "aborts": 0,
    "deferred": 0,
-   "devirt": 8,
+   "devirt": 7,
    "policy": "audit",
    "sites": 10,
    "status": "accepted"
   },
   "eafp": {
-   "aborts": 1,
+   "aborts": 2,
    "deferred": 0,
-   "devirt": 9,
+   "devirt": 8,
    "policy": "eafp",
    "sites": 10,
    "status": "accepted"
   },
   "strict": {
-   "aborts": 2,
+   "aborts": 3,
    "deferred": 0,
-   "devirt": 10,
+   "devirt": 9,
    "policy": "strict",
    "sites": 10,
    "status": "accepted"

@@ -1342,6 +1342,9 @@
   "semantics/unary_literal_loop.py": {
    "admission": "accepted"
   },
+  "semantics/unmodelled_success.py": {
+   "admission": "accepted"
+  },
   "semantics/wb_inventory.py": {
    "admission": "accepted"
   },

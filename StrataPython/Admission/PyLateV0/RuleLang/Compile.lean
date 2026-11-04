@@ -115,8 +115,8 @@ def refErrors (signature : Signature) (hasReceiver : Bool)
 partial def valueErrors (signature : Signature) (hasReceiver : Bool)
     (depth : Nat) (evaluated : Nat := 0) : ValueExpr -> List String
   | .bottom | .none | .bool | .int | .str | .bytes | .any | .notImplemented
-  | .argumentElements => []
-  | .joinEvaluated =>
+  | .argumentElements | .positionalArguments | .allArguments => []
+  | .joinEvaluated | .evaluatedKeys =>
     if evaluated > 0 then []
     else ["joins evaluated children before any child is evaluated"]
   | .constantOf _ => []
@@ -133,12 +133,18 @@ def conditionErrors (signature : Signature) (hasReceiver : Bool)
   | .hasTag source _ =>
     refErrors signature hasReceiver depth evaluated source
   | .hashable value | .definitelyNonempty value
-  | .definitelyEmpty value | .orderableElements value =>
+  | .withinDigitLimit value | .withinNestingLimit value | .withinKeyNesting value
+  | .fitsIndexSize value
+  | .onlyClasses value
+  | .definitelyEmpty value | .orderableElements value | .mayHoldAny value =>
     valueErrors signature hasReceiver depth evaluated value
+  | .withinComparisonNesting left right =>
+    valueErrors signature hasReceiver depth evaluated left ++
+    valueErrors signature hasReceiver depth evaluated right
   | .supplied name =>
     if signature.parameters.any (·.name == name) then []
     else [s!"condition names unknown parameter '{name}'"]
-  | .anyEvaluated =>
+  | .anyEvaluated | .anyEvaluatedObject =>
     if evaluated > 0 then []
     else ["condition tests evaluated children before any child is evaluated"]
   | .field attrName _ =>
@@ -175,6 +181,7 @@ def mutationErrors (signature : Signature) (hasReceiver : Bool)
     valueErrors signature hasReceiver depth evaluated target
   | .bind _ value => valueErrors signature hasReceiver depth evaluated value
   | .unbind _ => []
+  | .storeKeywords target => valueErrors signature hasReceiver depth evaluated target
 
 def invocationErrors (signature : Signature) (hasReceiver : Bool)
     (depth : Nat) (evaluated : Nat) (call : Invocation) : List String :=

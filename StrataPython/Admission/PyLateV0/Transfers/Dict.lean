@@ -52,13 +52,6 @@ def soleRecent (receiver : AbsVal) (cls : LocCls) : Option Loc :=
 def flowOfResult (result : Flow) : Flow :=
   { normal := result.normal, raised := result.raised }
 
-def checkHashable (p : Pos) (value : AbsVal) : M Unit := do
-  let bad := value.tags.filter fun tag =>
-    tag == .tlist || tag == .tdict || tag == .tset
-  if !bad.isEmpty then
-    oblige p "hashability"
-      s!"unhashable tags {bad.map Tag.render} at a key or element position"
-
 -- One definition, in `Machine.lean`, taking the operation. This was the third of
 -- three copies, and the copies had already diverged on the undeclared-key heap
 -- write.
@@ -95,8 +88,8 @@ def joinDictEdge (receiver : AbsVal) (edge : CellSelector) (value : AbsVal)
 
 def freshView (p : Pos) (cls : LocCls) (source elements : AbsVal)
     (state : AState) : AbsVal × AState :=
-  let (view, nextState) := allocate state p.id cls []
-  let location : Loc := ⟨p.id, cls, true⟩
+  let (view, nextState, allocLoc) := allocate state p.id cls []
+  let location : Loc := allocLoc
   let initialized :=
     (nextState.heapSet location dictViewSourceCell source).heapSet location .elem elements
   (view, initialized)
@@ -106,7 +99,7 @@ def freshView (p : Pos) (cls : LocCls) (source elements : AbsVal)
 -/
 def executeGet (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let key := arguments.headD AbsVal.bot
   let defaultValue := arguments[1]?.getD (V [.tnone])
   let keys := keyCases key
@@ -116,7 +109,7 @@ def executeGet (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | some info =>
         for literal in keys.literals do
           match info.fields.find? (·.name == literal) with
@@ -162,7 +155,7 @@ def executeGet (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
 -/
 def executePop (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let key := arguments.headD AbsVal.bot
   let defaultValue? := arguments[1]?
   let keys := keyCases key
@@ -173,7 +166,7 @@ def executePop (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | some info =>
         for literal in keys.literals do
           match info.fields.find? (·.name == literal) with
@@ -239,6 +232,9 @@ def executePop (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
         outputState :=
           if strong then outputState.heapSet location cell (V [.tmissing])
           else outputState.heapJoin location cell (V [.tmissing])
+      -- A key that may be any string, or a value of unknown type, may be each literal key.
+      if keys.openString || keys.unknown then
+        outputState := outputState.joinIntoLiteralKeys location key (V [.tmissing])
       outputState :=
         if strong then strongEmptinessUpdate outputState location .top
         else weakEmptinessUpdate outputState location .top
@@ -249,13 +245,13 @@ def executePop (p : Pos) (receiver : AbsVal) (arguments : List AbsVal)
 -/
 def executeKeysOrValues (p : Pos) (receiver : AbsVal)
     (keys : Bool) (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let mut elements : AbsVal := AbsVal.bot
   if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | some info =>
         elements := elements.join
           (if keys then typedDictKeys info
@@ -273,15 +269,16 @@ def executeKeysOrValues (p : Pos) (receiver : AbsVal)
 
 def executeItems (p : Pos) (receiver : AbsVal)
     (state : AState) : M Flow := do
-  let context ← get
-  let (tupleValue, tupleState) := allocate state p.id .tuple []
-  let tupleLocation : Loc := ⟨p.id, .tuple, true⟩
+  let classes := (← get).classes
+  let (tupleValue, tupleState, allocLoc) := allocate state p.id .tuple []
+  let tupleLocation : Loc := allocLoc
   let mut keys : AbsVal := AbsVal.bot
   let mut values : AbsVal := AbsVal.bot
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | some info =>
         keys := keys.join (typedDictKeys info)
         values := values.join (typedDictValues info location state)
@@ -295,6 +292,11 @@ def executeItems (p : Pos) (receiver : AbsVal)
       tupleLocation (.tupleSlot 1) values)
       |>.heapSet tupleLocation .elem (keys.join values)
       |>.heapSet tupleLocation dictViewSourceCell receiver
+  -- Each dict names the pair, so that a write into it updates the pair (`joinIntoItemPairs`).
+  let tupleState := receiver.locs.foldl (fun st location =>
+    match location.cls with
+    | .dict | .td _ => st.heapJoin location .itemPairs (V [.ttuple] [tupleLocation])
+    | _ => st) tupleState
   let (view, outputState) :=
     freshView p .dictitems receiver tupleValue tupleState
   pure (Flow.ofNormal view outputState)
@@ -305,15 +307,15 @@ def executeItems (p : Pos) (receiver : AbsVal)
 def executeSetdefault (p : Pos) (receiver : AbsVal)
     (arguments : List AbsVal) (literalKey : Option String)
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let key := arguments.headD AbsVal.bot
   let defaultValue := arguments[1]?.getD (V [.tnone])
-  checkHashable p key
   let mut outputState := state
   let mut result : AbsVal := AbsVal.bot
+  if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls, literalKey,
-        context.classes.getCls? (match location.cls with
+        classes.getCls? (match location.cls with
           | .td typeName => typeName
           | _ => "") with
     | .td typeName, some literal, some info =>
@@ -329,7 +331,7 @@ def executeSetdefault (p : Pos) (receiver : AbsVal)
           if let some detail := shapeObligation .setDefault typeName field then
             oblige p "shape-break" detail
         if let some annotation := field.ann then
-          if !annEntailedDeep 16 context.classes outputState defaultValue
+          if !annEntailedDeep 16 classes outputState defaultValue
               annotation then
             oblige p "type-error"
               s!"{typeName}.{literal}: setdefault does not satisfy the declared type"
@@ -337,7 +339,7 @@ def executeSetdefault (p : Pos) (receiver : AbsVal)
         let present := fieldValue.withoutTags [.tmissing]
         let inserted := match field.ann with
           | some annotation =>
-            assumeAnn context.classes defaultValue annotation
+            assumeAnn classes defaultValue annotation
           | none => defaultValue
         let selected :=
           if Tag.tmissing ∈ fieldValue.tags then present.join inserted
@@ -361,7 +363,7 @@ def executeSetdefault (p : Pos) (receiver : AbsVal)
       outputState := (outputState.heapJoin location .dictKeys key).heapJoin location .dictValues defaultValue
       result := result.join (outputState.heapGet location .dictValues)
     | _, _, _ => pure ()
-  pure (Flow.ofNormal result.reduce outputState)
+  hashOrRaise p key state (Flow.ofNormal result.reduce outputState)
 
 /--CLAIM dict-update-keywords: `update` takes keyword arguments as keys as
     well as a mapping or pair sequence.
@@ -369,7 +371,7 @@ def executeSetdefault (p : Pos) (receiver : AbsVal)
 def executeUpdate (p : Pos) (receiver : AbsVal)
     (arguments : List AbsVal) (keywords : List (String × AbsVal))
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let sourceValue := arguments.headD AbsVal.bot
   let inputState := state
   let mut outputState :=
@@ -391,10 +393,10 @@ def executeUpdate (p : Pos) (receiver : AbsVal)
       for (key, value) in keywords do
         outputState := outputState.heapJoin location .dictKeys (strLitV key)
         outputState := outputState.heapJoin location .dictValues value
-        let cell := CellSelector.literalKey key
-        outputState := outputState.heapStore receiver location cell value
+        outputState := outputState.storeLiteralKey location key value
+          (strongUpdateTarget receiver location)
     if let .td typeName := location.cls then
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | some info =>
         for (key, value) in keywords do
           outputState ← updateTypedDictField p receiver location typeName key
@@ -403,7 +405,7 @@ def executeUpdate (p : Pos) (receiver : AbsVal)
         for source in sourceValue.locs do
           match source.cls with
           | .td sourceName =>
-            match context.classes.getCls? sourceName with
+            match classes.getCls? sourceName with
             | some sourceInfo =>
               for sourceField in sourceInfo.fields do
                 let value :=
@@ -443,7 +445,7 @@ def executeUpdate (p : Pos) (receiver : AbsVal)
 
 def executeCopy (p : Pos) (receiver : AbsVal)
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let mut result : AbsVal := AbsVal.bot
   let mut outputState := state
   let mut seen : Fset LocCls := []
@@ -453,11 +455,11 @@ def executeCopy (p : Pos) (receiver : AbsVal)
       seen := Fset.insert source.cls seen
       match source.cls with
       | .td typeName =>
-        let (value, nextState) := allocate outputState p.id (.td typeName) []
+        let (value, nextState, allocLoc) := allocate outputState p.id (.td typeName) []
         result := result.join value
         outputState := nextState
-        let destination : Loc := ⟨p.id, .td typeName, true⟩
-        match context.classes.getCls? typeName with
+        let destination : Loc := allocLoc
+        match classes.getCls? typeName with
         | some info =>
           for field in info.fields do
             let mut fieldValue : AbsVal := AbsVal.bot
@@ -473,9 +475,9 @@ def executeCopy (p : Pos) (receiver : AbsVal)
                 (typedDictValues info destination outputState)
         | none => pure ()
       | .dict =>
-        let (value, nextState) := allocate outputState p.id .dict []
+        let (value, nextState, allocLoc) := allocate outputState p.id .dict []
         result := result.join value
-        let destination : Loc := ⟨p.id, .dict, true⟩
+        let destination : Loc := allocLoc
         outputState :=
           (nextState.heapSet destination .dictKeys
             (edgeRead receiver .dict .dictKeys state))
@@ -486,8 +488,8 @@ def executeCopy (p : Pos) (receiver : AbsVal)
 
 def executeFromkeys (p : Pos) (arguments : List AbsVal)
     (state : AState) : M Flow :=
-  let (value, nextState) := allocate state p.id .dict []
-  let location : Loc := ⟨p.id, .dict, true⟩
+  let (value, nextState, allocLoc) := allocate state p.id .dict []
+  let location : Loc := allocLoc
   let keys := elemOf state (arguments.headD AbsVal.bot)
   let stored := arguments[1]?.getD (V [.tnone])
   let outputState :=
@@ -523,13 +525,13 @@ def retireKeys (state : AState) (receiver : AbsVal) (location : Loc)
 
 def executeClear (p : Pos) (receiver : AbsVal)
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let mut outputState := state
   if !(← spendLocations state receiver) then return {}
   for location in receiver.locs do
     match location.cls with
     | .td typeName =>
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | some info =>
         if info.fields.any (fun field => field.required || field.readOnly) then
           if let some detail :=

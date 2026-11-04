@@ -26,6 +26,7 @@ inductive BuiltinImpl
   | floatNumber
   | complexNumber
   | strFormat
+  | bytesFormat
   | setNumber
   | dictUnion
   | keysNumber
@@ -42,6 +43,7 @@ def BuiltinImpl.label : BuiltinImpl → String
   | .floatNumber => "builtin float numeric slot"
   | .complexNumber => "builtin complex numeric slot"
   | .strFormat => "builtin str.__mod__"
+  | .bytesFormat => "builtin bytes.__mod__"
   | .setNumber => "builtin set numeric slot"
   | .dictUnion => "builtin dict.__or__"
   | .keysNumber => "builtin dict_keys numeric slot"
@@ -88,6 +90,7 @@ def forwardImpl (op : BinOp) : Tag → Option BuiltinImpl
   | .tfloat => if isArithmetic op then some .floatNumber else none
   | .tcomplex => if isComplexArithmetic op then some .complexNumber else none
   | .tstr => if op == .mod then some .strFormat else none
+  | .tbytes => if op == .mod then some .bytesFormat else none
   | .tset => if isSetOperator op then some .setNumber else none
   | .tdict => if op == .bitOr then some .dictUnion else none
   | .tdictkeys => if isSetOperator op then some .keysNumber else none
@@ -132,7 +135,8 @@ def intEffect (op : BinOp) (left right : Tag) : Effect :=
     | .add | .sub | .mul =>
       { results := [.scalar [.tint]] }
     | .div =>
-      { results := [.scalar [.tfloat]], raises := ["ZeroDivisionError"] }
+      -- An int too large for a float raises OverflowError, e.g. (10 ** 400) / 2.
+      { results := [.scalar [.tfloat]], raises := ["ZeroDivisionError", "OverflowError"] }
     | .floordiv | .mod =>
       { results := [.scalar [.tint]], raises := ["ZeroDivisionError"] }
     | .pow =>
@@ -140,7 +144,7 @@ def intEffect (op : BinOp) (left right : Tag) : Effect :=
       let tags : Fset Tag := if exponentCanBeNegative
         then [.tint, .tfloat] else [.tint]
       { results := [.scalar tags]
-        raises := if exponentCanBeNegative then ["ZeroDivisionError"] else [] }
+        raises := if exponentCanBeNegative then ["ZeroDivisionError", "OverflowError"] else [] }
     | .bitAnd | .bitOr | .bitXor =>
       let result := if left == .tbool && right == .tbool
         then Tag.tbool else Tag.tint
@@ -157,10 +161,13 @@ def floatEffect (op : BinOp) (left right : Tag) : Effect :=
   if !isNumeric left || !isNumeric right ||
       left == .tcomplex || right == .tcomplex then notImpl
   else
+    -- An int operand too large for a float raises OverflowError, e.g. 10 ** 400 + 1.0.
+    let intOperand := left == .tint || right == .tint
+    let overflow : Fset String := if intOperand then ["OverflowError"] else []
     match op with
-    | .add | .sub | .mul => { results := [.scalar [.tfloat]] }
+    | .add | .sub | .mul => { results := [.scalar [.tfloat]], raises := overflow }
     | .div | .floordiv | .mod =>
-      { results := [.scalar [.tfloat]], raises := ["ZeroDivisionError"] }
+      { results := [.scalar [.tfloat]], raises := Fset.union ["ZeroDivisionError"] overflow }
     | .pow =>
       let exponentIsBool := right == .tbool
       let mayBeComplex := !exponentIsBool && right == .tfloat
@@ -173,10 +180,12 @@ def floatEffect (op : BinOp) (left right : Tag) : Effect :=
 def complexEffect (op : BinOp) (left right : Tag) : Effect :=
   if !isNumeric left || !isNumeric right then notImpl
   else
+    -- An int operand converts to a float, and one too large for a float raises OverflowError.
+    let fromInt : Fset String := if left == .tint || right == .tint then ["OverflowError"] else []
     match op with
-    | .add | .sub | .mul => { results := [.scalar [.tcomplex]] }
+    | .add | .sub | .mul => { results := [.scalar [.tcomplex]], raises := fromInt }
     | .div =>
-      { results := [.scalar [.tcomplex]], raises := ["ZeroDivisionError"] }
+      { results := [.scalar [.tcomplex]], raises := Fset.union ["ZeroDivisionError"] fromInt }
     | .pow =>
       { results := [.scalar [.tcomplex]]
         raises := ["ZeroDivisionError", "OverflowError"] }
@@ -203,6 +212,10 @@ def builtinEffect (impl : BuiltinImpl) (op : BinOp)
   | .floatNumber => floatEffect op left right
   | .complexNumber => complexEffect op left right
   | .strFormat => { results := [.formattedString] }
+  -- Not modelled conversion by conversion: any argument may succeed or raise.
+  | .bytesFormat =>
+    { results := [.scalar [.tbytes]],
+      raises := ["TypeError", "ValueError", "OverflowError", "KeyError"] }
   | .setNumber =>
     if isSetLike left && isSetLike right then
       { results := [.setValue]
@@ -287,7 +300,7 @@ partial def userCandidate (cn method : String) (self other : AbsVal) :
 /-- The generic binary protocol, before + concatenation or * repetition. -/
 partial def candidates (op : BinOp) (leftTag rightTag : Tag)
     (left right : AbsVal) : M (List Candidate) := do
-  let c ← get
+  let classes := (← get).classes
   let leftV := left.restrictTags [leftTag]
   let rightV := right.restrictTags [rightTag]
   let forward ← match leftTag with
@@ -304,7 +317,7 @@ partial def candidates (op : BinOp) (leftTag rightTag : Tag)
   let reflectedFirst : Bool := match leftTag, rightTag, reflected with
     | .tobj ln, .tobj rn, some (.user owner _ _ _) =>
       !(rn == ln) && owner.startsWith s!"{rn}." &&
-        (c.classes.getCls? rn).any (fun ci => ci.mro.contains ln)
+        (classes.getCls? rn).any (fun ci => ci.mro.contains ln)
     | _, _, _ => false
   if reflectedFirst then
     pure (addCandidate (addCandidate [] reflected) forward)
@@ -317,12 +330,16 @@ structure PercentInfo where
   conversions : Fset Char := []
   mapping : Bool := false
   malformed : Bool := false
+  /-- The arguments that the format takes: one per conversion, and one per `*` width or
+      precision, e.g. 2 for `"%s %s"` and for `"%*d"`. -/
+  arguments : Nat := 0
 deriving Repr, Inhabited
 
 def PercentInfo.join (a b : PercentInfo) : PercentInfo where
   conversions := Fset.union a.conversions b.conversions
   mapping := a.mapping || b.mapping
   malformed := a.malformed || b.malformed
+  arguments := a.arguments + b.arguments
 
 def conversionChars : Fset Char :=
   ['d', 'i', 'u', 'o', 'x', 'X', 'e', 'E', 'f', 'F', 'g', 'G',
@@ -337,13 +354,16 @@ partial def dropMapping : List Char → Option (List Char)
   | ')' :: rest => some rest
   | _ :: rest => dropMapping rest
 
-partial def takeConversion (chars : List Char) (invalid : Bool := false) :
-    Option (Char × List Char × Bool) :=
+/-- The conversion character after `%`, the characters after it, whether a character before it
+    is invalid, and the `*` before it, each of which takes an argument. -/
+partial def takeConversion (chars : List Char) (invalid : Bool := false) (stars : Nat := 0) :
+    Option (Char × List Char × Bool × Nat) :=
   match chars with
   | [] => none
   | c :: rest =>
-    if c ∈ conversionChars then some (c, rest, invalid)
+    if c ∈ conversionChars then some (c, rest, invalid, stars)
     else takeConversion rest (invalid || !(c ∈ formatSyntaxChars))
+      (if c == '*' then stars + 1 else stars)
 
 partial def percentInfoChars : List Char → PercentInfo
   | [] => {}
@@ -354,14 +374,14 @@ partial def percentInfoChars : List Char → PercentInfo
     | some tail =>
       match takeConversion tail with
       | none => { mapping := true, malformed := true }
-      | some (conv, after, invalid) =>
-        (PercentInfo.mk [conv] true invalid).join
-          (percentInfoChars after)
+      | some (conv, after, invalid, stars) =>
+        ({ conversions := [conv], mapping := true, malformed := invalid,
+           arguments := 1 + stars } : PercentInfo).join (percentInfoChars after)
   | '%' :: rest =>
     match takeConversion rest with
     | none => { malformed := true }
-    | some (conv, after, invalid) =>
-      (PercentInfo.mk [conv] false invalid).join
+    | some (conv, after, invalid, stars) =>
+      ({ conversions := [conv], malformed := invalid, arguments := 1 + stars } : PercentInfo).join
         (percentInfoChars after)
   | _ :: rest => percentInfoChars rest
 
@@ -404,7 +424,7 @@ def formatHooks (info : PercentInfo) : Fset String := Id.run do
 
 def plainFormatSummary (right : Tag) : FormatSummary :=
   match right with
-  | .tlist | .tdict | .trange => { normal := true }
+  | .tlist | .tdict | .trange | .tbytes => { normal := true }
   | .ttuple => { normal := true, raises := ["TypeError"] }
   | .tobj _ => { normal := true, raises := ["TypeError"] }
   | .tany => { normal := true, raises := ["TypeError"] }
@@ -467,7 +487,13 @@ def formatInfoSummary (info : PercentInfo) (right : Tag) : FormatSummary :=
     | _ => { raises := ["TypeError"], hooks, requiredHooks }
   else
     match info.conversions with
-    | [conv] => oneConversionSummary conv right
+    | [conv] =>
+      if info.arguments == 1 then oneConversionSummary conv right
+      else
+        -- Several arguments, e.g. `"%s %s"`, take a tuple of as many.
+        { normal := right == .ttuple || right == .tany
+          raises := ["TypeError", "OverflowError"]
+          hooks := formatHooks info }
     | _ =>
       { normal := right == .ttuple || right == .tany
         raises := ["TypeError", "OverflowError"]
@@ -565,11 +591,11 @@ def Step.join (left right : Step) : Step where
 def freshSequence (p : Pos) (cls : LocCls) (elem : AbsVal)
     (st : AState) : AbsVal × AState :=
   if cls == .list then
-    let (v, st') := allocate st p.id .list []
-    (v, st'.heapSet ⟨p.id, .list, true⟩ .elem elem)
+    let (v, st', allocLoc) := allocate st p.id .list []
+    (v, st'.heapSet allocLoc .elem elem)
   else
-    let (v, st') := allocate st p.id .tuple []
-    (v, st'.heapSet ⟨p.id, .tuple, true⟩ .elem elem)
+    let (v, st', allocLoc) := allocate st p.id .tuple []
+    (v, st'.heapSet allocLoc .elem elem)
 
 def materialize (p : Pos) (spec : ResultSpec) (left right : AbsVal)
     (st : AState) : AbsVal × AState :=
@@ -580,15 +606,15 @@ def materialize (p : Pos) (spec : ResultSpec) (left right : AbsVal)
     let re := if useRight then elemOf st right else AbsVal.bot
     freshSequence p cls (le.join re) st
   | .setValue =>
-    let (v, st') := allocate st p.id .set []
+    let (v, st', allocLoc) := allocate st p.id .set []
     let elem0 := (elemOf st left).join (elemOf st right)
     let hasUnknownIterable := (left.tags ++ right.tags).any (fun tag =>
       tag == .tany || match tag with | .tobj _ => true | _ => false)
     let elem := if hasUnknownIterable then elem0.join anyV else elem0
-    (v, st'.heapSet ⟨p.id, .set, true⟩ .elem elem)
+    (v, st'.heapSet allocLoc .elem elem)
   | .dictValue =>
-    let (v, st') := allocate st p.id .dict []
-    let l : Loc := ⟨p.id, .dict, true⟩
+    let (v, st', allocLoc) := allocate st p.id .dict []
+    let l : Loc := allocLoc
     let keys := (left.locs.foldl (fun out loc =>
       if loc.cls.tag == .tdict then out.join (st.heapGet loc .dictKeys) else out)
       AbsVal.bot).join
@@ -809,7 +835,9 @@ partial def executeFormatArm (inline : InlineFn) (p : Pos)
           converted hookSt
     else
       pure (hookSt, true, AbsVal.bot, {}, [])
-  let protocolsReturn := hooksReturn && conversionsReturn
+  -- An empty tuple of arguments has no element to convert, so no hook runs, and the format
+  -- raises TypeError for its missing argument.
+  let protocolsReturn := (hooksReturn && conversionsReturn) || hookTarget.isBot
   let machineExc ← if protocolsReturn then
       mraise p {} postSt summary.raises
     else pure {}
@@ -834,6 +862,13 @@ partial def executeFormat (inline : InlineFn) (p : Pos)
     let step ← executeFormatArm inline p {} unknownFormatSummary
       right rightTag st
     out := out.join step
+  -- CPython refuses to convert an int with too many digits, and stops at a deep nesting, also
+  -- inside the tuple or dict of arguments, e.g. `"%s" % (10 ** 5000,)`.
+  let operand := right.restrictTags [rightTag]
+  for (limited, cls) in [(st.mayFormatHugeInt operand, "ValueError"),
+      (st.mayNestDeeply operand, "RecursionError")] do
+    if limited then
+      out := out.join { exc := ← mraise p {} st [cls], raised := [cls] }
   pure out
 
 partial def executeRepeat (inline : InlineFn) (p : Pos) (routeLabel : String)
@@ -901,6 +936,10 @@ partial def executeRepeat (inline : InlineFn) (p : Pos) (routeLabel : String)
 partial def executeBuiltin (inline : InlineFn) (p : Pos) (impl : BuiltinImpl)
     (op : BinOp) (left right : AbsVal) (leftTag rightTag : Tag)
     (st : AState) : M Step := do
+  -- Formatting an object runs its `__bytes__`, `__index__` or `__getitem__`, which the coarse
+  -- bytes formatting doesn't follow.
+  if impl == .bytesFormat && mayReachUserCode st (right.restrictTags [rightTag]) then
+    obligeSkipped p "bytes formatting of an object"
   match impl with
   | .strFormat => executeFormat inline p left right rightTag st
   | .scalarRepeat tag countOnRight =>
@@ -925,6 +964,19 @@ partial def executeBuiltin (inline : InlineFn) (p : Pos) (impl : BuiltinImpl)
       if guard.definitelyNonzero then
         effect0 := { effect0 with
           raises := effect0.raises.filter (· != "ZeroDivisionError") }
+    -- A set or dict operator hashes the elements or keys of its operands, and compares two of
+    -- the same hash, which may recurse too deeply as in a lookup (`mayNestDeeplyAsKey`), e.g.
+    -- `{a} | {b}` for two equal deep tuples. An items view's elements are `(key, value)` pairs,
+    -- so comparing two equal pairs also compares their values, e.g.
+    -- `{1: a}.items() | {1: b}.items()` for two equal deep tuples.
+    if (impl == .setNumber || impl == .dictUnion || impl == .keysNumber ||
+        impl == .itemsNumber) && !effect0.results.isEmpty then
+      let leftOperand := left.restrictTags [leftTag]
+      let rightOperand := right.restrictTags [rightTag]
+      let parts := (elemOf st leftOperand).join (elemOf st rightOperand)
+      if st.mayNestDeeplyAsKey (← get).classes parts || (impl == .itemsNumber &&
+          st.mayNestDeeply leftOperand && st.mayNestDeeply rightOperand) then
+        effect0 := { effect0 with raises := Fset.insert "RecursionError" effect0.raises }
     let mut protocolSt := st
     let mut protocolExc : Exc := {}
     let mut protocolRaised : Fset String := []

@@ -13,7 +13,9 @@ interpreter, once under the analyzer -- and compares:
   bindings  every module-level name CPython left bound must carry a tag that
             covers the value's runtime type
   reached   a module that completes normally must have a normal completion in
-            the analyzer, and every line CPython executed must be reachable
+            the analyzer, and every statement CPython ran must have a state in
+            the analyzer, in a context CPython ran, except in the functions the
+            analyzer reports it didn't analyse
 
 The direction is the only one that matters. The analyzer may admit outcomes
 CPython did not take on this input; it may not miss one CPython took. Use
@@ -35,6 +37,7 @@ import argparse
 import ast
 import concurrent.futures
 import importlib.util
+import inspect
 import json
 import os
 import re
@@ -42,6 +45,7 @@ import subprocess
 import sys
 import tempfile
 import traceback
+import types
 
 import sys as _sys, os as _os
 _sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
@@ -173,21 +177,55 @@ def run_cpython(source: str) -> dict:
     """
     executed: set[int] = set()
     filename = "<case>"
+    # Per call context, as the analyzer labels them (`ctxLabel`): the exceptions that each line
+    # raised, e.g. `(5, "g:12", "TypeError")`.
+    raised_in_context: set[tuple[int, str, str]] = set()
+    seen_errors: set[int] = set()
+
+    def label(frame) -> str | None:  # noqa: ANN001
+        """The analyzer's label of `frame`'s call context, `None` where it has no equivalent: a
+        generator runs where it is consumed, and a deep chain is cut by the analyzer."""
+        chain: list[str] = []
+        while frame is not None and frame.f_code.co_filename == filename:
+            if frame.f_code.co_flags & inspect.CO_GENERATOR:
+                return None
+            caller = frame.f_back
+            # A class body runs in its caller's context, as the analyzer runs it.
+            if frame.f_code.co_flags & inspect.CO_NEWLOCALS and caller is not None:
+                chain.append(f"{frame.f_code.co_qualname}:{caller.f_lineno}")
+            frame = caller
+        if len(chain) > 20:
+            return None
+        return " > ".join(reversed(chain)) if chain else "module"
 
     def tracer(frame, event, arg):  # noqa: ANN001
         if frame.f_code.co_filename == filename:
             if event == "line":
                 executed.add(frame.f_lineno)
+            elif event == "exception" and id(arg[1]) not in seen_errors:
+                # The first frame that sees an exception is where it was raised. The
+                # RuntimeError that a generator's StopIteration becomes (PEP 479) is raised by
+                # the generator's exit, which the analyzer attributes to no site of the line.
+                seen_errors.add(id(arg[1]))
+                context = label(frame)
+                if context is not None and not isinstance(arg[1].__cause__, StopIteration):
+                    raised_in_context.add((frame.f_lineno, context, arg[0].__name__))
             return tracer
         return None
 
-    namespace: dict[str, object] = {"__name__": "case"}
-    code = compile(source, filename, "exec")
+    # The case runs as a real module, as the analyzer assumes: `dataclasses` looks the
+    # module up in `sys.modules`, and the case must not inherit this file's
+    # `from __future__ import annotations`.
+    module = types.ModuleType("case")
+    namespace: dict[str, object] = module.__dict__
+    code = compile(source, filename, "exec", dont_inherit=True)
+    sys.modules["case"] = module
     sys.settrace(tracer)
     try:
         exec(code, namespace)  # noqa: S102 - the case corpus is the input
     except BaseException as error:  # noqa: BLE001 - any outcome is data here
         sys.settrace(None)
+        sys.modules.pop("case", None)
         line = None
         for frame, lineno in traceback.walk_tb(error.__traceback__):
             if frame.f_code.co_filename == filename:
@@ -197,9 +235,11 @@ def run_cpython(source: str) -> dict:
             "type": type(error).__name__,
             "line": line,
             "lines": sorted(executed),
+            "raised_in_context": sorted(raised_in_context),
         }
     finally:
         sys.settrace(None)
+        sys.modules.pop("case", None)
     bindings = {}
     for name, value in namespace.items():
         if name.startswith("__"):
@@ -208,7 +248,8 @@ def run_cpython(source: str) -> dict:
         if isinstance(value, type):
             kind = "type"
         bindings[name] = kind
-    return {"kind": "return", "bindings": bindings, "lines": sorted(executed)}
+    return {"kind": "return", "bindings": bindings, "lines": sorted(executed),
+            "raised_in_context": sorted(raised_in_context)}
 
 
 # ------------------------------------------------------------------- analyzer
@@ -311,8 +352,140 @@ def imported_names(source: str) -> set[str]:
     return names
 
 
+def method_name(cls: str, method: ast.FunctionDef) -> str:
+    """The analyzer's name for a method: `C.m`, or `C.@get:p` and `C.@set:p` for the accessors
+    of a property."""
+    for decorator in method.decorator_list:
+        if isinstance(decorator, ast.Name) and decorator.id == "property":
+            return f"{cls}.@get:{method.name}"
+        if isinstance(decorator, ast.Attribute) and decorator.attr == "setter":
+            return f"{cls}.@set:{method.name}"
+    return f"{cls}.{method.name}"
+
+
+def is_stub(function: ast.FunctionDef) -> bool:
+    """A function whose body is `...`: the analyzer uses its signature and runs no body."""
+    return (len(function.body) == 1 and isinstance(function.body[0], ast.Expr)
+            and isinstance(function.body[0].value, ast.Constant)
+            and function.body[0].value.value is Ellipsis)
+
+
+def statement_lines(source: str, unanalysed: set[str]) -> set[int]:
+    """The first lines of the statements where the analyzer records a state when it reaches
+    them: those of module code and of the function bodies it analyses. A def or a class has
+    none, and in a class only the methods' bodies count. A function in `unanalysed` (`f`,
+    `C.m` or `C.@get:p`) is one the analyzer reports it didn't analyse, which is no claim that
+    its body is unreachable; the admission pass decides no rule of such a module."""
+    lines: set[int] = set()
+
+    def visit(body: list[ast.stmt]) -> None:
+        for statement in body:
+            if isinstance(statement, ast.ClassDef):
+                for member in statement.body:
+                    if (isinstance(member, ast.FunctionDef) and not is_stub(member)
+                            and method_name(statement.name, member) not in unanalysed):
+                        visit(member.body)
+            elif isinstance(statement, ast.FunctionDef):
+                if statement.name not in unanalysed and not is_stub(statement):
+                    visit(statement.body)
+            else:
+                lines.add(statement.lineno)
+                for field in ("body", "orelse", "finalbody"):
+                    visit(getattr(statement, field, []))
+                for handler in getattr(statement, "handlers", []):
+                    # CPython traces the `except` line when it tests the clause, so that line
+                    # counts as run whether or not the clause matched.
+                    visit([s for s in handler.body if s.lineno != handler.lineno])
+
+    visit(ast.parse(source).body)
+    return lines
+
+
+def own_lines(source: str) -> dict[int, set[int]]:
+    """For each statement, by its first line, the lines that are its own: all of a simple
+    statement's, and a compound statement's lines before its first nested statement."""
+    spans: dict[int, set[int]] = {}
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.stmt) and not isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            end = node.end_lineno or node.lineno
+            for field in ("body", "orelse", "finalbody", "handlers"):
+                nested = getattr(node, field, [])
+                if nested:
+                    end = min(end, max(node.lineno, nested[0].lineno - 1))
+            spans.setdefault(node.lineno, set()).update(range(node.lineno, end + 1))
+    return spans
+
+
+def reached_lines(source: str, log: dict, ran: set[int]) -> set[int]:
+    """The lines where the analyzer records a state through calls that CPython made, as far as
+    the log tells: every call on the state's call chain sits in a statement that CPython ran.
+    This leaves out the analysis of a function from its annotations alone, whose chain starts
+    at no statement, and calls in statements that CPython never ran. Some limits remain:
+    - the states of two calls of one function that CPython both ran are joined;
+    - a call that CPython skipped inside a statement it ran still counts, as in
+      `f(1) or f("a")`;
+    - two statements on one line are not told apart;
+    - a function that only an unanalysed function calls has only the states of its analysis
+      from its annotations, so its statements are reported, a false alarm that fails visibly."""
+    spans = own_lines(source)
+    statement_line = {point["node"]: point["line"]
+                      for point in log.get("points", {}).values() if point.get("join") is None}
+
+    def call_ran(site: str) -> bool:
+        parts = site.split(".")
+        for length in range(len(parts), 0, -1):
+            line = statement_line.get(".".join(parts[:length]))
+            if line is not None:
+                return bool(spans.get(line, {line}) & ran)
+        return False
+
+    return {point["line"] for point in log.get("points", {}).values()
+            if all(call_ran(site) for site in point["frames"])}
+
+
+def self_test() -> list[str]:
+    """Checks the reachability check on a fixed program and a made-up analyzer log. The log
+    has a state at line 2 only through the call at line 14, which CPython didn't run, and a
+    state at line 12 only under a call at node `9.9`, which no statement holds. So both lines
+    count as unreached, and the stub's line 5 is no statement to check."""
+    source = ("def f(a: int) -> int:\n    return a\n\n\ndef s(a: int) -> int: ...\n\n\n"
+              "x = 1\ntry:\n    y = x\nexcept ValueError:\n    y = 0\nif x == 2:\n"
+              "    z = f(1)\n")
+
+    def point(node: str, line: int, frames: list[str]) -> dict:
+        return {"node": node, "line": line, "join": None, "frames": frames}
+
+    points = {
+        "3": point("3", 8, []), "4": point("4", 9, []), "4.0.0": point("4.0.0", 10, []),
+        "5": point("5", 13, []), "5.1.0": point("5.1.0", 14, []),
+        "0.1.0 < 5.1.0.1": point("0.1.0", 2, ["5.1.0.1"]),
+        "4.1.0 < 9.9": point("4.1.0", 12, ["9.9"]),
+    }
+    log = {"status": "accepted", "points": points, "module": {"unreached": []}}
+    concrete = {"kind": "return", "bindings": {}, "lines": [2, 8, 9, 10, 11, 12, 13]}
+    failures = []
+    if statement_lines(source, set()) != {2, 8, 9, 10, 12, 13, 14}:
+        failures.append(f"statement_lines gives {sorted(statement_lines(source, set()))}")
+    expected = ["analyzer calls line(s) [2, 12] unreachable; CPython executed them"]
+    if check({}, source, log, concrete) != expected:
+        failures.append(f"check gives {check({}, source, log, concrete)}")
+    return failures
+
+
 def check(case: dict, source: str, log: dict, concrete: dict) -> list[str]:
-    """Every way this case's CPython outcome escapes the analyzer's claim."""
+    """Every way this case's CPython outcome escapes the analyzer's claim.
+
+    A case with `"expect": "gap"` pins a known gap: its `gap` lists the problems the
+    analyzer has on it today, and the case fails as soon as they change, e.g. once
+    the analyzer models the outcome it misses.
+    """
+    if case.get("expect") == "gap":
+        found = check({k: v for k, v in case.items() if k not in ("expect", "gap")},
+                      source, log, concrete)
+        if found == case["gap"]:
+            return []
+        return [f"the case pins the known gap {case['gap']}, but the analyzer now has "
+                f"{found or 'no problem'}: fix the gap's record and drop the pin"]
     problems: list[str] = []
     rejected = log["status"] != "accepted"
     if case.get("expect") == "rejected":
@@ -356,13 +529,41 @@ def check(case: dict, source: str, log: dict, concrete: dict) -> list[str]:
                     f"{sorted(tags)}"
                 )
 
-    unreached = set(log.get("module", {}).get("unreached", []))
+    problems += context_problems(log, concrete)
     ran = set(concrete["lines"])
+    unanalysed = set(log.get("module", {}).get("unreached", []))
+    unreached = statement_lines(source, unanalysed) - reached_lines(source, log, ran)
     both = sorted(unreached & ran)
     if both:
         problems.append(
             f"analyzer calls line(s) {both} unreachable; CPython executed them"
         )
+    return problems
+
+
+def context_problems(log: dict, concrete: dict) -> list[str]:
+    """The exceptions that a site raised in one call context and that the analyzer's slice for
+    that context lacks. A miss in one context can hide behind the other contexts in the merged
+    check above, e.g. the TypeError of `"%d" % t` for one argument and not for another. A site
+    without a slice for the context is left to the merged checks: some sites have rows only for
+    some values, e.g. the iteration of a dict and not of a list."""
+    sites: dict[int, list[dict]] = {}
+    for residual in log.get("residuals", {}).values():
+        if residual.get("contexts"):
+            sites.setdefault(residual["line"], []).append(residual)
+    module_wide = set(log.get("module", {}).get("may_raise", []))
+    problems = []
+    for line, context, cls in concrete.get("raised_in_context", []):
+        here = [r["contexts"][context] for r in sites.get(line, []) if context in r["contexts"]]
+        if not here:
+            continue
+        errors = {e.partition(" -> ")[2].strip().removeprefix("abort ")
+                  for slice_ in here for e in slice_["errors"]}
+        # A raise that a transfer makes without a row has no context; it counts in each.
+        errors |= {site["exc"] for site in log.get("machine_raises", []) if site["line"] == line}
+        if cls not in errors | module_wide:
+            problems.append(f"CPython raises {cls} at line {line} in context {context}; the "
+                            f"analyzer has {sorted(errors) or '{}'} there in that context")
     return problems
 
 
@@ -465,6 +666,10 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     args = parser.parse_args()
 
+    broken = self_test()
+    if broken:
+        print("the gate's own reachability check is broken:", *broken, sep="\n  ")
+        return 1
     stale = generated_mismatch()
     if stale:
         print(stale)

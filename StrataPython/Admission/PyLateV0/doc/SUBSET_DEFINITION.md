@@ -96,7 +96,7 @@ and that is exactly the distinction the analysis carries:
 | receiver | store outside the layout | why |
 | --- | --- | --- |
 | slots-complete over its MRO, or a frozen dataclass | **guaranteed error** — `AttributeError` / `FrozenInstanceError`, no normal edge | there is no `__dict__` to hold the field, so CPython always raises |
-| any other class | **maybe error** — `attr-missing` plus an `AttributeError` edge, and the store also happens | CPython permits it, so the raise cannot be claimed; but the site is an error to every type checker and the composite has no slot for it, so it is not passed over silently |
+| any other class | **maybe error** — `store-outside-layout` plus an `AttributeError` edge, and the store also happens | CPython permits it, so the raise cannot be claimed; but the site is an error to every type checker and the composite has no slot for it, so it is not passed over silently |
 
 Reads need no such split: a read of a field the receiver's class lacks is a
 `guaranteed-error` either way, because CPython raises whether or not slots are

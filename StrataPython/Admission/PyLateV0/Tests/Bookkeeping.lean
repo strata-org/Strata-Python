@@ -36,23 +36,38 @@ def testObligationsByDetail : IO Unit := do
     s!"unexpected obligations: {details}"
 
 /-- A site that runs in two call contexts has the join of both results, and each context
-keeps its own. -/
+keeps its own. Two calls on one line are two contexts with one label. -/
 def testResultJoinsContexts : IO Unit := do
+  let first : NodeId := NodeId.root.child 1
+  let second : NodeId := NodeId.root.child 2
   let (_, context) := (do
       resCase position "call" ".copy(..)" "list" "builtin list.copy"
-      modify fun c => { c with ctxStack := ["h@1"] }
+      modify fun c => { c with ctxStack := ["h:1"], ctxFrames := [(first, 1)] }
       resResult position (V [.tlist])
-      modify fun c => { c with ctxStack := ["h@2"] }
+      modify fun c => { c with ctxStack := ["h:1"], ctxFrames := [(second, 2)] }
       resResult position (V [.tdict]) : M Unit).run
     { policy := Policy.audit }
   let some (_, residual) := context.residuals.find? (·.1 == position.id)
     | throw (IO.userError "no residual at the site")
   ensure (residual.result.tags == ((V [.tlist]).join (V [.tdict])).tags)
     s!"the site's result is not the join of its contexts: {repr residual.result.tags}"
-  let slices := residual.perCtx.map fun (label, slice) => (label, slice.result.tags)
+  let slices := residual.slices.map fun slice => (slice.label, slice.result.tags)
   -- The case row was recorded at module level, which has no result.
-  ensure (slices == [("module", []), ("h@1", [Tag.tlist]), ("h@2", [Tag.tdict])])
+  ensure (slices == [("module", []), ("h:1", [Tag.tlist]), ("h:1", [Tag.tdict])])
     s!"unexpected per-context results: {repr slices}"
+
+/-- A site whose evaluation finished in a context records whether it finished normally there:
+a call that fails on its argument after its dispatch row has a row but no normal completion. -/
+def testFinished : IO Unit := do
+  let (_, context) := (do
+      resCase position "call" ".find(..)" "str" "builtin str.find"
+      resCase position "call" ".find(..)" "str" "!TypeError"
+      resFinished position false : M Unit).run
+    { policy := Policy.audit }
+  let some (_, residual) := context.residuals.find? (·.1 == position.id)
+    | throw (IO.userError "no residual at the site")
+  let slices := residual.slices.map fun s => (s.cases.length, s.evaluated, s.normal)
+  ensure (slices == [(1, true, false)]) s!"unexpected completion: {repr slices}"
 
 /-- Which parameters, and objects inside them, may be the same object. -/
 def testAliasPairs : IO Unit := do
@@ -158,10 +173,9 @@ def testOnePassScans : IO Unit := do
     s!"one pass reads other values: {reprStr (dictValuesOfSources st sources)}"
 
 /-- The readers that read several dicts or tuples in one pass give what reading each one on its own
-gives: the elements of two keys views, two items views and two item pairs (`elemOf`), the slots of
-the pairs (`dictItemSlot`), the cases of the items views (`dictViewItemCases`), and the check of a
-`tuple[int, int]` annotation on a value that may be any of several tuples (`annEntailedDeep`),
-which holds exactly when it holds for each of them. -/
+gives: the elements of two keys views and two items views (`elemOf`), the cases of the items views
+(`dictViewItemCases`), and the check of a `tuple[int, int]` annotation on a value that may be any of
+several tuples (`annEntailedDeep`), which holds exactly when it holds for each of them. -/
 def testOnePassCallers : IO Unit := do
   let dicts : List Loc := (List.range 3).map fun i => ⟨NodeId.root.child (30 + i), .dict, true⟩
   let dict (i : Nat) : Loc := dicts.getD i default
@@ -169,7 +183,7 @@ def testOnePassCallers : IO Unit := do
     let st := (st.heapSet d .dictKeys (strLitV s!"k{i}")).heapSet d .dictValues (V [.tint])
     (st.heapSet d (.literalKey s!"k{i}") (V [.tint])).heapSet d (.literalKey "both") (V [.tstr]))
     AState.empty
-  -- A view or an item pair at a location of its own, over the dicts `ds`.
+  -- A view at a location of its own, over the dicts `ds`.
   let make (cls : LocCls) (k : Nat) (ds : List Loc) (st : AState) : Loc × AState :=
     let l : Loc := ⟨NodeId.root.child (40 + k), cls, true⟩
     (l, (st.heapSet l .dictViewSource (V [.tdict] ds)).heapSet l .elem (V [.tstr]))
@@ -177,24 +191,13 @@ def testOnePassCallers : IO Unit := do
   let (k2, st) := make .dictkeys 1 [dict 1, dict 2] st
   let (i1, st) := make .dictitems 2 [dict 0] st
   let (i2, st) := make .dictitems 3 [dict 2] st
-  let (p1, st) := make .tuple 4 [dict 0, dict 1] st
-  let (p2, st) := make .tuple 5 [dict 2] st
   -- What each one reads on its own, one dict at a time.
   let keysOf (ds : List Loc) := (ds.foldl (fun out d => out.join (dictKeysAt st d)) AbsVal.bot).reduce
-  let valuesOf (ds : List Loc) :=
-    (ds.foldl (fun out d => out.join (dictValuesAt st d)) AbsVal.bot).reduce
   let same (what : String) (got want : AbsVal) :=
     ensure (reprStr got == reprStr want) s!"{what}: {reprStr got}, but each on its own gives {reprStr want}"
   same "keys views" (elemOf st (V [.tdictkeys] [k1, k2]))
     ((keysOf [dict 0, dict 1]).join (keysOf [dict 1, dict 2])).reduce
   same "items views" (elemOf st (V [.tdictitems] [i1, i2])) ((V [.tstr]).join (V [.tstr])).reduce
-  same "pairs" (elemOf st (V [.ttuple] [p1, p2]))
-    ((((keysOf [dict 0, dict 1]).join (valuesOf [dict 0, dict 1])).join
-      (keysOf [dict 2])).join (valuesOf [dict 2])).reduce
-  same "first slots" (dictItemSlot st (V [.ttuple] [p1, p2]) 0)
-    ((keysOf [dict 0, dict 1]).join (keysOf [dict 2])).reduce
-  same "second slots" (dictItemSlot st (V [.ttuple] [p1, p2]) 1)
-    ((valuesOf [dict 0, dict 1]).join (valuesOf [dict 2])).reduce
   let cases (d : Loc) : List DictItemCase :=
     (exactDictCells st d).map fun (key, value) => { key := strLitV key, value }
   ensure (reprStr (dictViewItemCases st (V [.tdictitems] [i1, i2])) ==
@@ -211,6 +214,96 @@ def testOnePassCallers : IO Unit := do
       s!"the annotation check of {ls.length} tuples differs from each tuple's own"
   ensure (check [tuples.getD 0 default, tuples.getD 2 default] && !check tuples)
     "a tuple of 3 slots satisfies tuple[int, int], or tuples of 2 don't"
+
+/-- A pair of `d.items()` holds what the dict held since `items()` made the pair's view, as in
+CPython, where an iteration of the view makes each pair from what the dict holds then, and the pair
+keeps it (`AState.joinIntoItemPairs`). After `d = {"a": 1}; ps = d.items(); d["a"] = "s"`, a pair
+may hold the str, which an iteration after the write gives. After `d.clear(); d["b"] = "s"`, it
+still holds the int, which a pair copied out before the clear keeps, and the key "b". A write that
+adds nothing to the dict's cell reaches the pair too. A write into another dict, or into a dict that
+doesn't name the pair (`.itemPairs`), changes no pair. -/
+def testItemPairs : IO Unit := do
+  let d : Loc := ⟨NodeId.root.child 60, .dict, true⟩
+  let other : Loc := ⟨NodeId.root.child 61, .dict, true⟩
+  let pair : Loc := ⟨NodeId.root.child 62, .tuple, true⟩
+  let made := (((AState.empty.storeLiteralKey d "a" (V [.tint]) true).heapSet pair (.tupleSlot 0)
+      (strLitV "a")).heapSet pair (.tupleSlot 1) (V [.tint])).heapSet pair .elem
+      ((strLitV "a").join (V [.tint]))
+  -- As `d.items()` makes it: the pair names the dict, and the dict names the pair.
+  let made := (made.heapSet pair .dictViewSource (V [.tdict] [d])).heapSet d .itemPairs
+    (V [.ttuple] [pair])
+  let slot (st : AState) (i : Nat) := (st.heapGet pair (.tupleSlot i)).tags
+  let written := made.storeLiteralKey d "a" (V [.tstr]) true
+  ensure (Tag.tint ∈ slot written 1 && Tag.tstr ∈ slot written 1)
+    s!"after d[\"a\"] = \"s\", the pair's value is {reprStr (slot written 1)}"
+  let refilled := (made.storeLiteralKey d "a" (V [.tmissing]) true).storeLiteralKey d "b" (V [.tstr]) true
+  ensure (Tag.tint ∈ slot refilled 1 && Tag.tstr ∈ slot refilled 1)
+    s!"after d.clear(); d[\"b\"] = \"s\", the pair's value is {reprStr (slot refilled 1)}"
+  ensure ((refilled.heapGet pair (.tupleSlot 0)).strLits.mergeSort (· ≤ ·) == ["a", "b"])
+    s!"the pair's keys are {(refilled.heapGet pair (.tupleSlot 0)).strLits}"
+  ensure (Tag.tint ∈ (elemOf refilled (V [.ttuple] [pair])).tags)
+    "the elements of a pair lost the value it was made with"
+  let elsewhere := made.storeLiteralKey other "a" (V [.tstr]) true
+  ensure (slot elsewhere 1 == [.tint]) s!"a write into another dict changed the pair: {reprStr (slot elsewhere 1)}"
+  let unlinked := (made.heapDel d .itemPairs).storeLiteralKey d "a" (V [.tstr]) true
+  ensure (slot unlinked 1 == [.tint]) s!"a write changed a tuple that the dict doesn't name: {reprStr (slot unlinked 1)}"
+  -- A weak write that adds nothing to the dict's cell, which already holds the value from a path
+  -- where the pair didn't exist, still reaches the pair.
+  let covered := (made.storeLiteralKey d "a" ((V [.tint]).join (V [.tfloat])) true |>.heapSet pair
+    (.tupleSlot 1) (V [.tint])).storeLiteralKey d "a" (V [.tfloat]) false
+  ensure (Tag.tfloat ∈ slot covered 1)
+    s!"a write that the dict's cell covers missed the pair: {reprStr (slot covered 1)}"
+
+/-- Joining two raised flows in one pass (`RaisedFlow.join`) gives what adding the second flow's
+cases one by one gives (`RaisedFlow.add`): the cases of the first flow in order, each case of the
+second merged into every case of the same class and raise site, and the others after them in
+order, also when a flow holds a class and site twice, and also when the second flow has one, two
+or three cases. A flow's classes in one pass (`RaisedFlow.classes`) are what inserting them one
+by one gives. -/
+def testRaisedJoin : IO Unit := do
+  let at_ (k : Nat) : Pos := ⟨NodeId.root.child k, k, 0⟩
+  let st (k : Nat) := AState.empty.envSet s!"x{k}" (V [.tint])
+  let case (cls : String) (k : Nat) (v : AbsVal) : RaisedCase :=
+    { cls, value := v, state := st k, origin := at_ k }
+  let left : RaisedFlow := { cases := [case "KeyError" 1 (V [.tint]), case "TypeError" 2 (V [.tstr]),
+    case "KeyError" 3 (V [.tnone]), case "KeyError" 1 (V [.tbool])] }
+  let right : RaisedFlow := { cases := [case "KeyError" 3 (V [.tstr]), case "ValueError" 4 (V [.tint]),
+    case "KeyError" 1 (V [.tfloat]), case "ValueError" 4 (V [.tnone]), case "KeyError" 5 (V [.tint])] }
+  let take (k : Nat) : RaisedFlow := { cases := right.cases.take k }
+  for (a, b) in [(left, right), (right, left), ({}, right), (left, {}), (left, left),
+      (left, take 1), (left, take 2), (left, take 3)] do
+    let fast := RaisedFlow.join a b
+    let slow := b.cases.foldl RaisedFlow.add a
+    ensure (reprStr fast.cases == reprStr slow.cases)
+      s!"one-pass join differs: {reprStr fast.cases} against {reprStr slow.cases}"
+    -- The classes of a flow, also when it holds a class twice.
+    let flow := RaisedFlow.join a b
+    ensure (flow.classes == flow.cases.foldr (fun raised out => Fset.insert raised.cls out) [])
+      s!"one-pass classes differ: {flow.classes}"
+
+/-- Recording a call's raises in one update (`resCaseRaises`) gives the residual that recording each
+in turn gives (`resCase`): on a site without a residual, on one of another kind, and on one of the
+same kind that already records one of the classes. -/
+def testResCaseRaises : IO Unit := do
+  let classes := ["KeyError", "TypeError", "ValueError"]
+  let shape (c : Actx) : String :=
+    match c.residualMap[position.id]? with
+    | none => "none"
+    | some r =>
+      let slices := (r.perCtx.toList.map fun (k, slice) => (k, reprStr slice)).mergeSort
+        (fun a b => a.1 < b.1)
+      reprStr (r.kind, r.ord, r.cases, r.steps, r.errors, r.reached, slices, c.ordCtr,
+        c.reportedErrors.toList.mergeSort (· < ·))
+  let befores : List (M Unit) := [pure (),
+    resCase position "other" "d" "t" "x",
+    resCase position "call" "d" "t" "!TypeError"]
+  for before in befores do
+    let (_, one) := (do before; classes.forM fun cls => resCase position "call" "d" "t" s!"!{cls}"
+      : M Unit).run { policy := Policy.audit }
+    let (_, batch) := (do before; resCaseRaises position "call" "d" "t" classes
+      : M Unit).run { policy := Policy.audit }
+    ensure (shape one == shape batch)
+      s!"one update records {shape batch}, one at a time records {shape one}"
 
 /-- The materialization cap: once it is spent, the run counts as out of budget. -/
 def testSpendMaterialize : IO Unit := do
@@ -237,24 +330,55 @@ def testKeysChanged : IO Unit := do
   -- A second allocation at one site folds the first block into its summary (`foldRecent`), as
   -- a list made in a loop body does, and a later change of the keys still marks the iterator.
   let site : NodeId := NodeId.root.child 7
-  let (_, once) := allocate walking site .list []
-  let (_, twice) := allocate once site .list []
+  let (_, once, _) := allocate walking site .list []
+  let (_, twice, _) := allocate once site .list []
   ensure twice.hasIterators "an allocation forgets the iterator"
   let changedAfter := twice.heapSet d .dictKeys (V [.tstr])
   ensure (!(changedAfter.heapGet iterator .keysChanged).isBot)
     "a change of the keys after an allocation isn't marked"
 
+/-- A cell keeps at most `litCap` literals of one tag: a write of more opens the tag, and keeps
+the literals of the other tags. A weak join that adds nothing to a cell keeps the cell, and
+still marks the iterators over the dict when the key may be added. -/
+def testLiteralCap : IO Unit := do
+  let d : Loc := ⟨1, .dict, true⟩
+  let ints := fun n => (List.range n).foldl (fun v i => v.join (litV (.lint i))) AbsVal.bot
+  let few := (AState.empty.heapSet d .dictValues (ints 16)).heapGet d .dictValues
+  ensure (few.intLits.length == 16 && !few.intOpen) s!"16 literals are capped: {repr few}"
+  let many := AState.empty.heapSet d .dictValues ((ints 17).join (strLitV "a"))
+  let capped := many.heapGet d .dictValues
+  ensure (capped.intLits == [] && capped.intOpen && capped.strLits == ["a"] && !capped.strOpen)
+    s!"unexpected capped value: {repr capped}"
+  let joined := (many.heapJoin d .dictValues (litV (.lint 3))).heapGet d .dictValues
+  ensure (joined.lits == capped.lits && joined.tags == capped.tags)
+    s!"a join that adds nothing changes the cell: {repr joined}"
+  let iterator : Loc := ⟨2, .gen, true⟩
+  let maybe := (V [.tint]).join (V [.tmissing])
+  let walking := (AState.empty.heapSet d (.literalKey "k") maybe).heapSet iterator
+    .iteratorSource (V [.tdict] [d])
+  ensure (walking.heapGet iterator .keysChanged).isBot "a fresh iterator is marked"
+  let stored := walking.heapJoin d (.literalKey "k") (V [.tint])
+  ensure ((stored.heapGet d (.literalKey "k")).tags == maybe.tags)
+    "a join that adds nothing changes the key's cell"
+  ensure (!(stored.heapGet iterator .keysChanged).isBot)
+    "a store that may add the key doesn't mark the iterator"
+
 def runAll : IO Unit := do
   testSpendOn
   testKeysChanged
+  testLiteralCap
   testSpendMaterialize
   testObligationsByDetail
   testResultJoinsContexts
+  testFinished
   testAliasPairs
   testExactClasses
   testSpendPasses
   testOnePassScans
   testOnePassCallers
+  testItemPairs
+  testRaisedJoin
+  testResCaseRaises
   IO.println "Bookkeeping tests passed"
 
 end StrataPython.Admission.PyLateV0.Tests.Bookkeeping

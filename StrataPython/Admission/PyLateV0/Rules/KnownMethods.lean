@@ -270,8 +270,8 @@ def executeSymmetricDifferenceUpdate (p : Pos)
 
 def allocateTuple (p : Pos) (slots : List AbsVal)
     (state : AState) : AbsVal × AState :=
-  let (value, outputState) := allocate state p.id .tuple []
-  let location : Loc := ⟨p.id, .tuple, true⟩
+  let (value, outputState, allocLoc) := allocate state p.id .tuple []
+  let location : Loc := allocLoc
   let outputState := slots.zipIdx.foldl
     (fun current (slot, index) =>
       current.heapSet location (.tupleSlot index) slot) outputState
@@ -321,7 +321,7 @@ def executePopitem (p : Pos) (receiver : AbsVal)
   if !arguments.isEmpty || receiver.locs.isEmpty ||
       receiver.locs.any (fun location => location.cls.tag != .tdict) then
     return none
-  let context ← get
+  let classes := (← get).classes
   let mut keys : AbsVal := AbsVal.bot
   let mut values : AbsVal := AbsVal.bot
   let mut maySucceed := false
@@ -341,7 +341,7 @@ def executePopitem (p : Pos) (receiver : AbsVal)
       keys := keys.join locationKeys
       values := values.join (state.heapGet location .dictValues)
     | .td typeName =>
-      match context.classes.getCls? typeName with
+      match classes.getCls? typeName with
       | none =>
         hasGeneric := true
         let locationKeys := state.heapGet location .dictKeys
@@ -374,15 +374,12 @@ def executePopitem (p : Pos) (receiver : AbsVal)
     | _ => pure ()
   let mut result : Flow := typedAlternatives
   if hasGeneric && maySucceed && !keys.isBot && !values.isBot then
-    let mutationState :=
-      match receiver.locs with
-      | [location] =>
-        if location.cls == .dict &&
-            completeStrongTarget receiver location then
-          strongEmptinessUpdate state location .top
-        else
-          state
-      | _ => state
+    -- `popitem` may empty each dict that the receiver may be, also through a weak receiver, and
+    -- the key it removes may be each literal key.
+    if !(← spendLocations state receiver) then return some {}
+    let mutationState := receiver.locs.foldl (fun current location =>
+      if location.cls == .dict then current.joinIntoLiteralKeys location anyV (V [.tmissing])
+      else current) (collectionBecomesMaybeEmpty state receiver .dict)
     let (tuple, outputState) :=
       allocateTuple p [keys.reduce, values.reduce] mutationState
     result := result.join (Flow.ofNormal tuple outputState)
@@ -461,8 +458,8 @@ def executeMaketransMapping (p : Pos) (source : AbsVal)
   let cases := translationKeyCases keys
   let mut result : Flow := {}
   if mapping && cases.normal then
-    let (translated, outputState) := allocate state p.id .dict []
-    let location : Loc := ⟨p.id, .dict, true⟩
+    let (translated, outputState, allocLoc) := allocate state p.id .dict []
+    let location : Loc := allocLoc
     let outputState :=
       (outputState.heapSet location .dictKeys (V [.tint]))
         |>.heapSet location .dictValues values
@@ -491,8 +488,8 @@ def executeMaketrans (p : Pos) (arguments : List AbsVal)
   let mut result : Flow := {}
   if xCases.string && yCases.string && zMayString &&
       lengthsMayAgree x y then
-    let (mapping, outputState) := allocate state p.id .dict []
-    let location : Loc := ⟨p.id, .dict, true⟩
+    let (mapping, outputState, allocLoc) := allocate state p.id .dict []
+    let location : Loc := allocLoc
     let mappedValues :=
       if z?.isSome then V [.tint, .tnone] else V [.tint]
     let outputState :=

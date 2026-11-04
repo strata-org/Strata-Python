@@ -83,7 +83,8 @@ def valJson (v : AbsVal) : Json :=
 def lineJson (st : AState) : Json :=
   let roots := st.env.fold (init := []) (fun acc _ v => Fset.union v.locs acc)
   let reach := reachableLocs st roots
-  let env := st.env.toList.foldr (fun (x, v) acc =>
+  -- The caller's variables that a callee's state carries are not the callee's own.
+  let env := (st.env.toList.filter (!·.1.startsWith AState.callerPrefix)).foldr (fun (x, v) acc =>
     if (acc.map Prod.fst).contains x then acc else (x, valJson v) :: acc) []
   -- A cell holding bottom reads exactly like an absent cell, so it is not
   -- emitted: the two analyzers must not differ over a vacuous row.
@@ -118,6 +119,24 @@ def lineJson (st : AState) : Json :=
   Json.mkObj [("env", Json.mkObj env), ("heap", Json.arr heap),
               ("sizes", Json.arr sizes)]
 
+/-- The slices joined by label: two calls on one line have two slices and one label, and the log
+    shows one entry per label. -/
+def byLabel (slices : List CtxSlice) : List (String × CtxSlice) :=
+  slices.foldl (init := []) fun out s =>
+    match out.find? (·.1 == s.label) with
+    | none => out ++ [(s.label, s)]
+    | some _ => out.map fun (l, t) =>
+      if l == s.label then
+        (l, { t with
+          cases := s.cases.foldl (fun cs (tag, o) =>
+            if cs.any (·.1 == tag) then cs.map (fun (t', o') =>
+              if t' == tag then (t', joinOutcome o' o) else (t', o')) else cs ++ [(tag, o)]) t.cases
+          errors := Fset.union s.errors t.errors
+          result := t.result.join s.result
+          evaluated := t.evaluated || s.evaluated
+          normal := t.normal || s.normal })
+      else (l, t)
+
 def residJson (r : Residual) : Json :=
   Json.mkObj [
     ("line", Json.num r.line), ("col", Json.num r.col),
@@ -135,7 +154,7 @@ def residJson (r : Residual) : Json :=
     ("errors", Json.arr (r.errors.map Json.str).toArray),
     ("reached", Json.bool r.reached),
     ("updates", Json.arr (r.updates.map Json.str).toArray),
-    ("contexts", Json.mkObj (r.perCtx.map (fun (l, s) => (l, Json.mkObj [
+    ("contexts", Json.mkObj (byLabel r.slices |>.map (fun (l, s) => (l, Json.mkObj [
       ("cases", Json.mkObj (s.cases.map (fun (t, o) => (t, Json.str o)))),
       ("errors", Json.arr (s.errors.map Json.str).toArray),
       ("result", valJson s.result)]))))]
@@ -440,7 +459,7 @@ def sortsJson (ctx : Actx) (mode : String) : Json := Id.run do
     | none => cs.insert k (ts.foldr Fset.insert [])
   for (_, st) in (lineStates ctx).toList do
     for (x, v) in st.env.toList do
-      carriers := add carriers x v.tags
+      if !x.startsWith AState.callerPrefix then carriers := add carriers x v.tags
     for ((l, f), v) in st.heap.toList do
       if f.internal then continue
       carriers := add carriers

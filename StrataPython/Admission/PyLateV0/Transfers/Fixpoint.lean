@@ -82,7 +82,7 @@ deriving Inhabited
 
 inductive IterationSpec
   | whileBody (condition : Expr) (body : List Stmt)
-  | forBody (target : Target) (element : AbsVal) (body : List Stmt)
+  | forBody (target : Target) (iterator : AbsVal) (body : List Stmt)
   | comprehensionBody
       (position : Pos)
       (form : ComprehensionForm)
@@ -138,30 +138,29 @@ structure Result where
   produced  : Bool := false
   progressed : Bool := false
   rounds    : Nat := 0
+  /-- The first round's step, which starts from the state before the loop. -/
+  first     : Option Step := none
 deriving Repr, Inhabited
 
 def completionOfRaised (raised : RaisedFlow) : Completion :=
   { raised }
 
-def normalizeGeneratorException (cls : String) : String :=
-  if cls == "StopIteration" then "RuntimeError" else cls
-
-/-- A generator body's exceptions, attributed to the point that consumes it --
+/-- A generator body's exceptions, as `excsAfterGenM` gives them, attributed to the point that
+    consumes it --
     which is where they surface, and where two different generators consumed at
     different sites must not share a bucket. -/
 def generatorRaisedAt (origin : Pos) (classes : Fset String)
     (state : AState) : RaisedFlow :=
   classes.foldl (fun raised cls =>
     raised.add {
-      cls := normalizeGeneratorException cls
+      cls
       value := AbsVal.bot
       state
       origin
     }) {}
 
 def recordGeneratorExceptions (site : NodeId) (raised : RaisedFlow) : M Unit := do
-  let classes := raised.cases.foldl (fun out raised =>
-    Fset.insert (normalizeGeneratorException raised.cls) out) []
+  let classes ← excsAfterGenM (raised.cases.map (·.cls))
   if classes.isEmpty then return
   modify fun context =>
     match context.genExc.find? (·.1 == site) with
@@ -178,13 +177,12 @@ def definitelyNonempty (value : AbsVal) (state : AState) : Bool :=
       state.emptinessGet location == .nonempty
 
 /--CLAIM generator-raises-at-consumption: a generator body's exception
-    surfaces where it is consumed, not where it is created.
+    surfaces wherever the generator is resumed, not where it is created: in a loop, a
+    builtin that consumes it, `in`, unpacking, `yield from` and `send`. A `StopIteration`, or
+    a subclass of it, that escapes the body becomes a `RuntimeError`.
 -/
 def exhaustGenerators (value : AbsVal) (state : AState) : AState :=
-  value.locs.foldl (fun current location =>
-    if location.cls == .gen
-    then strongEmptinessUpdate current location .empty
-    else current) state
+  iteratorExhausted state value
 
 def executeElse (services : Services) (body : List Stmt)
     (state : AState) : M Completion :=
@@ -212,9 +210,13 @@ def whileStep (services : Services) (position : Pos) (condition : Expr)
 def iterationElement (state : AState) (source : AbsVal) : AbsVal :=
   { elemOf state source with witness := true }
 
+/-- One round of a `for` loop over `iterator`, from the loop head's state `invariant`. The element
+comes from that state: the body may change the collection that a builtin iterator reads, e.g.
+`for x in xs: xs.append("s")`. -/
 def forStep (services : Services) (position : Pos) (target : Target)
-    (element : AbsVal) (body : List Stmt)
+    (iterator : AbsVal) (body : List Stmt)
     (invariant : AState) : M Step := do
+  let element := iterationElement invariant iterator
   let bound <- services.bindTarget target element invariant
   let mut escaped := completionOfRaised bound.raised
   let mut backedge : Option AState := none
@@ -319,8 +321,8 @@ def executeIteration (services : Services) (position : Pos)
   match spec with
   | .whileBody condition body =>
     whileStep services position condition body invariant
-  | .forBody target element body =>
-    forStep services position target element body invariant
+  | .forBody target iterator body =>
+    forStep services position target iterator body invariant
   | .comprehensionBody position form target source filters location =>
     comprehensionStep services position form target source filters
       location invariant
@@ -331,15 +333,16 @@ partial def close (services : Services) (position : Pos)
     (spec : IterationSpec)
     (invariant : AState) (escaped : Completion := {})
     (produced : Bool := false) (progressed : Bool := false)
-    (rounds : Nat := 0) : M Result := do
+    (rounds : Nat := 0) (first : Option Step := none) : M Result := do
   -- Out of budget: the run is marked, and this invariant is not a fixpoint.
   if !(← spendOn invariant) then
-    return Result.mk invariant escaped produced progressed rounds
+    return { invariant, escaped, produced, progressed, rounds, first }
   -- The loop head is the widening point, and now has a name: every round's
   -- invariant is recorded against it rather than against the enclosing line,
   -- which is what used to overwrite the statement's own snapshot.
   snapJoin .loopHead position invariant
   let step <- executeIteration services position spec invariant
+  let first := if rounds == 0 then some step else first
   let escaped := escaped.join step.escaped
   let produced := produced || step.produced
   let progressed := progressed || step.backedge.isSome
@@ -347,9 +350,9 @@ partial def close (services : Services) (position : Pos)
     | none => invariant
     | some backedge => invariant.join backedge
   if next.le invariant then
-    pure (Result.mk invariant escaped produced progressed (rounds + 1))
+    pure { invariant, escaped, produced, progressed, rounds := rounds + 1, first }
   else
-    close services position spec next escaped produced progressed (rounds + 1)
+    close services position spec next escaped produced progressed (rounds + 1) first
 
 /-- Python `while`: only normal body completion and `continue` form the
     backedge; `break` exits without running `else`; only false-condition
@@ -389,6 +392,26 @@ def addProbe (position : Pos) (source : AbsVal) (state : AState) : AState :=
 def dropProbe (position : Pos) (state : AState) : AState :=
   (state.heapDel (probeLoc position) .keysChanged).heapDel (probeLoc position) .iteratorSource
 
+/-- The obligation kind of the RuntimeError that a loop's next step may raise because the dict
+    or set it walks changes its keys: `keys-changed` if CPython certainly raises it whenever it
+    runs the loop, `keys-maybe-changed` if it may. It is certain when the loop runs its body at
+    least once (`hasElement`), its body can't yield (`mayYield`: the consumer of a generator may
+    stop it there, before the next step), and the body's first run, from `entry`, goes on to the
+    next step on every path, with the number of keys certainly changed
+    (`AState.keysCertainlyDiffer`). -/
+def loopKeysChangedKind (position : Pos) (hasElement mayYield : Bool) (entry : AState)
+    (fixed : Result) (iterator : AbsVal) : Option String :=
+  -- The collections that the loop walks: its probe's source, through views.
+  let walked := (entry.heapGet (probeLoc position) .iteratorSource).locs.flatMap
+    fun l => if AState.keyedCollection l then [l] else (entry.heapGet l .dictViewSource).locs
+  let certain := hasElement && !mayYield && !walked.isEmpty && match fixed.first with
+    | some { backedge := some after, escaped, .. } =>
+      escaped.isEmpty && walked.all (AState.keysCertainlyDiffer entry after)
+    | _ => false
+  if certain then some "keys-changed"
+  else if fixed.invariant.keysMayHaveChanged iterator then some "keys-maybe-changed"
+  else none
+
 /-- The loop's iterator together with its probe. -/
 def withProbe (position : Pos) (iterator : AbsVal) : AbsVal :=
   { iterator with locs := probeLoc position :: iterator.locs }
@@ -404,14 +427,22 @@ def forFixpoint (services : Services) (spec : ForSpec)
   | none => pure result
   | some (sourceValue, sourceState) =>
     let iterator <- services.iterate spec.position sourceValue sourceState
+    -- Whether getting the iterator finished normally here, which the admission pass reads.
+    resFinished spec.position iterator.hasNormal
     result := result.join (completionOfRaised iterator.raised)
     match iterator.normal with
     | none => pure result
     | some (iteratorValue, iteratorState) =>
       let definitelyHasElement :=
         definitelyNonempty iteratorValue iteratorState
-      let iterState := exhaustGenerators iteratorValue iteratorState
+      -- In the body and after a `break`, the iterator may have more elements; it has run out
+      -- only where the loop ends without a `break`.
+      let iterState := iteratorStepped iteratorState iteratorValue
       let element := iterationElement iterState iteratorValue
+      -- The loop takes its elements from the iterator's summary; a user iterator's `__next__`
+      -- doesn't run.
+      if iteratorValue.tags.any (fun | .tobj _ => true | _ => false) then
+        obligeSkipped spec.position "a for loop over a user iterator"
       let iterState := addProbe spec.position iteratorValue iterState
       let generatorClasses <-
         services.generatorExceptions iteratorValue
@@ -420,23 +451,27 @@ def forFixpoint (services : Services) (spec : ForSpec)
           (completionOfRaised
             (generatorRaisedAt spec.position generatorClasses iterState))
         result := result.join
-          (← executeElse services spec.elseBody iterState)
+          (← executeElse services spec.elseBody (exhaustGenerators iteratorValue iterState))
         pure (mapStates result (dropProbe spec.position))
       else
         let iteration :=
-          IterationSpec.forBody spec.target element spec.body
+          IterationSpec.forBody spec.target iteratorValue spec.body
+        let yieldsBefore := ((← get).yields.headD []).length
         let fixed <-
           close services spec.position iteration iterState
+        let mayYield := ((← get).yields.headD []).length != yieldsBefore
         result := result.join fixed.escaped
+        let probed := withProbe spec.position iteratorValue
         result := result.join (completionOfRaised
-          (← Iteration.keysChangedRaise spec.position (withProbe spec.position iteratorValue)
-            fixed.invariant).raised)
+          (← Iteration.keysChangedRaise spec.position probed fixed.invariant
+            (loopKeysChangedKind spec.position definitelyHasElement mayYield iterState fixed probed)).raised)
         result := result.join
           (completionOfRaised
             (generatorRaisedAt spec.position generatorClasses fixed.invariant))
         if !definitelyHasElement || fixed.progressed then
           result := result.join
-            (← executeElse services spec.elseBody fixed.invariant)
+            (← executeElse services spec.elseBody
+              (exhaustGenerators iteratorValue fixed.invariant))
         pure (mapStates result (dropProbe spec.position))
 
 /-- One-generator list/set/dict/generator comprehension.  The result object
@@ -453,36 +488,54 @@ def comprehension (services : Services) (spec : ComprehensionSpec)
   | none => pure { raised := source.raised }
   | some (sourceValue, sourceState) =>
     let iterator <- services.iterate spec.position sourceValue sourceState
+    -- Whether getting the iterator finished normally here, which the admission pass reads.
+    resFinished spec.position iterator.hasNormal
     let immediateRaised := source.raised.join iterator.raised
     match iterator.normal with
     | none => pure { raised := immediateRaised }
     | some (iteratorValue, iteratorState) =>
+      -- As in a for loop, a user iterator's `__next__` doesn't run.
+      if iteratorValue.tags.any (fun | .tobj _ => true | _ => false) then
+        obligeSkipped spec.position "a comprehension over a user iterator"
       let saved := iteratorState.envGet spec.target
       let definitelyHasElement :=
         definitelyNonempty iteratorValue iteratorState
       let cls := compClass spec.form
-      let (resultValue, allocated) :=
+      let (resultValue, allocated, location) :=
         allocate iteratorState spec.position.id cls []
       let allocated := addProbe spec.position iteratorValue allocated
-      let location : Loc := ⟨spec.position.id, cls, true⟩
+      -- In the body, the iterator may have more elements.
+      let allocated := iteratorStepped allocated iteratorValue
       let iteration := IterationSpec.comprehensionBody
         spec.position spec.form spec.target iteratorValue spec.filters
           location
+      -- A generator expression's body runs in a scope of its own; its first iterable, above,
+      -- runs in the enclosing one.
+      let genexp := spec.form matches .generator _
+      if genexp then
+        modify fun c => { c with genexpFrames := c.localScopes.length :: c.genexpFrames }
       let fixed <-
         close services spec.position iteration allocated
+      if genexp then
+        modify fun c => { c with genexpFrames := c.genexpFrames.drop 1 }
       let generatorClasses <-
         services.generatorExceptions iteratorValue
       let iterationRaised := fixed.escaped.raised.join
         (generatorRaisedAt spec.position generatorClasses fixed.invariant)
+      let probed := withProbe spec.position iteratorValue
       let iterationRaised := iterationRaised.join
-        (← Iteration.keysChangedRaise spec.position (withProbe spec.position iteratorValue)
-          fixed.invariant).raised
+        (← Iteration.keysChangedRaise spec.position probed fixed.invariant
+          (loopKeysChangedKind spec.position definitelyHasElement
+            (spec.form matches .generator _) allocated fixed probed)).raised
       let iterationRaised := mapRaisedStates iterationRaised (dropProbe spec.position)
       let mut finalState := (dropProbe spec.position fixed.invariant).envSet spec.target saved
       if spec.filters.isEmpty && fixed.produced &&
           definitelyHasElement &&
           (spec.form.kind != .cgen || iterationRaised.cases.isEmpty) then
         finalState := strongEmptinessUpdate finalState location .nonempty
+      else if fixed.produced then
+        -- The result may hold elements: it was allocated empty.
+        finalState := strongEmptinessUpdate finalState location .top
       finalState := exhaustGenerators iteratorValue finalState
       match spec.form with
       | .generator _ =>

@@ -16,15 +16,17 @@ meta import StrataPythonTest.Dyn.TestUtil
 /-! # How PyLate v0's work per charged step grows
 
 The admission pass's copy of PyLate v0 stops when it has spent a budget of charged steps
-(`PyLateV0.defaultBudget`). A step costs more on a larger state (`stepCost`), so the budget bounds
-the time roughly: the work of a charged step still grows slowly with the program, up to about 1.6
-times when the program grows 4 times. This test runs PyLate v0 as the admission pass does on
+(`PyLateV0.defaultBudget`). A step costs more on a larger state (`stepCost`), but the budget bounds
+the number of charged steps, not the time: a step doesn't count every cost of its work, e.g. the
+size of the values that it works on. This test runs PyLate v0 as the admission pass does on
 generated programs of two sizes, `n` and `4 * n`, and checks that the heartbeats
 (`IO.getNumHeartbeats`, which count the runtime's small allocations) per charged step on the larger
 one are at most twice those on the smaller one. The programs are one function that binds `n` names
-to dict displays, to dict comprehensions or to ints, a function that calls `n` helper functions, and
-the first `n` units of the corpus program `comp.py` with their calls. Each run must end within the
-budget, so that its steps count the whole run.
+to dict displays, to dict comprehensions or to ints, a function that calls `n` helper functions, the
+first `n` units of the corpus program `comp.py` with their calls, 10 reads of a literal key from a
+dict that may be any of `n` dicts, which check the keys of all `n` dicts once per read, and 20 calls
+of an opaque builtin, which may raise any of the program's `n` exception classes. Each run must end
+within the budget, so that its steps count the whole run.
 
 A step on a value that may be one of `n` objects, e.g. a pop from a value that may be any of `n`
 dicts, or an attribute read on an instance of any of `n` classes, does its work once per object or
@@ -47,7 +49,10 @@ of `n` dicts, and the check of a `tuple[int, int]` annotation on a value that ma
 tuples. Their time per charged step must grow at most twice when `n` grows 8 times, from 50 to 400:
 the least time of three runs of 20 or 100 such steps, less the least time of three runs of the
 program without them, over the steps that they charge. A pass over the state for each object makes
-it grow about 3.6 times for the view and 8 times for the annotation.
+it grow about 3.6 times for the view and 8 times for the annotation. A call of an opaque builtin and
+a sort with a key, each of which may raise any of the program's 640 exception classes, must also
+charge one step more per 64 of the classes, and, after 64 more names, at least one step for each
+class beyond the first, which pays for a pass over the state.
 -/
 
 namespace StrataPython.AdmissionBudgetTest
@@ -124,15 +129,20 @@ step skips them, and the step on a given name. -/
 private meta def fanoutSteps : List (String × String × Nat × Bool × (String → String)) := [
   ("get", "dict", 2, true, fun x => s!"y = {x}.get(\"A\".lower())"),
   ("pop", "dict", 2, true, fun x => s!"{x}.pop(\"A\".lower(), None)"),
+  ("setdefault", "dict", 2, true, fun x => s!"y = {x}.setdefault(\"A\".lower(), 1)"),
+  ("items", "dict", 2, true, fun x => s!"y = {x}.items()"),
   ("copy", "dict", 2, true, fun x => s!"y = {x}.copy()"),
   ("clear", "dict", 2, true, fun x => s!"{x}.clear()"),
   ("popitem", "dict", 2, true, fun x => s!"{x}.popitem()"),
+  ("store", "dict", 2, false, fun x => s!"{x}[\"A\".lower()] = 1"),
   ("update", "dict", 2, true, fun x => s!"{x}.update(\{\"A\".lower(): 1})"),
   ("attribute_read", "object", 1, true, fun x => s!"y = {x}.a"),
   ("attribute_write", "object", 1, true, fun x => s!"{x}.a = 2"),
   ("method_read", "class", 1, true, fun x => s!"y = {x}.m"),
+  ("attribute_write_on_classes", "class", 1, true, fun x => s!"{x}.a = 2"),
   ("truth_on_classes", "class", 1, true, fun x => s!"if {x}:\n    pass"),
   ("item_read", "tuple", 2, true, fun x => s!"y = {x}[0]"),
+  ("dict_item_read", "dict", 2, true, fun x => s!"y = {x}[\"k1\"]"),
   ("pairs", "tuple", 2, true, fun x => s!"y = dict([{x}])"),
   ("hashed_key", "tuple", 2, true, fun x => s!"y = \{(1, 1): 2}.get({x})"),
   ("set_add", "set", 1, false, fun x => s!"{x}.add(\"A\".lower())"),
@@ -141,7 +151,8 @@ private meta def fanoutSteps : List (String × String × Nat × Bool × (String 
 /-- The steps on a value that may be one of `n` objects, by their own `n` (`fanoutSteps`): a
 comparison of an instance of any of 80 classes with itself, which does its work for each of the
 6400 pairs of classes. -/
-private meta def fanoutStepsAt : List (String × String × Nat × Bool × Nat × (String → String)) := []
+private meta def fanoutStepsAt : List (String × String × Nat × Bool × Nat × (String → String)) := [
+  ("equality_on_classes", "class", 1, true, 80, fun x => s!"y = {x} == {x}")]
 
 /-- The steps whose work over `n` objects is one pass over the state: their name, the kind of
 objects (`fanout`), the statements before them, the step, and how many of them a run takes. -/
@@ -155,7 +166,9 @@ private meta def programs (comp : String) : List BudgetProgram := [
   { name := "dict_comprehensions", n := 25, source := bindings fun _ => "{k: True for k in [\"a\"]}" },
   { name := "ints", n := 200, source := bindings fun i => s!"{i}" },
   { name := "helper_calls", n := 50, source := helperCalls },
-  { name := "comp_units", n := 20, source := compCut comp }]
+  { name := "comp_units", n := 20, source := compCut comp },
+  { name := "dict_item_reads", n := 25, source := fanout "dict" "" "y = v[\"k1\"]" 10 },
+  { name := "opaque_calls", n := 200, source := fanout "exception" "" "y = dict.fromkeys([1])" 20 }]
 
 /-- One run of PyLate v0: its charged steps, whether it spent the budget, the heartbeats that it
 took, and its time in nanoseconds. -/
@@ -264,6 +277,23 @@ private meta def measure (pythonCmd dir : System.FilePath) (source : String)
       if per₈ > 2 * per₁ then
         failures := failures.push s!"{name}: {per₈} ns per charged step for 400 objects, more than twice {per₁} for 50"
     | .error e, _ | _, .error e => failures := failures.push e
+  -- A call of an opaque builtin, and a sort's key, which the rule doesn't follow, go through the
+  -- program's 640 exception classes: one step per 64 of them, and, after 64 more names, a pass over
+  -- the state for each class beyond the first.
+  let names := "\n".intercalate ((List.range 64).map fun i => s!"a{i} = {i}")
+  let key := "xs = [1]\ndef f(x):\n    return x"
+  for (name, prelude, op) in [("opaque_call", "", "y = dict.fromkeys([1])"),
+      ("sort_key", key, "xs.sort(key=f)")] do
+    for (label, before, least) in [(name, prelude, 640 / 64),
+        (s!"{name} after 64 names", names ++ "\n" ++ prelude, 640 - 1)] do
+      let dir := label.replace " " "-"
+      match ← measure pythonCmd (tmp / s!"{dir}-made") (fanout "exception" before op 0 640),
+          ← measure pythonCmd (tmp / s!"{dir}-call") (fanout "exception" before op 1 640) with
+      | some made, some call =>
+        IO.println s!"\n{label}: {call.steps - made.steps} charged steps for 640 exception classes"
+        if made.spent || call.spent || call.steps - made.steps < least then
+          failures := failures.push s!"{label}: {call.steps - made.steps} charged steps for 640 exception classes, fewer than {least}"
+      | _, _ => failures := failures.push s!"{label}: PyLate v0's reader refuses it"
   if !failures.isEmpty then
     throw <| .userError s!"AdmissionBudgetTest: {", ".intercalate failures.toList}"
   IO.println "AdmissionBudgetTest: a charged step's work grows at most twice when the program grows four times, a step on one of n objects pays for each of them or skips them, and a step that goes over the state once grows at most twice in time per charged step from 50 to 400 objects"

@@ -34,12 +34,6 @@ def definitelyNonempty (value : AbsVal) (state : AState) : Bool :=
     value.locs.all (fun location =>
       state.emptinessGet location == .nonempty)
 
-def consumeGenerator (value : AbsVal) (state : AState) : AState :=
-  value.locs.foldl (fun current location =>
-    if location.cls == .gen then
-      strongEmptinessUpdate current location .empty
-    else current) state
-
 def addRaised (p : Pos) (flow : Flow) (cls : String)
     (state : AState) : Flow :=
   flow.addRaised {
@@ -64,6 +58,12 @@ def withMachineRaise (p : Pos) (flow : Flow) (cls : String)
   pure (flow.join raised)
 
 def wrongArity (p : Pos) (state : AState) : M Flow :=
+  machineRaise p "TypeError" state
+
+/-- A call in a form that CPython accepts and PyLate v0 doesn't model, e.g. `iter(f, sentinel)`:
+the transfer has only the raising path, so the run must not count as checked. -/
+def unmodelledForm (p : Pos) (form : String) (state : AState) : M Flow := do
+  oblige p "unmodelled-success" s!"{form}: CPython accepts this form, and PyLate v0 doesn't model it"
   machineRaise p "TypeError" state
 
 def noKeywords (keywords : List (String × AbsVal)) : Bool :=
@@ -99,6 +99,10 @@ def len (services : Services) (p : Pos) (arguments : List AbsVal)
     if builtinSized tag then
       record p "len" tag.render "builtin __len__"
       result := result.join (Flow.ofNormal (V [.tint]) state)
+      -- A range's length may not fit a C `Py_ssize_t`, e.g. `len(range(10 ** 400))`.
+      if tag == .trange then
+        record p "len" tag.render "!OverflowError"
+        result ← withMachineRaise p result "OverflowError" state
     else
       match tag with
       | .tobj className =>
@@ -144,6 +148,10 @@ def stringProtocol (services : Services) (p : Pos) (name : String)
       (if name == "str" then arguments.length <= 1
        else arguments.length == 1)
   if !validArity then
+    -- `str(object="a")` and `str(b, "utf-8", "strict")` are valid.
+    if name == "str" && arguments.length + keywords.length <= 3 &&
+        keywords.all (["object", "encoding", "errors"].contains ·.1) then
+      return ← unmodelledForm p "str(...) with an encoding or by keyword" state
     return ← wrongArity p state
   if arguments.isEmpty then
     return Flow.ofNormal (V [.tstr]) state
@@ -175,6 +183,9 @@ def stringProtocol (services : Services) (p : Pos) (name : String)
             record p name tag.render "!TypeError"
             result ← withMachineRaise p result "TypeError" postState
       | none =>
+        -- The `__repr__` that `@dataclass` generates formats each field by its own `__repr__`.
+        if comparesFields (← get).classes className then
+          obligeSkipped p s!"{name}() of a dataclass instance, which formats its fields,"
         result := result.join (Flow.ofNormal (V [.tstr]) state)
     | .tany =>
       record p name "any" "deferred"
@@ -184,6 +195,13 @@ def stringProtocol (services : Services) (p : Pos) (name : String)
     | _ =>
       if !inertTag tag then
         result := result.join (Flow.ofNormal (V [.tstr]) state)
+  -- CPython refuses to convert an int with too many digits, and stops at a deep nesting.
+  if state.mayFormatHugeInt receiver then
+    record p name "int" "!ValueError"
+    result ← withMachineRaise p result "ValueError" state
+  if state.mayNestDeeply receiver then
+    record p name "nested" "!RecursionError"
+    result ← withMachineRaise p result "RecursionError" state
   pure result
 
 /--CLAIM str-calls-dunder-str: `str` calls `__str__` when present and
@@ -199,13 +217,10 @@ def repr (services : Services) (p : Pos) (arguments : List AbsVal)
 
 def allocateIterator (p : Pos) (state : AState) (element : AbsVal)
     (knownNonempty : Bool) : Flow :=
-  let (iterator, allocated) := allocate state p.id .gen []
-  let location : Loc := ⟨p.id, .gen, true⟩
+  let (iterator, allocated, allocLoc) := allocate state p.id .gen []
+  let location : Loc := allocLoc
   let initialized := allocated.heapSet location .elem element
-  let initialized :=
-    if knownNonempty then
-      strongEmptinessUpdate initialized location .nonempty
-    else initialized
+  let initialized := iteratorAllocated initialized location knownNonempty
   Flow.ofNormal iterator initialized
 
 def validIteratorResult (services : Services) (value : AbsVal) :
@@ -253,6 +268,7 @@ def iter (services : Services) (p : Pos) (arguments : List AbsVal)
         | some (owner, _) =>
           record p "iter" tag.render
             s!"sequence iterator via {owner}.__getitem__"
+          oblige p "getitem-iteration" s!"iteration through {owner}.__getitem__, without __iter__"
           oblige p "special-method"
             s!"iter({className}) defers indexed __getitem__ calls to next()"
           result := result.join
@@ -307,8 +323,9 @@ def next (services : Services) (p : Pos) (arguments : List AbsVal)
     | .tgen =>
       record p "next" "gen" "builtin __next__"
       let generator := receiver.restrictTags [tag]
-      if generator.locs.any fun l => !(state.heapGet l .keysChanged).isBot then
+      if state.keysMayHaveChanged generator then
         record p "next" "gen" "!RuntimeError"
+        oblige p "keys-maybe-changed" "a dict or set may change its keys while it is iterated"
         result ← withMachineRaise p result "RuntimeError" state
       let mustYield := definitelyNonempty generator state
       let recorded ← services.generatorExceptions generator
@@ -316,11 +333,12 @@ def next (services : Services) (p : Pos) (arguments : List AbsVal)
         ["StopIteration"]
       result := addRaisedClasses p result leaked state
       let element := elemOf state generator
-      let consumed := consumeGenerator generator state
+      -- A step that gives an element may leave more; one that doesn't has run the iterator out.
       if !element.isBot then
-        result := result.join (Flow.ofNormal element consumed)
+        result := result.join (Flow.ofNormal element (iteratorStepped state generator))
       if !mustYield then
-        result ← handleStopIteration p result consumed hasDefault default
+        result ← handleStopIteration p result (iteratorExhausted state generator) hasDefault
+          default
     | .tobj className =>
       match ← services.resolveMethod className "__next__" with
       | some (owner, function) =>

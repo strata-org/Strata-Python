@@ -149,8 +149,8 @@ end
 /-- Synthesized `__init__` for a (frozen) dataclass: bind each annotated
     field from the same-named parameter. -/
 def dataclassInit (c : ClassDef) : FuncDef :=
-  let params := Param.mk "self" none none ::
-    c.fields.map (fun f => Param.mk f.name f.ann none)
+  let params := { name := "self" : Param } ::
+    c.fields.map (fun f => { name := f.name, ann := f.ann : Param })
   let body := c.fields.map (fun f =>
     Stmt.assign c.p (Target.tattr c.p (Expr.name c.p "self") f.name)
       (Expr.name c.p f.name))
@@ -314,7 +314,13 @@ def excCaught (t : ClassTable) (raised handler : String) : Bool :=
 /-- Every exception class a call of unknown code may raise: the builtin ones and the program's.
 Each is its own arm, so a handler catches exactly the arms its class covers. -/
 def anyRaisableClasses (t : ClassTable) : List String :=
+  -- Each name's first entry, as `ClassTable.getCls?` finds it, in one map, so that the check of
+  -- each class doesn't search the table.
+  let first := t.foldr (fun (n, ci) (m : Std.HashMap String ClassInfo) => m.insert n ci) {}
+  let mro (n : String) : List String := match first[n]? with
+    | some ci => ci.fullMro.filter (· != "object")
+    | none => builtinExcChain n
   builtinExcs ++ t.filterMap fun (n, _) =>
-    if !builtinExcs.contains n && excCaught t n "BaseException" then some n else none
+    if !builtinExcs.contains n && (mro n).contains "BaseException" then some n else none
 
 end StrataPython.Admission.PyLateV0

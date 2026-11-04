@@ -159,13 +159,6 @@ def withRaised (flow : Flow) (raised : RaisedFlow) : Flow :=
 def joinValues (values : List AbsVal) : AbsVal :=
   values.foldl AbsVal.join AbsVal.bot
 
-def checkHashable (position : Pos) (value : AbsVal) : M Unit := do
-  let bad := value.tags.filter fun tag =>
-    tag == .tlist || tag == .tdict || tag == .tset
-  if !bad.isEmpty then
-    oblige position "hashability"
-      s!"unhashable tags {bad.map Tag.render} at a key or element position"
-
 def evalConstant (constant : Const) (state : AState) : Flow :=
   let value := constV constant
   Flow.ofNormal value state
@@ -177,10 +170,12 @@ def evalName (position : Pos) (name : String) (state : AState) : M Flow := do
   let isLocal := (context.localScopes.headD []).contains name
   let value <- if isLocal then pure (state.envGet name)
     else readName state name
+  let cls :=
+    if isLocal && context.unboundLocalRaisesUnboundLocalError then "UnboundLocalError"
+    else "NameError"
   if value.tags == [.tunbound] then
     oblige position "definitely-unbound"
       s!"read of {name}: no binding reaches this point"
-    let cls := if isLocal then "UnboundLocalError" else "NameError"
     resCase position "name" s!"read {name}" "unbound" s!"!{cls}"
     machineRaise position cls state
   else if .tunbound ∈ value.tags then
@@ -189,7 +184,6 @@ def evalName (position : Pos) (name : String) (state : AState) : M Flow := do
     let normalValue := value.withoutTags [.tunbound]
     let normal := Flow.ofNormal normalValue
       (state.envSet name normalValue)
-    let cls := if isLocal then "UnboundLocalError" else "NameError"
     resCase position "name" s!"read {name}" "unbound" s!"!{cls}"
     pure (normal.join (← machineRaise position cls state))
   else
@@ -253,8 +247,8 @@ def evalListLiteral (services : Services) (position : Pos)
   match evaluated.normal with
   | none => pure { raised := evaluated.raised }
   | some postState =>
-    let (value, allocated) := allocate postState position.id .list []
-    let location : Loc := ⟨position.id, .list, true⟩
+    let (value, allocated, allocLoc) := allocate postState position.id .list []
+    let location : Loc := allocLoc
     let initialized := allocated.heapSet location .elem
       (joinValues evaluated.values)
     -- The count, not just non-emptiness: a literal knows how many elements it
@@ -270,8 +264,8 @@ def evalTupleLiteral (services : Services) (position : Pos)
   match evaluated.normal with
   | none => pure { raised := evaluated.raised }
   | some postState =>
-    let (value, allocated) := allocate postState position.id .tuple []
-    let location : Loc := ⟨position.id, .tuple, true⟩
+    let (value, allocated, allocLoc) := allocate postState position.id .tuple []
+    let location : Loc := allocLoc
     let mut initialized := allocated.heapSet location .elem
       (joinValues evaluated.values)
     for h : index in [0:evaluated.values.length] do
@@ -288,13 +282,13 @@ def evalSetLiteral (services : Services) (position : Pos)
   | none => pure { raised := evaluated.raised }
   | some postState =>
     let elementValue := joinValues evaluated.values
-    checkHashable position elementValue
-    let (value, allocated) := allocate postState position.id .set []
-    let location : Loc := ⟨position.id, .set, true⟩
+    let (value, allocated, allocLoc) := allocate postState position.id .set []
+    let location : Loc := allocLoc
     let initialized := allocated.heapSet location .elem elementValue
     let initialized := if elements.isEmpty then initialized
       else strongEmptinessUpdate initialized location .nonempty
-    pure (withRaised (Flow.ofNormal value initialized) evaluated.raised)
+    let hashed ← hashOrRaise position elementValue postState (Flow.ofNormal value initialized)
+    pure (withRaised hashed evaluated.raised)
 
 structure DictSequence where
   keys : AbsVal := AbsVal.bot
@@ -348,16 +342,16 @@ def evalDictLiteral (services : Services) (position : Pos)
   match evaluated.normal with
   | none => pure { raised := evaluated.raised }
   | some postState =>
-    checkHashable position evaluated.keys
-    let (value, allocated) := allocate postState position.id .dict []
-    let location : Loc := ⟨position.id, .dict, true⟩
+    let (value, allocated, allocLoc) := allocate postState position.id .dict []
+    let location : Loc := allocLoc
     let mut initialized :=
       (allocated.heapSet location .dictKeys evaluated.keys).heapSet location .dictValues evaluated.values
     for (key, fieldValue) in evaluated.literalFields do
       initialized := initialized.heapSet location (.literalKey key) fieldValue
     if !items.isEmpty then
       initialized := strongEmptinessUpdate initialized location .nonempty
-    pure (withRaised (Flow.ofNormal value initialized) evaluated.raised)
+    let hashed ← hashOrRaise position evaluated.keys postState (Flow.ofNormal value initialized)
+    pure (withRaised hashed evaluated.raised)
 
 /-- Conditional expression. Only the selected branch is evaluated from each
     truth partition. -/
@@ -386,8 +380,25 @@ def evalFString (services : Services) (parts : List Expr)
   match evaluated.normal with
   | none => pure { raised := evaluated.raised }
   | some postState =>
-    pure (withRaised
-      (Flow.ofNormal (V [.tstr]) postState) evaluated.raised)
+    let position := (parts.headD (.const default .cnone)).pos
+    if evaluated.values.any (mayReachUserCode postState) then
+      obligeSkipped position "formatting an object in an f-string"
+    let mut result := withRaised (Flow.ofNormal (V [.tstr]) postState) evaluated.raised
+    let formatted := evaluated.values.foldl AbsVal.join AbsVal.bot
+    -- CPython refuses to convert an int with too many digits, and stops at a deep nesting. The
+    -- site records the normal case too, so that a raise that may not happen doesn't read as
+    -- certain.
+    let mayHuge := postState.mayFormatHugeInt formatted
+    let mayDeep := postState.mayNestDeeply formatted
+    if mayHuge || mayDeep then
+      resCase position "fstring" "f\"..\"" "value" "str"
+    if mayHuge then
+      resCase position "fstring" "f\"..\"" "int" "!ValueError"
+      result := result.join (← machineRaise position "ValueError" postState)
+    if mayDeep then
+      resCase position "fstring" "f\"..\"" "nested" "!RecursionError"
+      result := result.join (← machineRaise position "RecursionError" postState)
+    pure result
 
 def recordYield (value : AbsVal) : M Unit :=
   modify fun context =>
@@ -420,10 +431,21 @@ def evalYieldFrom (services : Services) (expression : Expr)
   | none => pure evaluated
   | some (value, postState) =>
     recordYield (elemOf postState value)
-    pure {
+    -- This doesn't run the operand's `__iter__` and `__next__`.
+    if mayRunUserCode value then
+      obligeSkipped expression.pos "yield from an object"
+    let mut flow : Flow := {
       normal := some (V [.tnone], postState)
       raised := evaluated.raised
     }
+    -- A value that isn't iterable raises TypeError.
+    if !(← spendClasses state value) then return {}
+    for t in value.tags do
+      if !Expressions.inertTag t && !(builtinOutcome t .iterate).admitsNormal then
+        resCaseAt expression.pos "yield-from" "yield from" (Tag.render t) "!TypeError"
+        flow ← Expressions.addMachineRaises expression.pos flow ["TypeError"] postState
+    -- Delegating resumes the inner generator, which may raise what its body raises.
+    addGeneratorRaises expression.pos flow value postState
 
 def literalKey : Expr -> Option String
   | .const _ (.cstr key) => some key
@@ -497,7 +519,10 @@ partial def targetPlan? (services : Services) (target : Target)
 partial def bindTarget (services : Services) (target : Target)
     (value : AbsVal) (state : AState) : M Flow := do
   match <- targetPlan? services target value state with
-  | some flow => pure flow
+  | some flow =>
+    -- Whether the store finished normally here, which the admission pass reads.
+    resFinished (Syntax.targetPos target) flow.hasNormal
+    pure flow
   | none =>
   match target with
   -- Routed through the structural-plan table, so `targetPlan?` returns before

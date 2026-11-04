@@ -9,6 +9,7 @@ Every focused Lean suite as one Lake target: `lake exe admissionPyLateV0Tests`.
 -/
 module
 
+public import StrataPython.Admission.PyLateV0.Tests.Annotations
 public import StrataPython.Admission.PyLateV0.Tests.Emptiness
 public import StrataPython.Admission.PyLateV0.Tests.Calls
 public import StrataPython.Admission.PyLateV0.Tests.Compatibility
@@ -27,11 +28,14 @@ public import StrataPython.Admission.PyLateV0.Tests.Validate
 public import StrataPython.Admission.PyLateV0.Tests.StructuralExpressions
 public import StrataPython.Admission.PyLateV0.Tests.ShapePolicy
 public import StrataPython.Admission.PyLateV0.Tests.Bookkeeping
+public import StrataPython.Admission.PyLateV0.Tests.Cells
+public import StrataPython.Admission.PyLateV0.Tests.Growth
 
 @[expose] public section
 
 def main : IO Unit := do
   StrataPython.Admission.PyLateV0.Tests.Emptiness.runAll
+  StrataPython.Admission.PyLateV0.Tests.Cells.runAll
   StrataPython.Admission.PyLateV0.Tests.Calls.runAll
   StrataPython.Admission.PyLateV0.Tests.Compatibility.runAll
   StrataPython.Admission.PyLateV0.Tests.ContractPrelude.runAll
@@ -49,3 +53,4 @@ def main : IO Unit := do
   StrataPython.Admission.PyLateV0.Tests.Validate.runAll
   StrataPython.Admission.PyLateV0.Tests.StructuralExpressions.runAll
   StrataPython.Admission.PyLateV0.Tests.Bookkeeping.runAll
+  StrataPython.Admission.PyLateV0.Tests.Growth.runAll

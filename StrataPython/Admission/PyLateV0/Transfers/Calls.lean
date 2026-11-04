@@ -85,6 +85,8 @@ deriving Inhabited
 
 inductive DispatchOutcome
   | userCall (rule : UserCallRule)
+  /-- A call of an instance: its class's `__call__`, with the instance as the first argument. -/
+  | instanceCall (rule : UserCallRule) (receiver : AbsVal)
   | construct (rule : ConstructionRule)
   | deferred (detail : String)
   | typeError
@@ -112,6 +114,16 @@ structure Input where
   keywords  : List (String × AbsVal) := []
 deriving Inhabited
 
+/-- PyLate v0 lets a call raise RecursionError only when the call is at least this many calls
+    deep. CPython raises RecursionError at 1000 frames. So this is sound only when at most 800
+    frames are below the analysed code: below the module, or below the caller of a
+    function that PyLate v0 analyses from its annotations. Every result of PyLate v0 assumes
+    this, and docs/PythonToDyn.md §6.10 states it for the rules that the admission verdict reports
+    as checked and for the facts.
+
+    CLAIM call-depth: a call deep in a chain of calls may raise RecursionError. -/
+def deepCallDepth : Nat := 200
+
 def machineRaise (position : Pos) (cls : String)
     (state : AState) : M Flow := do
   let modeled <- mraise position {} state [cls]
@@ -127,10 +139,25 @@ def machineRaise (position : Pos) (cls : String)
     }
   }
 
+/-- `env`, with the variables of `caller` that point to a recent block, under
+    `AState.callerPrefix`. -/
+def withCallerRefs (caller : AState) (env : Std.HashMap String AbsVal) :
+    Std.HashMap String AbsVal :=
+  caller.env.fold (init := env) fun acc x v =>
+    if v.locs.any (·.recent) then acc.insert (AState.callerPrefix ++ x) v else acc
+
 /-- Only the environment is caller-local: the heap and the emptiness
-    component are keyed by location and survive the call. -/
+    component are keyed by location and survive the call. A caller's variable that the callee
+    carried (`withCallerRefs`) takes the callee's copy, which the callee's folds renamed.
+
+    CLAIM call-keeps-caller-objects: an object that the caller holds keeps its contents when the
+    call allocates another object at the same site. -/
 def restoreCaller (caller callee : AState) : AState :=
-  { callee with env := caller.env }
+  let env := caller.env.fold (init := caller.env) fun acc x _ =>
+    match callee.env[AState.callerPrefix ++ x]? with
+    | some v => acc.insert x v
+    | none => acc
+  { callee with env, frames := caller.frames }
 
 def restoreRaised (caller : AState)
     (raised : RaisedFlow) : RaisedFlow :=
@@ -188,8 +215,8 @@ def functionLocalNames (function : FuncDef) : Fset String :=
     (bodyLocalNames function.body)
 
 /--CLAIM call-binds-positional-then-keyword: arguments bind positionally then
-    by keyword; a duplicate, an unexpected keyword, and a missing parameter are
-    each a `TypeError`.
+    by keyword; a duplicate, an unexpected keyword, a positional-only parameter passed by
+    keyword, and a missing parameter are each a `TypeError`.
 -/
 def compileUserCallRule (qualifiedName : String)
     (function : FuncDef) : UserCallRule :=
@@ -198,7 +225,7 @@ def compileUserCallRule (qualifiedName : String)
     signature := {
       parameters := function.params.map fun parameter => {
         name := parameter.name
-        kind := .positionalOrKeyword
+        kind := if parameter.posOnly then .positionalOnly else .positionalOrKeyword
         required := parameter.default.isNone
       }
     }
@@ -247,7 +274,7 @@ def bindParameters (position : Pos) (rule : UserCallRule)
   | .error error => pure (.error error)
   | .ok bound =>
     let mut environment : List (String × AbsVal) := []
-    let context <- get
+    let classes := (<- get).classes
     for parameter in rule.parameters do
       let mut value := (bound.parameters.find? (·.1 == parameter.name))
         |>.map (·.2) |>.getD AbsVal.bot
@@ -282,8 +309,8 @@ def bindParameters (position : Pos) (rule : UserCallRule)
         --   disjoint  -- everything aborts, and the extra obligation says so,
         --                because a body analysed against bottom yields bottom
         --                and would make the rest of the caller vacuously fine
-        let assumed := assumeAnn context.classes value annotation
-        if !annEntailedDeep 16 context.classes state value annotation then
+        let assumed := assumeAnn classes value annotation
+        if !annEntailedDeep 16 classes state value annotation then
           if assumed.isBot && !value.isBot then
             oblige position "param-annotation-violated"
               s!"{rule.qualifiedName}: no value the caller can pass satisfies the annotation on {parameter.name}"
@@ -335,11 +362,16 @@ def finishFunction (position : Pos) (rule : UserCallRule)
   | some (rawValue, normalState) =>
     let mut value := rawValue
     if let some annotation := rule.returnAnnotation then
-      let context <- get
-      if !annEntailedDeep 16 context.classes normalState value annotation then
+      let classes := (<- get).classes
+      if !annEntailedDeep 16 classes normalState value annotation then
         oblige position "return-annotation"
           s!"{rule.qualifiedName}: returned value must satisfy the return annotation"
-      value := assumeAnn context.classes value annotation
+      let assumed := assumeAnn classes value annotation
+      -- No returned value satisfies the annotation, so the caller continues from nothing.
+      if assumed.isBot && !value.isBot then
+        oblige position "return-annotation-violated"
+          s!"{rule.qualifiedName}: no value the function can return satisfies its return annotation"
+      value := assumed
     pure {
       normal := (Flow.ofNormal value normalState).normal
       raised
@@ -386,24 +418,39 @@ def finishGenerator (position : Pos) (qualifiedName : String)
     (yielded : List AbsVal) : M Flow := do
   let element := yielded.foldl AbsVal.join AbsVal.bot
   let bodyState := (joinedCompletionState completion).getD caller
-  let postBody : AState := { bodyState with env := caller.env }
-  let (generator, allocated) := allocate postBody position.id .gen []
-  let location : Loc :=
-    { site := position.id, cls := .gen, recent := true }
-  let initialized := allocated.heapSet location .elem element
+  let postBody : AState := restoreCaller caller bodyState
+  let (generator, allocated, allocLoc) := allocate postBody position.id .gen []
+  let location := allocLoc
+  -- A new generator is empty only if its body yields nothing; otherwise it may yield.
+  let initialized := strongEmptinessUpdate (allocated.heapSet location .elem element) location
+    (if element.isBot then .empty else .top)
   recordGeneratorExceptions position.id
-    (excsAfterGen completion.raised.classes)
+    (← excsAfterGenM completion.raised.classes)
   oblige position "special-method"
     s!"generator {qualifiedName} analyzed eagerly: suspension interleaving asserted away"
   pure (Flow.ofNormal generator initialized)
 
 -- ------------------------------------------------------------ rule planning
 
+/-- The constructor of a builtin exception class, with CPython 3.12's signature. Most take any
+positional arguments and no keywords. `UnicodeDecodeError` and `UnicodeEncodeError` take exactly
+five, `AttributeError` takes the keywords `name` and `obj`, and `NameError` and
+`UnboundLocalError` take `name`. -/
 def builtinExceptionRule
     (className : String) : BuiltinExceptionConstructionRule :=
+  let optionalKeyword (name : String) : Parameter :=
+    { name, kind := .keywordOnly, required := false }
   {
     className
-    signature := { varPos := true }
+    signature :=
+      if className == "UnicodeDecodeError" || className == "UnicodeEncodeError" then
+        { parameters := ["encoding", "object", "start", "end", "reason"].map fun name =>
+            { name, kind := .positionalOnly } }
+      else if className == "AttributeError" then
+        { parameters := [optionalKeyword "name", optionalKeyword "obj"], varPos := true }
+      else if className == "NameError" || className == "UnboundLocalError" then
+        { parameters := [optionalKeyword "name"], varPos := true }
+      else { varPos := true }
   }
 
 def typedDictRule (info : ClassInfo) : TypedDictConstructionRule :=
@@ -443,18 +490,28 @@ def compileConstructionRule (className : String) : M ConstructionRule := do
         layout := info.layout
         frozenDataclass := info.isDataclass
         initializer
-        fallbackSignature := if info.isExc then { varPos := true } else {}
+        -- An exception class without `__init__` takes what its nearest builtin base takes, e.g.
+        -- `name=` for a subclass of AttributeError.
+        fallbackSignature := if info.isExc then
+            (builtinExceptionRule ((info.fullMro.find? builtinExcs.contains).getD
+              "BaseException")).signature
+          else {}
       })
 
+/-- The rows of a call through a value: a function, a class to construct, or an instance.
+
+    CLAIM call-instance-runs-dunder-call: calling an instance runs its class's `__call__`, with
+    the instance as the first argument; an instance without one raises TypeError.
+-/
 def compileValueDispatchRule (description : String)
     (callee : AbsVal) : M ValueDispatchRule := do
-  let context <- get
+  let funcs := (<- get).funcs
   let mut rows : List DispatchRow := []
   for tag in callee.tags do
     match tag with
     | .tfunc =>
       for functionName in callee.funcs do
-        let outcome := match context.funcs.find? (·.1 == functionName) with
+        let outcome := match funcs.find? (·.1 == functionName) with
           | some (_, function) =>
             DispatchOutcome.userCall
               (compileUserCallRule functionName function)
@@ -466,6 +523,13 @@ def compileValueDispatchRule (description : String)
           selector := s!"type:{className}"
           outcome := .construct (<- compileConstructionRule className)
         }]
+    | .tobj className =>
+      let outcome := match ← resolveMethodM className "__call__" with
+        | some (owner, function) =>
+          DispatchOutcome.instanceCall (compileUserCallRule s!"{owner}.__call__" function)
+            (callee.restrictTags [tag])
+        | none => .typeError
+      rows := rows ++ [{ selector := tag.render, outcome }]
     | .tany =>
       rows := rows ++ [{
         selector := "any"
@@ -479,6 +543,7 @@ def compileValueDispatchRule (description : String)
 
 def dispatchOutcomeText : DispatchOutcome -> String
   | .userCall rule => rule.qualifiedName
+  | .instanceCall rule _ => rule.qualifiedName
   | .construct (.builtinException rule) =>
     s!"construct {rule.className}"
   | .construct (.typedDict rule) => s!"construct {rule.name}"
@@ -504,6 +569,29 @@ def checkInitializedFields (position : Pos)
         oblige position "init-conditional"
           s!"{rule.name}.{field}: some path through __init__ leaves this field uninitialized"
 
+/-- Whether the object at `location` stays reachable after its `__init__` raised `value` in
+`state`: the exception or a cell of another object may hold it, e.g. a list that `__init__`
+appended `self` to. No name holds it: the raised state has the caller's names, which were bound
+before the object existed. -/
+def escapesFailedInit (location : Loc) (value : AbsVal) (state : AState) : Bool :=
+  location ∈ value.locs ||
+    state.heap.fold (fun found key cell => found || (key.1 != location && location ∈ cell.locs))
+      false
+
+/-- File `init-conditional` for each field of the object at `location` that its `__init__` may
+not have initialized before it raised, when the object stays reachable (`escapesFailedInit`): a
+later store to such a field is a first write after construction. -/
+def checkFieldsAfterFailedInit (position : Pos) (rule : ClassConstructionRule)
+    (location : Loc) (raised : RaisedFlow) : M Unit := do
+  for case in raised.cases do
+    let fields := rule.layout.filter fun field =>
+      Tag.tuninit ∈ (case.state.heapGet location (.field field)).tags
+    -- The fields are tested first, so that the heap is searched only when one may be unset.
+    if !fields.isEmpty && escapesFailedInit location case.value case.state then
+      for field in fields do
+        oblige position "init-conditional"
+          s!"{rule.name}.{field}: __init__ may raise before it initializes this field, and the object stays reachable"
+
 mutual
   /-- Generic interpreter for closed call, construction, and dispatch rules. -/
   partial def execute (services : Services) (position : Pos)
@@ -527,8 +615,8 @@ mutual
       | resCase position "call" s!"{rule.qualifiedName}(...)"
           "signature" "!TypeError"
         return <- machineRaise position "TypeError" state
-    let context <- get
-    if context.callStack.contains rule.qualifiedName then
+    let callStack := (<- get).callStack
+    if callStack.contains rule.qualifiedName then
       -- Fail closed. `Syntax/Check.lean` rejects the cycles it can see, so this
       -- only fires for one reached through a computed callee. Assuming the
       -- declared return annotation here was optimistic in three ways at once:
@@ -548,32 +636,42 @@ mutual
       oblige position "stub-contract"
         s!"{rule.qualifiedName} has no body: its declared types are assumed"
       return Flow.ofNormal (<- recursionValue rule) state
+    -- CPython raises RecursionError once the stack holds about 1000 frames. Without a
+    -- recursion, a chain of calls deep enough can still reach that; PyLate v0 assumes that a
+    -- stack below `deepCallDepth` frames doesn't.
+    let deepRaise ← if callStack.length + 1 ≥ deepCallDepth then do
+        resCase position "call" s!"{rule.qualifiedName}(...)" "func" "!RecursionError"
+        machineRaise position "RecursionError" state
+      else pure {}
     enterCall position rule
     -- `bindParameters` builds the frame as an ordered list, because binding order
     -- is part of the signature; the state stores it as a map.
     let calleeState : AState :=
       { state with
-        env := environment.foldl
+        env := withCallerRefs state (environment.foldl
           (init := ({} : Std.HashMap String AbsVal))
-          (fun acc (name, value) => acc.insert name value) }
-    match rule.completion with
-    | .eagerGenerator =>
-      modify fun current => { current with yields := [] :: current.yields }
-      let completion <- services.executeBody rule.body calleeState
-      let afterBody <- get
-      let yielded := afterBody.yields.headD []
-      modify fun current => { current with yields := current.yields.drop 1 }
-      leaveCall
-      finishGenerator position rule.qualifiedName state completion yielded
-    | .ordinary =>
-      let completion <- services.executeBody rule.body calleeState
-      leaveCall
-      finishFunction position rule state completion
-    | .contractOnly =>
-      -- Unreachable: taken before `enterCall` above. Kept so the match is total
-      -- and fail-closed, rather than relying on that ordering staying true.
-      leaveCall
-      pure (Flow.ofNormal (<- recursionValue rule) state)
+          (fun acc (name, value) => acc.insert name value))
+        frames := state.frames.push position.id }
+    let flow ← do
+      match rule.completion with
+      | .eagerGenerator =>
+        modify fun current => { current with yields := [] :: current.yields }
+        let completion <- services.executeBody rule.body calleeState
+        let afterBody <- get
+        let yielded := afterBody.yields.headD []
+        modify fun current => { current with yields := current.yields.drop 1 }
+        leaveCall
+        finishGenerator position rule.qualifiedName state completion yielded
+      | .ordinary =>
+        let completion <- services.executeBody rule.body calleeState
+        leaveCall
+        finishFunction position rule state completion
+      | .contractOnly =>
+        -- Unreachable: taken before `enterCall` above. Kept so the match is total
+        -- and fail-closed, rather than relying on that ordering staying true.
+        leaveCall
+        pure (Flow.ofNormal (<- recursionValue rule) state)
+    pure (flow.join deepRaise)
 
   partial def executeTypedDict (position : Pos)
       (rule : TypedDictConstructionRule) (input : Input)
@@ -594,24 +692,22 @@ mutual
       oblige position "shape-contract"
         s!"{rule.name} positional mapping contains only declared keys"
       delayedRaises := (<- machineRaise position "TypeError" state).raised
-    let (value, allocated) :=
+    let (value, allocated, location) :=
       allocate state position.id (.td rule.name) []
-    let location : Loc :=
-      { site := position.id, cls := .td rule.name, recent := true }
     let mut outputState := allocated
     let mut joinedValues := AbsVal.bot
-    let context <- get
+    let classes := (<- get).classes
     for field in rule.fields do
       let stored <- match input.keywords.find? (·.1 == field.name) with
         | some (_, argument) => do
           if let some annotation := field.ann then
-            if !annEntailedDeep 16 context.classes outputState
+            if !annEntailedDeep 16 classes outputState
                 argument annotation then
               oblige position "type-error"
                 s!"{rule.name}.{field.name}: value does not satisfy the declared type"
           pure <| match field.ann with
             | some annotation =>
-              assumeAnn context.classes argument annotation
+              assumeAnn classes argument annotation
             | none => argument
         | none => do
           if field.required then
@@ -620,7 +716,7 @@ mutual
           pure <| if field.required then
             match field.ann with
             | some annotation =>
-              assumeAnn context.classes anyV annotation
+              assumeAnn classes anyV annotation
             | none => anyV
           else if hasPositionalMapping then
             anyV.join (V [.tmissing])
@@ -630,7 +726,7 @@ mutual
       joinedValues := joinedValues.join (stored.withoutTags [.tmissing])
     for (key, _) in input.keywords do
       if !(rule.fields.any (·.name == key)) then
-        oblige position "attr-missing"
+        oblige position "shape-break"
           s!"{rule.name} construction passes undeclared key {key}"
     outputState :=
       (outputState.heapSet location .dictKeys (typedDictKeys rule.fields))
@@ -643,10 +739,13 @@ mutual
   partial def executeUserClass (services : Services) (position : Pos)
       (rule : ClassConstructionRule) (input : Input)
       (state : AState) : M Flow := do
-    let (objectValue, allocated) :=
+    let (objectValue, allocated, location) :=
       allocate state position.id (.obj rule.name) rule.layout
-    let location : Loc :=
-      { site := position.id, cls := .obj rule.name, recent := true }
+    -- An exception keeps its arguments in `args`, which formatting it formats, e.g. `str(e)`.
+    -- They may reach it through `super().__init__`, which the analysis doesn't follow, so the
+    -- `.elem` cell, which stands for them, holds any value.
+    let isExc := ((← get).classes.getCls? rule.name).any (·.isExc)
+    let allocated := if isExc then allocated.heapSet location .elem anyV else allocated
     match rule.initializer with
     | none =>
       match rule.fallbackSignature.bind {
@@ -658,6 +757,9 @@ mutual
           "object.__init__ signature" "!TypeError"
         return <- machineRaise position "TypeError" allocated
       | .ok _ => pure ()
+      -- Only an exception class takes arguments here, and the instance doesn't keep them.
+      if (input.arguments ++ input.keywords.map (·.2)).any (mayReachUserCode state) then
+        obligeSkipped position s!"{rule.name}(..) of an object"
       for field in rule.layout do
         oblige position "init-missing"
           s!"{rule.name}.{field}: class has no __init__"
@@ -668,6 +770,7 @@ mutual
         keywords := input.keywords
       } allocated
       let mut result : Flow := { raised := called.raised }
+      checkFieldsAfterFailedInit position rule location called.raised
       if let some (initializerResult, initialized) := called.normal then
         let mayReturnNone :=
           Tag.tnone ∈ initializerResult.tags ||
@@ -702,9 +805,22 @@ mutual
           "signature" "!TypeError"
         return <- machineRaise position "TypeError" state
       | .ok _ => pure ()
-      let (value, outputState) :=
+      if (input.arguments ++ input.keywords.map (·.2)).any (mayReachUserCode state) then
+        obligeSkipped position s!"{exceptionRule.className}(..) of an object"
+      let (value, allocated, location) :=
         allocate state position.id (.obj exceptionRule.className) []
-      pure (Flow.ofNormal value outputState)
+      -- The `.elem` cell stands for the arguments, which `str` and `repr` of the instance format,
+      -- e.g. a deeply nested list raises RecursionError there.
+      let arguments := AbsVal.joinAll (input.arguments ++ input.keywords.map (·.2))
+      let outputState := if arguments.isBot then allocated
+        else allocated.heapSet location .elem arguments
+      let constructed := Flow.ofNormal value outputState
+      -- The five arguments of a Unicode error must have the right types, e.g. `bytes` as the
+      -- object of a `UnicodeDecodeError`.
+      if exceptionRule.signature.parameters.length == 5 then
+        resCase position "call" s!"{exceptionRule.className}(...)" "argument types" "!TypeError"
+        return constructed.join (← machineRaise position "TypeError" state)
+      pure constructed
     | .typedDict typedDict =>
       executeTypedDict position typedDict input state
     | .userClass userClass =>
@@ -725,6 +841,9 @@ mutual
       | .userCall call =>
         result := result.join
           (<- execute services position (.userCall call) input state)
+      | .instanceCall call receiver =>
+        result := result.join (<- execute services position (.userCall call)
+          { input with arguments := receiver :: input.arguments } state)
       | .construct construction =>
         result := result.join
           (<- execute services position (.construct construction) input state)
@@ -740,7 +859,14 @@ end
 -- --------------------------------------------------------------- entry APIs
 
 /-- Invoke a top-level function or an already-resolved user method. Method
-    callers prepend the receiver to `arguments`, so both use one rule form. -/
+    callers prepend the receiver to `arguments`, so both use one rule form.
+
+    CLAIM call-method-through-class: `A.m(a)` runs the method `m` unbound, with the arguments
+    given (`fallbackMethodCall` in `Analyzer.lean`).
+    CLAIM call-method-through-builtin-type: `str.join(s, xs)` runs as `s.join(xs)` when `s` is a
+    `str`, and raises TypeError when it isn't; a class method such as `dict.fromkeys` is an
+    opaque call (`fallbackMethodCall` in `Analyzer.lean`).
+-/
 def invokeUser (services : Services) (position : Pos)
     (qualifiedName : String) (function : FuncDef)
     (arguments : List AbsVal) (keywords : List (String × AbsVal))

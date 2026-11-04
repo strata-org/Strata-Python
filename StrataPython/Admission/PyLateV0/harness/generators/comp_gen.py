@@ -117,7 +117,13 @@ PRED = {"raw": "{x} > 1", "fld": "{x}.v > 0", "mono": "{x}.v > 0",
 DSTS = ["ld", "sd", "dd", "gd"]
 
 
-def expected(kind, filt):
+def expected(kind, filt, dst, checkpoint):
+    # A TypedDict instance is a dict, so a set or a dict of them raises TypeError:
+    # `out` is never built and its loop never runs. With a filter, the analysis may
+    # also find every element filtered out, an empty `out`, and the second
+    # comprehension still running.
+    if kind == "td" and dst in ("sd", "dd"):
+        return "RESOLVED" if filt == "pred" and checkpoint == "body" else "ABSENT"
     if kind == "poly":
         return "RESOLVED" if filt == "isa" else "SPLIT(2)"
     if kind == "err":
@@ -171,7 +177,6 @@ def main():
                     name = f"U{idx:03d}_{kind}_{sk}_{filt}_{dst}"
                     idx += 1
                     names.append(name)
-                    exp = expected(kind, filt)
                     fs = filt_src(kind, filt)
                     if sk == "di":
                         srcexpr = SRCS[sk][0].format(
@@ -187,12 +192,14 @@ def main():
                     opy = op.format(x="y")
                     cons_line = len(lines) + 1
                     lines.append(f"        acc = acc + {use.format(e=opy)}")
-                    expect.append((name, cons_line, rk, frag, exp))
+                    expect.append((name, cons_line, rk, frag,
+                                   expected(kind, filt, dst, "consumption")))
                     opx = op.format(x="x")
                     body_line = len(lines) + 1
                     lines.append(
                         f"    res = {comp(dst, use.format(e=opx), fs)}")
-                    expect.append((name, body_line, rk, frag, exp))
+                    expect.append((name, body_line, rk, frag,
+                                   expected(kind, filt, dst, "body")))
                     if dst == "gd":
                         lines.append("    cnt = 0")
                         lines.append("    for z in res:")

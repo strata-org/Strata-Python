@@ -14,6 +14,7 @@ variable reads as {tunbound}, uniformly (the spec's stated default).
 module
 
 public import Std.Data.HashMap
+public import Std.Data.HashSet
 public import StrataPython.Admission.PyLateV0.Domains.Emptiness
 public import StrataPython.Admission.PyLateV0.Cells.Selector
 
@@ -44,15 +45,18 @@ structure AState where
       `Size.emptiness_join` proves the projection is a lattice homomorphism, so
       every reader that wants only emptiness gets exactly what it got before. -/
   sizes     : HashMap Loc Size := {}
+  /-- The call sites that lead to the frame this state belongs to. `allocate` puts the frame's
+      objects on sites of their own (`NodeId.inFrames`). -/
+  frames    : CallFrames
   /-- Whether the heap may hold an iterator's `.iteratorSource` cell. Without one,
-      `markKeysChanged` has no iterator to mark and skips its scan of the heap. It has no
-      default, so that a builder that doesn't set it doesn't build. -/
+      `markKeysChanged` has no iterator to mark and skips its scan of the heap. These two fields
+      have no default, so that a builder that doesn't set them doesn't build. -/
   hasIterators : Bool
 deriving Inhabited
 
 /-- The state with no names, cells or sizes, outside any call. -/
 def AState.empty : AState :=
-  { hasIterators := false }
+  { frames := {}, hasIterators := false }
 
 /-- Debug rendering only. Keys are sorted so the output is deterministic: a hash
     map's iteration order is not, and an unstable `Repr` makes a failing test
@@ -97,6 +101,10 @@ def envSet (st : AState) (x : String) (v : AbsVal) : AState :=
 def envKill (st : AState) (x : String) : AState :=
   st.envSet x unboundV
 
+/-- The most recent block that `allocate st site cls` makes. -/
+def recentAt (st : AState) (site : NodeId) (cls : LocCls) : Loc :=
+  ⟨site.inFrames st.frames, cls, true⟩
+
 def heapGet (st : AState) (l : Loc) (f : CellSelector) : AbsVal :=
   st.heap.getD (l, f) AbsVal.bot
 
@@ -114,8 +122,12 @@ def markKeysChanged (st : AState) (l : Loc) : AState := Id.run do
     if key.2 == .dictViewSource && v.locs.contains l then key.1 :: acc else acc
   let iterators := st.heap.fold (init := ([] : List Loc)) fun acc key v =>
     if key.2 == .iteratorSource && v.locs.any sources.contains then key.1 :: acc else acc
-  iterators.foldl (fun st i =>
-    { st with heap := st.heap.insert (i, .keysChanged) (V [.tbool]) }) st
+  iterators.foldl (fun st i => { st with heap := st.heap.insert (i, .keysChanged) (V [.tnone]) }) st
+
+/-- Whether the dict or set that `iterator` walks may have changed its keys since `iterator` was
+made (`markKeysChanged`). -/
+def keysMayHaveChanged (st : AState) (iterator : AbsVal) : Bool :=
+  iterator.locs.any fun l => !(st.heapGet l .keysChanged).isBot
 
 /-- Whether `l` is a dict or a set, whose iterators raise when its keys change. -/
 def keyedCollection (l : Loc) : Bool :=
@@ -138,13 +150,102 @@ def changesKeys (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : Bool :
         (Tag.tmissing ∈ v.tags && oldMayBePresent)
     | _ => false
 
+/-- Whether writing `v` into cell `f` puts an element into a collection: a value in its element
+summary, a tuple slot or its key summary, or a literal key that may be present. -/
+def addsElement (f : CellSelector) (v : AbsVal) : Bool :=
+  match f with
+  | .elem | .tupleSlot _ | .dictKeys => !v.isBot
+  | .literalKey _ => !(v.withoutTags [.tmissing]).isBot
+  | _ => false
+
+/-- `st` with the emptiness of `l` unknown if `st` records `l` as empty: a collection that holds no
+element can't stay empty when an element is written into it. A writer that knows more records it
+after the write, as a display records that it isn't empty. -/
+def unrecordEmpty (st : AState) (l : Loc) : AState :=
+  match st.sizes.get? l with
+  | some s => if s.emptiness == .empty then { st with sizes := st.sizes.insert l .top } else st
+  | none => st
+
+/-- The key and the value that writing `v` into cell `f` of the dict `l` may store, for the pairs
+of `l.items()` (`joinIntoItemPairs`): bottom for a cell that holds neither, and for a literal key
+that the write leaves absent. -/
+def storedItem (l : Loc) (f : CellSelector) (v : AbsVal) : AbsVal × AbsVal :=
+  match l.cls, f with
+  | .dict, .dictKeys | .td _, .dictKeys => (v, AbsVal.bot)
+  | .dict, .dictValues | .td _, .dictValues => (AbsVal.bot, v)
+  | .dict, .literalKey key | .td _, .literalKey key =>
+    let present := v.withoutTags [.tmissing]
+    if present.isBot then (AbsVal.bot, AbsVal.bot) else (strLitV key, present)
+  | _, _ => (AbsVal.bot, AbsVal.bot)
+
+/-- `st` with `key` and `value` joined into each of `pairs`, the pairs of a dict's `items()` views
+(`.itemPairs`). CPython makes a pair when an iteration of the view gives it, from what the dict
+holds then, and the pair keeps those values. So a pair's slots hold everything that the dict held
+since `items()` made the pair: what it held then, and each later write. The pairs' cells are
+written directly, because a tuple's cells need none of `heapSet`'s updates. -/
+def joinIntoItemPairs (st : AState) (pairs : List Loc) (key value : AbsVal) : AState :=
+  if key.isBot && value.isBot then st else
+  let joinCell := fun (heap : HashMap (Loc × CellSelector) AbsVal) (cell : Loc × CellSelector)
+      (v : AbsVal) =>
+    if v.isBot then heap else heap.insert cell ((heap.getD cell AbsVal.bot).join v).reduce.capLits
+  let joinPair := fun (heap : HashMap (Loc × CellSelector) AbsVal) (pair : Loc) =>
+    joinCell (joinCell (joinCell heap (pair, .tupleSlot 0) key) (pair, .tupleSlot 1) value)
+      (pair, .elem) (key.join value)
+  pairs.foldl (fun st pair => { st with heap := joinPair st.heap pair }) st
+
+/-- `st` with what writing `v` into cell `f` of the dict `l` may store joined into the pairs of
+`l.items()` (`joinIntoItemPairs`): a pair that an iteration gives later may hold it. -/
+def joinWriteIntoItemPairs (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
+  match st.heap[(l, CellSelector.itemPairs)]? with
+  | some pairs =>
+    let item := storedItem l f v
+    st.joinIntoItemPairs pairs.locs item.1 item.2
+  | none => st
+
 def heapSet (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
   let st := if changesKeys st l f v then markKeysChanged st l else st
-  { st with heap := st.heap.insert (l, f) v.reduce,
+  let st := if addsElement f v then st.unrecordEmpty l else st
+  let st := st.joinWriteIntoItemPairs l f v
+  { st with heap := st.heap.insert (l, f) v.reduce.capLits,
             hasIterators := st.hasIterators || f == .iteratorSource }
 
+/-- `st` after joining `v` into cell `f` of `l`. When the cell exists and `v` adds nothing to it
+(`AbsVal.covers`), the cell stays, and only the keys change as the write would change them, and the
+pairs of `l.items()` get what the write stores, which a pair made after the cell got it may lack. -/
 def heapJoin (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
-  st.heapSet l f ((st.heapGet l f).join v)
+  let old := st.heapGet l f
+  if st.heapHas l f && old.covers v then
+    let st := if changesKeys st l f old then markKeysChanged st l else st
+    let st := st.joinWriteIntoItemPairs l f v
+    { st with hasIterators := st.hasIterators || f == .iteratorSource }
+  else st.heapSet l f (old.join v)
+
+/-- `st` after a store of `value` into the dict `l` through `index`, a key that isn't a single
+literal. The store may hit the cell of each literal key that `index` may equal, so `value` joins
+into that cell: after `d = {"a": 1}; d[k] = "x"`, `d["a"]` may be `"x"`. -/
+def joinIntoLiteralKeys (st : AState) (l : Loc) (index value : AbsVal) : AState :=
+  -- The key's literals, computed once for the whole fold.
+  let anyKey := Tag.tany ∈ index.tags || (Tag.tstr ∈ index.tags && index.strOpen)
+  let literals : HashSet String := if Tag.tstr ∈ index.tags then
+      HashSet.ofList index.strLits else {}
+  let mayEqual := fun (k : String) => anyKey || literals.contains k
+  let hit := st.heap.fold (init := ([] : List String)) fun acc key _ =>
+    match key with
+    | (l', .literalKey k) => if l' == l && mayEqual k then k :: acc else acc
+    | _ => acc
+  hit.foldl (fun st k => st.heapJoin l (.literalKey k) value) st
+
+/-- `st` after a write of `value` under the literal key `key` of the dict `l`: strong when
+`strong`, weak otherwise. A weak write may not have happened to this dict, so a cell that held
+nothing before also gets `.tmissing`: the value alone would read back as proof that the key is
+present. -/
+def storeLiteralKey (st : AState) (l : Loc) (key : String) (value : AbsVal) (strong : Bool) :
+    AState :=
+  let cell := CellSelector.literalKey key
+  if strong then st.heapSet l cell value
+  else
+    let stored := if (st.heapGet l cell).isBot then value.join (V [.tmissing]) else value
+    st.heapJoin l cell stored
 
 /-- The heap write a store performs: strong when the target is unambiguous and
     most-recent, weak otherwise. Stating it once removes the chance of a transfer
@@ -188,6 +289,39 @@ def heapDel (st : AState) (l : Loc) (f : CellSelector) : AState :=
     explicitly, so every genuinely fresh collection is still precise. -/
 def sizeGet (st : AState) (l : Loc) : Size :=
   st.sizes.getD l .top
+
+/-- The number of keys of the dict `l`, when its cells settle it: every key in the key summary
+has a cell of its own, and each cell's key is certainly present or certainly absent. -/
+def literalKeyCount (st : AState) (l : Loc) : Option Nat :=
+  let others := st.heapGet l .dictKeys
+  let cells := st.heap.fold (init := ([] : List AbsVal)) fun acc key v =>
+    match key with
+    | (l', .literalKey _) => if l' == l then v :: acc else acc
+    | _ => acc
+  let summaryKnown := others.isBot || (others.tags == [.tstr] && !others.strOpen &&
+    others.strLits.all fun k => st.heapHas l (.literalKey k))
+  let present := fun (v : AbsVal) => !v.isBot && !(Tag.tmissing ∈ v.tags)
+  let absent := fun (v : AbsVal) => v.tags == [.tmissing]
+  if (l.cls != .set) && summaryKnown && cells.all (fun v => present v || absent v) then
+    some (cells.filter present).length
+  else none
+
+/-- The number of keys of `l`, when the state settles it. -/
+def keyCount (st : AState) (l : Loc) : Option Nat :=
+  match st.sizeGet l with
+  | .exact n => some n
+  | _ => st.literalKeyCount l
+
+/-- Whether the number of keys of the dict or set `l` certainly differs between `before` and
+`after`. An iterator over `l` made at `before` then certainly raises RuntimeError at its next
+step at `after`: dict and set iterators check the size first. A change that keeps the size, such
+as removing one key and adding another, may raise nothing. -/
+def keysCertainlyDiffer (before after : AState) (l : Loc) : Bool :=
+  keyedCollection l && l.recent &&
+    match before.keyCount l, after.keyCount l, before.sizeGet l, after.sizeGet l with
+    | some a, some b, _, _ => a != b
+    | _, _, .exact 0, .positive | _, _, .positive, .exact 0 => true
+    | _, _, _, _ => false
 
 /-- Strong update of one location's size. -/
 def sizeSet (st : AState) (l : Loc) (value : Size) : AState :=
@@ -239,8 +373,36 @@ def indexDefinitelyInRange (st : AState) (receiver index : AbsVal) : Bool :=
       else false
     | _ => false
 
-def emptinessGet (st : AState) (l : Loc) : Emptiness :=
+/-- The emptiness that `st` records for `l` itself. -/
+def recordedEmptiness (st : AState) (l : Loc) : Emptiness :=
   (st.sizeGet l).emptiness
+
+/-- The emptiness of the dict view `l`: that of the dicts it shows (`.dictViewSource`), which
+may have changed since the view was made, or its own record if it shows no dict. -/
+def viewEmptiness (st : AState) (l : Loc) : Emptiness :=
+  match (st.heapGet l .dictViewSource).locs with
+  | [] => st.recordedEmptiness l
+  | dicts => dicts.foldl (fun e d => e.join (st.recordedEmptiness d)) .bottom
+
+/-- The current emptiness of `l`, a collection that a builtin iterator walks, as far as it bounds
+the iterator's next step: a list's, dict's or set's own, a dict view's (`viewEmptiness`), and
+nothing (`.bottom`) for any other collection, e.g. a tuple, whose elements never change. -/
+def collectionStepEmptiness (st : AState) (l : Loc) : Emptiness :=
+  match l.cls with
+  | .list | .dict | .td _ | .set => st.recordedEmptiness l
+  | .dictkeys | .dictvalues | .dictitems => st.viewEmptiness l
+  | _ => .bottom
+
+/-- The emptiness of `l`. A dict view has its dicts' (`viewEmptiness`). A builtin iterator's next
+step reads its collection (`.iteratorSource`) as it is then, so the iterator's emptiness is its
+own record joined with the collection's current emptiness: after `it = iter(xs); xs.clear()`,
+`next(it)` gives nothing, although `xs` wasn't empty when `iter` made the iterator. -/
+def emptinessGet (st : AState) (l : Loc) : Emptiness :=
+  match l.cls with
+  | .dictkeys | .dictvalues | .dictitems => st.viewEmptiness l
+  | .gen => (st.heapGet l .iteratorSource).locs.foldl
+    (fun e source => e.join (st.collectionStepEmptiness source)) (st.recordedEmptiness l)
+  | _ => st.recordedEmptiness l
 
 /-- Whether the component records this location at all. -/
 def emptinessTracked (st : AState) (l : Loc) : Bool :=
@@ -286,11 +448,11 @@ def emptinessContribution (st : AState) (l : Loc) : Emptiness :=
 
 def join (a b : AState) : AState :=
   let env := a.env.fold (init := ({} : HashMap String AbsVal))
-    (fun acc x v => acc.insert x (v.join (b.env.getD x unboundV)).reduce)
+    (fun acc x v => acc.insert x (v.join (b.env.getD x unboundV)).reduce.capLits)
   let env := b.env.fold (init := env)
     (fun acc x v =>
       if acc.contains x then acc
-      else acc.insert x (v.join (a.env.getD x unboundV)).reduce)
+      else acc.insert x (v.join (a.env.getD x unboundV)).reduce.capLits)
   -- One pass over each side instead of building and unioning key sets. A key in
   -- both sides is joined once, on the second visit.
   --
@@ -314,7 +476,7 @@ def join (a b : AState) : AState :=
         if other.heap.contains key then joined
         else joined.join (V [.tmissing])
       | _ => joined
-    heap.insert key joined.reduce
+    heap.insert key joined.reduce.capLits
   let heap := a.heap.fold (init := ({} : HashMap (Loc × CellSelector) AbsVal))
     (fun acc key value => mergeCell acc b key value)
   let heap := b.heap.fold (init := heap)
@@ -328,6 +490,7 @@ def join (a b : AState) : AState :=
       let value := (a.sizeContribution location).join
         (b.sizeContribution location)
       if value == .bottom then out else out.insert location value)
+  -- Both states belong to one frame.
   { a with env, heap, sizes, hasIterators := a.hasIterators || b.hasIterators }
 
 def le (a b : AState) : Bool :=
@@ -335,8 +498,15 @@ def le (a b : AState) : Bool :=
     (fun x => (a.envGet x).le (b.envGet x)) &&
   a.heapKeys.all (fun (l, f) => (a.heapGet l f).le (b.heapGet l f)) &&
   a.emptinessKeys.all
-    (fun location => (a.emptinessGet location).le
-      (b.emptinessGet location))
+    (fun location => (a.recordedEmptiness location).le
+      (b.recordedEmptiness location))
+
+/-- The prefix of the names under which a callee's state carries its caller's variables that
+    point to a recent block. A block that an earlier call at the same call site made, e.g. in a
+    loop, has the callee's sites (`NodeId.inFrames`). An allocation in the callee folds it into
+    its summary (`foldRecent`), and the fold must rename the caller's references too, or they
+    would point to the new object. No Python name starts with this prefix. -/
+def callerPrefix : String := "\x01caller\x01"
 
 /-- Rename the recent block of (site, cls) to its summary everywhere:
     environment values, heap values, heap keys, and emptiness keys.
@@ -367,6 +537,28 @@ def foldRecent (st : AState) (site : NodeId) (cls : LocCls) : AState :=
       if joined == .bottom then acc.erase location'
       else acc.insert location' joined)
   { st with env, heap, sizes }
+
+/-- `st`, with each location's site without its call sites (`NodeId.withoutFrames`), and the
+    rows that then collide joined. Only for output: the analysis's states that are joined across
+    call contexts, such as a line's state, would otherwise hold one block per context. -/
+def withoutFrames (st : AState) : AState :=
+  let strip := fun (l : Loc) => { l with site := l.site.withoutFrames }
+  let env := st.env.fold (init := ({} : HashMap String AbsVal))
+    (fun acc x v => acc.insert x v.withoutFrames)
+  let heap := st.heap.fold
+    (init := ({} : HashMap (Loc × CellSelector) AbsVal))
+    (fun acc key v =>
+      let key' := (strip key.1, key.2)
+      let v' := v.withoutFrames
+      acc.insert key' (match acc[key']? with
+        | some prev => (prev.join v').reduce
+        | none => v'))
+  let sizes := st.sizes.fold
+    (init := ({} : HashMap Loc Size))
+    (fun acc location value =>
+      let location' := strip location
+      acc.insert location' ((acc.getD location' .bottom).join value))
+  { st with env, heap, sizes, frames := {} }
 
 end AState
 

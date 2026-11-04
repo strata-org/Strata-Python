@@ -70,13 +70,6 @@ def discardWriteResult (flow : Flow) : Flow :=
   { flow with normal := flow.normal.map fun (_, outputState) =>
       (V [.tnone], outputState) }
 
-def checkHashable (p : Pos) (value : AbsVal) : M Unit := do
-  let bad := value.tags.filter fun tag =>
-    tag == .tlist || tag == .tdict || tag == .tset
-  if !bad.isEmpty then
-    oblige p "hashability"
-      s!"unhashable tags {bad.map Tag.render} at a key or element position"
-
 def resolve (className member : String) :
     M (Option (String × FuncDef)) := do
   let context ← get
@@ -162,7 +155,7 @@ def indexMayBeOther (index : AbsVal) : Bool :=
 partial def attributeRead (services : Services) (p : Pos)
     (receiver : AbsVal) (name : String) (state : AState)
     (receiverExpr : Option Expr := none) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let mut result : Flow := {}
   if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
@@ -177,7 +170,7 @@ partial def attributeRead (services : Services) (p : Pos)
           [taggedReceiver] [] state
         result := result.join called
       | none =>
-        let layout := (context.classes.getCls? className).map (·.layout)
+        let layout := (classes.getCls? className).map (·.layout)
           |>.getD []
         if layout.contains name then
           let mut fieldValue : AbsVal := AbsVal.bot
@@ -231,7 +224,7 @@ partial def attributeRead (services : Services) (p : Pos)
               resCase p "getattr" s!".{name}" tag.render s!"class {className}"
               result := result.join (normal (V [.ttype] (classes := [className])) state)
             else if userObjectDunders.contains name ||
-                (excMro context.classes className).any (exceptionAttrsOf · |>.contains name) then
+                (excMro classes className).any (exceptionAttrsOf · |>.contains name) then
               resCase p "getattr" s!".{name}" tag.render "unmodelled"
               oblige p "dispatch-any" s!"attribute {className}.{name} is real but not modelled"
               result := result.join (normal anyV state)
@@ -247,10 +240,17 @@ partial def attributeRead (services : Services) (p : Pos)
       oblige p "dispatch-any" s!"attribute .{name} on an unknown value"
       result := result.join (normal anyV state)
     | .tdictkeys | .tdictitems | .tdictvalues =>
-      resCase p "getattr" s!".{name}" tag.render "deferred"
-      oblige p "dispatch-any"
-        s!"attribute .{name} on a dictionary view is not specialized"
-      result := result.join (normal anyV state)
+      -- CPython 3.12's views have `mapping`, the keys and items views `isdisjoint`, and dunders.
+      let surface := if tag == .tdictvalues then ["mapping"] else ["isdisjoint", "mapping"]
+      if surface.contains name || name.startsWith "__" then
+        resCase p "getattr" s!".{name}" tag.render "deferred"
+        oblige p "dispatch-any"
+          s!"attribute .{name} on a dictionary view is not specialized"
+        result := result.join (normal anyV state)
+      else
+        resCase p "getattr" s!".{name}" tag.render "!AttributeError"
+        result ← addMachineRaise p result "AttributeError"
+          (narrowReceiver receiverExpr (receiver.restrictTags [tag]) state)
     | _ =>
       -- A builtin is not attributeless. It has properties, which are reads with a
       -- value, and methods, which read as bound methods. Falling through to
@@ -317,7 +317,19 @@ def sequenceItemRead (p : Pos) (tag : Tag) (index : AbsVal)
     (inRange : Bool := false) : M Flow := do
   let outcome := builtinOutcome tag .subscriptRead
   let mut result := incoming
-  if !outcome.integralArgument || indexMayBeIntegral index then
+  -- An object's `__index__` may give an int. It isn't called here, so the read skips user code.
+  let mut viaIndex := false
+  if outcome.integralArgument then
+    for t in index.tags do
+      if let .tobj className := t then
+        if (← resolve className "__index__").isSome then viaIndex := true
+  if viaIndex then
+    oblige p "special-method" "sequence index through __index__"
+  -- An index of unknown type may be a slice, which gives a sequence, or an object whose
+  -- `__index__` runs user code.
+  if outcome.integralArgument && index.tags.contains .tany then
+    oblige p "dispatch-any" "sequence index that may be of unknown type"
+  if !outcome.integralArgument || indexMayBeIntegral index || viaIndex then
     let value := match outcome.value with
       | .tags tags => V tags
       | .fromCell => cellValue
@@ -347,7 +359,7 @@ def sequenceItemRead (p : Pos) (tag : Tag) (index : AbsVal)
 partial def itemRead (services : Services) (p : Pos)
     (receiver index : AbsVal) (_literalKey : Option String)
     (literalIndex : Option Nat) (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let mut result : Flow := {}
   if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
@@ -401,10 +413,17 @@ partial def itemRead (services : Services) (p : Pos)
       result ← sequenceItemRead p tag index AbsVal.bot state result
     | .tdict =>
       if !(← spendLocations state receiver) then return {}
+      -- What the key and all the dicts decide, the same for each dict.
+      let anyDict := receiver.locs.any (·.cls == .dict)
+      let hashesAny := anyDict && mayHashAny classes state index
+      let storedAny := anyDict &&
+        storedKeysMayHoldAny classes state (receiver.restrictTags [tag])
+      let unhashable := anyDict && (state.hashability classes 4 index).1
+      let nestsDeeply := anyDict && state.mayNestDeeplyAsKey classes index
       for location in receiver.locs do
         match location.cls with
         | .td typeName =>
-          match context.classes.getCls? typeName with
+          match classes.getCls? typeName with
           | some info =>
             let keys := keyCases index
             for key in keys.literals do
@@ -468,6 +487,18 @@ partial def itemRead (services : Services) (p : Pos)
               result := result.join (normal value state)
             resCase p "getitem" "[..]" "dict" "!KeyError"
             result ← addMachineRaise p result "KeyError" state
+          -- An unhashable key, e.g. a list, raises TypeError. A key of unknown type hashes by
+          -- its own `__hash__`, and a stored key of unknown type compares by its own `__eq__`.
+          if hashesAny then
+            oblige p "dispatch-any" "hashing a key that may be of unknown type"
+          if storedAny then
+            oblige p "dispatch-any" "comparing with a stored key that may be of unknown type"
+          if unhashable then
+            resCase p "getitem" "[..]" "dict" "!TypeError"
+            result ← addMachineRaise p result "TypeError" state
+          if nestsDeeply then
+            resCase p "getitem" "[..]" "dict" "!RecursionError"
+            result ← addMachineRaise p result "RecursionError" state
         | _ => pure ()
     | .tobj className =>
       match ← resolve className "__getitem__" with
@@ -524,8 +555,22 @@ partial def itemRead (services : Services) (p : Pos)
 partial def attributeWrite (services : Services) (p : Pos)
     (receiver : AbsVal) (name : String) (value : AbsVal)
     (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
+  let callStack := (← get).callStack
   let mut result : Flow := {}
+  -- Whether the store lands outside the layout whatever object the receiver is: then it is a
+  -- finding. Otherwise it is only possible, e.g. when the receiver may be an instance of a
+  -- class whose layout has the field.
+  let outsideForEvery ← receiver.tags.allM fun
+    | .tobj className => do
+      let info? := classes.getCls? className
+      let frozen := info?.any (·.isDataclass) && !callStack.contains s!"{className}.__init__"
+      pure ((← resolve className s!"@set:{name}").isNone &&
+        (← resolve className s!"@get:{name}").isNone && !frozen &&
+        !((info?.map (·.layout)).getD []).contains name)
+    | .tunbound | .tuninit | .tmissing => pure true
+    | _ => pure false
+  if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tobj className =>
@@ -541,13 +586,13 @@ partial def attributeWrite (services : Services) (p : Pos)
         if (← resolve className s!"@get:{name}").isSome then
           resCase p "setattr" s!".{name}=" tag.render "!AttributeError"
           result ← addMachineRaise p result "AttributeError" state
-        else if (context.classes.getCls? className).any (·.isDataclass) &&
-            !context.callStack.contains s!"{className}.__init__" then
+        else if (classes.getCls? className).any (·.isDataclass) &&
+            !callStack.contains s!"{className}.__init__" then
           resCase p "setattr" s!".{name}=" tag.render
             "!FrozenInstanceError"
           result ← addMachineRaise p result "FrozenInstanceError" state
         else
-          let info? := context.classes.getCls? className
+          let info? := classes.getCls? className
           let layout := (info?.map (·.layout)).getD []
           let slotsComplete := info?.any (·.slotsComplete)
           if !layout.contains name && slotsComplete then
@@ -566,7 +611,7 @@ partial def attributeWrite (services : Services) (p : Pos)
               -- edges are kept: the store happens, and an `AttributeError` edge
               -- is raised so the site cannot be passed over silently. Declaring
               -- `__slots__` across the MRO turns this into the guaranteed case.
-              oblige p "attr-missing"
+              oblige p (if outsideForEvery then "store-outside-layout" else "store-maybe-outside-layout")
                 s!"store to {className}.{name}: field is outside the declared layout; mypy, ty and pyright all reject it, and the composite has no slot for it"
               result ← addMachineRaise p result "AttributeError" state
             let locations := taggedReceiver.locs.filter
@@ -591,96 +636,155 @@ partial def attributeWrite (services : Services) (p : Pos)
       result := result.join (normalWrite outputState)
       result ← addMachineRaise p result "AttributeError" state
     | .tunbound | .tuninit | .tmissing => pure ()
+    | .ttype | .tfunc =>
+      -- CPython stores the attribute on a class or a function object, which PyLate v0 doesn't
+      -- model: the transfer has only the raising path, so the run must not count as checked.
+      resCase p "setattr" s!".{name}=" tag.render "!AttributeError"
+      oblige p "unmodelled-success"
+        s!"attribute store .{name} on a {tag.render}: CPython stores it, and PyLate v0 doesn't model the store"
+      result ← addMachineRaise p result "AttributeError" state
     | _ =>
       resCase p "setattr" s!".{name}=" tag.render "!AttributeError"
       result ← addMachineRaise p result "AttributeError" state
   pure result
 
+/-- Whether an int index may not fit a C `Py_ssize_t`, e.g. `10 ** 400`, or an object's
+    `__index__` may give one that doesn't. -/
+def indexMayNotFit (index : AbsVal) : Bool :=
+  index.tags.any fun
+    | .tint => index.litsOpen.contains .tint || index.lits.any fun
+        | .lint i => i.natAbs ≥ 2 ^ 63
+        | _ => false
+    | .tobj _ | .tany => true
+    | _ => false
+
+/-- Whether CPython converts an int index of a store into `tag` before it looks for the store:
+    the object has sequence methods, so `v[10 ** 400] = 1` raises IndexError even when `v`
+    can't be stored into, e.g. a `str` or a `set`. A `dict` and a `list` take the mapping store
+    first. -/
+def storeConvertsIndex : Tag → Bool
+  | .tstr | .tbytes | .ttuple | .trange | .tset | .tdictkeys | .tdictitems | .tdictvalues
+  | .tobj _ => true
+  | _ => false
+
 /-- Write `receiver[index] = value` after all operands are evaluated.
 
     CLAIM subscript-setitem-dunder: an item store on an instance calls
     `__setitem__` and can mutate the receiver.
+
+    CLAIM dict-store-through-key: a dict store through a key that isn't a literal may replace
+    the value of each literal key that the key may equal.
 -/
 partial def itemWrite (services : Services) (p : Pos)
     (receiver index value : AbsVal) (literalKey : Option String)
     (_literalIndex : Option Nat) (state : AState) : M Flow := do
-  let context ← get
+  let classes := (← get).classes
   let mut result : Flow := {}
   if !(← spendClasses state receiver) then return {}
   for tag in receiver.tags do
     match tag with
     | .tlist =>
-      let mut outputState := state
-      for location in receiver.locs do
-        if location.cls == .list then
-          outputState := outputState.heapJoin location .elem value
-      result := result.join (normalWrite outputState)
-      oblige p "bounds" "sequence store index within length"
-      result ← addMachineRaise p result "IndexError" state
+      -- A list store takes an int index; any other index, e.g. `xs["a"] = 2`, raises TypeError.
+      -- An object's `__index__` isn't called, so an index that may be one skips user code.
+      let integral := index.tags.filter fun t => t == .tint || t == .tbool
+      let maybeIndex := index.tags.any fun t => match t with
+        | .tobj _ | .tany => true
+        | _ => false
+      if index.tags.any fun t => match t with | .tobj _ => true | _ => false then
+        oblige p "special-method" "list store index through __index__"
+      if index.tags.contains .tany then
+        oblige p "dispatch-any" "list store index that may be of unknown type"
+      if !integral.isEmpty || maybeIndex then
+        let mut outputState := state
+        if !(← spendLocations state receiver) then return {}
+        for location in receiver.locs do
+          if location.cls == .list then
+            outputState := outputState.heapJoin location .elem value
+        result := result.join (normalWrite outputState)
+        oblige p "bounds" "sequence store index within length"
+        result ← addMachineRaise p result "IndexError" state
+      if index.tags.any fun t => t != .tint && t != .tbool then
+        resCase p "setitem" "[..]=" "list" "!TypeError"
+        result ← addMachineRaise p result "TypeError" state
     | .tdict =>
-      checkHashable p index
-      let mut outputState := state
-      for location in receiver.locs do
-        match location.cls with
-        | .td typeName =>
-          match literalKey, context.classes.getCls? typeName with
-          | some key, some info =>
-            match info.fields.find? (·.name == key) with
-            | some _ =>
-              resCase p "setitem" "[..]=" s!"td:{typeName}"
-                s!"field k:{key}"
-              outputState ← updateTypedDictField p receiver location
-                typeName key info value outputState
-            | none =>
-              oblige p "shape-break"
-                ((undeclaredKeyObligation .setItem typeName key).getD "")
+      -- An unhashable key, e.g. a list, raises TypeError. A key of unknown type hashes by its own
+      -- `__hash__`, and a stored key of unknown type compares by its own `__eq__`.
+      if mayHashAny classes state index then
+        oblige p "dispatch-any" "hashing a key that may be of unknown type"
+      if storedKeysMayHoldAny classes state (receiver.restrictTags [tag]) then
+        oblige p "dispatch-any" "comparing with a stored key that may be of unknown type"
+      let (mayUnhash, mayHash) := state.hashability classes 4 index
+      if mayUnhash then
+        resCase p "setitem" "[..]=" "dict" "!TypeError"
+        result ← addMachineRaise p result "TypeError" state
+      if state.mayNestDeeplyAsKey classes index then
+        resCase p "setitem" "[..]=" "dict" "!RecursionError"
+        result ← addMachineRaise p result "RecursionError" state
+      if mayHash then
+        let mut outputState := state
+        if !(← spendLocations state receiver) then return {}
+        for location in receiver.locs do
+          match location.cls with
+          | .td typeName =>
+            match literalKey, classes.getCls? typeName with
+            | some key, some info =>
+              match info.fields.find? (·.name == key) with
+              | some _ =>
+                resCase p "setitem" "[..]=" s!"td:{typeName}"
+                  s!"field k:{key}"
+                outputState ← updateTypedDictField p receiver location
+                  typeName key info value outputState
+              | none =>
+                oblige p "shape-break"
+                  ((undeclaredKeyObligation .setItem typeName key).getD "")
+                outputState :=
+                  (outputState.heapJoin location .dictKeys index).heapJoin location .dictValues value
+            | _, _ =>
+              oblige p "key-membership"
+                s!"dynamic key store on TypedDict {typeName}"
               outputState :=
-                (outputState.heapJoin location .dictKeys index).heapJoin location .dictValues value
-          | _, _ =>
-            oblige p "key-membership"
-              s!"dynamic key store on TypedDict {typeName}"
+                ((outputState.heapJoin location .dictKeys index).heapJoin location .dictValues
+                  value).joinIntoLiteralKeys location index value
+          | .dict =>
+            -- The store resolves to a cell, so it is a dispatch row like an
+            -- attribute store. It used to be silent: the cell appeared in the heap
+            -- and no row named it, which is the same reporting gap the plain-dict
+            -- *read* had before its `!KeyError` row was added.
+            match literalKey with
+            | some key =>
+              resCase p "setitem" "[..] =" "dict"
+                s!"field {(CellSelector.literalKey key).render}"
+            | none => resCase p "setitem" "[..] =" "dict" "val"
             outputState :=
-              (outputState.heapJoin location .dictKeys index).heapJoin location .dictValues value
-        | .dict =>
-          -- The store resolves to a cell, so it is a dispatch row like an
-          -- attribute store. It used to be silent: the cell appeared in the heap
-          -- and no row named it, which is the same reporting gap the plain-dict
-          -- *read* had before its `!KeyError` row was added.
-          match literalKey with
-          | some key =>
-            resCase p "setitem" "[..] =" "dict"
-              s!"field {(CellSelector.literalKey key).render}"
-          | none => resCase p "setitem" "[..] =" "dict" "val"
-          outputState :=
-            (outputState.heapJoin location .dictKeys index).heapJoin location
-              .dictValues value
-          -- A literal key also gets its own cell, so a later read can prove the
-          -- key present instead of admitting a KeyError it cannot rule out.
-          --
-          -- The weak case is where this is easy to get wrong. A store through a
-          -- summary location, or through a may-alias set, did not necessarily
-          -- happen to *this* object, so the key may still be absent afterwards.
-          -- Joining only the value would read back as proof of presence. The
-          -- `.tmissing` marker is therefore joined in exactly when the cell held
-          -- nothing before: a cell that was already definitely present stays
-          -- present, and one that was unknown stays may-be-absent.
-          match literalKey with
-          | some key =>
-            let cell := CellSelector.literalKey key
-            -- Not a plain `heapStore`: the weak branch stores a *different*
-            -- value. A weak write may not have happened to this object, so the
-            -- `.tmissing` marker is joined in when the cell held nothing before,
-            -- or the join would read back as proof of presence.
-            if strongUpdateTarget receiver location then
-              outputState := outputState.heapSet location cell value
-            else
-              let existing := outputState.heapGet location cell
-              let stored := if existing.isBot then value.join (V [.tmissing])
-                else value
-              outputState := outputState.heapJoin location cell stored
-          | none => pure ()
-        | _ => pure ()
-      result := result.join (normalWrite outputState)
+              (outputState.heapJoin location .dictKeys index).heapJoin location
+                .dictValues value
+            -- A literal key also gets its own cell, so a later read can prove the
+            -- key present instead of admitting a KeyError it cannot rule out.
+            --
+            -- The weak case is where this is easy to get wrong. A store through a
+            -- summary location, or through a may-alias set, did not necessarily
+            -- happen to *this* object, so the key may still be absent afterwards.
+            -- Joining only the value would read back as proof of presence. The
+            -- `.tmissing` marker is therefore joined in exactly when the cell held
+            -- nothing before: a cell that was already definitely present stays
+            -- present, and one that was unknown stays may-be-absent.
+            match literalKey with
+            | some key =>
+              let cell := CellSelector.literalKey key
+              -- Not a plain `heapStore`: the weak branch stores a *different*
+              -- value. A weak write may not have happened to this object, so the
+              -- `.tmissing` marker is joined in when the cell held nothing before,
+              -- or the join would read back as proof of presence.
+              if strongUpdateTarget receiver location then
+                outputState := outputState.heapSet location cell value
+              else
+                let existing := outputState.heapGet location cell
+                let stored := if existing.isBot then value.join (V [.tmissing])
+                  else value
+                outputState := outputState.heapJoin location cell stored
+            | none => outputState := outputState.joinIntoLiteralKeys location index value
+          | _ => pure ()
+        result := result.join (normalWrite outputState)
     | .tobj className =>
       match ← resolve className "__setitem__" with
       | some (owner, function) =>
@@ -689,14 +793,22 @@ partial def itemWrite (services : Services) (p : Pos)
           [receiver.restrictTags [tag], index, value] [] state
         result := result.join (discardWriteResult called)
       | none =>
+        if indexMayNotFit index then
+          resCase p "setitem" "[..]=" tag.render "!IndexError"
+          result ← addMachineRaise p result "IndexError" state
         result ← addMachineRaise p result "TypeError" state
     | .tany =>
       oblige p "dispatch-any" "subscript store on an unknown value"
       let outputState ← havocReachable p [receiver, index, value] state
       result := result.join (normalWrite outputState)
+      if indexMayNotFit index then
+        result ← addMachineRaise p result "IndexError" state
       result ← addMachineRaise p result "TypeError" state
     | .tunbound | .tuninit | .tmissing => pure ()
     | _ =>
+      if storeConvertsIndex tag && indexMayNotFit index then
+        resCase p "setitem" "[..]=" tag.render "!IndexError"
+        result ← addMachineRaise p result "IndexError" state
       result ← addMachineRaise p result "TypeError" state
   pure result
 

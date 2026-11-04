@@ -81,9 +81,11 @@ structure Services where
   unknownProtocol : Pos -> UnknownProtocol -> AbsVal -> AState -> M Flow
   /-- Truth conversion of one value, retaining hook effects and exceptions. -/
   truthValue : Pos -> AbsVal -> AState -> M Flow
-  /-- Consume an iterable for its effects, optionally checking each element.
-      Normal completion is iterator exhaustion. -/
-  consumeElements : Pos -> AbsVal ->
+  /-- Run an iterator (not an iterable: it calls no `__iter__`) for its effects, optionally
+      checking each element. Normal completion is iterator exhaustion, with a value that holds
+      the elements that the iterator gave (`elemOf`). The string names the argument that the
+      contract checks, e.g. `arg1`, so that two arguments' elements don't share a location. -/
+  consumeElements : Pos -> String -> AbsVal ->
     Option (Pos -> AbsVal -> AState -> M Flow) -> AState -> M Flow
   /-- Invoke a callable argument with `arity` unknown arguments, retaining its
       effects and exceptions. -/
@@ -150,21 +152,22 @@ def tupleMayBeEmpty (state : AState) (location : Loc) : Bool :=
   (tupleSlots state location).isEmpty &&
     state.emptinessGet location != .nonempty
 
+/-- The child index of a contract's site below which `consumeElements` allocates the elements that a
+program iterator gave, one site for each argument: no argument of a node has this index. -/
+def consumedSite : Nat := 1000000
+
 def iteratorResult (position : Pos) (source : AbsVal)
     (state : AState) : AbsVal × AState :=
   if source.tags == [.tgen] then
     (source, state)
   else
-    let (iterator, allocated) := allocate state position.id .gen []
-    let location : Loc := ⟨position.id, .gen, true⟩
+    let (iterator, allocated, allocLoc) := allocate state position.id .gen []
+    let location : Loc := allocLoc
     let initialized :=
       allocated.heapSet location .elem (elemOf state source)
-    let initialized :=
-      if !source.locs.isEmpty &&
-          source.locs.all (fun sourceLocation =>
-            state.emptinessGet sourceLocation == .nonempty) then
-        strongEmptinessUpdate initialized location .nonempty
-      else initialized
+    let initialized := iteratorAllocated initialized location
+      (!source.locs.isEmpty &&
+        source.locs.all (fun sourceLocation => state.emptinessGet sourceLocation == .nonempty))
     (iterator, initialized)
 
 def machineTypeError (position : Pos) (state : AState) : M Flow :=
@@ -298,14 +301,16 @@ partial def executeFuel (services : Services) (fuel : Nat)
     | none => pure acquired
     | some (iterator, iteratorState) =>
       let consumed ←
-        services.consumeElements position iterator none iteratorState
+        services.consumeElements position path iterator none iteratorState
       pure {
-        normal := consumed.normal.map fun (_, postState) =>
-          (iterator, postState)
+        normal := consumed.normal
         raised := acquired.raised.join consumed.raised
       }
   | .hashable =>
     executeHashable services fuel position value state path
+  | .mayHash => do
+    let hashed ← executeHashable services fuel position value state path
+    pure (hashed.join (Flow.ofNormal value state))
   | .string =>
     executeString services position value state path
   | .stringOrTupleOfStrings =>
@@ -320,7 +325,7 @@ partial def executeFuel (services : Services) (fuel : Nat)
     match acquired.normal with
     | none => pure acquired
     | some (iterator, iteratorState) =>
-      let consumed ← services.consumeElements position iterator
+      let consumed ← services.consumeElements position path iterator
         (some (fun elementPosition element elementState =>
           executeFuel services fuel elementPosition inner element elementState
             s!"{path}.element")) iteratorState
@@ -332,8 +337,7 @@ partial def executeFuel (services : Services) (fuel : Nat)
           iteratorState s!"{path}.element"
         summaryRaised := checked.raised
       pure {
-        normal := consumed.normal.map fun (_, postState) =>
-          (iterator, postState)
+        normal := consumed.normal
         raised := acquired.raised.join
           (consumed.raised.join summaryRaised)
       }
@@ -391,10 +395,106 @@ partial def executeFuel (services : Services) (fuel : Nat)
     executeFillCharacter services position value state path
   | .separatorString kind =>
     executeSeparatorString services position kind value state path
+  | .bytesLike byteValue orTuple =>
+    executeBytesLike position byteValue orTuple value state path
+  | .materialized inner lengthHint => do
+    let mut output ← if lengthHint then
+        executeLengthHinted services fuel position inner value state path
+      else executeFuel services fuel position inner value state path
+    if mayHaveRangeLength state value then
+      record position contract.label path "range" "!OverflowError"
+      output := output.join (← executeRaise position (RaiseSpec.machine "OverflowError") {} state)
+    pure output
   | .recursiveAnnotation annotation =>
     record position contract.label path
       (value.tags.map Tag.render |> "|".intercalate) "proof boundary"
     services.recursiveAnnotation position annotation value state
+
+/-- The length hint that CPython's `PyObject_LengthHint` asks of `value`: a program object's
+`__len__`, or else its `__length_hint__`. Its TypeError is swallowed, a negative result raises
+ValueError, and any other exception propagates. Every exception that the call may raise is kept,
+and its state also continues, since a subclass of TypeError is swallowed too: an
+over-approximation. Gives the states to go on from, and the hint's own raises. -/
+partial def lengthHint (services : Services) (position : Pos) (label path : String)
+    (value : AbsVal) (state : AState) : M (Array AState × Flow) := do
+  let mut starts : Array AState := #[]
+  let mut hinted : Flow := {}
+  let mut plain := false
+  if !(← spendClasses state value) then return (#[], {})
+  for tag in value.tags do
+    match tag with
+    | .tobj className =>
+      let found ← match ← services.resolveMethod className "__len__" with
+        | some f => pure (some ("__len__", f))
+        | none => do
+          pure ((← services.resolveMethod className "__length_hint__").map ("__length_hint__", ·))
+      match found with
+      | some (method, owner, function) =>
+        record position label path tag.render s!"{owner}.{method}"
+        let called ← services.invokeUser position s!"{owner}.{method}" function
+          [onlyTag value tag] [] state
+        if let some (result, postState) := called.normal then
+          starts := starts.push postState
+          if result.tags.any (fun t => t == .tint || t == .tbool || t == .tany) then
+            hinted := hinted.join (← executeRaise position (RaiseSpec.machine "ValueError") {} postState)
+        for c in called.raised.cases do
+          starts := starts.push c.state
+        hinted := { hinted with raised := hinted.raised.join called.raised }
+      | none => plain := true
+    | _ => plain := true
+  if plain then starts := starts.push state
+  pure (starts, hinted)
+
+/-- `inner`, a consuming contract, with the length hint of `PyObject_LengthHint` between getting
+the iterator and running it, in CPython 3.12's order: `list(v)`, `tuple(v)` and `xs.extend(v)`
+call `v.__iter__`, then ask `v` for its length, then call `__next__` on that iterator;
+`"".join(v)` gets the iterator `r`, calls `r.__iter__`, asks `r` for its length, then calls
+`__next__` on the iterator that `r.__iter__` returned. -/
+partial def executeLengthHinted (services : Services) (fuel : Nat) (position : Pos)
+    (inner : ArgContract) (value : AbsVal) (state : AState) (path : String) : M Flow := do
+  let label := (ArgContract.materialized inner true).label
+  match inner with
+  | .iterable | .iterableOf _ =>
+    let acquired ← executeIterable services position value state path
+    let mut output : Flow := { raised := acquired.raised }
+    match acquired.normal with
+    | none => pure output
+    | some (iterator, iteratorState) =>
+      -- `join` calls the iterator's `__iter__` again, asks the first iterator for its
+      -- length, and runs the second one.
+      let (hintee, hintState, running, again) ← match inner with
+        | .iterableOf _ => do
+          let again ← executeIterable services position iterator iteratorState path
+          match again.normal with
+          | some (iterator', st') => pure (iterator, st', iterator', again)
+          | none => pure (iterator, iteratorState, iterator, again)
+        | _ => pure (value, iteratorState, iterator, ({} : Flow))
+      output := { output with raised := output.raised.join again.raised }
+      if again.normal.isNone && (match inner with | .iterableOf _ => true | _ => false) then
+        return output
+      let (starts, hinted) ← lengthHint services position label path hintee hintState
+      output := { output with raised := output.raised.join hinted.raised }
+      for st in starts do
+        let consumed ← match inner with
+          | .iterableOf element =>
+            services.consumeElements position path running
+              (some (fun elementPosition e elementState =>
+                executeFuel services fuel elementPosition element e elementState
+                  s!"{path}.element")) st
+          | _ => services.consumeElements position path running none st
+        output := output.join {
+          normal := consumed.normal
+          raised := consumed.raised }
+      -- The element summary is also checked directly, as for `.iterableOf`: a source whose
+      -- iterator state is only summarised must still fail on an invalid element.
+      if let .iterableOf element := inner then
+        let summary := elemOf iteratorState value
+        if !summary.isBot then
+          let checked ← executeFuel services fuel position element summary iteratorState
+            s!"{path}.element"
+          output := { output with raised := output.raised.join checked.raised }
+      pure output
+  | inner => executeFuel services fuel position inner value state path
 
 partial def executeRuntimeTags (_services : Services) (position : Pos)
     (accepted : Fset Tag) (value : AbsVal) (state : AState)
@@ -500,7 +600,7 @@ partial def executeIterable (services : Services) (position : Pos)
   for tag in value.tags do
     match tag with
     | .tlist | .ttuple | .tdict | .tdictkeys | .tdictitems
-    | .tdictvalues | .tset | .tstr | .trange | .tgen =>
+    | .tdictvalues | .tset | .tstr | .tbytes | .trange | .tgen =>
       record position "Iterable" path tag.render "builtin __iter__"
       let (iterator, postState) :=
         iteratorResult position (onlyTag value tag) state
@@ -525,6 +625,9 @@ partial def executeIterable (services : Services) (position : Pos)
         | some (owner, _) =>
           record position "Iterable" path tag.render
             s!"sequence iterator via {owner}.__getitem__"
+          oblige position "getitem-iteration"
+            s!"iteration through {owner}.__getitem__, without __iter__"
+          obligeSkipped position s!"iteration through {owner}.__getitem__"
           let (iterator, postState) :=
             iteratorResult position anyV state
           output := output.join (Flow.ofNormal iterator postState)
@@ -556,6 +659,10 @@ partial def executeHashable (services : Services) (fuel : Nat)
     (position : Pos) (value : AbsVal) (state : AState)
     (path : String) : M Flow := do
   let mut output : Flow := {}
+  if state.mayNestDeeplyAsKey (← get).classes value then
+    record position "Hashable" path "nested" "!RecursionError"
+    output := output.join (← executeRaise position (RaiseSpec.machine "RecursionError") {} state)
+  if !(← spendClasses state value) then return {}
   for tag in value.tags do
     match tag with
     | .tnone | .tbool | .tint | .tfloat | .tcomplex | .tstr | .tbytes
@@ -570,26 +677,22 @@ partial def executeHashable (services : Services) (fuel : Nat)
           (onlyTag value tag) state path)
     | .tobj className =>
       let accepted := onlyTag value tag
-      match ← services.resolveMethod className "__hash__" with
-      | none =>
-        match ← services.classInfo className with
-        | some info =>
-          if info.isDataclass then
-            record position "Hashable" path tag.render
-              "generated dataclass __hash__"
-            output := output.join
-              (← executeDataclassHash services fuel position className
-                info accepted state path)
-          else
-            -- Admission rejects the Python
-            -- `__eq__`-without-`__hash__` shape, so an admitted ordinary
-            -- class with no hook inherits identity hashing.
-            record position "Hashable" path tag.render "identity hash"
-            output := output.join (Flow.ofNormal accepted state)
-        | none =>
-          record position "Hashable" path tag.render "identity hash"
-          output := output.join (Flow.ofNormal accepted state)
-      | some (owner, function) =>
+      match ← hashKindWith services.classInfo services.resolveMethod className with
+      | .identity =>
+        record position "Hashable" path tag.render "identity hash"
+        output := output.join (Flow.ofNormal accepted state)
+      | .fields fields =>
+        record position "Hashable" path tag.render "generated dataclass __hash__"
+        output := output.join
+          (← executeDataclassHash services fuel position className fields accepted state path)
+      | .unhashable =>
+        recordFailure position "Hashable" path tag.render
+        output ← addTypeError position output state
+      | .unknown =>
+        record position "Hashable" path tag.render "unknown"
+        output := output.join (Flow.ofNormal accepted state)
+        output ← addTypeError position output state
+      | .hook owner function =>
         record position "Hashable" path tag.render
           s!"{owner}.__hash__"
         let called ← services.invokeUser position
@@ -625,7 +728,7 @@ partial def executeHashable (services : Services) (fuel : Nat)
   pure output
 
 partial def executeDataclassHash (services : Services) (fuel : Nat)
-    (position : Pos) (className : String) (info : ClassInfo)
+    (position : Pos) (className : String) (fields : List FieldDecl)
     (value : AbsVal) (state : AState) (path : String) : M Flow := do
   if fuel == 0 then
     oblige position "contract-depth"
@@ -639,9 +742,10 @@ partial def executeDataclassHash (services : Services) (fuel : Nat)
     let output := Flow.ofNormal value state
     return ← addTypeError position output state
   let mut output : Flow := {}
+  if !(← spendPasses state locations.length) then return {}
   for location in locations do
     let selected := objectAt value className location
-    let fields := info.fields.map fun field =>
+    let fields := fields.map fun field =>
       state.heapGet location (.field field.name)
     let checked ← executeOrdered services (fuel - 1) position
       .hashable fields selected state
@@ -768,6 +872,58 @@ partial def executeSeparatorString (_services : Services) (position : Pos)
     output := output.join (← machineValueError position state)
   pure output
 
+/-- A bytes-like argument (`ArgContract.bytesLike`). An object may define `__buffer__`, or
+    `__index__` for a byte value, which the analysis doesn't run, so it may be accepted, raise
+    TypeError, or run the program's code. A tuple's elements aren't checked, so a tuple may be
+    accepted or raise TypeError. -/
+partial def executeBytesLike (position : Pos) (byteValue orTuple : Bool) (value : AbsVal)
+    (state : AState) (path : String) : M Flow := do
+  let label := (ArgContract.bytesLike byteValue orTuple).label
+  let mut output : Flow := {}
+  let mut wrongType := false
+  let mut outOfRange := false
+  if !(← spendClasses state value) then return {}
+  for tag in value.tags do
+    match tag with
+    | .tbytes => output := output.join (Flow.ofNormal (onlyTag value tag) state)
+    | .tint | .tbool =>
+      if byteValue then
+        output := output.join (Flow.ofNormal (onlyTag value tag) state)
+        let known := tag == .tbool ||
+          (!value.intOpen && value.intLits.all fun i => 0 ≤ i && i < 256)
+        if !known then
+          record position label path tag.render "!ValueError"
+          outOfRange := true
+      else
+        recordFailure position label path tag.render
+        wrongType := true
+    | .ttuple =>
+      if orTuple then
+        output := output.join (Flow.ofNormal (onlyTag value tag) state)
+      recordFailure position label path tag.render
+      wrongType := true
+    | .tobj className =>
+      obligeSkipped position s!"{label} of a {className}"
+      output := output.join (Flow.ofNormal (onlyTag value tag) state)
+      recordFailure position label path tag.render
+      wrongType := true
+      if byteValue then outOfRange := true
+    | .tany =>
+      oblige position "dispatch-any" s!"{label} on an unknown value"
+      output := output.join (Flow.ofNormal (V [.tbytes]) state)
+      recordFailure position label path "any"
+      wrongType := true
+      if byteValue then outOfRange := true
+    | .tunbound | .tuninit | .tmissing => pure ()
+    | _ =>
+      recordFailure position label path tag.render
+      wrongType := true
+  if wrongType then
+    output ← addTypeError position output state
+  if outOfRange then
+    output := output.join (← machineValueError position state)
+  pure output
+
 partial def executeStringOrTuple (services : Services) (fuel : Nat)
     (position : Pos) (value : AbsVal) (state : AState)
     (path : String) : M Flow := do
@@ -849,7 +1005,7 @@ partial def executeCallableOrNone (services : Services) (position : Pos)
 
 partial def executeMappingFresh (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) (path : String) : M Flow := do
-  let (target, allocated) := allocate state position.id .dict []
+  let (target, allocated, _) := allocate state position.id .dict []
   executeMappingInto services position source target allocated path
 
 partial def executeMappingInto (services : Services) (position : Pos)
@@ -888,6 +1044,13 @@ partial def executeMappingInto (services : Services) (position : Pos)
           (target, outputState)
         raised := consumed.raised
       }
+      -- Each key or value of a keys or values view must itself be a pair, e.g. `dict(d.keys())`
+      -- raises ValueError for a key "a" and TypeError for a key 1.
+      if tag == .tdictkeys || tag == .tdictvalues then
+        record position "MappingOrIterablePairs" path tag.render "!ValueError"
+        recordFailure position "MappingOrIterablePairs" path tag.render
+        output := (output.join (← machineValueError position state)).join
+          (← machineTypeError position state)
   pure output
 
 partial def executeStringTuple (services : Services) (fuel : Nat)

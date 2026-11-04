@@ -133,6 +133,16 @@ def doubled_comp() -> str:
     return head + units + "\n\n" + renamed
 
 
+def literal_keys(n: int, stores: int = 20) -> str:
+    """A dict with `n` literal keys, a name that may hold any of them, and `stores` stores
+    through it."""
+    keys = [f"s{i}" for i in range(n)]
+    lines = [f"xs = {keys!r}", "d = {" + ", ".join(f"{k!r}: {i}" for i, k in enumerate(keys)) + "}",
+             "x = xs[0]", "for s in xs:", "    x = s"]
+    lines += [f"d[x] = {i}" for i in range(stores)]
+    return "\n".join(lines) + "\n"
+
+
 #: Generated programs that pin PyLate's budget: their source, the extra arguments, the status
 #: and steps the run must report (None: any), and the seconds it may take. A step costs one, and
 #: one more per 64 cells and names of the state it runs on (`stepCost`).
@@ -178,6 +188,12 @@ BUDGET_PROGRAMS = {
     # The same at the default budget, which it spends: the time of the slowest run that the
     # budget allows, with a generous limit.
     "doubled_comp_default": (doubled_comp(), ["--status-only"], "budget_spent", None, 60.0),
+    # A dict with 8000 literal keys, and stores through a key that may be any of them: each store
+    # joins into the cells of the keys it may hit.
+    "literal_keys": (literal_keys(8000), ["--status-only"], "accepted", None, 10.0),
+    # The same with 100 stores: each key's cell gets a new literal at each store, and the cap on
+    # a cell's literals (`litCap`) keeps the time linear in the stores.
+    "literal_key_stores": (literal_keys(8000, 100), ["--status-only"], "accepted", None, 5.0),
     # Functions that each call the level below twice: the run spends the whole default budget.
     "calls": ("def g0() -> int:\n    return 0\n\n\n" + "".join(
         f"def g{i}() -> int:\n    return g{i - 1}() + g{i - 1}()\n\n\n" for i in range(1, 30))

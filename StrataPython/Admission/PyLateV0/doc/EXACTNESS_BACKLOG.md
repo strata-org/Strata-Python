@@ -416,7 +416,7 @@ so exactness eventually requires modelling it.
 | C1 | generators analysed eagerly | every generator files `special-method: generator <name> analyzed eagerly: suspension interleaving asserted away`. Values come back open, so nothing is under-approximated. Decide: keep with the obligation, or reject as recursion is — the difference from recursion is that here the obligation *is* filed |
 | C2 | PEP 479 not modelled | CPython converts a `StopIteration` escaping a generator body into `RuntimeError`. Pylate surfaces a `RuntimeError` at the call but via the generic error-guard, so the outcome set is right and the reason is not established. `next(iter([]))` aborts under `exhaustion=abort` |
 | C3 | contract-only stubs | `def f(...) -> T: ...` answers from the annotation and leaves the heap untouched; measured, `zs = [1]; stub_mutates(zs)` still reads `elem = int` with literal `1`. Default must be havoc, not no-effect |
-| C4 | `attr-missing` store residue | admission checks the union over all classes, so a name that is a field of some *other* class is admitted and files `attr-missing`. For a slots-complete or frozen receiver the store now aborts; otherwise both edges are kept. See `SUBSET_DEFINITION.md` §1 |
+| C4 | `store-outside-layout` store residue | admission checks the union over all classes, so a name that is a field of some *other* class is admitted and files `store-outside-layout`. For a slots-complete or frozen receiver the store now aborts; otherwise both edges are kept. See `SUBSET_DEFINITION.md` §1 |
 
 ---
 

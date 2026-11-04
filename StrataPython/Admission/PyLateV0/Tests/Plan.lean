@@ -34,7 +34,7 @@ def planFallback : Services :=
       invokeUser := fun _ _ _ _ _ state => pure (Flow.ofNormal anyV state)
       unknownProtocol := fun _ _ _ state => pure (Flow.ofNormal anyV state)
       truthValue := fun _ _ state => pure (Flow.ofNormal (V [.tbool]) state)
-      consumeElements := fun _ value _ state =>
+      consumeElements := fun _ _ value _ state =>
         pure (Flow.ofNormal value state)
       invokeCallable := fun _ _ _ state => pure (Flow.ofNormal anyV state)
       consumeMappingPairs := fun _ _ state => pure (Flow.ofNormal anyV state)

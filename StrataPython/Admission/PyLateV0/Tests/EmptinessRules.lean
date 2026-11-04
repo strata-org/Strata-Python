@@ -34,7 +34,7 @@ def services : Services :=
         invokeUser := fun _ _ _ _ _ state => pure (Flow.ofNormal anyV state)
         unknownProtocol := fun _ _ _ state => pure (Flow.ofNormal anyV state)
         truthValue := fun _ _ state => pure (Flow.ofNormal (V [.tbool]) state)
-        consumeElements := fun _ value _ state =>
+        consumeElements := fun _ _ value _ state =>
           pure (Flow.ofNormal value state)
         invokeCallable := fun _ _ _ state => pure (Flow.ofNormal anyV state)
         consumeMappingPairs := fun _ _ state => pure (Flow.ofNormal anyV state)
@@ -91,6 +91,39 @@ def testSetPopByEmptiness : IO Unit := do
   let unknownFlow := run "pop" unknown [] unknownState
   ensure (unknownFlow.normal.isSome && hasRaised unknownFlow "KeyError")
     "pop of a maybe-empty set must keep both outcomes"
+
+/-- A grow marks the collection nonempty only when it certainly adds an element: `append` adds one,
+and `extend` adds one only when its iterable is certainly nonempty. `xs.extend([])` and `s.update()`
+add none, so an empty collection stays empty; an iterable that may be empty leaves the collection
+empty or nonempty. -/
+def testGrowByEmptiness : IO Unit := do
+  let after (flow : Flow) (location : Loc) : IO Emptiness := do
+    let some (_, output) := flow.normal | throw (IO.userError "the grow lost its normal completion")
+    pure (output.emptinessGet location)
+  let (xs, st) := collection 40 .list AbsVal.bot .empty
+  let (emptyList, st') := collection 41 .list AbsVal.bot .empty
+  let st := st.join st'
+  let (maybeList, st') := collection 42 .list (V [.tint]) .top
+  let st := st.join st'
+  let (fullList, st') := collection 43 .list (V [.tint]) .nonempty
+  let st := st.join st'
+  let xsLocation : Loc := ⟨40, .list, true⟩
+  let cases : List (String × String × List AbsVal × Emptiness) := [
+    ("extend([])", "extend", [emptyList], .empty),
+    ("extend of a list that may be empty", "extend", [maybeList], .top),
+    ("extend of a nonempty list", "extend", [fullList], .nonempty),
+    ("append", "append", [V [.tint]], .nonempty)]
+  for (what, name, arguments, expected) in cases do
+    let got ← after (run name xs arguments st) xsLocation
+    ensure (got == expected) s!"xs.{what} on an empty list leaves it {reprStr got}"
+  let (s, st) := collection 44 .set AbsVal.bot .empty
+  let (maybeSet, st') := collection 45 .set (V [.tint]) .top
+  let st := st.join st'
+  let sLocation : Loc := ⟨44, .set, true⟩
+  for (what, arguments, expected) in [("update()", ([] : List AbsVal), Emptiness.empty),
+      ("update of a set that may be empty", [maybeSet], .top)] do
+    let got ← after (run "update" s arguments st) sLocation
+    ensure (got == expected) s!"s.{what} on an empty set leaves it {reprStr got}"
 
 def testCopyReducedProduct : IO Unit := do
   let (full, fullState) := collection 30 .list (V [.tstr]) .nonempty
@@ -150,6 +183,7 @@ def runAll : IO Unit := do
   testSetPopByEmptiness
   testCopyReducedProduct
   testClearAndGrow
+  testGrowByEmptiness
   IO.println "RuleEmptinessRules tests passed"
 
 end StrataPython.Admission.PyLateV0.Tests.EmptinessRules

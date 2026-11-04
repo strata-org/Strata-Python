@@ -44,7 +44,7 @@ def contractServices : Contracts.Services :=
     invokeUser := fun _ _ _ _ _ state => pure (Flow.ofNormal anyV state)
     unknownProtocol := fun _ _ _ state => pure (Flow.ofNormal anyV state)
     truthValue := fun _ _ state => pure (Flow.ofNormal (V [.tbool]) state)
-    consumeElements := fun _ value _ state =>
+    consumeElements := fun _ _ value _ state =>
       pure (Flow.ofNormal value state)
     invokeCallable := fun _ _ _ state => pure (Flow.ofNormal anyV state)
     consumeMappingPairs := fun _ _ state => pure (Flow.ofNormal anyV state)
@@ -66,7 +66,7 @@ def runMethod (name : String) (receiver : AbsVal) (arguments : List AbsVal)
 
 def listWith (site : NodeId) (element : AbsVal) : AbsVal × AState :=
   let location : Loc := ⟨site, .list, true⟩
-  let (_, allocated) := allocate AState.empty site .list []
+  let (_, allocated, _) := allocate AState.empty site .list []
   (V [.tlist] [location], allocated.heapSet location .elem element)
 
 def testFailingIndexBlocksMutation : IO Unit := do

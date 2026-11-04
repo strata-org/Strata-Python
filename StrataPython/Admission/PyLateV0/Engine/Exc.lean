@@ -78,13 +78,42 @@ def add (flow : RaisedFlow) (fresh : RaisedCase) : RaisedFlow :=
             state := old.state.join fresh.state }
         else old }
 
+/-- Merge `fresh` into the cases `out`, as `add` does, where `index` gives the positions in `out`
+of the cases of each class. -/
+def addIndexed (out : Array RaisedCase × Std.HashMap String (Array Nat)) (fresh : RaisedCase) :
+    Array RaisedCase × Std.HashMap String (Array Nat) :=
+  let (cases, index) := out
+  let same := (index.getD fresh.cls #[]).filter fun i =>
+    (cases[i]?.map (·.origin == fresh.origin)).getD false
+  if same.isEmpty then
+    let position := cases.size
+    -- The positions are taken out of the map before the push, so that the push doesn't copy them.
+    let positions := index.getD fresh.cls #[]
+    (cases.push fresh, (index.erase fresh.cls).insert fresh.cls (positions.push position))
+  else
+    (same.foldl (fun cases i => cases.modify i fun old =>
+      { old with value := old.value.join fresh.value, state := old.state.join fresh.state })
+      cases, index)
+
+/-- `right.cases.foldl add left`, in one pass over the two flows: `add` searches all the cases of
+the flow for each one it adds. For one or two cases, `add` itself is faster than building the
+index. -/
 def join (left right : RaisedFlow) : RaisedFlow :=
-  right.cases.foldl add left
+  match right.cases with
+  | [] | [_] | [_, _] => right.cases.foldl add left
+  | _ =>
+    let index := left.cases.zipIdx.foldl (fun (index : Std.HashMap String (Array Nat)) (c, i) =>
+      -- Out of the map before the push, as in `addIndexed`.
+      let positions := index.getD c.cls #[]
+      (index.erase c.cls).insert c.cls (positions.push i)) {}
+    { cases := (right.cases.foldl addIndexed (left.cases.toArray, index)).1.toList }
 
 /-- Class order is irrelevant to the set, but preserving case order keeps the
     legacy `Exc` view stable across conversions. -/
 def classes (flow : RaisedFlow) : Fset String :=
-  flow.cases.foldr (fun raised out => Fset.insert raised.cls out) []
+  -- `flow.cases.foldr (fun raised out => Fset.insert raised.cls out) []` in one pass: `Fset.insert`
+  -- searches the classes so far for each case.
+  Fset.unionAll (flow.cases.map fun raised => [raised.cls])
 
 def state? (flow : RaisedFlow) : Option AState :=
   flow.cases.foldl (fun out raised => joinOpt out (some raised.state)) none

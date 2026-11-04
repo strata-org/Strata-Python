@@ -294,6 +294,15 @@ partial def binaryPair (services : Services) (p : Pos)
     return Flow.ofNormal anyV state
   let leftValue := left.restrictTags [leftTag]
   let rightValue := right.restrictTags [rightTag]
+  if operator == .mod && leftTag == .tstr && mayReachUserCode state rightValue then
+    obligeSkipped p "formatting an object with %"
+  -- An operator on two sets or two dicts, e.g. `s & t`, compares the keys of one with those of
+  -- the other, and a key of unknown type compares by its own `__eq__`.
+  let keyed := fun (t : Tag) => t == .tset || t == .tdict || t == .tdictkeys || t == .tdictitems
+  let classes := (← get).classes
+  if keyed leftTag && keyed rightTag &&
+      (mayHoldAny classes state leftValue || mayHoldAny classes state rightValue) then
+    oblige p "dispatch-any" s!"operator {operator.render} on keys that may be of unknown type"
   let candidates ←
     Binary.candidates operator leftTag rightTag leftValue rightValue
   let mut result : Flow := {}
@@ -351,6 +360,10 @@ partial def binary (services : Services) (p : Pos) (operator : BinOp)
         (← binaryPair services p operator left right leftTag rightTag state)
   pure result
 
+/-- A set, or a keys or items view of a dict, which compare as sets. -/
+def setLike (tag : Tag) : Bool :=
+  tag == .tset || tag == .tdictkeys || tag == .tdictitems
+
 def builtinOrderedComparison (left right : Tag) : Bool :=
   let numeric := fun tag =>
     tag == .tbool || tag == .tint || tag == .tfloat
@@ -358,7 +371,9 @@ def builtinOrderedComparison (left right : Tag) : Bool :=
     (left == .tstr && right == .tstr) ||
     (left == .tlist && right == .tlist) ||
     (left == .ttuple && right == .ttuple) ||
-    (left == .tset && right == .tset)
+    (left == .tbytes && right == .tbytes) ||
+    -- A set and the keys and items views order by subset, in any pair of them.
+    (setLike left && setLike right)
 
 structure ComparisonCandidate where
   label : String
@@ -369,7 +384,7 @@ structure ComparisonCandidate where
 partial def comparisonCandidates (operator : CmpOp)
     (left right : AbsVal) (leftTag rightTag : Tag) :
     M (List ComparisonCandidate) := do
-  let context ← get
+  let classes := (← get).classes
   let mut forward : Option ComparisonCandidate := none
   let mut reflected : Option ComparisonCandidate := none
   if let .tobj className := leftTag then
@@ -393,7 +408,7 @@ partial def comparisonCandidates (operator : CmpOp)
   let reflectedFirst : Bool := match leftTag, rightTag with
     | .tobj leftClass, .tobj rightClass =>
       !(leftClass == rightClass) &&
-        (context.classes.getCls? rightClass).any (·.mro.contains leftClass)
+        (classes.getCls? rightClass).any (·.mro.contains leftClass)
     | _, _ => false
   pure <| if reflectedFirst then
     [reflected, forward].filterMap id
@@ -410,6 +425,19 @@ partial def comparisonPair (services : Services) (p : Pos)
     oblige p "dispatch-any"
       s!"comparison {operator.render} has an unknown operand"
     return Flow.ofNormal anyV state
+  -- Comparing two builtin containers compares their elements, and an element of unknown type
+  -- compares by its own `__eq__` or ordering method, which may run any code. (Neither operand
+  -- is of unknown type itself here: that case returned above.)
+  let classes := (← get).classes
+  if mayHoldAny classes state (left.restrictTags [leftTag]) ||
+      mayHoldAny classes state (right.restrictTags [rightTag]) then
+    oblige p "dispatch-any" s!"comparison {operator.render} of containers that may hold a value of unknown type"
+  -- Ordering two lists or two tuples orders their elements, by protocols this doesn't follow.
+  if [CmpOp.lt, .le, .gt, .ge].contains operator && leftTag == rightTag &&
+      (leftTag == .tlist || leftTag == .ttuple) &&
+      (containerHoldsUserCode state (left.restrictTags [leftTag]) ||
+        containerHoldsUserCode state (right.restrictTags [rightTag])) then
+    obligeSkipped p "ordering sequences that may hold objects"
   let candidates ←
     comparisonCandidates operator left right leftTag rightTag
   let mut result : Flow := {}
@@ -436,29 +464,24 @@ partial def comparisonPair (services : Services) (p : Pos)
       result := result.join (Flow.ofNormal (V [.tbool]) fallbackState)
       if (leftTag == .tlist && rightTag == .tlist) ||
           (leftTag == .ttuple && rightTag == .ttuple) then
+        -- Comparing two elements may raise, e.g. `[1] < ["a"]`.
+        resCase p "comparison" desc pair "!TypeError"
         result ← addMachineRaises p result ["TypeError"] fallbackState
     else
       resCase p "comparison" desc pair "!TypeError"
       result ← addMachineRaises p result ["TypeError"] fallbackState
   pure result
 
-def checkHashableOracle (p : Pos) (value : AbsVal) : M Unit := do
-  let bad := value.tags.filter fun tag =>
-    tag == .tlist || tag == .tdict || tag == .tset
-  if !bad.isEmpty then
-    oblige p "hashability"
-      s!"unhashable tags {bad.map Tag.render} at a key or element position"
-
 -- `stringProbeTags` is one row set in `BuiltinOutcomes.lean`.
 
 def builtinMembership (p : Pos) (item : AbsVal) (desc : String)
     (containerTag : Tag) (state : AState) : M Flow := do
-  -- Oracle precision debt: CPython raises TypeError for an unhashable
-  -- dict/set probe, but the direct analyzer currently records only an
-  -- obligation and keeps the normal bool flow.  Keep this until both engines
-  -- are strengthened together after differential landing.
-  if containerTag == .tdict || containerTag == .tset then
-    checkHashableOracle p item
+  -- A dict, a set or a keys view hashes the probe, so an unhashable one raises TypeError, e.g.
+  -- `[1] in d`. A set probe in a set is looked up as a frozenset, so it hashes its elements.
+  if containerTag == .tdict || containerTag == .tset || containerTag == .tdictkeys then
+    let probe := if containerTag == .tset then
+      (item.withoutTags [.tset]).join (elemOf state (item.restrictTags [.tset])) else item
+    return ← hashOrRaise p probe state (Flow.ofNormal (V [.tbool]) state)
   let accepted := stringProbeTags containerTag
   if accepted.isEmpty then
     return Flow.ofNormal (V [.tbool]) state
@@ -511,10 +534,12 @@ partial def membership (services : Services) (p : Pos) (negated : Bool)
         let called ← services.invokeUser p s!"{owner}.__iter__" function
           [receiver] [] state
         result := { result with raised := result.raised.join called.raised }
-        if let some (_, postState) := called.normal then
+        if let some (iterator, postState) := called.normal then
           oblige p "special-method"
             s!"membership through {className}.__iter__: element comparisons are summarized"
           result := result.join (Flow.ofNormal (V [.tbool]) postState)
+          -- The scan resumes the iterator; a generator may raise what its body raises.
+          result ← addGeneratorRaises p result iterator postState
       | some ("__getitem__", owner, function) =>
         resCase p "membership" desc tag.render s!"{owner}.__getitem__"
         let called ← services.invokeUser p s!"{owner}.__getitem__" function
@@ -535,6 +560,8 @@ partial def membership (services : Services) (p : Pos) (negated : Bool)
           else
             leaked := leaked.add raised
         result := { result with raised := result.raised.join leaked }
+        oblige p "getitem-iteration"
+          s!"iteration through {owner}.__getitem__, without __iter__"
         if let some (_, postState) := called.normal then
           oblige p "special-method"
             s!"membership through {className}.__getitem__: repeated indices are summarized"
@@ -547,17 +574,39 @@ partial def membership (services : Services) (p : Pos) (negated : Bool)
       oblige p "dispatch-any" "membership on an unknown container"
       result := result.join (Flow.ofNormal (V [.tbool]) state)
     | _ =>
+      -- A builtin container compares its elements with the item, or hashes it: a value of
+      -- unknown type, as the item or as an element, does so by its own methods.
+      let hashed := tag == .tdict || tag == .tset || tag == .tdictkeys
+      let classes := (← get).classes
+      if tag != .tstr && tag != .tbytes &&
+          ((if hashed then mayHashAny classes state item else mayHoldAny classes state item) ||
+            mayHoldAny classes state receiver) then
+        oblige p "dispatch-any" "membership with a value that may be of unknown type"
       -- Which tags support `in` comes from the table rather than from a list
       -- written here. The list omitted `bytes`, so `1 in b"ab"` was reported as
       -- always raising where CPython returns `False`.
       let outcome := builtinOutcome tag .membership
+      -- `in` on an iterator takes elements from it, up to the item or to its end.
+      let state := if tag == .tgen then
+          receiver.locs.foldl (fun current location =>
+            if location.cls == .gen then strongEmptinessUpdate current location .top
+            else current) state
+        else state
       if outcome.admitsNormal then
         resCase p "membership" desc tag.render "builtin contains"
         result := result.join (← builtinMembership p item desc tag state)
+        -- `in` resumes a generator, which may raise what its body raises.
+        if tag == .tgen then
+          result ← addGeneratorRaises p result receiver state
       else if !inertTag tag then
         for cls in outcome.raises do
           resCase p "membership" desc tag.render s!"!{cls}"
           result ← addMachineRaises p result [cls] state
+  -- Comparing the item with an element, or with a key of the same hash, recurses as deep as the
+  -- shallower of the two, up to CPython's limit.
+  if state.mayNestDeeply item && state.mayNestDeeply container then
+    resCase p "membership" desc "nested" "!RecursionError"
+    result := result.join (← machineRaises p ["RecursionError"] state)
   pure result
 
 /-- Rich comparison, identity, and membership over evaluated operands.
@@ -572,20 +621,27 @@ partial def comparison (services : Services) (p : Pos)
   if operator != .inOp && operator != .notInOp &&
       operator != .isOp && operator != .isNotOp then
     resSite p "comparison" s!"comparison {operator.astName}"
-  if operator == .inOp || operator == .notInOp then
-    return ← membership services p (operator == .notInOp)
-      left right state
   if operator == .isOp || operator == .isNotOp then
     let leftTags := "|".intercalate (left.tags.map Tag.render)
     let rightTags := "|".intercalate (right.tags.map Tag.render)
     resCase p "identity" source s!"({leftTags},{rightTags})" "bool"
     return Flow.ofNormal (V [.tbool]) state
   let mut result : Flow := {}
-  for leftTag in left.tags do
-    for rightTag in right.tags do
-      result := result.join
-        (← comparisonPair services p operator left right
-          leftTag rightTag state)
+  if operator == .inOp || operator == .notInOp then
+    result ← membership services p (operator == .notInOp) left right state
+  else
+    if !(← spendClassPairs state left right) then return {}
+    for leftTag in left.tags do
+      for rightTag in right.tags do
+        result := result.join
+          (← comparisonPair services p operator left right
+            leftTag rightTag state)
+  -- Comparing two containers that both nest deeply recurses as deep, up to CPython's limit.
+  -- `membership` checks `in` and `not in` itself.
+  if operator != .inOp && operator != .notInOp &&
+      state.mayNestDeeply left && state.mayNestDeeply right then
+    resCase p "comparison" source "nested" "!RecursionError"
+    result := result.join (← machineRaises p ["RecursionError"] state)
   pure result
 
 end StrataPython.Admission.PyLateV0.RuleDriven.Expressions

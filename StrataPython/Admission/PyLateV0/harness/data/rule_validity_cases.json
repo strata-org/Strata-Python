@@ -350,6 +350,11 @@
    "source": "class C:\n    def __init__(self):\n        self.x = 1\n\no = C()\nv = o.nosuch\n"
   },
   {
+   "name": "keys_view_unknown_attribute",
+   "rule": "expr:attr",
+   "source": "r = 0\ntry:\n    v = {\"a\": 1}.keys().real\n    r = 1\nexcept AttributeError:\n    r = \"s\"\n"
+  },
+  {
    "name": "arithmetic",
    "rule": "expr:binop",
    "source": "i = 1 + 2\nd = 7 // 2\nm = 7 % 2\np = 2 ** 3\n"
@@ -378,6 +383,161 @@
    "name": "str_plus_int",
    "rule": "expr:binop",
    "source": "v = \"a\" + 1\n"
+  },
+  {
+   "name": "int_too_large_for_float",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 400\nr = 0\ntry:\n    f = n / 2\nexcept OverflowError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "int_too_large_plus_float",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 400\nr = 0\ntry:\n    f = n + 1.0\nexcept OverflowError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "int_pow_negative_overflow",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 400\nr = 0\ntry:\n    x = n ** -1\nexcept OverflowError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_s_of_huge_int",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    v = \"%s\" % n\n    r = 1\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_s_of_huge_int_in_tuple",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    v = \"%s\" % (n,)\n    r = 1\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_r_of_huge_int",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    v = \"%r\" % n\n    r = 1\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_s_of_list_of_huge_int",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    v = \"%s\" % [n]\n    r = 1\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_s_of_huge_int_in_dict",
+   "rule": "expr:binop",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    v = \"%(a)s\" % {\"a\": n}\n    r = 1\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_s_of_deeply_nested_list",
+   "rule": "expr:binop",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    v = \"%s\" % (x,)\n    r = 1\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_s_of_deeply_nested_list_in_dict",
+   "rule": "expr:binop",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    v = \"%(a)s\" % {\"a\": x}\n    r = 1\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_two_args_of_int",
+   "rule": "expr:binop",
+   "source": "r = 0\ntry:\n    v = \"%s %s\" % 1\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "percent_star_of_int",
+   "rule": "expr:binop",
+   "source": "r = 0\ntry:\n    v = \"%*d\" % 5\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "complex_plus_huge_int",
+   "rule": "expr:binop",
+   "source": "z = (-1.0) ** 0.5\nn = 10 ** 400\nr = 0\nif isinstance(z, complex):\n    try:\n        v = z + n\n        r = 1\n    except OverflowError:\n        r = \"s\"\n"
+  },
+  {
+   "name": "per_context_u5",
+   "rule": "expr:binop",
+   "source": "class K:\n    def __add__(self, other):\n        raise OverflowError(\"o\")\n\n\ndef g(x, n, d):\n    try:\n        x + n\n    except OverflowError:\n        for k in d:\n            d.clear()\n\n\ng(K(), 1, [1])\nz = (-1.0) ** 0.5\nif isinstance(z, complex):\n    g(z, 10 ** 400, {\"a\": 1})\n"
+  },
+  {
+   "name": "per_context_u7",
+   "rule": "expr:binop",
+   "source": "def g(t, d):\n    try:\n        s = \"%d\" % t\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng((\"a\",), [1])\ng((1,), [1])\ng((), {\"a\": 1})\n"
+  },
+  {
+   "name": "per_context_u11",
+   "rule": "expr:binop",
+   "source": "def g(fmt, v, d):\n    try:\n        s = fmt % v\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng(\"%d\", \"a\", [1])\ng(\"%s %s\", 1, {\"a\": 1})\n"
+  },
+  {
+   "name": "percent_empty_tuple_reaches_handler",
+   "rule": "expr:binop",
+   "source": "r = 0\ntry:\n    v = \"%d\" % ()\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_union_of_deeply_nested_tuples",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u} | {v}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_intersection_of_deeply_nested_tuples",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u} & {v}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_difference_of_deeply_nested_tuples",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u} - {v}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_symmetric_difference_of_deeply_nested_tuples",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u} ^ {v}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "dict_union_of_deeply_nested_tuple_keys",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u: 1} | {v: 2}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "keys_union_of_deeply_nested_tuples",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u: 1}.keys() | {v: 1}.keys()\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "items_union_of_deeply_nested_tuples",
+   "rule": "expr:binop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {1: u}.items() | {1: v}.items()\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "concatenated_list_holds_pairs",
+   "rule": "expr:binop",
+   "source": "d = {\"a\": 1}\nd.update([(\"x\", 1)] + [(\"a\", \"s\")])\nv = d[\"a\"]\n"
+  },
+  {
+   "name": "concatenated_with_empty_list",
+   "rule": "expr:binop",
+   "source": "ps = [(\"a\", \"s\")] + []\nd = dict(ps)\nv = d.get(\"a\", 0)\n"
+  },
+  {
+   "name": "concatenated_tuple",
+   "rule": "expr:binop",
+   "source": "t = ((\"a\", \"s\"),) + ()\nd = dict(t)\nv = d.get(\"a\", 0)\n"
+  },
+  {
+   "name": "set_union_holds_pairs",
+   "rule": "expr:binop",
+   "source": "c = {(\"a\", \"s\")} | {(\"b\", 1)}\nd = dict(c)\nv = d.get(\"a\", 0)\nw = v * 2\n"
+  },
+  {
+   "name": "set_union_updates_a_dict",
+   "rule": "expr:binop",
+   "source": "c = {(\"a\", \"s\")} | {(\"b\", 1)}\nd = {\"a\": 1}\nd.update(c)\nv = d[\"a\"]\nw = v * 2\n"
+  },
+  {
+   "name": "repeated_list",
+   "rule": "expr:binop",
+   "source": "ps = [(\"a\", \"s\")] * 2\nits = [iter(ps)]\nnext(its[0])\nd = dict(its[0])\nv = d.get(\"a\", 0)\n"
+  },
+  {
+   "name": "percent_of_caught_exception_with_deep_argument",
+   "rule": "expr:binop",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    try:\n        raise ValueError(x)\n    except ValueError as e:\n        s = \"%s\" % (e,)\nexcept RecursionError:\n    r = \"s\"\n"
   },
   {
    "name": "truthy_left_yields_right",
@@ -415,6 +575,76 @@
    "source": "def f(a):\n    return a\n\nv = f()\n"
   },
   {
+   "name": "unicode_decode_error_no_arguments",
+   "rule": "expr:call",
+   "source": "r = 0\ntry:\n    e = UnicodeDecodeError()\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "attribute_error_name_keyword",
+   "rule": "expr:call",
+   "source": "e = AttributeError(\"m\", name=\"x\")\nr = 1\n"
+  },
+  {
+   "name": "unicode_decode_error_five_arguments",
+   "rule": "expr:call",
+   "source": "e = UnicodeDecodeError(\"utf-8\", \"x\".encode(), 0, 1, \"r\")\nr = 1\n"
+  },
+  {
+   "name": "int_property_called",
+   "rule": "expr:call",
+   "source": "r = 0\ntry:\n    v = (5).real()\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "range_property_called",
+   "rule": "expr:call",
+   "source": "r = 0\ntry:\n    v = range(3).start()\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "keys_view_isdisjoint",
+   "rule": "expr:call",
+   "source": "v = {\"a\": 1}.keys().isdisjoint([])\n"
+  },
+  {
+   "name": "per_context_u2",
+   "rule": "expr:call",
+   "source": "class K:\n    def real(self):\n        raise TypeError(\"t\")\n\n\ndef g(x, d):\n    try:\n        x.real()\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng(K(), [1])\ng(5, {\"a\": 1})\n"
+  },
+  {
+   "name": "iterator_sees_later_append",
+   "rule": "expr:call",
+   "source": "xs = [1]\nits = [iter(xs)]\nxs.append(\"s\")\na = next(its[0])\nb = next(its[0])\n"
+  },
+  {
+   "name": "iterator_after_clear",
+   "rule": "expr:call",
+   "source": "xs = [1]\nits = [iter(xs)]\nxs.clear()\na = next(its[0], \"d\")\n"
+  },
+  {
+   "name": "iterator_over_empty_list_after_append",
+   "rule": "expr:call",
+   "source": "xs = []\nits = [iter(xs)]\nxs.append(\"s\")\na = next(its[0], 0)\n"
+  },
+  {
+   "name": "values_iterator_sees_later_write",
+   "rule": "expr:call",
+   "source": "d = {\"a\": 1}\nits = [iter(d.values())]\nd[\"a\"] = \"s\"\nv = next(its[0])\n"
+  },
+  {
+   "name": "set_iterator_after_clear",
+   "rule": "expr:call",
+   "source": "s = {1}\nits = [iter(s)]\ns.clear()\nv = next(its[0], \"d\")\n"
+  },
+  {
+   "name": "tuple_iterator_next_then_dict",
+   "rule": "expr:call",
+   "source": "t = ((\"a\", 1), (\"b\", 2))\nits = [iter(t)]\np = next(its[0])\nd = dict(its[0])\nv = d.get(\"b\", \"x\")\n"
+  },
+  {
+   "name": "next_through_one_of_two_iterators",
+   "rule": "expr:call",
+   "source": "ps = ((\"a\", \"s\"),)\nits = [iter(ps), iter(ps)]\nnext(its[0], None)\nd = {\"a\": 1}\nd.update(its[1])\nv = d[\"a\"]\n"
+  },
+  {
    "name": "ordering",
    "rule": "expr:cmp",
    "source": "a = 1 < 2\nb = 2 <= 2\nc = 3 > 4\n"
@@ -446,6 +676,71 @@
    "source": "a = 1 < len([1]) < 3\n"
   },
   {
+   "name": "eq_of_deeply_nested_lists",
+   "rule": "expr:cmp",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    b = x == y\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "membership_unhashable_probe_in_dict",
+   "rule": "expr:cmp",
+   "source": "d = {\"a\": 1}\nr = 0\ntry:\n    v = [1] in d\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "keys_view_membership_unhashable",
+   "rule": "expr:cmp",
+   "source": "r = 0\ntry:\n    v = [1] in {\"a\": 1}.keys()\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_probe_in_set",
+   "rule": "expr:cmp",
+   "source": "s = set()\nv = s in {1}\n"
+  },
+  {
+   "name": "set_lt_keys_view",
+   "rule": "expr:cmp",
+   "source": "v = {1} < {\"a\": 1}.keys()\n"
+  },
+  {
+   "name": "bytes_ordering",
+   "rule": "expr:cmp",
+   "source": "v = \"a\".encode() < \"b\".encode()\n"
+  },
+  {
+   "name": "per_context_u9",
+   "rule": "expr:cmp",
+   "source": "def g(a, b, d):\n    r = a < b\n    for k in d:\n        d.clear()\n\n\ng({1}, {2}, [1])\ntry:\n    g({1}, {\"a\": 1}.keys(), {\"a\": 1})\nexcept TypeError:\n    pass\n"
+  },
+  {
+   "name": "per_context_u12",
+   "rule": "expr:cmp",
+   "source": "def g(x, v, d):\n    try:\n        r = x in v\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng([1], {\"a\": 1}, [1])\ng([1], {\"a\": 1}.keys(), {\"a\": 1})\n"
+  },
+  {
+   "name": "in_of_deeply_nested_lists",
+   "rule": "expr:cmp",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    b = y in [x]\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "not_in_of_self_referencing_lists",
+   "rule": "expr:cmp",
+   "source": "x = []\nx.append(x)\ny = []\ny.append(y)\nr = 0\ntry:\n    b = y not in x\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "in_set_of_deeply_nested_tuples",
+   "rule": "expr:cmp",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    b = v in {u}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_chain_in_empty_set",
+   "rule": "expr:cmp",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass N:\n    nxt: object\n\n\nn = N(None)\nfor i in range(3000):\n    n = N(n)\nr = 0\ntry:\n    b = n in set()\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "membership_takes_from_iterator",
+   "rule": "expr:cmp",
+   "source": "xs = [1]\nits = [iter(xs)]\nb = 1 in its[0]\nv = next(its[0], \"d\")\n"
+  },
+  {
    "name": "each",
    "rule": "expr:const",
    "source": "i = 1\nf = 1.5\ns = \"x\"\nn = None\nt = True\nfa = False\n"
@@ -456,14 +751,49 @@
    "source": "d = {i: str(i) for i in range(3)}\n"
   },
   {
+   "name": "dict_comprehension_unhashable_key",
+   "rule": "expr:dictComp",
+   "source": "xs = [1]\nr = 0\ntry:\n    v = {[x]: 1 for x in xs}\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
    "name": "mixed",
    "rule": "expr:dictlit",
    "source": "d = {\"a\": 1, \"b\": \"s\"}\nempty = {}\n"
   },
   {
+   "name": "unhashable_key_raises",
+   "rule": "expr:dictlit",
+   "source": "r = 0\ntry:\n    c = {[]: 1}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_list_field_dict_literal",
+   "rule": "expr:dictlit",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass P:\n    x: list\n\n\np = P([1])\nr = 0\ntry:\n    s = {p: 1}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "items_view_in_tuple_key",
+   "rule": "expr:dictlit",
+   "source": "d = {\"a\": 1}\nk = d.items()\nr = 0\ntry:\n    s = {(1, k): 2}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "deeply_nested_tuple_keys",
+   "rule": "expr:dictlit",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u: 1, v: 2}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
    "name": "interpolates",
    "rule": "expr:fstr",
    "source": "n = 1\ns = f\"n={n}\"\n"
+  },
+  {
+   "name": "fstring_of_huge_int",
+   "rule": "expr:fstr",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    s = f\"{n}\"\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "fstring_of_caught_exception_with_deep_argument",
+   "rule": "expr:fstr",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    try:\n        raise ValueError(x)\n    except ValueError as e:\n        s = f\"{e}\"\nexcept RecursionError:\n    r = \"s\"\n"
   },
   {
    "name": "lazy",
@@ -479,6 +809,11 @@
    "name": "takes_else",
    "rule": "expr:ifexp",
    "source": "a = 1 if 0 else \"x\"\n"
+  },
+  {
+   "name": "omitted_default_may_be_none",
+   "rule": "expr:ifexp",
+   "source": "def f(b=None):\n    return \"s\" if b is None else 1\n\n\nv = f()\n"
   },
   {
    "name": "normal",
@@ -506,6 +841,26 @@
    "source": "a = 1\na = \"x\"\nb = a\n"
   },
   {
+   "name": "unbound_in_list_comprehension",
+   "rule": "expr:name",
+   "source": "def f():\n    return [x for _ in [1]]\n    x = 1\n\n\nr = f()\n"
+  },
+  {
+   "name": "unbound_in_dict_comprehension",
+   "rule": "expr:name",
+   "source": "def f():\n    return {k: x for k in [1]}\n    x = 1\n\n\nr = f()\n"
+  },
+  {
+   "name": "unbound_in_generator_iterable",
+   "rule": "expr:name",
+   "source": "def f():\n    return list(0 for _ in x)\n    x = [1]\n\n\nr = f()\n"
+  },
+  {
+   "name": "unbound_in_generator_body",
+   "rule": "expr:name",
+   "source": "def f():\n    return list(x for _ in [1])\n    x = 1\n\n\nr = f()\n"
+  },
+  {
    "name": "each",
    "rule": "expr:not",
    "source": "a = not 0\nb = not [1]\nc = not None\n"
@@ -516,9 +871,59 @@
    "source": "s = {i for i in range(3)}\n"
   },
   {
+   "name": "set_comprehension_unhashable_element",
+   "rule": "expr:setComp",
+   "source": "xs = [1]\nr = 0\ntry:\n    v = {[x] for x in xs}\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
    "name": "normal",
    "rule": "expr:setlit",
    "source": "s = {1, 2}\n"
+  },
+  {
+   "name": "unhashable_nested_element_raises",
+   "rule": "expr:setlit",
+   "source": "r = 0\ntry:\n    c = {(1, [2])}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_list_field_set_literal",
+   "rule": "expr:setlit",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass P:\n    x: list\n\n\np = P([1])\nr = 0\ntry:\n    s = {p}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_in_tuple_set_literal",
+   "rule": "expr:setlit",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass P:\n    x: list\n\n\np = P([1])\nr = 0\ntry:\n    s = {(1, p)}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "keys_view_in_set_literal",
+   "rule": "expr:setlit",
+   "source": "d = {\"a\": 1}\nk = d.keys()\nr = 0\ntry:\n    s = {k}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "deep_tuple_beyond_fuel_set_literal",
+   "rule": "expr:setlit",
+   "source": "r = 0\ntry:\n    c = {((((((1, [2]),),),),),)}\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "values_view_hashes_by_identity",
+   "rule": "expr:setlit",
+   "source": "d = {\"a\": 1}\nv = d.values()\ns = {v}\nr = 1\n"
+  },
+  {
+   "name": "deeply_nested_tuple_elements",
+   "rule": "expr:setlit",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = {u, v}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_chain_element",
+   "rule": "expr:setlit",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass N:\n    nxt: object\n\n\nn = N(None)\nfor i in range(3000):\n    n = N(n)\nr = 0\ntry:\n    c = {n}\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_subclass_chain_element",
+   "rule": "expr:setlit",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass N:\n    nxt: object\n\n\nclass M(N):\n    pass\n\n\nn = M(None)\nfor i in range(3000):\n    n = M(n)\nr = 0\ntry:\n    c = {n}\nexcept RecursionError:\n    r = \"s\"\n"
   },
   {
    "name": "list_in_range",
@@ -554,6 +959,31 @@
    "name": "wrong_index_type",
    "rule": "expr:subscr",
    "source": "t = (1, 2)\nv = t[\"k\"]\n"
+  },
+  {
+   "name": "dict_read_unhashable_key",
+   "rule": "expr:subscr",
+   "source": "d = {1: 2}\nr = 0\ntry:\n    v = d[[1]]\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "index_through_dunder",
+   "rule": "expr:subscr",
+   "source": "class I:\n    def __index__(self):\n        return 0\n\n\nv = [1][I()]\n"
+  },
+  {
+   "name": "per_context_u16",
+   "rule": "expr:subscr",
+   "source": "class I:\n    def __index__(self):\n        return 0\n\n\ndef g(i, xs, d):\n    r = xs[i]\n    for k in d:\n        d.clear()\n\n\nr0 = range(I())\ng(0, [1], [1])\ntry:\n    g(I(), [1], {\"a\": 1})\nexcept TypeError:\n    pass\n"
+  },
+  {
+   "name": "dict_read_of_deeply_nested_tuple",
+   "rule": "expr:subscr",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    d = {u: 1}\n    g = d[v]\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "str_of_key_error_for_deeply_nested_tuple",
+   "rule": "expr:subscr",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    try:\n        g = {1: 1}[v]\n    except KeyError as e:\n        s = str(e)\nexcept RecursionError:\n    r = \"s\"\n"
   },
   {
    "name": "mixed",
@@ -609,6 +1039,16 @@
    "source": "class K:\n    pass\n\n\nT = K\nr = 0\nfor i in range(2):\n    try:\n        x: T = 1\n    except NameError:\n        r = \"s\"\n    del T\n    T = K\n"
   },
   {
+   "name": "annotated_subscript_without_value_evaluates_parts",
+   "rule": "stmt:annAssign",
+   "source": "d = {\"a\": 1}\nr = 0\ntry:\n    d[len(1)]: int\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "annotated_attribute_without_value_evaluates_object",
+   "rule": "stmt:annAssign",
+   "source": "r = 0\ntry:\n    len(1).x: int\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
    "name": "holds",
    "rule": "stmt:assert",
    "source": "a = 1\nassert a\nv = 2\n"
@@ -633,6 +1073,21 @@
    "name": "chained_display_rejected",
    "rule": "stmt:assign",
    "source": "a = b = [1]\n"
+  },
+  {
+   "name": "unpack_int_in_one_context",
+   "rule": "stmt:assign",
+   "source": "def g(v, d):\n    try:\n        a, b = v\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng([1, 2], [1])\ng(0, {\"a\": 1})\n"
+  },
+  {
+   "name": "dict_store_of_deeply_nested_tuple",
+   "rule": "stmt:assign",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    d = {u: 1}\n    d[v] = 2\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "dict_store_of_frozen_dataclass_chain",
+   "rule": "stmt:assign",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass N:\n    nxt: object\n\n\nn = N(None)\nfor i in range(3000):\n    n = N(n)\nr = 0\ntry:\n    d = {}\n    d[n] = 1\nexcept RecursionError:\n    r = \"s\"\n"
   },
   {
    "name": "exits_loop",
@@ -686,6 +1141,36 @@
    "source": "for i in range(2):\n    pass\nelse:\n    done = 1\n"
   },
   {
+   "name": "for_over_int_in_one_context",
+   "rule": "stmt:for",
+   "source": "class K:\n    def __iter__(self):\n        raise TypeError(\"t\")\n\n\ndef g(v, d):\n    try:\n        for x in v:\n            pass\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng([1], [1])\ng(K(), [1])\ng(0, {\"a\": 1})\n"
+  },
+  {
+   "name": "comprehension_over_int_in_one_context",
+   "rule": "stmt:for",
+   "source": "def g(v, d):\n    try:\n        r = [x for x in v]\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng([1], [1])\ng(0, {\"a\": 1})\n"
+  },
+  {
+   "name": "body_appends_to_its_list",
+   "rule": "stmt:for",
+   "source": "xs = [1]\nn = 0\nfor x in xs:\n    y = x\n    if n < 2:\n        xs.append(\"s\")\n    n = n + 1\n"
+  },
+  {
+   "name": "tuple_iterator_break_then_update",
+   "rule": "stmt:for",
+   "source": "t = ((\"a\", 1), (\"b\", 2))\nits = [iter(t)]\nfor q in its[0]:\n    break\nd = {}\nd.update(its[0])\nv = d.get(\"b\", \"x\")\n"
+  },
+  {
+   "name": "update_from_the_loops_iterator",
+   "rule": "stmt:for",
+   "source": "ps = ((\"x\", 1), (\"a\", \"s\"))\nits = [iter(ps)]\nd = {\"a\": 1}\nfor p in its[0]:\n    d.update(its[0])\nv = d[\"a\"]\n"
+  },
+  {
+   "name": "loop_over_one_of_two_iterators_of_a_site",
+   "rule": "stmt:for",
+   "source": "ps = ((\"a\", \"s\"),)\nits = []\nfor i in [0, 1]:\n    its.append(iter(ps))\nfor p in its[0]:\n    pass\nd = {\"a\": 1}\nd.update(its[1])\nv = d[\"a\"]\n"
+  },
+  {
    "name": "takes_else",
    "rule": "stmt:if",
    "source": "a = 0\nif a:\n    v = 1\nelse:\n    v = \"x\"\n"
@@ -704,6 +1189,11 @@
    "name": "no_else_may_leave_unbound",
    "rule": "stmt:if",
    "source": "a = 0\nif a:\n    v = 1\nn = 0\n"
+  },
+  {
+   "name": "omitted_default_may_be_none",
+   "rule": "stmt:if",
+   "source": "def f(b=None):\n    if b is not None:\n        return 1\n    return \"s\"\n\n\nv = f()\n"
   },
   {
    "name": "only",
@@ -821,6 +1311,26 @@
    "source": "t = (1, 2)\nt[0] = 1\n"
   },
   {
+   "name": "frozen_dataclass_list_field_dict_store",
+   "rule": "target:subscript",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass P:\n    x: list\n\n\np = P([1])\nd = {}\nr = 0\ntry:\n    d[p] = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "list_store_str_index",
+   "rule": "target:subscript",
+   "source": "xs = [1]\nr = 0\ntry:\n    xs[\"a\"] = 2\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "dict_store_after_allocation_in_loop",
+   "rule": "target:subscript",
+   "source": "d = {\"a\": 1, \"b\": 2}\nfor k in d:\n    t = [k]\n    d[\"z\" + k] = 1\n"
+  },
+  {
+   "name": "store_through_huge_index_in_one_context",
+   "rule": "target:subscript",
+   "source": "def g(v, d):\n    try:\n        v[10 ** 400] = 1\n    except IndexError:\n        for k in d:\n            d.clear()\n\n\ng({}, [1])\ng(\"ab\", {\"a\": 1})\n"
+  },
+  {
    "name": "from_tuple",
    "rule": "target:tuple",
    "source": "a, b = 1, \"x\"\n"
@@ -928,6 +1438,16 @@
    "source": "def f(a):\n    return a\n\nv = f(a=1, c=2)\n"
   },
   {
+   "name": "positional_only_by_keyword",
+   "rule": "transfer:call-binds-positional-then-keyword",
+   "source": "def f(a, /):\n    return a\n\nr = 0\ntry:\n    v = f(a=1)\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "per_context_u17",
+   "rule": "transfer:call-binds-positional-then-keyword",
+   "source": "class E(AttributeError):\n    pass\n\n\nclass F:\n    def __init__(self, name):\n        self.name = name\n\n\ndef g(c, d):\n    e = c(name=\"x\")\n    for k in d:\n        d.clear()\n\n\ng(F, [1])\ntry:\n    g(E, {\"a\": 1})\nexcept TypeError:\n    pass\n"
+  },
+  {
    "name": "init_runs",
    "rule": "transfer:call-constructs-instance",
    "source": "class C:\n    def __init__(self, n):\n        self.n = n\n\no = C(\"x\")\nv = o.n\n"
@@ -936,6 +1456,175 @@
    "name": "init_arity_checked",
    "rule": "transfer:call-constructs-instance",
    "source": "class C:\n    def __init__(self, n):\n        self.n = n\n\no = C()\n"
+  },
+  {
+   "name": "exception_subclass_keyword",
+   "rule": "transfer:call-constructs-instance",
+   "source": "class E(AttributeError):\n    pass\n\n\ne = E(\"m\", name=\"x\")\n"
+  },
+  {
+   "name": "deep_chain_raises_recursion",
+   "rule": "transfer:call-depth",
+   "source": "def f0(x):\n    return x\n\ndef f1(x):\n    return f0(x)\n\ndef f2(x):\n    return f1(x)\n\ndef f3(x):\n    return f2(x)\n\ndef f4(x):\n    return f3(x)\n\ndef f5(x):\n    return f4(x)\n\ndef f6(x):\n    return f5(x)\n\ndef f7(x):\n    return f6(x)\n\ndef f8(x):\n    return f7(x)\n\ndef f9(x):\n    return f8(x)\n\ndef f10(x):\n    return f9(x)\n\ndef f11(x):\n    return f10(x)\n\ndef f12(x):\n    return f11(x)\n\ndef f13(x):\n    return f12(x)\n\ndef f14(x):\n    return f13(x)\n\ndef f15(x):\n    return f14(x)\n\ndef f16(x):\n    return f15(x)\n\ndef f17(x):\n    return f16(x)\n\ndef f18(x):\n    return f17(x)\n\ndef f19(x):\n    return f18(x)\n\ndef f20(x):\n    return f19(x)\n\ndef f21(x):\n    return f20(x)\n\ndef f22(x):\n    return f21(x)\n\ndef f23(x):\n    return f22(x)\n\ndef f24(x):\n    return f23(x)\n\ndef f25(x):\n    return f24(x)\n\ndef f26(x):\n    return f25(x)\n\ndef f27(x):\n    return f26(x)\n\ndef f28(x):\n    return f27(x)\n\ndef f29(x):\n    return f28(x)\n\ndef f30(x):\n    return f29(x)\n\ndef f31(x):\n    return f30(x)\n\ndef f32(x):\n    return f31(x)\n\ndef f33(x):\n    return f32(x)\n\ndef f34(x):\n    return f33(x)\n\ndef f35(x):\n    return f34(x)\n\ndef f36(x):\n    return f35(x)\n\ndef f37(x):\n    return f36(x)\n\ndef f38(x):\n    return f37(x)\n\ndef f39(x):\n    return f38(x)\n\ndef f40(x):\n    return f39(x)\n\ndef f41(x):\n    return f40(x)\n\ndef f42(x):\n    return f41(x)\n\ndef f43(x):\n    return f42(x)\n\ndef f44(x):\n    return f43(x)\n\ndef f45(x):\n    return f44(x)\n\ndef f46(x):\n    return f45(x)\n\ndef f47(x):\n    return f46(x)\n\ndef f48(x):\n    return f47(x)\n\ndef f49(x):\n    return f48(x)\n\ndef f50(x):\n    return f49(x)\n\ndef f51(x):\n    return f50(x)\n\ndef f52(x):\n    return f51(x)\n\ndef f53(x):\n    return f52(x)\n\ndef f54(x):\n    return f53(x)\n\ndef f55(x):\n    return f54(x)\n\ndef f56(x):\n    return f55(x)\n\ndef f57(x):\n    return f56(x)\n\ndef f58(x):\n    return f57(x)\n\ndef f59(x):\n    return f58(x)\n\ndef f60(x):\n    return f59(x)\n\ndef f61(x):\n    return f60(x)\n\ndef f62(x):\n    return f61(x)\n\ndef f63(x):\n    return f62(x)\n\ndef f64(x):\n    return f63(x)\n\ndef f65(x):\n    return f64(x)\n\ndef f66(x):\n    return f65(x)\n\ndef f67(x):\n    return f66(x)\n\ndef f68(x):\n    return f67(x)\n\ndef f69(x):\n    return f68(x)\n\ndef f70(x):\n    return f69(x)\n\ndef f71(x):\n    return f70(x)\n\ndef f72(x):\n    return f71(x)\n\ndef f73(x):\n    return f72(x)\n\ndef f74(x):\n    return f73(x)\n\ndef f75(x):\n    return f74(x)\n\ndef f76(x):\n    return f75(x)\n\ndef f77(x):\n    return f76(x)\n\ndef f78(x):\n    return f77(x)\n\ndef f79(x):\n    return f78(x)\n\ndef f80(x):\n    return f79(x)\n\ndef f81(x):\n    return f80(x)\n\ndef f82(x):\n    return f81(x)\n\ndef f83(x):\n    return f82(x)\n\ndef f84(x):\n    return f83(x)\n\ndef f85(x):\n    return f84(x)\n\ndef f86(x):\n    return f85(x)\n\ndef f87(x):\n    return f86(x)\n\ndef f88(x):\n    return f87(x)\n\ndef f89(x):\n    return f88(x)\n\ndef f90(x):\n    return f89(x)\n\ndef f91(x):\n    return f90(x)\n\ndef f92(x):\n    return f91(x)\n\ndef f93(x):\n    return f92(x)\n\ndef f94(x):\n    return f93(x)\n\ndef f95(x):\n    return f94(x)\n\ndef f96(x):\n    return f95(x)\n\ndef f97(x):\n    return f96(x)\n\ndef f98(x):\n    return f97(x)\n\ndef f99(x):\n    return f98(x)\n\ndef f100(x):\n    return f99(x)\n\ndef f101(x):\n    return f100(x)\n\ndef f102(x):\n    return f101(x)\n\ndef f103(x):\n    return f102(x)\n\ndef f104(x):\n    return f103(x)\n\ndef f105(x):\n    return f104(x)\n\ndef f106(x):\n    return f105(x)\n\ndef f107(x):\n    return f106(x)\n\ndef f108(x):\n    return f107(x)\n\ndef f109(x):\n    return f108(x)\n\ndef f110(x):\n    return f109(x)\n\ndef f111(x):\n    return f110(x)\n\ndef f112(x):\n    return f111(x)\n\ndef f113(x):\n    return f112(x)\n\ndef f114(x):\n    return f113(x)\n\ndef f115(x):\n    return f114(x)\n\ndef f116(x):\n    return f115(x)\n\ndef f117(x):\n    return f116(x)\n\ndef f118(x):\n    return f117(x)\n\ndef f119(x):\n    return f118(x)\n\ndef f120(x):\n    return f119(x)\n\ndef f121(x):\n    return f120(x)\n\ndef f122(x):\n    return f121(x)\n\ndef f123(x):\n    return f122(x)\n\ndef f124(x):\n    return f123(x)\n\ndef f125(x):\n    return f124(x)\n\ndef f126(x):\n    return f125(x)\n\ndef f127(x):\n    return f126(x)\n\ndef f128(x):\n    return f127(x)\n\ndef f129(x):\n    return f128(x)\n\ndef f130(x):\n    return f129(x)\n\ndef f131(x):\n    return f130(x)\n\ndef f132(x):\n    return f131(x)\n\ndef f133(x):\n    return f132(x)\n\ndef f134(x):\n    return f133(x)\n\ndef f135(x):\n    return f134(x)\n\ndef f136(x):\n    return f135(x)\n\ndef f137(x):\n    return f136(x)\n\ndef f138(x):\n    return f137(x)\n\ndef f139(x):\n    return f138(x)\n\ndef f140(x):\n    return f139(x)\n\ndef f141(x):\n    return f140(x)\n\ndef f142(x):\n    return f141(x)\n\ndef f143(x):\n    return f142(x)\n\ndef f144(x):\n    return f143(x)\n\ndef f145(x):\n    return f144(x)\n\ndef f146(x):\n    return f145(x)\n\ndef f147(x):\n    return f146(x)\n\ndef f148(x):\n    return f147(x)\n\ndef f149(x):\n    return f148(x)\n\ndef f150(x):\n    return f149(x)\n\ndef f151(x):\n    return f150(x)\n\ndef f152(x):\n    return f151(x)\n\ndef f153(x):\n    return f152(x)\n\ndef f154(x):\n    return f153(x)\n\ndef f155(x):\n    return f154(x)\n\ndef f156(x):\n    return f155(x)\n\ndef f157(x):\n    return f156(x)\n\ndef f158(x):\n    return f157(x)\n\ndef f159(x):\n    return f158(x)\n\ndef f160(x):\n    return f159(x)\n\ndef f161(x):\n    return f160(x)\n\ndef f162(x):\n    return f161(x)\n\ndef f163(x):\n    return f162(x)\n\ndef f164(x):\n    return f163(x)\n\ndef f165(x):\n    return f164(x)\n\ndef f166(x):\n    return f165(x)\n\ndef f167(x):\n    return f166(x)\n\ndef f168(x):\n    return f167(x)\n\ndef f169(x):\n    return f168(x)\n\ndef f170(x):\n    return f169(x)\n\ndef f171(x):\n    return f170(x)\n\ndef f172(x):\n    return f171(x)\n\ndef f173(x):\n    return f172(x)\n\ndef f174(x):\n    return f173(x)\n\ndef f175(x):\n    return f174(x)\n\ndef f176(x):\n    return f175(x)\n\ndef f177(x):\n    return f176(x)\n\ndef f178(x):\n    return f177(x)\n\ndef f179(x):\n    return f178(x)\n\ndef f180(x):\n    return f179(x)\n\ndef f181(x):\n    return f180(x)\n\ndef f182(x):\n    return f181(x)\n\ndef f183(x):\n    return f182(x)\n\ndef f184(x):\n    return f183(x)\n\ndef f185(x):\n    return f184(x)\n\ndef f186(x):\n    return f185(x)\n\ndef f187(x):\n    return f186(x)\n\ndef f188(x):\n    return f187(x)\n\ndef f189(x):\n    return f188(x)\n\ndef f190(x):\n    return f189(x)\n\ndef f191(x):\n    return f190(x)\n\ndef f192(x):\n    return f191(x)\n\ndef f193(x):\n    return f192(x)\n\ndef f194(x):\n    return f193(x)\n\ndef f195(x):\n    return f194(x)\n\ndef f196(x):\n    return f195(x)\n\ndef f197(x):\n    return f196(x)\n\ndef f198(x):\n    return f197(x)\n\ndef f199(x):\n    return f198(x)\n\ndef f200(x):\n    return f199(x)\n\ndef f201(x):\n    return f200(x)\n\ndef f202(x):\n    return f201(x)\n\ndef f203(x):\n    return f202(x)\n\ndef f204(x):\n    return f203(x)\n\ndef f205(x):\n    return f204(x)\n\ndef f206(x):\n    return f205(x)\n\ndef f207(x):\n    return f206(x)\n\ndef f208(x):\n    return f207(x)\n\ndef f209(x):\n    return f208(x)\n\ndef f210(x):\n    return f209(x)\n\ndef f211(x):\n    return f210(x)\n\ndef f212(x):\n    return f211(x)\n\ndef f213(x):\n    return f212(x)\n\ndef f214(x):\n    return f213(x)\n\ndef f215(x):\n    return f214(x)\n\ndef f216(x):\n    return f215(x)\n\ndef f217(x):\n    return f216(x)\n\ndef f218(x):\n    return f217(x)\n\ndef f219(x):\n    return f218(x)\n\ndef f220(x):\n    return f219(x)\n\ndef f221(x):\n    return f220(x)\n\ndef f222(x):\n    return f221(x)\n\ndef f223(x):\n    return f222(x)\n\ndef f224(x):\n    return f223(x)\n\ndef f225(x):\n    return f224(x)\n\ndef f226(x):\n    return f225(x)\n\ndef f227(x):\n    return f226(x)\n\ndef f228(x):\n    return f227(x)\n\ndef f229(x):\n    return f228(x)\n\ndef f230(x):\n    return f229(x)\n\ndef f231(x):\n    return f230(x)\n\ndef f232(x):\n    return f231(x)\n\ndef f233(x):\n    return f232(x)\n\ndef f234(x):\n    return f233(x)\n\ndef f235(x):\n    return f234(x)\n\ndef f236(x):\n    return f235(x)\n\ndef f237(x):\n    return f236(x)\n\ndef f238(x):\n    return f237(x)\n\ndef f239(x):\n    return f238(x)\n\ndef f240(x):\n    return f239(x)\n\ndef f241(x):\n    return f240(x)\n\ndef f242(x):\n    return f241(x)\n\ndef f243(x):\n    return f242(x)\n\ndef f244(x):\n    return f243(x)\n\ndef f245(x):\n    return f244(x)\n\ndef f246(x):\n    return f245(x)\n\ndef f247(x):\n    return f246(x)\n\ndef f248(x):\n    return f247(x)\n\ndef f249(x):\n    return f248(x)\n\ndef f250(x):\n    return f249(x)\n\ndef f251(x):\n    return f250(x)\n\ndef f252(x):\n    return f251(x)\n\ndef f253(x):\n    return f252(x)\n\ndef f254(x):\n    return f253(x)\n\ndef f255(x):\n    return f254(x)\n\ndef f256(x):\n    return f255(x)\n\ndef f257(x):\n    return f256(x)\n\ndef f258(x):\n    return f257(x)\n\ndef f259(x):\n    return f258(x)\n\ndef f260(x):\n    return f259(x)\n\ndef f261(x):\n    return f260(x)\n\ndef f262(x):\n    return f261(x)\n\ndef f263(x):\n    return f262(x)\n\ndef f264(x):\n    return f263(x)\n\ndef f265(x):\n    return f264(x)\n\ndef f266(x):\n    return f265(x)\n\ndef f267(x):\n    return f266(x)\n\ndef f268(x):\n    return f267(x)\n\ndef f269(x):\n    return f268(x)\n\ndef f270(x):\n    return f269(x)\n\ndef f271(x):\n    return f270(x)\n\ndef f272(x):\n    return f271(x)\n\ndef f273(x):\n    return f272(x)\n\ndef f274(x):\n    return f273(x)\n\ndef f275(x):\n    return f274(x)\n\ndef f276(x):\n    return f275(x)\n\ndef f277(x):\n    return f276(x)\n\ndef f278(x):\n    return f277(x)\n\ndef f279(x):\n    return f278(x)\n\ndef f280(x):\n    return f279(x)\n\ndef f281(x):\n    return f280(x)\n\ndef f282(x):\n    return f281(x)\n\ndef f283(x):\n    return f282(x)\n\ndef f284(x):\n    return f283(x)\n\ndef f285(x):\n    return f284(x)\n\ndef f286(x):\n    return f285(x)\n\ndef f287(x):\n    return f286(x)\n\ndef f288(x):\n    return f287(x)\n\ndef f289(x):\n    return f288(x)\n\ndef f290(x):\n    return f289(x)\n\ndef f291(x):\n    return f290(x)\n\ndef f292(x):\n    return f291(x)\n\ndef f293(x):\n    return f292(x)\n\ndef f294(x):\n    return f293(x)\n\ndef f295(x):\n    return f294(x)\n\ndef f296(x):\n    return f295(x)\n\ndef f297(x):\n    return f296(x)\n\ndef f298(x):\n    return f297(x)\n\ndef f299(x):\n    return f298(x)\n\ndef f300(x):\n    return f299(x)\n\ndef f301(x):\n    return f300(x)\n\ndef f302(x):\n    return f301(x)\n\ndef f303(x):\n    return f302(x)\n\ndef f304(x):\n    return f303(x)\n\ndef f305(x):\n    return f304(x)\n\ndef f306(x):\n    return f305(x)\n\ndef f307(x):\n    return f306(x)\n\ndef f308(x):\n    return f307(x)\n\ndef f309(x):\n    return f308(x)\n\ndef f310(x):\n    return f309(x)\n\ndef f311(x):\n    return f310(x)\n\ndef f312(x):\n    return f311(x)\n\ndef f313(x):\n    return f312(x)\n\ndef f314(x):\n    return f313(x)\n\ndef f315(x):\n    return f314(x)\n\ndef f316(x):\n    return f315(x)\n\ndef f317(x):\n    return f316(x)\n\ndef f318(x):\n    return f317(x)\n\ndef f319(x):\n    return f318(x)\n\ndef f320(x):\n    return f319(x)\n\ndef f321(x):\n    return f320(x)\n\ndef f322(x):\n    return f321(x)\n\ndef f323(x):\n    return f322(x)\n\ndef f324(x):\n    return f323(x)\n\ndef f325(x):\n    return f324(x)\n\ndef f326(x):\n    return f325(x)\n\ndef f327(x):\n    return f326(x)\n\ndef f328(x):\n    return f327(x)\n\ndef f329(x):\n    return f328(x)\n\ndef f330(x):\n    return f329(x)\n\ndef f331(x):\n    return f330(x)\n\ndef f332(x):\n    return f331(x)\n\ndef f333(x):\n    return f332(x)\n\ndef f334(x):\n    return f333(x)\n\ndef f335(x):\n    return f334(x)\n\ndef f336(x):\n    return f335(x)\n\ndef f337(x):\n    return f336(x)\n\ndef f338(x):\n    return f337(x)\n\ndef f339(x):\n    return f338(x)\n\ndef f340(x):\n    return f339(x)\n\ndef f341(x):\n    return f340(x)\n\ndef f342(x):\n    return f341(x)\n\ndef f343(x):\n    return f342(x)\n\ndef f344(x):\n    return f343(x)\n\ndef f345(x):\n    return f344(x)\n\ndef f346(x):\n    return f345(x)\n\ndef f347(x):\n    return f346(x)\n\ndef f348(x):\n    return f347(x)\n\ndef f349(x):\n    return f348(x)\n\ndef f350(x):\n    return f349(x)\n\ndef f351(x):\n    return f350(x)\n\ndef f352(x):\n    return f351(x)\n\ndef f353(x):\n    return f352(x)\n\ndef f354(x):\n    return f353(x)\n\ndef f355(x):\n    return f354(x)\n\ndef f356(x):\n    return f355(x)\n\ndef f357(x):\n    return f356(x)\n\ndef f358(x):\n    return f357(x)\n\ndef f359(x):\n    return f358(x)\n\ndef f360(x):\n    return f359(x)\n\ndef f361(x):\n    return f360(x)\n\ndef f362(x):\n    return f361(x)\n\ndef f363(x):\n    return f362(x)\n\ndef f364(x):\n    return f363(x)\n\ndef f365(x):\n    return f364(x)\n\ndef f366(x):\n    return f365(x)\n\ndef f367(x):\n    return f366(x)\n\ndef f368(x):\n    return f367(x)\n\ndef f369(x):\n    return f368(x)\n\ndef f370(x):\n    return f369(x)\n\ndef f371(x):\n    return f370(x)\n\ndef f372(x):\n    return f371(x)\n\ndef f373(x):\n    return f372(x)\n\ndef f374(x):\n    return f373(x)\n\ndef f375(x):\n    return f374(x)\n\ndef f376(x):\n    return f375(x)\n\ndef f377(x):\n    return f376(x)\n\ndef f378(x):\n    return f377(x)\n\ndef f379(x):\n    return f378(x)\n\ndef f380(x):\n    return f379(x)\n\ndef f381(x):\n    return f380(x)\n\ndef f382(x):\n    return f381(x)\n\ndef f383(x):\n    return f382(x)\n\ndef f384(x):\n    return f383(x)\n\ndef f385(x):\n    return f384(x)\n\ndef f386(x):\n    return f385(x)\n\ndef f387(x):\n    return f386(x)\n\ndef f388(x):\n    return f387(x)\n\ndef f389(x):\n    return f388(x)\n\ndef f390(x):\n    return f389(x)\n\ndef f391(x):\n    return f390(x)\n\ndef f392(x):\n    return f391(x)\n\ndef f393(x):\n    return f392(x)\n\ndef f394(x):\n    return f393(x)\n\ndef f395(x):\n    return f394(x)\n\ndef f396(x):\n    return f395(x)\n\ndef f397(x):\n    return f396(x)\n\ndef f398(x):\n    return f397(x)\n\ndef f399(x):\n    return f398(x)\n\ndef f400(x):\n    return f399(x)\n\ndef f401(x):\n    return f400(x)\n\ndef f402(x):\n    return f401(x)\n\ndef f403(x):\n    return f402(x)\n\ndef f404(x):\n    return f403(x)\n\ndef f405(x):\n    return f404(x)\n\ndef f406(x):\n    return f405(x)\n\ndef f407(x):\n    return f406(x)\n\ndef f408(x):\n    return f407(x)\n\ndef f409(x):\n    return f408(x)\n\ndef f410(x):\n    return f409(x)\n\ndef f411(x):\n    return f410(x)\n\ndef f412(x):\n    return f411(x)\n\ndef f413(x):\n    return f412(x)\n\ndef f414(x):\n    return f413(x)\n\ndef f415(x):\n    return f414(x)\n\ndef f416(x):\n    return f415(x)\n\ndef f417(x):\n    return f416(x)\n\ndef f418(x):\n    return f417(x)\n\ndef f419(x):\n    return f418(x)\n\ndef f420(x):\n    return f419(x)\n\ndef f421(x):\n    return f420(x)\n\ndef f422(x):\n    return f421(x)\n\ndef f423(x):\n    return f422(x)\n\ndef f424(x):\n    return f423(x)\n\ndef f425(x):\n    return f424(x)\n\ndef f426(x):\n    return f425(x)\n\ndef f427(x):\n    return f426(x)\n\ndef f428(x):\n    return f427(x)\n\ndef f429(x):\n    return f428(x)\n\ndef f430(x):\n    return f429(x)\n\ndef f431(x):\n    return f430(x)\n\ndef f432(x):\n    return f431(x)\n\ndef f433(x):\n    return f432(x)\n\ndef f434(x):\n    return f433(x)\n\ndef f435(x):\n    return f434(x)\n\ndef f436(x):\n    return f435(x)\n\ndef f437(x):\n    return f436(x)\n\ndef f438(x):\n    return f437(x)\n\ndef f439(x):\n    return f438(x)\n\ndef f440(x):\n    return f439(x)\n\ndef f441(x):\n    return f440(x)\n\ndef f442(x):\n    return f441(x)\n\ndef f443(x):\n    return f442(x)\n\ndef f444(x):\n    return f443(x)\n\ndef f445(x):\n    return f444(x)\n\ndef f446(x):\n    return f445(x)\n\ndef f447(x):\n    return f446(x)\n\ndef f448(x):\n    return f447(x)\n\ndef f449(x):\n    return f448(x)\n\ndef f450(x):\n    return f449(x)\n\ndef f451(x):\n    return f450(x)\n\ndef f452(x):\n    return f451(x)\n\ndef f453(x):\n    return f452(x)\n\ndef f454(x):\n    return f453(x)\n\ndef f455(x):\n    return f454(x)\n\ndef f456(x):\n    return f455(x)\n\ndef f457(x):\n    return f456(x)\n\ndef f458(x):\n    return f457(x)\n\ndef f459(x):\n    return f458(x)\n\ndef f460(x):\n    return f459(x)\n\ndef f461(x):\n    return f460(x)\n\ndef f462(x):\n    return f461(x)\n\ndef f463(x):\n    return f462(x)\n\ndef f464(x):\n    return f463(x)\n\ndef f465(x):\n    return f464(x)\n\ndef f466(x):\n    return f465(x)\n\ndef f467(x):\n    return f466(x)\n\ndef f468(x):\n    return f467(x)\n\ndef f469(x):\n    return f468(x)\n\ndef f470(x):\n    return f469(x)\n\ndef f471(x):\n    return f470(x)\n\ndef f472(x):\n    return f471(x)\n\ndef f473(x):\n    return f472(x)\n\ndef f474(x):\n    return f473(x)\n\ndef f475(x):\n    return f474(x)\n\ndef f476(x):\n    return f475(x)\n\ndef f477(x):\n    return f476(x)\n\ndef f478(x):\n    return f477(x)\n\ndef f479(x):\n    return f478(x)\n\ndef f480(x):\n    return f479(x)\n\ndef f481(x):\n    return f480(x)\n\ndef f482(x):\n    return f481(x)\n\ndef f483(x):\n    return f482(x)\n\ndef f484(x):\n    return f483(x)\n\ndef f485(x):\n    return f484(x)\n\ndef f486(x):\n    return f485(x)\n\ndef f487(x):\n    return f486(x)\n\ndef f488(x):\n    return f487(x)\n\ndef f489(x):\n    return f488(x)\n\ndef f490(x):\n    return f489(x)\n\ndef f491(x):\n    return f490(x)\n\ndef f492(x):\n    return f491(x)\n\ndef f493(x):\n    return f492(x)\n\ndef f494(x):\n    return f493(x)\n\ndef f495(x):\n    return f494(x)\n\ndef f496(x):\n    return f495(x)\n\ndef f497(x):\n    return f496(x)\n\ndef f498(x):\n    return f497(x)\n\ndef f499(x):\n    return f498(x)\n\ndef f500(x):\n    return f499(x)\n\ndef f501(x):\n    return f500(x)\n\ndef f502(x):\n    return f501(x)\n\ndef f503(x):\n    return f502(x)\n\ndef f504(x):\n    return f503(x)\n\ndef f505(x):\n    return f504(x)\n\ndef f506(x):\n    return f505(x)\n\ndef f507(x):\n    return f506(x)\n\ndef f508(x):\n    return f507(x)\n\ndef f509(x):\n    return f508(x)\n\ndef f510(x):\n    return f509(x)\n\ndef f511(x):\n    return f510(x)\n\ndef f512(x):\n    return f511(x)\n\ndef f513(x):\n    return f512(x)\n\ndef f514(x):\n    return f513(x)\n\ndef f515(x):\n    return f514(x)\n\ndef f516(x):\n    return f515(x)\n\ndef f517(x):\n    return f516(x)\n\ndef f518(x):\n    return f517(x)\n\ndef f519(x):\n    return f518(x)\n\ndef f520(x):\n    return f519(x)\n\ndef f521(x):\n    return f520(x)\n\ndef f522(x):\n    return f521(x)\n\ndef f523(x):\n    return f522(x)\n\ndef f524(x):\n    return f523(x)\n\ndef f525(x):\n    return f524(x)\n\ndef f526(x):\n    return f525(x)\n\ndef f527(x):\n    return f526(x)\n\ndef f528(x):\n    return f527(x)\n\ndef f529(x):\n    return f528(x)\n\ndef f530(x):\n    return f529(x)\n\ndef f531(x):\n    return f530(x)\n\ndef f532(x):\n    return f531(x)\n\ndef f533(x):\n    return f532(x)\n\ndef f534(x):\n    return f533(x)\n\ndef f535(x):\n    return f534(x)\n\ndef f536(x):\n    return f535(x)\n\ndef f537(x):\n    return f536(x)\n\ndef f538(x):\n    return f537(x)\n\ndef f539(x):\n    return f538(x)\n\ndef f540(x):\n    return f539(x)\n\ndef f541(x):\n    return f540(x)\n\ndef f542(x):\n    return f541(x)\n\ndef f543(x):\n    return f542(x)\n\ndef f544(x):\n    return f543(x)\n\ndef f545(x):\n    return f544(x)\n\ndef f546(x):\n    return f545(x)\n\ndef f547(x):\n    return f546(x)\n\ndef f548(x):\n    return f547(x)\n\ndef f549(x):\n    return f548(x)\n\ndef f550(x):\n    return f549(x)\n\ndef f551(x):\n    return f550(x)\n\ndef f552(x):\n    return f551(x)\n\ndef f553(x):\n    return f552(x)\n\ndef f554(x):\n    return f553(x)\n\ndef f555(x):\n    return f554(x)\n\ndef f556(x):\n    return f555(x)\n\ndef f557(x):\n    return f556(x)\n\ndef f558(x):\n    return f557(x)\n\ndef f559(x):\n    return f558(x)\n\ndef f560(x):\n    return f559(x)\n\ndef f561(x):\n    return f560(x)\n\ndef f562(x):\n    return f561(x)\n\ndef f563(x):\n    return f562(x)\n\ndef f564(x):\n    return f563(x)\n\ndef f565(x):\n    return f564(x)\n\ndef f566(x):\n    return f565(x)\n\ndef f567(x):\n    return f566(x)\n\ndef f568(x):\n    return f567(x)\n\ndef f569(x):\n    return f568(x)\n\ndef f570(x):\n    return f569(x)\n\ndef f571(x):\n    return f570(x)\n\ndef f572(x):\n    return f571(x)\n\ndef f573(x):\n    return f572(x)\n\ndef f574(x):\n    return f573(x)\n\ndef f575(x):\n    return f574(x)\n\ndef f576(x):\n    return f575(x)\n\ndef f577(x):\n    return f576(x)\n\ndef f578(x):\n    return f577(x)\n\ndef f579(x):\n    return f578(x)\n\ndef f580(x):\n    return f579(x)\n\ndef f581(x):\n    return f580(x)\n\ndef f582(x):\n    return f581(x)\n\ndef f583(x):\n    return f582(x)\n\ndef f584(x):\n    return f583(x)\n\ndef f585(x):\n    return f584(x)\n\ndef f586(x):\n    return f585(x)\n\ndef f587(x):\n    return f586(x)\n\ndef f588(x):\n    return f587(x)\n\ndef f589(x):\n    return f588(x)\n\ndef f590(x):\n    return f589(x)\n\ndef f591(x):\n    return f590(x)\n\ndef f592(x):\n    return f591(x)\n\ndef f593(x):\n    return f592(x)\n\ndef f594(x):\n    return f593(x)\n\ndef f595(x):\n    return f594(x)\n\ndef f596(x):\n    return f595(x)\n\ndef f597(x):\n    return f596(x)\n\ndef f598(x):\n    return f597(x)\n\ndef f599(x):\n    return f598(x)\n\ndef f600(x):\n    return f599(x)\n\ndef f601(x):\n    return f600(x)\n\ndef f602(x):\n    return f601(x)\n\ndef f603(x):\n    return f602(x)\n\ndef f604(x):\n    return f603(x)\n\ndef f605(x):\n    return f604(x)\n\ndef f606(x):\n    return f605(x)\n\ndef f607(x):\n    return f606(x)\n\ndef f608(x):\n    return f607(x)\n\ndef f609(x):\n    return f608(x)\n\ndef f610(x):\n    return f609(x)\n\ndef f611(x):\n    return f610(x)\n\ndef f612(x):\n    return f611(x)\n\ndef f613(x):\n    return f612(x)\n\ndef f614(x):\n    return f613(x)\n\ndef f615(x):\n    return f614(x)\n\ndef f616(x):\n    return f615(x)\n\ndef f617(x):\n    return f616(x)\n\ndef f618(x):\n    return f617(x)\n\ndef f619(x):\n    return f618(x)\n\ndef f620(x):\n    return f619(x)\n\ndef f621(x):\n    return f620(x)\n\ndef f622(x):\n    return f621(x)\n\ndef f623(x):\n    return f622(x)\n\ndef f624(x):\n    return f623(x)\n\ndef f625(x):\n    return f624(x)\n\ndef f626(x):\n    return f625(x)\n\ndef f627(x):\n    return f626(x)\n\ndef f628(x):\n    return f627(x)\n\ndef f629(x):\n    return f628(x)\n\ndef f630(x):\n    return f629(x)\n\ndef f631(x):\n    return f630(x)\n\ndef f632(x):\n    return f631(x)\n\ndef f633(x):\n    return f632(x)\n\ndef f634(x):\n    return f633(x)\n\ndef f635(x):\n    return f634(x)\n\ndef f636(x):\n    return f635(x)\n\ndef f637(x):\n    return f636(x)\n\ndef f638(x):\n    return f637(x)\n\ndef f639(x):\n    return f638(x)\n\ndef f640(x):\n    return f639(x)\n\ndef f641(x):\n    return f640(x)\n\ndef f642(x):\n    return f641(x)\n\ndef f643(x):\n    return f642(x)\n\ndef f644(x):\n    return f643(x)\n\ndef f645(x):\n    return f644(x)\n\ndef f646(x):\n    return f645(x)\n\ndef f647(x):\n    return f646(x)\n\ndef f648(x):\n    return f647(x)\n\ndef f649(x):\n    return f648(x)\n\ndef f650(x):\n    return f649(x)\n\ndef f651(x):\n    return f650(x)\n\ndef f652(x):\n    return f651(x)\n\ndef f653(x):\n    return f652(x)\n\ndef f654(x):\n    return f653(x)\n\ndef f655(x):\n    return f654(x)\n\ndef f656(x):\n    return f655(x)\n\ndef f657(x):\n    return f656(x)\n\ndef f658(x):\n    return f657(x)\n\ndef f659(x):\n    return f658(x)\n\ndef f660(x):\n    return f659(x)\n\ndef f661(x):\n    return f660(x)\n\ndef f662(x):\n    return f661(x)\n\ndef f663(x):\n    return f662(x)\n\ndef f664(x):\n    return f663(x)\n\ndef f665(x):\n    return f664(x)\n\ndef f666(x):\n    return f665(x)\n\ndef f667(x):\n    return f666(x)\n\ndef f668(x):\n    return f667(x)\n\ndef f669(x):\n    return f668(x)\n\ndef f670(x):\n    return f669(x)\n\ndef f671(x):\n    return f670(x)\n\ndef f672(x):\n    return f671(x)\n\ndef f673(x):\n    return f672(x)\n\ndef f674(x):\n    return f673(x)\n\ndef f675(x):\n    return f674(x)\n\ndef f676(x):\n    return f675(x)\n\ndef f677(x):\n    return f676(x)\n\ndef f678(x):\n    return f677(x)\n\ndef f679(x):\n    return f678(x)\n\ndef f680(x):\n    return f679(x)\n\ndef f681(x):\n    return f680(x)\n\ndef f682(x):\n    return f681(x)\n\ndef f683(x):\n    return f682(x)\n\ndef f684(x):\n    return f683(x)\n\ndef f685(x):\n    return f684(x)\n\ndef f686(x):\n    return f685(x)\n\ndef f687(x):\n    return f686(x)\n\ndef f688(x):\n    return f687(x)\n\ndef f689(x):\n    return f688(x)\n\ndef f690(x):\n    return f689(x)\n\ndef f691(x):\n    return f690(x)\n\ndef f692(x):\n    return f691(x)\n\ndef f693(x):\n    return f692(x)\n\ndef f694(x):\n    return f693(x)\n\ndef f695(x):\n    return f694(x)\n\ndef f696(x):\n    return f695(x)\n\ndef f697(x):\n    return f696(x)\n\ndef f698(x):\n    return f697(x)\n\ndef f699(x):\n    return f698(x)\n\ndef f700(x):\n    return f699(x)\n\ndef f701(x):\n    return f700(x)\n\ndef f702(x):\n    return f701(x)\n\ndef f703(x):\n    return f702(x)\n\ndef f704(x):\n    return f703(x)\n\ndef f705(x):\n    return f704(x)\n\ndef f706(x):\n    return f705(x)\n\ndef f707(x):\n    return f706(x)\n\ndef f708(x):\n    return f707(x)\n\ndef f709(x):\n    return f708(x)\n\ndef f710(x):\n    return f709(x)\n\ndef f711(x):\n    return f710(x)\n\ndef f712(x):\n    return f711(x)\n\ndef f713(x):\n    return f712(x)\n\ndef f714(x):\n    return f713(x)\n\ndef f715(x):\n    return f714(x)\n\ndef f716(x):\n    return f715(x)\n\ndef f717(x):\n    return f716(x)\n\ndef f718(x):\n    return f717(x)\n\ndef f719(x):\n    return f718(x)\n\ndef f720(x):\n    return f719(x)\n\ndef f721(x):\n    return f720(x)\n\ndef f722(x):\n    return f721(x)\n\ndef f723(x):\n    return f722(x)\n\ndef f724(x):\n    return f723(x)\n\ndef f725(x):\n    return f724(x)\n\ndef f726(x):\n    return f725(x)\n\ndef f727(x):\n    return f726(x)\n\ndef f728(x):\n    return f727(x)\n\ndef f729(x):\n    return f728(x)\n\ndef f730(x):\n    return f729(x)\n\ndef f731(x):\n    return f730(x)\n\ndef f732(x):\n    return f731(x)\n\ndef f733(x):\n    return f732(x)\n\ndef f734(x):\n    return f733(x)\n\ndef f735(x):\n    return f734(x)\n\ndef f736(x):\n    return f735(x)\n\ndef f737(x):\n    return f736(x)\n\ndef f738(x):\n    return f737(x)\n\ndef f739(x):\n    return f738(x)\n\ndef f740(x):\n    return f739(x)\n\ndef f741(x):\n    return f740(x)\n\ndef f742(x):\n    return f741(x)\n\ndef f743(x):\n    return f742(x)\n\ndef f744(x):\n    return f743(x)\n\ndef f745(x):\n    return f744(x)\n\ndef f746(x):\n    return f745(x)\n\ndef f747(x):\n    return f746(x)\n\ndef f748(x):\n    return f747(x)\n\ndef f749(x):\n    return f748(x)\n\ndef f750(x):\n    return f749(x)\n\ndef f751(x):\n    return f750(x)\n\ndef f752(x):\n    return f751(x)\n\ndef f753(x):\n    return f752(x)\n\ndef f754(x):\n    return f753(x)\n\ndef f755(x):\n    return f754(x)\n\ndef f756(x):\n    return f755(x)\n\ndef f757(x):\n    return f756(x)\n\ndef f758(x):\n    return f757(x)\n\ndef f759(x):\n    return f758(x)\n\ndef f760(x):\n    return f759(x)\n\ndef f761(x):\n    return f760(x)\n\ndef f762(x):\n    return f761(x)\n\ndef f763(x):\n    return f762(x)\n\ndef f764(x):\n    return f763(x)\n\ndef f765(x):\n    return f764(x)\n\ndef f766(x):\n    return f765(x)\n\ndef f767(x):\n    return f766(x)\n\ndef f768(x):\n    return f767(x)\n\ndef f769(x):\n    return f768(x)\n\ndef f770(x):\n    return f769(x)\n\ndef f771(x):\n    return f770(x)\n\ndef f772(x):\n    return f771(x)\n\ndef f773(x):\n    return f772(x)\n\ndef f774(x):\n    return f773(x)\n\ndef f775(x):\n    return f774(x)\n\ndef f776(x):\n    return f775(x)\n\ndef f777(x):\n    return f776(x)\n\ndef f778(x):\n    return f777(x)\n\ndef f779(x):\n    return f778(x)\n\ndef f780(x):\n    return f779(x)\n\ndef f781(x):\n    return f780(x)\n\ndef f782(x):\n    return f781(x)\n\ndef f783(x):\n    return f782(x)\n\ndef f784(x):\n    return f783(x)\n\ndef f785(x):\n    return f784(x)\n\ndef f786(x):\n    return f785(x)\n\ndef f787(x):\n    return f786(x)\n\ndef f788(x):\n    return f787(x)\n\ndef f789(x):\n    return f788(x)\n\ndef f790(x):\n    return f789(x)\n\ndef f791(x):\n    return f790(x)\n\ndef f792(x):\n    return f791(x)\n\ndef f793(x):\n    return f792(x)\n\ndef f794(x):\n    return f793(x)\n\ndef f795(x):\n    return f794(x)\n\ndef f796(x):\n    return f795(x)\n\ndef f797(x):\n    return f796(x)\n\ndef f798(x):\n    return f797(x)\n\ndef f799(x):\n    return f798(x)\n\ndef f800(x):\n    return f799(x)\n\ndef f801(x):\n    return f800(x)\n\ndef f802(x):\n    return f801(x)\n\ndef f803(x):\n    return f802(x)\n\ndef f804(x):\n    return f803(x)\n\ndef f805(x):\n    return f804(x)\n\ndef f806(x):\n    return f805(x)\n\ndef f807(x):\n    return f806(x)\n\ndef f808(x):\n    return f807(x)\n\ndef f809(x):\n    return f808(x)\n\ndef f810(x):\n    return f809(x)\n\ndef f811(x):\n    return f810(x)\n\ndef f812(x):\n    return f811(x)\n\ndef f813(x):\n    return f812(x)\n\ndef f814(x):\n    return f813(x)\n\ndef f815(x):\n    return f814(x)\n\ndef f816(x):\n    return f815(x)\n\ndef f817(x):\n    return f816(x)\n\ndef f818(x):\n    return f817(x)\n\ndef f819(x):\n    return f818(x)\n\ndef f820(x):\n    return f819(x)\n\ndef f821(x):\n    return f820(x)\n\ndef f822(x):\n    return f821(x)\n\ndef f823(x):\n    return f822(x)\n\ndef f824(x):\n    return f823(x)\n\ndef f825(x):\n    return f824(x)\n\ndef f826(x):\n    return f825(x)\n\ndef f827(x):\n    return f826(x)\n\ndef f828(x):\n    return f827(x)\n\ndef f829(x):\n    return f828(x)\n\ndef f830(x):\n    return f829(x)\n\ndef f831(x):\n    return f830(x)\n\ndef f832(x):\n    return f831(x)\n\ndef f833(x):\n    return f832(x)\n\ndef f834(x):\n    return f833(x)\n\ndef f835(x):\n    return f834(x)\n\ndef f836(x):\n    return f835(x)\n\ndef f837(x):\n    return f836(x)\n\ndef f838(x):\n    return f837(x)\n\ndef f839(x):\n    return f838(x)\n\ndef f840(x):\n    return f839(x)\n\ndef f841(x):\n    return f840(x)\n\ndef f842(x):\n    return f841(x)\n\ndef f843(x):\n    return f842(x)\n\ndef f844(x):\n    return f843(x)\n\ndef f845(x):\n    return f844(x)\n\ndef f846(x):\n    return f845(x)\n\ndef f847(x):\n    return f846(x)\n\ndef f848(x):\n    return f847(x)\n\ndef f849(x):\n    return f848(x)\n\ndef f850(x):\n    return f849(x)\n\ndef f851(x):\n    return f850(x)\n\ndef f852(x):\n    return f851(x)\n\ndef f853(x):\n    return f852(x)\n\ndef f854(x):\n    return f853(x)\n\ndef f855(x):\n    return f854(x)\n\ndef f856(x):\n    return f855(x)\n\ndef f857(x):\n    return f856(x)\n\ndef f858(x):\n    return f857(x)\n\ndef f859(x):\n    return f858(x)\n\ndef f860(x):\n    return f859(x)\n\ndef f861(x):\n    return f860(x)\n\ndef f862(x):\n    return f861(x)\n\ndef f863(x):\n    return f862(x)\n\ndef f864(x):\n    return f863(x)\n\ndef f865(x):\n    return f864(x)\n\ndef f866(x):\n    return f865(x)\n\ndef f867(x):\n    return f866(x)\n\ndef f868(x):\n    return f867(x)\n\ndef f869(x):\n    return f868(x)\n\ndef f870(x):\n    return f869(x)\n\ndef f871(x):\n    return f870(x)\n\ndef f872(x):\n    return f871(x)\n\ndef f873(x):\n    return f872(x)\n\ndef f874(x):\n    return f873(x)\n\ndef f875(x):\n    return f874(x)\n\ndef f876(x):\n    return f875(x)\n\ndef f877(x):\n    return f876(x)\n\ndef f878(x):\n    return f877(x)\n\ndef f879(x):\n    return f878(x)\n\ndef f880(x):\n    return f879(x)\n\ndef f881(x):\n    return f880(x)\n\ndef f882(x):\n    return f881(x)\n\ndef f883(x):\n    return f882(x)\n\ndef f884(x):\n    return f883(x)\n\ndef f885(x):\n    return f884(x)\n\ndef f886(x):\n    return f885(x)\n\ndef f887(x):\n    return f886(x)\n\ndef f888(x):\n    return f887(x)\n\ndef f889(x):\n    return f888(x)\n\ndef f890(x):\n    return f889(x)\n\ndef f891(x):\n    return f890(x)\n\ndef f892(x):\n    return f891(x)\n\ndef f893(x):\n    return f892(x)\n\ndef f894(x):\n    return f893(x)\n\ndef f895(x):\n    return f894(x)\n\ndef f896(x):\n    return f895(x)\n\ndef f897(x):\n    return f896(x)\n\ndef f898(x):\n    return f897(x)\n\ndef f899(x):\n    return f898(x)\n\ndef f900(x):\n    return f899(x)\n\ndef f901(x):\n    return f900(x)\n\ndef f902(x):\n    return f901(x)\n\ndef f903(x):\n    return f902(x)\n\ndef f904(x):\n    return f903(x)\n\ndef f905(x):\n    return f904(x)\n\ndef f906(x):\n    return f905(x)\n\ndef f907(x):\n    return f906(x)\n\ndef f908(x):\n    return f907(x)\n\ndef f909(x):\n    return f908(x)\n\ndef f910(x):\n    return f909(x)\n\ndef f911(x):\n    return f910(x)\n\ndef f912(x):\n    return f911(x)\n\ndef f913(x):\n    return f912(x)\n\ndef f914(x):\n    return f913(x)\n\ndef f915(x):\n    return f914(x)\n\ndef f916(x):\n    return f915(x)\n\ndef f917(x):\n    return f916(x)\n\ndef f918(x):\n    return f917(x)\n\ndef f919(x):\n    return f918(x)\n\ndef f920(x):\n    return f919(x)\n\ndef f921(x):\n    return f920(x)\n\ndef f922(x):\n    return f921(x)\n\ndef f923(x):\n    return f922(x)\n\ndef f924(x):\n    return f923(x)\n\ndef f925(x):\n    return f924(x)\n\ndef f926(x):\n    return f925(x)\n\ndef f927(x):\n    return f926(x)\n\ndef f928(x):\n    return f927(x)\n\ndef f929(x):\n    return f928(x)\n\ndef f930(x):\n    return f929(x)\n\ndef f931(x):\n    return f930(x)\n\ndef f932(x):\n    return f931(x)\n\ndef f933(x):\n    return f932(x)\n\ndef f934(x):\n    return f933(x)\n\ndef f935(x):\n    return f934(x)\n\ndef f936(x):\n    return f935(x)\n\ndef f937(x):\n    return f936(x)\n\ndef f938(x):\n    return f937(x)\n\ndef f939(x):\n    return f938(x)\n\ndef f940(x):\n    return f939(x)\n\ndef f941(x):\n    return f940(x)\n\ndef f942(x):\n    return f941(x)\n\ndef f943(x):\n    return f942(x)\n\ndef f944(x):\n    return f943(x)\n\ndef f945(x):\n    return f944(x)\n\ndef f946(x):\n    return f945(x)\n\ndef f947(x):\n    return f946(x)\n\ndef f948(x):\n    return f947(x)\n\ndef f949(x):\n    return f948(x)\n\ndef f950(x):\n    return f949(x)\n\ndef f951(x):\n    return f950(x)\n\ndef f952(x):\n    return f951(x)\n\ndef f953(x):\n    return f952(x)\n\ndef f954(x):\n    return f953(x)\n\ndef f955(x):\n    return f954(x)\n\ndef f956(x):\n    return f955(x)\n\ndef f957(x):\n    return f956(x)\n\ndef f958(x):\n    return f957(x)\n\ndef f959(x):\n    return f958(x)\n\ndef f960(x):\n    return f959(x)\n\ndef f961(x):\n    return f960(x)\n\ndef f962(x):\n    return f961(x)\n\ndef f963(x):\n    return f962(x)\n\ndef f964(x):\n    return f963(x)\n\ndef f965(x):\n    return f964(x)\n\ndef f966(x):\n    return f965(x)\n\ndef f967(x):\n    return f966(x)\n\ndef f968(x):\n    return f967(x)\n\ndef f969(x):\n    return f968(x)\n\ndef f970(x):\n    return f969(x)\n\ndef f971(x):\n    return f970(x)\n\ndef f972(x):\n    return f971(x)\n\ndef f973(x):\n    return f972(x)\n\ndef f974(x):\n    return f973(x)\n\ndef f975(x):\n    return f974(x)\n\ndef f976(x):\n    return f975(x)\n\ndef f977(x):\n    return f976(x)\n\ndef f978(x):\n    return f977(x)\n\ndef f979(x):\n    return f978(x)\n\ndef f980(x):\n    return f979(x)\n\ndef f981(x):\n    return f980(x)\n\ndef f982(x):\n    return f981(x)\n\ndef f983(x):\n    return f982(x)\n\ndef f984(x):\n    return f983(x)\n\ndef f985(x):\n    return f984(x)\n\ndef f986(x):\n    return f985(x)\n\ndef f987(x):\n    return f986(x)\n\ndef f988(x):\n    return f987(x)\n\ndef f989(x):\n    return f988(x)\n\ndef f990(x):\n    return f989(x)\n\ndef f991(x):\n    return f990(x)\n\ndef f992(x):\n    return f991(x)\n\ndef f993(x):\n    return f992(x)\n\ndef f994(x):\n    return f993(x)\n\ndef f995(x):\n    return f994(x)\n\ndef f996(x):\n    return f995(x)\n\ndef f997(x):\n    return f996(x)\n\ndef f998(x):\n    return f997(x)\n\ndef f999(x):\n    return f998(x)\n\ndef f1000(x):\n    return f999(x)\n\ndef f1001(x):\n    return f1000(x)\n\ndef f1002(x):\n    return f1001(x)\n\ndef f1003(x):\n    return f1002(x)\n\ndef f1004(x):\n    return f1003(x)\n\ndef f1005(x):\n    return f1004(x)\n\ndef f1006(x):\n    return f1005(x)\n\ndef f1007(x):\n    return f1006(x)\n\ndef f1008(x):\n    return f1007(x)\n\ndef f1009(x):\n    return f1008(x)\n\ndef f1010(x):\n    return f1009(x)\n\ndef f1011(x):\n    return f1010(x)\n\ndef f1012(x):\n    return f1011(x)\n\ndef f1013(x):\n    return f1012(x)\n\ndef f1014(x):\n    return f1013(x)\n\ndef f1015(x):\n    return f1014(x)\n\ndef f1016(x):\n    return f1015(x)\n\ndef f1017(x):\n    return f1016(x)\n\ndef f1018(x):\n    return f1017(x)\n\ndef f1019(x):\n    return f1018(x)\n\ndef f1020(x):\n    return f1019(x)\n\ndef f1021(x):\n    return f1020(x)\n\ndef f1022(x):\n    return f1021(x)\n\ndef f1023(x):\n    return f1022(x)\n\ndef f1024(x):\n    return f1023(x)\n\ndef f1025(x):\n    return f1024(x)\n\ndef f1026(x):\n    return f1025(x)\n\ndef f1027(x):\n    return f1026(x)\n\ndef f1028(x):\n    return f1027(x)\n\ndef f1029(x):\n    return f1028(x)\n\ndef f1030(x):\n    return f1029(x)\n\ndef f1031(x):\n    return f1030(x)\n\ndef f1032(x):\n    return f1031(x)\n\ndef f1033(x):\n    return f1032(x)\n\ndef f1034(x):\n    return f1033(x)\n\ndef f1035(x):\n    return f1034(x)\n\ndef f1036(x):\n    return f1035(x)\n\ndef f1037(x):\n    return f1036(x)\n\ndef f1038(x):\n    return f1037(x)\n\ndef f1039(x):\n    return f1038(x)\n\ndef f1040(x):\n    return f1039(x)\n\ndef f1041(x):\n    return f1040(x)\n\ndef f1042(x):\n    return f1041(x)\n\ndef f1043(x):\n    return f1042(x)\n\ndef f1044(x):\n    return f1043(x)\n\ndef f1045(x):\n    return f1044(x)\n\ndef f1046(x):\n    return f1045(x)\n\ndef f1047(x):\n    return f1046(x)\n\ndef f1048(x):\n    return f1047(x)\n\ndef f1049(x):\n    return f1048(x)\n\ndef f1050(x):\n    return f1049(x)\n\ndef f1051(x):\n    return f1050(x)\n\ndef f1052(x):\n    return f1051(x)\n\ndef f1053(x):\n    return f1052(x)\n\ndef f1054(x):\n    return f1053(x)\n\ndef f1055(x):\n    return f1054(x)\n\ndef f1056(x):\n    return f1055(x)\n\ndef f1057(x):\n    return f1056(x)\n\ndef f1058(x):\n    return f1057(x)\n\ndef f1059(x):\n    return f1058(x)\n\ndef f1060(x):\n    return f1059(x)\n\ndef f1061(x):\n    return f1060(x)\n\ndef f1062(x):\n    return f1061(x)\n\ndef f1063(x):\n    return f1062(x)\n\ndef f1064(x):\n    return f1063(x)\n\ndef f1065(x):\n    return f1064(x)\n\ndef f1066(x):\n    return f1065(x)\n\ndef f1067(x):\n    return f1066(x)\n\ndef f1068(x):\n    return f1067(x)\n\ndef f1069(x):\n    return f1068(x)\n\ndef f1070(x):\n    return f1069(x)\n\ndef f1071(x):\n    return f1070(x)\n\ndef f1072(x):\n    return f1071(x)\n\ndef f1073(x):\n    return f1072(x)\n\ndef f1074(x):\n    return f1073(x)\n\ndef f1075(x):\n    return f1074(x)\n\ndef f1076(x):\n    return f1075(x)\n\ndef f1077(x):\n    return f1076(x)\n\ndef f1078(x):\n    return f1077(x)\n\ndef f1079(x):\n    return f1078(x)\n\ndef f1080(x):\n    return f1079(x)\n\ndef f1081(x):\n    return f1080(x)\n\ndef f1082(x):\n    return f1081(x)\n\ndef f1083(x):\n    return f1082(x)\n\ndef f1084(x):\n    return f1083(x)\n\ndef f1085(x):\n    return f1084(x)\n\ndef f1086(x):\n    return f1085(x)\n\ndef f1087(x):\n    return f1086(x)\n\ndef f1088(x):\n    return f1087(x)\n\ndef f1089(x):\n    return f1088(x)\n\ndef f1090(x):\n    return f1089(x)\n\ndef f1091(x):\n    return f1090(x)\n\ndef f1092(x):\n    return f1091(x)\n\ndef f1093(x):\n    return f1092(x)\n\ndef f1094(x):\n    return f1093(x)\n\ndef f1095(x):\n    return f1094(x)\n\ndef f1096(x):\n    return f1095(x)\n\ndef f1097(x):\n    return f1096(x)\n\ndef f1098(x):\n    return f1097(x)\n\ndef f1099(x):\n    return f1098(x)\n\n\nr = 0\ntry:\n    x = f1099(0)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "expect": "gap",
+   "gap": [
+    "`r` is a str at runtime; analyzer claims ['int']"
+   ],
+   "name": "generator_chain_recursion_gap",
+   "rule": "transfer:call-depth",
+   "source": "# A known gap, pinned: CPython 3.12 raises RecursionError in list(s), because s is a chain\n# of 2000 generators, so r ends as \"s\". PyLate v0 does not model that RecursionError, so it\n# claims r is an int; the expected problem below is that gap. The admission pass rejects\n# generators (rule \"generator\"), so no admitted program reaches it.\ndef g(src):\n    for x in src:\n        yield x\n\n\ns = [1]\nfor i in range(2000):\n    s = g(s)\nr = 0\ntry:\n    v = list(s)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "instance_call",
+   "rule": "transfer:call-instance-runs-dunder-call",
+   "source": "class S:\n    def __call__(self) -> int:\n        return 1\n\n\ns = S()\nr = s()\n"
+  },
+  {
+   "name": "instance_without_call",
+   "rule": "transfer:call-instance-runs-dunder-call",
+   "source": "class S:\n    pass\n\n\ns = S()\nr = s()\n"
+  },
+  {
+   "name": "call_allocating_twice_keeps_first",
+   "rule": "transfer:call-keeps-caller-objects",
+   "source": "def mk(v):\n    return [v]\n\n\na = mk(1)\nb = mk(\"s\")\nc = a[0]\n"
+  },
+  {
+   "name": "nested_call_allocating_twice_keeps_first",
+   "rule": "transfer:call-keeps-caller-objects",
+   "source": "def mk(v):\n    return [v]\n\n\ndef mk2(v):\n    return mk(v)\n\n\na = mk2(1)\nb = mk2(\"s\")\nc = a[0]\n"
+  },
+  {
+   "name": "argument_in_flight_keeps_its_object",
+   "rule": "transfer:call-keeps-caller-objects",
+   "source": "def mk(v):\n    return [v]\n\n\ndef first(p, q):\n    return p[0]\n\n\nr = first(mk(1), mk(\"s\"))\n"
+  },
+  {
+   "name": "list_element_in_flight_keeps_its_object",
+   "rule": "transfer:call-keeps-caller-objects",
+   "source": "def mk(v):\n    return [v]\n\n\nxs = [mk(1), mk(\"s\")]\na = xs[0][0]\n"
+  },
+  {
+   "name": "receiver_in_flight_keeps_its_object",
+   "rule": "transfer:call-keeps-caller-objects",
+   "source": "class A:\n    def __init__(self, v) -> None:\n        self.v = v\n\n    def other(self, o):\n        return self.v\n\n\ndef mk(v):\n    return A(v)\n\n\nr = mk(1).other(mk(\"s\"))\n"
+  },
+  {
+   "name": "loop_call_keeps_earlier_object",
+   "rule": "transfer:call-keeps-caller-objects",
+   "source": "def mk(v):\n    return [v]\n\n\nxs = [1, \"s\"]\nfirst = None\nfor v in xs:\n    o = mk(v)\n    if first is None:\n        first = o\nc = first[0]\n"
+  },
+  {
+   "name": "builtin_type_join",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "xs = [\"a\", \"b\"]\nr = str.join(\", \", xs)\n"
+  },
+  {
+   "name": "builtin_type_wrong_receiver",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "r = 0\ntry:\n    str.join(1, [\"a\"])\nexcept TypeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "builtin_type_no_instance",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "r = 0\ntry:\n    str.upper()\nexcept TypeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "builtin_type_missing_method",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "r = 0\ntry:\n    str.nope(\"a\")\nexcept AttributeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "builtin_type_class_method",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "d = dict.fromkeys([\"a\"])\nr = len(d)\n"
+  },
+  {
+   "name": "builtin_type_mro",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "r = str.mro()\n"
+  },
+  {
+   "name": "builtin_type_sort_raises",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "class E(Exception):\n    pass\n\n\nclass K:\n    def __lt__(self, other: \"K\") -> bool:\n        raise E()\n\n\nxs = [K(), K()]\nr = 0\ntry:\n    list.sort(xs)\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "builtin_type_sort_key_object",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "class S:\n    def __init__(self) -> None:\n        self.n = 0\n\n    def __call__(self, x: int) -> int:\n        self.n = \"called\"\n        return x\n\n\ns = S()\nxs = [2, 1]\nlist.sort(xs, key=s)\nr = s.n\n"
+  },
+  {
+   "name": "typeddict_method_through_class",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "from typing import TypedDict\n\n\nclass TD(TypedDict):\n    a: int\n\n\nd: TD = {\"a\": 1}\nr = TD.get(d, \"a\")\n"
+  },
+  {
+   "name": "builtin_type_name_called",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "r = 0\ntry:\n    str.__name__()\nexcept TypeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "typeddict_name_called",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "from typing import TypedDict\n\n\nclass TD(TypedDict):\n    a: int\n\n\nr = 0\ntry:\n    TD.__name__()\nexcept TypeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "bool_method_on_int",
+   "rule": "transfer:call-method-through-builtin-type",
+   "source": "r = True.__class__.bit_length(5)\n"
+  },
+  {
+   "name": "method_through_class",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    def __init__(self) -> None:\n        self.m = 5\n\n    def m(self) -> int:\n        return 0\n\n\na = A()\nr = A.m(a)\ns = a.m + 1\n"
+  },
+  {
+   "name": "method_through_class_field",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    def __init__(self) -> None:\n        self.x = 1\n\n\na = A()\nr = A.x(a)\n"
+  },
+  {
+   "name": "method_through_class_property",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    def __init__(self) -> None:\n        self.v = 1\n\n    @property\n    def p(self) -> int:\n        return self.v\n\n\na = A()\nr = 0\ntry:\n    A.p(a)\nexcept TypeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "method_through_class_name",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    pass\n\n\nr = 0\ntry:\n    A.__name__()\nexcept TypeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "method_through_class_mro",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    pass\n\n\nr = A.mro()\n"
+  },
+  {
+   "name": "method_through_class_class",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    pass\n\n\na = A()\nr = A.__class__(a)\n"
+  },
+  {
+   "name": "exception_method_through_class",
+   "rule": "transfer:call-method-through-class",
+   "source": "class E(Exception):\n    pass\n\n\ne = E(\"x\")\nE.add_note(e, \"n\")\nr = 1\n"
+  },
+  {
+   "name": "exception_method_through_class_runs",
+   "rule": "transfer:call-method-through-class",
+   "source": "class E(Exception):\n    pass\n\n\ne = E(\"x\")\nr = 0\ntry:\n    E.with_traceback(e, None)\n    r = \"ran\"\nexcept AttributeError:\n    r = 2\n"
+  },
+  {
+   "name": "builtin_exception_method_through_class",
+   "rule": "transfer:call-method-through-class",
+   "source": "e = ValueError(\"x\")\nr = ValueError.with_traceback(e, None)\n"
+  },
+  {
+   "name": "method_overrides_base_property",
+   "rule": "transfer:call-method-through-class",
+   "source": "class A:\n    def __init__(self) -> None:\n        self.v = 1\n\n    @property\n    def m(self) -> int:\n        return self.v\n\n\nclass B(A):\n    def m(self) -> str:\n        return \"b\"\n\n\nb = B()\nr = B.m(b)\n"
   },
   {
    "name": "reflected_lt",
@@ -983,6 +1672,16 @@
    "source": "d = {}\nv = d.setdefault(\"k\", 1)\nn = len(d)\n"
   },
   {
+   "name": "store_through_key_replaces_literal",
+   "rule": "transfer:dict-store-through-key",
+   "source": "k = \"a\" if len([1]) < 5 else \"b\"\nd = {\"a\": 1}\nd[k] = \"x\"\nr = d[\"a\"]\n"
+  },
+  {
+   "name": "literal_with_later_key_replaces_literal",
+   "rule": "transfer:dict-store-through-key",
+   "source": "k = \"a\" if len([1]) < 5 else \"b\"\nd = {\"a\": 1, k: \"x\"}\nr = d[\"a\"]\n"
+  },
+  {
    "name": "keyword_keys",
    "rule": "transfer:dict-update-keywords",
    "source": "d = {\"a\": 1}\nd.update(b=2)\nv = d[\"b\"]\n"
@@ -991,6 +1690,21 @@
    "name": "mapping_arg",
    "rule": "transfer:dict-update-keywords",
    "source": "d = {\"a\": 1}\nd.update({\"b\": 2})\nv = d[\"b\"]\n"
+  },
+  {
+   "name": "computed_key_may_replace_literal_key",
+   "rule": "transfer:dict-update-keywords",
+   "source": "h = {\"a\": 1}\nh.update({\"A\".lower(): \"s\"})\nv = h[\"a\"]\n"
+  },
+  {
+   "name": "pair_with_computed_key",
+   "rule": "transfer:dict-update-keywords",
+   "source": "h = {\"a\": 1}\nh.update([(\"A\".lower(), \"s\")])\nv = h[\"a\"]\n"
+  },
+  {
+   "name": "weak_receiver_keyword_may_lack_key",
+   "rule": "transfer:dict-update-keywords",
+   "source": "ds = [{\"b\": 1}, {\"c\": 2}]\nd = ds[0]\nd.update(a=\"s\")\ne = ds[1]\nv = e.get(\"a\", 0)\n"
   },
   {
    "name": "keys_values_items",
@@ -1021,6 +1735,111 @@
    "name": "body_raise_surfaces_in_loop",
    "rule": "transfer:generator-raises-at-consumption",
    "source": "def g():\n    yield 1\n    raise ValueError(2)\n\nseen = []\nfor x in g():\n    seen.append(x)\n"
+  },
+  {
+   "name": "generator_raises_in_extend",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nxs = [0]\nr = 0\ntry:\n    xs.extend(g())\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raises_in_list",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", 1)\n    raise E()\n\n\nr = 0\ntry:\n    xs = list(g())\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raises_in_membership",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", 1)\n    raise E()\n\n\nr = 0\ntry:\n    xs = 5 in g()\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raises_in_unpacking",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", 1)\n    raise E()\n\n\nr = 0\ntry:\n    a, b = g()\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_stopiteration_becomes_runtime_error",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "def g():\n    yield 1\n    raise StopIteration()\n\n\nr = 0\ntry:\n    xs = list(g())\nexcept RuntimeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raise_keeps_extended_elements",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nxs = [0]\ntry:\n    xs.extend(h())\nexcept E:\n    r = xs[-1]\n"
+  },
+  {
+   "name": "generator_raise_keeps_set_update",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\ns = {1}\ntry:\n    s.update(h())\nexcept E:\n    r = 0\n    for x in s:\n        r = x\n"
+  },
+  {
+   "name": "generator_raise_keeps_dict_update",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nd = {\"b\": 1}\ntry:\n    d.update(p())\nexcept E:\n    r = d[\"a\"]\n"
+  },
+  {
+   "name": "generator_raise_keeps_difference_update",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\ns = {1}\nr = 0\ntry:\n    s.difference_update(g())\nexcept E:\n    try:\n        s.pop()\n    except KeyError:\n        r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raises_through_iter_in_membership",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nr = 0\ntry:\n    b = 5 in C()\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_stopiteration_subclass_in_list",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nr = 0\ntry:\n    xs = list(gs())\nexcept RuntimeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_stopiteration_subclass_in_for",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nr = 0\ntry:\n    for x in gs():\n        pass\nexcept RuntimeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_stopiteration_subclass_in_membership",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\nclass S(StopIteration):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef h():\n    yield \"a\"\n    raise E()\n\n\ndef p():\n    yield (\"a\", \"s\")\n    raise E()\n\n\ndef gs():\n    yield 1\n    raise S()\n\n\nclass C:\n    def __iter__(self):\n        yield 1\n        raise E()\n\n\nr = 0\ntry:\n    b = 5 in gs()\nexcept RuntimeError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raises_through_yield_from",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\ndef outer():\n    yield from g()\n\n\nr = 0\ntry:\n    xs = list(outer())\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "generator_raises_through_send",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\ndef g():\n    yield 1\n    raise E()\n\n\nit = g()\nnext(it)\nr = 0\ntry:\n    it.send(None)\nexcept E:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "dict_from_generator_of_pairs",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "def p():\n    yield (\"a\", \"s\")\n\n\nd = dict(p())\nr = d[\"a\"]\n"
+  },
+  {
+   "name": "generator_expression_of_pairs_in_dict",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "def g():\n    yield (\"a\", \"s\")\n\n\nd = dict(x for x in g())\nr = d[\"a\"]\n"
+  },
+  {
+   "name": "generator_expression_raise_keeps_dict_update",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "class E(Exception):\n    pass\n\n\ndef g2():\n    yield (\"a\", \"s\")\n    raise E()\n\n\nd = {\"a\": 0}\nr = 0\ntry:\n    d.update(x for x in g2())\nexcept E:\n    r = d[\"a\"]\n"
+  },
+  {
+   "name": "filtered_list_comprehension_may_be_nonempty",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "ys = [x for x in [1, 2] if x]\nr = ys.pop()\n"
+  },
+  {
+   "name": "filtered_set_comprehension_may_be_nonempty",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "r = {x for x in [1, 2] if x}.pop()\n"
+  },
+  {
+   "name": "yield_from_non_iterable_raises",
+   "rule": "transfer:generator-raises-at-consumption",
+   "source": "def outer():\n    yield from 5\n\n\nr = 0\ntry:\n    xs = list(outer())\nexcept TypeError:\n    r = \"caught\"\n"
   },
   {
    "name": "base_catches_derived",
@@ -1171,6 +1990,441 @@
    "name": "else_skipped_on_raise",
    "rule": "transfer:try-else-only-on-normal",
    "source": "xs = [1]\nw = \"before\"\ntry:\n    v = xs[5]\nexcept IndexError as e:\n    v = 0\nelse:\n    w = 1\n"
+  },
+  {
+   "name": "bytes_count_str_in_one_context",
+   "rule": "bytes.count",
+   "source": "class K:\n    def count(self, s):\n        raise TypeError(\"t\")\n\n\ndef g(b, s, d):\n    try:\n        n = b.count(s)\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng(K(), 1, [1])\ng(\"ab\".encode(), \"a\", {\"a\": 1})\n"
+  },
+  {
+   "name": "call_s_encode_decode_encoding_utf_8",
+   "rule": "bytes.decode",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.encode().decode(encoding=\"utf-8\")\nr = 1\n"
+  },
+  {
+   "name": "call_s_encode_hex_sep",
+   "rule": "bytes.hex",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.encode().hex(sep=\":\")\nr = 1\n"
+  },
+  {
+   "name": "call_s_encode_split_maxsplit_1",
+   "rule": "bytes.split",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.encode().split(maxsplit=1)\nr = 1\n"
+  },
+  {
+   "name": "call_s_encode_splitlines_keepends_true",
+   "rule": "bytes.splitlines",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.encode().splitlines(keepends=True)\nr = 1\n"
+  },
+  {
+   "name": "keywords_are_keys",
+   "rule": "dict",
+   "source": "d = dict(a=2)\nr = d[\"a\"]\n"
+  },
+  {
+   "name": "keywords_after_mapping",
+   "rule": "dict",
+   "source": "d = dict({\"a\": 1}, b=\"s\")\nr = d[\"b\"]\n"
+  },
+  {
+   "name": "keywords_into_weak_mapping",
+   "rule": "dict",
+   "source": "ds = [{\"a\": 1}, {\"a\": 2}]\nd = dict(ds[0], b=\"s\")\nr = d[\"b\"]\n"
+  },
+  {
+   "name": "dict_from_keys_view",
+   "rule": "dict",
+   "source": "r = 0\ntry:\n    v = dict({\"a\": 1}.keys())\n    r = 1\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "dict_from_values_view",
+   "rule": "dict",
+   "source": "r = 0\ntry:\n    v = dict({\"a\": 1}.values())\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "fromkeys_unhashable",
+   "rule": "dict.fromkeys",
+   "source": "r = 0\ntry:\n    v = dict.fromkeys([[1]])\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "fromkeys_unhashable_key_in_one_context",
+   "rule": "dict.fromkeys",
+   "source": "def g(ks, d):\n    try:\n        m = {}.fromkeys(ks)\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng(1, [1])\ng([[1]], {\"a\": 1})\n"
+  },
+  {
+   "name": "get_of_deeply_nested_tuple",
+   "rule": "dict.get",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    d = {u: 1}\n    g = d.get(v)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "pop_unhashable_key_of_empty_dict",
+   "rule": "dict.pop",
+   "source": "def g(k, d):\n    v = {}.pop(k, 0)\n    for x in d:\n        d.clear()\n\n\ng(1, [1])\ng([1], {\"a\": 1})\n"
+  },
+  {
+   "name": "str_of_key_error_for_deeply_nested_tuple",
+   "rule": "dict.pop",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    try:\n        g = {1: 1}.pop(v)\n    except KeyError as e:\n        s = str(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "computed_key_may_remove_literal_key",
+   "rule": "dict.pop",
+   "source": "d = {\"a\": 1}\nd.pop(\"A\".lower())\nv = d.get(\"a\")\n"
+  },
+  {
+   "name": "popitem_on_weak_receiver",
+   "rule": "dict.popitem",
+   "source": "ds = [{\"a\": 1}, {\"b\": 2}]\nd = ds[0]\nv = d.popitem()\nr = 0\ntry:\n    w = d.popitem()\nexcept KeyError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "popitem_may_remove_literal_key",
+   "rule": "dict.popitem",
+   "source": "d = {\"a\": 1}\nd.popitem()\nv = d.get(\"a\")\n"
+  },
+  {
+   "name": "object_accepts_program_objects",
+   "rule": "isinstance",
+   "source": "class A:\n    pass\n\n\na = A()\nr = 0\nif isinstance(a, object):\n    r = \"s\"\n"
+  },
+  {
+   "name": "exception_accepts_program_subclasses",
+   "rule": "isinstance",
+   "source": "class AppError(Exception):\n    pass\n\n\ne = AppError()\nr = 0\nif isinstance(e, Exception):\n    r = \"s\"\n"
+  },
+  {
+   "name": "object_accepts_bytes",
+   "rule": "isinstance",
+   "source": "b = \"x\".encode()\nr = 0\nif isinstance(b, object):\n    r = \"s\"\n"
+  },
+  {
+   "name": "alias_in_tuple_of_classes",
+   "rule": "isinstance",
+   "source": "class K:\n    pass\n\n\nclass J:\n    pass\n\n\nK2 = K\nk = K()\nr = 0\nif isinstance(k, (J, K2)):\n    r = \"s\"\n"
+  },
+  {
+   "name": "isinstance_tuple_of_non_types",
+   "rule": "isinstance",
+   "source": "r = 0\ntry:\n    v = isinstance(1, (1,))\n    r = 1\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "per_context_u15",
+   "rule": "isinstance",
+   "source": "def g(c, d):\n    try:\n        e = isinstance(1, c)\n    except TypeError:\n        for k in d:\n            d.clear()\n\n\ng(1, [1])\ng((1,), {\"a\": 1})\n"
+  },
+  {
+   "name": "deeply_nested_classinfo",
+   "rule": "isinstance",
+   "source": "class C:\n    pass\n\n\nt = (C,)\nfor i in range(100000):\n    t = (t,)\nr = 0\ntry:\n    b = isinstance(1, t)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "len_of_huge_range",
+   "rule": "len",
+   "source": "n = 10 ** 400\nr = 0\ntry:\n    k = len(range(n))\nexcept OverflowError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "runs_the_returned_iterator",
+   "rule": "list",
+   "source": "class Box:\n    def __init__(self):\n        self.ran = 0\n        self.asked = 0\n\n\nclass Q:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = \"q\"\n        return \"q\"\n\n\nclass R:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return Q(self.b)\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = 1\n        return \"r\"\n\n    def __len__(self):\n        self.b.asked = \"r\"\n        return 1\n\n\nclass S:\n    def __init__(self, b):\n        self.b = b\n\n    def __iter__(self):\n        return R(self.b)\n\n\nb = Box()\nv = list(S(b))\nw = b.ran\n"
+  },
+  {
+   "name": "length_hint_raises",
+   "rule": "list",
+   "source": "class S:\n    def __iter__(self):\n        return iter([])\n\n    def __len__(self):\n        return 1 // 0\n\n\nr = 0\ntry:\n    xs = list(S())\n    r = \"listed\"\nexcept ZeroDivisionError:\n    v = r\n"
+  },
+  {
+   "name": "length_hint_mutates",
+   "rule": "list",
+   "source": "class S:\n    def __init__(self, d):\n        self.d = d\n\n    def __iter__(self):\n        return iter([])\n\n    def __len__(self):\n        self.d[\"n\"] = 1\n        return 0\n\n\nd = {\"a\": 1}\nxs = list(S(d))\nv = d[\"n\"]\n"
+  },
+  {
+   "name": "length_hint_type_error_swallowed",
+   "rule": "list",
+   "source": "class S:\n    def __iter__(self):\n        return iter([1])\n\n    def __len__(self):\n        raise TypeError(\"no length\")\n\n\nv = list(S())\n"
+  },
+  {
+   "name": "length_hint_negative_raises",
+   "rule": "list",
+   "source": "class S:\n    def __iter__(self):\n        return iter([1])\n\n    def __len__(self):\n        return -1\n\n\nr = 0\ntry:\n    v = list(S())\nexcept ValueError:\n    r = \"negative\"\n"
+  },
+  {
+   "name": "length_hint_method",
+   "rule": "list",
+   "source": "class S:\n    def __init__(self):\n        self.asked = 0\n\n    def __iter__(self):\n        return iter([1])\n\n    def __length_hint__(self):\n        self.asked = 1\n        return 1\n\n\ns = S()\nv = list(s)\nw = s.asked\n"
+  },
+  {
+   "name": "distinct_elements_of_a_program_iterator",
+   "rule": "list",
+   "source": "class Box:\n    def __init__(self, v):\n        self.v = v\n\n\nclass R:\n    def __init__(self):\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 2:\n            raise StopIteration\n        self.i = self.i + 1\n        return Box(self.i)\n\n\nxs = list(R())\nxs[0].v = True\nw = xs[1].v\n"
+  },
+  {
+   "name": "elements_of_a_program_iterator",
+   "rule": "list",
+   "source": "class R:\n    def __init__(self):\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        return \"r\"\n\n\nv = list(R())\nw = v[0]\n"
+  },
+  {
+   "name": "list_of_huge_range",
+   "rule": "list",
+   "source": "def f() -> None:\n    try:\n        r = list((range(10 ** 400)))\n        ok = 1\n    except OverflowError:\n        hit = 1\n\n\ndef g() -> None:\n    v = range(10 ** 400)\n    try:\n        r = list(v)\n        ok = 1\n    except OverflowError:\n        hit = 1\n\n\nf()\ng()\n"
+  },
+  {
+   "name": "count_of_deeply_nested_lists",
+   "rule": "list.count",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    n = [x].count(y)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "count_of_self_referencing_lists",
+   "rule": "list.count",
+   "source": "x = []\nx.append(x)\ny = []\ny.append(y)\nr = 0\ntry:\n    n = x.count(y)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "runs_the_returned_iterator",
+   "rule": "list.extend",
+   "source": "class Box:\n    def __init__(self):\n        self.ran = 0\n        self.asked = 0\n\n\nclass Q:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = \"q\"\n        return \"q\"\n\n\nclass R:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return Q(self.b)\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = 1\n        return \"r\"\n\n    def __len__(self):\n        self.b.asked = \"r\"\n        return 1\n\n\nclass S:\n    def __init__(self, b):\n        self.b = b\n\n    def __iter__(self):\n        return R(self.b)\n\n\nb = Box()\nv = [0]\nv.extend(S(b))\nw = b.ran\n"
+  },
+  {
+   "name": "length_hint_mutates",
+   "rule": "list.extend",
+   "source": "class S:\n    def __init__(self):\n        self.asked = 0\n\n    def __iter__(self):\n        return iter([1])\n\n    def __len__(self):\n        self.asked = 1\n        return 1\n\n\ns = S()\nxs = [0]\nxs.extend(s)\nw = s.asked\n"
+  },
+  {
+   "name": "extend_with_huge_range_in_one_context",
+   "rule": "list.extend",
+   "source": "def g(n, src, d):\n    xs = []\n    try:\n        r = 1 // n\n        xs.extend(src)\n    except Exception:\n        for k in d:\n            d.clear()\n\n\ng(0, [1], [1])\ng(1, range(10 ** 400), {\"a\": 1})\n"
+  },
+  {
+   "name": "index_of_deeply_nested_lists",
+   "rule": "list.index",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    n = [x].index(y)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "index_of_deeply_nested_tuple_in_shallow_list",
+   "rule": "list.index",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    n = [1].index(v)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "insert_at_huge_index",
+   "rule": "list.insert",
+   "source": "n = 10 ** 400\nr = 0\ntry:\n    xs = [1]; xs.insert(n, 2)\nexcept OverflowError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "second_pop_raises",
+   "rule": "list.pop",
+   "source": "xs = [1]\na = xs.pop()\nr = 0\ntry:\n    b = xs.pop()\nexcept IndexError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "list_pop_weak_twice",
+   "rule": "list.pop",
+   "source": "ls = [[1], [2]]\nxs = ls[0]\na = xs.pop()\nr = 0\ntry:\n    b = xs.pop()\nexcept IndexError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "list_remove_may_empty",
+   "rule": "list.remove",
+   "source": "xs = [1]\nxs.remove(1)\nr = 0\ntry:\n    x = xs.pop()\nexcept IndexError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "list_remove_weak_may_empty",
+   "rule": "list.remove",
+   "source": "ls = [[1], [1]]\nxs = ls[0]\nxs.remove(1)\nr = 0\ntry:\n    w = xs.pop()\nexcept IndexError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "remove_of_deeply_nested_lists",
+   "rule": "list.remove",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    [x].remove(y)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "print_of_deeply_nested_list",
+   "rule": "print",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    print(x)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "print_of_huge_int",
+   "rule": "print",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    print(n)\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "print_of_caught_exception_with_deep_argument",
+   "rule": "print",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    try:\n        raise ValueError(x)\n    except ValueError as e:\n        print(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "repr_of_deeply_nested_list",
+   "rule": "repr",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    s = repr(x)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "repr_of_caught_exception_with_deep_argument",
+   "rule": "repr",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    try:\n        raise ValueError(x)\n    except ValueError as e:\n        s = repr(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_list_field_set_call",
+   "rule": "set",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass P:\n    x: list\n\n\np = P([1])\nr = 0\ntry:\n    s = set([p])\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "keys_view_in_set_call",
+   "rule": "set",
+   "source": "d = {\"a\": 1}\nk = d.keys()\nr = 0\ntry:\n    s = set([k])\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "deeply_nested_tuple_elements",
+   "rule": "set",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    c = set([u, v])\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "frozen_dataclass_list_field_set_add",
+   "rule": "set.add",
+   "source": "from dataclasses import dataclass\n\n\n@dataclass(frozen=True)\nclass P:\n    x: list\n\n\np = P([1])\ns = set()\nr = 0\ntry:\n    s.add(p)\nexcept TypeError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "add_of_deeply_nested_tuple",
+   "rule": "set.add",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    s = {u}\n    s.add(v)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "discard_may_empty",
+   "rule": "set.discard",
+   "source": "s = {1}\ns.discard(1)\nr = 0\ntry:\n    x = s.pop()\nexcept KeyError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_discard_weak_may_empty",
+   "rule": "set.discard",
+   "source": "ss = [{1}, {1}]\ns = ss[0]\ns.discard(1)\nr = 0\ntry:\n    w = s.pop()\nexcept KeyError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_pop_twice",
+   "rule": "set.pop",
+   "source": "s = {1}\na = s.pop()\nr = 0\ntry:\n    b = s.pop()\nexcept KeyError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "set_remove_may_empty",
+   "rule": "set.remove",
+   "source": "s = {1}\ns.remove(1)\nr = 0\ntry:\n    x = s.pop()\nexcept KeyError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "print_of_key_error_for_deeply_nested_tuple",
+   "rule": "set.remove",
+   "source": "u = (0,)\nv = (0,)\nfor i in range(100000):\n    u = (u,)\n    v = (v,)\nr = 0\ntry:\n    try:\n        {1}.remove(v)\n    except KeyError as e:\n        print(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "elements_of_a_program_iterator",
+   "rule": "set.union",
+   "source": "class RS:\n    def __init__(self):\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        return \"r\"\n\n\nu = set().union(RS(), [3])\nw = u.pop()\n"
+  },
+  {
+   "name": "elements_of_a_program_iterator",
+   "rule": "set.update",
+   "source": "class RS:\n    def __init__(self):\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        return \"r\"\n\n\ns = set()\ns.update(RS())\nw = s.pop()\n"
+  },
+  {
+   "name": "set_update_after_allocation_in_loop",
+   "rule": "set.update",
+   "source": "s = {\"a\", \"b\"}\nfor k in s:\n    s.update({\"z\"})\n"
+  },
+  {
+   "name": "str_of_deeply_nested_list",
+   "rule": "str",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    s = str(x)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "str_of_huge_int",
+   "rule": "str",
+   "source": "n = 10 ** 5000\nr = 0\ntry:\n    s = str(n)\nexcept ValueError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "str_of_unknown_int_in_handler",
+   "rule": "str",
+   "source": "n = 1\nfor i in range(5000):\n    n = n * 10\nd = {\"a\": 1}\nr = 0\ntry:\n    a = str(n)\n    b = d[\"k\"]\nexcept Exception:\n    r = len(a)\n"
+  },
+  {
+   "name": "str_of_caught_exception_with_deep_argument",
+   "rule": "str",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    try:\n        raise ValueError(x)\n    except ValueError as e:\n        s = str(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "str_of_built_exception_with_deep_argument",
+   "rule": "str",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    e = ValueError(x)\n    s = str(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "call_s_encode_errors_strict",
+   "rule": "str.encode",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.encode(errors=\"strict\")\nr = 1\n"
+  },
+  {
+   "name": "call_s_encode_encoding_utf_8",
+   "rule": "str.encode",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.encode(encoding=\"utf-8\")\nr = 1\n"
+  },
+  {
+   "name": "call_s_expandtabs_tabsize_4",
+   "rule": "str.expandtabs",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.expandtabs(tabsize=4)\nr = 1\n"
+  },
+  {
+   "name": "find_none_start_in_one_context",
+   "rule": "str.find",
+   "source": "def g(start, d):\n    n = \"ab\".find(\"a\", start)\n    for k in d:\n        d.clear()\n\n\ng(0, [1])\ng(None, {\"a\": 1})\n"
+  },
+  {
+   "name": "format_of_deeply_nested_list",
+   "rule": "str.format",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    v = \"{}\".format(x)\n    r = 1\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "format_of_caught_exception_with_deep_argument",
+   "rule": "str.format",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    try:\n        raise ValueError(x)\n    except ValueError as e:\n        s = \"{}\".format(e)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "format_map_of_deeply_nested_list",
+   "rule": "str.format_map",
+   "source": "x = []\nfor i in range(100000):\n    x = [x]\nr = 0\ntry:\n    v = \"{a}\".format_map({\"a\": x})\n    r = 1\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "asks_the_first_iterator_and_runs_the_second",
+   "rule": "str.join",
+   "source": "class Box:\n    def __init__(self):\n        self.ran = 0\n        self.asked = 0\n\n\nclass Q:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = \"q\"\n        return \"q\"\n\n\nclass R:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return Q(self.b)\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = 1\n        return \"r\"\n\n    def __len__(self):\n        self.b.asked = \"r\"\n        return 1\n\n\nclass S:\n    def __init__(self, b):\n        self.b = b\n\n    def __iter__(self):\n        return R(self.b)\n\n\nb = Box()\nv = \"\".join(S(b))\nw = b.ran\nx = b.asked\n"
+  },
+  {
+   "name": "call_s_rsplit_maxsplit_1",
+   "rule": "str.rsplit",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.rsplit(maxsplit=1)\nr = 1\n"
+  },
+  {
+   "name": "call_s_split_maxsplit_1",
+   "rule": "str.split",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.split(maxsplit=1)\nr = 1\n"
+  },
+  {
+   "name": "call_s_split_sep",
+   "rule": "str.split",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.split(sep=\" \")\nr = 1\n"
+  },
+  {
+   "name": "call_s_splitlines_keepends_true",
+   "rule": "str.splitlines",
+   "source": "xs = [3, 1, 2]\nd = {\"a\": 1}\ns = \"a b c\"\nv = s.splitlines(keepends=True)\nr = 1\n"
+  },
+  {
+   "name": "runs_the_returned_iterator",
+   "rule": "tuple",
+   "source": "class Box:\n    def __init__(self):\n        self.ran = 0\n        self.asked = 0\n\n\nclass Q:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return self\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = \"q\"\n        return \"q\"\n\n\nclass R:\n    def __init__(self, b):\n        self.b = b\n        self.i = 0\n\n    def __iter__(self):\n        return Q(self.b)\n\n    def __next__(self):\n        if self.i == 1:\n            raise StopIteration\n        self.i = 1\n        self.b.ran = 1\n        return \"r\"\n\n    def __len__(self):\n        self.b.asked = \"r\"\n        return 1\n\n\nclass S:\n    def __init__(self, b):\n        self.b = b\n\n    def __iter__(self):\n        return R(self.b)\n\n\nb = Box()\nv = tuple(S(b))\nw = b.ran\n"
+  },
+  {
+   "name": "length_hint_mutates",
+   "rule": "tuple",
+   "source": "class S:\n    def __init__(self):\n        self.asked = 0\n\n    def __iter__(self):\n        return iter([1])\n\n    def __len__(self):\n        self.asked = 1\n        return 1\n\n\ns = S()\nv = tuple(s)\nw = s.asked\n"
+  },
+  {
+   "name": "count_of_deeply_nested_lists",
+   "rule": "tuple.count",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    n = (x,).count(y)\nexcept RecursionError:\n    r = \"s\"\n"
+  },
+  {
+   "name": "index_of_deeply_nested_lists",
+   "rule": "tuple.index",
+   "source": "x = []\ny = []\nfor i in range(100000):\n    x = [x]\n    y = [y]\nr = 0\ntry:\n    n = (x,).index(y)\nexcept RecursionError:\n    r = \"s\"\n"
   }
  ]
 }

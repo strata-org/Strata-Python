@@ -145,22 +145,54 @@ structure NodeId where
   digest : UInt64
   /-- Argument indices, **innermost first**. -/
   path : List Nat
+  /-- For an allocation site in a called function: the call sites that lead to the call,
+      innermost first, as `NodeId.render` writes them after the path (`NodeId.inFrames`), e.g.
+      `<3.1<5.0`. Empty for a node of the program. -/
+  frames : String := ""
+  /-- The digest of the call sites. -/
+  framesDigest : UInt64 := 0
 deriving Repr, Inhabited, DecidableEq
 
 instance : Hashable NodeId where
-  hash id := id.digest
+  hash id := if id.frames.isEmpty then id.digest else mixHash id.digest id.framesDigest
 
 /-- The module root: the empty path. -/
-def NodeId.root : NodeId := ⟨mixHash 7 11, []⟩
+def NodeId.root : NodeId := ⟨mixHash 7 11, [], "", 0⟩
 
 /-- The child at argument index `i`. O(1), and shares the parent's tail. -/
 def NodeId.child (parent : NodeId) (i : Nat) : NodeId :=
-  ⟨mixHash parent.digest (Hashable.hash i), i :: parent.path⟩
+  ⟨mixHash parent.digest (Hashable.hash i), i :: parent.path, parent.frames, parent.framesDigest⟩
 
-/-- `0.2.1`, outermost first -- the path is stored the other way round. -/
+/-- `0.2.1`, outermost first -- the path is stored the other way round. An allocation site in a
+    called function adds its call sites, innermost first: `0.2.1<3.1<5.0`. -/
+def NodeId.pathText (path : List Nat) : String :=
+  if path.isEmpty then "root" else ".".intercalate (path.reverse.map toString)
+
 def NodeId.render (id : NodeId) : String :=
-  if id.path.isEmpty then "root"
-  else ".".intercalate (id.path.reverse.map toString)
+  NodeId.pathText id.path ++ id.frames
+
+/-- The call sites that lead to the frame a state belongs to, innermost first, with their
+    digest. Empty at module level. -/
+structure CallFrames where
+  /-- The call sites as `NodeId.frames` holds them. -/
+  text   : String := ""
+  digest : UInt64 := 0
+deriving Repr, Inhabited, DecidableEq
+
+/-- The frames of a call made at `site`. -/
+def CallFrames.push (frames : CallFrames) (site : NodeId) : CallFrames :=
+  ⟨"<" ++ NodeId.pathText site.path ++ frames.text, mixHash frames.digest site.digest⟩
+
+/-- The allocation site `site` in a frame. A called function's objects get sites of their own,
+    so an allocation in a call never folds an object of the caller into a summary: the caller
+    may hold that object in a value that no state contains, such as the first argument of
+    `f(mk(1), mk("s"))` while the second is evaluated, and such a value would not be renamed. -/
+def NodeId.inFrames (site : NodeId) (frames : CallFrames) : NodeId :=
+  { site with frames := frames.text, framesDigest := frames.digest }
+
+/-- The node that the site `site` belongs to, without the call sites. -/
+def NodeId.withoutFrames (site : NodeId) : NodeId :=
+  { site with frames := "", framesDigest := 0 }
 
 instance : ToString NodeId := ⟨NodeId.render⟩
 
@@ -441,6 +473,33 @@ def renameLoc (v : AbsVal) (old new : Loc) : AbsVal :=
   if old ∈ v.locs then
     { v with locs := Fset.insert new (v.locs.filter (· ≠ old)) }
   else v
+
+/-- `v`, with each location's site without its call sites (`NodeId.withoutFrames`). -/
+def withoutFrames (v : AbsVal) : AbsVal :=
+  if v.locs.all (·.site.frames.isEmpty) then v
+  else { v with locs := v.locs.foldr (fun l acc =>
+    Fset.insert { l with site := l.site.withoutFrames } acc) [] }
+
+/-- The most literals of one tag that a value in the state enumerates (`capLits`). -/
+def litCap : Nat := 16
+
+/-- `v`, with each tag that has more than `litCap` literals open and without its literals. It
+    bounds the cost of a join on a cell: e.g. each store `d[k] = i` with `k` among many literal
+    keys joins `i` into every key's cell. The tags don't change, so neither does the meaning
+    (`capLits_gamma`). -/
+def capLits (v : AbsVal) : AbsVal :=
+  if v.lits.length ≤ litCap then v else
+  let over := v.tags.filter fun t => litCap < v.lits.countP (·.tag == t)
+  if over.isEmpty then v else
+  { v with lits := v.lits.filter (fun l => decide (l.tag ∉ over))
+           litsOpen := Fset.union v.litsOpen over }
+
+/-- Whether joining `v` into `old` adds nothing: each part of `v` is in `old`, and each literal
+    of `v` is in `old` or has a tag that `old` leaves open (`covers_join_gamma`). -/
+def covers (old v : AbsVal) : Bool :=
+  v.tags.all (· ∈ old.tags) && v.locs.all (· ∈ old.locs) && v.funcs.all (· ∈ old.funcs) &&
+    v.classes.all (· ∈ old.classes) && v.litsOpen.all (· ∈ old.litsOpen) &&
+    v.lits.all (fun l => l.tag ∈ old.litsOpen || l ∈ old.lits) && (!v.witness || old.witness)
 
 end AbsVal
 

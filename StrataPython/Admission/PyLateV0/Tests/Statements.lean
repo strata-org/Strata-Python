@@ -169,7 +169,7 @@ def testConstructException (request : ExceptionConstruction)
   if request.className == "BrokenException" then
     pure (raisedFlow "TypeError" state (V [.tobj "TypeError"]))
   else
-    let (value, allocated) :=
+    let (value, allocated, _) :=
       allocate state request.position.id (.obj request.className) []
     let ordered :=
       containsTag (allocated.envGet "argument_evaluated") .tbool

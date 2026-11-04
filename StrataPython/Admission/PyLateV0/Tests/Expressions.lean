@@ -140,11 +140,9 @@ def testMembershipRows : IO Unit := do
     "membership residual heading differs"
   ensure (caseIs builtinResult "dict" "builtin contains")
     "builtin membership row differs"
-  ensure builtin.normal.isSome "dict membership lost oracle normal flow"
-  ensure (!hasRaised builtin "TypeError")
-    "dict membership strengthened beyond the direct oracle"
-  ensure (builtinContext.obligations.any (·.kind == "hashability"))
-    "dict membership lost the oracle hashability obligation"
+  -- A dict hashes the probe, and a list is unhashable: `[1] in d` raises TypeError.
+  ensure builtin.normal.isNone "a list probe in a dict has a normal outcome"
+  ensure (hasRaised builtin "TypeError") "a list probe in a dict doesn't raise TypeError"
   let (failed, failedContext) :=
     (membership services position true (V [.tint]) (V [.tint]) AState.empty).run
       { policy := Policy.audit }

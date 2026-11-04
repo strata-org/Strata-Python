@@ -113,9 +113,26 @@ def dumpRules : IO Unit := do
   for r in RuleDriven.Syntax.syntaxRuleSet.rules do
     IO.println s!"syntax\t{r.key.render}"
 
+/-- Every builtin rule's signature, one per line, as
+    `list.insert<TAB>index:positionalOnly:required,object:positionalOnly:required<TAB>varPos<TAB>varKw<TAB>exact`,
+    so that a gate can compare it with CPython's. -/
+def dumpSignatures : IO Unit := do
+  for r in RuleDriven.builtinRuleSet.rules do
+    let s := r.callable.signature
+    let kind : RuleDriven.ParamKind → String
+      | .positionalOnly => "positionalOnly"
+      | .positionalOrKeyword => "positionalOrKeyword"
+      | .keywordOnly => "keywordOnly"
+    let params := ",".intercalate (s.parameters.map fun p =>
+      s!"{p.name}:{kind p.kind}:{if p.required then "required" else "optional"}")
+    IO.println s!"{r.key.render}\t{params}\t{s.varPos}\t{s.varKw}\t{r.callable.exactSignature}"
+
 def main (args : List String) : IO UInt32 := do
   if args == ["--dump-rules"] then
     dumpRules
+    return 0
+  if args == ["--dump-signatures"] then
+    dumpSignatures
     return 0
   match parseArgs args with
   | none =>

@@ -28,6 +28,10 @@ def positional (name : String) (required : Bool := true) : Parameter :=
 def keywordOnly (name : String) (required : Bool := true) : Parameter :=
   ⟨name, .keywordOnly, required⟩
 
+/-- A parameter that a call may pass by position or by keyword, e.g. `s.split(maxsplit=1)`. -/
+def keywordable (name : String) (required : Bool := true) : Parameter :=
+  ⟨name, .positionalOrKeyword, required⟩
+
 def receiver : ValueExpr := .read .receiver
 def parameter (name : String) : ValueExpr := .read (.parameter name)
 
@@ -54,6 +58,10 @@ def functionRule (name : String) (parameters : List Parameter)
 /-- CPython's index conversion, used for every integral builtin argument. -/
 def index : ArgContract := .supportsIndex
 def str : ArgContract := .string
+/-- A slice bound of a search, e.g. `start` of `s.find(x, start)`: None, or an index. -/
+def bound : ArgContract := .optional .supportsIndex
+/-- A bytes-like argument, e.g. the `old` of `b.replace(old, new)`. -/
+def bytesLike : ArgContract := .bytesLike false false
 def optionalStr : ArgContract := .optional .string
 
 def normalOrRaise (value : ValueExpr) (cls : String) : Plan :=
@@ -61,6 +69,18 @@ def normalOrRaise (value : ValueExpr) (cls : String) : Plan :=
     .normal value,
     .raise (RaiseSpec.machine cls)
   ]
+
+/-- `body`, and a RecursionError when comparing the argument `value` with the receiver's
+elements may recurse too deeply (`withinComparisonNesting`), as in `count`, `index` and
+`remove`. -/
+def comparingElements (value : String) (body : Plan) : Plan :=
+  let checked := .require (.withinComparisonNesting (.elements .receiver) (parameter value))
+    (RaiseSpec.machine "RecursionError") body
+  -- An element or a value of unknown type compares by its own `__eq__`, which may run any code.
+  let unknown := Plan.obligate "dispatch-any" "comparing elements that may be of unknown type"
+    checked
+  .branch (.mayHoldAny receiver) unknown
+    (.branch (.mayHoldAny (parameter value)) unknown checked)
 
 /-- A normal completion, or a raise of any exception class (`anyRaisableClasses`). -/
 def normalOrRaiseAny (value : ValueExpr) : Plan :=
@@ -118,7 +138,8 @@ def listAppendRule : Rule :=
 def listInsertRule : Rule :=
   methodRule .tlist "insert"
     [positional "index", positional "object"]
-    (.mutate (.grow receiver .list (.fixed .elem) (parameter "object"))
+    (.require (.fitsIndexSize (parameter "index")) (RaiseSpec.machine "OverflowError") <|
+      .mutate (.grow receiver .list (.fixed .elem) (parameter "object"))
       (.normal .none))
     [("index", index), ("object", .any)]
 
@@ -127,24 +148,28 @@ def listExtendRule : Rule :=
     (.mutate
       (.grow receiver .list (.fixed .elem) (.elements (.parameter "iterable")))
       (.normal .none))
-    [("iterable", .iterable)]
+    [("iterable", .materialized .iterable (lengthHint := true))]
+
+/-- A removal may leave the collection empty: its size becomes unknown. -/
+def mayBecomeEmpty (cls : LocCls) (next : Plan) : Plan :=
+  .mutate (.emptiness receiver cls .top) next
 
 /-- An empty list always raises; a nonempty one raises only when an explicit
-    index can be out of range. -/
+    index can be out of range. A removal may leave the list empty. -/
 def listPopRule : Rule :=
   methodRule .tlist "pop" [positional "index" false]
     (.branch (.definitelyEmpty receiver)
       (.raise (RaiseSpec.machine "IndexError"))
       (.branch (.definitelyNonempty receiver)
         (.branch (.supplied "index")
-          (normalOrRaise (.elements .receiver) "IndexError")
-          (.normal (.elements .receiver)))
-        (normalOrRaise (.elements .receiver) "IndexError")))
+          (mayBecomeEmpty .list (normalOrRaise (.elements .receiver) "IndexError"))
+          (mayBecomeEmpty .list (.normal (.elements .receiver))))
+        (mayBecomeEmpty .list (normalOrRaise (.elements .receiver) "IndexError"))))
     [("index", index)]
 
 def listRemoveRule : Rule :=
   methodRule .tlist "remove" [positional "value"]
-    (normalOrRaise .none "ValueError")
+    (comparingElements "value" (mayBecomeEmpty .list (normalOrRaise .none "ValueError")))
     [("value", .any)]
 
 def listClearRule : Rule :=
@@ -156,15 +181,19 @@ def listCopyRule : Rule :=
     fresh .list [(.elem, .elements .receiver)]
 
 def listCountRule : Rule :=
-  methodRule .tlist "count" [positional "value"] (.normal .int)
-    [("value", .any)]
+  methodRule .tlist "count" [positional "value"] (comparingElements "value" (.normal .int))
+    [("value", .invokesHook "__eq__")]
 
 def listIndexRule : Rule :=
   methodRule .tlist "index" [
       positional "value",
       positional "start" false,
       positional "stop" false
-    ] (normalOrRaise .int "ValueError")
+    ] (comparingElements "value" <|
+        -- The ValueError's message is built with `repr(value)`, which recurses into a deeply
+        -- nested value even when no element is compared with it, e.g. `[1].index(t)`.
+        .require (.withinNestingLimit (parameter "value")) (RaiseSpec.machine "RecursionError")
+          (normalOrRaise .int "ValueError"))
     [("value", .any), ("start", index), ("stop", index)]
 
 def listSortRule : Rule :=
@@ -189,12 +218,12 @@ def setAddRule : Rule :=
     [("element", .hashable)]
 
 def setDiscardRule : Rule :=
-  methodRule .tset "discard" [positional "element"] (.normal .none)
+  methodRule .tset "discard" [positional "element"] (mayBecomeEmpty .set (.normal .none))
     [("element", .setElement)]
 
 def setRemoveRule : Rule :=
   methodRule .tset "remove" [positional "element"]
-    (normalOrRaise .none "KeyError")
+    (mayBecomeEmpty .set (normalOrRaise .none "KeyError"))
     [("element", .setElement)]
 
 def setPopRule : Rule :=
@@ -202,8 +231,8 @@ def setPopRule : Rule :=
     (.branch (.definitelyEmpty receiver)
       (.raise (RaiseSpec.machine "KeyError"))
       (.branch (.definitelyNonempty receiver)
-        (.normal (.elements .receiver))
-        (normalOrRaise (.elements .receiver) "KeyError")))
+        (mayBecomeEmpty .set (.normal (.elements .receiver)))
+        (mayBecomeEmpty .set (normalOrRaise (.elements .receiver) "KeyError"))))
 
 def setClearRule : Rule :=
   methodRule .tset "clear" [] <|
@@ -277,7 +306,7 @@ def setIsSupersetRule : Rule := setPredicateRule "issuperset"
 def setIsDisjointRule : Rule := setPredicateRule "isdisjoint"
 
 def countRule (tag : Tag) : Rule :=
-  methodRule tag "count" [positional "value"] (.normal .int)
+  methodRule tag "count" [positional "value"] (comparingElements "value" (.normal .int))
     [("value", .any)]
 
 def indexRule (tag : Tag) : Rule :=
@@ -285,15 +314,18 @@ def indexRule (tag : Tag) : Rule :=
       positional "value",
       positional "start" false,
       positional "stop" false
-    ] (normalOrRaise .int "ValueError")
+    ] (comparingElements "value" (normalOrRaise .int "ValueError"))
     [("value", .any), ("start", index), ("stop", index)]
 
 def tupleCountRule : Rule := countRule .ttuple
 def tupleIndexRule : Rule := indexRule .ttuple
 def rangeCountRule : Rule := countRule .trange
 def rangeIndexRule : Rule :=
+  -- A value of unknown type compares by its own `__eq__`, which may run any code.
+  let found := normalOrRaise .int "ValueError"
   methodRule .trange "index" [positional "value"]
-    (normalOrRaise .int "ValueError")
+    (.branch (.mayHoldAny (parameter "value"))
+      (.obligate "dispatch-any" "comparing elements that may be of unknown type" found) found)
     [("value", .any)]
 
 def dictMethodRule (method : DictMethod) (signature : Signature)
@@ -306,10 +338,12 @@ def dictGetRule : Rule :=
     parameters := [positional "key", positional "default" false]
   } [("key", .hashable), ("default", .any)]
 
+/-- An empty dict returns the default, or raises KeyError, without hashing the key, so
+    `{}.pop([1], 0)` is 0. `executePop` raises the TypeError of an unhashable key. -/
 def dictPopRule : Rule :=
   dictMethodRule .pop {
     parameters := [positional "key", positional "default" false]
-  } [("key", .hashable), ("default", .any)]
+  } [("key", .mayHash), ("default", .any)]
 
 def dictKeysRule : Rule := dictMethodRule .keys {}
 def dictValuesRule : Rule := dictMethodRule .values {}
@@ -331,7 +365,7 @@ def dictCopyRule : Rule := dictMethodRule .copy {}
 def dictFromkeysRule : Rule :=
   dictMethodRule .fromkeys {
     parameters := [positional "iterable", positional "value" false]
-  } [("iterable", .iterable), ("value", .any)]
+  } [("iterable", .iterableOf .hashable), ("value", .any)]
 
 def dictClearRule : Rule := dictMethodRule .clear {}
 
@@ -368,17 +402,17 @@ def genSendRule : Rule :=
     yield again or finish. -/
 def genThrowRule : Rule :=
   methodRule .tgen "throw" [
-      positional "value",
-      positional "traceback" false
+      positional "typ",
+      positional "val" false
     ]
     (.alternatives [
       .normal (.elements .receiver),
-      .raise (RaiseSpec.ofOperand "value"),
+      .raise (RaiseSpec.ofOperand "typ"),
       .raise (RaiseSpec.machine "StopIteration"),
       .raise (RaiseSpec.machine "RuntimeError"),
       .raise (RaiseSpec.machine "TypeError")
     ])
-    [("value", .any), ("traceback", .any)]
+    [("typ", .any), ("val", .any)]
 
 /-- Replacement-field evaluation can fail on the format string itself, on a
     missing key or index, or in a `__format__` hook. -/
@@ -396,13 +430,15 @@ def formatOutcomes : Plan :=
     unencodable character a UnicodeEncodeError; neither can be ruled out
     without a codec and character-set domain. -/
 def strFormatMapRule : Rule :=
-  methodRule .tstr "format_map" [positional "mapping"] formatOutcomes
+  methodRule .tstr "format_map" [positional "mapping"]
+    (.require (.withinNestingLimit (parameter "mapping")) (RaiseSpec.machine "RecursionError")
+      formatOutcomes)
     [("mapping", .invokesHook "__getitem__")]
 
 def strEncodeRule : Rule :=
   methodRule .tstr "encode" [
-      positional "encoding" false,
-      positional "errors" false
+      keywordable "encoding" false,
+      keywordable "errors" false
     ]
     (.alternatives [
       .normal .bytes,
@@ -464,7 +500,7 @@ def stringBoundsRule (name needle : String)
       positional "start" false,
       positional "end" false
     ] (.normal result)
-    [(needle, needleContract), ("start", index), ("end", index)]
+    [(needle, needleContract), ("start", bound), ("end", bound)]
 
 def stringBoundsRaiseRule (name : String) : Rule :=
   methodRule .tstr name [
@@ -472,7 +508,7 @@ def stringBoundsRaiseRule (name : String) : Rule :=
       positional "start" false,
       positional "end" false
     ] (normalOrRaise .int "ValueError")
-    [("sub", str), ("start", index), ("end", index)]
+    [("sub", str), ("start", bound), ("end", bound)]
 
 def stringRules : List Rule :=
   [
@@ -491,11 +527,12 @@ def stringRules : List Rule :=
       positional "count" false
     ] (.normal .str)
       [("old", str), ("new", str), ("count", index)],
-    stringOneRule "join" "iterable" .str (.iterableOf .string),
+    stringOneRule "join" "iterable" .str (.materialized (.iterableOf .string) (lengthHint := true)),
     { key := .method .tstr "format"
       callable := {
         signature := { varPos := true, varKw := true }
-        body := formatOutcomes
+        body := .require (.withinNestingLimit .allArguments) (RaiseSpec.machine "RecursionError")
+          formatOutcomes
         variadic := some (.invokesHook "__format__")
       } },
     stringOneRule "removeprefix" "prefix" .str,
@@ -510,7 +547,7 @@ def stringRules : List Rule :=
       [positional "width", positional "fillchar" false] (.normal .str)
       [("width", index), ("fillchar", .fillCharacter)],
     stringOneRule "zfill" "width" .str index,
-    methodRule .tstr "expandtabs" [positional "tabsize" false]
+    methodRule .tstr "expandtabs" [keywordable "tabsize" false]
       (.normal .str) [("tabsize", index)],
     stringBoundsRule "startswith" "prefix" .bool .stringOrTupleOfStrings,
     stringBoundsRule "endswith" "suffix" .bool .stringOrTupleOfStrings,
@@ -532,14 +569,14 @@ def stringRules : List Rule :=
     stringBoundsRaiseRule "index",
     stringBoundsRaiseRule "rindex",
     methodRule .tstr "split"
-      [positional "sep" false, positional "maxsplit" false]
+      [keywordable "sep" false, keywordable "maxsplit" false]
       (fresh .list [(.elem, .str)])
       [("maxsplit", index), ("sep", .optional (.separatorString .tstr))],
     methodRule .tstr "rsplit"
-      [positional "sep" false, positional "maxsplit" false]
+      [keywordable "sep" false, keywordable "maxsplit" false]
       (fresh .list [(.elem, .str)])
       [("maxsplit", index), ("sep", .optional (.separatorString .tstr))],
-    methodRule .tstr "splitlines" [positional "keepends" false]
+    methodRule .tstr "splitlines" [keywordable "keepends" false]
       (fresh .list [(.elem, .str)])
       [("keepends", .truthValue)]
   ]
@@ -561,24 +598,28 @@ def bytesZeroRule (name : String) (result : ValueExpr) : Rule :=
 
 def bytesStripRule (name : String) : Rule :=
   methodRule .tbytes name [positional "chars" false] (.normal .bytes)
-    [("chars", .optional .any)]
+    [("chars", .optional bytesLike)]
 
 /-- Search with bounds. `index` and `rindex` raise where `find` and `rfind`
-    return -1, which is the one asymmetry in this family. -/
+    return -1, which is the one asymmetry in this family. The needle is bytes-like or a byte
+    value, e.g. `b.count(97)`. -/
 def bytesSearchRule (name : String) (raises : Bool) : Rule :=
   methodRule .tbytes name [
       positional "sub",
       positional "start" false,
       positional "end" false
     ] (if raises then normalOrRaise .int "ValueError" else .normal .int)
-    [("sub", .any), ("start", index), ("end", index)]
+    [("sub", .bytesLike true false), ("start", bound), ("end", bound)]
 
 def bytesPadRule (name : String) : Rule :=
   methodRule .tbytes name [
       positional "width",
       positional "fillchar" false
-    ] (.normal .bytes)
-    [("width", index), ("fillchar", .optional .any)]
+    ] (.branch (.supplied "fillchar")
+        -- A fill that isn't one byte, e.g. `b"xy"`, raises TypeError.
+        (normalOrRaise .bytes "TypeError")
+        (.normal .bytes))
+    [("width", index), ("fillchar", .optional bytesLike)]
 
 /-- An empty separator is a `ValueError` here too, so this takes the separator
     contract rather than `.any`, which had admitted only a normal completion. -/
@@ -591,7 +632,7 @@ def bytesPartitionRule (name : String) : Rule :=
 /-- An empty separator is a `ValueError`, which the separator contract states. -/
 def bytesSplitRule (name : String) : Rule :=
   methodRule .tbytes name
-    [positional "sep" false, positional "maxsplit" false]
+    [keywordable "sep" false, keywordable "maxsplit" false]
     (fresh .list [(.elem, .bytes)])
     [("sep", .optional (.separatorString .tbytes)), ("maxsplit", index)]
 
@@ -609,7 +650,16 @@ def bytesRules : List Rule :=
     bytesZeroRule "isspace" .bool,
     bytesZeroRule "istitle" .bool,
     bytesZeroRule "isupper" .bool,
-    bytesZeroRule "hex" .str,
+    -- A separator that isn't one character, or a `bytes_per_sep` that isn't an int, raises.
+    methodRule .tbytes "hex" [keywordable "sep" false, keywordable "bytes_per_sep" false]
+      (.branch (.supplied "sep")
+        (.alternatives [
+          .normal .str,
+          .raise (RaiseSpec.machine "TypeError"),
+          .raise (RaiseSpec.machine "ValueError")
+        ])
+        (.normal .str))
+      [("bytes_per_sep", index)],
     bytesStripRule "strip",
     bytesStripRule "lstrip",
     bytesStripRule "rstrip",
@@ -625,60 +675,74 @@ def bytesRules : List Rule :=
     bytesPartitionRule "rpartition",
     bytesSplitRule "split",
     bytesSplitRule "rsplit",
-    methodRule .tbytes "splitlines" [positional "keepends" false]
+    methodRule .tbytes "splitlines" [keywordable "keepends" false]
       (fresh .list [(.elem, .bytes)])
       [("keepends", .truthValue)],
     methodRule .tbytes "zfill" [positional "width"] (.normal .bytes)
       [("width", index)],
-    methodRule .tbytes "expandtabs" [positional "tabsize" false]
+    methodRule .tbytes "expandtabs" [keywordable "tabsize" false]
       (.normal .bytes) [("tabsize", index)],
     methodRule .tbytes "replace" [
         positional "old", positional "new", positional "count" false
       ] (.normal .bytes)
-      [("old", .any), ("new", .any), ("count", index)],
+      [("old", bytesLike), ("new", bytesLike), ("count", index)],
     methodRule .tbytes "removeprefix" [positional "prefix"] (.normal .bytes)
-      [("prefix", .any)],
+      [("prefix", bytesLike)],
     methodRule .tbytes "removesuffix" [positional "suffix"] (.normal .bytes)
-      [("suffix", .any)],
+      [("suffix", bytesLike)],
     -- A str argument is a TypeError, which the contract reports.
     methodRule .tbytes "startswith" [
         positional "prefix", positional "start" false, positional "end" false
       ] (.normal .bool)
-      [("prefix", .any), ("start", index), ("end", index)],
+      [("prefix", .bytesLike false true), ("start", bound), ("end", bound)],
     methodRule .tbytes "endswith" [
         positional "suffix", positional "start" false, positional "end" false
       ] (.normal .bool)
-      [("suffix", .any), ("start", index), ("end", index)],
+      [("suffix", .bytesLike false true), ("start", bound), ("end", bound)],
     -- Decoding is the one that leaves the byte world, and it can fail on the
     -- bytes rather than on the arguments.
     methodRule .tbytes "decode" [
-        positional "encoding" false, positional "errors" false
+        keywordable "encoding" false, keywordable "errors" false
       ] (.alternatives [
           .normal .str,
           .raise (RaiseSpec.machine "UnicodeDecodeError"),
           .raise (RaiseSpec.machine "LookupError")
         ])
-      [("encoding", optionalStr), ("errors", optionalStr)],
+      [("encoding", str), ("errors", str)],
     methodRule .tbytes "join" [positional "iterable"]
-      (normalOrRaise .bytes "TypeError") [("iterable", .any)],
+      (normalOrRaise .bytes "TypeError") [("iterable", .materialized .any (lengthHint := false))],
     methodRule .tbytes "translate" [
-        positional "table", positional "delete" false
-      ] (.normal .bytes)
-      [("table", .any), ("delete", .optional .any)],
+        positional "table", keywordable "delete" false
+      ] (.branch (.hasTag (.parameter "table") .tnone)
+          (.normal .bytes)
+          -- A table that isn't 256 bytes long raises ValueError.
+          (normalOrRaise .bytes "ValueError"))
+      [("table", .optional bytesLike), ("delete", bytesLike)],
     -- Static on the type, and both validate their input.
     methodRule .tbytes "fromhex" [positional "string"]
       (normalOrRaise .bytes "ValueError") [("string", .string)],
     methodRule .tbytes "maketrans" [positional "frm", positional "to"]
-      (normalOrRaise .bytes "ValueError") [("frm", .any), ("to", .any)] ]
+      (normalOrRaise .bytes "ValueError") [("frm", bytesLike), ("to", bytesLike)] ]
 
 def lenRule : Rule :=
   functionRule "len" [positional "object"]
     (invokeBuiltin .builtinLen)
     [("object", .any)]
 
+/-- With an encoding or errors, `str(b, "utf-8")` decodes `b`, which may fail like
+    `bytes.decode`, and raises TypeError for an object that isn't bytes-like. -/
 def strRule : Rule :=
-  functionRule "str" [positional "object" false]
-    (invokeBuiltin .builtinStr) [("object", .any)]
+  let decoding : Plan := .alternatives [
+    .normal .str,
+    .raise (RaiseSpec.machine "TypeError"),
+    .raise (RaiseSpec.machine "UnicodeDecodeError"),
+    .raise (RaiseSpec.machine "LookupError")
+  ]
+  functionRule "str"
+    [keywordable "object" false, keywordable "encoding" false, keywordable "errors" false]
+    (.branch (.supplied "encoding") decoding
+      (.branch (.supplied "errors") decoding (invokeBuiltin .builtinStr)))
+    [("object", .any), ("encoding", str), ("errors", str)]
 
 def reprRule : Rule :=
   functionRule "repr" [positional "object"]
@@ -693,13 +757,27 @@ def printRule : Rule :=
         keywordOnly "flush" false
       ]
       varPos := true
-    } (.normal .none)
+    }
+    (.require (.withinDigitLimit .positionalArguments) (RaiseSpec.machine "ValueError") <|
+      .require (.withinNestingLimit .positionalArguments) (RaiseSpec.machine "RecursionError") <|
+      .normal .none)
     [("file", .invokesHook "write"), ("sep", optionalStr),
      ("end", optionalStr), ("flush", .truthValue)]
 
+/-- `isinstance`'s checks of its class argument. A tuple must hold only classes, unions and such
+tuples. CPython walks nested tuples recursively, so a deeply nested one raises RecursionError. -/
+def isinstanceChecks : Plan :=
+  .require (.onlyClasses (.elements (.parameter "classinfo"))) (RaiseSpec.machine "TypeError") <|
+    .require (.withinNestingLimit (parameter "classinfo")) (RaiseSpec.machine "RecursionError")
+    (.normal .bool)
+
 def isinstanceRule : Rule :=
   functionRule "isinstance"
-    [positional "object", positional "classinfo"] (.normal .bool)
+    [positional "object", positional "classinfo"]
+    -- A value of unknown type may give any class as its `__class__`, which isinstance reads.
+    (.branch (.hasTag (.parameter "object") .tany)
+      (.obligate "dispatch-any" "isinstance reads the __class__ of an unknown value" isinstanceChecks)
+      isinstanceChecks)
     [("object", .any), ("classinfo", .runtimeTags [.ttype, .tunion, .ttuple])]
 
 def rangeRule : Rule :=
@@ -736,7 +814,7 @@ def collectionConstructorRule (name : String) (cls : LocCls) : Rule :=
         (.mutate (.emptiness (.read (.local 0)) cls .nonempty)
           (.normal (.read (.local 0))))
         (.normal (.read (.local 0))))
-    [("iterable", .iterable)]
+    [("iterable", .materialized .iterable (lengthHint := true))]
 
 def listRule : Rule := collectionConstructorRule "list" .list
 def tupleRule : Rule := collectionConstructorRule "tuple" .tuple
@@ -744,7 +822,9 @@ def tupleRule : Rule := collectionConstructorRule "tuple" .tuple
 def setRule : Rule :=
   functionRule "set" [positional "iterable" false]
     (.require (.hashable (.elements (.parameter "iterable")))
-      (RaiseSpec.machine "TypeError")
+      (RaiseSpec.machine "TypeError") <|
+      .require (.withinKeyNesting (.elements (.parameter "iterable")))
+        (RaiseSpec.machine "RecursionError")
       (.allocate .set [(.elem, .elements (.parameter "iterable"))] <|
         .branch (.definitelyNonempty (parameter "iterable"))
           (.mutate (.emptiness (.read (.local 0)) .set .nonempty)
@@ -753,14 +833,18 @@ def setRule : Rule :=
     [("iterable", .iterable)]
 
 /-- `dict(source)` is the destination the mapping-pairs contract populated;
-    without a source it is a fresh empty dict. -/
+    without a source it is a fresh empty dict. Keyword arguments are then stored under their
+    names, as in `dict(a=2)`. -/
 def dictRule : Rule :=
   functionRuleWith "dict" {
       parameters := [positional "mapping" false]
       varKw := true
     } (.branch (.supplied "mapping")
-        (.normal (.read (.parameter "mapping")))
-        (fresh .dict))
+        (.mutate (.storeKeywords (.read (.parameter "mapping")))
+          (.normal (.read (.parameter "mapping"))))
+        (.allocate .dict [] <|
+          .mutate (.storeKeywords (.read (.local 0)))
+            (.normal (.read (.local 0)))))
     [("mapping", .mappingOrIterablePairs)]
 
 def foundationRuleSet : RuleSet :=
@@ -779,6 +863,10 @@ theorem foundationRuleSetCompiles :
 -- The theorem above proves this set validates; the table is built without
 -- re-deriving that in every process.
 def compiledFoundationRules : CompiledRules := buildTable foundationRuleSet
+
+/-- `r`, whose signature is only one of the forms CPython accepts (`CallableRule.exactSignature`). -/
+def narrower (r : Rule) : Rule :=
+  { r with callable := { r.callable with exactSignature := false } }
 
 def builtinRuleSet : RuleSet :=
   { rules :=
@@ -812,7 +900,7 @@ def builtinRuleSet : RuleSet :=
       strFormatMapRule,
       strTranslateRule,
       genSendRule,
-      genThrowRule,
+      narrower genThrowRule,
       setIsSubsetRule,
       setIsSupersetRule,
       setIsDisjointRule,
@@ -831,12 +919,12 @@ def builtinRuleSet : RuleSet :=
       dictFromkeysRule,
       dictClearRule,
       lenRule,
-      strRule,
+      narrower strRule,
       reprRule,
       printRule,
       isinstanceRule,
       rangeRule,
-      iterRule,
+      narrower iterRule,
       nextRule,
       listRule,
       tupleRule,

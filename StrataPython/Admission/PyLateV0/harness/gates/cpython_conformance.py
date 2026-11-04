@@ -56,12 +56,15 @@ def run_cpython(scenario: dict) -> dict:
     events: list[str] = []
     namespace: dict[str, object] = {"events": events}
     setup = execution.get("setup") or ""
+    # The scenario must not inherit this file's `from __future__ import annotations`.
     try:
-        exec(setup, namespace)  # noqa: S102 - corpus-declared setup
+        exec(compile(setup, "<setup>", "exec", dont_inherit=True),  # noqa: S102
+             namespace)
     except Exception as error:  # noqa: BLE001
         return {"kind": "setup-error", "type": type(error).__name__}
     try:
-        value = eval(execution["call"], namespace)  # noqa: S307 - corpus call
+        value = eval(compile(execution["call"], "<call>", "eval",  # noqa: S307
+                             dont_inherit=True), namespace)
     except Exception as error:  # noqa: BLE001
         return {
             "kind": "raise",

@@ -126,6 +126,26 @@ def main() -> int:
         if extra:
             failures.append(f"{tag}: builtinDunders lists {extra} which CPython does not have")
 
+    # The class and static methods other than dunders: a call through the type takes no
+    # instance first. `builtinClassMethods` arms name one or more tags, as `builtinDunders`'s do.
+    import inspect
+    body = source[source.index("def builtinClassMethods"):]
+    body = body[:body.index("| _ =>")]
+    class_methods: dict[str, list[str]] = {}
+    for arm in re.finditer(r"\| ((?:\.t[a-z]+ \| )*\.t[a-z]+) =>", body):
+        names = lean_list(body[arm.end():])
+        for tag in re.findall(r"\.(t[a-z]+)", arm.group(1)):
+            class_methods[tag] = names
+    for tag, builtin in sorted(TAGS.items()):
+        listed = class_methods.get(tag, [])
+        actual = sorted(n for n in dir(builtin) if not n.startswith("_") and type(
+            inspect.getattr_static(builtin, n)).__name__ in
+            ("classmethod_descriptor", "classmethod", "staticmethod"))
+        if listed != actual:
+            failures.append(f"builtinClassMethods {tag} lists {listed}, CPython has {actual}")
+    print(f"  class methods {len(TAGS):3}  "
+          f"{'ok' if not any(f.startswith('builtinClassMethods') for f in failures) else 'DRIFT'}")
+
     # The attributes an instance of each builtin exception class has, besides dunders and
     # object's: the common ones plus the class's own arm of `exceptionAttrsOf`.
     import builtins

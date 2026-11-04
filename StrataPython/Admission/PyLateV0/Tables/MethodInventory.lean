@@ -155,6 +155,22 @@ def builtinTypeNames : List String :=
   ["object", "type", "bool", "int", "float", "complex", "str", "list",
    "dict", "set", "tuple", "range"]
 
+/-- The tag of a builtin type's instances, by the type's name, e.g. `str`: the tag whose
+`Tag.render` is that name. -/
+def builtinTypeTag? (n : String) : Option Tag :=
+  [Tag.tbool, .tint, .tfloat, .tcomplex, .tstr, .tlist, .tdict, .tset, .ttuple, .trange].find?
+    (·.render == n)
+
+/-- The class and static methods of a builtin type, other than dunders (CPython 3.12). A call
+through the type takes no instance first. -/
+def builtinClassMethods : Tag → List String
+  | .tdict => ["fromkeys"]
+  | .tint | .tbool => ["from_bytes"]
+  | .tfloat => ["fromhex"]
+  | .tstr => ["maketrans"]
+  | .tbytes => ["fromhex", "maketrans"]
+  | _ => []
+
 -- ------------------------------------------------------------------ logs
 
 end StrataPython.Admission.PyLateV0

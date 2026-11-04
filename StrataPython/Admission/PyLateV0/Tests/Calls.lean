@@ -354,6 +354,44 @@ def testFrozenDataclassConstruction : IO Unit := do
   ensure (context.called.contains "FrozenPoint.__init__")
     "generated initializer was not invoked as a user method"
 
+/-- An `__init__` that raises before it sets `Box.x`: when it first stored `self` in a list, the
+object stays reachable, so a later store to `x` may be a first write (`init-conditional`). When it
+didn't, nothing can store to the object later, and nothing is filed. -/
+def testFailedInitEscape : IO Unit := do
+  let initializer : FuncDef := {
+    p := position 70
+    name := "__init__"
+    params := [{ name := "self" }]
+    body := markerBody 71
+  }
+  let definition : ClassDef := {
+    p := position 72
+    name := "Box"
+    bases := []
+    fields := [{ name := "x", ann := some (.atom "int") }]
+    methods := [initializer]
+  }
+  let classes <- buildClasses [definition]
+  let sink : Loc := { site := 600, cls := .list, recent := true }
+  -- How `__init__` lets `self` escape: through a list, as the raised exception, or not at all.
+  for route in ["list", "exception", "none"] do
+    let services : CallServices := {
+      executeBody := fun _ state => do
+        let self := state.envGet "self"
+        let raisedState := match route with
+          | "list" => state.heapSet sink .elem self
+          | _ => state
+        let value := if route == "exception" then self else V [.tobj "ValueError"]
+        pure { raised := { cases := [{ cls := "ValueError", value, state := raisedState,
+                                       origin := {} }] } }
+    }
+    let (flow, context) :=
+      (constructClass services (position 107) "Box" [] [] AState.empty).run
+        (auditContext classes)
+    let _ <- raisedCase flow "ValueError"
+    ensure (hasObligation context "init-conditional" == (route != "none"))
+      s!"{route}: unexpected init-conditional {hasObligation context "init-conditional"}"
+
 def testTypedDictConstruction : IO Unit := do
   let definition : ClassDef := {
     p := position 60
@@ -557,6 +595,42 @@ def testFirstClassDispatchPlanAndExecution : IO Unit := do
     ensure (residual.cases.length == 2 && residual.errors.length == 1)
       "residual table does not reflect the three explicit dispatch rows"
 
+def testInstanceCallDispatch : IO Unit := do
+  let dunderCall : FuncDef := {
+    p := position 120
+    name := "__call__"
+    params := [{ name := "self" }, { name := "x" }]
+    body := markerBody 121
+  }
+  let classes <- buildClasses [{
+    p := position 122
+    name := "S"
+    bases := []
+    fields := []
+    methods := [dunderCall]
+  }]
+  let initial := auditContext classes
+  let callee := V [.tobj "S"] [⟨124, .obj "S", true⟩]
+  let (planned, _) :=
+    (compileValueDispatchRule "s(...)" callee).run initial
+  match planned.rows with
+  | [{ outcome := .instanceCall rule receiver, .. }] =>
+    ensure (rule.qualifiedName == "S.__call__" && receiver.tags == [.tobj "S"])
+      "the instance row does not name S.__call__ with the instance"
+  | _ => throw (IO.userError "an instance callee did not produce one instance-call row")
+  -- The body returns its `self` and `x`, so the result shows what each parameter is bound to.
+  let services : CallServices := {
+    executeBody := fun _ state =>
+      pure { returned := some ((state.envGet "self").join (state.envGet "x"), state) }
+  }
+  let (flow, _) :=
+    (execute services (position 123) (.dispatch planned) { arguments := [V [.tint]] } AState.empty)
+      |>.run initial
+  let (value, _) <- normalCase flow
+  ensure (value.tags.length == 2 && containsTag value (.tobj "S") && containsTag value .tint &&
+      value.locs == callee.locs)
+    "the call did not bind the instance to self and the argument to x"
+
 def runAll : IO Unit := do
   testRuleDataAndAnnotatedCall
   testBindingFailureHasNoNormalFlow
@@ -565,10 +639,12 @@ def runAll : IO Unit := do
   testRecursionFailsClosed
   testGeneratorSummary
   testFrozenDataclassConstruction
+  testFailedInitEscape
   testTypedDictConstruction
   testExceptionConstruction
   testConstructionSignaturesAndInitReturn
   testFirstClassDispatchPlanAndExecution
+  testInstanceCallDispatch
   IO.println "RuleCalls tests passed"
 
 end StrataPython.Admission.PyLateV0.Tests.Calls

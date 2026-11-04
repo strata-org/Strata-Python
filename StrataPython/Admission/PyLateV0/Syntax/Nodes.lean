@@ -351,6 +351,8 @@ structure Param where
   name    : String
   ann     : Option Ann := none
   default : Option Expr := none
+  /-- The parameter comes before `/`, so a call can't pass it by keyword. -/
+  posOnly : Bool := false
 deriving Inhabited
 
 structure FuncDef where

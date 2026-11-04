@@ -15,6 +15,8 @@ module
 
 public import Std.Data.HashMap
 public import StrataPython.Admission.PyLateV0.Syntax.ClassTable
+public import StrataPython.Admission.PyLateV0.Cells.Hashability
+public import StrataPython.Admission.PyLateV0.Cells.Formatting
 public import StrataPython.Admission.PyLateV0.Tables.MethodInventory
 public import StrataPython.Admission.PyLateV0.Engine.Policy
 public import StrataPython.Admission.PyLateV0.Engine.Exc
@@ -30,9 +32,19 @@ namespace StrataPython.Admission.PyLateV0
     inlined call chain, so the render can show each particular
     invocation while the global table keeps the join. -/
 structure CtxSlice where
+  /-- The call chain, as `ctxLabel` renders it, e.g. "g:12 > h:5". Two calls on one line have
+      one label but two slices. -/
+  label  : String := "module"
   cases  : List (String × String) := []
   errors : Fset String := []
   result : AbsVal := AbsVal.bot
+  /-- Whether an evaluation of the site's expression in this context finished, and whether one
+      of them finished normally. A builtin call can record its dispatch row and then fail on an
+      argument, so a row doesn't show that the call returned. -/
+  evaluated : Bool := false
+  normal : Bool := false
+  /-- The slice's position among the residual's slices, in the order they were made. -/
+  ord : Nat := 0
 deriving Repr, Inhabited
 
 structure Residual where
@@ -43,7 +55,9 @@ structure Residual where
   expr    : String := ""
   ord     : Nat := 0
   result  : AbsVal := AbsVal.bot
-  atSt    : Option AState := none
+  /-- The state at the site, joined per call context (keyed by the digest of its call sites),
+      so that the joins stay within one context's allocation sites (`NodeId.inFrames`). -/
+  atSts   : Std.HashMap UInt64 (Nat × AState) := {}
   cases   : List (String × String) := []
   /-- Protocol steps executed while evaluating this site: an argument
       conversion, an iterator acquisition, a hook call. They are not dispatch
@@ -55,8 +69,37 @@ structure Residual where
       `resSite` whose operand raised first is never reached, and reporting it
       as raising would blame it for a failure it did not produce. -/
   reached : Bool := false
-  perCtx  : List (String × CtxSlice) := []
-deriving Repr, Inhabited
+  /-- The slices, keyed by the digest of the call chain's call sites (`ctxKey`). A run may
+      have many contexts, e.g. one per call path through a recursion, so this is a map. -/
+  perCtx  : Std.HashMap String CtxSlice := {}
+deriving Inhabited
+
+/-- `r` with the slice of the context `key` (labelled `label`) updated by `f`. -/
+def Residual.updateSlice (r : Residual) (key label : String) (f : CtxSlice → CtxSlice) :
+    Residual :=
+  match r.perCtx[key]? with
+  | some slice => { r with perCtx := r.perCtx.insert key (f slice) }
+  | none => { r with perCtx := r.perCtx.insert key (f { label, ord := r.perCtx.size }) }
+
+/-- `m` with the residual at `id` updated by `f`, if there is one. The residual leaves the map
+before `f` runs, so that `f` owns it and its per-context slices instead of copying them. -/
+def modifyResidual (m : Std.HashMap NodeId Residual) (id : NodeId) (f : Residual → Residual) :
+    Std.HashMap NodeId Residual :=
+  match m[id]? with
+  | some r => (m.erase id).insert id (f r)
+  | none => m
+
+/-- The slices of `r`, in the order they were made. -/
+def Residual.slices (r : Residual) : List CtxSlice :=
+  (r.perCtx.toList.map (·.2)).mergeSort (·.ord ≤ ·.ord)
+
+/-- The state at the site, joined over its call contexts, without call sites
+    (`AState.withoutFrames`). -/
+def Residual.atSt (r : Residual) : Option AState :=
+  let ordered := (r.atSts.toList.map (·.2)).mergeSort (·.1 ≤ ·.1)
+  ordered.foldl (init := none) fun acc (_, st) =>
+    let st := st.withoutFrames
+    some (match acc with | some prev => prev.join st | none => st)
 
 structure Oblig where
   line   : Nat
@@ -77,8 +120,8 @@ deriving Repr, Inhabited
 /-- The annotation nodes that each root function's parameters may cost (`Actx.materializeBudget`). -/
 def materializeCap : Nat := 1000
 
-/-- The charged steps a run may take by default (`Actx.budget`, `stepCost`): about 1.6 times the
-613314 of the corpus program that takes the most,
+/-- The charged steps a run may take by default (`Actx.budget`, `stepCost`): about 1.5 times the
+656427 of the corpus program that takes the most,
 `StrataPython/Admission/PyLateV0/corpus/generated/comp.py`. A run that spends it gives
 `budget_spent`, which leaves every rule unchecked. A step costs more on a larger state, but the
 budget bounds the number of charged steps, not the time: a step doesn't count every cost of its
@@ -90,7 +133,7 @@ about 10 s. A step that works on several objects, e.g. a pop from a value that m
 dicts, goes over the state once for each of them, so it costs one more per `stateUnit` cells and
 names for each object beyond the first (`spendPasses`).
 
-The trade-off: a module larger than about 1.6 times comp.py, e.g. comp.py's functions and their
+The trade-off: a module larger than about 1.5 times comp.py, e.g. comp.py's functions and their
 calls twice, spends the budget, so every rule is unchecked for it. A larger budget would check
 such modules, at the cost of a longer worst case. -/
 def defaultBudget : Nat := 1000000
@@ -133,6 +176,10 @@ structure Actx where
   states      : Std.HashMap Addr (Pos × AState) := {}
   callStack   : List String := []
   localScopes : List (Fset String) := []
+  /-- The lengths of `localScopes` at which a generator expression's body runs, one per body that
+      is running. CPython runs that body in a scope of its own, so a local of the function that
+      the body reads is a free variable there. -/
+  genexpFrames : List Nat := []
   handling    : List (Fset String) := []
   called      : Fset String := []
   yields      : List (List AbsVal) := []
@@ -186,7 +233,18 @@ structure Actx where
   materializeBudget : Nat := materializeCap
 deriving Inhabited
 
+/-- The analysis's monad. A function reads the fields of the context that it needs, e.g.
+`(← get).classes`, rather than holding the whole context while it updates it: an update of a
+context that something still holds copies the context's logs, e.g. its residuals and obligations,
+so that a step would take time that grows with the run. -/
 abbrev M := StateM Actx
+
+/-- Whether a read of an unbound local of the running function raises `UnboundLocalError`, as it
+    does in the function's own scope and in a list, set or dict comprehension, which CPython 3.12
+    inlines. In a generator expression's body, the local is a free variable of the generator's
+    scope, and the read raises `NameError`. -/
+def Actx.unboundLocalRaisesUnboundLocalError (c : Actx) : Bool :=
+  !c.genexpFrames.contains c.localScopes.length
 
 /-- The residual rows, in the order their sites were first recorded. -/
 def Actx.residuals (c : Actx) : List (NodeId × Residual) :=
@@ -207,6 +265,11 @@ def ctxLabel (c : Actx) : String :=
 /-- The digest of the current frame stack. -/
 def ctxDigest (c : Actx) : UInt64 :=
   (c.ctxFrames.head?.map (·.2)).getD (mixHash 13 17)
+
+/-- The key of the current context's slices: the call path (`ctxFrames`), so that two calls on
+    one line are two contexts. -/
+def ctxKey (c : Actx) : String :=
+  toString (ctxDigest c)
 
 /-- The address of a program point in the current call context. O(1). -/
 def addrAt (c : Actx) (pp : PP) : Addr :=
@@ -238,6 +301,11 @@ def stepCost (st : AState) : Nat :=
 /-- The frames of the call stack that one more step pays for. A step's work also grows with the
 depth of the calls: each address that the step makes names every frame below it. -/
 def frameUnit : Nat := 64
+
+/-- The exception classes that one more step pays for. A step that may raise any of the program's
+exception classes, e.g. a call of code that the analysis doesn't follow, does its work for each
+class. -/
+def classUnit : Nat := 64
 
 /-- Spend the steps of one step on `st` (`stepCost`), and one more per `frameUnit` frames of the
 call stack. `false` when the budget can't pay for them, which marks the run. -/
@@ -398,6 +466,131 @@ def obligeKeysStable (p : Pos) (source : AbsVal) : M Unit := do
     oblige p "iteration-keys"
       "an iterator over a dict or set: its keys must not change while the iterator is live"
 
+/-- Whether a value may be an object of a user class, or unknown: a protocol on it may run the
+program's own methods. An instance of a builtin exception class counts only if it is a
+`KeyError` or a `StopIteration`, whose argument may be the missing key or a generator's return
+value. The analysis checks the arguments that the program gives any other builtin exception
+where it builds it. -/
+def mayRunUserCode (v : AbsVal) : Bool :=
+  v.tags.any fun
+    | .tobj c => ["KeyError", "StopIteration"].contains c || !builtinExcs.contains c
+    | .tany => true
+    | _ => false
+
+/-- Whether a builtin container value may hold, at any depth, a value on which `mayRunUserCode`
+holds. Formatting or ordering a container runs the protocol of each element, which the analysis
+doesn't follow, e.g. `str([s])` runs `s.__repr__`. The walk doesn't enter objects: CPython
+reaches their attributes only through their own methods. A container tag with no location
+holds unknown elements, so it counts too. -/
+def containerHoldsUserCode (st : AState) (v : AbsVal) : Bool := Id.run do
+  let isContainer (l : Loc) : Bool := match l.cls with | .obj _ => false | _ => true
+  let containerTags : List Tag :=
+    [.tlist, .tdict, .tdictkeys, .tdictitems, .tdictvalues, .tset, .ttuple]
+  if v.tags.any fun t => containerTags.contains t && !v.locs.any (·.cls.tag == t) then
+    return true
+  let mut seen : Fset Loc := v.locs.filter isContainer
+  let mut frontier := seen
+  -- Each round adds at least one location, and the heap has at most its size of them.
+  for _ in [0:st.heap.size] do
+    if frontier.isEmpty then break
+    let mut next : Fset Loc := []
+    for (key, value) in st.heap.toList do
+      if key.1 ∈ frontier then
+        if mayRunUserCode value then return true
+        for l in value.locs do
+          if isContainer l && !(l ∈ seen) then
+            next := l :: next
+            seen := l :: seen
+    frontier := next
+  return false
+
+/-- Whether `v`, or a value that `v` holds at any depth, may be of unknown type. The walk enters
+only the locations that `follows` accepts, e.g. tuples, and reads all their cells. A tag in
+`unlocated` that a value has without a location of that tag, e.g. a tuple of unknown elements,
+may hold anything. -/
+def reachesAny (st : AState) (follows : Loc → Bool) (unlocated : Tag → Bool) (v : AbsVal) :
+    Bool := Id.run do
+  if v.tags.contains .tany then return true
+  if v.tags.any fun t => unlocated t && !v.locs.any (·.cls.tag == t) then return true
+  let mut seen : Fset Loc := v.locs.filter follows
+  let mut frontier := seen
+  -- Each round adds at least one location, and the heap has at most its size of them.
+  for _ in [0:st.heap.size] do
+    if frontier.isEmpty then break
+    let mut next : Fset Loc := []
+    for (key, value) in st.heap.toList do
+      if key.1 ∈ frontier then
+        if value.tags.contains .tany then return true
+        if value.tags.any fun t => unlocated t && !value.locs.any (·.cls.tag == t) then return true
+        for l in value.locs do
+          if follows l && !(l ∈ seen) then
+            next := l :: next
+            seen := l :: seen
+    frontier := next
+  return false
+
+/-- Whether instances of `className` hash by the generated `__hash__` of a frozen dataclass, which
+hashes their fields. -/
+def hashesFields (classes : ClassTable) (className : String) : Bool :=
+  match hashKind classes className with
+  | .fields _ => true
+  | _ => false
+
+/-- Whether instances of `className` compare by the `__eq__` that `@dataclass` generates, which
+compares their fields. -/
+def comparesFields (classes : ClassTable) (className : String) : Bool :=
+  (classes.getCls? className).any fun info =>
+    info.fullMro.any fun c => (classes.getCls? c).any (·.isDataclass)
+
+/-- Whether hashing `v` may run the hash of a value of unknown type: `v` itself, or an element of
+a tuple or a field of a frozen dataclass instance that `v` may be, at any depth. A list, a dict or
+a set is unhashable and raises TypeError without hashing its elements. -/
+def mayHashAny (classes : ClassTable) (st : AState) (v : AbsVal) : Bool :=
+  let follows : Loc → Bool := fun l => match l.cls with
+    | .tuple => true
+    | .obj c => hashesFields classes c
+    | _ => false
+  reachesAny st follows (fun
+    | .ttuple => true
+    | .tobj c => hashesFields classes c
+    | _ => false) v
+
+/-- Whether comparing `v` may run a method of a value of unknown type: `v` itself, or a value
+that `v` holds at any depth, as a builtin container or a dataclass instance, whose generated
+`__eq__` compares the fields. CPython runs such a value's own methods when it compares it, e.g.
+`x in [d]` calls `x.__eq__(d)`, which may run any code. -/
+def mayHoldAny (classes : ClassTable) (st : AState) (v : AbsVal) : Bool :=
+  let containerTags : List Tag :=
+    [.tlist, .tdict, .tdictkeys, .tdictitems, .tdictvalues, .tset, .ttuple]
+  reachesAny st (fun l => match l.cls with
+      | .obj c => comparesFields classes c
+      | _ => true)
+    (fun
+      | .tobj c => comparesFields classes c
+      | t => containerTags.contains t) v
+
+/-- Whether a lookup in `receiver`, a dict or a set, may compare the key with a stored key whose
+comparison runs a method of a value of unknown type (`mayHoldAny`): CPython compares a key with
+each stored key of equal hash, by the stored key's own `__eq__` too. -/
+def storedKeysMayHoldAny (classes : ClassTable) (st : AState) (receiver : AbsVal) : Bool :=
+  let keys := receiver.locs.foldl (fun acc l => match l.cls with
+    | .dict => acc.join (st.heapGet l .dictKeys)
+    | .set => acc.join (st.heapGet l .elem)
+    | _ => acc) AbsVal.bot
+  (receiver.tags.any fun t => (t == .tdict || t == .tset) &&
+    !receiver.locs.any (·.cls.tag == t)) || mayHoldAny classes st keys
+
+/-- Whether formatting a value may run the program's code: `mayRunUserCode` holds of it, or it
+is a container that holds such a value (`containerHoldsUserCode`). -/
+def mayReachUserCode (st : AState) (v : AbsVal) : Bool :=
+  mayRunUserCode v || containerHoldsUserCode st v
+
+/-- The obligation of a site where CPython may run the program's code that the analysis doesn't
+follow there, e.g. the `__str__` that an f-string calls. -/
+def obligeSkipped (p : Pos) (what : String) : M Unit :=
+  oblige p "skipped-user-code"
+    s!"{what} may run the program's code, which the analysis doesn't follow here"
+
 def joinOutcome (old new : String) : String :=
   let parts := old.splitOn " | "
   if parts.contains new then old else old ++ " | " ++ new
@@ -407,6 +600,10 @@ def joinOutcome (old new : String) : String :=
 def resCase (p : Pos) (kind desc tag outcome : String) : M Unit :=
   modify fun c =>
     let lbl := ctxLabel c
+    let key := ctxKey c
+    -- The functions below read the policy, not `c`, so that `c` doesn't hold the residuals
+    -- while they are updated.
+    let policy := c.policy
     let fresh : Residual :=
       { line := p.line
         col := p.col
@@ -422,7 +619,7 @@ def resCase (p : Pos) (kind desc tag outcome : String) : M Unit :=
         -- claims an assertion failure the analysis never made: an explicit
         -- `raise ValueError` reaching here has no abort obligation, and the
         -- exception is a modelled edge.
-        let shown := if tag != "code" && c.policy.aborts (excCategory cls)
+        let shown := if tag != "code" && policy.aborts (excCategory cls)
           then s!"abort {cls}" else cls
         (cases, Fset.insert s!"{tag} -> {shown}" errors)
       else match cases.find? (·.1 == tag) with
@@ -435,30 +632,30 @@ def resCase (p : Pos) (kind desc tag outcome : String) : M Unit :=
         -- Keep failures visible in `errors`; the step itself is not a target.
         let es := if outcome.startsWith "!" then
             let cls := (outcome.drop 1).toString
-            let shown := if tag != "code" && c.policy.aborts (excCategory cls)
+            let shown := if tag != "code" && policy.aborts (excCategory cls)
               then s!"abort {cls}" else cls
             Fset.insert s!"{tag} -> {shown}" r.errors
           else r.errors
+        -- The step's failure is the site's in this context too.
+        let r := if outcome.startsWith "!" then
+            let cls := (outcome.drop 1).toString
+            let shown := if tag != "code" && policy.aborts (excCategory cls)
+              then s!"abort {cls}" else cls
+            r.updateSlice key lbl fun slice =>
+              { slice with errors := Fset.insert s!"{tag} -> {shown}" slice.errors }
+          else r
         { r with
           steps := r.steps ++ [(kind, tag, outcome)]
           errors := es }
       else
       let (cs, es) := updRows r.cases r.errors
-      let slice := ((r.perCtx.find? (·.1 == lbl)).map (·.2)).getD {}
-      let (scs, ses) := updRows slice.cases slice.errors
-      let slice' : CtxSlice :=
-        { slice with
-          cases := scs
-          errors := ses }
-      let perCtx := if r.perCtx.any (·.1 == lbl)
-        then r.perCtx.map (fun (l, s) =>
-          if l == lbl then (l, slice') else (l, s))
-        else r.perCtx ++ [(lbl, slice')]
+      let r := r.updateSlice key lbl fun slice =>
+        let (scs, ses) := updRows slice.cases slice.errors
+        { slice with cases := scs, errors := ses }
       { r with
         cases := cs
         errors := es
-        reached := true
-        perCtx := perCtx }
+        reached := true }
     let reportedErrors := if outcome.startsWith "!" then
         c.reportedErrors.insert (outcome.drop 1).toString
       else c.reportedErrors
@@ -466,6 +663,41 @@ def resCase (p : Pos) (kind desc tag outcome : String) : M Unit :=
     | some r =>
       -- The residual leaves the map before the update, so that the update owns it and its
       -- per-context slices, which a recursion can make many of, instead of copying them.
+      { c with residualMap := (c.residualMap.erase p.id).insert p.id (upd r), reportedErrors }
+    | none => { c with ordCtr := c.ordCtr + 1
+                       residualMap := c.residualMap.insert p.id (upd fresh)
+                       reportedErrors }
+
+/-- `resCase p kind desc tag s!"!{cls}"` for each class of `classes` in turn, in one update: each
+`resCase` inserts its row into the errors one at a time, which costs a search of them. Inserting
+them in turn puts the new rows first, the last one first. -/
+def resCaseRaises (p : Pos) (kind desc tag : String) (classes : List String) : M Unit := do
+  if classes.isEmpty then return
+  modify fun c =>
+    let lbl := ctxLabel c
+    let key := ctxKey c
+    let fresh : Residual :=
+      { line := p.line
+        col := p.col
+        kind := kind
+        desc := desc
+        ord := c.ordCtr }
+    let rows := classes.map fun cls =>
+      let shown := if tag != "code" && c.policy.aborts (excCategory cls)
+        then s!"abort {cls}" else cls
+      s!"{tag} -> {shown}"
+    let addAll := fun (errors : Fset String) => Fset.union rows.reverse errors
+    let upd := fun (r : Residual) =>
+      let r' := r.updateSlice key lbl fun slice => { slice with errors := addAll slice.errors }
+      if r.kind != kind then
+        { r' with
+          steps := r.steps ++ classes.map fun cls => (kind, tag, s!"!{cls}")
+          errors := addAll r.errors }
+      else
+        { r' with errors := addAll r.errors, reached := true }
+    let reportedErrors := classes.foldl (fun errors cls => errors.insert cls) c.reportedErrors
+    match c.residualMap[p.id]? with
+    | some r =>
       { c with residualMap := (c.residualMap.erase p.id).insert p.id (upd r), reportedErrors }
     | none => { c with ordCtr := c.ordCtr + 1
                        residualMap := c.residualMap.insert p.id (upd fresh)
@@ -514,7 +746,8 @@ def resCaseIfPresent (p : Pos) (tag outcome : String) : M Unit := do
 def verifyReported (p : Pos) (before : Std.HashSet String)
     (classes : Fset String) : M Unit := do
   if classes.isEmpty then return
-  let c ← get
+  let machineRaisedClasses := (← get).machineRaisedClasses
+  let reportedErrors := (← get).reportedErrors
   -- The classes that the residual table reports are `reportedErrors`. A class the interpreter
   -- never machine-raised cannot be an interpreter outcome, so it came from an explicit `raise`,
   -- which is not a dispatch site. `machineRaises` is not consulted for the reported classes:
@@ -523,41 +756,48 @@ def verifyReported (p : Pos) (before : Std.HashSet String)
   -- only a class set, so this criterion stands in for it until statement
   -- routing stops going through AMulti.
   for cls in classes do
-    if c.machineRaisedClasses.contains cls && !(c.reportedErrors.contains cls)
+    if machineRaisedClasses.contains cls && !(reportedErrors.contains cls)
         && !(before.contains cls) then
       oblige p "unreported-outcome"
         s!"{cls} is an outcome of this statement but no site reports it"
 
 def resExpr (p : Pos) (src : String) : M Unit :=
   modify fun c =>
-    { c with residualMap := c.residualMap.modify p.id fun r => { r with expr := src } }
+    { c with residualMap := modifyResidual c.residualMap p.id fun r => { r with expr := src } }
 
 def resAt (p : Pos) (st : AState) : M Unit :=
   modify fun c =>
     if !c.keepStates then c else
-    { c with residualMap := c.residualMap.modify p.id fun r =>
-        { r with atSt := some (match r.atSt with
-                | some prev => prev.join st
-                | none => st) } }
+    { c with residualMap := modifyResidual c.residualMap p.id fun r =>
+        let key := st.frames.digest
+        let atSts := match r.atSts[key]? with
+          | some (ord, prev) => r.atSts.insert key (ord, prev.join st)
+          | none => r.atSts.insert key (r.atSts.size, st)
+        { r with atSts } }
 
 def resResult (p : Pos) (v : AbsVal) : M Unit :=
   modify fun c =>
-    let lbl := ctxLabel c
-    { c with residualMap := c.residualMap.modify p.id fun r =>
-        let slice := ((r.perCtx.find? (·.1 == lbl)).map (·.2)).getD {}
-        let slice' : CtxSlice := { slice with result := slice.result.join v }
-        let perCtx := if r.perCtx.any (·.1 == lbl)
-          then r.perCtx.map (fun (l, s) =>
-            if l == lbl then (l, slice') else (l, s))
-          else r.perCtx ++ [(lbl, slice')]
+    let key := ctxKey c
+    let label := ctxLabel c
+    { c with residualMap := modifyResidual c.residualMap p.id fun r =>
+        let r := r.updateSlice key label fun slice =>
+          { slice with result := slice.result.join v }
         -- The site's result is the join of each context's result.
-        { r with
-          result := r.result.join v
-          perCtx := perCtx } }
+        { r with result := r.result.join v } }
+
+/-- Record that an evaluation of the site's expression finished in the current context, and
+    whether it finished normally. Only a site that already has a residual records it. -/
+def resFinished (p : Pos) (normal : Bool) : M Unit :=
+  modify fun c =>
+    let key := ctxKey c
+    let label := ctxLabel c
+    { c with residualMap := modifyResidual c.residualMap p.id fun r =>
+        r.updateSlice key label fun slice =>
+          { slice with evaluated := true, normal := slice.normal || normal } }
 
 def resUpdate (p : Pos) (mode : String) : M Unit :=
   modify fun c =>
-    { c with residualMap := c.residualMap.modify p.id fun r =>
+    { c with residualMap := modifyResidual c.residualMap p.id fun r =>
         { r with updates := Fset.insert mode r.updates } }
 
 /-- Record the state at a program point.
@@ -588,10 +828,19 @@ def snapJoin (kind : JoinKind) (p : Pos) (st : AState) : M Unit :=
     A computed projection rather than a second map, so the line view cannot drift
     from the per-point view. The rendered output reads this. -/
 def lineStates (c : Actx) : Std.HashMap Nat AState :=
-  c.states.fold (init := {}) fun acc _ (p, st) =>
-    match acc[p.line]? with
-    | some old => acc.insert p.line (old.join st)
-    | none => acc.insert p.line st
+  -- Joined per call context first, so that the joins stay within one context's allocation
+  -- sites (`NodeId.inFrames`); then without call sites, per line.
+  let perContext : Std.HashMap (Nat × UInt64) AState :=
+    c.states.fold (init := {}) fun acc _ (p, st) =>
+      let key := (p.line, st.frames.digest)
+      match acc[key]? with
+      | some old => acc.insert key (old.join st)
+      | none => acc.insert key st
+  perContext.fold (init := {}) fun acc (line, _) st =>
+    let st := st.withoutFrames
+    match acc[line]? with
+    | some old => acc.insert line (old.join st)
+    | none => acc.insert line st
 
 def markCalled (n : String) : M Unit :=
   modify fun c => { c with called := Fset.insert n c.called }
@@ -599,11 +848,12 @@ def markCalled (n : String) : M Unit :=
 -- ----------------------------------------------------------- exceptions
 
 
-/-- Whether an enclosing handler in the analysed program catches this class. -/
-def handledHere (c : Actx) (cls : String) : Bool :=
-  c.activeHandlers.any fun caught =>
+/-- Whether an enclosing handler in the analysed program catches this class, given the context's
+`activeHandlers` and `classes`. -/
+def handledHere (activeHandlers : List (Fset String)) (classes : ClassTable) (cls : String) : Bool :=
+  activeHandlers.any fun caught =>
     caught.any fun handler =>
-      handler == cls || (excMro c.classes cls).contains handler
+      handler == cls || (excMro classes cls).contains handler
 
 /-- Machine raise under the abort policy. An abort-category class emits
     an obligation and contributes no exceptional continuation (the
@@ -614,8 +864,14 @@ def handledHere (c : Actx) (cls : String) : Bool :=
 
 def mraise (p : Pos) (e : Exc) (st : AState) (ts : Fset String)
     (declaredCategory : Option String := none) : M Exc := do
-  let c ← get
-  let mut out := e
+  let policy := (← get).policy
+  let activeHandlers := (← get).activeHandlers
+  let classes := (← get).classes
+  -- The step goes through each class, e.g. each exception class of the program that an opaque
+  -- call may raise, so it costs one more step per `classUnit` of them.
+  if !(← spendSteps (ts.length / classUnit)) then return e
+  -- The classes that don't abort, last first.
+  let mut modelled : Fset String := []
   for cls in ts do
     -- `declaredCategory` marks a raise *our* semantics declares rather than one
     -- CPython performs. A violated parameter annotation is the case: CPython
@@ -627,8 +883,8 @@ def mraise (p : Pos) (e : Exc) (st : AState) (ts : Fset String)
     -- pruning a class a handler catches would kill a live handler, but no
     -- `except TypeError` can catch an exception no execution produces.
     let cat := declaredCategory.getD (excCategory cls)
-    let aborts := c.policy.aborts cat &&
-      (declaredCategory.isSome || !handledHere c cls)
+    let aborts := policy.aborts cat &&
+      (declaredCategory.isSome || !handledHere activeHandlers classes cls)
     let mode := if aborts then RMode.abort else RMode.model
     -- One syntactic site is reached from several escape contexts: each user
     -- function is analyzed standalone as its own entry point, and again inlined
@@ -642,18 +898,68 @@ def mraise (p : Pos) (e : Exc) (st : AState) (ts : Fset String)
       | some i =>
         if c.machineRaiseList[i]?.any (·.mode == RMode.abort) || mode == RMode.model then c
         else { c with machineRaiseList := c.machineRaiseList.modify i fun r => { r with mode } }
-      | none => { c with
+      | none =>
+        -- The position is read before the push, so that the push owns the list and doesn't copy it.
+        let position := c.machineRaiseList.size
+        { c with
           machineRaiseList := c.machineRaiseList.push ⟨p.id, p.line, p.col, cls, mode⟩
-          machineRaiseIndex := c.machineRaiseIndex.insert (p.id, cls) c.machineRaiseList.size
+          machineRaiseIndex := c.machineRaiseIndex.insert (p.id, cls) position
           machineRaisedClasses := c.machineRaisedClasses.insert cls }
     if aborts then
       oblige p s!"abort:{cls}"
         s!"machine raise of {cls} aborts under policy ({cat}=abort): prove this site safe"
     else
-      out := Exc.add out st [cls]
-  pure out
+      modelled := cls :: modelled
+  -- Each class becomes a case of its own with the state `st`, which later joins with the other
+  -- cases of its class, so each pays for a pass over `st` (`spendPasses`).
+  if !(← spendPasses st modelled.length) then return e
+  -- One join of `st` and one union of the classes, for all of them.
+  pure (Exc.add e st modelled)
 
 -- ------------------------------------------------------------- helpers
+
+/-- Hash `value` at a key or element position (`AState.hashability`). `flow` is the outcome when
+the hash succeeds, and it stays only when `value` may be hashable. A value that may be
+unhashable, e.g. a list, adds a TypeError raised from `st`. -/
+def hashOrRaise (p : Pos) (value : AbsVal) (st : AState) (flow : Flow) : M Flow := do
+  -- An empty value, e.g. the keys of `{}`, hashes nothing.
+  if value.isBot then return flow
+  -- A value of unknown type hashes by its own `__hash__`, which may run any code.
+  if mayHashAny (← get).classes st value then
+    oblige p "dispatch-any" "hashing a value that may be of unknown type"
+  let (mayUnhash, mayHash) := st.hashability (← get).classes 4 value
+  let mut result := if mayHash then flow else { raised := flow.raised }
+  if mayUnhash then
+    -- The normal case is recorded too, so that a hash that may fail doesn't read as certain.
+    if mayHash then resCase p "hash" "key" "value" "hashed"
+    resCase p "hash" "key" "value" "!TypeError"
+    let modeled ← mraise p {} st ["TypeError"]
+    let raisedState := modeled.st.getD st
+    result := result.join { raised := { cases := modeled.tags.map fun cls =>
+      { cls, value := AbsVal.bot, state := raisedState, origin := p } } }
+  if st.mayNestDeeplyAsKey (← get).classes value then
+    resCase p "hash" "key" "nested" "!RecursionError"
+    let modeled ← mraise p {} st ["RecursionError"]
+    let raisedState := modeled.st.getD st
+    result := result.join { raised := { cases := modeled.tags.map fun cls =>
+      { cls, value := AbsVal.bot, state := raisedState, origin := p } } }
+  pure result
+
+/-- The TypeError that hashing `value` may raise, as an `Exc`, for the transfers that collect
+their raises that way; `{}` when `value` is surely hashable. -/
+def hashRaise (p : Pos) (value : AbsVal) (st : AState) : M Exc := do
+  if mayHashAny (← get).classes st value then
+    oblige p "dispatch-any" "hashing a value that may be of unknown type"
+  let (mayUnhash, mayHash) := st.hashability (← get).classes 4 value
+  let mut out : Exc := {}
+  if mayUnhash then
+    if mayHash then resCase p "hash" "key" "value" "hashed"
+    resCase p "hash" "key" "value" "!TypeError"
+    out ← mraise p out st ["TypeError"]
+  if st.mayNestDeeplyAsKey (← get).classes value then
+    resCase p "hash" "key" "nested" "!RecursionError"
+    out ← mraise p out st ["RecursionError"]
+  pure out
 
 def readName (st : AState) (x : String) : M AbsVal := do
   let v := st.envGet x
@@ -874,10 +1180,26 @@ def genExcOf (v : AbsVal) : M (Fset String) := do
   let mut out : Fset String := []
   for l in v.locs do
     if l.cls == LocCls.gen then
-      match c.genExc.find? (·.1 == l.site) with
+      -- `genExc` is keyed by the generator's node; a generator made in a call has that node's
+      -- path under a site of its own (`NodeId.inFrames`).
+      match c.genExc.find? (·.1.path == l.site.path) with
       | some (_, ts) => out := Fset.union ts out
       | none => pure ()
   return out
+
+/-- Adds the exceptions that the body of a generator in `iterator` may raise when it is resumed.
+`genExc` holds them as `excsAfterGenM` gives them. -/
+def addGeneratorRaises (position : Pos) (flow : Flow) (iterator : AbsVal) (state : AState) :
+    M Flow := do
+  let mut output := flow
+  for cls in ← genExcOf iterator do
+    output := output.addRaised {
+      cls
+      value := AbsVal.bot
+      state
+      origin := position
+    }
+  pure output
 
 
 def alwaysTruthyObj (t : ClassTable) (c : String) : Bool :=
@@ -893,7 +1215,7 @@ def alwaysTruthyObj (t : ClassTable) (c : String) : Bool :=
     Locals are untouched, because Python binds values, not cells. -/
 def havocReachable (p : Pos) (args : List AbsVal) (st : AState) :
     M AState := do
-  let c ← get
+  let classes := (← get).classes
   let roots := args.foldl (fun acc v => Fset.union v.locs acc) []
   let locs := reachableLocs st roots
   if locs.isEmpty then return st
@@ -905,13 +1227,13 @@ def havocReachable (p : Pos) (args : List AbsVal) (st : AState) :
       let contract : AbsVal :=
         match l.cls with
         | .obj cn =>
-          match c.classes.find? (·.1 == cn), f with
+          match classes.find? (·.1 == cn), f with
           | some (_, ci), .field name =>
             match ci.fields.find? (·.name == name) with
             | some field =>
               match field.ann with
               | some ann =>
-                match annTags c.classes ann with
+                match annTags classes ann with
                 | some tags => V tags
                 | none => anyV
               | none => anyV
@@ -927,9 +1249,6 @@ def havocReachable (p : Pos) (args : List AbsVal) (st : AState) :
   for l in locs do
     if l.cls.tracksEmptiness then st := st.emptinessSet l .top
   return st
-
-def excsAfterGen (ts : Fset String) : Fset String :=
-  ts.map (fun e => if e == "StopIteration" then "RuntimeError" else e)
 
 -- ------------------------------------------------------ the interpreter
 
@@ -980,16 +1299,16 @@ def resolveMethodAfterM (runtime owner m : String) :
 def updateTypedDictField (operation : ShapeOp) (p : Pos) (receiver : AbsVal)
     (location : Loc) (typeName key : String) (info : ClassInfo)
     (value : AbsVal) (definite : Bool) (state : AState) : M AState := do
-  let context ← get
+  let classes := (← get).classes
   match info.fields.find? (·.name == key) with
   | some field =>
     if let some detail := shapeObligation operation typeName field then
       oblige p "shape-break" detail
     if let some annotation := field.ann then
-      if !annEntailedDeep 16 context.classes state value annotation then
+      if !annEntailedDeep 16 classes state value annotation then
         oblige p "type-error" (declaredTypeObligation operation typeName key)
     let stored := match field.ann with
-      | some annotation => assumeAnn context.classes value annotation
+      | some annotation => assumeAnn classes value annotation
       | none => value
     let state :=
       if definite then state.heapStore receiver location (.literalKey key) stored
@@ -1036,6 +1355,12 @@ def excMroM (e : String) : M (List String) := do
 def excCaughtM (raised handler : String) : M Bool := do
   pure ((← excMroM raised).contains handler)
 
+/-- The exceptions that escape a generator's body, as its consumer sees them: a `StopIteration`,
+or an instance of a subclass of it, becomes a `RuntimeError` (PEP 479). -/
+def excsAfterGenM (ts : Fset String) : M (Fset String) :=
+  ts.foldlM (init := []) fun out e => do
+    pure (Fset.insert (if ← excCaughtM e "StopIteration" then "RuntimeError" else e) out)
+
 /-- Memoized isinstance closure. -/
 def subclassClosureM (cn : String) : M (List String) := do
   let c ← get
@@ -1052,7 +1377,7 @@ def subclassClosureM (cn : String) : M (List String) := do
 def builtinInstanceTags : String → Option (Fset Tag)
   | "object" => some [
       .tnone, .tbool, .tint, .tfloat, .tcomplex, .tstr,
-      .tlist, .tdict, .tdictkeys, .tdictitems, .tdictvalues,
+      .tbytes, .tlist, .tdict, .tdictkeys, .tdictitems, .tdictvalues,
       .tset, .ttuple, .trange, .tgen, .ttype, .tunion, .tfunc,
       .tnotimpl]
   | "int" => some [.tbool, .tint]
@@ -1060,6 +1385,7 @@ def builtinInstanceTags : String → Option (Fset Tag)
   | "float" => some [.tfloat]
   | "complex" => some [.tcomplex]
   | "str" => some [.tstr]
+  | "bytes" => some [.tbytes]
   | "list" => some [.tlist]
   | "dict" => some [.tdict]
   | "set" => some [.tset]
@@ -1067,26 +1393,53 @@ def builtinInstanceTags : String → Option (Fset Tag)
   | "range" => some [.trange]
   | _ => none
 
+/-- The tags of the values that `isinstance(x, classExpr)` accepts, or `[]` when they aren't
+    known, which narrows nothing. A program class accepts its subclasses; `object` accepts every
+    value, program objects included; a builtin exception class accepts the builtin and the program
+    classes that derive from it. A tuple accepts the union, unless one of its classes isn't known. -/
 partial def isinstanceTagsM (classExpr : Expr) : M (Fset Tag) := do
-  let c ← get
+  let classes := (← get).classes
+  let localScopes := (← get).localScopes
+  let programClasses := classes.map (·.1)
   match classExpr with
   | .name _ cn =>
-    match c.classes.getCls? cn with
+    -- A local of the function, or of a function that encloses it, may bind any value to the
+    -- name of a class of the module, e.g. `K = J`, so a local name gives no narrowing.
+    if localScopes.any (·.contains cn) then return []
+    match classes.getCls? cn with
     | some _ => pure ((← subclassClosureM cn).map Tag.tobj)
     | none =>
+      if cn == "object" then
+        pure (Fset.union ((builtinInstanceTags "object").getD [])
+          ((programClasses ++ builtinExcs).map Tag.tobj))
+      else
       match builtinInstanceTags cn with
       | some tags => pure tags
       | none =>
         if builtinExcs.contains cn then
-          pure ((builtinExcs.filter (fun raised =>
-            (excMro c.classes raised).contains cn)).map Tag.tobj)
+          pure (((builtinExcs ++ programClasses).filter (fun raised =>
+            (excMro classes raised).contains cn)).map Tag.tobj)
         else pure []
   | .tuplelit _ elements =>
     let mut out : Fset Tag := []
     for element in elements do
-      out := Fset.union (← isinstanceTagsM element) out
+      let tags ← isinstanceTagsM element
+      -- A class whose instances aren't known makes the whole tuple unknown.
+      if tags.isEmpty then return []
+      out := Fset.union tags out
     pure out
   | _ => pure []
+
+/-- Whether `isinstance(x, classExpr)` holds for every value: `classExpr` is `object`, or a tuple
+with `object` among its classes. -/
+def isinstanceAcceptsAll (classExpr : Expr) : M Bool := do
+  let c ← get
+  let isObject : Expr → Bool
+    | .name _ "object" => (c.classes.getCls? "object").isNone
+    | _ => false
+  match classExpr with
+  | .tuplelit _ elements => pure (elements.any isObject)
+  | e => pure (isObject e)
 
 def unreached (c : Actx) : List String :=
   let fnames := c.funcs.map (·.1)

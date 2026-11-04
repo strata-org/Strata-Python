@@ -10,10 +10,13 @@ tag alone, so payloads are omitted without loss; a reference value needs
 its tag and a location witness; `tany` concretizes to everything. With
 T2 (reductive) and T3 (monotone) in Domain.lean, T1 completes the
 reduced product's theorem set: reduction drops no meaning and adds none.
+`capLits_gamma` and `covers_join_gamma` show the same for capping a value's literals and for a
+join that adds nothing to a cell.
 -/
 module
 
 public import StrataPython.Admission.PyLateV0.Domains.Value
+public import StrataPython.Admission.PyLateV0.FsetProps
 
 @[expose] public section
 
@@ -187,5 +190,33 @@ theorem reduce_gamma (pi : Nat → Loc) (v : AbsVal) (c : CVal) :
           exact Or.inr ⟨_, rfl, mem_reduce_tags hany hmem
             (fun hr => nomatch hr) (fun h' => nomatch h')
             (fun h' => nomatch h')⟩
+
+/-- Capping a value's literals (`AbsVal.capLits`) keeps its meaning: `capLits` changes only
+    `lits` and `litsOpen`, which `gammaV` doesn't read. -/
+theorem capLits_gamma (pi : Nat → Loc) (v : AbsVal) (c : CVal) :
+    gammaV pi v.capLits c ↔ gammaV pi v c := by
+  unfold AbsVal.capLits
+  split
+  · exact Iff.rfl
+  · simp only
+    split
+    · exact Iff.rfl
+    · cases c <;> exact Iff.rfl
+
+/-- When `old` covers `v` (`AbsVal.covers`), joining `v` into `old` keeps the meaning of `old`:
+    each tag, location, function and class of the join is already in `old`. -/
+theorem covers_join_gamma {old v : AbsVal} (h : old.covers v = true) (pi : Nat → Loc)
+    (c : CVal) : gammaV pi (old.join v) c ↔ gammaV pi old c := by
+  simp only [AbsVal.covers, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨⟨⟨⟨ht, hl⟩, hf⟩, hc⟩, -⟩, -⟩, -⟩ := h
+  have mt : ∀ t, t ∈ (old.join v).tags ↔ t ∈ old.tags := fun t => by
+    simp only [AbsVal.join, Fset.mem_union]; exact or_iff_left_of_imp (ht t)
+  have ml : ∀ l, l ∈ (old.join v).locs ↔ l ∈ old.locs := fun l => by
+    simp only [AbsVal.join, Fset.mem_union]; exact or_iff_left_of_imp (hl l)
+  have mf : ∀ f, f ∈ (old.join v).funcs ↔ f ∈ old.funcs := fun f => by
+    simp only [AbsVal.join, Fset.mem_union]; exact or_iff_left_of_imp (hf f)
+  have mc : ∀ k, k ∈ (old.join v).classes ↔ k ∈ old.classes := fun k => by
+    simp only [AbsVal.join, Fset.mem_union]; exact or_iff_left_of_imp (hc k)
+  cases c <;> simp only [gammaV, mt, ml, mf, mc]
 
 end StrataPython.Admission.PyLateV0

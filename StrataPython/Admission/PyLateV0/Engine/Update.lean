@@ -159,25 +159,6 @@ def dictViewItemCases (st : AState) (view : AbsVal) :
     out := out ++ dictItemCasesOfSources cells sources
   return out
 
-/--
-Read a slot from an items-view tuple proxy. This is deliberately source
-linked: a mutation after `items()` but before tuple consumption is visible.
--/
-def dictItemSlot (st : AState) (pair : AbsVal) (index : Nat) :
-    AbsVal := Id.run do
-  let tuples := pair.locs.filter (·.cls == .tuple)
-  let cells := viewSourceCells st tuples
-  let mut out : AbsVal := AbsVal.bot
-  for location in tuples do
-    let sources := st.heapGet location dictViewSourceCell
-    if sources.isBot then
-      out := out.join (st.heapGet location (.tupleSlot index))
-    else if index == 0 then
-      out := out.join (dictKeysOfSourcesIn st cells sources)
-    else if index == 1 then
-      out := out.join (dictValuesOfSourcesIn st cells sources)
-  return out.reduce
-
 /-- The elements of the dict view at `location`, given the literal-key cells `cells` of the dicts
 that it reads (`viewSourceCells`). -/
 def dictViewElementsIn (st : AState) (cells : Std.HashMap Loc (List (String × AbsVal)))
@@ -196,43 +177,41 @@ def dictViewElementsIn (st : AState) (cells : Std.HashMap Loc (List (String × A
       else st.heapGet location .elem
     | _ => AbsVal.bot
 
-/-- The elements of the dict view at `location`. -/
-def dictViewElements (st : AState) (location : Loc) : AbsVal :=
-  dictViewElementsIn st (viewSourceCells st [location]) location
-
 /--
-Element value of an iterable (the may-join over its locations).
+Element value of an iterable (the may-join over its locations), where
+`generatorElements` gives those of a generator or iterator location.
 
-Dictionary views and their item tuple proxies dereference the source
-dictionary on every query. Thus mutation between view creation and iteration
-is visible. Active iterators currently have only `elem` and `nonempty` cells;
-detecting CPython's mutation-during-iteration `RuntimeError` additionally
-requires a source reference plus a captured structural epoch on `.gen`, with
-the dictionary epoch advanced only when its key set changes.
+Dictionary views dereference the source dictionary on every query, so a mutation between a view's
+creation and its iteration is visible.
 -/
-def elemOf (st : AState) (v : AbsVal) : AbsVal := Id.run do
+def elementsWith (st : AState) (generatorElements : Loc → AbsVal) (v : AbsVal) : AbsVal :=
+    Id.run do
   let mut out : AbsVal := AbsVal.bot
   for t in v.tags do
     match t with
-    | .tlist | .tset | .tgen =>
+    | .tlist | .tset =>
       for l in v.locs do
         if l.cls.tag == t then
           out := out.join (st.heapGet l .elem)
+    | .tgen =>
+      for l in v.locs do
+        if l.cls.tag == t then
+          out := out.join (generatorElements l)
+    -- A pair of `d.items()` holds what the dict held since its view was made, in its own cells
+    -- (`AState.joinIntoItemPairs`), as every other tuple does.
     | .ttuple =>
       for l in v.locs do
         if l.cls == .tuple then
-          let sources := st.heapGet l dictViewSourceCell
-          if sources.isBot then
-            out := out.join (st.heapGet l .elem)
-          else
-            out := out.join (dictKeysOfSources st sources)
-              |>.join (dictValuesOfSources st sources)
+          out := out.join (st.heapGet l .elem)
     | .tdictkeys | .tdictitems | .tdictvalues =>
-      for l in v.locs do
-        if l.cls.tag == t then
-          out := out.join (dictViewElements st l)
+      let views := v.locs.filter (·.cls.tag == t)
+      let cells := viewSourceCells st views
+      for l in views do
+        out := out.join (dictViewElementsIn st cells l)
     | .trange => out := out.join (V [.tint])
     | .tstr => out := out.join (V [.tstr])
+    -- A bytes object's elements are ints, e.g. `list(b"ab")` is `[97, 98]`.
+    | .tbytes => out := out.join (V [.tint])
     | .tdict =>
       for l in v.locs do
         if l.cls.tag == .tdict then
@@ -240,6 +219,22 @@ def elemOf (st : AState) (v : AbsVal) : AbsVal := Id.run do
     | .tany => out := out.join anyV
     | _ => pure ()
   return out.reduce
+
+/-- The values that a step of the iterator or generator `l` may give: the elements it holds, and
+for a builtin iterator also the elements that its collection (`.iteratorSource`) holds now. A
+builtin iterator over a list, a dict, a set or a dict view reads the collection at each step, so
+after `it = iter(xs); xs.append("s")`, `next(it)` may give `"s"`. -/
+def iteratorElements (st : AState) (l : Loc) : AbsVal :=
+  let held := st.heapGet l .elem
+  let source := st.heapGet l .iteratorSource
+  if source.isBot then held
+  -- `iter` of an iterator returns the iterator, so no builtin iterator walks one.
+  else (held.join (elementsWith st (fun _ => AbsVal.bot) source)).reduce
+
+/-- Element value of an iterable (`elementsWith`), with each iterator's elements as
+`iteratorElements` gives them. -/
+def elemOf (st : AState) (v : AbsVal) : AbsVal :=
+  elementsWith st (iteratorElements st) v
 
 def LocCls.tracksEmptiness : LocCls -> Bool
   | .list | .dict | .dictkeys | .dictitems | .dictvalues
@@ -287,6 +282,23 @@ def updateCollectionEmptiness (st : AState) (receiver : AbsVal)
         out := weakEmptinessUpdate out location value
   return out
 
+/-- `st` after an iterator or generator was allocated at `location`: it gives elements when
+`nonempty`, and else elements or none (`.top`). An iterator that may give nothing may still give
+elements: its allocation's `.empty` would say that it gives none. -/
+def iteratorAllocated (st : AState) (location : Loc) (nonempty : Bool) : AState :=
+  strongEmptinessUpdate st location (if nonempty then .nonempty else .top)
+
+/-- `st` after a step that gave an element, of one of the iterators or generators that `iterator`
+may be: that iterator may have more elements or none (`.top`). -/
+def iteratorStepped (st : AState) (iterator : AbsVal) : AState :=
+  updateCollectionEmptiness st iterator .gen .top
+
+/-- `st` after the iterator or generator that `iterator` may be ran out. The write is strong only
+where `iterator` is that one iterator, so that a value that may be one of several iterators, or a
+location that stands for several, keeps what the others may still give. -/
+def iteratorExhausted (st : AState) (iterator : AbsVal) : AState :=
+  updateCollectionEmptiness st iterator .gen .empty
+
 /-- Set a collection's size, strongly where the write is a strong update. A
     may-target gets a weak update, so joining two lists of different lengths
     lands on `positive` rather than a count neither of them has. -/
@@ -313,11 +325,24 @@ def collectionBecomesMaybeEmpty (st : AState) (receiver : AbsVal)
     (cls : LocCls) : AState :=
   updateCollectionEmptiness st receiver cls .top
 
+/-- `st` after a write that may or may not put an element into the collection `receiver`: each of
+its locations of class `cls` is what it was, or nonempty. -/
+def collectionMayBecomeNonempty (st : AState) (receiver : AbsVal)
+    (cls : LocCls) : AState := Id.run do
+  let mut out := st
+  for location in receiver.locs do
+    if location.cls == cls then
+      out := weakEmptinessUpdate out location .nonempty
+  return out
 
+
+/-- A fresh object of class `cls` at `site`: its value, the state that holds it, and its
+    location, which callers use for the object's cells. The location includes the frame's call
+    sites (`AState.recentAt`), so a caller must not build it from `site` itself. -/
 def allocate (st : AState) (site : NodeId) (cls : LocCls)
-    (layout : Fset String) : AbsVal × AState := Id.run do
-  let st := st.foldRecent site cls
-  let l : Loc := ⟨site, cls, true⟩
+    (layout : Fset String) : AbsVal × AState × Loc := Id.run do
+  let l := st.recentAt site cls
+  let st := st.foldRecent l.site cls
   -- reset the fresh block's edges
   let mut st := { st with
     heap := st.heap.filter (fun key _ => key.1 != l)
@@ -326,7 +351,7 @@ def allocate (st : AState) (site : NodeId) (cls : LocCls)
     st := st.heapSet l (.field f) (V [.tuninit])
   if cls.tracksEmptiness then
     st := st.emptinessSet l .empty
-  return (V [cls.tag] (locs := [l]), st)
+  return (V [cls.tag] (locs := [l]), st, l)
 
 
 /-- Locations reachable from a set of root values through the heap.
@@ -335,9 +360,11 @@ def allocate (st : AState) (site : NodeId) (cls : LocCls)
     them. Before, each round scanned the whole heap once per root, so the cost was
     O(rounds x roots x cells). -/
 partial def reachableLocs (st : AState) (roots : Fset Loc) : Fset Loc :=
+  -- A dict's `.itemPairs` cell names the pairs of its `items()` views, which the dict doesn't hold.
   let edges : Std.HashMap Loc (Fset Loc) :=
     st.heap.fold (init := {}) fun acc key value =>
-      acc.insert key.1 (Fset.union value.locs (acc.getD key.1 []))
+      if key.2 == .itemPairs then acc
+      else acc.insert key.1 (Fset.union value.locs (acc.getD key.1 []))
   let rec walk (frontier : List Loc) (seen : Fset Loc) : Fset Loc :=
     match frontier with
     | [] => seen

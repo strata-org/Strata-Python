@@ -99,8 +99,11 @@ def listLiteralPlan : Plan :=
       .mutate (.sizeOfChildren (.read (.local 0)) .list)
         (.normal (.read (.local 0)))
 
+/-- `setlit` -- every element in order; an unhashable element raises `TypeError`. -/
 def setLiteralPlan : Plan :=
   .evalChildren 0 <|
+    .require (.hashable .joinEvaluated) (RaiseSpec.machine "TypeError") <|
+    .require (.withinKeyNesting .joinEvaluated) (RaiseSpec.machine "RecursionError") <|
     .allocate .set [(.elem, .joinEvaluated)] <|
       .branch .anyEvaluated
         (.mutate (.emptiness (.read (.local 0)) .set .nonempty)
@@ -116,10 +119,18 @@ def unaryPlan : Plan :=
       (.normal (.read (.local 0)))
 
 /-- `fstr` -- every part in order, and the result is a string whatever they
-    were. The conversion and format-spec protocols are not modelled here, which
-    is the same gap the hand-written arm had. -/
+    were. The conversion and format-spec protocols are not modelled here, so a
+    part that may be an object files `skipped-user-code`: formatting it runs its
+    `__format__`, `__str__` or `__repr__`. -/
 def formatStringPlan : Plan :=
-  .evalChildren 0 (.normal .str)
+  .evalChildren 0 <|
+    .require (.withinDigitLimit .joinEvaluated) (RaiseSpec.machine "ValueError") <|
+    .require (.withinNestingLimit .joinEvaluated) (RaiseSpec.machine "RecursionError") <|
+    .branch .anyEvaluatedObject
+      (.obligate "skipped-user-code"
+        "formatting an object in an f-string may run the program's code, which the analysis doesn't follow here"
+        (.normal .str))
+      (.normal .str)
 
 /-- `not` -- the truth protocol decides, and both partitions produce a bool. -/
 def notPlan : Plan :=
@@ -200,7 +211,10 @@ def tupleLiteralPlan : Plan :=
     values, then a mapping allocation that also gives each literal key its own
     cell. -/
 def dictLiteralPlan : Plan :=
-  .evalChildren 0 (.allocateMapping .dict (.normal (.read (.local 0))))
+  .evalChildren 0 <|
+    .require (.hashable .evaluatedKeys) (RaiseSpec.machine "TypeError") <|
+    .require (.withinKeyNesting .evaluatedKeys) (RaiseSpec.machine "RecursionError") <|
+    .allocateMapping .dict (.normal (.read (.local 0)))
 
 /-- `attr` -- the receiver, then the attribute protocol. The field name is frame
     data, so one plan serves every attribute. -/

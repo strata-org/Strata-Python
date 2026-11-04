@@ -109,12 +109,6 @@ def definitelyNonempty (value : AbsVal) (st : AState) : Bool :=
     value.locs.all (fun location =>
       st.emptinessGet location == .nonempty)
 
-def clearGeneratorNonempty (value : AbsVal) (st : AState) : AState :=
-  value.locs.foldl (fun state location =>
-    if location.cls == LocCls.gen then
-      strongEmptinessUpdate state location .empty
-    else state) st
-
 instance : Nonempty RuleDriven.Calls.Services :=
   ⟨{
     executeBody := fun _ state =>
@@ -160,8 +154,8 @@ instance : Nonempty RuleDriven.Contracts.Services :=
       pure (Flow.ofNormal anyV state)
     truthValue := fun _ _ state =>
       pure (Flow.ofNormal (V [.tbool]) state)
-    consumeElements := fun _ value _ state =>
-      pure (Flow.ofNormal value state)
+    consumeElements := fun _ _ _ _ state =>
+      pure (Flow.ofNormal anyV state)
     invokeCallable := fun _ _ _ state =>
       pure (Flow.ofNormal anyV state)
     consumeMappingPairs := fun _ _ state =>
@@ -235,9 +229,20 @@ def narrowReceiverExpr (recvExpr : Option Expr) (narrowed : AbsVal)
 /-- The raises of an opaque call: every class in `classes`, each reported at the site. -/
 def opaqueRaises (p : Pos) (desc tag : String) (exc : Exc) (st : AState)
     (classes : List String) : M Exc := do
-  for cls in classes do
-    resCase p "call" desc tag s!"!{cls}"
+  resCaseRaises p "call" desc tag classes
   mraise p exc st classes
+
+/-- The names in a class expression of `isinstance`, at any depth of nested tuples, e.g. `K` in
+    `((K,),)`. -/
+def classNames : Expr → List String
+  | .name _ cn => [cn]
+  | .tuplelit _ es => es.attach.flatMap fun ⟨e, _⟩ => classNames e
+  | _ => []
+termination_by e => sizeOf e
+decreasing_by
+  simp_wf
+  have := List.sizeOf_lt_of_mem ‹_ ∈ _›
+  omega
 
 mutual
 
@@ -281,11 +286,11 @@ partial def classInfoM (name : String) : M (Option ClassInfo) := do
     a violation records an obligation instead of raising. -/
 partial def v2CheckAnnotationLabelled (position : Pos) (label : String)
     (annotation : Ann) (value : AbsVal) (state : AState) : M Flow := do
-  let context ← get
-  if !annEntailedDeep 16 context.classes state value annotation then
+  let classes := (← get).classes
+  if !annEntailedDeep 16 classes state value annotation then
     oblige position "type-error"
       s!"{label}: value does not satisfy the declared type"
-  pure (Flow.ofNormal (assumeAnn context.classes value annotation) state)
+  pure (Flow.ofNormal (assumeAnn classes value annotation) state)
 
 partial def v2CheckAnnotation (position : Pos) (annotation : Ann)
     (value : AbsVal) (state : AState) : M Flow :=
@@ -324,12 +329,12 @@ partial def v2TruthValue (position : Pos) (value : AbsVal)
 /-- Invoke a callable value with `arity` unknown arguments. -/
 partial def v2InvokeCallable (position : Pos) (callee : AbsVal)
     (arity : Nat) (state : AState) : M Flow := do
-  let context ← get
+  let funcs := (← get).funcs
   let arguments := List.replicate arity anyV
   let mut output : Flow := {}
   let mut handled := false
   for name in callee.funcs do
-    if let some (_, function) := context.funcs.find? (·.1 == name) then
+    if let some (_, function) := funcs.find? (·.1 == name) then
       handled := true
       output := output.join
         (← v2InvokeUser position name function arguments [] state)
@@ -366,8 +371,8 @@ partial def v2ContractServices : RuleDriven.Contracts.Services :=
       invokeUser := v2InvokeUser
       unknownProtocol := v2UnknownProtocol
       truthValue := v2TruthValue
-      consumeElements := fun _ value _ state =>
-        pure (Flow.ofNormal value state)
+      consumeElements := fun _ _ _ _ state =>
+        pure (Flow.ofNormal anyV state)
       invokeCallable := v2InvokeCallable
       consumeMappingPairs := fun _ _ state =>
         pure (Flow.ofNormal anyV state)
@@ -381,8 +386,7 @@ partial def evalTruthFlow (expression : Expr) (value : AbsVal)
 
 partial def requireHashableFlow (position : Pos) (value : AbsVal)
     (state : AState) : M Flow := do
-  checkHashable position value
-  pure (Flow.ofNormal value state)
+  hashOrRaise position value state (Flow.ofNormal value state)
 
 partial def deleteTargetFlow (target : Target)
     (state : AState) : M Flow := do
@@ -425,18 +429,27 @@ partial def v2FixpointServices : RuleDriven.Fixpoint.Services :=
     -- vacuously. Instances go through the same protocol as an explicit
     -- `iter(...)`, which allocates an iterator whose element is the one
     -- `__iter__` yields, or `any` for the `__getitem__` sequence fallback.
+    --
+    -- A value that can't be iterated, e.g. an int or a class, also goes through `iter(...)`,
+    -- which raises its TypeError: passed through, it would give no elements and run the loop
+    -- zero times.
     iterate := fun position value state => do
-      let objectTags := value.tags.filter fun tag =>
-        match tag with | .tobj _ => true | _ => false
-      if objectTags.isEmpty then
+      -- A value of unknown type iterates by its own `__iter__`, which may run any code.
+      if Tag.tany ∈ value.tags then
+        oblige position "dispatch-any" "iteration of an unknown value"
+      let protocolTags := value.tags.filter fun tag =>
+        match tag with
+        | .tgen | .tany | .tunbound | .tuninit | .tmissing => false
+        | _ => !RuleDriven.Iteration.builtinIterable tag
+      if protocolTags.isEmpty then
         pure (Flow.ofNormal value state)
       else
-        let others := value.withoutTags objectTags
+        let others := value.withoutTags protocolTags
         let mut result : Flow :=
           if others.isBot then {} else Flow.ofNormal others state
         result := result.join
           (← RuleDriven.Protocols.iter v2ProtocolServices position
-            [value.restrictTags objectTags] [] state)
+            [value.restrictTags protocolTags] [] state)
         pure result
     truth := evalTruthFlow
     refine := RuleDriven.Fixpoint.refineTruthWith refine
@@ -485,21 +498,29 @@ partial def nameReadFlow (p : Pos) (x : String) (st : AState) : M Flow := do
   let c ← get
   let isLocal := (c.localScopes.headD []).contains x
   let v ← if isLocal then pure (st.envGet x) else readName st x
+  let cls :=
+    if isLocal && c.unboundLocalRaisesUnboundLocalError then "UnboundLocalError" else "NameError"
   if v.tags == [Tag.tunbound] then
     oblige p "definitely-unbound" s!"read of {x}: no binding reaches this point"
-    let cls := if isLocal then "UnboundLocalError" else "NameError"
     resCase p "name" s!"read {x}" "unbound" s!"!{cls}"
     pure (Flow.of (AbsVal.bot) (st) ((← mraise p {} st [cls])))
   else if Tag.tunbound ∈ v.tags then
     oblige p "maybe-unbound" s!"read of {x}: unbound on some path"
     let normal := v.withoutTags [Tag.tunbound]
-    let cls := if isLocal then "UnboundLocalError" else "NameError"
     resCase p "name" s!"read {x}" "unbound" s!"!{cls}"
     pure (Flow.of (normal) (st.envSet x normal) ((← mraise p {} st [cls])))
   else
     pure (Flow.of (v) (st) ({}))
 
+/-- Evaluate an expression, and record at its site whether the evaluation finished normally in
+    the current context (`resFinished`), which the admission pass's backstop reads. -/
 partial def evalExprFlow (expression : Expr)
+    (state : AState) : M Flow := do
+  let flow ← evalExprRouted expression state
+  resFinished expression.pos flow.hasNormal
+  pure flow
+
+partial def evalExprRouted (expression : Expr)
     (state : AState) : M Flow := do
   match <- syntaxDispatch? expression state with
   | some flow => pure flow
@@ -511,18 +532,8 @@ partial def evalExprFlow (expression : Expr)
       | .cset => .set element
       | .cdict => .dict element (value.getD element)
       | .cgen => .generator element
-    let result <- RuleDriven.Fixpoint.comprehension v2FixpointServices
+    RuleDriven.Fixpoint.comprehension v2FixpointServices
       { position, form, target, iterable, filters } state
-    modify fun after => match kind with
-      | .cgen =>
-        let dropped := fun (obligation : Oblig) =>
-          obligation.node == position.id && obligation.kind == "special-method"
-        { after with
-          obligationList := after.obligationList.filter (!dropped ·)
-          obligationKeys := after.obligationList.foldl (init := after.obligationKeys)
-            fun keys o => if dropped o then keys.erase (o.node, o.kind, o.detail) else keys }
-      | _ => after
-    pure result
   | _ =>
     match <- RuleDriven.StructuralExpressions.evaluate? v2StructuralServices
         expression state with
@@ -670,8 +681,8 @@ partial def evalExprCore (e : Expr) (st : AState) : M Flow := do
     -- fold, and the edge covers both the recent block and the summary
     -- (an element built on an earlier concrete iteration is an older
     -- object of its site, and must be reachable through the summary)
-    let (v, st0) := allocate (ri.stateOr st) p.id cls []
-    let l : Loc := ⟨p.id, cls, true⟩
+    let (v, st0, allocLoc) := allocate (ri.stateOr st) p.id cls []
+    let l : Loc := allocLoc
     let mut inv := st0
     let mut exc := ri.exc
     let mut stable := false
@@ -706,12 +717,12 @@ partial def evalExprCore (e : Expr) (st : AState) : M Flow := do
         if re.hasNormal then
           match kind with
           | .cset =>
-            checkHashable p re.val
+            exc := exc.joinE (← hashRaise p re.val (re.stateOr st))
             produced := true
             completed := joinOpt completed
               (some ((re.stateOr st).heapJoin l .elem re.val))
           | .cdict =>
-            checkHashable p re.val
+            exc := exc.joinE (← hashRaise p re.val (re.stateOr st))
             match eltVal with
             | some ev =>
               let rv ← evalExpr ev (re.stateOr st)
@@ -736,7 +747,7 @@ partial def evalExprCore (e : Expr) (st : AState) : M Flow := do
     let mut st4 := inv.envSet var saved
     if conds.isEmpty && produced && definitelyNonempty ri.val (ri.stateOr st) then
       st4 := strongEmptinessUpdate st4 l .nonempty
-    st4 := clearGeneratorNonempty ri.val st4
+    st4 := iteratorExhausted st4 ri.val
     pure (Flow.of (v) (st4) (exc))
   | .yieldE _ e => do
     match e with
@@ -783,13 +794,6 @@ partial def evalTruth (p : Pos) (value : AbsVal) (st : AState) : M Flow := do
   let result ← RuleDriven.Expressions.truth v2ExpressionServices p value st
   let normal := joinOpt (result.truthy.map (·.2)) (result.falsy.map (·.2))
   pure (Flow.of (if normal.isSome then V [.tbool] else AbsVal.bot) (normal.getD st) (result.raised.toExc))
-
-partial def checkHashable (p : Pos) (v : AbsVal) : M Unit := do
-  let bad := v.tags.filter (fun t =>
-    t == .tlist || t == .tdict || t == .tset)
-  if !bad.isEmpty then
-    oblige p "hashability"
-      s!"unhashable tags {bad.map Tag.render} at a key or element position"
 
 /-- Report a transfer's exceptional outcomes at its own site. Attribution is the
     transfer's business; what must not happen is an outcome no site reports. -/
@@ -893,7 +897,8 @@ partial def evalCall (p : Pos) (f : Expr) (args : List Expr)
     resAt p st2
     pure r
   | .name np n => do
-    let c ← get
+    let funcs := (← get).funcs
+    let classes := (← get).classes
     let inEnv := (st.envGet n).tags != [Tag.tunbound]
     let rf ← evalExpr (.name np n) st
     if !rf.hasNormal then return rf
@@ -907,7 +912,7 @@ partial def evalCall (p : Pos) (f : Expr) (args : List Expr)
     let kvs := kwRs.values
     let exc0 := (rf.exc.joinE argRs.exc).joinE kwRs.exc
     if !inEnv then
-      match c.funcs.find? (·.1 == n) with
+      match funcs.find? (·.1 == n) with
       | some (_, fd) =>
         resCase p "call" s!"{n}(..)" "func" n
         let r ← inlineFunc p n fd avs kvs st2
@@ -915,7 +920,7 @@ partial def evalCall (p : Pos) (f : Expr) (args : List Expr)
         resAt p st2
         return (Flow.of (r.val) ((r.stateOr st)) (exc0.joinE r.exc))
       | none =>
-        if (c.classes.find? (·.1 == n)).isSome then
+        if (classes.find? (·.1 == n)).isSome then
           -- direct construction: statically resolved, no residual row
           let r ← construct p n avs kvs st2
           return (Flow.of (r.val) ((r.stateOr st)) (exc0.joinE r.exc))
@@ -980,7 +985,7 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
     (avs : List AbsVal) (kvs : List (String × AbsVal)) (st : AState)
     (exc0 : Exc) (litKey : Option String := none)
     (recvExpr : Option Expr := none) : M Flow := do
-  let c ← get
+  let classes := (← get).classes
   let desc := s!".{m}(..)"
   let mut out : AbsVal := AbsVal.bot
   let mut outSt : Option AState := none
@@ -989,7 +994,7 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
   for t in recv.tags do
     match t with
     | .tobj cn =>
-      let ci? := c.classes.find? (·.1 == cn)
+      let ci? := classes.find? (·.1 == cn)
       let layout := (ci?.map (·.2.layout)).getD []
       if layout.contains m then
         -- field shadows method: calling a stored value
@@ -1008,7 +1013,7 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
           exc := exc.joinE r.exc
         | none =>
           if userObjectDunders.contains m ||
-              (excMro c.classes cn).any (exceptionAttrsOf · |>.contains m) then
+              (excMro classes cn).any (exceptionAttrsOf · |>.contains m) then
             resCase p "call" desc (Tag.render t) s!"object.{m} (opaque)"
             oblige p "external-havoc"
               s!"{cn}.{m} is inherited from object and not modeled: result widened, receiver havocked"
@@ -1016,7 +1021,7 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
             out := out.join anyV
             outSt := joinOpt outSt (some st')
             -- It may run the program's own methods, e.g. `__ne__` calls `__eq__`.
-            exc ← opaqueRaises p desc (Tag.render t) exc st' (anyRaisableClasses c.classes)
+            exc ← opaqueRaises p desc (Tag.render t) exc st' (anyRaisableClasses classes)
           else
             resCase p "call" desc (Tag.render t) "!AttributeError"
             -- Only this tag can reach the handler, so the edge carries the state
@@ -1043,17 +1048,130 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
           out := out.join anyV
           outSt := joinOpt outSt (some st')
           exc ← opaqueRaises p desc (Tag.render t) exc st' builtinExcs
+        else if (builtinProperty t m).isSome then
+          -- A property's value, e.g. the int of `(5).real`, isn't callable.
+          resCase p "call" desc (Tag.render t) "!TypeError"
+          exc ← mraise p exc st ["TypeError"]
         else
           resCase p "call" desc (Tag.render t) "!AttributeError"
           exc ← mraise p exc st ["AttributeError"]
+    | .tdictkeys | .tdictitems | .tdictvalues =>
+      if m == "isdisjoint" && t != .tdictvalues then
+        -- It iterates its argument and hashes each element, which may raise TypeError.
+        resCase p "call" desc (Tag.render t) s!"builtin {Tag.render t}.isdisjoint"
+        if avs.any (mayReachUserCode st) then
+          obligeSkipped p s!"{Tag.render t}.isdisjoint of an object"
+        out := out.join (V [.tbool])
+        outSt := joinOpt outSt (some st)
+        exc ← mraise p exc st ["TypeError"]
+      else if m.startsWith "__" then
+        resCase p "call" desc (Tag.render t) s!"builtin {Tag.render t}.{m} (opaque)"
+        oblige p "external-havoc"
+          s!"builtin {Tag.render t}.{m} is real but not modeled: result widened, receiver havocked"
+        let st' ← havocReachable p (recv :: avs) st
+        out := out.join anyV
+        outSt := joinOpt outSt (some st')
+        exc ← opaqueRaises p desc (Tag.render t) exc st' builtinExcs
+      else
+        resCase p "call" desc (Tag.render t) "!AttributeError"
+        exc ← mraise p exc st ["AttributeError"]
     | .tany =>
       resCase p "call" desc "any" "deferred"
       oblige p "dispatch-any" s!"method .{m} on an unknown value"
       out := out.join anyV
       outSt := joinOpt outSt (some st)
     | .tunbound | .tuninit => pure ()
+    | .ttype =>
+      -- A method called through its class, e.g. `A.m(a)`, runs unbound with the arguments given.
+      for cn in recv.classes do
+        let tdict := (classes.getCls? cn).any (·.isTypedDict)
+        let builtin? := if tdict then some Tag.tdict else builtinTypeTag? cn
+        -- An opaque call: its result is unknown, it may change what its arguments reach, and it
+        -- may run the program's code and raise what that code raises.
+        let opaqueCall (what : String) (exc : Exc) : M (AState × Exc) := do
+          resCase p "call" desc s!"type:{cn}" s!"{what} (opaque)"
+          oblige p "external-havoc"
+            s!"{what} is real but not modeled: result widened, arguments havocked"
+          if (avs ++ kvs.map (·.2)).any (mayReachUserCode st) then
+            obligeSkipped p s!"{what} of an object"
+          let st' ← havocReachable p (avs ++ kvs.map (·.2)) st
+          pure (st', ← opaqueRaises p desc s!"type:{cn}" exc st' (anyRaisableClasses classes))
+        let notCallable (what : String) (exc : Exc) : M Exc := do
+          resCase p "call" desc s!"type:{cn}" s!"{what} !TypeError"
+          mraise p exc st ["TypeError"]
+        -- A class's name, module and docstring are strings or None, which aren't callable.
+        if ["__name__", "__qualname__", "__module__", "__doc__"].contains m then
+          exc ← notCallable s!"{cn}.{m}" exc
+        else if let some bt := builtin? then
+          if m == "mro" || (builtinClassMethods bt).contains m || (builtinDunders bt).contains m then
+            let (st', e) ← opaqueCall s!"{cn}.{m}" exc
+            exc := e
+            out := out.join anyV
+            outSt := joinOpt outSt (some st')
+          else if (knownMethods bt).contains m then
+            -- An instance method of a builtin type runs as the method of its first argument.
+            match avs with
+            | [] => exc ← notCallable s!"{cn}.{m} without an instance" exc
+            | self :: rest =>
+              for st0 in self.tags do
+                -- bool is a subclass of int, and its methods other than dunders are int's.
+                let isInstance := st0 == bt || (bt == .tint && st0 == .tbool) ||
+                  (bt == .tbool && st0 == .tint)
+                if isInstance then
+                  resCase p "call" desc s!"type:{cn}" s!"{Tag.render st0}.{m}"
+                  -- The literal key of the delegated call is its own first argument's.
+                  let key := match rest with
+                    | k :: _ => match k.tags, k.strLits with
+                      | [.tstr], [s] => if k.strOpen then none else some s
+                      | _, _ => none
+                    | [] => none
+                  let r ← methodCall p (self.restrictTags [st0]) m rest kvs st {} key
+                  out := out.join r.val
+                  if r.hasNormal then outSt := joinOpt outSt (some (r.stateOr st))
+                  exc := exc.joinE r.exc
+                else match st0 with
+                  | .tany =>
+                    resCase p "call" desc s!"type:{cn}" "deferred"
+                    oblige p "dispatch-any" s!"{cn}.{m} of an unknown value"
+                    out := out.join anyV
+                    outSt := joinOpt outSt (some st)
+                  | .tunbound | .tuninit => pure ()
+                  | _ => exc ← notCallable s!"{cn}.{m} of {Tag.render st0}" exc
+          else
+            resCase p "call" desc s!"type:{cn}" "!AttributeError"
+            exc ← mraise p exc st ["AttributeError"]
+        else
+          -- The first class on the MRO that defines `m` decides: as a property, the call
+          -- calls the property object, which isn't callable.
+          let definesM (d : String) : Bool := (classes.getCls? d).any fun di =>
+            di.ownMethods.any fun (n, _) => n == m || n == s!"@get:{m}"
+          let isProperty := ((classes.getCls? cn).bind fun ci => ci.mro.find? definesM).any
+            fun d => (classes.getCls? d).any (·.ownMethods.any (·.1 == s!"@get:{m}"))
+          if isProperty then exc ← notCallable s!"property {cn}.{m}" exc
+          else
+            match ← resolveMethodM cn m with
+            | some (d, fd) =>
+              resCase p "call" desc s!"type:{cn}" s!"{d}.{m}"
+              let r ← inlineFunc p s!"{d}.{m}" fd avs kvs st
+              out := out.join r.val
+              if r.hasNormal then outSt := joinOpt outSt (some (r.stateOr st))
+              exc := exc.joinE r.exc
+            | none =>
+              if m == "mro" || m == "__class__" || userObjectDunders.contains m ||
+                  (excMro classes cn).any (exceptionAttrsOf · |>.contains m) then
+                let (st', e) ← opaqueCall s!"{cn}.{m}" exc
+                exc := e
+                out := out.join anyV
+                outSt := joinOpt outSt (some st')
+              else
+                resCase p "call" desc s!"type:{cn}" "!AttributeError"
+                exc ← mraise p exc st ["AttributeError"]
     | _ =>
+      -- A dict view, a function or a union may have the method (e.g. keys().isdisjoint), which
+      -- PyLate v0 doesn't model: the raise is its only path, so the run must not count as checked.
       resCase p "call" desc (Tag.render t) "!AttributeError"
+      oblige p "unmodelled-success"
+        s!"method call {desc} on a {Tag.render t}: CPython may find the method, and PyLate v0 doesn't model it"
       exc ← mraise p exc st ["AttributeError"]
   pure (Flow.of (out.reduce) (outSt.getD st) (exc))
 
@@ -1128,7 +1246,18 @@ partial def methodCall (p : Pos) (recv : AbsVal) (m : String)
     (avs : List AbsVal) (kvs : List (String × AbsVal)) (st : AState)
     (exc0 : Exc) (litKey : Option String := none)
     (recvExpr : Option Expr := none) : M Flow := do
-  let flow ← methodCallUnmarked p recv m avs kvs st exc0 litKey recvExpr
+  if Tag.tstr ∈ recv.tags && (m == "format" || m == "format_map") &&
+      (avs ++ kvs.map (·.2)).any (mayReachUserCode st) then
+    obligeSkipped p s!"str.{m}(..) of an object"
+  -- The ValueError of list.index puts the repr of the missing value in its message.
+  if Tag.tlist ∈ recv.tags && m == "index" && (avs.take 1).any (mayReachUserCode st) then
+    obligeSkipped p "list.index(..) of an object"
+  let mut flow ← methodCallUnmarked p recv m avs kvs st exc0 litKey recvExpr
+  -- send and throw resume a generator, which may raise what its body raises. A thrown
+  -- exception may also run the body's handlers around a yield, which the analysis doesn't model.
+  if Tag.tgen ∈ recv.tags && (m == "send" || m == "throw") then
+    flow ← addGeneratorRaises p flow (recv.restrictTags [.tgen]) st
+    if m == "throw" then obligeSkipped p "throw(..) of a generator"
   let removed := recv.locs.filter fun l => AState.keyedCollection l && removesKeys l.cls.tag m
   if removed.isEmpty then return flow
   let mark (s : AState) := removed.foldl AState.markKeysChanged s
@@ -1195,7 +1324,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     (litKey : Option String) (st : AState) :
     M (Option Flow) := do
   if !(← spendLocations st recv) then return some {}
-  let c ← get
+  let classes := (← get).classes
   let arg0 := avs.headD AbsVal.bot
   let elemJoin := fun (cls : LocCls) (edge : CellSelector) (v : AbsVal)
       (st : AState) => Id.run do
@@ -1217,11 +1346,11 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
         if l.cls.tag == .tdict then out := out.join (st.heapGet l edge)
       return out
   let freshList := fun (ev : AbsVal) (st : AState) =>
-    let (lv, st') := allocate st p.id .list []
-    (lv, st'.heapSet ⟨p.id, .list, true⟩ .elem ev)
+    let (lv, st', allocLoc) := allocate st p.id .list []
+    (lv, st'.heapSet allocLoc .elem ev)
   let freshView := fun (cls : LocCls) (ev : AbsVal) (st : AState) =>
-    let (vv, st') := allocate st p.id cls []
-    (vv, st'.heapSet ⟨p.id, cls, true⟩ .elem ev)
+    let (vv, st', allocLoc) := allocate st p.id cls []
+    (vv, st'.heapSet allocLoc .elem ev)
   match t, m with
   | .tlist, "append" | .tlist, "insert" =>
     let v := if m == "insert" then avs[1]?.getD AbsVal.bot else arg0
@@ -1229,9 +1358,12 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
   | .tlist, "extend" =>
     pure (some (Flow.of (V [.tnone]) (elemJoin .list .elem (elemOf st arg0) st) ({})))
   | .tlist, "pop" =>
-    pure (some (Flow.of (elemOf st recv) (st) ((← mraise p {} st ["IndexError"]))))
+    -- A removal may leave the list empty.
+    pure (some (Flow.of (elemOf st recv) (collectionBecomesMaybeEmpty st recv .list)
+      ((← mraise p {} st ["IndexError"]))))
   | .tlist, "remove" =>
-    pure (some (Flow.of (V [.tnone]) (st) ((← mraise p {} st ["ValueError"]))))
+    pure (some (Flow.of (V [.tnone]) (collectionBecomesMaybeEmpty st recv .list)
+      ((← mraise p {} st ["ValueError"]))))
   | .tlist, "clear" | .tset, "clear" =>
     -- count 1 and all elements touched: the one strong element update
     let cls : LocCls := if t == .tlist then .list
@@ -1246,24 +1378,30 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     pure (some (Flow.of (lv) (st') ({})))
   | .tlist, "count" | .ttuple, "count" | .tstr, "count"
   | .trange, "count" =>
+    -- An element or argument of unknown type compares by its own `__eq__`.
+    if t != .tstr && (mayHoldAny (← get).classes st recv || mayHoldAny (← get).classes st arg0) then
+      oblige p "dispatch-any" "comparing elements that may be of unknown type"
     pure (some (Flow.of (V [.tint]) (st) ({})))
   | .tlist, "index" | .ttuple, "index" | .trange, "index" =>
+    if mayHoldAny (← get).classes st recv || mayHoldAny (← get).classes st arg0 then
+      oblige p "dispatch-any" "comparing elements that may be of unknown type"
     pure (some (Flow.of (V [.tint]) (st) ((← mraise p {} st ["ValueError"]))))
   | .tlist, "reverse" =>
     pure (some (Flow.of (V [.tnone]) (st) ({})))
   | .tset, "add" =>
-    checkHashable p arg0
-    pure (some (Flow.of (V [.tnone]) (elemJoin .set .elem arg0 st) ({})))
+    let hashExc ← hashRaise p arg0 st
+    pure (some (Flow.of (V [.tnone]) (elemJoin .set .elem arg0 st) hashExc))
   | .tset, "discard" =>
-    pure (some (Flow.of (V [.tnone]) (st) ({})))
+    pure (some (Flow.of (V [.tnone]) (collectionBecomesMaybeEmpty st recv .set) ({})))
   | .tset, "remove" | .tset, "pop" =>
     let exc ← mraise p {} st ["KeyError"]
-    pure (some (Flow.of (if m == "pop" then elemOf st recv else V [.tnone]) (st) (exc)))
+    pure (some (Flow.of (if m == "pop" then elemOf st recv else V [.tnone])
+      (collectionBecomesMaybeEmpty st recv .set) (exc)))
   | .tset, "union" | .tset, "intersection" | .tset, "difference"
   | .tset, "symmetric_difference" | .tset, "copy" =>
-    let (v, st') := allocate st p.id .set []
+    let (v, st', allocLoc) := allocate st p.id .set []
     let ev := (elemOf st recv).join (elemOf st arg0)
-    pure (some (Flow.of (v) (st'.heapSet ⟨p.id, .set, true⟩ .elem ev) ({})))
+    pure (some (Flow.of (v) (st'.heapSet allocLoc .elem ev) ({})))
   | .tset, "update" =>
     pure (some (Flow.of (V [.tnone]) (elemJoin .set .elem (elemOf st arg0) st) ({})))
   | .tset, "issubset" | .tset, "issuperset" | .tset, "isdisjoint" =>
@@ -1276,7 +1414,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     for l in recv.locs do
       match l.cls with
       | .td tn =>
-        match c.classes.getCls? tn with
+        match classes.getCls? tn with
         | some ci =>
           for k in keys.literals do
             match ci.fields.find? (·.name == k) with
@@ -1313,7 +1451,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     for l in recv.locs do
       match l.cls with
       | .td tn =>
-        match c.classes.getCls? tn with
+        match classes.getCls? tn with
         | some ci =>
           for k in keys.literals do
             match ci.fields.find? (·.name == k) with
@@ -1361,7 +1499,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     for l in recv.locs do
       match l.cls with
       | .td tn =>
-        match c.classes.getCls? tn with
+        match classes.getCls? tn with
         | some ci =>
           elems := elems.join (if m == "keys" then typedDictKeys ci
             else typedDictValues ci l st)
@@ -1373,14 +1511,14 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     let (vv, st') := freshView cls elems st
     pure (some (Flow.of (vv) (st') ({})))
   | .tdict, "items" =>
-    let (tv, st1) := allocate st p.id .tuple []
-    let tl : Loc := ⟨p.id, .tuple, true⟩
+    let (tv, st1, allocLoc) := allocate st p.id .tuple []
+    let tl : Loc := allocLoc
     let mut keyV : AbsVal := AbsVal.bot
     let mut valV : AbsVal := AbsVal.bot
     for l in recv.locs do
       match l.cls with
       | .td tn =>
-        match c.classes.getCls? tn with
+        match classes.getCls? tn with
         | some ci =>
           keyV := keyV.join (typedDictKeys ci)
           valV := valV.join (typedDictValues ci l st)
@@ -1395,11 +1533,11 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     pure (some (Flow.of (vv) (st2) ({})))
   | .tdict, "setdefault" =>
     let dflt := avs[1]?.getD (V [.tnone])
-    checkHashable p arg0
+    let hashExc ← hashRaise p arg0 st
     let mut st := st
     let mut out : AbsVal := AbsVal.bot
     for l in recv.locs do
-      match l.cls, litKey, c.classes.getCls? (match l.cls with
+      match l.cls, litKey, classes.getCls? (match l.cls with
         | .td tn => tn | _ => "") with
       | .td tn, some k, some ci =>
         match ci.fields.find? (·.name == k) with
@@ -1413,13 +1551,13 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
           if let some detail := shapeObligation .setDefault tn field then
             oblige p "shape-break" detail
           if let some a := field.ann then
-            if !annEntailedDeep 16 c.classes st dflt a then
+            if !annEntailedDeep 16 classes st dflt a then
               oblige p "type-error"
                 s!"{tn}.{k}: setdefault does not satisfy the declared type"
           let fv := st.heapGet l (.literalKey k)
           let present := fv.withoutTags [.tmissing]
           let inserted := match field.ann with
-            | some a => assumeAnn c.classes dflt a
+            | some a => assumeAnn classes dflt a
             | none => dflt
           let result := if Tag.tmissing ∈ fv.tags
             then present.join inserted else present
@@ -1442,14 +1580,14 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
         st := (st.heapJoin l .dictKeys arg0).heapJoin l .dictValues dflt
         out := out.join (st.heapGet l .dictValues)
       | _, _, _ => pure ()
-    pure (some (Flow.of (out.reduce) (st) ({})))
+    pure (some (Flow.of (out.reduce) (st) hashExc))
   | .tdict, "update" =>
     let inputSt := st
     let mut st := elemJoin .dict .dictKeys (edgeRead' arg0 .dictKeys inputSt)
       (elemJoin .dict .dictValues (edgeRead' arg0 .dictValues inputSt) inputSt)
     for l in recv.locs do
       if let .td tn := l.cls then
-        match c.classes.getCls? tn with
+        match classes.getCls? tn with
         | some ci =>
           for (k, value) in kvs do
             st ← updateTypedDictField p recv l tn k ci value true st
@@ -1457,7 +1595,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
           for source in arg0.locs do
             match source.cls with
             | .td sourceName =>
-              match c.classes.getCls? sourceName with
+              match classes.getCls? sourceName with
               | some sourceInfo =>
                 for sourceField in sourceInfo.fields do
                   let value := (inputSt.heapGet source (.literalKey sourceField.name)).withoutTags [.tmissing]
@@ -1500,11 +1638,11 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
         seen := Fset.insert src.cls seen
         match src.cls with
         | .td tn =>
-          let (v, st') := allocate outSt p.id (.td tn) []
+          let (v, st', allocLoc) := allocate outSt p.id (.td tn) []
           out := out.join v
           outSt := st'
-          let dst : Loc := ⟨p.id, .td tn, true⟩
-          match c.classes.getCls? tn with
+          let dst : Loc := allocLoc
+          match classes.getCls? tn with
           | some ci =>
             for field in ci.fields do
               let mut fv : AbsVal := AbsVal.bot
@@ -1516,15 +1654,15 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
             outSt := (outSt.heapSet dst .dictKeys (typedDictKeys ci)).heapSet dst .dictValues (typedDictValues ci dst outSt)
           | none => pure ()
         | .dict =>
-          let (v, st') := allocate outSt p.id .dict []
+          let (v, st', allocLoc) := allocate outSt p.id .dict []
           out := out.join v
-          let dst : Loc := ⟨p.id, .dict, true⟩
+          let dst : Loc := allocLoc
           outSt := (st'.heapSet dst .dictKeys (edgeRead .dict .dictKeys st)).heapSet dst .dictValues (edgeRead .dict .dictValues st)
         | _ => pure ()
     pure (some (Flow.of (out.reduce) (outSt) ({})))
   | .tdict, "fromkeys" =>
-    let (v, st') := allocate st p.id .dict []
-    let l : Loc := ⟨p.id, .dict, true⟩
+    let (v, st', allocLoc) := allocate st p.id .dict []
+    let l : Loc := allocLoc
     let keys := elemOf st arg0
     let value := avs[1]?.getD (V [.tnone])
     pure (some (Flow.of (v) ((st'.heapSet l .dictKeys keys).heapSet l .dictValues value) ({})))
@@ -1533,7 +1671,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     for l in recv.locs do
       match l.cls with
       | .td tn =>
-        match c.classes.getCls? tn with
+        match classes.getCls? tn with
         | some ci =>
           if ci.fields.any (fun f => f.required || f.readOnly) then
             if let some detail := wholesaleRemovalObligation .clear tn "" then
@@ -1660,8 +1798,9 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
   | "range" =>
     -- trange is a reference tag: without a location the value reduces
     -- to bot (the ledger caught exactly that), so allocate one
-    let (v, st') := allocate st p.id .range []
-    pure (Flow.of (v) (st') ({}))
+    let (v, st', allocLoc) := allocate st p.id .range []
+    -- The range may be empty or not: its allocation's `.empty` would say that it is empty.
+    pure (Flow.of (v) (strongEmptinessUpdate st' allocLoc .top) ({}))
   | "print" => pure (Flow.of (V [.tnone]) (st) ({}))
   | "isinstance" => pure (Flow.of (V [.tbool]) (st) ({}))
   | "iter" => do
@@ -1679,17 +1818,15 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
       | .tdictkeys | .tdictitems | .tdictvalues =>
         resCase p "call" "iter(..)" (Tag.render tag) "builtin __iter__"
         obligeKeysStable p (arg0.restrictTags [tag])
-        let (generator, nextSt) := allocate st p.id .gen []
-        let location : Loc := ⟨p.id, .gen, true⟩
+        let (generator, nextSt, allocLoc) := allocate st p.id .gen []
+        let location : Loc := allocLoc
         out := out.join generator
         let nextSt := nextSt.heapSet location .elem
           (elemOf st (arg0.restrictTags [tag]))
         -- Records the source, so a change of its keys marks this iterator.
         let nextSt := nextSt.heapSet location .iteratorSource (arg0.restrictTags [tag])
-        let nextSt := if definitelyNonempty
-            (arg0.restrictTags [tag]) st then
-          strongEmptinessUpdate nextSt location .nonempty
-        else nextSt
+        let nextSt := iteratorAllocated nextSt location
+          (definitelyNonempty (arg0.restrictTags [tag]) st)
         normal := joinOpt normal
           (some nextSt)
       | .tobj className =>
@@ -1717,13 +1854,14 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
           | some (owner, _) =>
             resCase p "call" "iter(..)" (Tag.render tag)
               s!"sequence iterator via {owner}.__getitem__"
+            oblige p "getitem-iteration" s!"iteration through {owner}.__getitem__, without __iter__"
             oblige p "special-method"
               s!"iter({className}) defers indexed __getitem__ calls to next()"
-            let (generator, nextSt) := allocate st p.id .gen []
-            let location : Loc := ⟨p.id, .gen, true⟩
+            let (generator, nextSt, allocLoc) := allocate st p.id .gen []
+            let location : Loc := allocLoc
             out := out.join generator
             normal := joinOpt normal
-              (some (nextSt.heapSet location .elem anyV))
+              (some (strongEmptinessUpdate (nextSt.heapSet location .elem anyV) location .top))
           | none =>
             resCase p "call" "iter(..)" (Tag.render tag) "!TypeError"
             exc ← mraise p exc st ["TypeError"]
@@ -1749,23 +1887,25 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
       | .tgen =>
         resCase p "call" "next(..)" "gen" "builtin __next__"
         let generator := arg0.restrictTags [tag]
-        if generator.locs.any fun l => !(st.heapGet l .keysChanged).isBot then
+        if st.keysMayHaveChanged generator then
           resCase p "call" "next(..)" "gen" "!RuntimeError"
+          oblige p "keys-maybe-changed" "a dict or set may change its keys while it is iterated"
           exc ← mraise p exc st ["RuntimeError"]
         let mustYield := definitelyNonempty generator st
         let ge ← genExcOf generator
-        let bodyTags := excsAfterGen ge
+        let bodyTags ← excsAfterGenM ge
         exc := Exc.add exc st (Fset.diff bodyTags ["StopIteration"])
         let element := elemOf st generator
-        let consumed := clearGeneratorNonempty generator st
         out := out.join element
-        if !element.isBot then normal := joinOpt normal (some consumed)
+        -- A step that gives an element may leave more; one that doesn't has run the iterator out.
+        if !element.isBot then normal := joinOpt normal (some (iteratorStepped st generator))
         if !mustYield then
+          let exhausted := iteratorExhausted st generator
           if hasDefault then
             out := out.join dflt
-            normal := joinOpt normal (some consumed)
+            normal := joinOpt normal (some exhausted)
           else
-            exc ← mraise p exc consumed ["StopIteration"]
+            exc ← mraise p exc exhausted ["StopIteration"]
       | .tobj className =>
         match ← resolveMethodM className "__next__" with
         | some (owner, fn) =>
@@ -1802,17 +1942,17 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
   | "list" | "tuple" | "set" => do
     let cls : LocCls := if n == "list" then .list
       else if n == "set" then .set else .tuple
-    let (v, st') := allocate st p.id cls []
-    let l : Loc := ⟨p.id, cls, true⟩
+    let (v, st', allocLoc) := allocate st p.id cls []
+    let l : Loc := allocLoc
     let ev := if avs.isEmpty then AbsVal.bot else elemOf st arg0
-    if n == "set" then checkHashable p ev
+    let hashExc ← if n == "set" then hashRaise p ev st else pure {}
     let st' := st'.heapSet l .elem ev
     let st' := if !avs.isEmpty && definitelyNonempty arg0 st then
       strongEmptinessUpdate st' l .nonempty
     else st'
-    pure (Flow.of (v) (st') ({}))
+    pure (Flow.of (v) (st') hashExc)
   | "dict" => do
-    let (v, st') := allocate st p.id .dict []
+    let (v, st', _) := allocate st p.id .dict []
     let _ := argEs
     pure (Flow.of (v) (st') ({}))
   | _ => pure (Flow.of (anyV) (st) ({}))
@@ -1820,6 +1960,24 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
 partial def builtinCall (p : Pos) (n : String) (avs : List AbsVal)
     (kvs : List (String × AbsVal)) (argEs : List Expr) (st : AState) :
     M Flow := do
+  if n == "print" && (avs ++ kvs.map (·.2)).any (mayReachUserCode st) then
+    obligeSkipped p "print(..) of an object"
+  -- str and repr follow an object's own method, but not those of a container's elements; dict
+  -- iterates each element of its argument.
+  if ["str", "repr", "dict"].contains n && avs.any (containerHoldsUserCode st) then
+    obligeSkipped p s!"{n}(..) of a container that may hold an object"
+  -- An exception's own str and repr format its arguments, which may be objects whose own
+  -- methods run there.
+  if n == "str" || n == "repr" then
+    for v in avs do
+      for t in v.tags do
+        if let .tobj cn := t then
+          let isExc := excCaught (← get).classes cn "BaseException"
+          -- `BaseException.__str__` comes before `object.__str__`, so str doesn't fall back to
+          -- the class's own `__repr__`.
+          let own := (← resolveMethodM cn (if n == "str" then "__str__" else "__repr__")).isSome
+          if isExc && !own && mayRunUserCode (V [t]) then
+            obligeSkipped p s!"{n}(..) of an exception whose arguments may be objects"
   let rules := RuleProvider.compiledRules
   if (RuleDriven.CompiledRules.find? rules (.function n)).isNone then
     fallbackBuiltinCall p n avs argEs st
@@ -1878,7 +2036,7 @@ partial def inlineFunc (p : Pos) (qname : String) (fd : FuncDef)
 
 partial def refine (e : Expr) (st : AState) :
     M (Option AState × Option AState) := do
-  let c ← get
+  let classes := (← get).classes
   match e with
   | .const _ (.cbool b) => pure (if b then (some st, none) else (none, some st))
   | .const _ (.cint n) => pure (if n == 0 then (none, some st) else (some st, none))
@@ -1894,7 +2052,7 @@ partial def refine (e : Expr) (st : AState) :
       let mut falseDrop : Fset Tag := []
       for t in v.tags do
         if let .tobj cn := t then
-          if alwaysTruthyObj c.classes cn then
+          if alwaysTruthyObj classes cn then
             falseDrop := Fset.insert t falseDrop
           else
             oblige e.pos "special-method"
@@ -1910,7 +2068,9 @@ partial def refine (e : Expr) (st : AState) :
   | .cmp _ op (.const _ .cnone) (.name _ x) =>
     if op == .isOp || op == .isNotOp then
       let v := st.envGet x
-      let yes := v.restrictTags [.tnone]
+      -- A value of unknown type, e.g. a default that the call takes, may be None.
+      let yes := if Tag.tany ∈ v.tags then (v.restrictTags [.tnone]).join (V [.tnone])
+        else v.restrictTags [.tnone]
       let no := v.withoutTags [.tnone]
       let tSt := if yes.isBot then none else some (st.envSet x yes)
       let fSt := if no.isBot then none else some (st.envSet x no)
@@ -1918,8 +2078,12 @@ partial def refine (e : Expr) (st : AState) :
     else pure (some st, some st)
   | .call _ (.name _ "isinstance") [(.name _ x), clsE] _ =>
     let v := st.envGet x
-    let keep ← isinstanceTagsM clsE
-    if keep.isEmpty then pure (some st, some st)
+    -- A name that the state binds, e.g. a comprehension's variable `K`, may hold any class, so it
+    -- gives no narrowing (`isinstanceTagsM` covers the locals of the functions that are running).
+    let names : List String := classNames clsE
+    let keep ← if names.any st.env.contains then pure [] else isinstanceTagsM clsE
+    if ← isinstanceAcceptsAll clsE then pure (some st, none)
+    else if keep.isEmpty then pure (some st, some st)
     else
       let vT := v.restrictTags (Fset.insert Tag.tany keep)
       let vF := v.withoutTags keep
@@ -1977,6 +2141,15 @@ end
 
 -- ---------------------------------------- contract entry materialization
 
+/-- `value`, an element of a collection that a parameter's annotation makes, and `st`, with every
+location reachable from `value` made a summary (`AState.foldRecent`). The one location stands
+for each element of the collection, and a summary takes only weak updates: a write through one
+element must not change what another element holds. -/
+def summarizeElements (value : AbsVal) (st : AState) : AbsVal × AState :=
+  let recent := (reachableLocs st value.locs).filter (·.recent)
+  recent.foldl (fun (v, st) l =>
+    (v.renameLoc l { l with recent := false }, st.foldRecent l.site l.cls)) (value, st)
+
 /-- Build a fresh abstract value satisfying a recursive boundary contract.
     Locations make reference tags usable by the heap analysis; the depth
     bound protects recursive nominal/container contracts while preserving
@@ -1987,7 +2160,7 @@ partial def materializeAnn (fuel : Nat) (site : NodeId) (a : Ann) (st : AState) 
   -- Each value it builds spends the materialization cap: a recursive class gives a tree of
   -- objects.
   if !(← spendMaterialize) then return (anyV, st)
-  let c ← get
+  let classes := (← get).classes
   match a with
   | .any => pure (anyV, st)
   | .required inner | .notRequired inner | .readOnly inner =>
@@ -2015,26 +2188,33 @@ partial def materializeAnn (fuel : Nat) (site : NodeId) (a : Ann) (st : AState) 
     match cls with
     | none => pure (anyV, st)
     | some cls =>
-      let (v, st') := allocate st site cls []
-      let l : Loc := ⟨site, cls, true⟩
+      let (v, st', allocLoc) := allocate st site cls []
+      let l : Loc := allocLoc
       let mut st := st'
       match cls with
       | .list | .set =>
         let (elem, st') ← materializeAnn (fuel - 1) (site.synth 1)
           (args.headD .any) st
+        let (elem, st') := summarizeElements elem st'
         st := st'.heapSet l .elem elem
       | .dict =>
         let (key, st1) ← materializeAnn (fuel - 1) (site.synth 1)
           (args.headD .any) st
+        let (key, st1) := summarizeElements key st1
         let (value, st2) ← materializeAnn (fuel - 1) (site.synth 2)
           (args[1]?.getD .any) st1
+        let (value, st2) := summarizeElements value st2
         st := (st2.heapSet l .dictKeys key).heapSet l .dictValues value
       | .tuple =>
+        -- A bare `tuple` is `tuple[Any, ...]`: any length, any elements.
+        let variadic := variadic || args.isEmpty
         let tupleArgs := if variadic then [args.headD .any] else args
         let mut elem : AbsVal := AbsVal.bot
         for (slotAnn, i) in tupleArgs.zipIdx do
           let (slot, st') ← materializeAnn (fuel - 1)
             (site.synth (i + 1)) slotAnn st
+          -- The slot of `tuple[A, ...]` stands for every element.
+          let (slot, st') := if variadic then summarizeElements slot st' else (slot, st')
           st := st'.heapSet l (.tupleSlot i) slot
           elem := elem.join slot
         st := st.heapSet l .elem elem
@@ -2043,12 +2223,12 @@ partial def materializeAnn (fuel : Nat) (site : NodeId) (a : Ann) (st : AState) 
       st := strongEmptinessUpdate st l .top
       pure (v, st)
   | .atom name =>
-    match c.classes.getCls? name with
+    match classes.getCls? name with
     | some ci =>
       let cls := if ci.isTypedDict then LocCls.td name else LocCls.obj name
-      let (v, st') := allocate st site cls
+      let (v, st', allocLoc) := allocate st site cls
         (if ci.isTypedDict then [] else ci.layout)
-      let l : Loc := ⟨site, cls, true⟩
+      let l : Loc := allocLoc
       let mut st := st'
       let mut valueJoin : AbsVal := AbsVal.bot
       if ci.isTypedDict then
@@ -2079,7 +2259,7 @@ partial def materializeAnn (fuel : Nat) (site : NodeId) (a : Ann) (st : AState) 
       | "tuple" | "Tuple" =>
         materializeAnn (fuel - 1) site (.generic name [] false) st
       | _ =>
-        let v := match annAtomTags c.classes name with
+        let v := match annAtomTags classes name with
           | some tags =>
             let v := V tags
             if v.isBot && !tags.isEmpty then anyV else v

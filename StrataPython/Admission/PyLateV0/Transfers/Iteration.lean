@@ -147,8 +147,8 @@ def sourceEmptiness (state : AState) (source : AbsVal) : Emptiness :=
 def allocateIterator (position : Pos) (cell : CellSelector)
     (source element : AbsVal) (state : AState)
     (emptiness : Option Emptiness := none) : AbsVal × AState :=
-  let (iterator, allocated) := allocate state position.id .gen []
-  let location : Loc := ⟨position.id, .gen, true⟩
+  let (iterator, allocated, allocLoc) := allocate state position.id .gen []
+  let location : Loc := allocLoc
   let initialized :=
     ((allocated.heapSet location cell source).heapSet location .elem element)
   let initialized :=
@@ -214,6 +214,7 @@ partial def iter (services : Services) (position : Pos) (source : AbsVal)
         | some (owner, _) =>
           record position "iter" "iter(..)" tag.render
             s!"sequence fallback via {owner}.__getitem__"
+          oblige position "getitem-iteration" s!"iteration through {owner}.__getitem__, without __iter__"
           let (iterator, postState) :=
             allocateIterator position sequenceSourceCell selected anyV state
               (some .top)
@@ -257,7 +258,7 @@ def afterAbstractYield (iterator : AbsVal) (location : Loc)
 
 def abstractIteratorNext (position : Pos) (iterator : AbsVal)
     (location : Loc) (state : AState) : M Flow := do
-  let element := state.heapGet location .elem
+  let element := iteratorElements state location
   let emptiness := effectiveEmptiness state location element
   let mut output : Flow := {}
   if emptiness.mayBeNonempty && !element.isBot then
@@ -273,13 +274,20 @@ have changed its keys since the iterator was made (`AState.markKeysChanged`).
 
 CLAIM iteration-keys-changed: a dict or set whose keys change during iteration over it raises
 RuntimeError at the next step. -/
-def keysChangedRaise (position : Pos) (iterator : AbsVal) (state : AState) : M Flow := do
-  if iterator.locs.any fun l => !(state.heapGet l .keysChanged).isBot then
+def keysChangedRaise (position : Pos) (iterator : AbsVal) (state : AState)
+    (kind : Option String :=
+      if state.keysMayHaveChanged iterator then some "keys-maybe-changed" else none) :
+    M Flow := do
+  match kind with
+  | some kind =>
     -- The step may also go on normally: the keys may not have changed.
     record position "next" "iteration step" "iterator" "step"
     record position "next" "iteration step" "iterator" "!RuntimeError"
+    oblige position kind (if kind == "keys-changed"
+      then "PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates"
+      else "a dict or set may change its keys while it is iterated")
     machineRaise position "RuntimeError" state
-  else pure {}
+  | none => pure {}
 
 partial def sequenceNext (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) : M Flow := do
@@ -364,6 +372,8 @@ partial def next (services : Services) (position : Pos)
         for location in locations do
           output := output.join
             (← generatorNext services position selected location state)
+        -- Each step resumes the generator, which may raise what its body raises.
+        output ← addGeneratorRaises position output selected state
     | .tobj className =>
       match ← services.resolveMethod className "__next__" with
       | some (owner, function) =>
@@ -638,9 +648,10 @@ partial def mappingKeySummary (services : Services)
 partial def builtinMappingKeys (services : Services)
     (position : Pos) (source : AbsVal) (state : AState) : M Flow := do
   let keys ← mappingKeySummary services source state
-  let (view, allocated) := allocate state position.id .dictkeys []
-  let location : Loc := ⟨position.id, .dictkeys, true⟩
+  let (view, allocated, allocLoc) := allocate state position.id .dictkeys []
+  let location : Loc := allocLoc
   let initialized := allocated.heapSet location .elem keys
+  if !(← spendLocations state source) then return {}
   let sourceEmpty := source.locs.foldl (fun current sourceLocation =>
     if sourceLocation.cls.tag == .tdict then
       current.join
@@ -778,6 +789,10 @@ def writeGenericLocation (target : AbsVal) (location : Loc)
       current.heapSet location (.literalKey literal) value
     else
       current.heapJoin location (.literalKey literal) value) output
+  -- A key that may be any string, or a value of unknown type, may be each literal key.
+  let output := if Tag.tany ∈ key.tags || (Tag.tstr ∈ key.tags && key.strOpen) then
+      output.joinIntoLiteralKeys location key value
+    else output
   setNonempty target location output
 
 def storeTypedField (target : AbsVal) (location : Loc)
@@ -939,18 +954,43 @@ partial def consumeMappingPairs (services : Services) (position : Pos)
       consumePairs services position request.source request.target.value state
     pure (mapping.join pairs)
 
-/-- Consume an iterable for its effects: `__iter__`, every `__next__`, and an
-    optional per-element contract callback, with exhaustion as the normal
-    completion. The value returned is the source itself. -/
-partial def consumeElements (services : Services) (position : Pos)
-    (source : AbsVal) (callback : Option ElementCallback)
-    (state : AState) : M Flow :=
-  consume services position source source
-    (fun elementPosition element elementState =>
-      match callback with
-      | some run => run elementPosition element elementState
-      | none => pure (Flow.ofNormal element elementState))
-    state
+/-- Run an iterator that the caller already has, for its effects: every `__next__`, and an
+    optional per-element contract callback, with exhaustion as the normal completion. It
+    doesn't call `__iter__` again: CPython calls `__next__` on the iterator itself. The value
+    returned holds the elements that the iterator gave: a builtin iterator holds them already.
+    A program iterator's `__next__` gives values that it doesn't hold, so they are collected in
+    the element cell of a fresh iterator, at a site of the contract's own for the argument
+    (`Contracts.consumedSite`). The cell is in the state, so that each round's fold of the
+    locations it holds renames them too. -/
+partial def consumeElements (services : Services) (position : Pos) (argument : String)
+    (iterator : AbsVal) (callback : Option ElementCallback)
+    (state : AState) : M Flow := do
+  let programTags := iterator.tags.filter fun | .tobj _ => true | _ => false
+  let (collected, start, cell) :=
+    if programTags.isEmpty then (iterator, state, none)
+    else
+      let (held, allocated, location) :=
+        -- One site for each argument, e.g. of `s.union(r1, r2)`: a second allocation at a site
+        -- would fold the first, whose value the caller still holds.
+        let site := argument.toList.foldl (fun id c => id.child c.toNat)
+          (position.id.child Contracts.consumedSite)
+        allocate state site .gen []
+      ((iterator.withoutTags programTags).join held,
+        strongEmptinessUpdate allocated location .top, some location)
+  let fixed ← close services position iterator
+    (fun elementPosition element elementState => do
+      let applied ← match callback with
+        | some run => run elementPosition element elementState
+        | none => pure (Flow.ofNormal element elementState)
+      pure <| match cell with
+        | none => applied
+        | some location => { applied with
+            normal := applied.normal.map fun (v, st) => (v, st.heapJoin location .elem element) })
+    start
+  pure {
+    normal := fixed.exhausted.map fun exhaustedState => (collected, exhaustedState)
+    raised := fixed.raised
+  }
 
 /-- Field-compatible adapter for a `Contracts.Services` record. -/
 def contractsConsumeMappingPairs (services : Services) :
@@ -962,8 +1002,8 @@ def install (base : Contracts.Services) (services : Services) :
     Contracts.Services :=
   { base with
     consumeMappingPairs := contractsConsumeMappingPairs services
-    consumeElements := fun position source elementContract state =>
-      consumeElements services position source
+    consumeElements := fun position argument source elementContract state =>
+      consumeElements services position argument source
         (elementContract.map fun run => fun elementPosition element elementState =>
           run elementPosition element elementState) state }
 

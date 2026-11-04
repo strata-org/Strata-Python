@@ -403,9 +403,12 @@ partial def annotationName (e : PyExpr) : Option String :=
     pure s!"{p}.{attr.val}"
   | _ => none
 
+/-- The constant of a `Literal[...]` argument: a constant, or a negative integer, which the parser
+gives as `-` applied to a positive one, as `lowerParams` folds a default. -/
 def annotationConst (e : PyExpr) : Option Const :=
   match e with
   | .Constant _ v _ => constOf v
+  | .UnaryOp _ (.USub _) (.Constant _ (.ConPos _ v) _) => some (.cint (-(v.val : Int)))
   | _ => none
 
 /-- Recursive annotation grammar. Unknown generic heads are preserved so
@@ -753,10 +756,17 @@ partial def lowerStmt (cx : Cx) (s : PyStmt) : Va (List Stmt) :=
       Va.map (fun e => [Stmt.annAssign p ident.val e])
         (Va.opt (lowerExpr cx) value.val)
     | other =>
-      Va.map2 (fun t e => match e with
-          | some e => [Stmt.assign p t e]
-          | none => [Stmt.pass p])
-        (lowerTarget cx other) (Va.opt (lowerExpr cx) value.val)
+      match value.val with
+      | some v => Va.map2 (fun t e => [Stmt.assign p t e]) (lowerTarget cx other) (lowerExpr cx v)
+      | none =>
+        -- Without a value, CPython still evaluates the target's parts, e.g. `c.d` and `c.g()`
+        -- of `c.d[c.g()]: int`, and stores nothing.
+        match other with
+        | .Attribute _ obj _ _ => Va.map (fun e => [Stmt.exprS p e]) (lowerExpr cx obj)
+        | .Subscript _ obj index _ =>
+          Va.map2 (fun a b => [Stmt.exprS p a, Stmt.exprS p b]) (lowerExpr cx obj)
+            (lowerExpr cx index)
+        | _ => Va.map (fun _ => [Stmt.pass p]) (lowerTarget cx other)
   | .AugAssign p .. =>
     viol p "unsupported-node"
       "augmented assignment requires Python's in-place operator protocol"
@@ -934,7 +944,7 @@ partial def lowerParams (p : Pos) (args : PyArguments) : Va (List Param) := Id.r
         let d := if i + nDef ≥ nPos then
             defs[i + nDef - nPos]?.getD none
           else none
-        Param.mk nm ann d)))
+        { name := nm, ann, default := d, posOnly := i < posonly.val.size : Param })))
     defVa
 
 /-- Lower a `FunctionDef`. Takes the already-destructured pieces because the two

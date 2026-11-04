@@ -133,6 +133,10 @@ inductive ArgContract
   | supportsIndex
   | iterable
   | hashable
+  /-- A key that the operation may not hash, e.g. the key of `d.pop(k, 0)`, which an empty dict
+      returns 0 for without hashing `k`: the outcomes of hashing it, and also the value unchanged,
+      with no hash. The operation raises the TypeError itself when it hashes. -/
+  | mayHash
   | string
   | stringOrTupleOfStrings
   | callableOrNone
@@ -159,6 +163,19 @@ inductive ArgContract
       made `b.split(b" ")` a TypeError with no normal completion, so a call
       CPython answers with a list looked like unreachable code. -/
   | separatorString (kind : Tag)
+  /-- A bytes-like object, as `bytes.replace` wants: a `str` or an `int` is a TypeError. With
+      `byteValue`, an int (or an object's `__index__`) is a byte value too, and one outside
+      `range(256)` raises ValueError, as in `b.count(300)`. With `orTuple`, a tuple of them is
+      accepted, as in `b.startswith((b"a", b"b"))`. -/
+  | bytesLike (byteValue orTuple : Bool)
+  /-- The operation first builds a sequence of all the elements, e.g. `list(v)` or `"".join(v)`,
+      then checks them with `inner`. A range whose length doesn't fit a C `Py_ssize_t`, such as
+      `range(10 ** 400)`, raises OverflowError there, where a `for` loop over it doesn't. With
+      `lengthHint`, the operation first asks a user object for its length, as CPython's
+      `PyObject_LengthHint` does in `list(v)`, `tuple(v)`, `xs.extend(v)` and `"".join(v)`: after
+      getting the iterator, it calls `__len__`, or else `__length_hint__`, of `v`, or for
+      `"".join(v)` of the iterator (`executeLengthHinted`). -/
+  | materialized (inner : ArgContract) (lengthHint : Bool)
   | recursiveAnnotation (annotation : Ann)
 deriving Repr, Inhabited
 
@@ -170,6 +187,7 @@ def ArgContract.label : ArgContract -> String
   | .supportsIndex => "SupportsIndex"
   | .iterable => "Iterable"
   | .hashable => "Hashable"
+  | .mayHash => "MayHash"
   | .string => "String"
   | .stringOrTupleOfStrings => "StringOrTupleOfStrings"
   | .callableOrNone => "CallableOrNone"
@@ -181,6 +199,9 @@ def ArgContract.label : ArgContract -> String
   | .mappingPairsInto => "MappingOrIterablePairsInto"
   | .fillCharacter => "FillCharacter"
   | .separatorString kind => s!"Separator({kind.render})"
+  | .bytesLike byteValue orTuple =>
+    s!"BytesLike{if byteValue then "OrByte" else ""}{if orTuple then "OrTuple" else ""}"
+  | .materialized inner _ => s!"Materialized({inner.label})"
   | .recursiveAnnotation _ => "RecursiveAnnotation"
 
 structure ContractArgument where
@@ -300,10 +321,17 @@ inductive ValueExpr
   | notImplemented
   | read (source : ValueRef)
   | elements (source : ValueRef)
+  /-- The join of the elements of the extra positional arguments, as their contracts give them. -/
   | argumentElements
+  /-- The join of the positional arguments, e.g. what `print` formats. -/
+  | positionalArguments
+  /-- The join of the positional and keyword arguments, e.g. what `str.format` formats. -/
+  | allArguments
   /-- The smashed summary of every evaluated child, which is what a collection
       literal's element cell holds. -/
   | joinEvaluated
+  /-- The join of the evaluated children at even positions: a dict literal's keys. -/
+  | evaluatedKeys
   /-- The value a literal constant denotes, named by attribute. A constant is not
       an operation and has no children; its value is the node's own data. -/
   | constantOf (attrName : String)
@@ -317,6 +345,12 @@ deriving Repr, Inhabited
 def alternate (values : List AbsVal) (parity : Nat) : List AbsVal :=
   values.zipIdx.filterMap fun (value, index) => if index % 2 == parity then some value else none
 
+/-- Whether `value` may be a range, or an iterator over one, e.g. `iter(range(10 ** 400))`,
+    whose length hint may not fit a `Py_ssize_t`. -/
+def mayHaveRangeLength (state : AState) (value : AbsVal) : Bool :=
+  Tag.trange ∈ value.tags || value.locs.any fun l =>
+    l.cls == .gen && Tag.trange ∈ (state.heapGet l .iteratorSource).tags
+
 partial def ValueExpr.eval (expression : ValueExpr) (frame : Frame)
     (state : AState) : AbsVal :=
   match expression with
@@ -327,6 +361,7 @@ partial def ValueExpr.eval (expression : ValueExpr) (frame : Frame)
     -- compiler rejects statically, so this is unreachable for a compiled rule.
     | _ => AbsVal.bot
   | .joinEvaluated => AbsVal.joinAll frame.evaluated
+  | .evaluatedKeys => AbsVal.joinAll (alternate frame.evaluated 0)
   | .bottom => AbsVal.bot
   | .none => V [.tnone]
   | .bool => V [.tbool]
@@ -338,7 +373,10 @@ partial def ValueExpr.eval (expression : ValueExpr) (frame : Frame)
   | .read source => frame.read source
   | .elements source => elemOf state (frame.read source)
   | .argumentElements =>
-    AbsVal.joinAll (frame.call.input.positional.map (elemOf state))
+    AbsVal.joinAll (frame.call.varPos.map (elemOf state))
+  | .positionalArguments => AbsVal.joinAll frame.call.input.positional
+  | .allArguments =>
+    AbsVal.joinAll (frame.call.input.positional ++ frame.call.input.keywords.map (·.2))
   | .join left right => (left.eval frame state).join (right.eval frame state)
   | .without value tags => (value.eval frame state).withoutTags tags
   | .restrict value tags => (value.eval frame state).restrictTags tags
@@ -358,6 +396,29 @@ deriving Repr, Inhabited, BEq
 inductive Condition
   | hasTag (source : ValueRef) (tag : Tag)
   | hashable (value : ValueExpr)
+  /-- Whether formatting the value may succeed (always), and whether it may meet an int with
+      too many digits (`AState.mayFormatHugeInt`), which raises ValueError. -/
+  | withinDigitLimit (value : ValueExpr)
+  /-- Whether formatting or comparing the value may succeed (always), and whether it may nest
+      too deeply (`AState.mayNestDeeply`), which raises RecursionError. -/
+  | withinNestingLimit (value : ValueExpr)
+  /-- Whether comparing the two values with `==` may succeed (always), and whether it may recurse
+      too deeply, which raises RecursionError: both may nest deeply (`AState.mayNestDeeply`), e.g.
+      `a.count(b)` on two lists built by `x = [x]` in a loop. The comparison stops at the
+      shallower value, so one shallow value rules it out. -/
+  | withinComparisonNesting (left right : ValueExpr)
+  /-- Whether hashing the value, or looking it up as a dict key or a set element, may succeed
+      (always), and whether it may recurse too deeply (`AState.mayNestDeeplyAsKey`), which
+      raises RecursionError: e.g. hashing a chain of frozen dataclass instances, or comparing a
+      deep tuple with an equal key. -/
+  | withinKeyNesting (value : ValueExpr)
+  /-- Whether the value may fit a C `Py_ssize_t` (always), and whether it may not, which raises
+      OverflowError: an int that isn't one of known literals below `2 ** 63`, or an object whose
+      `__index__` may return one. -/
+  | fitsIndexSize (value : ValueExpr)
+  /-- Whether the value may be only classes, unions and tuples of them (always), and whether it
+      may hold something else, e.g. the `1` of `isinstance(1, (1,))`, which raises TypeError. -/
+  | onlyClasses (value : ValueExpr)
   | definitelyNonempty (value : ValueExpr)
   /-- Whether the call supplied this optional parameter. -/
   | supplied (name : String)
@@ -366,10 +427,16 @@ inductive Condition
   /-- Whether every element of the list compares with every other by a builtin `<`: all are
       numbers other than complex, or all are strings. -/
   | orderableElements (value : ValueExpr)
+  /-- Whether the value may be, or a container that it may be may hold, a value of unknown type,
+      whose own methods hashing or comparing it runs (`mayHoldAny`). -/
+  | mayHoldAny (value : ValueExpr)
   /-- Whether the node had any children to evaluate. A variadic literal needs it
       and no value-level condition can give it: `[]` allocates Empty and `[x]`
       NonEmpty, and the child count is a property of the node. -/
   | anyEvaluated
+  /-- Whether an evaluated child may be an object of a user class, or unknown, or a container
+      that holds one, so that formatting it may run the program's code (`mayReachUserCode`). -/
+  | anyEvaluatedObject
   /-- A predicate on the TypedDict field the named key attribute resolves to,
       against the receiver's declared class. False when the receiver is not a
       TypedDict or the key is dynamic, so a rule that branches on this cannot
@@ -447,6 +514,9 @@ def Condition.split (condition : Condition) (classes : ClassTable)
     if holds then ⟨some frame, none⟩ else ⟨none, some frame⟩
   | .anyEvaluated =>
     if frame.evaluated.isEmpty then ⟨none, some frame⟩ else ⟨some frame, none⟩
+  | .anyEvaluatedObject =>
+    if frame.evaluated.any (mayReachUserCode state) then ⟨some frame, none⟩
+    else ⟨none, some frame⟩
   | .hasTag source tag =>
     let value := frame.read source
     let yes := keepTags value fun candidate =>
@@ -460,12 +530,31 @@ def Condition.split (condition : Condition) (classes : ClassTable)
       -- An empty element summary is vacuously hashable, as in set().
       ⟨some frame, none⟩
     else
-      let yes := keepTags value fun tag =>
-        !tagUnhashable tag || tagHashabilityUnknown tag
-      let no := keepTags value fun tag =>
-        tagUnhashable tag || tagHashabilityUnknown tag
-      ⟨if yes.isBot then none else some frame,
-        if no.isBot then none else some frame⟩
+      let (mayUnhash, mayHash) := state.hashability classes 4 value
+      ⟨if mayHash then some frame else none, if mayUnhash then some frame else none⟩
+  | .withinDigitLimit expression =>
+    ⟨some frame, if state.mayFormatHugeInt (expression.eval frame state) then some frame else none⟩
+  | .withinNestingLimit expression =>
+    ⟨some frame, if state.mayNestDeeply (expression.eval frame state) then some frame else none⟩
+  | .withinKeyNesting expression =>
+    ⟨some frame, if state.mayNestDeeplyAsKey classes (expression.eval frame state) then some frame
+      else none⟩
+  | .withinComparisonNesting left right =>
+    ⟨some frame, if state.mayNestDeeply (left.eval frame state) &&
+        state.mayNestDeeply (right.eval frame state) then some frame else none⟩
+  | .onlyClasses expression =>
+    let value := expression.eval frame state
+    let other := value.tags.any fun t => t != .ttype && t != .tunion && t != .ttuple
+    ⟨some frame, if other then some frame else none⟩
+  | .fitsIndexSize expression =>
+    let value := expression.eval frame state
+    let mayNotFit := value.tags.any fun
+      | .tint => value.litsOpen.contains .tint || value.lits.any fun
+          | .lint i => i.natAbs ≥ 2 ^ 63
+          | _ => false
+      | .tobj _ | .tany => true
+      | _ => false
+    ⟨some frame, if mayNotFit then some frame else none⟩
   | .definitelyNonempty expression =>
     if valueDefinitelyNonempty (expression.eval frame state) state then
       ⟨some frame, none⟩
@@ -476,6 +565,9 @@ def Condition.split (condition : Condition) (classes : ClassTable)
       ⟨some frame, none⟩
     else
       ⟨none, some frame⟩
+  | .mayHoldAny expression =>
+    if StrataPython.Admission.PyLateV0.mayHoldAny classes state (expression.eval frame state) then ⟨some frame, none⟩
+    else ⟨none, some frame⟩
   | .orderableElements expression =>
     let value := expression.eval frame state
     let numbers : List Tag := [.tbool, .tint, .tfloat]
@@ -563,6 +655,9 @@ inductive Mutation
   | sizeOfChildren (target : ValueExpr) (cls : LocCls)
   | bind (name : String) (value : ValueExpr)
   | unbind (name : String)
+  /-- Store each keyword argument that the call's `**kwargs` collector received into the dict
+      `target` under its literal key, as `dict(a=2)` does. -/
+  | storeKeywords (target : ValueExpr)
 deriving Repr, Inhabited
 
 inductive RaiseKind
@@ -915,7 +1010,7 @@ structure Services where
       `assert` states that its condition holds -- and a rule with no way to say so
       loses it silently when routed. -/
   recordObligation : Pos -> String -> String -> M Unit :=
-    fun _ _ _ => pure ()
+    fun p kind detail => oblige p kind detail
   /-- The named Lean transfers a `.engine` plan escapes to. Fails closed the
       same way, so an unrouted escape hatch is visible rather than silent. -/
   engineTransfer : Pos -> String -> Frame -> AState -> M Flow :=
@@ -983,7 +1078,19 @@ def mutationPasses (effect : Mutation) (frame : Frame) (state : AState) : Nat :=
   match effect with
   | .grow target .. | .clear target .. | .emptiness target .. | .sizeOfChildren target .. =>
     (target.eval frame state).locs.length
+  | .storeKeywords target => (target.eval frame state).locs.length
   | .bind .. | .unbind .. => 1
+
+/-- Whether growing a collection by `value` certainly adds an element to it: one element, e.g.
+what `xs.append(v)` adds, or the elements of an iterable that is certainly nonempty. The elements
+of an iterable that may be empty, e.g. `xs.extend([])`, or of no argument, e.g. `s.update()`, may
+add none. -/
+def growCertainlyAdds (value : ValueExpr) (frame : Frame) (state : AState) : Bool :=
+  match value with
+  | .elements source => valueDefinitelyNonempty (frame.read source) state
+  | .argumentElements => frame.call.varPos.any (valueDefinitelyNonempty · state)
+  | .read _ => !(value.eval frame state).isBot
+  | _ => false
 
 def executeMutation (effect : Mutation) (frame : Frame)
     (state : AState) : AState :=
@@ -991,11 +1098,11 @@ def executeMutation (effect : Mutation) (frame : Frame)
   | .grow target cls reference value =>
     let cell := reference.resolve frame.attributes
     let receiver := target.eval frame state
-    let updated :=
-      growCell receiver cls cell (value.eval frame state) state
-    if cell == .elem then
-      collectionBecomesNonempty updated receiver cls
-    else updated
+    let grown := value.eval frame state
+    let updated := growCell receiver cls cell grown state
+    if cell != .elem || grown.isBot then updated
+    else if growCertainlyAdds value frame state then collectionBecomesNonempty updated receiver cls
+    else collectionMayBecomeNonempty updated receiver cls
   | .clear target cls reference =>
     let cell := reference.resolve frame.attributes
     let receiver := target.eval frame state
@@ -1010,12 +1117,26 @@ def executeMutation (effect : Mutation) (frame : Frame)
       (.exact frame.subterms.length)
   | .bind name value => state.envSet name (value.eval frame state)
   | .unbind name => state.envKill name
+  | .storeKeywords target =>
+    let receiver := target.eval frame state
+    let keywords := frame.call.varKw
+    if keywords.isEmpty then state else
+    let store := fun (st : AState) (location : Loc) =>
+      keywords.foldl (fun st (key, value) =>
+        let st := (st.heapJoin location .dictKeys (strLitV key)).heapJoin location .dictValues value
+        if completeStrongTarget receiver location then st.heapSet location (.literalKey key) value
+        else st.heapJoin location (.literalKey key) value) st
+    let stored := receiver.locs.foldl (fun st location =>
+      if location.cls == .dict then store st location else st) state
+    collectionBecomesNonempty stored receiver .dict
 
 def exceptionValue (p : Pos) (spec : RaiseSpec) (cls : String)
     (frame : Frame) (state : AState) : AbsVal × AState :=
   match spec.value with
   | some expression => (expression.eval frame state, state)
-  | none => allocate state p.id (.obj cls) []
+  | none =>
+    let (value, allocated, _) := allocate state p.id (.obj cls) []
+    (value, allocated)
 
 /-- The residual row a raised alternative belongs to: a method's row is keyed
     by its receiver tag, a function's by `func`, as the call site records it. -/
@@ -1027,7 +1148,6 @@ def raiseRowTag (frame : Frame) : String :=
 
 def executeRaise (p : Pos) (spec : RaiseSpec) (frame : Frame)
     (state : AState) : M Flow := do
-  let mut raised : RaisedFlow := {}
   let operandClasses := match spec.classesOf with
     | none => []
     | some source =>
@@ -1042,16 +1162,25 @@ def executeRaise (p : Pos) (spec : RaiseSpec) (frame : Frame)
     | .internal => .internal
   let classes := (← get).classes
   let anyClasses := if spec.anyClass then anyRaisableClasses classes else []
-  for cls in Fset.union (Fset.union spec.classes operandClasses) anyClasses do
+  -- Any class is raised where code the rule doesn't follow may run, e.g. a sort's key.
+  if spec.anyClass then obligeSkipped p "a call of code that the rule doesn't follow"
+  let all := Fset.union (Fset.union spec.classes operandClasses) anyClasses
+  -- Each class gets an exception object of its own, whose allocation goes over the state, e.g.
+  -- each of the program's exception classes where any class may be raised.
+  if !(← spendPasses state all.length) then return {}
+  if !(← spendSteps (all.length / classUnit)) then return {}
+  let mut cases : Array RaisedCase := #[]
+  for cls in all do
     if spec.kind == .machine then
       let modeled <- mraise p {} state [cls]
       if cls ∈ modeled.tags then
         let (value, raisedState) := exceptionValue p spec cls frame state
-        raised := raised.add ⟨cls, value, raisedState, p, provenance⟩
+        cases := cases.push ⟨cls, value, raisedState, p, provenance⟩
     else
       let (value, raisedState) := exceptionValue p spec cls frame state
-      raised := raised.add ⟨cls, value, raisedState, p, provenance⟩
-  pure { raised }
+      cases := cases.push ⟨cls, value, raisedState, p, provenance⟩
+  -- Adding the cases one by one (`RaisedFlow.add`) gives the same flow, in more time.
+  pure { raised := RaisedFlow.join {} { cases := cases.toList } }
 
 def evalInvocation (call : Invocation) (frame : Frame) (state : AState) :
     Option AbsVal × List AbsVal × List (String × AbsVal) :=
@@ -1147,8 +1276,8 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
   | .allocate cls initializers next =>
     let values := initializers.map fun (cell, value) =>
       (cell, value.eval frame state)
-    let (fresh, nextState) := allocate state p.id cls []
-    let location : Loc := ⟨p.id, cls, true⟩
+    let (fresh, nextState, allocLoc) := allocate state p.id cls []
+    let location : Loc := allocLoc
     let nextState := values.foldl
       (fun current (cell, value) =>
         current.heapSet location cell value) nextState
@@ -1169,11 +1298,22 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
         else current) nextState
     executePlan services p next (frame.push fresh) nextState
   | .require condition failure next =>
+    -- A value of unknown type hashes by its own `__hash__`, which may run any code.
+    if let .hashable expression := condition then
+      if StrataPython.Admission.PyLateV0.mayHashAny (← get).classes state (expression.eval frame state) then
+        oblige p "dispatch-any" "hashing a value that may be of unknown type"
     let split := condition.split (← get).classes frame state
     let mut result : PlanResult := {}
     if let some yes := split.yes then
       result := result.join (← executePlan services p next yes state)
     if let some no := split.no then
+      -- The node reports its outcomes, as a transfer does: the raise, and also the normal case
+      -- when the condition may hold, so that a raise that may not happen doesn't read as certain.
+      if failure.kind == .machine then
+        if split.yes.isSome then
+          resCase p "require" "condition" "value" "holds"
+        for cls in failure.classes do
+          resCase p "require" "condition" "value" s!"!{cls}"
       result := result.join (.ofFlow (← executeRaise p failure no state))
     pure result
   | .branch condition yes no =>
@@ -1252,8 +1392,8 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
         s!"plan runs body child {index} of a node with {frame.subterms.length}"
       pure {}
   | .allocateSlots cls next =>
-    let (fresh, allocated) := allocate state p.id cls []
-    let location : Loc := ⟨p.id, cls, true⟩
+    let (fresh, allocated, allocLoc) := allocate state p.id cls []
+    let location : Loc := allocLoc
     let elements := AbsVal.joinAll frame.evaluated
     let withSlots := frame.evaluated.zipIdx.foldl
       (fun current (value, index) =>
@@ -1263,19 +1403,23 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
       (if frame.evaluated.isEmpty then .empty else .nonempty)
     executePlan services p next (frame.push fresh) initialized
   | .allocateMapping cls next =>
-    let (fresh, allocated) := allocate state p.id cls []
-    let location : Loc := ⟨p.id, cls, true⟩
+    let (fresh, allocated, allocLoc) := allocate state p.id cls []
+    let location : Loc := allocLoc
     let keyList := alternate frame.evaluated 0
     let valueList := alternate frame.evaluated 1
     let initialized :=
       (allocated.heapSet location .dictKeys (AbsVal.joinAll keyList)).heapSet location
         .dictValues (AbsVal.joinAll valueList)
-    -- A literal key gets its own cell, so a later read can prove it present.
+    -- A literal key gets its own cell, so a later read can prove it present. A later key that
+    -- isn't a literal may be equal to it, and then its value replaces the literal's.
     let initialized := (keyList.zip valueList).foldl
       (fun current (value, paired) =>
         match value.strLits with
-        | [only] => if value.strOpen then current else current.heapSet location (.literalKey only) paired
-        | _ => current) initialized
+        | [only] =>
+          if value.strOpen || value.tags != [.tstr] then
+            current.joinIntoLiteralKeys location value paired
+          else current.heapSet location (.literalKey only) paired
+        | _ => current.joinIntoLiteralKeys location value paired) initialized
     let initialized := strongEmptinessUpdate initialized location
       (if frame.evaluated.isEmpty then .empty else .nonempty)
     executePlan services p next (frame.push fresh) initialized
@@ -1295,6 +1439,26 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
     -- The container is what has a length; `value` is its element summary, and
     -- `.elements` is what names the slot the container came from.
     if let .elements source := value then
+      -- Unpacking an object runs its `__iter__` or `__getitem__`, which this doesn't follow.
+      if mayRunUserCode (frame.read source) then
+        obligeSkipped p "unpacking an object"
+      -- Each element resumes a generator, which may raise what its body raises.
+      current := { current with flow := ← addGeneratorRaises p current.flow (frame.read source) state }
+      -- A value that can't be iterated, e.g. the `0` of `a, b = 0`, raises TypeError.
+      let notIterable := (frame.read source).tags.any fun tag =>
+        match tag with
+        | .tunbound | .tuninit | .tmissing => false
+        | _ => !(builtinOutcome tag .iterate).admitsNormal
+      -- A range too long for a `Py_ssize_t` raises OverflowError when a starred target makes
+      -- a list of it, e.g. `a, *b = range(10 ** 400)`. The targets aren't looked at, so an
+      -- unpacking without a starred target may raise it too.
+      let mayOverflow := mayHaveRangeLength state (frame.read source)
+      for (cls, raises) in [("TypeError", notIterable), ("OverflowError", mayOverflow)] do
+        if raises then
+          let modeled <- mraise p {} state [cls]
+          if cls ∈ modeled.tags then
+            current := { current with flow := { current.flow with
+              raised := current.flow.raised.add ⟨cls, AbsVal.bot, state, p, .machine⟩ } }
       unless provenUnpackArity (frame.read source) state indices.length do
         oblige p "unpack-arity"
           s!"unpack into {indices.length} targets: source length not proven"
@@ -1320,6 +1484,8 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
       | _ =>
         oblige p "subterm-kind"
           s!"plan binds child {childIndex} as a target, but it is not one"
+    -- Whether the unpacking finished normally here, which the admission pass reads.
+    resFinished p current.flow.normal.isSome
     current.bindNormal fun _ afterState =>
       executePlan services p next frame afterState
   | .readName name next =>
@@ -1476,6 +1642,10 @@ structure CallableRule where
   /-- The contract every extra positional argument must satisfy. -/
   variadic  : Option ArgContract := none
   isOpaque  : Bool := false
+  /-- The signature is CPython's (`signature_oracle.py` checks it), so a call that doesn't bind
+      certainly raises TypeError. When it is only one of CPython's forms, e.g. `iter(iterable)`
+      but not `iter(callable, sentinel)`, CPython may accept the call. -/
+  exactSignature : Bool := true
 deriving Repr, Inhabited
 
 /-- The contract prelude of one bound call: only supplied parameters take
@@ -1499,13 +1669,51 @@ def withConverted (call : BoundCall)
     parameters := call.parameters.map fun (name, value) =>
       match converted.find? (·.1 == name) with
       | some (_, refined) => (name, refined)
-      | none => (name, value) }
+      | none => (name, value)
+    -- An extra positional argument's contract is named after its position (`contractArguments`).
+    varPos := call.varPos.zipIdx.map fun (value, position) =>
+      match converted.find? (·.1 == s!"arg{position}") with
+      | some (_, refined) => refined
+      | none => value }
+
+/-- The mutations a plan makes before anything else. -/
+def leadingMutations : Plan → List Mutation
+  | .mutate effect next => effect :: leadingMutations next
+  | _ => []
+
+/-- Whether a contract consumes its argument element by element. -/
+def consumes : ArgContract → Bool
+  | .iterable | .iterableOf _ | .mappingOrIterablePairs | .mappingPairsInto => true
+  | .materialized inner _ => consumes inner
+  | _ => false
+
+/-- A contract that consumes an iterable may raise part way, e.g. when the generator that
+    `xs.extend(g())` consumes raises after its first element. The rule's leading mutations
+    may then have happened in part, so each raised state is joined with the state after them. -/
+def withPartialMutations (rule : CallableRule) (arguments : List ContractArgument)
+    (frame : Frame) (raised : RaisedFlow) : RaisedFlow :=
+  let effects := leadingMutations rule.body
+  if effects.isEmpty || !arguments.any (consumes ·.contract) then raised
+  else { cases := raised.cases.map fun c =>
+    { c with state := c.state.join (effects.foldl (fun st e => executeMutation e frame st) c.state) } }
+
+/-- Whether a contract hashes its argument, or the argument's elements, as a key or an element
+    to look up in the receiver, e.g. the key of `d.get(k)`. -/
+def hashesIntoReceiver : ArgContract → Bool
+  | .hashable | .mayHash | .setElement | .mappingPairsInto => true
+  | .iterableOf inner | .optional inner | .materialized inner _ => hashesIntoReceiver inner
+  | _ => false
 
 def executeRule (services : Services) (p : Pos) (rule : CallableRule)
     (receiver : AbsVal) (input : CallInput) (state : AState) : M Flow := do
   match rule.signature.bind input with
   | .ok call =>
     let arguments := contractArguments rule { receiver, call }
+    -- A lookup compares the key with each stored key of equal hash, by the stored key's own
+    -- `__eq__` too.
+    if arguments.any (hashesIntoReceiver ·.contract) &&
+        storedKeysMayHoldAny (← get).classes state receiver then
+      oblige p "dispatch-any" "comparing with a stored key that may be of unknown type"
     -- A callable rule finishes with a value or an exception. `return`, `break`
     -- and `continue` are statement completions, so a callable rule producing one
     -- is a rule error rather than something to route silently.
@@ -1519,13 +1727,24 @@ def executeRule (services : Services) (p : Pos) (rule : CallableRule)
       callableFlow (← executePlan services p rule.body { receiver, call } state)
     else
       let checked ← services.applyContracts p arguments state
+      -- `withPartialMutations` applies the rule's leading mutations to each raised state when a
+      -- contract consumes its argument, so each of them pays for its passes too.
+      if arguments.any (consumes ·.contract) then
+        for c in checked.raised.cases do
+          for effect in leadingMutations rule.body do
+            if !(← spendPasses c.state (mutationPasses effect { receiver, call } c.state)) then
+              return {}
+      let raised := withPartialMutations rule arguments { receiver, call } checked.raised
       match checked.normal with
-      | none => pure { raised := checked.raised }
+      | none => pure { raised }
       | some (converted, postState) =>
         let body ← callableFlow (← executePlan services p rule.body
           { receiver, call := withConverted call converted } postState)
-        pure { body with raised := body.raised.join checked.raised }
+        pure { body with raised := body.raised.join raised }
   | .error _ =>
+    if !rule.exactSignature then
+      oblige p "unmodelled-success"
+        "a call that the rule's signature doesn't bind: CPython may accept it in another form, and PyLate v0 doesn't model that form"
     executeRaise p (RaiseSpec.machine "TypeError")
       { receiver, call := { input := input } } state
 

@@ -300,9 +300,15 @@ def bindHandlerException (services : Services) (position : Pos)
     let mut postState := state
     let mut value := AbsVal.bot
     for raised in cases do
-      let (fresh, allocated) :=
+      let (fresh, allocated, location) :=
         allocate postState position.id (.obj raised.cls) []
-      postState := allocated
+      -- An exception that the program built keeps the arguments it was given, which formatting
+      -- it formats, e.g. `print(e)`. The fresh object doesn't have them, so its `.elem` cell,
+      -- which stands for them, holds any value. A machine raise has no location: its arguments
+      -- are CPython's own message, except a KeyError's, which is the missing key, e.g. a deeply
+      -- nested tuple that `d[k]` didn't find.
+      postState := if raised.value.locs.isEmpty && raised.cls != "KeyError" then allocated
+        else allocated.heapSet location .elem anyV
       value := value.join fresh
     services.executeTarget (.bind (.tname position name) value) postState
 

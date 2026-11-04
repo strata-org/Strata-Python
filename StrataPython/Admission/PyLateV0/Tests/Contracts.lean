@@ -118,13 +118,13 @@ def invokeUser (_ : Pos) (qualifiedName : String) (_ : FuncDef)
     }
   | "IterableGood.__iter__" =>
     let post := marker "iter_good" state
-    let (iterator, allocated) := allocate post 700 .gen []
+    let (iterator, allocated, _) := allocate post 700 .gen []
     let location : Loc := ⟨700, .gen, true⟩
     pure (Flow.ofNormal iterator
       (allocated.heapSet location .elem (V [.tstr])))
   | "IterableBad.__iter__" =>
     let post := marker "iter_bad" state
-    let (notIterator, allocated) := allocate post 701 .list []
+    let (notIterator, allocated, _) := allocate post 701 .list []
     pure (Flow.ofNormal notIterator allocated)
   | "SequenceOnly.__getitem__" =>
     pure (Flow.ofNormal (V [.tstr]) (marker "getitem_called" state))
@@ -306,7 +306,7 @@ def services : StrataPython.Admission.PyLateV0.RuleDriven.Contracts.Services whe
   invokeUser := invokeUser
   unknownProtocol := unknownProtocol
   truthValue := fun _ _ state => pure (Flow.ofNormal (V [.tbool]) state)
-  consumeElements := fun _ value _ state => pure (Flow.ofNormal value state)
+  consumeElements := fun _ _ value _ state => pure (Flow.ofNormal value state)
   invokeCallable := fun _ _ _ state => pure (Flow.ofNormal anyV state)
   consumeMappingPairs := consumeMappingPairs
   recursiveAnnotation := recursiveAnnotation

@@ -67,6 +67,11 @@ namespace Completion
 
 def ofNormal (state : AState) : Completion := { normal := some state }
 
+/-- Whether no path completes. -/
+def isEmpty (c : Completion) : Bool :=
+  c.normal.isNone && c.returned.isNone && c.broke.isNone && c.continued.isNone &&
+    c.raised.cases.isEmpty
+
 def join (left right : Completion) : Completion :=
   { normal := joinOpt left.normal right.normal
     returned := joinReturn left.returned right.returned
