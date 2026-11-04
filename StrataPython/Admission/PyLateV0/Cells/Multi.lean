@@ -9,7 +9,11 @@ Statement outcomes: the five-mode record (normal, break, continue,
 return, exception with a class set), the fixed continuation-token
 treatment of Astree applied to the fragment.
 -/
-import StrataPython.Admission.PyLateV0.Cells.State
+module
+
+public import StrataPython.Admission.PyLateV0.Cells.State
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

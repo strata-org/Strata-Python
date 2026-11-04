@@ -4,8 +4,12 @@
   SPDX-License-Identifier: Apache-2.0 OR MIT
 -/
 
-import StrataPython.Admission.PyLateV0.Rules.KnownMethods
-import StrataPython.Admission.PyLateV0.Rules.Builtins
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.KnownMethods
+public import StrataPython.Admission.PyLateV0.Rules.Builtins
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.KnownMethods
 

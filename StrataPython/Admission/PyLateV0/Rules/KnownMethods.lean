@@ -10,20 +10,24 @@ the current abstract domains. Returning none is an explicit request to retain
 the opaque fallback; in particular, this module does not fabricate bytes,
 generator suspension state, or effects from user-defined protocols.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Plan
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Plan
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.KnownMethods
 
 open StrataPython.Admission.PyLateV0
 
-private def machineRaise (p : Pos) (cls : String) (state : AState) : M Flow :=
+def machineRaise (p : Pos) (cls : String) (state : AState) : M Flow :=
   executeRaise p (RaiseSpec.machine cls) {} state
 
-private def addMachineRaise (p : Pos) (cls : String) (state : AState)
+def addMachineRaise (p : Pos) (cls : String) (state : AState)
     (raised : RaisedFlow) : M RaisedFlow := do
   pure (raised.join (← machineRaise p cls state).raised)
 
-private def soleRecentSet (receiver : AbsVal) : Option Loc :=
+def soleRecentSet (receiver : AbsVal) : Option Loc :=
   match receiver.locs with
   | [location] =>
     if location.cls == .set && completeStrongTarget receiver location then
@@ -32,40 +36,40 @@ private def soleRecentSet (receiver : AbsVal) : Option Loc :=
       none
   | _ => none
 
-private def clearSet (receiver : AbsVal) (state : AState) : AState :=
+def clearSet (receiver : AbsVal) (state : AState) : AState :=
   match soleRecentSet receiver with
   | some location =>
     strongEmptinessUpdate (state.heapSet location .elem AbsVal.bot)
       location .empty
   | none => state
 
-private def growSet (receiver value : AbsVal) (state : AState) : AState :=
+def growSet (receiver value : AbsVal) (state : AState) : AState :=
   receiver.locs.foldl (fun result location =>
     if location.cls == .set then
       result.heapJoin location .elem value
     else
       result) state
 
-private def mustAliasSet (left right : AbsVal) : Bool :=
+def mustAliasSet (left right : AbsVal) : Bool :=
   left.tags == [.tset] && right.tags == [.tset] &&
     left.locs.length == 1 && left.locs == right.locs &&
     !left.witness && !right.witness
 
-private def tagIsIterable : Tag -> Bool
+def tagIsIterable : Tag -> Bool
   | .tlist | .tdict | .tdictkeys | .tdictitems | .tdictvalues
   | .tset | .ttuple | .trange | .tstr => true
   | _ => false
 
-private def tagNeedsUnavailableIteration : Tag -> Bool
+def tagNeedsUnavailableIteration : Tag -> Bool
   | .tobj _ | .tany | .tgen => true
   | _ => false
 
-private def tagDefinitelyUnhashable : Tag -> Bool
+def tagDefinitelyUnhashable : Tag -> Bool
   | .tlist | .tdict | .tdictkeys | .tdictitems | .tdictvalues
   | .tset => true
   | _ => false
 
-private partial def valueMayBeUnhashable (fuel : Nat) (state : AState)
+partial def valueMayBeUnhashable (fuel : Nat) (state : AState)
     (value : AbsVal) : Bool :=
   value.tags.any fun tag =>
     if tagDefinitelyUnhashable tag then true
@@ -80,7 +84,7 @@ private partial def valueMayBeUnhashable (fuel : Nat) (state : AState)
                 (state.heapGet location .elem)
       | _ => false
 
-private partial def valueDefinitelyUnhashable (fuel : Nat) (state : AState)
+partial def valueDefinitelyUnhashable (fuel : Nat) (state : AState)
     (value : AbsVal) : Bool :=
   !value.tags.isEmpty && value.tags.all fun tag =>
     if tagDefinitelyUnhashable tag then true
@@ -96,7 +100,7 @@ private partial def valueDefinitelyUnhashable (fuel : Nat) (state : AState)
                 (state.heapGet location .elem))
       | _ => false
 
-private partial def valueNeedsUnavailableHash (fuel : Nat) (state : AState)
+partial def valueNeedsUnavailableHash (fuel : Nat) (state : AState)
     (value : AbsVal) : Bool :=
   value.tags.any fun tag =>
     match tag with
@@ -110,26 +114,26 @@ private partial def valueNeedsUnavailableHash (fuel : Nat) (state : AState)
               (state.heapGet location .elem)
     | _ => false
 
-private def iterableElements (tag : Tag) (value : AbsVal)
+def iterableElements (tag : Tag) (value : AbsVal)
     (state : AState) : AbsVal :=
   elemOf state (value.restrictTags [tag])
 
-private def tagMayContainUnhashable (tag : Tag) (value : AbsVal)
+def tagMayContainUnhashable (tag : Tag) (value : AbsVal)
     (state : AState) : Bool :=
   match tag with
   | .tset | .tdict | .tdictkeys => false
   | _ => valueMayBeUnhashable 8 state (iterableElements tag value state)
 
-private def tagElementsDefinitelyUnhashable (tag : Tag) (value : AbsVal)
+def tagElementsDefinitelyUnhashable (tag : Tag) (value : AbsVal)
     (state : AState) : Bool :=
   valueDefinitelyUnhashable 8 state (iterableElements tag value state)
 
-private def removeDirectlyUnhashable (value : AbsVal) : AbsVal :=
+def removeDirectlyUnhashable (value : AbsVal) : AbsVal :=
   value.withoutTags [
     .tlist, .tdict, .tdictkeys, .tdictitems, .tdictvalues, .tset
   ]
 
-private def tagDefinitelyNonempty (tag : Tag) (value : AbsVal)
+def tagDefinitelyNonempty (tag : Tag) (value : AbsVal)
     (state : AState) : Bool :=
   match tag with
   | .tstr =>
@@ -142,7 +146,7 @@ private def tagDefinitelyNonempty (tag : Tag) (value : AbsVal)
     !locations.isEmpty && locations.all (fun location =>
       state.emptinessGet location == .nonempty)
 
-private def tagDefinitelyEmpty (tag : Tag) (value : AbsVal)
+def tagDefinitelyEmpty (tag : Tag) (value : AbsVal)
     (state : AState) : Bool :=
   match tag with
   | .tstr =>
@@ -153,12 +157,12 @@ private def tagDefinitelyEmpty (tag : Tag) (value : AbsVal)
     let restricted := value.restrictTags [tag]
     !restricted.locs.isEmpty && (iterableElements tag value state).isBot
 
-private structure ArgumentCases where
+structure ArgumentCases where
   normal          : Bool := false
   typeError       : Bool := false
   definitelyEmpty : Bool := false
 
-private def argumentCases (argument : AbsVal) (state : AState) :
+def argumentCases (argument : AbsVal) (state : AState) :
     ArgumentCases := Id.run do
   let mut normal := false
   let mut typeError := false
@@ -181,7 +185,7 @@ private def argumentCases (argument : AbsVal) (state : AState) :
     definitelyEmpty := allEmpty && !typeError
   }
 
-private def setTransferRepresentable (receiver : AbsVal)
+def setTransferRepresentable (receiver : AbsVal)
     (arguments : List AbsVal) (state : AState) : Bool :=
   !valueNeedsUnavailableHash 8 state (elemOf state receiver) &&
     arguments.all (fun argument =>
@@ -189,7 +193,7 @@ private def setTransferRepresentable (receiver : AbsVal)
       !argument.tags.any tagNeedsUnavailableIteration &&
       !valueNeedsUnavailableHash 8 state (elemOf state argument))
 
-private def executeDifferenceUpdate (p : Pos) (receiver : AbsVal)
+def executeDifferenceUpdate (p : Pos) (receiver : AbsVal)
     (arguments : List AbsVal) (state : AState) : M (Option Flow) := do
   if !setTransferRepresentable receiver arguments state then
     return none
@@ -216,7 +220,7 @@ private def executeDifferenceUpdate (p : Pos) (receiver : AbsVal)
     raised
   })
 
-private def executeIntersectionUpdate (p : Pos) (receiver : AbsVal)
+def executeIntersectionUpdate (p : Pos) (receiver : AbsVal)
     (arguments : List AbsVal) (state : AState) : M (Option Flow) := do
   if !setTransferRepresentable receiver arguments state then
     return none
@@ -239,7 +243,7 @@ private def executeIntersectionUpdate (p : Pos) (receiver : AbsVal)
       none
   pure (some { normal, raised })
 
-private def executeSymmetricDifferenceUpdate (p : Pos)
+def executeSymmetricDifferenceUpdate (p : Pos)
     (receiver : AbsVal) (arguments : List AbsVal)
     (state : AState) : M (Option Flow) := do
   let some argument := arguments[0]? | return none
@@ -263,7 +267,7 @@ private def executeSymmetricDifferenceUpdate (p : Pos)
     raised
   })
 
-private def allocateTuple (p : Pos) (slots : List AbsVal)
+def allocateTuple (p : Pos) (slots : List AbsVal)
     (state : AState) : AbsVal × AState :=
   let (value, outputState) := allocate state p.id .tuple []
   let location : Loc := ⟨p.id, .tuple, true⟩
@@ -276,26 +280,26 @@ private def allocateTuple (p : Pos) (slots : List AbsVal)
       location (if slots.isEmpty then .empty else .nonempty)
   (value, outputState)
 
-private structure StringCases where
+structure StringCases where
   string    : Bool := false
   nonString : Bool := false
 
-private def stringCases (value : AbsVal) : StringCases :=
+def stringCases (value : AbsVal) : StringCases :=
   {
     string := Tag.tstr ∈ value.tags || Tag.tany ∈ value.tags
     nonString := Tag.tany ∈ value.tags ||
       value.tags.any (· != Tag.tstr)
   }
 
-private def mayBeEmptyString (value : AbsVal) : Bool :=
+def mayBeEmptyString (value : AbsVal) : Bool :=
   value.strOpen || value.strLits.contains "" || Tag.tany ∈ value.tags
 
-private def mayBeNonemptyString (value : AbsVal) : Bool :=
+def mayBeNonemptyString (value : AbsVal) : Bool :=
   value.strOpen ||
     value.strLits.any (fun literal => !literal.isEmpty) ||
     Tag.tany ∈ value.tags
 
-private def executePartition (p : Pos) (arguments : List AbsVal)
+def executePartition (p : Pos) (arguments : List AbsVal)
     (state : AState) : M (Option Flow) := do
   let some separator := arguments[0]? | return none
   if arguments.length != 1 then return none
@@ -311,7 +315,7 @@ private def executePartition (p : Pos) (arguments : List AbsVal)
     result := result.join (← machineRaise p "TypeError" state)
   pure (some result)
 
-private def executePopitem (p : Pos) (receiver : AbsVal)
+def executePopitem (p : Pos) (receiver : AbsVal)
     (arguments : List AbsVal) (state : AState) : M (Option Flow) := do
   if !arguments.isEmpty || receiver.locs.isEmpty ||
       receiver.locs.any (fun location => location.cls.tag != .tdict) then
@@ -384,24 +388,24 @@ private def executePopitem (p : Pos) (receiver : AbsVal)
     result := result.join (← machineRaise p "KeyError" state)
   pure (some result)
 
-private def lengthsMayAgree (left right : AbsVal) : Bool :=
+def lengthsMayAgree (left right : AbsVal) : Bool :=
   left.strOpen || right.strOpen ||
     Tag.tany ∈ left.tags || Tag.tany ∈ right.tags ||
     left.strLits.any fun x =>
       right.strLits.any fun y => x.length == y.length
 
-private def lengthsMayDiffer (left right : AbsVal) : Bool :=
+def lengthsMayDiffer (left right : AbsVal) : Bool :=
   left.strOpen || right.strOpen ||
     Tag.tany ∈ left.tags || Tag.tany ∈ right.tags ||
     left.strLits.any fun x =>
       right.strLits.any fun y => x.length != y.length
 
-private structure TranslationKeyCases where
+structure TranslationKeyCases where
   normal     : Bool := false
   typeError  : Bool := false
   valueError : Bool := false
 
-private def translationKeyCases (keys : AbsVal) : TranslationKeyCases :=
+def translationKeyCases (keys : AbsVal) : TranslationKeyCases :=
   if keys.isBot then
     { normal := true }
   else Id.run do
@@ -427,7 +431,7 @@ private def translationKeyCases (keys : AbsVal) : TranslationKeyCases :=
         typeError := true
     return { normal, typeError, valueError }
 
-private def executeMaketransMapping (p : Pos) (source : AbsVal)
+def executeMaketransMapping (p : Pos) (source : AbsVal)
     (state : AState) : M Flow := do
   let mut keys : AbsVal := AbsVal.bot
   let mut values : AbsVal := AbsVal.bot
@@ -465,7 +469,7 @@ private def executeMaketransMapping (p : Pos) (source : AbsVal)
     result := result.join (← machineRaise p "ValueError" state)
   pure result
 
-private def executeMaketrans (p : Pos) (arguments : List AbsVal)
+def executeMaketrans (p : Pos) (arguments : List AbsVal)
     (state : AState) : M (Option Flow) := do
   if arguments.length == 1 then
     return some (← executeMaketransMapping p arguments[0]! state)
@@ -509,7 +513,7 @@ private def executeMaketrans (p : Pos) (arguments : List AbsVal)
 
     `StopIteration` is excluded because a `return` reached while closing is a
     normal close, and `GeneratorExit` because swallowing it is the point. -/
-private def executeGeneratorClose (p : Pos) (receiver : AbsVal)
+def executeGeneratorClose (p : Pos) (receiver : AbsVal)
     (state : AState) : M Flow := do
   let bodyClasses <- genExcOf receiver
   let mut result : Flow := Flow.ofNormal (V [.tnone]) state

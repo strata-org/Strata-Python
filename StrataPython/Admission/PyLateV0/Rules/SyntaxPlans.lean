@@ -20,7 +20,11 @@ is still dispatched by hand. Nodes whose semantics are evaluation order plus an
 operation are the ones that belong here; the families ENGINE.md section 3 lists as
 engine code stay engine code.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Compile
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Compile
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Syntax
 
@@ -33,10 +37,10 @@ def frameOf (subterms : List Subterm)
     (attributes : List (String × Attr) := []) : Frame :=
   { subterms, attributes }
 
-private def exprRule (kind : ExprKind) (body : Plan) : Rule :=
+def exprRule (kind : ExprKind) (body : Plan) : Rule :=
   { key := .expr kind, callable := { signature := {}, body } }
 
-private def stmtRule (kind : StmtKind) (body : Plan) : Rule :=
+def stmtRule (kind : StmtKind) (body : Plan) : Rule :=
   { key := .stmt kind, callable := { signature := {}, body } }
 
 /-- `binop` -- both operands in order, then the shared ordered binary planner.
@@ -213,7 +217,7 @@ def namePlan : Plan :=
 
 /-- A target is executed with the value being bound in `Frame.receiver`, which is
     what lets these four plans name it without an argument convention. -/
-private def targetRule (kind : TargetKind) (body : Plan) : Rule :=
+def targetRule (kind : TargetKind) (body : Plan) : Rule :=
   { key := .target kind, callable := { signature := {}, body } }
 
 /-- `x = v` -- the name binding. -/
@@ -332,7 +336,7 @@ def engineExprRules : List Rule :=
     engine bodies are eight inventory items whose count must not grow, where eight
     omissions would be invisible. Doing this properly needs a second rule language
     over the annotation grammar, which is a different project from section 1. -/
-private def annRule (kind : AnnKind) (body : Plan) : Rule :=
+def annRule (kind : AnnKind) (body : Plan) : Rule :=
   { key := .ann kind, callable := { signature := {}, body } }
 
 def engineAnnRules : List Rule :=

@@ -20,14 +20,18 @@ The demonstration is that the coverage condition fires. A gate nobody has watche
 fail is not known to be a gate, so this drops a row and checks that
 `missingShapePolicies` names exactly what was dropped.
 -/
-import StrataPython.Admission.PyLateV0.Tables.Binary
-import StrataPython.Admission.PyLateV0.RuleLang.Validate
+module
+
+public import StrataPython.Admission.PyLateV0.Tables.Binary
+public import StrataPython.Admission.PyLateV0.RuleLang.Validate
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.ShapePolicy
 
 open StrataPython.Admission.PyLateV0
 
-private def ensure (condition : Bool) (message : String) : IO Unit :=
+def ensure (condition : Bool) (message : String) : IO Unit :=
   if condition then pure () else throw (IO.userError message)
 
 /-- Every operation has a row for every test it can meet. -/

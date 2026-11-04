@@ -97,6 +97,11 @@ would be worse than a root file:
   this package yet, and `Emit.lean` and `harness/render_log.py` still cite it by
   section
 
+Every file is a Lean module: it starts with `module`, then its `public import`s, then
+`@[expose] public section`. Definitions are not `private`: an exposed definition cannot
+see a private name, so a call to a private helper would silently resolve to a public
+declaration with the same name, if one is in scope.
+
 ## Reading order, if you are here to change something
 
 **Adding a builtin method, or fixing what one returns** → `Rules/Builtins.lean`,

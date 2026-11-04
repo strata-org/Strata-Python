@@ -10,10 +10,14 @@ format of RENDER_SPEC.md. The renderer and the instrumenter consume this
 file and nothing else; status derivation lives here so every consumer
 classifies identically.
 -/
-import Lean.Data.Json
-import StrataPython.Admission.PyLateV0.Machine
-import StrataPython.Admission.PyLateV0.Tables.Binary
-import StrataPython.Admission.PyLateV0.Syntax.Check
+module
+
+public import Lean.Data.Json
+public import StrataPython.Admission.PyLateV0.Machine
+public import StrataPython.Admission.PyLateV0.Tables.Binary
+public import StrataPython.Admission.PyLateV0.Syntax.Check
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

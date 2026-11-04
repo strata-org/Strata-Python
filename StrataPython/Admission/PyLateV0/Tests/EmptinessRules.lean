@@ -8,8 +8,12 @@
 Emptiness-driven routing of the removal rules, and the reduced product a fresh
 collection must satisfy.
 -/
-import StrataPython.Admission.PyLateV0.Rules.Builtins
-import StrataPython.Admission.PyLateV0.Transfers.Iteration
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.Builtins
+public import StrataPython.Admission.PyLateV0.Transfers.Iteration
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.EmptinessRules
 

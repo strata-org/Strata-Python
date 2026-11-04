@@ -18,7 +18,11 @@ compile. A constructor cannot be mistyped.
 identifies its selector uniquely -- which is what lets a reader of the HTML or
 the JSON reason about cells without the type in hand.
 -/
-import StrataPython.Admission.PyLateV0.Domains.Value
+module
+
+public import StrataPython.Admission.PyLateV0.Domains.Value
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

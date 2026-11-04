@@ -11,68 +11,73 @@ Protocol-sensitive operations remain behind Services; these plans own the
 ordered leaf transfers and construction effects that need no class-table
 inspection.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Dispatch
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Dispatch
+meta import StrataPython.Admission.PyLateV0.RuleLang.Compile
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 
 open StrataPython.Admission.PyLateV0
 
-private def positional (name : String) (required : Bool := true) : Parameter :=
+def positional (name : String) (required : Bool := true) : Parameter :=
   ⟨name, .positionalOnly, required⟩
 
-private def keywordOnly (name : String) (required : Bool := true) : Parameter :=
+def keywordOnly (name : String) (required : Bool := true) : Parameter :=
   ⟨name, .keywordOnly, required⟩
 
-private def receiver : ValueExpr := .read .receiver
-private def parameter (name : String) : ValueExpr := .read (.parameter name)
+def receiver : ValueExpr := .read .receiver
+def parameter (name : String) : ValueExpr := .read (.parameter name)
 
-private def methodRuleWith (tag : Tag) (name : String)
+def methodRuleWith (tag : Tag) (name : String)
     (signature : Signature) (body : Plan)
     (contracts : List (String × ArgContract) := []) : Rule :=
   { key := .method tag name
     callable := { signature, body, contracts } }
 
-private def methodRule (tag : Tag) (name : String)
+def methodRule (tag : Tag) (name : String)
     (parameters : List Parameter) (body : Plan)
     (contracts : List (String × ArgContract) := []) : Rule :=
   methodRuleWith tag name { parameters } body contracts
 
-private def functionRuleWith (name : String) (signature : Signature)
+def functionRuleWith (name : String) (signature : Signature)
     (body : Plan) (contracts : List (String × ArgContract) := []) : Rule :=
   { key := .function name
     callable := { signature, body, contracts } }
 
-private def functionRule (name : String) (parameters : List Parameter)
+def functionRule (name : String) (parameters : List Parameter)
     (body : Plan) (contracts : List (String × ArgContract) := []) : Rule :=
   functionRuleWith name { parameters } body contracts
 
 /-- CPython's index conversion, used for every integral builtin argument. -/
-private def index : ArgContract := .supportsIndex
-private def str : ArgContract := .string
-private def optionalStr : ArgContract := .optional .string
+def index : ArgContract := .supportsIndex
+def str : ArgContract := .string
+def optionalStr : ArgContract := .optional .string
 
-private def normalOrRaise (value : ValueExpr) (cls : String) : Plan :=
+def normalOrRaise (value : ValueExpr) (cls : String) : Plan :=
   .alternatives [
     .normal value,
     .raise (RaiseSpec.machine cls)
   ]
 
-private def fresh (cls : LocCls)
+def fresh (cls : LocCls)
     (initializers : List (CellSelector × ValueExpr) := []) : Plan :=
   .allocate cls initializers (.normal (.read (.local 0)))
 
-private def invokeBuiltin (operation : Operation) : Plan :=
+def invokeBuiltin (operation : Operation) : Plan :=
   .invoke { operation, forwardInput := true }
     (.normal (.read (.local 0)))
 
-private def invokeDictMethod (method : DictMethod) : Plan :=
+def invokeDictMethod (method : DictMethod) : Plan :=
   .invoke {
       operation := .dictMethod method
       receiver := some receiver
       forwardInput := true
     } (.normal (.read (.local 0)))
 
-private def opaqueMethodRuleBase (method : OpaqueBuiltinMethod)
+def opaqueMethodRuleBase (method : OpaqueBuiltinMethod)
     (signature : Signature) : Rule :=
   {
     key := .method method.receiver method.name
@@ -87,13 +92,13 @@ private def opaqueMethodRuleBase (method : OpaqueBuiltinMethod)
     }
   }
 
-private def opaqueMethodRule (method : OpaqueBuiltinMethod)
+def opaqueMethodRule (method : OpaqueBuiltinMethod)
     (signature : Signature)
     (contracts : List (String × ArgContract) := []) : Rule :=
   let rule := opaqueMethodRuleBase method signature
   { rule with callable := { rule.callable with contracts } }
 
-private def knownMethodRule (method : OpaqueBuiltinMethod)
+def knownMethodRule (method : OpaqueBuiltinMethod)
     (signature : Signature)
     (contracts : List (String × ArgContract) := []) : Rule :=
   let rule := opaqueMethodRule method signature contracts
@@ -199,7 +204,7 @@ def setCopyRule : Rule :=
   methodRule .tset "copy" [] <|
     fresh .set [(.elem, .elements .receiver)]
 
-private def variadicSetResultRule (name : String) : Rule :=
+def variadicSetResultRule (name : String) : Rule :=
   { key := .method .tset name
     callable := {
       signature := { varPos := true }
@@ -223,7 +228,7 @@ def setSymmetricDifferenceRule : Rule :=
 
 /-- Removal keeps a sound over-approximation of the element summary and gives
     up cardinality: the receiver may end up empty. -/
-private def setRemovalUpdateRule (name : String) : Rule :=
+def setRemovalUpdateRule (name : String) : Rule :=
   { key := .method .tset name
     callable := {
       signature := { varPos := true }
@@ -254,7 +259,7 @@ def setUpdateRule : Rule :=
       variadic := some (.iterableOf .hashable)
     } }
 
-private def setPredicateRule (name : String) : Rule :=
+def setPredicateRule (name : String) : Rule :=
   methodRule .tset name [positional "other"] (.normal .bool)
     [("other", .iterableOf .hashable)]
 
@@ -262,11 +267,11 @@ def setIsSubsetRule : Rule := setPredicateRule "issubset"
 def setIsSupersetRule : Rule := setPredicateRule "issuperset"
 def setIsDisjointRule : Rule := setPredicateRule "isdisjoint"
 
-private def countRule (tag : Tag) : Rule :=
+def countRule (tag : Tag) : Rule :=
   methodRule tag "count" [positional "value"] (.normal .int)
     [("value", .any)]
 
-private def indexRule (tag : Tag) : Rule :=
+def indexRule (tag : Tag) : Rule :=
   methodRule tag "index" [
       positional "value",
       positional "start" false,
@@ -282,7 +287,7 @@ def rangeIndexRule : Rule :=
     (normalOrRaise .int "ValueError")
     [("value", .any)]
 
-private def dictMethodRule (method : DictMethod) (signature : Signature)
+def dictMethodRule (method : DictMethod) (signature : Signature)
     (contracts : List (String × ArgContract) := []) : Rule :=
   methodRuleWith .tdict method.name signature (invokeDictMethod method)
     contracts
@@ -368,7 +373,7 @@ def genThrowRule : Rule :=
 
 /-- Replacement-field evaluation can fail on the format string itself, on a
     missing key or index, or in a `__format__` hook. -/
-private def formatOutcomes : Plan :=
+def formatOutcomes : Plan :=
   .alternatives [
     .normal .str,
     .raise (RaiseSpec.machine "ValueError"),
@@ -428,22 +433,22 @@ def opaqueBuiltinMethodRules : List Rule :=
 
   ]
 
-private def stringZeroRule (name : String) (result : ValueExpr) : Rule :=
+def stringZeroRule (name : String) (result : ValueExpr) : Rule :=
   methodRule .tstr name [] (.normal result)
 
-private def stringOneRule (name parameterName : String)
+def stringOneRule (name parameterName : String)
     (result : ValueExpr)
     (contract : ArgContract := .string) : Rule :=
   methodRule .tstr name [positional parameterName] (.normal result)
     [(parameterName, contract)]
 
 /-- `strip`/`lstrip`/`rstrip`: the separator set is absent, None, or a string. -/
-private def stringCharsRule (name : String) : Rule :=
+def stringCharsRule (name : String) : Rule :=
   methodRule .tstr name [positional "chars" false] (.normal .str)
     [("chars", optionalStr)]
 
 /-- Search-with-bounds shape: a string needle and index-converted bounds. -/
-private def stringBoundsRule (name needle : String)
+def stringBoundsRule (name needle : String)
     (result : ValueExpr) (needleContract : ArgContract := .string) : Rule :=
   methodRule .tstr name [
       positional needle,
@@ -452,7 +457,7 @@ private def stringBoundsRule (name needle : String)
     ] (.normal result)
     [(needle, needleContract), ("start", index), ("end", index)]
 
-private def stringBoundsRaiseRule (name : String) : Rule :=
+def stringBoundsRaiseRule (name : String) : Rule :=
   methodRule .tstr name [
       positional "sub",
       positional "start" false,
@@ -542,16 +547,16 @@ def stringRules : List Rule :=
     `fromhex` and `maketrans` are static and raise `ValueError` on bad input.
     `tests/known_methods_oracle.py` keeps the name list honest; these rules make
     the names mean something. -/
-private def bytesZeroRule (name : String) (result : ValueExpr) : Rule :=
+def bytesZeroRule (name : String) (result : ValueExpr) : Rule :=
   methodRule .tbytes name [] (.normal result)
 
-private def bytesStripRule (name : String) : Rule :=
+def bytesStripRule (name : String) : Rule :=
   methodRule .tbytes name [positional "chars" false] (.normal .bytes)
     [("chars", .optional .any)]
 
 /-- Search with bounds. `index` and `rindex` raise where `find` and `rfind`
     return -1, which is the one asymmetry in this family. -/
-private def bytesSearchRule (name : String) (raises : Bool) : Rule :=
+def bytesSearchRule (name : String) (raises : Bool) : Rule :=
   methodRule .tbytes name [
       positional "sub",
       positional "start" false,
@@ -559,7 +564,7 @@ private def bytesSearchRule (name : String) (raises : Bool) : Rule :=
     ] (if raises then normalOrRaise .int "ValueError" else .normal .int)
     [("sub", .any), ("start", index), ("end", index)]
 
-private def bytesPadRule (name : String) : Rule :=
+def bytesPadRule (name : String) : Rule :=
   methodRule .tbytes name [
       positional "width",
       positional "fillchar" false
@@ -568,14 +573,14 @@ private def bytesPadRule (name : String) : Rule :=
 
 /-- An empty separator is a `ValueError` here too, so this takes the separator
     contract rather than `.any`, which had admitted only a normal completion. -/
-private def bytesPartitionRule (name : String) : Rule :=
+def bytesPartitionRule (name : String) : Rule :=
   methodRule .tbytes name [positional "sep"]
     (fresh .tuple [(.tupleSlot 0, .bytes), (.tupleSlot 1, .bytes),
                    (.tupleSlot 2, .bytes), (.elem, .bytes)])
     [("sep", .separatorString .tbytes)]
 
 /-- An empty separator is a `ValueError`, which the separator contract states. -/
-private def bytesSplitRule (name : String) : Rule :=
+def bytesSplitRule (name : String) : Rule :=
   methodRule .tbytes name
     [positional "sep" false, positional "maxsplit" false]
     (fresh .list [(.elem, .bytes)])
@@ -715,7 +720,7 @@ def nextRule : Rule :=
     ] (invokeBuiltin .builtinNext)
     [("iterator", .any), ("default", .any)]
 
-private def collectionConstructorRule (name : String) (cls : LocCls) : Rule :=
+def collectionConstructorRule (name : String) (cls : LocCls) : Rule :=
   functionRule name [positional "iterable" false]
     (.allocate cls [(.elem, .elements (.parameter "iterable"))] <|
       .branch (.definitelyNonempty (parameter "iterable"))

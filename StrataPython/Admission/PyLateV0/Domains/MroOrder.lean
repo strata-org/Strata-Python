@@ -33,6 +33,9 @@ relation cyclic. C3 linearizations are duplicate-free, so the hypothesis is
 discharged at the call site -- but it has to be *stated*, and proving these
 properties is what surfaced it.
 -/
+module
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 namespace Mro

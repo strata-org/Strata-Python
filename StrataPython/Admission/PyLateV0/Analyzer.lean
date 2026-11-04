@@ -10,20 +10,24 @@ with the direct interpreter, which remains the differential oracle. Migrated
 families enter ordered plans at one compatibility boundary; all other
 operations retain the procedural transfer as a fallback.
 -/
-import StrataPython.Admission.PyLateV0.Tables.Binary
-import StrataPython.Admission.PyLateV0.Rules.Builtins
-import StrataPython.Admission.PyLateV0.Transfers.Calls
-import StrataPython.Admission.PyLateV0.Transfers.Compatibility
-import StrataPython.Admission.PyLateV0.Transfers.Dict
-import StrataPython.Admission.PyLateV0.Transfers.Expressions
-import StrataPython.Admission.PyLateV0.Transfers.Iteration
-import StrataPython.Admission.PyLateV0.Transfers.Fixpoint
-import StrataPython.Admission.PyLateV0.Transfers.Objects
-import StrataPython.Admission.PyLateV0.Rules.Opaque
-import StrataPython.Admission.PyLateV0.Transfers.Protocols
-import StrataPython.Admission.PyLateV0.Transfers.Statements
-import StrataPython.Admission.PyLateV0.Transfers.StructuralExpressions
-import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+module
+
+public import StrataPython.Admission.PyLateV0.Tables.Binary
+public import StrataPython.Admission.PyLateV0.Rules.Builtins
+public import StrataPython.Admission.PyLateV0.Transfers.Calls
+public import StrataPython.Admission.PyLateV0.Transfers.Compatibility
+public import StrataPython.Admission.PyLateV0.Transfers.Dict
+public import StrataPython.Admission.PyLateV0.Transfers.Expressions
+public import StrataPython.Admission.PyLateV0.Transfers.Iteration
+public import StrataPython.Admission.PyLateV0.Transfers.Fixpoint
+public import StrataPython.Admission.PyLateV0.Transfers.Objects
+public import StrataPython.Admission.PyLateV0.Rules.Opaque
+public import StrataPython.Admission.PyLateV0.Transfers.Protocols
+public import StrataPython.Admission.PyLateV0.Transfers.Statements
+public import StrataPython.Admission.PyLateV0.Transfers.StructuralExpressions
+public import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 
@@ -111,19 +115,19 @@ def clearGeneratorNonempty (value : AbsVal) (st : AState) : AState :=
       strongEmptinessUpdate state location .empty
     else state) st
 
-private instance : Nonempty RuleDriven.Calls.Services :=
+instance : Nonempty RuleDriven.Calls.Services :=
   ⟨{
     executeBody := fun _ state =>
       pure (RuleDriven.Completion.ofNormal state)
   }⟩
 
-private instance : Nonempty RuleDriven.Expressions.Services :=
+instance : Nonempty RuleDriven.Expressions.Services :=
   ⟨{
     invokeUser := fun _ _ _ _ _ state =>
       pure (Flow.ofNormal anyV state)
   }⟩
 
-private instance : Nonempty RuleDriven.StructuralExpressions.Services :=
+instance : Nonempty RuleDriven.StructuralExpressions.Services :=
   ⟨{
     evalExpr := fun _ state =>
       pure (Flow.ofNormal anyV state)
@@ -132,7 +136,7 @@ private instance : Nonempty RuleDriven.StructuralExpressions.Services :=
       pure (Flow.ofNormal anyV state)
   }⟩
 
-private instance : Nonempty RuleDriven.Iteration.Services :=
+instance : Nonempty RuleDriven.Iteration.Services :=
   ⟨{
     classInfo := fun _ => pure none
     resolveMethod := fun _ _ => pure none
@@ -146,7 +150,7 @@ private instance : Nonempty RuleDriven.Iteration.Services :=
       pure (Flow.ofNormal value state)
   }⟩
 
-private instance : Nonempty RuleDriven.Contracts.Services :=
+instance : Nonempty RuleDriven.Contracts.Services :=
   ⟨{
     classInfo := fun _ => pure none
     resolveMethod := fun _ _ => pure none
@@ -166,7 +170,7 @@ private instance : Nonempty RuleDriven.Contracts.Services :=
       pure (Flow.ofNormal value state)
   }⟩
 
-private instance : Nonempty RuleDriven.Protocols.Services :=
+instance : Nonempty RuleDriven.Protocols.Services :=
   ⟨{
     resolveMethod := fun _ _ => pure none
     invokeUser := fun _ _ _ _ _ state =>
@@ -174,7 +178,7 @@ private instance : Nonempty RuleDriven.Protocols.Services :=
     generatorExceptions := fun _ => pure []
   }⟩
 
-private instance : Nonempty RuleDriven.Fixpoint.Services :=
+instance : Nonempty RuleDriven.Fixpoint.Services :=
   ⟨{
     evalExpr := fun _ state =>
       pure (Flow.ofNormal anyV state)
@@ -200,7 +204,7 @@ private instance : Nonempty RuleDriven.Fixpoint.Services :=
     generatorExceptions := fun _ => pure []
   }⟩
 
-private instance : Nonempty RuleDriven.Statements.Services :=
+instance : Nonempty RuleDriven.Statements.Services :=
   ⟨{
     evalExpr := fun _ state =>
       pure (Flow.ofNormal anyV state)

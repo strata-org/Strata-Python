@@ -24,7 +24,11 @@ and terminator characters are atom-free by construction; the admission
 checker's identifiers satisfy the atom predicate by CPython's lexical
 grammar, checked once at `Ident.of?`.
 -/
-import StrataPython.Admission.PyLateV0.Fset
+module
+
+public import StrataPython.Admission.PyLateV0.Fset
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

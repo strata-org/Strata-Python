@@ -21,7 +21,11 @@ The normal value is the value produced by the contract:
 * MappingOrIterablePairs returns the destination populated in source order;
 * RecursiveAnnotation returns exactly the value supplied by its service.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Plan
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Plan
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Contracts
 
@@ -107,11 +111,11 @@ def mappingSource : ArgContract := .mappingOrIterablePairs
 
 -- --------------------------------------------------------------- utilities
 
-private def inertTag : Tag -> Bool
+def inertTag : Tag -> Bool
   | .tunbound | .tuninit | .tmissing => true
   | _ => false
 
-private def expandedRuntimeTags (tags : Fset Tag) : Fset Tag :=
+def expandedRuntimeTags (tags : Fset Tag) : Fset Tag :=
   let tags :=
     if Tag.tcomplex ∈ tags then
       Fset.insert Tag.tfloat (Fset.insert Tag.tint tags)
@@ -120,33 +124,33 @@ private def expandedRuntimeTags (tags : Fset Tag) : Fset Tag :=
     if Tag.tfloat ∈ tags then Fset.insert Tag.tint tags else tags
   if Tag.tint ∈ tags then Fset.insert Tag.tbool tags else tags
 
-private def onlyTag (value : AbsVal) (tag : Tag) : AbsVal :=
+def onlyTag (value : AbsVal) (tag : Tag) : AbsVal :=
   value.restrictTags [tag]
 
-private def tupleAt (value : AbsVal) (location : Loc) : AbsVal :=
+def tupleAt (value : AbsVal) (location : Loc) : AbsVal :=
   { value with tags := [.ttuple], locs := [location] } |>.reduce
 
-private def objectAt (value : AbsVal) (className : String)
+def objectAt (value : AbsVal) (className : String)
     (location : Loc) : AbsVal :=
   { value with tags := [.tobj className], locs := [location] } |>.reduce
 
-private def tupleSlots (state : AState) (location : Loc) : List AbsVal :=
+def tupleSlots (state : AState) (location : Loc) : List AbsVal :=
   let count := state.tupleSlotCount location
   (List.range count).map fun index =>
     state.heapGet location (.tupleSlot index)
 
-private def tupleChecks (state : AState) (location : Loc) : List AbsVal :=
+def tupleChecks (state : AState) (location : Loc) : List AbsVal :=
   let slots := tupleSlots state location
   if slots.isEmpty then
     let elements := state.heapGet location .elem
     if elements.isBot then [] else [elements]
   else slots
 
-private def tupleMayBeEmpty (state : AState) (location : Loc) : Bool :=
+def tupleMayBeEmpty (state : AState) (location : Loc) : Bool :=
   (tupleSlots state location).isEmpty &&
     state.emptinessGet location != .nonempty
 
-private def iteratorResult (position : Pos) (source : AbsVal)
+def iteratorResult (position : Pos) (source : AbsVal)
     (state : AState) : AbsVal × AState :=
   if source.tags == [.tgen] then
     (source, state)
@@ -163,13 +167,13 @@ private def iteratorResult (position : Pos) (source : AbsVal)
       else initialized
     (iterator, initialized)
 
-private def machineTypeError (position : Pos) (state : AState) : M Flow :=
+def machineTypeError (position : Pos) (state : AState) : M Flow :=
   executeRaise position (RaiseSpec.machine "TypeError") {} state
 
-private def machineValueError (position : Pos) (state : AState) : M Flow :=
+def machineValueError (position : Pos) (state : AState) : M Flow :=
   executeRaise position (RaiseSpec.machine "ValueError") {} state
 
-private def addTypeError (position : Pos) (flow : Flow)
+def addTypeError (position : Pos) (flow : Flow)
     (state : AState) : M Flow := do
   pure (flow.join (← machineTypeError position state))
 
@@ -177,31 +181,31 @@ private def addTypeError (position : Pos) (flow : Flow)
     not a dispatch alternative of the enclosing call and must not change its
     devirtualization status. The tag is namespaced by argument path so the row
     is not read as a receiver tag. -/
-private def record (position : Pos) (contract path tag outcome : String) :
+def record (position : Pos) (contract path tag outcome : String) :
     M Unit :=
   if outcome.startsWith "!" then
     resCase position "contract" s!"{path}: {contract}" s!"{path}:{tag}" outcome
   else pure ()
 
-private def recordFailure (position : Pos) (contract path tag : String) :
+def recordFailure (position : Pos) (contract path tag : String) :
     M Unit :=
   record position contract path tag "!TypeError"
 
-private def recordRaised (position : Pos) (contract path tag : String)
+def recordRaised (position : Pos) (contract path tag : String)
     (raised : RaisedFlow) : M Unit := do
   for raisedCase in raised.cases do
     record position contract path tag s!"!{raisedCase.cls}"
 
-private def scalarMaterialization (tags : Fset Tag) : AbsVal :=
+def scalarMaterialization (tags : Fset Tag) : AbsVal :=
   if tags.any Tag.isRef then anyV else V tags
 
-private def flowWithRaised (normal : Option Normal)
+def flowWithRaised (normal : Option Normal)
     (raised : RaisedFlow) : Flow :=
   { normal, raised }
 
 -- ---------------------------------------------------------- result checking
 
-private partial def validateIndexResult (_services : Services)
+partial def validateIndexResult (_services : Services)
     (position : Pos) (path : String) (result : AbsVal)
     (state : AState) : M Flow := do
   let mut output : Flow := {}
@@ -220,7 +224,7 @@ private partial def validateIndexResult (_services : Services)
     output ← addTypeError position output state
   pure output
 
-private partial def validateIteratorResult (services : Services)
+partial def validateIteratorResult (services : Services)
     (position : Pos) (path : String) (result : AbsVal)
     (state : AState) : M Flow := do
   let mut output : Flow := {}
@@ -247,7 +251,7 @@ private partial def validateIteratorResult (services : Services)
       output ← addTypeError position output state
   pure output
 
-private partial def validateHashResult (_services : Services)
+partial def validateHashResult (_services : Services)
     (position : Pos) (path : String) (accepted result : AbsVal)
     (state : AState) : M Flow := do
   let mut output : Flow := {}

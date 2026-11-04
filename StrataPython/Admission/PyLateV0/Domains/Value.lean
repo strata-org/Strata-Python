@@ -11,7 +11,11 @@ reduction operator with theorems T2 (reductive) and T3 (monotone).
 Representation replaces Finset/Finsupp by Fset (Strata carries no
 mathlib).
 -/
-import StrataPython.Admission.PyLateV0.Fset
+module
+
+public import StrataPython.Admission.PyLateV0.Fset
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 
@@ -385,15 +389,17 @@ theorem reduce_mono {v w : AbsVal} (h : Le v w) : Le (reduce v) (reduce w) := by
         split
         · rename_i hkept
           have hw' : Tag.tfunc ∈ _ := tagsub _ hkept
-          rw [ite_eq_left hw']
-          exact h.funcs
+          split
+          · exact h.funcs
+          · exact absurd hw' ‹_›
         · intro a ha; cases ha
       · dsimp only
         split
         · rename_i hkept
           have hw' : Tag.ttype ∈ _ := tagsub _ hkept
-          rw [ite_eq_left hw']
-          exact h.classes
+          split
+          · exact h.classes
+          · exact absurd hw' ‹_›
         · intro a ha; cases ha
       · -- a literal kept by `reduce v` is kept by `reduce w`: its tag survives
         -- in `v`, and `tagsub` carries that to `w`.
@@ -466,7 +472,7 @@ def bytesLits (v : AbsVal) : Fset String :=
 def bytesOpen (v : AbsVal) : Bool := Tag.tbytes ∈ v.litsOpen
 
 /-- Numeric tags, for the divisor question. -/
-private def numericTag (t : Tag) : Bool :=
+def numericTag (t : Tag) : Bool :=
   t == .tint || t == .tbool || t == .tfloat || t == .tcomplex
 
 /-- Does this float spelling certainly denote a magnitude of at least one?
@@ -477,7 +483,7 @@ private def numericTag (t : Tag) : Bool :=
     accepted are those with no exponent and a nonzero digit *before* the point,
     which cannot underflow. `0.5` is therefore treated as possibly zero: sound,
     and it costs nothing that has been measured. -/
-private def floatAtLeastOne (spelling : String) : Bool :=
+def floatAtLeastOne (spelling : String) : Bool :=
   let s := spelling.replace "_" ""
   if s.any (fun c => c == 'e' || c == 'E') then false
   else

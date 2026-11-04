@@ -20,8 +20,12 @@ not exist at all therefore means "nothing is known", never "absent" -- a
 dynamic `d[k] = v` store records only the `key`/`val` summaries, so its key
 has no cell of its own.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Plan
-import StrataPython.Admission.PyLateV0.Tables.ShapePolicy
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Plan
+public import StrataPython.Admission.PyLateV0.Tables.ShapePolicy
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 

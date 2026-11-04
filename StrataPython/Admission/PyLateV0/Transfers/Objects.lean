@@ -11,7 +11,11 @@ The receiver, index, and stored value have already been evaluated when these
 operations are called.  Static class lookup and heap operations are pure; the
 only service supplied by the enclosing interpreter is user FuncDef invocation.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Keys
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Keys
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Objects
 
@@ -26,9 +30,9 @@ structure Services where
 -- One definition, in `Cells/State.lean` beside `heapSet` and `heapJoin`, because
 -- choosing between them is what this predicate is for. Four identical copies
 -- lived in four files and no test distinguished them.
-private abbrev completeStrongTarget := @strongUpdateTarget
+abbrev completeStrongTarget := @strongUpdateTarget
 
-private def machineRaise (p : Pos) (cls : String) (state : AState) :
+def machineRaise (p : Pos) (cls : String) (state : AState) :
     M Flow := do
   let modeled ← mraise p {} state [cls]
   if cls ∈ modeled.tags then
@@ -45,40 +49,40 @@ private def machineRaise (p : Pos) (cls : String) (state : AState) :
   else
     pure {}
 
-private def addMachineRaise (p : Pos) (result : Flow) (cls : String)
+def addMachineRaise (p : Pos) (result : Flow) (cls : String)
     (state : AState) : M Flow := do
   pure (result.join (← machineRaise p cls state))
 
-private def addMachineRaises (p : Pos) (result : Flow)
+def addMachineRaises (p : Pos) (result : Flow)
     (classes : Fset String) (state : AState) : M Flow := do
   let mut result := result
   for cls in classes do
     result ← addMachineRaise p result cls state
   pure result
 
-private def normal (value : AbsVal) (state : AState) : Flow :=
+def normal (value : AbsVal) (state : AState) : Flow :=
   Flow.ofNormal value state
 
-private def normalWrite (state : AState) : Flow :=
+def normalWrite (state : AState) : Flow :=
   Flow.ofNormal (V [.tnone]) state
 
-private def discardWriteResult (flow : Flow) : Flow :=
+def discardWriteResult (flow : Flow) : Flow :=
   { flow with normal := flow.normal.map fun (_, outputState) =>
       (V [.tnone], outputState) }
 
-private def checkHashable (p : Pos) (value : AbsVal) : M Unit := do
+def checkHashable (p : Pos) (value : AbsVal) : M Unit := do
   let bad := value.tags.filter fun tag =>
     tag == .tlist || tag == .tdict || tag == .tset
   if !bad.isEmpty then
     oblige p "hashability"
       s!"unhashable tags {bad.map Tag.render} at a key or element position"
 
-private def resolve (className member : String) :
+def resolve (className member : String) :
     M (Option (String × FuncDef)) := do
   let context ← get
   pure (resolveMethod context.classes className member)
 
-private def typedDictValues (info : ClassInfo) (location : Loc)
+def typedDictValues (info : ClassInfo) (location : Loc)
     (state : AState) : AbsVal :=
   info.fields.foldl
     (fun result field =>
@@ -89,7 +93,7 @@ private def typedDictValues (info : ClassInfo) (location : Loc)
 -- One definition, in `Machine.lean`. This copy had no `definite` parameter,
 -- which is to say it always passed `true`: a subscript store happens on every
 -- path that reaches it.
-private def updateTypedDictField (p : Pos) (receiver : AbsVal)
+def updateTypedDictField (p : Pos) (receiver : AbsVal)
     (location : Loc) (typeName key : String) (info : ClassInfo)
     (value : AbsVal) (state : AState) : M AState :=
   StrataPython.Admission.PyLateV0.updateTypedDictField .setItem p receiver location typeName key info
@@ -112,7 +116,7 @@ private def updateTypedDictField (p : Pos) (receiver : AbsVal)
 
     Only valid where no user code runs between the read and the raise, which
     holds for these branches: they are the cases with no method to call. -/
-private def narrowReceiver (receiverExpr : Option Expr) (narrowed : AbsVal)
+def narrowReceiver (receiverExpr : Option Expr) (narrowed : AbsVal)
     (state : AState) : AState :=
   match receiverExpr with
   | some (.name _ x) =>
@@ -129,13 +133,13 @@ private def narrowReceiver (receiverExpr : Option Expr) (narrowed : AbsVal)
     Slices are the other thing CPython accepts here, and the admitted subset
     rejects them, so integer-like is the whole story. `.tany` counts as possibly
     integral, which keeps an unknown index from forcing a spurious `TypeError`. -/
-private def indexMayBeIntegral (index : AbsVal) : Bool :=
+def indexMayBeIntegral (index : AbsVal) : Bool :=
   index.isBot || index.tags.any fun tag =>
     tag == .tint || tag == .tbool || tag == .tany
 
 /-- Whether the index can be something other than an integer, which is the case
     that raises. -/
-private def indexMayBeOther (index : AbsVal) : Bool :=
+def indexMayBeOther (index : AbsVal) : Bool :=
   index.tags.any fun tag =>
     match tag with
     | .tint | .tbool | .tunbound | .tuninit | .tmissing => false
@@ -288,7 +292,7 @@ partial def attributeRead (services : Services) (p : Pos)
 
     `cellValue` reads the element cell for the row that says `fromCell`; a row with
     fixed tags does not use it. -/
-private def sequenceItemRead (p : Pos) (tag : Tag) (index : AbsVal)
+def sequenceItemRead (p : Pos) (tag : Tag) (index : AbsVal)
     (cellValue : AbsVal) (state : AState) (incoming : Flow)
     (inRange : Bool := false) : M Flow := do
   let outcome := builtinOutcome tag .subscriptRead

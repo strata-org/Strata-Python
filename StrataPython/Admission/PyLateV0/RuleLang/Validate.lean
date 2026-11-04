@@ -12,8 +12,12 @@ Every condition is reported by name with the rules that fail it, so an unmet
 obligation is visible rather than implicit. Conditions the rule language
 enforces structurally are reported as such instead of being silently assumed.
 -/
-import StrataPython.Admission.PyLateV0.Rules.Builtins
-import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.Builtins
+public import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Validate
 
@@ -30,7 +34,7 @@ structure Report where
   structural : List String := []
 deriving Repr, Inhabited
 
-private def internalRaises : Plan -> List String
+def internalRaises : Plan -> List String
   | .raise spec =>
     if spec.kind == .internal then spec.classes else []
   | .normal _ | .stop => []
@@ -60,7 +64,7 @@ private def internalRaises : Plan -> List String
   | .refineBranch _ truthy falsy => internalRaises truthy ++ internalRaises falsy
   | .engine _ => []
 
-private def raiseClasses : Plan -> List String
+def raiseClasses : Plan -> List String
   | .raise spec => spec.classes
   | .normal _ | .stop => []
   | .bind first next => raiseClasses first ++ raiseClasses next
@@ -86,7 +90,7 @@ private def raiseClasses : Plan -> List String
   | .refineBranch _ truthy falsy => raiseClasses truthy ++ raiseClasses falsy
   | .engine _ => []
 
-private def mutations : Plan -> List Mutation
+def mutations : Plan -> List Mutation
   | .mutate effect next => effect :: mutations next
   | .normal _ | .stop | .raise _ => []
   | .bind first next => mutations first ++ mutations next
@@ -113,7 +117,7 @@ private def mutations : Plan -> List Mutation
 
 /-- Condition 1: every admitted builtin method and function has exactly one
     rule, and every rule names an admitted operation. -/
-private def inventoryFindings (rules : CompiledRules) : List Finding :=
+def inventoryFindings (rules : CompiledRules) : List Finding :=
   let methodTags : List Tag :=
     [.tlist, .tdict, .tset, .ttuple, .trange, .tstr, .tgen]
   let missingMethods := methodTags.flatMap fun tag =>
@@ -134,7 +138,7 @@ private def inventoryFindings (rules : CompiledRules) : List Finding :=
 
 /-- Condition 2: every parameter carries a semantic contract, or the rule
     declares that it is unrestricted. -/
-private def contractFindings (rules : CompiledRules) : List Finding :=
+def contractFindings (rules : CompiledRules) : List Finding :=
   rules.entries.flatMap fun (key, rule) =>
     rule.signature.parameters.filterMap fun parameter =>
       if (rule.contracts.any (·.1 == parameter.name)) then none
@@ -142,7 +146,7 @@ private def contractFindings (rules : CompiledRules) : List Finding :=
         s!"parameter '{parameter.name}' has no declared contract"⟩
 
 /-- Condition 5: every raised class exists in the exception hierarchy. -/
-private def raiseFindings (rules : CompiledRules) : List Finding :=
+def raiseFindings (rules : CompiledRules) : List Finding :=
   rules.entries.flatMap fun (key, rule) =>
     ((raiseClasses rule.body).eraseDups.filterMap fun cls =>
       if builtinExcs.contains cls then none
@@ -152,7 +156,7 @@ private def raiseFindings (rules : CompiledRules) : List Finding :=
 /-- Conditions 7 and 8: a rule may not write the legacy non-emptiness marker;
     emptiness travels in the domain component, which the mutation kernel and
     allocation update. -/
-private def emptinessFindings (rules : CompiledRules) : List Finding :=
+def emptinessFindings (rules : CompiledRules) : List Finding :=
   rules.entries.flatMap fun (key, rule) =>
     (mutations rule.body).filterMap fun effect =>
       match effect with
@@ -168,7 +172,7 @@ private def emptinessFindings (rules : CompiledRules) : List Finding :=
     `RuleCompile` checks the same relation when it compiles a store; this
     condition covers the compiled set as a whole, so a rule that reaches the
     database by another route is still checked. -/
-private def cellValidityFindings (rules : CompiledRules) : List Finding :=
+def cellValidityFindings (rules : CompiledRules) : List Finding :=
   rules.entries.flatMap fun (key, rule) =>
     (mutations rule.body).filterMap fun effect =>
       match effect with
@@ -184,7 +188,7 @@ private def cellValidityFindings (rules : CompiledRules) : List Finding :=
 
 /-- An internal signal is raised and consumed inside one transfer, so it can
     never be an outcome of a rule: a rule's raise is its outcome. -/
-private def internalOutcomeFindings (rules : CompiledRules) : List Finding :=
+def internalOutcomeFindings (rules : CompiledRules) : List Finding :=
   rules.entries.flatMap fun (key, rule) =>
     (internalRaises rule.body).eraseDups.map fun cls =>
       ⟨"internal-escapes", key.render,
@@ -195,7 +199,7 @@ private def internalOutcomeFindings (rules : CompiledRules) : List Finding :=
     Being data is not the same as being under coverage: `truthChain` and
     `membershipChain` were data while nothing asserted that a *new* protocol would
     have to be declared rather than nested into a transfer by hand. -/
-private def dunderChainFindings : List Finding :=
+def dunderChainFindings : List Finding :=
   undeclaredDunderChains.map fun protocol =>
     ⟨"dunder-chain-coverage", protocol.render,
       "protocol has no declared chain, so its dispatch order is sequenced by hand"⟩
@@ -205,7 +209,7 @@ private def dunderChainFindings : List Finding :=
     Reported rather than blocking: these are decisions, not defects. The count is
     what matters -- it is the figure the goal's definition of done names, and it
     must not grow without an argument appearing in `transferEngineBodies`. -/
-private def transferEngineFindings : List Finding :=
+def transferEngineFindings : List Finding :=
   transferEngineBodies.map fun (name, reason) =>
     ⟨"transfer-engine-body", name, reason⟩
 
@@ -216,7 +220,7 @@ private def transferEngineFindings : List Finding :=
     exhaustive `match`es so this holds by construction; asserting it here means a
     change to the table's shape cannot quietly reintroduce a fall-through, which
     is the defect the table replaced. -/
-private def builtinOutcomeFindings : List Finding :=
+def builtinOutcomeFindings : List Finding :=
   missingBuiltinOutcomes.map fun (tag, operation) =>
     ⟨"builtin-outcome-coverage", s!"{tag.render}",
       s!"no outcome for {operation.render} on {tag.render}: the row claims \
@@ -230,7 +234,7 @@ private def builtinOutcomeFindings : List Finding :=
     same failure as a `match` fall-through asserting the wrong outcome, so it is
     caught here at load rather than discovered by a program that happens to hit
     it. -/
-private def shapePolicyFindings : List Finding :=
+def shapePolicyFindings : List Finding :=
   missingShapePolicies.map fun (operation, test) =>
     ⟨"shape-policy-coverage", s!"{operation.render}",
       s!"no shape policy for {operation.render} against {repr test}, so the \
@@ -242,7 +246,7 @@ private def shapePolicyFindings : List Finding :=
     constructors are added, and a kind drops off it exactly when a plan for it
     enters `Syntax.syntaxRules` -- the number is read from the table rather than
     maintained by hand. -/
-private def syntaxFindings : List Finding :=
+def syntaxFindings : List Finding :=
   (allExprKinds.filter (fun kind =>
       !Syntax.routedExprKinds.contains kind
         && !Syntax.engineExprKinds.contains kind)
@@ -270,7 +274,7 @@ private def syntaxFindings : List Finding :=
       "keyed with a declared engine escape: five analyses over the grammar, none of them a flow"⟩)
 
 /-- Condition 12: opaque rules are not a completed semantics. -/
-private def opaqueFindings (rules : CompiledRules) : List Finding :=
+def opaqueFindings (rules : CompiledRules) : List Finding :=
   rules.entries.filterMap fun (key, rule) =>
     if rule.isOpaque then
       some ⟨"opaque-forbidden", key.render,
@@ -279,7 +283,7 @@ private def opaqueFindings (rules : CompiledRules) : List Finding :=
 
 /-- Conditions the rule language enforces by construction rather than by
     inspection, recorded so the report states why they are not listed. -/
-private def structuralConditions : List String :=
+def structuralConditions : List String :=
   [ "sequenced-effects: the contract prelude runs before the rule body, and \
      a contract without a normal partition suppresses it",
     "failure-outcome: machine raises are produced by executeRaise, which \

@@ -9,7 +9,11 @@ The core semantic parameter tables (REQUIREMENTS.md section 2):
 dir()-derived method ground truth per builtin type (the three-way
 policy's 'known' set) and the modeled builtin callables.
 -/
-import StrataPython.Admission.PyLateV0.Domains.Value
+module
+
+public import StrataPython.Admission.PyLateV0.Domains.Value
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

@@ -11,7 +11,11 @@ The only recursion below is an ascending lattice iteration.  There is no
 fuel-based successful exit: `close` returns only after the newly computed
 backedge is below the current invariant.
 -/
-import StrataPython.Admission.PyLateV0.Transfers.Statements
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Statements
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Fixpoint
 
@@ -75,7 +79,7 @@ structure ComprehensionSpec where
   filters : List Expr := []
 deriving Inhabited
 
-private inductive IterationSpec
+inductive IterationSpec
   | whileBody (condition : Expr) (body : List Stmt)
   | forBody (target : Target) (element : AbsVal) (body : List Stmt)
   | comprehensionBody
@@ -135,10 +139,10 @@ structure Result where
   rounds    : Nat := 0
 deriving Repr, Inhabited
 
-private def completionOfRaised (raised : RaisedFlow) : Completion :=
+def completionOfRaised (raised : RaisedFlow) : Completion :=
   { raised }
 
-private def normalizeGeneratorException (cls : String) : String :=
+def normalizeGeneratorException (cls : String) : String :=
   if cls == "StopIteration" then "RuntimeError" else cls
 
 /-- A generator body's exceptions, attributed to the point that consumes it --
@@ -181,14 +185,14 @@ def exhaustGenerators (value : AbsVal) (state : AState) : AState :=
     then strongEmptinessUpdate current location .empty
     else current) state
 
-private def executeElse (services : Services) (body : List Stmt)
+def executeElse (services : Services) (body : List Stmt)
     (state : AState) : M Completion :=
   if body.isEmpty then
     pure (.ofNormal state)
   else
     services.executeBody body state
 
-private def whileStep (services : Services) (position : Pos) (condition : Expr)
+def whileStep (services : Services) (position : Pos) (condition : Expr)
     (body : List Stmt) (invariant : AState) : M Step := do
   let branch <- evaluateCondition services condition invariant
   let mut escaped := completionOfRaised branch.raised
@@ -204,10 +208,10 @@ private def whileStep (services : Services) (position : Pos) (condition : Expr)
     escaped := escaped.join boundary.escaped
   pure { backedge, escaped }
 
-private def iterationElement (state : AState) (source : AbsVal) : AbsVal :=
+def iterationElement (state : AState) (source : AbsVal) : AbsVal :=
   { elemOf state source with witness := true }
 
-private def forStep (services : Services) (position : Pos) (target : Target)
+def forStep (services : Services) (position : Pos) (target : Target)
     (element : AbsVal) (body : List Stmt)
     (invariant : AState) : M Step := do
   let bound <- services.bindTarget target element invariant
@@ -224,17 +228,17 @@ private def forStep (services : Services) (position : Pos) (target : Target)
     escaped := escaped.join boundary.escaped
   pure { backedge, escaped }
 
-private def compClass : ComprehensionForm -> LocCls
+def compClass : ComprehensionForm -> LocCls
   | .list _ => .list
   | .set _ => .set
   | .dict _ _ => .dict
   | .generator _ => .gen
 
-private def appendResult (location : Loc) (cell : CellSelector)
+def appendResult (location : Loc) (cell : CellSelector)
     (value : AbsVal) (state : AState) : AState :=
   state.heapJoin location cell value
 
-private def hashThenAppend (services : Services) (position : Pos)
+def hashThenAppend (services : Services) (position : Pos)
     (location : Loc) (cell : CellSelector) (value : AbsVal)
     (state : AState) : M (Option AState × RaisedFlow) := do
   let hashed <- services.requireHashable position value state
@@ -242,7 +246,7 @@ private def hashThenAppend (services : Services) (position : Pos)
     appendResult location cell value postState
   pure (normal, hashed.raised)
 
-private def produceComprehension (services : Services) (position : Pos)
+def produceComprehension (services : Services) (position : Pos)
     (form : ComprehensionForm)
     (location : Loc) (state : AState) :
     M (Option AState × RaisedFlow × Bool) := do
@@ -276,7 +280,7 @@ private def produceComprehension (services : Services) (position : Pos)
           (appendResult location .dictKeys keyValue hashState).heapJoin location .dictValues valueValue
         pure (normal, raised, normal.isSome)
 
-private def comprehensionStep (services : Services) (position : Pos)
+def comprehensionStep (services : Services) (position : Pos)
     (form : ComprehensionForm)
     (target : String) (source : AbsVal) (filters : List Expr)
     (location : Loc) (invariant : AState) : M Step := do
@@ -309,7 +313,7 @@ private def comprehensionStep (services : Services) (position : Pos)
     produced
   }
 
-private def executeIteration (services : Services) (position : Pos)
+def executeIteration (services : Services) (position : Pos)
     (spec : IterationSpec) (invariant : AState) : M Step :=
   match spec with
   | .whileBody condition body =>
@@ -322,7 +326,7 @@ private def executeIteration (services : Services) (position : Pos)
 
 /-- Least ascending post-fixpoint for a closed iteration specification.
     `rounds` is diagnostic only and never controls termination. -/
-private partial def close (services : Services) (position : Pos)
+partial def close (services : Services) (position : Pos)
     (spec : IterationSpec)
     (invariant : AState) (escaped : Completion := {})
     (produced : Bool := false) (progressed : Bool := false)

@@ -7,7 +7,11 @@
 /-
 Dispatch adapter from compiled rules to the plan executor.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Compile
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Compile
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 
@@ -16,7 +20,7 @@ open StrataPython.Admission.PyLateV0
 /-- Report a rule's outcomes from the flow it returned, rather than relying on
     each rule to remember. An internal signal is consumed by its own transfer
     and is not an outcome of the site. -/
-private def reportFlow (p : Pos) (kind desc tag : String)
+def reportFlow (p : Pos) (kind desc tag : String)
     (flow : Flow) : M Unit := do
   for raised in flow.raised.cases do
     if raised.from? != .internal then

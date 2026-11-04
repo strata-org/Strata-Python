@@ -8,8 +8,12 @@
 Static class table: C3 linearization, layouts (annotated fields plus every
 `self.f` store along the MRO), method resolution, exception hierarchy.
 -/
-import StrataPython.Admission.PyLateV0.Syntax.Nodes
-import StrataPython.Admission.PyLateV0.Fset
+module
+
+public import StrataPython.Admission.PyLateV0.Syntax.Nodes
+public import StrataPython.Admission.PyLateV0.Fset
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

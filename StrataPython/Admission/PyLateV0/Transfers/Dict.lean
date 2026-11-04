@@ -11,7 +11,11 @@ The direct analyzer remains the differential oracle. This module deliberately
 owns its key partitioning and field-update logic so agreement is not obtained
 by calling the direct transfer.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Keys
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Keys
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Dict
 

@@ -24,7 +24,11 @@ other side past it, which is O(|s| + |t|) and yields the same elements in the
 same order. Order is preserved deliberately: it reaches rendered output, so a
 reordering would drift every golden without changing a single fact.
 -/
-import Std.Data.HashSet
+module
+
+public import Std.Data.HashSet
+
+@[expose] public section
 
 set_option linter.unusedSectionVars false
 

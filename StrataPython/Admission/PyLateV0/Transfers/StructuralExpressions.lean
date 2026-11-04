@@ -25,9 +25,13 @@ Deliberate gaps are not claimed as complete semantics here:
 * set/dict literal hashing and key equality currently emit obligations rather
   than executing effectful user protocols and splitting every failure.
 -/
-import StrataPython.Admission.PyLateV0.Transfers.Expressions
-import StrataPython.Admission.PyLateV0.Transfers.Objects
-import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Expressions
+public import StrataPython.Admission.PyLateV0.Transfers.Objects
+public import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.StructuralExpressions
 
@@ -46,11 +50,11 @@ structure Services where
   invokeUser : Pos -> String -> FuncDef -> List AbsVal ->
     List (String × AbsVal) -> AState -> M Flow
 
-private def expressionServices (services : Services) :
+def expressionServices (services : Services) :
     Expressions.Services :=
   { invokeUser := services.invokeUser }
 
-private def objectServices (services : Services) : Objects.Services :=
+def objectServices (services : Services) : Objects.Services :=
   { invokeUser := services.invokeUser }
 
 inductive SequenceLiteralKind
@@ -99,14 +103,14 @@ def truthKnowledge : Expr -> TruthKnowledge
     if items.isEmpty then .alwaysFalsy else .alwaysTruthy
   | _ => .unknown
 
-private def applyTruthKnowledge (knowledge : TruthKnowledge)
+def applyTruthKnowledge (knowledge : TruthKnowledge)
     (flow : TruthFlow) : TruthFlow :=
   match knowledge with
   | .alwaysTruthy => { flow with falsy := none }
   | .alwaysFalsy => { flow with truthy := none }
   | .unknown => flow
 
-private def refineTruthBranch (services : Services) (expression : Expr)
+def refineTruthBranch (services : Services) (expression : Expr)
     (selectTruthy : Bool) (branch : Option Normal) : M (Option Normal) := do
   match branch with
   | none => pure none
@@ -115,13 +119,13 @@ private def refineTruthBranch (services : Services) (expression : Expr)
     let selected := if selectTruthy then truthyState else falsyState
     pure (selected.map fun refined => (value, refined))
 
-private def refineTruth (services : Services) (expression : Expr)
+def refineTruth (services : Services) (expression : Expr)
     (flow : TruthFlow) : M TruthFlow := do
   let truthy <- refineTruthBranch services expression true flow.truthy
   let falsy <- refineTruthBranch services expression false flow.falsy
   pure { truthy, falsy, raised := flow.raised }
 
-private def evalTruth (services : Services) (expression : Expr)
+def evalTruth (services : Services) (expression : Expr)
     (value : AbsVal) (state : AState) : M TruthFlow := do
   let flow <- Expressions.truth (expressionServices services)
     expression.pos value state
@@ -134,7 +138,7 @@ structure EvalSequence (α : Type) where
   raised : RaisedFlow := {}
 deriving Repr, Inhabited
 
-private def raisedOfExc (fallback : AState) (exception : Exc) : RaisedFlow :=
+def raisedOfExc (fallback : AState) (exception : Exc) : RaisedFlow :=
   exception.tags.foldl (fun raised cls =>
     raised.add {
       cls
@@ -144,18 +148,18 @@ private def raisedOfExc (fallback : AState) (exception : Exc) : RaisedFlow :=
       origin := {}
     }) {}
 
-private def machineRaise (position : Pos) (cls : String)
+def machineRaise (position : Pos) (cls : String)
     (state : AState) : M Flow := do
   let exception <- mraise position {} state [cls]
   pure { raised := raisedOfExc state exception }
 
-private def withRaised (flow : Flow) (raised : RaisedFlow) : Flow :=
+def withRaised (flow : Flow) (raised : RaisedFlow) : Flow :=
   { flow with raised := raised.join flow.raised }
 
-private def joinValues (values : List AbsVal) : AbsVal :=
+def joinValues (values : List AbsVal) : AbsVal :=
   values.foldl AbsVal.join AbsVal.bot
 
-private def checkHashable (position : Pos) (value : AbsVal) : M Unit := do
+def checkHashable (position : Pos) (value : AbsVal) : M Unit := do
   let bad := value.tags.filter fun tag =>
     tag == .tlist || tag == .tdict || tag == .tset
   if !bad.isEmpty then
@@ -292,7 +296,7 @@ def evalSetLiteral (services : Services) (position : Pos)
       else strongEmptinessUpdate initialized location .nonempty
     pure (withRaised (Flow.ofNormal value initialized) evaluated.raised)
 
-private structure DictSequence where
+structure DictSequence where
   keys : AbsVal := AbsVal.bot
   values : AbsVal := AbsVal.bot
   literalFields : List (String × AbsVal) := []
@@ -300,7 +304,7 @@ private structure DictSequence where
   raised : RaisedFlow := {}
 deriving Inhabited
 
-private def addLiteralField (fields : List (String × AbsVal))
+def addLiteralField (fields : List (String × AbsVal))
     (key : String) (value : AbsVal) : List (String × AbsVal) :=
   match fields.find? (·.1 == key) with
   | some _ => fields.map fun (oldKey, oldValue) =>
@@ -308,7 +312,7 @@ private def addLiteralField (fields : List (String × AbsVal))
       else (oldKey, oldValue)
   | none => fields ++ [(key, value)]
 
-private def evalDictItems (services : Services)
+def evalDictItems (services : Services)
     (items : List (Expr × Expr)) (state : AState) : M DictSequence := do
   let mut result : DictSequence := { normal := some state }
   for (keyExpression, valueExpression) in items do
@@ -385,7 +389,7 @@ def evalFString (services : Services) (parts : List Expr)
     pure (withRaised
       (Flow.ofNormal (V [.tstr]) postState) evaluated.raised)
 
-private def recordYield (value : AbsVal) : M Unit :=
+def recordYield (value : AbsVal) : M Unit :=
   modify fun context =>
     match context.yields with
     | values :: rest =>
@@ -421,16 +425,16 @@ def evalYieldFrom (services : Services) (expression : Expr)
       raised := evaluated.raised
     }
 
-private def literalKey : Expr -> Option String
+def literalKey : Expr -> Option String
   | .const _ (.cstr key) => some key
   | _ => none
 
-private def literalIndex : Expr -> Option Nat
+def literalIndex : Expr -> Option Nat
   | .const _ (.cint index) =>
     if index >= 0 then some index.toNat else none
   | _ => none
 
-private def preserveValue (value : AbsVal) (flow : Flow) : Flow :=
+def preserveValue (value : AbsVal) (flow : Flow) : Flow :=
   { flow with normal := flow.normal.map fun (_, state) => (value, state) }
 
 mutual

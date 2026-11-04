@@ -10,7 +10,9 @@ obligation, no exceptional continuation) versus modeled raises, with
 presets strict/eafp/audit and per-category overrides. Explicit user
 raises are never subject to the policy.
 -/
+module
 
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

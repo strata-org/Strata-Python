@@ -17,14 +17,18 @@ Non-blocking findings are printed rather than asserted. `unkeyed-syntax` is the
 loudest of them at 49, and it is a measurement of REFACTOR_PLAN section 1's
 remaining work, not a defect to fix here.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Validate
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Validate
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.Validate
 
 open StrataPython.Admission.PyLateV0
 open StrataPython.Admission.PyLateV0.RuleDriven
 
-private def ensure (condition : Bool) (message : String) : IO Unit :=
+def ensure (condition : Bool) (message : String) : IO Unit :=
   if condition then pure () else throw (IO.userError message)
 
 def runAll : IO Unit := do

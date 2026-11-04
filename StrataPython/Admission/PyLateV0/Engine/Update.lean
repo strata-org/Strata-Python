@@ -10,8 +10,12 @@ allocation rule (recency fold, fresh recent block, uninitialized
 layout), heap reachability, and merging an exceptional flow into a
 statement outcome.
 -/
-import StrataPython.Admission.PyLateV0.Cells.Multi
-import StrataPython.Admission.PyLateV0.Engine.Exc
+module
+
+public import StrataPython.Admission.PyLateV0.Cells.Multi
+public import StrataPython.Admission.PyLateV0.Engine.Exc
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 
@@ -22,7 +26,7 @@ structure DictItemCase where
   value : AbsVal
 deriving Repr, Inhabited
 
-private def exactDictCells (st : AState) (source : Loc) :
+def exactDictCells (st : AState) (source : Loc) :
     List (String × AbsVal) :=
   st.heap.fold (init := []) fun out key stored =>
     let (location, cell) := key
@@ -34,12 +38,12 @@ private def exactDictCells (st : AState) (source : Loc) :
       else out
     | _ => out
 
-private def exactDictKeys (entries : List (String × AbsVal)) : AbsVal :=
+def exactDictKeys (entries : List (String × AbsVal)) : AbsVal :=
   entries.foldl
     (fun out entry => out.join (strLitV entry.1))
     AbsVal.bot
 
-private def exactDictValues (entries : List (String × AbsVal)) : AbsVal :=
+def exactDictValues (entries : List (String × AbsVal)) : AbsVal :=
   entries.foldl
     (fun out entry => out.join entry.2)
     AbsVal.bot
@@ -131,7 +135,7 @@ def dictItemSlot (st : AState) (pair : AbsVal) (index : Nat) :
         out := out.join (dictValuesOfSources st sources)
   return out.reduce
 
-private def dictViewElements (st : AState) (location : Loc) : AbsVal :=
+def dictViewElements (st : AState) (location : Loc) : AbsVal :=
   let sources := st.heapGet location dictViewSourceCell
   if sources.isBot then
     st.heapGet location .elem

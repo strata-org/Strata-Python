@@ -9,8 +9,12 @@ The compiled contract prelude of a builtin rule: a failing argument contract
 must suppress the rule body, including its mutation, and a mixed argument must
 retain both outcomes from the same input state.
 -/
-import StrataPython.Admission.PyLateV0.Rules.Builtins
-import StrataPython.Admission.PyLateV0.Transfers.Iteration
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.Builtins
+public import StrataPython.Admission.PyLateV0.Transfers.Iteration
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.ContractPrelude
 

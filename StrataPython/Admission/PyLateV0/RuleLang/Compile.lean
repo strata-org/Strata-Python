@@ -7,8 +7,12 @@
 /-
 Static validation and indexing for plans.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Plan
-import StrataPython.Admission.PyLateV0.Syntax.Kinds
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Plan
+public import StrataPython.Admission.PyLateV0.Syntax.Kinds
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 

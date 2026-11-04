@@ -12,14 +12,18 @@ flow domains.
 Do not use `RaisedFlow.classes` here: its repeated front insertion reverses
 the order of `RaisedFlow.cases`.
 -/
-import StrataPython.Admission.PyLateV0.Transfers.Flow
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Flow
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Compatibility
 
 open StrataPython.Admission.PyLateV0
 open StrataPython.Admission.PyLateV0.RuleDriven
 
-private def raisedOfLegacy (fallback : AState) (state : Option AState)
+def raisedOfLegacy (fallback : AState) (state : Option AState)
     (classes : Fset String) : RaisedFlow :=
   if classes.isEmpty then {}
   else

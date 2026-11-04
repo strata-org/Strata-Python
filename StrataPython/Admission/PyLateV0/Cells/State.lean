@@ -11,9 +11,13 @@ unbound/bottom defaults, strong writes versus weak joins, state join/order,
 and the recency fold that demotes a recent block to its summary. An absent
 variable reads as {tunbound}, uniformly (the spec's stated default).
 -/
-import Std.Data.HashMap
-import StrataPython.Admission.PyLateV0.Domains.Emptiness
-import StrataPython.Admission.PyLateV0.Cells.Selector
+module
+
+public import Std.Data.HashMap
+public import StrataPython.Admission.PyLateV0.Domains.Emptiness
+public import StrataPython.Admission.PyLateV0.Cells.Selector
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

@@ -11,7 +11,11 @@ its tag and a location witness; `tany` concretizes to everything. With
 T2 (reductive) and T3 (monotone) in Domain.lean, T1 completes the
 reduced product's theorem set: reduction drops no meaning and adds none.
 -/
-import StrataPython.Admission.PyLateV0.Domains.Value
+module
+
+public import StrataPython.Admission.PyLateV0.Domains.Value
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

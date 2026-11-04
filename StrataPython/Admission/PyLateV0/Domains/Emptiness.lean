@@ -12,7 +12,11 @@ collection element summary.
 collection with no elements.  In particular, allocation starts at `empty`,
 not `bottom`.
 -/
-import StrataPython.Admission.PyLateV0.Domains.Value
+module
+
+public import StrataPython.Admission.PyLateV0.Domains.Value
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

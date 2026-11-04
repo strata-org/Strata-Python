@@ -4,7 +4,11 @@
   SPDX-License-Identifier: Apache-2.0 OR MIT
 -/
 
-import StrataPython.Admission.PyLateV0.Transfers.Calls
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Calls
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.Calls
 

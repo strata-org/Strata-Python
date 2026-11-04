@@ -11,7 +11,11 @@ Unlike Flow and AMulti, absence of normal completion is represented directly,
 and raised classes retain their own value and heap state until a legacy
 adapter deliberately joins them.
 -/
-import StrataPython.Admission.PyLateV0.Machine
+module
+
+public import StrataPython.Admission.PyLateV0.Machine
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 

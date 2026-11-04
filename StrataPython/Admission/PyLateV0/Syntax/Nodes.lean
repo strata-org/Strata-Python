@@ -10,7 +10,11 @@ Core syntax (LEAN_SPEC.md 2.1). Every node carries a `Pos`: the path-based
 abstract states, plus the line and column that key obligations and per-line
 invariants.
 -/
-import StrataPython.Admission.PyLateV0.Domains.Value
+module
+
+public import StrataPython.Admission.PyLateV0.Domains.Value
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

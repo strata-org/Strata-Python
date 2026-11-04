@@ -25,7 +25,11 @@ so. `coverage` states which tests each operation can encounter, and
 `RuleValidate` fails a rule set whose table omits one -- an omitted row is a
 policy that silently permits, which is the shape of the defect this replaces.
 -/
-import StrataPython.Admission.PyLateV0.Syntax.Nodes
+module
+
+public import StrataPython.Admission.PyLateV0.Syntax.Nodes
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

@@ -12,7 +12,11 @@ fallbacks used by + and *. Every candidate has three possible abstract
 completions: a normal value, an exception, or NotImplemented. Only the last
 completion advances to the next candidate.
 -/
-import StrataPython.Admission.PyLateV0.Machine
+module
+
+public import StrataPython.Admission.PyLateV0.Machine
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 namespace Binary

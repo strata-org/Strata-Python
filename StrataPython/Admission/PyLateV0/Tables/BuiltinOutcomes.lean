@@ -31,7 +31,11 @@ value comes from a heap cell -- a list element, a dict value, a tuple slot -- th
 table says `fromCell` and the transfer reads it, because that is a query over the
 state and not a property of the tag.
 -/
-import StrataPython.Admission.PyLateV0.Domains.Value
+module
+
+public import StrataPython.Admission.PyLateV0.Domains.Value
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

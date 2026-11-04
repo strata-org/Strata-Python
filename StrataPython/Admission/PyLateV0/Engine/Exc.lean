@@ -8,8 +8,12 @@
 Exceptional flow values: the (state, class set) pair a transfer
 threads, and the (value, state, exc) result triple.
 -/
-import StrataPython.Admission.PyLateV0.Cells.State
-import StrataPython.Admission.PyLateV0.Syntax.Nodes
+module
+
+public import StrataPython.Admission.PyLateV0.Cells.State
+public import StrataPython.Admission.PyLateV0.Syntax.Nodes
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

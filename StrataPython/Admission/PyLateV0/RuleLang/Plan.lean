@@ -10,8 +10,12 @@ Ordered, first-order plans for the rule interpreter.
 Plans are data. Only the executor and its explicit Services boundary contain
 Lean functions over analysis states.
 -/
-import StrataPython.Admission.PyLateV0.Transfers.Flow
-import StrataPython.Admission.PyLateV0.Tables.ShapePolicy
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Flow
+public import StrataPython.Admission.PyLateV0.Tables.ShapePolicy
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven
 
@@ -985,7 +989,7 @@ def exceptionValue (p : Pos) (spec : RaiseSpec) (cls : String)
 
 /-- The residual row a raised alternative belongs to: a method's row is keyed
     by its receiver tag, a function's by `func`, as the call site records it. -/
-private def raiseRowTag (frame : Frame) : String :=
+def raiseRowTag (frame : Frame) : String :=
   match frame.receiver.tags with
   | [tag] => tag.render
   | [] => "func"
@@ -1084,7 +1088,7 @@ end PlanResult
     keeps `a, b = 1, 2` free of a spurious raise. Anything else -- a list, a
     tuple joined from two literals of different arity, an unknown -- leaves the
     length unproven, and the raise stands with an obligation beside it. -/
-private def provenUnpackArity (container : AbsVal) (state : AState)
+def provenUnpackArity (container : AbsVal) (state : AState)
     (targets : Nat) : Bool :=
   match container.tags, container.locs with
   | [.ttuple], [location] => state.tupleSlotCount location == targets
@@ -1441,7 +1445,7 @@ deriving Repr, Inhabited
 
 /-- The contract prelude of one bound call: only supplied parameters take
     part, and the body sees each contract's converted value. -/
-private def contractArguments (rule : CallableRule) (frame : Frame) :
+def contractArguments (rule : CallableRule) (frame : Frame) :
     List ContractArgument :=
   let call := frame.call
   (rule.contracts.filterMap fun (name, contract) =>
@@ -1454,7 +1458,7 @@ private def contractArguments (rule : CallableRule) (frame : Frame) :
        { name := s!"arg{position}", contract, value
          target := frame.receiver })
 
-private def withConverted (call : BoundCall)
+def withConverted (call : BoundCall)
     (converted : List (String × AbsVal)) : BoundCall :=
   { call with
     parameters := call.parameters.map fun (name, value) =>

@@ -7,23 +7,27 @@
 /-
 Every focused Lean suite as one Lake target: `lake exe admissionPyLateV0Tests`.
 -/
-import StrataPython.Admission.PyLateV0.Tests.Emptiness
-import StrataPython.Admission.PyLateV0.Tests.Calls
-import StrataPython.Admission.PyLateV0.Tests.Compatibility
-import StrataPython.Admission.PyLateV0.Tests.ContractPrelude
-import StrataPython.Admission.PyLateV0.Tests.Contracts
-import StrataPython.Admission.PyLateV0.Tests.EmptinessRules
-import StrataPython.Admission.PyLateV0.Tests.Expressions
-import StrataPython.Admission.PyLateV0.Tests.Fixpoint
-import StrataPython.Admission.PyLateV0.Tests.KnownMethods
-import StrataPython.Admission.PyLateV0.Tests.Plan
-import StrataPython.Admission.PyLateV0.Tests.Protocols
-import StrataPython.Admission.PyLateV0.Tests.Statements
-import StrataPython.Admission.PyLateV0.Tests.TypedDictPolicy
-import StrataPython.Admission.PyLateV0.Tests.SyntaxPlans
-import StrataPython.Admission.PyLateV0.Tests.Validate
-import StrataPython.Admission.PyLateV0.Tests.StructuralExpressions
-import StrataPython.Admission.PyLateV0.Tests.ShapePolicy
+module
+
+public import StrataPython.Admission.PyLateV0.Tests.Emptiness
+public import StrataPython.Admission.PyLateV0.Tests.Calls
+public import StrataPython.Admission.PyLateV0.Tests.Compatibility
+public import StrataPython.Admission.PyLateV0.Tests.ContractPrelude
+public import StrataPython.Admission.PyLateV0.Tests.Contracts
+public import StrataPython.Admission.PyLateV0.Tests.EmptinessRules
+public import StrataPython.Admission.PyLateV0.Tests.Expressions
+public import StrataPython.Admission.PyLateV0.Tests.Fixpoint
+public import StrataPython.Admission.PyLateV0.Tests.KnownMethods
+public import StrataPython.Admission.PyLateV0.Tests.Plan
+public import StrataPython.Admission.PyLateV0.Tests.Protocols
+public import StrataPython.Admission.PyLateV0.Tests.Statements
+public import StrataPython.Admission.PyLateV0.Tests.TypedDictPolicy
+public import StrataPython.Admission.PyLateV0.Tests.SyntaxPlans
+public import StrataPython.Admission.PyLateV0.Tests.Validate
+public import StrataPython.Admission.PyLateV0.Tests.StructuralExpressions
+public import StrataPython.Admission.PyLateV0.Tests.ShapePolicy
+
+@[expose] public section
 
 def main : IO Unit := do
   StrataPython.Admission.PyLateV0.Tests.Emptiness.runAll

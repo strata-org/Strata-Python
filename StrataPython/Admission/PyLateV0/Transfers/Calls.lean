@@ -12,8 +12,12 @@ annotation checks, dispatch rows, completion routing, allocation, class
 lookup, and summary bookkeeping are explicit first-order rule data interpreted
 by the generic executor below.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Plan
-import StrataPython.Admission.PyLateV0.Transfers.Statements
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Plan
+public import StrataPython.Admission.PyLateV0.Transfers.Statements
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Calls
 
@@ -108,7 +112,7 @@ structure Input where
   keywords  : List (String × AbsVal) := []
 deriving Inhabited
 
-private def machineRaise (position : Pos) (cls : String)
+def machineRaise (position : Pos) (cls : String)
     (state : AState) : M Flow := do
   let modeled <- mraise position {} state [cls]
   let raisedState := modeled.st.getD state
@@ -125,24 +129,24 @@ private def machineRaise (position : Pos) (cls : String)
 
 /-- Only the environment is caller-local: the heap and the emptiness
     component are keyed by location and survive the call. -/
-private def restoreCaller (caller callee : AState) : AState :=
+def restoreCaller (caller callee : AState) : AState :=
   { env := caller.env, heap := callee.heap, sizes := callee.sizes }
 
-private def restoreRaised (caller : AState)
+def restoreRaised (caller : AState)
     (raised : RaisedFlow) : RaisedFlow :=
   {
     cases := raised.cases.map fun raisedCase =>
       { raisedCase with state := restoreCaller caller raisedCase.state }
   }
 
-private def typedDictKeys (fields : List FieldDecl) : AbsVal :=
+def typedDictKeys (fields : List FieldDecl) : AbsVal :=
   fields.foldl
     (fun result field => result.join (strLitV field.name))
     AbsVal.bot
 
 -- -------------------------------------------------------------- local scope
 
-private partial def targetLocalNames : Target -> Fset String
+partial def targetLocalNames : Target -> Fset String
   | .tname _ name => [name]
   | .ttuple _ targets =>
     targets.foldl
@@ -150,7 +154,7 @@ private partial def targetLocalNames : Target -> Fset String
   | .tattr .. | .tsub .. => []
 
 mutual
-  private partial def statementLocalNames : Stmt -> Fset String
+  partial def statementLocalNames : Stmt -> Fset String
     | .assign _ target _ => targetLocalNames target
     | .annAssign _ name _ => [name]
     | .ifS _ _ yes no | .whileS _ _ yes no =>
@@ -173,13 +177,13 @@ mutual
     | .exprS .. | .ret .. | .brk .. | .cont .. | .pass ..
     | .raiseS .. | .assertS .. => []
 
-  private partial def bodyLocalNames (body : List Stmt) : Fset String :=
+  partial def bodyLocalNames (body : List Stmt) : Fset String :=
     body.foldl
       (fun names statement =>
         Fset.union (statementLocalNames statement) names) []
 end
 
-private def functionLocalNames (function : FuncDef) : Fset String :=
+def functionLocalNames (function : FuncDef) : Fset String :=
   Fset.union (function.params.map (·.name))
     (bodyLocalNames function.body)
 
@@ -211,7 +215,7 @@ def compileUserCallRule (qualifiedName : String)
       else if function.isGen then .eagerGenerator else .ordinary
   }
 
-private def enterCall (position : Pos) (rule : UserCallRule) : M Unit :=
+def enterCall (position : Pos) (rule : UserCallRule) : M Unit :=
   modify fun context => {
     context with
     callStack := rule.qualifiedName :: context.callStack
@@ -224,7 +228,7 @@ private def enterCall (position : Pos) (rule : UserCallRule) : M Unit :=
         :: context.ctxFrames
   }
 
-private def leaveCall : M Unit :=
+def leaveCall : M Unit :=
   modify fun context => {
     context with
     callStack := context.callStack.drop 1
@@ -235,7 +239,7 @@ private def leaveCall : M Unit :=
 
 -- --------------------------------------------------------- argument binding
 
-private def bindParameters (position : Pos) (rule : UserCallRule)
+def bindParameters (position : Pos) (rule : UserCallRule)
     (arguments : List AbsVal) (keywords : List (String × AbsVal))
     (state : AState) : M (Except BindError (List (String × AbsVal))) := do
   let input : CallInput := { positional := arguments, keywords }
@@ -297,7 +301,7 @@ private def bindParameters (position : Pos) (rule : UserCallRule)
 
 -- -------------------------------------------------------------- completions
 
-private def joinedCompletionState (completion : Completion) : Option AState :=
+def joinedCompletionState (completion : Completion) : Option AState :=
   Id.run do
     let mut state := completion.normal
     if let some (_, returnedState) := completion.returned then
@@ -308,7 +312,7 @@ private def joinedCompletionState (completion : Completion) : Option AState :=
       state := joinOpt state (some raised.state)
     return state
 
-private def normalFunctionResult (caller : AState)
+def normalFunctionResult (caller : AState)
     (completion : Completion) : Option Normal :=
   let fellThrough := completion.normal.map fun state =>
     (V [.tnone], restoreCaller caller state)
@@ -316,7 +320,7 @@ private def normalFunctionResult (caller : AState)
     (value, restoreCaller caller state)
   joinNormal fellThrough returned
 
-private def finishFunction (position : Pos) (rule : UserCallRule)
+def finishFunction (position : Pos) (rule : UserCallRule)
     (caller : AState)
     (completion : Completion) : M Flow := do
   if completion.broke.isSome then
@@ -343,7 +347,7 @@ private def finishFunction (position : Pos) (rule : UserCallRule)
 
 -- ---------------------------------------------------------- recursion calls
 
-private def recursionValue (rule : UserCallRule) : M AbsVal := do
+def recursionValue (rule : UserCallRule) : M AbsVal := do
   match rule.returnAnnotation with
   | none => pure anyV
   | some annotation =>
@@ -362,7 +366,7 @@ private def recursionValue (rule : UserCallRule) : M AbsVal := do
 
 -- -------------------------------------------------------------- generators
 
-private def recordGeneratorExceptions (site : NodeId)
+def recordGeneratorExceptions (site : NodeId)
     (classes : Fset String) : M Unit :=
   modify fun context => {
     context with
@@ -377,7 +381,7 @@ private def recordGeneratorExceptions (site : NodeId)
       | none => context.genExc ++ [(site, classes)]
   }
 
-private def finishGenerator (position : Pos) (qualifiedName : String)
+def finishGenerator (position : Pos) (qualifiedName : String)
     (caller : AState) (completion : Completion)
     (yielded : List AbsVal) : M Flow := do
   let element := yielded.foldl AbsVal.join AbsVal.bot
@@ -475,7 +479,7 @@ def compileValueDispatchRule (description : String)
       rows := rows ++ [{ selector := tag.render, outcome := .typeError }]
   pure { description, rows }
 
-private def dispatchOutcomeText : DispatchOutcome -> String
+def dispatchOutcomeText : DispatchOutcome -> String
   | .userCall rule => rule.qualifiedName
   | .construct (.builtinException rule) =>
     s!"construct {rule.className}"
@@ -489,7 +493,7 @@ private def dispatchOutcomeText : DispatchOutcome -> String
 
 -- ----------------------------------------------------------- generic engine
 
-private def checkInitializedFields (position : Pos)
+def checkInitializedFields (position : Pos)
     (rule : ClassConstructionRule) (location : Loc)
     (state : AState) : M Unit := do
   for field in rule.layout do
@@ -514,7 +518,7 @@ mutual
     | .dispatch dispatch =>
       executeDispatch services position dispatch input state
 
-  private partial def executeUserCall (services : Services) (position : Pos)
+  partial def executeUserCall (services : Services) (position : Pos)
       (rule : UserCallRule) (input : Input) (state : AState) : M Flow := do
     markCalled rule.qualifiedName
     let bound <- bindParameters position rule input.arguments input.keywords state
@@ -570,7 +574,7 @@ mutual
       leaveCall
       pure (Flow.ofNormal (<- recursionValue rule) state)
 
-  private partial def executeTypedDict (position : Pos)
+  partial def executeTypedDict (position : Pos)
       (rule : TypedDictConstructionRule) (input : Input)
       (state : AState) : M Flow := do
     match rule.signature.bind {
@@ -635,7 +639,7 @@ mutual
       raised := delayedRaises
     }
 
-  private partial def executeUserClass (services : Services) (position : Pos)
+  partial def executeUserClass (services : Services) (position : Pos)
       (rule : ClassConstructionRule) (input : Input)
       (state : AState) : M Flow := do
     let (objectValue, allocated) :=
@@ -683,7 +687,7 @@ mutual
             (<- machineRaise position "TypeError" initialized)
       pure result
 
-  private partial def executeConstruction (services : Services)
+  partial def executeConstruction (services : Services)
       (position : Pos) (rule : ConstructionRule) (input : Input)
       (state : AState) : M Flow := do
     match rule with
@@ -709,7 +713,7 @@ mutual
         s!"construction of unresolved class {className}"
       pure (Flow.ofNormal anyV state)
 
-  private partial def executeDispatch (services : Services) (position : Pos)
+  partial def executeDispatch (services : Services) (position : Pos)
       (rule : ValueDispatchRule) (input : Input)
       (state : AState) : M Flow := do
     let mut result : Flow := {}

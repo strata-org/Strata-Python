@@ -11,8 +11,12 @@ Operands have already been evaluated, so these APIs only model Python
 protocol dispatch and its effects.  User code is reachable through the narrow
 Services boundary below; this module never calls the procedural analyzer.
 -/
-import StrataPython.Admission.PyLateV0.Tables.Binary
-import StrataPython.Admission.PyLateV0.Transfers.Flow
+module
+
+public import StrataPython.Admission.PyLateV0.Tables.Binary
+public import StrataPython.Admission.PyLateV0.Transfers.Flow
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Expressions
 
@@ -22,11 +26,11 @@ structure Services where
   invokeUser : Pos -> String -> FuncDef -> List AbsVal ->
     List (String × AbsVal) -> AState -> M Flow
 
-private def inertTag : Tag -> Bool
+def inertTag : Tag -> Bool
   | .tunbound | .tuninit | .tmissing => true
   | _ => false
 
-private def raisedOfExc (fallback : AState) (exception : Exc) : RaisedFlow :=
+def raisedOfExc (fallback : AState) (exception : Exc) : RaisedFlow :=
   exception.tags.foldl (fun raised cls =>
     raised.add {
       cls
@@ -36,30 +40,30 @@ private def raisedOfExc (fallback : AState) (exception : Exc) : RaisedFlow :=
       origin := {}
     }) {}
 
-private def machineRaises (p : Pos) (classes : Fset String)
+def machineRaises (p : Pos) (classes : Fset String)
     (state : AState) : M Flow := do
   let exception ← mraise p {} state classes
   pure { raised := raisedOfExc state exception }
 
-private def addMachineRaises (p : Pos) (flow : Flow)
+def addMachineRaises (p : Pos) (flow : Flow)
     (classes : Fset String) (state : AState) : M Flow := do
   pure (flow.join (← machineRaises p classes state))
 
-private def addRaisedToTruth (truth : TruthFlow)
+def addRaisedToTruth (truth : TruthFlow)
     (raised : RaisedFlow) : TruthFlow :=
   { truth with raised := truth.raised.join raised }
 
-private def normalTruth (value : AbsVal) (state : AState)
+def normalTruth (value : AbsVal) (state : AState)
     (mayTruthy mayFalsy : Bool) : TruthFlow :=
   {
     truthy := if mayTruthy then some (value, state) else none
     falsy := if mayFalsy then some (value, state) else none
   }
 
-private def normalStateOfTruth (truth : TruthFlow) : Option AState :=
+def normalStateOfTruth (truth : TruthFlow) : Option AState :=
   joinOpt (truth.truthy.map (·.2)) (truth.falsy.map (·.2))
 
-private def boolFlowOfTruth (truth : TruthFlow) : Flow :=
+def boolFlowOfTruth (truth : TruthFlow) : Flow :=
   {
     normal := (normalStateOfTruth truth).map fun state => (V [.tbool], state)
     raised := truth.raised
@@ -72,7 +76,7 @@ def truthChain : List String := DunderProtocol.truth.chain
 
 def membershipChain : List String := DunderProtocol.membership.chain
 
-private def builtinTruth (value : AbsVal) (tag : Tag)
+def builtinTruth (value : AbsVal) (tag : Tag)
     (state : AState) : TruthFlow :=
   let input := value.restrictTags [tag]
   match tag with
@@ -152,7 +156,7 @@ def logicalNot (services : Services) (p : Pos) (value : AbsVal)
 
     Worth having because `xs[-1]` is ordinary Python, and without it the index
     is an unknown int and every such subscript owes a bounds obligation. -/
-private def unaryLits (op : UnOp) (produced : Tag) (input : AbsVal) : AbsVal :=
+def unaryLits (op : UnOp) (produced : Tag) (input : AbsVal) : AbsVal :=
   let intLike := fun (tag : Tag) => tag == Tag.tint || tag == Tag.tbool
   if produced != Tag.tint || !input.tags.all intLike ||
       input.litsOpen.any intLike then
@@ -221,18 +225,18 @@ partial def negate (services : Services) (p : Pos) (value : AbsVal)
     (state : AState) : M Flow :=
   unaryOp services .neg p value state
 
-private def legacyInline (services : Services) : Binary.InlineFn :=
+def legacyInline (services : Services) : Binary.InlineFn :=
   fun p label function arguments keywords state => do
     let flow ← services.invokeUser p label function arguments keywords state
     pure flow
 
-private structure CandidateStep where
+structure CandidateStep where
   flow : Flow := {}
   nextState : Option AState := none
   route : Option String := none
   raised : Fset String := []
 
-private def builtinStepFlow (fallback : AState)
+def builtinStepFlow (fallback : AState)
     (step : Binary.Step) : Flow :=
   {
     normal := match step.normalSt with
@@ -242,7 +246,7 @@ private def builtinStepFlow (fallback : AState)
     raised := raisedOfExc fallback step.exc
   }
 
-private partial def executeBinaryCandidate (services : Services) (p : Pos)
+partial def executeBinaryCandidate (services : Services) (p : Pos)
     (candidate : Binary.Candidate) (operator : BinOp)
     (left right : AbsVal) (leftTag rightTag : Tag)
     (state : AState) : M CandidateStep := do
@@ -270,7 +274,7 @@ private partial def executeBinaryCandidate (services : Services) (p : Pos)
       raised := step.raised
     }
 
-private partial def binaryPair (services : Services) (p : Pos)
+partial def binaryPair (services : Services) (p : Pos)
     (operator : BinOp) (left right : AbsVal) (leftTag rightTag : Tag)
     (state : AState) : M Flow := do
   let desc := s!"binop {operator.astName}"
@@ -338,7 +342,7 @@ partial def binary (services : Services) (p : Pos) (operator : BinOp)
         (← binaryPair services p operator left right leftTag rightTag state)
   pure result
 
-private def builtinOrderedComparison (left right : Tag) : Bool :=
+def builtinOrderedComparison (left right : Tag) : Bool :=
   let numeric := fun tag =>
     tag == .tbool || tag == .tint || tag == .tfloat
   (numeric left && numeric right) ||
@@ -347,13 +351,13 @@ private def builtinOrderedComparison (left right : Tag) : Bool :=
     (left == .ttuple && right == .ttuple) ||
     (left == .tset && right == .tset)
 
-private structure ComparisonCandidate where
+structure ComparisonCandidate where
   label : String
   function : FuncDef
   self : AbsVal
   other : AbsVal
 
-private partial def comparisonCandidates (operator : CmpOp)
+partial def comparisonCandidates (operator : CmpOp)
     (left right : AbsVal) (leftTag rightTag : Tag) :
     M (List ComparisonCandidate) := do
   let context ← get
@@ -387,7 +391,7 @@ private partial def comparisonCandidates (operator : CmpOp)
   else
     [forward, reflected].filterMap id
 
-private partial def comparisonPair (services : Services) (p : Pos)
+partial def comparisonPair (services : Services) (p : Pos)
     (operator : CmpOp) (left right : AbsVal) (leftTag rightTag : Tag)
     (state : AState) : M Flow := do
   let desc := s!"comparison {operator.astName}"
@@ -429,7 +433,7 @@ private partial def comparisonPair (services : Services) (p : Pos)
       result ← addMachineRaises p result ["TypeError"] fallbackState
   pure result
 
-private def checkHashableOracle (p : Pos) (value : AbsVal) : M Unit := do
+def checkHashableOracle (p : Pos) (value : AbsVal) : M Unit := do
   let bad := value.tags.filter fun tag =>
     tag == .tlist || tag == .tdict || tag == .tset
   if !bad.isEmpty then
@@ -438,7 +442,7 @@ private def checkHashableOracle (p : Pos) (value : AbsVal) : M Unit := do
 
 -- `stringProbeTags` is one row set in `BuiltinOutcomes.lean`.
 
-private def builtinMembership (p : Pos) (item : AbsVal) (desc : String)
+def builtinMembership (p : Pos) (item : AbsVal) (desc : String)
     (containerTag : Tag) (state : AState) : M Flow := do
   -- Oracle precision debt: CPython raises TypeError for an unhashable
   -- dict/set probe, but the direct analyzer currently records only an

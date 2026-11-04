@@ -11,14 +11,18 @@ context and its state monad, the policy-aware machine-raise helper,
 name reading, annotation assume/assert, generator exception plumbing,
 and the opaque-call havoc.
 -/
-import Std.Data.HashMap
-import StrataPython.Admission.PyLateV0.Syntax.ClassTable
-import StrataPython.Admission.PyLateV0.Tables.MethodInventory
-import StrataPython.Admission.PyLateV0.Engine.Policy
-import StrataPython.Admission.PyLateV0.Engine.Exc
-import StrataPython.Admission.PyLateV0.Engine.Update
-import StrataPython.Admission.PyLateV0.Tables.ShapePolicy
-import StrataPython.Admission.PyLateV0.Tables.BuiltinOutcomes
+module
+
+public import Std.Data.HashMap
+public import StrataPython.Admission.PyLateV0.Syntax.ClassTable
+public import StrataPython.Admission.PyLateV0.Tables.MethodInventory
+public import StrataPython.Admission.PyLateV0.Engine.Policy
+public import StrataPython.Admission.PyLateV0.Engine.Exc
+public import StrataPython.Admission.PyLateV0.Engine.Update
+public import StrataPython.Admission.PyLateV0.Tables.ShapePolicy
+public import StrataPython.Admission.PyLateV0.Tables.BuiltinOutcomes
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 
@@ -151,7 +155,7 @@ def oblige (p : Pos) (kind detail : String) : M Unit :=
     else { c with obligations :=
       c.obligations ++ [⟨p.line, p.col, p.id, kind, detail⟩] }
 
-private def joinOutcome (old new : String) : String :=
+def joinOutcome (old new : String) : String :=
   let parts := old.splitOn " | "
   if parts.contains new then old else old ++ " | " ++ new
 

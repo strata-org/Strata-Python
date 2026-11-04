@@ -18,9 +18,13 @@ annotation is a `Pos`. Matching on its constructors rather than on `_type` strin
 is what makes the dispatch total: a construct the subset does not handle is a
 missing case the compiler reports, not a string that falls through at runtime.
 -/
-import StrataPython.Admission.PyLateV0.Syntax.Nodes
-import StrataPython.Admission.PyLateV0.Syntax.Label
-import StrataPython.Admission.PyLateV0.Syntax.ClassTable
+module
+
+public import StrataPython.Admission.PyLateV0.Syntax.Nodes
+public import StrataPython.Admission.PyLateV0.Syntax.Label
+public import StrataPython.Admission.PyLateV0.Syntax.ClassTable
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0
 

@@ -27,8 +27,12 @@ of the order a traversal reached it.
 An *argument's* annotation is never read -- only the owning node's `Pos` is -- so
 wrapped arguments get a placeholder and do not consume a path component.
 -/
-import StrataPython.Admission.PyLateV0.Syntax.Nodes
-import StrataPython.ReadPython
+module
+
+public import StrataPython.Admission.PyLateV0.Syntax.Nodes
+public import StrataPython.ReadPython
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Label
 
@@ -61,7 +65,7 @@ def Src.lineCol (s : Src) (offset : Nat) : Nat × Nat := Id.run do
   pure (lo + 1, offset - s.lineStarts[lo]!)
 
 /-- A `Pos` for a node that has a source position, at path `id`. -/
-private def posOf (src : Src) (id : NodeId) (r : SourceRange) : Pos :=
+def posOf (src : Src) (id : NodeId) (r : SourceRange) : Pos :=
   let (line, col) := src.lineCol r.start.byteIdx
   ⟨id, line, col⟩
 
@@ -70,29 +74,29 @@ private def posOf (src : Src) (id : NodeId) (r : SourceRange) : Pos :=
     CPython attaches no `lineno`/`col_offset` to them, so line and column stay 0
     and `snap`'s `line == 0` skip keeps excluding exactly those nodes. The path is
     still assigned: they are real nodes and a claim can be attached to one. -/
-private def posNone (id : NodeId) : Pos := ⟨id, 0, 0⟩
+def posNone (id : NodeId) : Pos := ⟨id, 0, 0⟩
 
 /-- The placeholder annotation for a wrapped argument, which nothing reads. -/
-private def noPos : Pos := ⟨NodeId.root, 0, 0⟩
+def noPos : Pos := ⟨NodeId.root, 0, 0⟩
 
 /-- Rewrap an argument with a relabelled payload. -/
-private def wrap {β : Type} (v : β) : StrataDDM.Ann β Pos := ⟨noPos, v⟩
+def wrap {β : Type} (v : β) : StrataDDM.Ann β Pos := ⟨noPos, v⟩
 
 /-- Argument indices follow the dialect's declaration order, which is CPython's
     `_field_types` order, so a path is `parent ++ [argIndex]` for a plain argument
     and `parent ++ [argIndex, elementIndex]` for an element of a sequence. -/
-private def argAt (path : NodeId) (i : Nat) : NodeId := path.child i
+def argAt (path : NodeId) (i : Nat) : NodeId := path.child i
 
-private def itemAt (path : NodeId) (i j : Nat) : NodeId := (path.child i).child j
+def itemAt (path : NodeId) (i j : Nat) : NodeId := (path.child i).child j
 
 /-- `Python.int` is a syncat but CPython holds these in plain `int` fields, so
     there is no node there and the path is not extended. -/
-private def ofPyInt : StrataPython.int SourceRange → StrataPython.int Pos
+def ofPyInt : StrataPython.int SourceRange → StrataPython.int Pos
   | .IntPos _ v => .IntPos noPos (wrap v.val)
   | .IntNeg _ v => .IntNeg noPos (wrap v.val)
 
 /-- A constant's value is a Python object, not an `ast.AST`, so likewise. -/
-private def ofConstant : constant SourceRange → constant Pos
+def ofConstant : constant SourceRange → constant Pos
   | .ConNone _ => .ConNone noPos
   | .ConTrue _ => .ConTrue noPos
   | .ConFalse _ => .ConFalse noPos
@@ -106,12 +110,12 @@ private def ofConstant : constant SourceRange → constant Pos
 
 mutual
 
-private partial def ofCtx (path : NodeId) : expr_context SourceRange → expr_context Pos
+partial def ofCtx (path : NodeId) : expr_context SourceRange → expr_context Pos
   | .Load _ => .Load (posNone path)
   | .Store _ => .Store (posNone path)
   | .Del _ => .Del (posNone path)
 
-private partial def ofOperator (path : NodeId) (o : operator SourceRange) : operator Pos :=
+partial def ofOperator (path : NodeId) (o : operator SourceRange) : operator Pos :=
   let p := posNone path
   match o with
   | .Add _ => .Add p            | .Sub _ => .Sub p
@@ -122,17 +126,17 @@ private partial def ofOperator (path : NodeId) (o : operator SourceRange) : oper
   | .BitXor _ => .BitXor p      | .BitAnd _ => .BitAnd p
   | .FloorDiv _ => .FloorDiv p
 
-private partial def ofUnaryOp (path : NodeId) (o : unaryop SourceRange) : unaryop Pos :=
+partial def ofUnaryOp (path : NodeId) (o : unaryop SourceRange) : unaryop Pos :=
   let p := posNone path
   match o with
   | .Invert _ => .Invert p | .Not _ => .Not p
   | .UAdd _ => .UAdd p     | .USub _ => .USub p
 
-private partial def ofBoolOp (path : NodeId) (o : boolop SourceRange) : boolop Pos :=
+partial def ofBoolOp (path : NodeId) (o : boolop SourceRange) : boolop Pos :=
   let p := posNone path
   match o with | .And _ => .And p | .Or _ => .Or p
 
-private partial def ofCmpOp (path : NodeId) (o : cmpop SourceRange) : cmpop Pos :=
+partial def ofCmpOp (path : NodeId) (o : cmpop SourceRange) : cmpop Pos :=
   let p := posNone path
   match o with
   | .Eq _ => .Eq p        | .NotEq _ => .NotEq p
@@ -141,34 +145,34 @@ private partial def ofCmpOp (path : NodeId) (o : cmpop SourceRange) : cmpop Pos 
   | .Is _ => .Is p        | .IsNot _ => .IsNot p
   | .In _ => .In p        | .NotIn _ => .NotIn p
 
-private partial def ofOptExpr (src : Src) (path : NodeId) :
+partial def ofOptExpr (src : Src) (path : NodeId) :
     opt_expr SourceRange → opt_expr Pos
   | .some_expr _ x => .some_expr noPos (ofExpr src path x)
   | .missing_expr _ => .missing_expr noPos
 
-private partial def ofExprs (src : Src) (path : NodeId) (i : Nat)
+partial def ofExprs (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (expr SourceRange)) : Array (expr Pos) :=
   xs.zipIdx.map (fun (x, j) => ofExpr src (itemAt path i j) x)
 
-private partial def ofStmts (src : Src) (path : NodeId) (i : Nat)
+partial def ofStmts (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (stmt SourceRange)) : Array (stmt Pos) :=
   xs.zipIdx.map (fun (x, j) => ofStmt src (itemAt path i j) x)
 
-private partial def ofOptE (src : Src) (path : NodeId)
+partial def ofOptE (src : Src) (path : NodeId)
     (o : Option (expr SourceRange)) : Option (expr Pos) :=
   o.map (ofExpr src path)
 
-private partial def ofArg (src : Src) (path : NodeId) : arg SourceRange → arg Pos
+partial def ofArg (src : Src) (path : NodeId) : arg SourceRange → arg Pos
   | .mk_arg a name annotation typeComment =>
     .mk_arg (posOf src path a) (wrap name.val)
       (wrap (ofOptE src (argAt path 1) annotation.val))
       (wrap (typeComment.val.map (wrap ·.val)))
 
-private partial def ofArgs (src : Src) (path : NodeId) (i : Nat)
+partial def ofArgs (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (StrataPython.arg SourceRange)) : Array (StrataPython.arg Pos) :=
   xs.zipIdx.map (fun (x, j) => ofArg src (itemAt path i j) x)
 
-private partial def ofArguments (src : Src) (path : NodeId) :
+partial def ofArguments (src : Src) (path : NodeId) :
     arguments SourceRange → arguments Pos
   | .mk_arguments _ posonly args' vararg kwonly kwDefaults kwarg defaults =>
     .mk_arguments (posNone path)
@@ -181,44 +185,44 @@ private partial def ofArguments (src : Src) (path : NodeId) :
       (wrap (kwarg.val.map (ofArg src (argAt path 5))))
       (wrap (ofExprs src path 6 defaults.val))
 
-private partial def ofKeyword (src : Src) (path : NodeId) :
+partial def ofKeyword (src : Src) (path : NodeId) :
     keyword SourceRange → keyword Pos
   | .mk_keyword a k value =>
     .mk_keyword (posOf src path a) (wrap (k.val.map (wrap ·.val)))
       (ofExpr src (argAt path 1) value)
 
-private partial def ofKeywords (src : Src) (path : NodeId) (i : Nat)
+partial def ofKeywords (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (keyword SourceRange)) : Array (keyword Pos) :=
   xs.zipIdx.map (fun (x, j) => ofKeyword src (itemAt path i j) x)
 
-private partial def ofAlias (src : Src) (path : NodeId) :
+partial def ofAlias (src : Src) (path : NodeId) :
     alias SourceRange → alias Pos
   | .mk_alias a name asname =>
     .mk_alias (posOf src path a) (wrap name.val)
       (wrap (asname.val.map (wrap ·.val)))
 
-private partial def ofWithItem (src : Src) (path : NodeId) :
+partial def ofWithItem (src : Src) (path : NodeId) :
     withitem SourceRange → withitem Pos
   | .mk_withitem _ ctxExpr optionalVars =>
     .mk_withitem (posNone path) (ofExpr src (argAt path 0) ctxExpr)
       (wrap (ofOptE src (argAt path 1) optionalVars.val))
 
-private partial def ofWithItems (src : Src) (path : NodeId) (i : Nat)
+partial def ofWithItems (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (withitem SourceRange)) : Array (withitem Pos) :=
   xs.zipIdx.map (fun (x, j) => ofWithItem src (itemAt path i j) x)
 
-private partial def ofComprehension (src : Src) (path : NodeId) :
+partial def ofComprehension (src : Src) (path : NodeId) :
     comprehension SourceRange → comprehension Pos
   | .mk_comprehension _ target iter ifs isAsync =>
     .mk_comprehension (posNone path) (ofExpr src (argAt path 0) target)
       (ofExpr src (argAt path 1) iter) (wrap (ofExprs src path 2 ifs.val))
       (ofPyInt isAsync)
 
-private partial def ofComprehensions (src : Src) (path : NodeId) (i : Nat)
+partial def ofComprehensions (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (comprehension SourceRange)) : Array (comprehension Pos) :=
   xs.zipIdx.map (fun (x, j) => ofComprehension src (itemAt path i j) x)
 
-private partial def ofHandler (src : Src) (path : NodeId) :
+partial def ofHandler (src : Src) (path : NodeId) :
     excepthandler SourceRange → excepthandler Pos
   | .ExceptHandler a ty name body =>
     .ExceptHandler (posOf src path a)
@@ -226,11 +230,11 @@ private partial def ofHandler (src : Src) (path : NodeId) :
       (wrap (name.val.map (wrap ·.val)))
       (wrap (ofStmts src path 2 body.val))
 
-private partial def ofHandlers (src : Src) (path : NodeId) (i : Nat)
+partial def ofHandlers (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (excepthandler SourceRange)) : Array (excepthandler Pos) :=
   xs.zipIdx.map (fun (x, j) => ofHandler src (itemAt path i j) x)
 
-private partial def ofPattern (src : Src) (path : NodeId) :
+partial def ofPattern (src : Src) (path : NodeId) :
     pattern SourceRange → pattern Pos := fun q =>
   match q with
   | .MatchValue a value =>
@@ -257,22 +261,22 @@ private partial def ofPattern (src : Src) (path : NodeId) :
   | .MatchOr a patterns =>
     .MatchOr (posOf src path a) (wrap (ofPatterns src path 0 patterns.val))
 
-private partial def ofPatterns (src : Src) (path : NodeId) (i : Nat)
+partial def ofPatterns (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (pattern SourceRange)) : Array (pattern Pos) :=
   xs.zipIdx.map (fun (x, j) => ofPattern src (itemAt path i j) x)
 
-private partial def ofMatchCase (src : Src) (path : NodeId) :
+partial def ofMatchCase (src : Src) (path : NodeId) :
     match_case SourceRange → match_case Pos
   | .mk_match_case _ pat guard body =>
     .mk_match_case (posNone path) (ofPattern src (argAt path 0) pat)
       (wrap (ofOptE src (argAt path 1) guard.val))
       (wrap (ofStmts src path 2 body.val))
 
-private partial def ofMatchCases (src : Src) (path : NodeId) (i : Nat)
+partial def ofMatchCases (src : Src) (path : NodeId) (i : Nat)
     (xs : Array (match_case SourceRange)) : Array (match_case Pos) :=
   xs.zipIdx.map (fun (x, j) => ofMatchCase src (itemAt path i j) x)
 
-private partial def ofTypeParam (src : Src) (path : NodeId) :
+partial def ofTypeParam (src : Src) (path : NodeId) :
     type_param SourceRange → type_param Pos := fun t =>
   match t with
   | .TypeVar a name bound default =>
@@ -286,11 +290,11 @@ private partial def ofTypeParam (src : Src) (path : NodeId) :
     .ParamSpec (posOf src path a) (wrap name.val)
       (wrap (ofOptE src (argAt path 1) default.val))
 
-private partial def ofTypeParams (src : Src) (path : NodeId) (i : Nat)
+partial def ofTypeParams (src : Src) (path : NodeId) (i : Nat)
     (ts : Array (type_param SourceRange)) : Array (type_param Pos) :=
   ts.zipIdx.map (fun (t, j) => ofTypeParam src (itemAt path i j) t)
 
-private partial def ofExpr (src : Src) (path : NodeId) :
+partial def ofExpr (src : Src) (path : NodeId) :
     expr SourceRange → expr Pos := fun e =>
   let p := fun (a : SourceRange) => posOf src path a
   match e with
@@ -368,7 +372,7 @@ private partial def ofExpr (src : Src) (path : NodeId) :
   | .Yield a value => .Yield (p a) (wrap (ofOptE src (argAt path 0) value.val))
   | .YieldFrom a value => .YieldFrom (p a) (ofExpr src (argAt path 0) value)
 
-private partial def ofStmt (src : Src) (path : NodeId) :
+partial def ofStmt (src : Src) (path : NodeId) :
     stmt SourceRange → stmt Pos := fun s =>
   let p := fun (a : SourceRange) => posOf src path a
   let tc := fun (o : Option (StrataDDM.Ann String SourceRange)) =>

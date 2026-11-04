@@ -9,7 +9,11 @@ Closed Transfer for admitted builtin methods whose detailed protocol is
 not yet modeled. The imprecision is explicit in rule metadata and in the
 obligation log; reachable heap cells are widened to their contracts.
 -/
-import StrataPython.Admission.PyLateV0.Rules.KnownMethods
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.KnownMethods
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Opaque
 

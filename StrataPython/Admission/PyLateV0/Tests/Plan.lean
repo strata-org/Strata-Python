@@ -4,8 +4,12 @@
   SPDX-License-Identifier: Apache-2.0 OR MIT
 -/
 
-import StrataPython.Admission.PyLateV0.Rules.Builtins
-import StrataPython.Admission.PyLateV0.Transfers.Iteration
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.Builtins
+public import StrataPython.Admission.PyLateV0.Transfers.Iteration
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.Plan
 

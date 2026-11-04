@@ -28,8 +28,12 @@ Adapter requirements:
 Snapshots and handler tables are written directly to `Actx`, so an eventual
 RuleAnalyzer adapter must not record them a second time.
 -/
-import StrataPython.Admission.PyLateV0.Transfers.Compatibility
-import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Compatibility
+public import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Statements
 
@@ -64,16 +68,16 @@ structure Services where
 
 abbrev BodyExecutor := List Stmt -> AState -> M Completion
 
-private def completionOfRaised (raised : RaisedFlow) : Completion :=
+def completionOfRaised (raised : RaisedFlow) : Completion :=
   { raised }
 
-private def completionOfFlow (flow : Flow) : Completion :=
+def completionOfFlow (flow : Flow) : Completion :=
   {
     normal := flow.normal.map (·.2)
     raised := flow.raised
   }
 
-private def completionOfExc (fallback : AState) (exception : Exc) :
+def completionOfExc (fallback : AState) (exception : Exc) :
     Completion :=
   completionOfRaised {
     cases := exception.tags.map fun cls =>
@@ -86,13 +90,13 @@ private def completionOfExc (fallback : AState) (exception : Exc) :
       }
   }
 
-private def withoutNormal (flow : Completion) : Completion :=
+def withoutNormal (flow : Completion) : Completion :=
   { flow with normal := none }
 
-private def abnormalOnly (flow : Completion) : Completion :=
+def abnormalOnly (flow : Completion) : Completion :=
   { flow with normal := none }
 
-private def mapRaisedStates (raised : RaisedFlow)
+def mapRaisedStates (raised : RaisedFlow)
     (update : AState -> AState) : RaisedFlow :=
   {
     cases := raised.cases.map fun raised =>
@@ -144,7 +148,7 @@ def raisedClasses (origin : Pos) (classes : Fset String) (value : AbsVal)
     cases := classes.map fun cls => { cls, value, state, origin, from? }
   }
 
-private def machineRaised (position : Pos) (classes : Fset String)
+def machineRaised (position : Pos) (classes : Fset String)
     (state : AState) : M Completion := do
   pure (completionOfExc state (← mraise position {} state classes))
 
@@ -190,7 +194,7 @@ def raiseStatement (services : Services) (position : Pos)
       raised := priorRaised.join raisedNow.raised
     }
 
-private def normalStateOfTruth (flow : TruthFlow) : Option AState :=
+def normalStateOfTruth (flow : TruthFlow) : Option AState :=
   joinOpt (flow.truthy.map (·.2)) (flow.falsy.map (·.2))
 
 structure LoopBoundary where
@@ -217,29 +221,29 @@ def finishLoop (escaped : Completion)
     (exhausted : Completion) : Completion :=
   escaped.join exhausted
 
-private def handlerMatches (classes : ClassTable) (raisedClass : String) :
+def handlerMatches (classes : ClassTable) (raisedClass : String) :
     Handler -> Bool
   | .mk _ none _ _ => true
   | .mk _ (some handlerClass) _ _ =>
     excCaught classes raisedClass handlerClass
 
-private def firstMatchingHandler? (classes : ClassTable)
+def firstMatchingHandler? (classes : ClassTable)
     (raisedClass : String) (handlers : List Handler) : Option Handler :=
   handlers.find? (handlerMatches classes raisedClass)
 
-private def handlerPosition : Handler -> Pos
+def handlerPosition : Handler -> Pos
   | .mk position _ _ _ => position
 
-private def sameHandler (left right : Handler) : Bool :=
+def sameHandler (left right : Handler) : Bool :=
   (handlerPosition left).id == (handlerPosition right).id
 
-private def cleanupHandlerTarget (name : Option String)
+def cleanupHandlerTarget (name : Option String)
     (flow : Completion) : Completion :=
   match name with
   | none => flow
   | some name => mapStates flow (·.envKill name)
 
-private def recordHandlerTable (tryPosition : Pos)
+def recordHandlerTable (tryPosition : Pos)
     (rows : List (String × Option (String × Nat))) : M Unit :=
   modify fun context =>
     match context.handlerTables.find? (·.1 == tryPosition.id) with
@@ -263,7 +267,7 @@ private def recordHandlerTable (tryPosition : Pos)
           [(tryPosition.id, tryPosition.line, rows)]
       }
 
-private def matchingCases (classes : ClassTable) (handlers : List Handler)
+def matchingCases (classes : ClassTable) (handlers : List Handler)
     (selected : Handler) (cases : List RaisedCase) : List RaisedCase :=
   -- The direct oracle accumulates each handler's finite class set by front
   -- insertion.  Reverse the source exception order to preserve that profile.
@@ -272,12 +276,12 @@ private def matchingCases (classes : ClassTable) (handlers : List Handler)
     | some handler => sameHandler handler selected
     | none => false).reverse
 
-private def uncaughtCases (classes : ClassTable) (handlers : List Handler)
+def uncaughtCases (classes : ClassTable) (handlers : List Handler)
     (cases : List RaisedCase) : List RaisedCase :=
   (cases.filter fun raised =>
     (firstMatchingHandler? classes raised.cls handlers).isNone).reverse
 
-private def handlerRows (classes : ClassTable) (handlers : List Handler)
+def handlerRows (classes : ClassTable) (handlers : List Handler)
     (cases : List RaisedCase) :
     List (String × Option (String × Nat)) :=
   cases.map fun raised =>
@@ -287,7 +291,7 @@ private def handlerRows (classes : ClassTable) (handlers : List Handler)
         | .mk position cls _ _ => (cls.getD "bare", position.line)
     (raised.cls, target)
 
-private def bindHandlerException (services : Services) (position : Pos)
+def bindHandlerException (services : Services) (position : Pos)
     (target : Option String) (cases : List RaisedCase) (state : AState) :
     M Flow := do
   match target with
@@ -305,7 +309,7 @@ private def bindHandlerException (services : Services) (position : Pos)
 /-- One clause, entered by one reaching completion, from that completion's own
     state. Was `executeHandlerGroup`, which took a whole group and a single
     joined entry state; the group is gone because grouping was the clumping. -/
-private def executeHandlerCase (services : Services)
+def executeHandlerCase (services : Services)
     (executeBody : BodyExecutor) (tryPosition : Pos) (clause : Nat)
     (raisedCase : RaisedCase) (handler : Handler) : M Completion := do
   let cases := [raisedCase]
@@ -403,7 +407,7 @@ def tryExceptElse (services : Services) (executeBody : BodyExecutor)
       else executeBody elseBody state
     pure (routed.join elseResult)
 
-private def runFinallyOn (executeBody : BodyExecutor)
+def runFinallyOn (executeBody : BodyExecutor)
     (finalBody : List Stmt) (state : AState)
     (resume : AState -> Completion) : M Completion := do
   let finalResult <- executeBody finalBody state
@@ -413,7 +417,7 @@ private def runFinallyOn (executeBody : BodyExecutor)
   -- Any non-normal completion of finally replaces the pending completion.
   pure (resumed.join (abnormalOnly finalResult))
 
-private def resumeRaised (pending : RaisedFlow) (state : AState) :
+def resumeRaised (pending : RaisedFlow) (state : AState) :
     Completion :=
   completionOfRaised {
     cases := pending.cases.map fun raised => { raised with state }

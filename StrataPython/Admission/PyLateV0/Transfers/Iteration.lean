@@ -17,7 +17,11 @@ Iteration closes an ascending abstract-state fixpoint.  There is no fuel or
 round limit that can be mistaken for successful exhaustion.  A normal result
 exists only when `StopIteration` (including a subclass) is reachable.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Contracts
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Contracts
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Iteration
 
@@ -48,21 +52,21 @@ structure Services where
 abbrev ElementCallback :=
   Pos -> AbsVal -> AState -> M Flow
 
-private abbrev iteratorSourceCell : CellSelector := .iteratorSource
-private abbrev sequenceSourceCell : CellSelector := .sequenceSource
+abbrev iteratorSourceCell : CellSelector := .iteratorSource
+abbrev sequenceSourceCell : CellSelector := .sequenceSource
 
-private def inertTag : Tag -> Bool
+def inertTag : Tag -> Bool
   | .tunbound | .tuninit | .tmissing => true
   | _ => false
 
-private def onlyTag (value : AbsVal) (tag : Tag) : AbsVal :=
+def onlyTag (value : AbsVal) (tag : Tag) : AbsVal :=
   value.restrictTags [tag]
 
-private def raisedOnly (origin : Pos) (cls : String) (state : AState)
+def raisedOnly (origin : Pos) (cls : String) (state : AState)
     (from? : Provenance := .machine) : RaisedFlow :=
   { cases := [{ cls, value := AbsVal.bot, state, origin, from? }] }
 
-private def machineRaise (position : Pos) (cls : String)
+def machineRaise (position : Pos) (cls : String)
     (state : AState) : M Flow := do
   let modeled ← mraise position {} state [cls]
   let raised := modeled.tags.foldl (fun current name =>
@@ -74,35 +78,35 @@ private def machineRaise (position : Pos) (cls : String)
     }) {}
   pure { raised }
 
-private def addMachineRaise (position : Pos) (flow : Flow)
+def addMachineRaise (position : Pos) (flow : Flow)
     (cls : String) (state : AState) : M Flow :=
   return flow.join (← machineRaise position cls state)
 
 /-- Iterator exhaustion is an internal signal by provenance: the consuming
     operation catches it, so it never reaches the abort policy. A site that
     lets it escape re-raises it as a machine exception instead. -/
-private def addExhaustion (position : Pos) (flow : Flow)
+def addExhaustion (position : Pos) (flow : Flow)
     (state : AState) : Flow :=
   flow.join { raised := raisedOnly position "StopIteration" state .internal }
 
-private def record (position : Pos) (kind description tag outcome : String) :
+def record (position : Pos) (kind description tag outcome : String) :
     M Unit :=
   resCase position kind description tag outcome
 
 /-! ## Iterator acquisition -/
 
 -- The second copy of this list. One definition, in `BuiltinOutcomes.lean`.
-private def builtinIterable (tag : Tag) : Bool :=
+def builtinIterable (tag : Tag) : Bool :=
   (builtinOutcome tag .iterate).concrete
 
-private def locationEmptiness (state : AState) (location : Loc)
+def locationEmptiness (state : AState) (location : Loc)
     (element : AbsVal) : Emptiness :=
   let explicit := state.emptinessGet location
   if explicit != .bottom then explicit
   else if element.isBot then .empty
   else .top
 
-private def tagEmptiness (state : AState) (source : AbsVal)
+def tagEmptiness (state : AState) (source : AbsVal)
     (tag : Tag) : Emptiness :=
   match tag with
   | .tstr =>
@@ -122,7 +126,7 @@ private def tagEmptiness (state : AState) (source : AbsVal)
           (locationEmptiness state location (elemOf state source)))
         .bottom
 
-private def sourceEmptiness (state : AState) (source : AbsVal) : Emptiness :=
+def sourceEmptiness (state : AState) (source : AbsVal) : Emptiness :=
   let result := source.tags.foldl (fun current tag =>
     -- A generator is iterable, and the table says so with a deferred row, so the
     -- special case is gone: this is "any tag that can iterate at all".
@@ -140,7 +144,7 @@ private def sourceEmptiness (state : AState) (source : AbsVal) : Emptiness :=
     and no raise, which is admitted code silently treated as unreachable. How
     many times such a sequence yields is decided by when `__getitem__` raises
     `IndexError`, which is not something the container abstraction can see. -/
-private def allocateIterator (position : Pos) (cell : CellSelector)
+def allocateIterator (position : Pos) (cell : CellSelector)
     (source element : AbsVal) (state : AState)
     (emptiness : Option Emptiness := none) : AbsVal × AState :=
   let (iterator, allocated) := allocate state position.id .gen []
@@ -152,7 +156,7 @@ private def allocateIterator (position : Pos) (cell : CellSelector)
       (emptiness.getD (sourceEmptiness state source))
   (iterator, initialized)
 
-private partial def validateIteratorResult (services : Services)
+partial def validateIteratorResult (services : Services)
     (position : Pos) (value : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
   for tag in value.tags do
@@ -234,21 +238,21 @@ partial def iter (services : Services) (position : Pos) (source : AbsVal)
 
 /-! ## One `next` operation -/
 
-private def effectiveEmptiness (state : AState) (location : Loc)
+def effectiveEmptiness (state : AState) (location : Loc)
     (element : AbsVal) : Emptiness :=
   let explicit := state.emptinessGet location
   if explicit != .bottom then explicit
   else if element.isBot then .empty
   else .top
 
-private def afterAbstractYield (iterator : AbsVal) (location : Loc)
+def afterAbstractYield (iterator : AbsVal) (location : Loc)
     (state : AState) : AState :=
   if isStrongCollectionTarget iterator location then
     strongEmptinessUpdate state location .top
   else
     weakEmptinessUpdate state location .top
 
-private def abstractIteratorNext (position : Pos) (iterator : AbsVal)
+def abstractIteratorNext (position : Pos) (iterator : AbsVal)
     (location : Loc) (state : AState) : M Flow := do
   let element := state.heapGet location .elem
   let emptiness := effectiveEmptiness state location element
@@ -261,7 +265,7 @@ private def abstractIteratorNext (position : Pos) (iterator : AbsVal)
     output := addExhaustion position output state
   pure output
 
-private partial def sequenceNext (services : Services) (position : Pos)
+partial def sequenceNext (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
   for tag in source.tags do
@@ -301,7 +305,7 @@ private partial def sequenceNext (services : Services) (position : Pos)
         output ← addMachineRaise position output "TypeError" state
   pure output
 
-private partial def generatorNext (services : Services) (position : Pos)
+partial def generatorNext (services : Services) (position : Pos)
     (iterator : AbsVal) (location : Loc) (state : AState) : M Flow := do
   let sequenceSource := state.heapGet location sequenceSourceCell
   let builtinSource := state.heapGet location iteratorSourceCell
@@ -372,7 +376,7 @@ structure ExhaustionSplit where
   raised    : RaisedFlow := {}
 deriving Repr, Inhabited
 
-private partial def splitExhaustion (services : Services)
+partial def splitExhaustion (services : Services)
     (flow : Flow) : M ExhaustionSplit := do
   let mut exhausted : Option AState := none
   let mut raised : RaisedFlow := {}
@@ -389,7 +393,7 @@ structure ConsumptionStep where
   raised    : RaisedFlow := {}
 deriving Repr, Inhabited
 
-private partial def consumptionStep (services : Services)
+partial def consumptionStep (services : Services)
     (position : Pos) (iterator : AbsVal) (callback : ElementCallback)
     (state : AState) : M ConsumptionStep := do
   let pulled ← next services position iterator state
@@ -411,7 +415,7 @@ deriving Repr, Inhabited
 
 /-- Least ascending post-fixpoint for iterator/callback effects.  `rounds` is
     diagnostic only and never controls termination or creates exhaustion. -/
-private partial def close (services : Services) (position : Pos)
+partial def close (services : Services) (position : Pos)
     (iterator : AbsVal) (callback : ElementCallback)
     (invariant : AState) (exhausted : Option AState := none)
     (raised : RaisedFlow := {}) (rounds : Nat := 0) :
@@ -459,7 +463,7 @@ structure PairNormal where
   state : AState
 deriving Repr, Inhabited
 
-private def joinPairNormal :
+def joinPairNormal :
     Option PairNormal -> Option PairNormal -> Option PairNormal
   | none, right => right
   | left, none => left
@@ -477,7 +481,7 @@ deriving Repr, Inhabited
 
 namespace PairFlow
 
-private def join (left right : PairFlow) : PairFlow :=
+def join (left right : PairFlow) : PairFlow :=
   {
     normal := joinPairNormal left.normal right.normal
     raised := left.raised.join right.raised
@@ -485,16 +489,16 @@ private def join (left right : PairFlow) : PairFlow :=
 
 end PairFlow
 
-private def indexedSlots (state : AState) (location : Loc) : List AbsVal :=
+def indexedSlots (state : AState) (location : Loc) : List AbsVal :=
   let count := state.tupleSlotCount location
   (List.range count).map fun index =>
     state.heapGet location (.tupleSlot index)
 
-private def pairError (position : Pos) (state : AState) : M PairFlow := do
+def pairError (position : Pos) (state : AState) : M PairFlow := do
   let failure ← machineRaise position "ValueError" state
   pure { raised := failure.raised }
 
-private partial def unpackThird (services : Services) (position : Pos)
+partial def unpackThird (services : Services) (position : Pos)
     (iterator key value : AbsVal) (state : AState) : M PairFlow := do
   let third ← splitExhaustion services
     (← next services position iterator state)
@@ -507,7 +511,7 @@ private partial def unpackThird (services : Services) (position : Pos)
     output := output.join (← pairError position extraState)
   pure output
 
-private partial def unpackSecond (services : Services) (position : Pos)
+partial def unpackSecond (services : Services) (position : Pos)
     (iterator key : AbsVal) (state : AState) : M PairFlow := do
   let second ← splitExhaustion services
     (← next services position iterator state)
@@ -519,7 +523,7 @@ private partial def unpackSecond (services : Services) (position : Pos)
       (← unpackThird services position iterator key value valueState)
   pure output
 
-private partial def unpackFirst (services : Services) (position : Pos)
+partial def unpackFirst (services : Services) (position : Pos)
     (iterator : AbsVal) (state : AState) : M PairFlow := do
   let first ← splitExhaustion services
     (← next services position iterator state)
@@ -531,7 +535,7 @@ private partial def unpackFirst (services : Services) (position : Pos)
       (← unpackSecond services position iterator key keyState)
   pure output
 
-private partial def unpackViaProtocol (services : Services)
+partial def unpackViaProtocol (services : Services)
     (position : Pos) (pair : AbsVal) (state : AState) : M PairFlow := do
   let acquired ← iter services position pair state
   let mut output : PairFlow := { raised := acquired.raised }
@@ -582,7 +586,7 @@ partial def unpackPair (services : Services) (position : Pos)
 
 /-! ## Mapping reads -/
 
-private def typedDictKeys (info : ClassInfo) (location : Loc)
+def typedDictKeys (info : ClassInfo) (location : Loc)
     (state : AState) : AbsVal :=
   info.fields.foldl (fun output field =>
     let stored := state.heapGet location (.literalKey field.name)
@@ -592,7 +596,7 @@ private def typedDictKeys (info : ClassInfo) (location : Loc)
     if mayBePresent then output.join (strLitV field.name) else output)
     AbsVal.bot
 
-private partial def mappingKeySummary (services : Services)
+partial def mappingKeySummary (services : Services)
     (source : AbsVal) (state : AState) : M AbsVal := do
   let mut keys : AbsVal := AbsVal.bot
   for location in source.locs do
@@ -608,7 +612,7 @@ private partial def mappingKeySummary (services : Services)
     | _ => pure ()
   pure keys.reduce
 
-private partial def builtinMappingKeys (services : Services)
+partial def builtinMappingKeys (services : Services)
     (position : Pos) (source : AbsVal) (state : AState) : M Flow := do
   let keys ← mappingKeySummary services source state
   let (view, allocated) := allocate state position.id .dictkeys []
@@ -627,7 +631,7 @@ private partial def builtinMappingKeys (services : Services)
   let initialized := strongEmptinessUpdate initialized location inferred
   pure (Flow.ofNormal view initialized)
 
-private partial def mappingKeys (services : Services) (position : Pos)
+partial def mappingKeys (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
   for tag in source.tags do
@@ -659,7 +663,7 @@ private partial def mappingKeys (services : Services) (position : Pos)
         output ← addMachineRaise position output "TypeError" state
   pure output
 
-private def exactMappingValue (source : AbsVal) (key : AbsVal)
+def exactMappingValue (source : AbsVal) (key : AbsVal)
     (state : AState) : AbsVal := Id.run do
   let mut output : AbsVal := AbsVal.bot
   for location in source.locs do
@@ -674,7 +678,7 @@ private def exactMappingValue (source : AbsVal) (key : AbsVal)
         output := output.join (state.heapGet location .dictValues)
   return output.reduce
 
-private partial def mappingGetItem (services : Services) (position : Pos)
+partial def mappingGetItem (services : Services) (position : Pos)
     (source key : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
   for tag in source.tags do
@@ -712,34 +716,34 @@ private partial def mappingGetItem (services : Services) (position : Pos)
 
 /-! ## Ordered key insertion -/
 
-private def targetKeys (target : AbsVal) (state : AState) : AbsVal :=
+def targetKeys (target : AbsVal) (state : AState) : AbsVal :=
   target.locs.foldl (fun output location =>
     if location.cls.tag == .tdict then
       output.join (state.heapGet location .dictKeys)
     else output) AbsVal.bot
 
-private def targetMayBeNonempty (target : AbsVal) (state : AState) : Bool :=
+def targetMayBeNonempty (target : AbsVal) (state : AState) : Bool :=
   target.locs.any fun location =>
     location.cls.tag == .tdict &&
       ((state.emptinessGet location).mayBeNonempty ||
         state.emptinessGet location == .nonempty ||
         !(state.heapGet location .dictKeys).isBot)
 
-private def targetMayBeEmpty (target : AbsVal) (state : AState) : Bool :=
+def targetMayBeEmpty (target : AbsVal) (state : AState) : Bool :=
   target.locs.any fun location =>
     location.cls.tag == .tdict &&
       ((state.emptinessGet location).mayBeEmpty ||
         ((state.emptinessGet location) == .bottom &&
           (state.heapGet location .dictKeys).isBot))
 
-private def setNonempty (target : AbsVal) (location : Loc)
+def setNonempty (target : AbsVal) (location : Loc)
     (state : AState) : AState :=
   if isStrongCollectionTarget target location then
     strongEmptinessUpdate state location .nonempty
   else
     weakEmptinessUpdate state location .nonempty
 
-private def writeGenericLocation (target : AbsVal) (location : Loc)
+def writeGenericLocation (target : AbsVal) (location : Loc)
     (key value : AbsVal) (state : AState) : AState :=
   let output :=
     (state.heapJoin location .dictKeys key).heapJoin location .dictValues value
@@ -751,7 +755,7 @@ private def writeGenericLocation (target : AbsVal) (location : Loc)
       current.heapJoin location (.literalKey literal) value) output
   setNonempty target location output
 
-private def storeTypedField (target : AbsVal) (location : Loc)
+def storeTypedField (target : AbsVal) (location : Loc)
     (_field : FieldDecl) (keyName : String) (value : AbsVal)
     (state : AState) : AState :=
   let output :=
@@ -763,7 +767,7 @@ private def storeTypedField (target : AbsVal) (location : Loc)
     ((output.heapJoin location .dictKeys (strLitV keyName)).heapJoin location .dictValues value)
   setNonempty target location output
 
-private partial def checkedTypedField (services : Services)
+partial def checkedTypedField (services : Services)
     (position : Pos) (target : AbsVal) (location : Loc)
     (typeName : String) (field : FieldDecl) (value : AbsVal)
     (state : AState) : M Flow := do
@@ -783,7 +787,7 @@ private partial def checkedTypedField (services : Services)
         (storeTypedField target location field field.name stored postState))
   pure output
 
-private partial def writeTypedLocation (services : Services)
+partial def writeTypedLocation (services : Services)
     (position : Pos) (target : AbsVal) (location : Loc)
     (typeName : String) (key value : AbsVal)
     (state : AState) : M Flow := do
@@ -814,7 +818,7 @@ private partial def writeTypedLocation (services : Services)
       s!"non-string key cannot preserve TypedDict {typeName}"
   pure output
 
-private partial def writeTarget (services : Services) (position : Pos)
+partial def writeTarget (services : Services) (position : Pos)
     (target key value : AbsVal) (state : AState) : M Flow := do
   let mut output : Flow := {}
   for location in target.locs do
@@ -833,7 +837,7 @@ private partial def writeTarget (services : Services) (position : Pos)
       "dictionary insertion has no represented target location"
   pure output
 
-private partial def compareThenWrite (services : Services)
+partial def compareThenWrite (services : Services)
     (position : Pos) (target key value : AbsVal)
     (state : AState) : M Flow := do
   let existing := targetKeys target state
@@ -850,7 +854,7 @@ private partial def compareThenWrite (services : Services)
   compared.bindNormal fun _ comparisonState =>
     writeTarget services position target key value comparisonState
 
-private partial def insert (services : Services) (position : Pos)
+partial def insert (services : Services) (position : Pos)
     (target key value : AbsVal) (state : AState) : M Flow := do
   record position "mapping" "insert key/value"
     (key.tags.map Tag.render |> "|".intercalate) "hash"
@@ -860,14 +864,14 @@ private partial def insert (services : Services) (position : Pos)
 
 /-! ## Mapping-or-pairs contract adapter -/
 
-private partial def mappingElement (services : Services)
+partial def mappingElement (services : Services)
     (source target : AbsVal) : ElementCallback :=
   fun position key state => do
     let selected ← mappingGetItem services position source key state
     selected.bindNormal fun value lookupState =>
       insert services position target key value lookupState
 
-private partial def pairElement (services : Services)
+partial def pairElement (services : Services)
     (target : AbsVal) : ElementCallback :=
   fun position pair state => do
     let unpacked ← unpackPair services position pair state
@@ -877,7 +881,7 @@ private partial def pairElement (services : Services)
         (← insert services position target pair.key pair.value pair.state)
     pure output
 
-private partial def consumeMapping (services : Services) (position : Pos)
+partial def consumeMapping (services : Services) (position : Pos)
     (source target : AbsVal) (state : AState) : M Flow := do
   let keys ← mappingKeys services position source state
   let mut output : Flow := { raised := keys.raised }
@@ -887,7 +891,7 @@ private partial def consumeMapping (services : Services) (position : Pos)
         (mappingElement services source target) keyState)
   pure output
 
-private partial def consumePairs (services : Services) (position : Pos)
+partial def consumePairs (services : Services) (position : Pos)
     (source target : AbsVal) (state : AState) : M Flow :=
   consume services position source target
     (pairElement services target) state

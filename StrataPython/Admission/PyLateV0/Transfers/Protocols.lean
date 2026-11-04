@@ -12,7 +12,11 @@ limited to operations that require the enclosing interpreter: resolving a
 user special method, invoking its FuncDef, and looking up exceptions recorded
 for an eagerly analyzed generator.
 -/
-import StrataPython.Admission.PyLateV0.RuleLang.Plan
+module
+
+public import StrataPython.Admission.PyLateV0.RuleLang.Plan
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.RuleDriven.Protocols
 
@@ -25,18 +29,18 @@ structure Services where
     List (String × AbsVal) -> AState -> M Flow
   generatorExceptions : AbsVal -> M (Fset String)
 
-private def definitelyNonempty (value : AbsVal) (state : AState) : Bool :=
+def definitelyNonempty (value : AbsVal) (state : AState) : Bool :=
   !value.locs.isEmpty &&
     value.locs.all (fun location =>
       state.emptinessGet location == .nonempty)
 
-private def consumeGenerator (value : AbsVal) (state : AState) : AState :=
+def consumeGenerator (value : AbsVal) (state : AState) : AState :=
   value.locs.foldl (fun current location =>
     if location.cls == .gen then
       strongEmptinessUpdate current location .empty
     else current) state
 
-private def addRaised (p : Pos) (flow : Flow) (cls : String)
+def addRaised (p : Pos) (flow : Flow) (cls : String)
     (state : AState) : Flow :=
   flow.addRaised {
     cls
@@ -45,39 +49,39 @@ private def addRaised (p : Pos) (flow : Flow) (cls : String)
     origin := p
   }
 
-private def addRaisedClasses (p : Pos) (flow : Flow) (classes : Fset String)
+def addRaisedClasses (p : Pos) (flow : Flow) (classes : Fset String)
     (state : AState) : Flow :=
   classes.foldl (fun current cls => addRaised p current cls state) flow
 
-private def machineRaise (p : Pos) (cls : String) (state : AState) :
+def machineRaise (p : Pos) (cls : String) (state : AState) :
     M Flow := do
   let modeled ← mraise p {} state [cls]
   pure <| if cls ∈ modeled.tags then addRaised p {} cls state else {}
 
-private def withMachineRaise (p : Pos) (flow : Flow) (cls : String)
+def withMachineRaise (p : Pos) (flow : Flow) (cls : String)
     (state : AState) : M Flow := do
   let raised ← machineRaise p cls state
   pure (flow.join raised)
 
-private def wrongArity (p : Pos) (state : AState) : M Flow :=
+def wrongArity (p : Pos) (state : AState) : M Flow :=
   machineRaise p "TypeError" state
 
-private def noKeywords (keywords : List (String × AbsVal)) : Bool :=
+def noKeywords (keywords : List (String × AbsVal)) : Bool :=
   keywords.isEmpty
 
-private def record (p : Pos) (name : String) (tag outcome : String) : M Unit :=
+def record (p : Pos) (name : String) (tag outcome : String) : M Unit :=
   resCase p "call" s!"{name}(..)" tag outcome
 
 -- Both lists come from `BuiltinOutcomes.lean` now. They were hand-maintained and
 -- identical, and `builtinIterable` was written twice across two files -- the same
 -- shape of duplication that let `bytes` go missing from the membership list.
-private def builtinSized (tag : Tag) : Bool :=
+def builtinSized (tag : Tag) : Bool :=
   (builtinOutcome tag .length).concrete
 
-private def builtinIterable (tag : Tag) : Bool :=
+def builtinIterable (tag : Tag) : Bool :=
   (builtinOutcome tag .iterate).concrete
 
-private def inertTag : Tag -> Bool
+def inertTag : Tag -> Bool
   | .tunbound | .tuninit | .tmissing => true
   | _ => false
 
@@ -131,7 +135,7 @@ def len (services : Services) (p : Pos) (arguments : List AbsVal)
           result ← withMachineRaise p result "TypeError" state
   pure result
 
-private def stringProtocol (services : Services) (p : Pos) (name : String)
+def stringProtocol (services : Services) (p : Pos) (name : String)
     (arguments : List AbsVal) (keywords : List (String × AbsVal))
     (state : AState) : M Flow := do
   let validArity :=
@@ -191,7 +195,7 @@ def repr (services : Services) (p : Pos) (arguments : List AbsVal)
     (keywords : List (String × AbsVal)) (state : AState) : M Flow :=
   stringProtocol services p "repr" arguments keywords state
 
-private def allocateIterator (p : Pos) (state : AState) (element : AbsVal)
+def allocateIterator (p : Pos) (state : AState) (element : AbsVal)
     (knownNonempty : Bool) : Flow :=
   let (iterator, allocated) := allocate state p.id .gen []
   let location : Loc := ⟨p.id, .gen, true⟩
@@ -202,7 +206,7 @@ private def allocateIterator (p : Pos) (state : AState) (element : AbsVal)
     else initialized
   Flow.ofNormal iterator initialized
 
-private def validIteratorResult (services : Services) (value : AbsVal) :
+def validIteratorResult (services : Services) (value : AbsVal) :
     M AbsVal := do
   let mut valid := value.restrictTags [.tgen, .tany]
   for tag in value.tags do
@@ -270,11 +274,11 @@ def iter (services : Services) (p : Pos) (arguments : List AbsVal)
         result ← withMachineRaise p result "TypeError" state
   pure result
 
-private def generatorBodyExceptions (classes : Fset String) : Fset String :=
+def generatorBodyExceptions (classes : Fset String) : Fset String :=
   classes.map (fun cls =>
     if cls == "StopIteration" then "RuntimeError" else cls)
 
-private def handleStopIteration (p : Pos) (flow : Flow)
+def handleStopIteration (p : Pos) (flow : Flow)
     (raisedState : AState) (hasDefault : Bool) (default : AbsVal) : M Flow :=
   if hasDefault then
     pure (flow.join (Flow.ofNormal default raisedState))

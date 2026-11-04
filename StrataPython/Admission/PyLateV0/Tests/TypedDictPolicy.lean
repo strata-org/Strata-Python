@@ -9,7 +9,11 @@ TypedDict mutation policy. A TypedDict is a plain dict at runtime, so CPython
 cannot witness these outcomes: the shape rules are verifier obligations and are
 pinned here instead.
 -/
-import StrataPython.Admission.PyLateV0.Transfers.Dict
+module
+
+public import StrataPython.Admission.PyLateV0.Transfers.Dict
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.TypedDictPolicy
 

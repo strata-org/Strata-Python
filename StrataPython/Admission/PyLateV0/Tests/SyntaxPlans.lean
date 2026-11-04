@@ -12,21 +12,25 @@ to right, abandon `next` on a raised child, and make each child's result
 nameable by position. Until the syntax dispatch is routed, this is what pins the
 semantics of the primitive the rest of section 1 is built on.
 -/
-import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+module
+
+public import StrataPython.Admission.PyLateV0.Rules.SyntaxPlans
+
+@[expose] public section
 
 namespace StrataPython.Admission.PyLateV0.Tests.SyntaxPlans
 
 open StrataPython.Admission.PyLateV0
 open StrataPython.Admission.PyLateV0.RuleDriven
 
-private def ensure (condition : Bool) (message : String) : IO Unit :=
+def ensure (condition : Bool) (message : String) : IO Unit :=
   if condition then pure () else throw (IO.userError message)
 
-private def position : Pos := ⟨1, 0, 1⟩
+def position : Pos := ⟨1, 0, 1⟩
 
 /-- A child evaluator that returns a distinct int-tagged value per subterm and
     records the order it was asked, so ordering is observable. -/
-private def orderedServices (_log : IO.Ref (List String)) : Services :=
+def orderedServices (_log : IO.Ref (List String)) : Services :=
   { invoke := fun _ _ _ _ _ state => pure (Flow.ofNormal anyV state)
     truth := fun _ value state =>
       pure { truthy := some (value, state), falsy := some (value, state) }
@@ -38,7 +42,7 @@ private def orderedServices (_log : IO.Ref (List String)) : Services :=
       pure (Flow.ofNormal (strLitV label) state) }
 
 /-- A child evaluator whose second call raises, so abandon-on-exception shows. -/
-private def raisingServices : Services :=
+def raisingServices : Services :=
   { invoke := fun _ _ _ _ _ state => pure (Flow.ofNormal anyV state)
     truth := fun _ value state =>
       pure { truthy := some (value, state), falsy := some (value, state) }
@@ -49,11 +53,11 @@ private def raisingServices : Services :=
       | .expr (.name _ x) => pure (Flow.ofNormal (strLitV x) state)
       | _ => pure (Flow.ofNormal anyV state) }
 
-private def nameExpr (x : String) : Subterm := .expr (.name position x)
+def nameExpr (x : String) : Subterm := .expr (.name position x)
 
 /-- A minimal node of each routed kind, so the frame builder is exercised for
     every key the table claims rather than only the ones a test happens to use. -/
-private def sampleOf : ExprKind -> Expr
+def sampleOf : ExprKind -> Expr
   | .binop => .binop position .add (.name position "a") (.name position "b")
   | .subscr => .subscr position (.name position "a") (.name position "b")
   | .boolAnd => .boolop position true [.name position "a", .name position "b"]
