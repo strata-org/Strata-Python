@@ -23,6 +23,8 @@ module
 public import StrataPython.Admission.PyLateV0.Syntax.Nodes
 public import StrataPython.Admission.PyLateV0.Syntax.Label
 public import StrataPython.Admission.PyLateV0.Syntax.ClassTable
+public import StrataPython.Admission.PyLateV0.Syntax.Unmodelled
+public import StrataPython.Admission.PyLateV0.Tables.MethodInventory
 
 @[expose] public section
 
@@ -166,12 +168,17 @@ def reservedNames : List String :=
    "list", "dict", "set", "tuple", "str", "int", "bool", "float",
    "complex", "object", "dataclass", "TypedDict"] ++ builtinExcs
 
+/-- The builtin names the analysis resolves (`readName` in `Machine.lean`), plus the names the
+reader handles itself. -/
+def modelledNames : List String :=
+  ["NotImplemented", "dataclass", "TypedDict"] ++ builtinFuncs ++ builtinTypeNames ++ builtinExcs
+
 /-- Dynamic escape hatches from one-step dispatch; any use is rejected. -/
 def bannedNames : List String :=
   ["super", "globals", "locals", "eval", "exec", "compile", "getattr",
    "setattr", "hasattr", "delattr", "vars", "__import__", "open",
    "input", "breakpoint", "id", "type", "classmethod", "staticmethod",
-   "property", "memoryview"]
+   "property", "memoryview", "dir"]
 
 def unmodeledScalarConstructors : List String :=
   ["bool", "int", "float", "complex", "object"]
@@ -257,6 +264,12 @@ def stmtPos : PyStmt → Pos
   | .Global p .. | .Nonlocal p .. | .Import p .. | .ImportFrom p ..
   | .FunctionDef p .. | .AsyncFunctionDef p .. | .ClassDef p .. | .Match p ..
   | .TypeAlias p .. => p
+
+/-- Whether evaluating `e` twice gives the same value and runs no code: a name or a constant. -/
+def isRepeatable (e : PyExpr) : Bool :=
+  match e with
+  | .Name .. | .Constant .. => true
+  | _ => false
 
 /-- Is this JSON node a `True`, `False` or `None` literal?
 
@@ -492,11 +505,13 @@ partial def lowerExpr (cx : Cx) (e : PyExpr) : Va Expr :=
         else violU p "identity-comparison"
           s!"{cmpOpName op} against a non-singleton: identity is only well defined against True, False and None, because equal scalars may be one object or two depending on CPython interning"
       | _ => okU
-    let lowerPair := fun ((l, r) : PyExpr × PyExpr) (op : StrataPython.cmpop Pos) =>
+    -- Each pair of a chained comparison is a site of its own, at a synthetic position.
+    let lowerPair := fun ((l, r) : PyExpr × PyExpr) (op : StrataPython.cmpop Pos) (i : Nat) =>
       match cmpOpOf op with
       | some cop =>
         Va.also (identityChk (l, r) op) <|
-          Va.map2 (Expr.cmp (exprPos r) cop) (lowerExpr cx l) (lowerExpr cx r)
+          Va.map2 (Expr.cmp { p with id := p.id.synth (i + 1) } cop) (lowerExpr cx l)
+            (lowerExpr cx r)
       | none => viol p "unsupported-node" s!"comparison operator {cmpOpName op}"
     match pairs, opList with
     | [(l, r)], [o] =>
@@ -506,10 +521,15 @@ partial def lowerExpr (cx : Cx) (e : PyExpr) : Va Expr :=
           Va.map2 (Expr.cmp p cop) (lowerExpr cx l) (lowerExpr cx r)
       | none => viol p "unsupported-node" s!"comparison operator {cmpOpName o}"
     | _, _ =>
-      if pairs.length == opList.length then
-        Va.map (Expr.boolop p true)
-          (Va.traverse (fun (pr, o) => lowerPair pr o) (pairs.zip opList))
-      else viol p "unsupported-node" "malformed Compare node"
+      -- Lowered pairwise, the middle operands are evaluated twice, which is the same only for a
+      -- name or a constant.
+      Va.also (if (comps.dropLast.all isRepeatable) then okU
+          else violU p "chained-comparison"
+            "a chained comparison evaluates each middle operand once, which the lowering doesn't model")
+        (if pairs.length == opList.length then
+          Va.map (Expr.boolop p true)
+            (Va.traverse (fun ((pr, o), i) => lowerPair pr o i) (pairs.zip opList).zipIdx)
+        else viol p "unsupported-node" "malformed Compare node")
   | .Attribute p value attr _ =>
     Va.map (fun v => Expr.attr p v attr.val) (lowerExpr cx value)
   | .Subscript p value slice _ =>
@@ -608,7 +628,11 @@ partial def lowerExpr (cx : Cx) (e : PyExpr) : Va Expr :=
       (lowerExpr cx orelse)
   | .JoinedStr p values =>
     Va.map (Expr.fstr p) (Va.traverseA (lowerExpr cx) values.val)
-  | .FormattedValue _ value _ _ => lowerExpr cx value
+  | .FormattedValue p value conv spec =>
+    -- The conversion and the format spec would be dropped, and formatting can raise.
+    if conv.value != -1 || spec.val.isSome then
+      viol p "fstring-format" "an f-string conversion or format spec, which the lowering doesn't model"
+    else lowerExpr cx value
   | .ListComp p elt gens => lowerComp cx p .clist elt none gens
   | .SetComp p elt gens => lowerComp cx p .cset elt none gens
   | .GeneratorExp p elt gens => lowerComp cx p .cgen elt none gens
@@ -688,6 +712,16 @@ partial def lowerTarget (cx : Cx) (e : PyExpr) : Va Target :=
 partial def lowerStmt (cx : Cx) (s : PyStmt) : Va (List Stmt) :=
   match s with
   | .Assign p targets value _ =>
+    -- Lowered once per target, the value is evaluated once per target, which is the same only for
+    -- a constant, or a name that no target binds.
+    let rebindsValue := match value with
+      | .Name _ x _ => targets.val.any fun t =>
+        (storedNames (StrataPython.AstWalk.walkExpr #[] t)).contains x.val
+      | _ => false
+    Va.also (if targets.val.size > 1 && (!isRepeatable value || rebindsValue) then
+        violU p "chained-assignment"
+          "a chained assignment evaluates its value once, which the lowering doesn't model"
+      else okU) <|
     Va.map2 (fun tgts e => tgts.map (fun t => Stmt.assign p t e))
       (Va.traverseA (lowerTarget cx) targets.val)
       (lowerExpr cx value)
@@ -756,8 +790,12 @@ partial def lowerStmt (cx : Cx) (s : PyStmt) : Va (List Stmt) :=
                else pure none)
         | _ => viol p "unsupported-node" "raise of a non-name exception"
       | some _ => viol p "unsupported-node" "raise of a non-name exception"
-  | .Assert p test _ =>
-    Va.map (fun c => [Stmt.assertS p c]) (lowerExpr cx test)
+  | .Assert p test msg =>
+    -- The analysis doesn't evaluate the message, which may run code and becomes the
+    -- AssertionError's argument; a literal does neither.
+    match msg.val with
+    | some (.Constant ..) | none => Va.map (fun c => [Stmt.assertS p c]) (lowerExpr cx test)
+    | some _ => viol p "assert-message" "assert message other than a literal"
   | .FunctionDef p name _ body _ _ _ _ =>
     -- the nested def is a violation, and its body is still traversed so
     -- one pass reports everything inside it as well
@@ -772,11 +810,16 @@ partial def lowerStmt (cx : Cx) (s : PyStmt) : Va (List Stmt) :=
       (violU p "nested-class"
         s!"class {name.val} not at module top level: dynamic class creation is outside the subset")
       (Va.map (fun _ => [Stmt.pass p]) (lowerClassDef s))
-  | .ImportFrom p module names _ =>
+  | .ImportFrom p module names level =>
     let modName := (module.val.map (·.val)).getD ""
     let importedNames := names.val.toList.map (fun a =>
       match a with | .mk_alias _ nm _ => nm.val)
-    if importedNames.contains "*" then
+    let aliased := names.val.any fun a => match a with | .mk_alias _ _ as => as.val.isSome
+    if ((level.val.map (·.value)).getD 0) != 0 then
+      viol p "relative-import" s!"from {"".pushn '.' ((level.val.map (·.value.toNat)).getD 0)}{modName} import: relative imports are outside the subset"
+    else if aliased then
+      viol p "import-alias" s!"from {modName} import … as …: the lowering doesn't bind aliases"
+    else if importedNames.contains "*" then
       viol p "import-star" s!"from {modName} import *: star imports are outside the subset"
     else if modName == "dataclasses" then
       if importedNames.all (· == "dataclass") then pure [.pass p]
@@ -852,8 +895,18 @@ partial def lowerParams (p : Pos) (args : PyArguments) : Va (List Param) := Id.r
   -- defaults align with the trailing parameters
   let nDef := defaults.length
   let nPos := names.length
+  -- A default is evaluated when the `def` runs; the lowering stores the expression instead, so
+  -- only constants, whose evaluation can't fail, are admitted.
   let defVa : Va (List (Option Expr)) :=
-    Va.traverse (fun (d : PyExpr) => Va.map some (lowerExpr {} d)) defaults
+    Va.traverse (fun (d : PyExpr) => match d with
+      | .Constant .. => Va.map some (lowerExpr {} d)
+      -- A negative integer is folded into a negative constant.
+      | .UnaryOp _ (.USub _) (.Constant cp (.ConPos ap v) k) =>
+        Va.map some (lowerExpr {} (.Constant cp (.ConNeg ap v) k))
+      | .UnaryOp _ (.USub _) (.Constant _ (.ConFloat ..) _) => Va.map some (lowerExpr {} d)
+      | other => viol (exprPos other) "nonliteral-default"
+          "a default that is not a constant: the lowering doesn't evaluate it when the def runs")
+      defaults
   return Va.also checks <| Va.map (fun defs =>
       (names.zipIdx.map (fun ((nm, ann), i) =>
         let d := if i + nDef ≥ nPos then
@@ -1022,11 +1075,32 @@ partial def lowerClassDef (s : PyStmt) : Va ClassDef := Id.run do
   let mut fields : List FieldDecl := []
   let mut methodVas : List (Va FuncDef) := []
   let mut methodNames : List String := []
+  let mut accessors : List (String × String) := []
   let mut slots : Option (List String) := none
   for item in bodyAnn.val do
     match item with
-    | .FunctionDef ip m _ _ _ _ _ _ =>
+    | .FunctionDef ip m _ _ decos _ _ _ =>
       let mn := m.val
+      -- A property's setter, getter and deleter share its name. Each must follow the property, once.
+      let accessorOf := decos.val.findSome? fun
+        | .Attribute _ (.Name _ base _) a _ =>
+          if ["setter", "getter", "deleter"].contains a.val then some (base.val, a.val) else none
+        | _ => none
+      match accessorOf with
+      | some (base, kind) =>
+        if base != mn || !accessors.contains (mn, "property") then
+          checks := Va.also checks (violU ip "property-accessor"
+            s!"{name}.{mn}: a {kind} without its property before it")
+        else if accessors.contains (mn, kind) then
+          checks := Va.also checks (violU ip "duplicate-method"
+            s!"{name}.{mn}: a {kind} defined twice: the analysis keeps the first")
+        accessors := (mn, kind) :: accessors
+      | none =>
+        if methodNames.contains mn then
+          checks := Va.also checks (violU ip "duplicate-method"
+            s!"{name}.{mn} defined twice: the analysis keeps the first")
+        if decos.val.any (fun | .Name _ d _ => d.val == "property" | _ => false) then
+          accessors := (mn, "property") :: accessors
       if isTypedDict then
         checks := Va.also checks (violU ip "class-body-stmt"
           s!"method {mn} in TypedDict {name}: a TypedDict declares fields only")
@@ -1105,14 +1179,12 @@ partial def lowerClassDef (s : PyStmt) : Va ClassDef := Id.run do
     | other =>
       checks := Va.also checks (violU (stmtPos other) "class-body-stmt"
         s!"statement in class {name} body: class bodies hold methods, annotated fields, and docstrings only")
-  -- hash/eq contract: defining one of __eq__/__hash__ requires the other
-  let hasEq := methodNames.contains "__eq__"
-  let hasHash := methodNames.contains "__hash__"
-  if hasEq != hasHash then
-    let missing := if hasEq then "__hash__" else "__eq__"
-    let present := if hasEq then "__eq__" else "__hash__"
-    checks := Va.also checks (violU p "hash-eq-contract"
-      s!"class {name} defines {present} without {missing}: instances would break the hash/eq contract at key positions")
+  -- User equality and hashing aren't modelled yet: dict keys and `in` compare by tag and never
+  -- call a user __eq__ or __hash__.
+  for m in ["__eq__", "__ne__", "__hash__"] do
+    if methodNames.contains m then
+      checks := Va.also checks (violU p "user-equality"
+        s!"class {name} defines {m}: user equality and hashing are not modelled yet")
   return Va.also checks <|
     Va.map (fun methods =>
         ClassDef.mk p name bases fields methods isDataclass
@@ -1732,12 +1804,42 @@ def programShapeStoreViolations (classes : ClassTable)
       cls.methods.flatMap (fun method =>
         shapeStoreViolationsBody fields true method.body))
 
+/-- The program's `__slots__` entries that may hide an attribute of a class later in the MRO. A
+    `__slots__` entry puts a descriptor in its class, which comes before the attribute of that
+    name that a later class of the MRO has. CPython then reads the slot, which raises
+    `AttributeError` until something sets it, where the analysis would find the later class's
+    attribute. A later program class has every name that its body binds: its methods, its
+    properties with their setters, and its own `__slots__` entries. The reader doesn't list what a
+    builtin class has, so every dunder entry counts, since `object` has dunders, and so does every
+    entry of a class with a builtin class other than `object` later in its MRO, e.g. `args` of an
+    exception. -/
+def programSlotsHideViolations (classes : ClassTable) (program : Program) : List Violation :=
+  program.items.flatMap fun
+    | .cdef cls => match cls.slots, classes.getCls? cls.name with
+      | some entries, some info =>
+        -- A property's getter and setter are the methods `@get:n` and `@set:n`.
+        let binds (base : ClassInfo) (s : String) : Bool :=
+          base.ownMethods.any (fun (m, _) => m == s || m == s!"@get:{s}" || m == s!"@set:{s}") ||
+            (base.slots.getD []).contains s
+        let hides (s : String) : Bool := (s.startsWith "__" && s.endsWith "__") ||
+          (info.fullMro.drop 1).any fun c => match classes.getCls? c with
+            | some base => binds base s
+            | none => c != "object"
+        (entries.filter hides).map fun s =>
+          { line := cls.p.line, col := cls.p.col, node := cls.p.id, rule := "slots-hide-attribute",
+            detail := s!"the __slots__ entry {s} of class {cls.name} may hide an attribute {s} of a class later in its MRO: CPython reads the slot, which raises AttributeError until it is set" }
+      | _, _ => []
+    | _ => []
+
 -- ------------------------------------------------- functions and classes
 
 /-- Lower a module body. `readPythonStrata` has already unwrapped `.Module`, so
     the input is the statement array; `Label.relabel` has turned every
     `SourceRange` into a `Pos`. -/
 def lowerModule (body : Array PyStmt) : Va Program := Id.run do
+  -- What the analysis would get wrong about the whole module (`Syntax/Unmodelled.lean`).
+  let findings : Array Violation := (unmodelledViolations (modelledNames ++ bannedNames) body).map
+    fun (p, rule, detail) => { line := p.line, col := p.col, node := p.id, rule, detail }
   let mut itemVas : List (Va (List ModItem)) := []
   for item in body do
     match item with
@@ -1753,7 +1855,7 @@ def lowerModule (body : Array PyStmt) : Va Program := Id.run do
       itemVas := itemVas ++
         [Va.map (fun ss => ss.map ModItem.stmt) (lowerStmt {} item)]
   match Va.map (fun xs => Program.mk xs.flatten) (Va.traverse id itemVas) with
-  | .err errors => return .err errors
+  | .err errors => return .err (errors ++ findings)
   | .ok program =>
     let classes := program.items.filterMap (fun item => match item with
       | .cdef cls => some cls
@@ -1766,18 +1868,19 @@ def lowerModule (body : Array PyStmt) : Va Program := Id.run do
           programScalarValueViolations program ++
           programExceptionClassViolations classTable program ++
           programShapeStoreViolations classTable program ++
-          programSuperViolations classTable program
-      if semanticErrors.isEmpty then
+          programSuperViolations classTable program ++
+          programSlotsHideViolations classTable program
+      if semanticErrors.isEmpty && findings.isEmpty then
         return .ok program
       else
-        return .err semanticErrors.toArray
+        return .err (semanticErrors.toArray ++ findings)
     | .error error =>
-      return .err #[{
+      return .err (#[{
         line := error.p.line
         col := error.p.col
         node := error.p.id
         rule := error.rule
         detail := error.detail
-      }]
+      }] ++ findings)
 
 end StrataPython.Admission.PyLateV0

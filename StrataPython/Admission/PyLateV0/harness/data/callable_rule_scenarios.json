@@ -7650,11 +7650,11 @@
         "mutation_phase"
       ],
       "execution": {
-        "call": "invoke()",
+        "call": "invoke(receiver)",
         "roots": [
           "receiver"
         ],
-        "setup": "receiver = {'a': 1}\ndef invoke():\n    view = receiver.items()\n    receiver['b'] = 2\n    return (view, list(view))"
+        "setup": "receiver = {'a': 1}\ndef invoke(receiver):\n    view = receiver.items()\n    receiver['b'] = 2\n    return (view, list(view))"
       },
       "expect": {
         "alias_groups_after": [],
@@ -7711,11 +7711,11 @@
         "mutation_phase"
       ],
       "execution": {
-        "call": "invoke()",
+        "call": "invoke(receiver)",
         "roots": [
           "receiver"
         ],
-        "setup": "receiver = {'a': 1}\ndef invoke():\n    view = receiver.keys()\n    receiver['b'] = 2\n    return (view, list(view))"
+        "setup": "receiver = {'a': 1}\ndef invoke(receiver):\n    view = receiver.keys()\n    receiver['b'] = 2\n    return (view, list(view))"
       },
       "expect": {
         "alias_groups_after": [],
@@ -8168,11 +8168,11 @@
         "mutation_phase"
       ],
       "execution": {
-        "call": "invoke()",
+        "call": "invoke(receiver)",
         "roots": [
           "receiver"
         ],
-        "setup": "receiver = {'a': 1}\ndef invoke():\n    view = receiver.values()\n    receiver['b'] = 2\n    return (view, list(view))"
+        "setup": "receiver = {'a': 1}\ndef invoke(receiver):\n    view = receiver.values()\n    receiver['b'] = 2\n    return (view, list(view))"
       },
       "expect": {
         "alias_groups_after": [],

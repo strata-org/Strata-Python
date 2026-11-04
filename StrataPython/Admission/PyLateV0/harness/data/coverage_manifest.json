@@ -439,14 +439,6 @@
    "__iadd__"
   ],
   [
-   "hash-eq-contract",
-   "__eq__ without __hash__"
-  ],
-  [
-   "hash-eq-contract",
-   "__hash__ without __eq__"
-  ],
-  [
    "lambda",
    "lambda"
   ],
@@ -493,6 +485,78 @@
   [
    "function-decorator",
    "decorator on def"
+  ],
+  [
+   "user-equality",
+   "defines __eq__"
+  ],
+  [
+   "user-equality",
+   "defines __hash__"
+  ],
+  [
+   "chained-comparison",
+   "chained comparison"
+  ],
+  [
+   "chained-assignment",
+   "chained assignment"
+  ],
+  [
+   "relative-import",
+   "relative imports"
+  ],
+  [
+   "import-alias",
+   "doesn't bind aliases"
+  ],
+  [
+   "fstring-format",
+   "f-string conversion"
+  ],
+  [
+   "nonliteral-default",
+   "not a constant"
+  ],
+  [
+   "use-before-def",
+   "is read before its def"
+  ],
+  [
+   "use-before-def",
+   "a call at module level"
+  ],
+  [
+   "duplicate-def",
+   "bound more than once"
+  ],
+  [
+   "del-def",
+   "keeps the def bound"
+  ],
+  [
+   "unimported-name",
+   "before its import"
+  ],
+  [
+   "unbound-annotation",
+   "before it is bound"
+  ],
+  [
+   "unmodelled-builtin",
+   "doesn't model"
+  ],
+  [
+   "global-read",
+   "only its parameters"
+  ],
+  [
+   "duplicate-method",
+   "defined twice"
+  ],
+  [
+   "property-accessor",
+   "without its property"
   ]
  ]
 }

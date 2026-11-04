@@ -15,7 +15,6 @@
    "violations": [
     "class-body-stmt",
     "global-stmt",
-    "hash-eq-contract",
     "hook-override",
     "import",
     "lambda",
@@ -24,6 +23,7 @@
     "nested-function",
     "starred-arg",
     "unsupported-node",
+    "user-equality",
     "with-stmt"
    ]
   },
@@ -169,13 +169,13 @@
   "admission/gr_he_eq_only.py": {
    "admission": "rejected",
    "violations": [
-    "hash-eq-contract"
+    "user-equality"
    ]
   },
   "admission/gr_he_hash_only.py": {
    "admission": "rejected",
    "violations": [
-    "hash-eq-contract"
+    "user-equality"
    ]
   },
   "admission/gr_ho_init_subclass.py": {
@@ -418,6 +418,30 @@
     "unsupported-node"
    ]
   },
+  "admission/reject_annotation_bound_in_branch.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation"
+   ]
+  },
+  "admission/reject_annotation_bound_in_function.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation"
+   ]
+  },
+  "admission/reject_assert_message.py": {
+   "admission": "rejected",
+   "violations": [
+    "assert-message"
+   ]
+  },
+  "admission/reject_assign_then_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
   "admission/reject_async.py": {
    "admission": "rejected",
    "violations": [
@@ -428,6 +452,30 @@
    "admission": "rejected",
    "violations": [
     "banned-builtin"
+   ]
+  },
+  "admission/reject_chained_assignment.py": {
+   "admission": "rejected",
+   "violations": [
+    "chained-assignment"
+   ]
+  },
+  "admission/reject_chained_assignment_rebinds.py": {
+   "admission": "rejected",
+   "violations": [
+    "chained-assignment"
+   ]
+  },
+  "admission/reject_chained_comparison.py": {
+   "admission": "rejected",
+   "violations": [
+    "chained-comparison"
+   ]
+  },
+  "admission/reject_class_annotation_unbound.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation"
    ]
   },
   "admission/reject_class_body_stmt.py": {
@@ -442,10 +490,53 @@
     "class-decorator"
    ]
   },
+  "admission/reject_comp_filter_shadows_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
+  "admission/reject_comp_target_shadows_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
+  "admission/reject_def_and_class.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_del_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "del-def"
+   ]
+  },
+  "admission/reject_del_then_annotation.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation"
+   ]
+  },
   "admission/reject_duplicate_class.py": {
    "admission": "rejected",
    "violations": [
-    "duplicate-class"
+    "duplicate-class",
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_duplicate_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_duplicate_method.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-method"
    ]
   },
   "admission/reject_except_tuple.py": {
@@ -460,6 +551,25 @@
     "class-body-stmt"
    ]
   },
+  "admission/reject_fn_annotation_later_class.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation",
+    "use-before-def"
+   ]
+  },
+  "admission/reject_fn_annotation_unimported.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation"
+   ]
+  },
+  "admission/reject_fstring_format.py": {
+   "admission": "rejected",
+   "violations": [
+    "fstring-format"
+   ]
+  },
   "admission/reject_function_decorator.py": {
    "admission": "rejected",
    "violations": [
@@ -472,6 +582,12 @@
     "global-stmt"
    ]
   },
+  "admission/reject_global_read.py": {
+   "admission": "rejected",
+   "violations": [
+    "global-read"
+   ]
+  },
   "admission/reject_handler_name_collision.py": {
    "admission": "rejected",
    "violations": [
@@ -481,7 +597,7 @@
   "admission/reject_hash_eq.py": {
    "admission": "rejected",
    "violations": [
-    "hash-eq-contract"
+    "user-equality"
    ]
   },
   "admission/reject_hook_override.py": {
@@ -502,6 +618,18 @@
     "import"
    ]
   },
+  "admission/reject_import_after_use.py": {
+   "admission": "rejected",
+   "violations": [
+    "unimported-name"
+   ]
+  },
+  "admission/reject_import_alias.py": {
+   "admission": "rejected",
+   "violations": [
+    "import-alias"
+   ]
+  },
   "admission/reject_import_star.py": {
    "admission": "rejected",
    "violations": [
@@ -520,6 +648,12 @@
     "lambda"
    ]
   },
+  "admission/reject_local_import_shadows_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
   "admission/reject_match.py": {
    "admission": "rejected",
    "violations": [
@@ -530,6 +664,25 @@
    "admission": "rejected",
    "violations": [
     "metaclass-keyword"
+   ]
+  },
+  "admission/reject_method_annotation_later.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation",
+    "use-before-def"
+   ]
+  },
+  "admission/reject_method_own_class_annotation.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation"
+   ]
+  },
+  "admission/reject_module_dunder_read.py": {
+   "admission": "rejected",
+   "violations": [
+    "unmodelled-builtin"
    ]
   },
   "admission/reject_multigen_comp.py": {
@@ -556,6 +709,12 @@
     "non-exception-class"
    ]
   },
+  "admission/reject_nonliteral_default.py": {
+   "admission": "rejected",
+   "violations": [
+    "nonliteral-default"
+   ]
+  },
   "admission/reject_nonlocal.py": {
    "admission": "rejected",
    "violations": [
@@ -575,6 +734,30 @@
     "non-static-base"
    ]
   },
+  "admission/reject_param_shadows_class.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
+  "admission/reject_param_shadows_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
+  "admission/reject_private_name.py": {
+   "admission": "rejected",
+   "violations": [
+    "private-name"
+   ]
+  },
+  "admission/reject_raise_class_init.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
   "admission/reject_raise_from.py": {
    "admission": "rejected",
    "violations": [
@@ -592,6 +775,42 @@
     "with-stmt"
    ]
   },
+  "admission/reject_rebind_class.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_rebind_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_rebind_def_ann.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_rebind_def_for.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_rebind_def_tuple.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-def"
+   ]
+  },
+  "admission/reject_rebound_builtin_call.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
   "admission/reject_recursion.py": {
    "admission": "rejected",
    "violations": [
@@ -604,10 +823,28 @@
     "reflected-dunder"
    ]
   },
+  "admission/reject_relative_import.py": {
+   "admission": "rejected",
+   "violations": [
+    "relative-import"
+   ]
+  },
   "admission/reject_scalar_constructors.py": {
    "admission": "rejected",
    "violations": [
     "unmodeled-scalar-constructor"
+   ]
+  },
+  "admission/reject_setter_after_plain_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "property-accessor"
+   ]
+  },
+  "admission/reject_setter_without_property.py": {
+   "admission": "rejected",
+   "violations": [
+    "property-accessor"
    ]
   },
   "admission/reject_shadowed_builtin.py": {
@@ -632,6 +869,18 @@
    "admission": "rejected",
    "violations": [
     "shape-store"
+   ]
+  },
+  "admission/reject_slots_hide.py": {
+   "admission": "rejected",
+   "violations": [
+    "slots-hide-attribute"
+   ]
+  },
+  "admission/reject_slots_hide_property.py": {
+   "admission": "rejected",
+   "violations": [
+    "slots-hide-attribute"
    ]
   },
   "admission/reject_slots_mismatch.py": {
@@ -683,16 +932,42 @@
     "super-form"
    ]
   },
+  "admission/reject_two_setters.py": {
+   "admission": "rejected",
+   "violations": [
+    "duplicate-method"
+   ]
+  },
   "admission/reject_type_params.py": {
    "admission": "rejected",
    "violations": [
     "unsupported-node"
    ]
   },
+  "admission/reject_typeddict_import_after_use.py": {
+   "admission": "rejected",
+   "violations": [
+    "unimported-name"
+   ]
+  },
+  "admission/reject_typeddict_unimported.py": {
+   "admission": "rejected",
+   "violations": [
+    "unimported-name"
+   ]
+  },
+  "admission/reject_unbound_annotation.py": {
+   "admission": "rejected",
+   "violations": [
+    "unbound-annotation",
+    "use-before-def"
+   ]
+  },
   "admission/reject_unbound_base.py": {
    "admission": "rejected",
    "violations": [
-    "unbound-base"
+    "unbound-base",
+    "use-before-def"
    ]
   },
   "admission/reject_unfrozen_dataclass.py": {
@@ -700,6 +975,18 @@
    "violations": [
     "class-decorator",
     "unfrozen-dataclass"
+   ]
+  },
+  "admission/reject_unimported_name.py": {
+   "admission": "rejected",
+   "violations": [
+    "unimported-name"
+   ]
+  },
+  "admission/reject_unmodelled_builtin.py": {
+   "admission": "rejected",
+   "violations": [
+    "unmodelled-builtin"
    ]
   },
   "admission/reject_unsupported_base.py": {
@@ -712,6 +999,18 @@
    "admission": "rejected",
    "violations": [
     "unsupported-node"
+   ]
+  },
+  "admission/reject_use_before_def.py": {
+   "admission": "rejected",
+   "violations": [
+    "use-before-def"
+   ]
+  },
+  "admission/reject_user_ne.py": {
+   "admission": "rejected",
+   "violations": [
+    "user-equality"
    ]
   },
   "admission/reject_walrus.py": {
@@ -741,7 +1040,7 @@
   "admission/t9_dunder.py": {
    "admission": "rejected",
    "violations": [
-    "hash-eq-contract"
+    "user-equality"
    ]
   },
   "baseline/baseline_assignment_target_order.py": {
@@ -837,8 +1136,8 @@
   "generated/stress.py": {
    "admission": "rejected",
    "violations": [
-    "hash-eq-contract",
-    "unsupported-node"
+    "unsupported-node",
+    "user-equality"
    ]
   },
   "pyhard/01_correlated_dispatch.py": {
@@ -1048,6 +1347,12 @@
   "syntax/gt_bare_except.py": {
    "admission": "accepted"
   },
+  "syntax/gt_builtin_call_before_def.py": {
+   "admission": "accepted"
+  },
+  "syntax/gt_chain_zero.py": {
+   "admission": "accepted"
+  },
   "syntax/gt_chained_cmp.py": {
    "admission": "accepted"
   },
@@ -1061,7 +1366,10 @@
    "admission": "accepted"
   },
   "syntax/gt_eq_and_hash.py": {
-   "admission": "accepted"
+   "admission": "rejected",
+   "violations": [
+    "user-equality"
+   ]
   },
   "syntax/gt_except_baseexception.py": {
    "admission": "accepted"
@@ -1075,13 +1383,28 @@
   "syntax/gt_genexp.py": {
    "admission": "accepted"
   },
+  "syntax/gt_interleaved_defs.py": {
+   "admission": "accepted"
+  },
   "syntax/gt_kwargs_at_call.py": {
    "admission": "accepted"
   },
   "syntax/gt_method_named_builtin.py": {
    "admission": "accepted"
   },
+  "syntax/gt_module_ann_bytes.py": {
+   "admission": "accepted"
+  },
+  "syntax/gt_negative_default.py": {
+   "admission": "accepted"
+  },
+  "syntax/gt_nested_scope_names.py": {
+   "admission": "accepted"
+  },
   "syntax/gt_raise_name_call.py": {
+   "admission": "accepted"
+  },
+  "syntax/gt_range_check.py": {
    "admission": "accepted"
   },
   "syntax/gt_setcomp.py": {

@@ -112,6 +112,7 @@ the guaranteed strength above.
 | rule | rejected | why |
 | --- | --- | --- |
 | `slots-mismatch` | a field the class assigns that no `__slots__` on its MRO declares | CPython raises `AttributeError` the moment `__init__` runs, so the class can never be constructed. mypy agrees (*"Trying to assign name `m` that is not in `__slots__`"*); ty misses it |
+| `slots-hide-attribute` | a `__slots__` entry that may hide an attribute of a class later in the MRO: a name that a later program class binds, e.g. a method, a property or a slot, any dunder, or any entry of a class with a builtin class other than `object` later in its MRO, e.g. `args` of an exception | the entry puts a descriptor in the class, before the later class's attribute, so CPython reads the slot and raises `AttributeError` until it is set, where the analysis would find the later attribute |
 
 Slots-completeness is **MRO-wide**, and measured to need to be:
 
@@ -198,7 +199,7 @@ candidate set rather than a fixed order.
 
 | rule | rejected | why |
 | --- | --- | --- |
-| `hash-eq-contract` | *"defines `__eq__` without `__hash__`"* (or the reverse) | *"instances would break the hash/eq contract at key positions."* Two objects that compare equal must hash equally, or dict-key reasoning is wrong |
+| `user-equality` | a class that defines `__eq__`, `__ne__` or `__hash__` | user equality and hashing are not modelled yet: dict keys and `in` compare by tag and never call a user `__eq__` or `__hash__` |
 | `unfrozen-dataclass` | `@dataclass` without `frozen=True` | *"the generated `__eq__` sets `__hash__ = None`, breaking the hash/eq contract."* A frozen dataclass over hashable fields inherits the tuple contract by construction, so the check is syntactic — frozen, generated methods, hashable fields — rather than behavioural. `frozen=True` is enforced by a generated `__setattr__`, and the bypass (`object.__setattr__`) is already rejected by `hook-override`, which is what makes it actually immutable. Update-shaped code is served by `dataclasses.replace`: a fresh object per change, trivially sound |
 
 The staged path for non-frozen dataclasses is to admit them with `==` on their
@@ -360,12 +361,39 @@ special case: `super().__init__(3)` then reading the inherited field gives
 `lit=3`, where the non-delegating version reports `init-missing` and
 `uninit-field` and CPython raises `AttributeError`.
 
+## 9. The program must match the analysis's model of a module
+
+The analysis binds every `def` and `class` from the start and keeps the first one, gives a
+function body only its parameters, knows a fixed set of builtins, and doesn't evaluate
+annotations. `Syntax/Unmodelled.lean` refuses the programs where CPython does otherwise, and the
+lowering refuses the forms it would evaluate differently.
+
+| rule | rejected | why |
+| --- | --- | --- |
+| `use-before-def` | module-level code that may read a later `def` or `class`, directly or through a call | CPython raises `NameError`; the analysis already has the name bound |
+| `duplicate-def` | a `def` or `class` whose name the program binds again | CPython uses the last binding; the analysis keeps the first `def` or `class` |
+| `del-def` | `del` of a `def`'s name | CPython unbinds it; the analysis keeps it bound |
+| `duplicate-method` | a method, or a property's setter, getter or deleter, defined twice in one class body | CPython keeps the second; the analysis keeps the first |
+| `property-accessor` | a setter, getter or deleter with no property of its name before it | CPython raises `NameError` or `AttributeError` when the class body runs |
+| `unimported-name` | `dataclass` or `TypedDict` used before its import | CPython raises `NameError`; the analysis knows these names without the import |
+| `unbound-annotation` | an annotation that names something not surely bound when it is evaluated: at module level, in a class body, or in a `def`'s signature | CPython evaluates these annotations and raises `NameError`; the analysis doesn't evaluate them |
+| `unmodelled-builtin` | a builtin or module dunder that the analysis doesn't model, outside an annotation | the analysis reads it as unbound and reports a `NameError` that can't happen |
+| `global-read` | a function that reads a module variable | the analysis gives a function body only its parameters |
+| `chained-comparison` | `a < f(x) < c`, whose middle operand is neither a name nor a constant | CPython evaluates it once; the lowering evaluates it twice |
+| `chained-assignment` | `a = b = [x]`, whose value is neither a constant nor a name that no target binds | CPython evaluates it once; the lowering evaluates it once per target |
+| `nonliteral-default` | a default that is neither a constant nor a negated number | the lowering stores the expression instead of evaluating it when the `def` runs |
+| `assert-message` | `assert x, f()`, whose message isn't a literal | the lowering doesn't evaluate the message, which may run code and becomes the `AssertionError`'s argument |
+| `fstring-format` | an f-string conversion or format spec | the lowering doesn't model them, and either may raise |
+| `relative-import` | `from . import x` | the module it names depends on the package |
+| `import-alias` | `from typing import Optional as Opt` | the lowering knows typing names by their own names only |
+| `private-name` | a private name such as `__x` in a class body: a name, an attribute, a method or parameter name, or a `__slots__` entry | CPython renames it to `_C__x` in the class body and its methods; the analysis keeps the name as written |
+
 ## Coverage
 
 | | |
 | --- | --- |
-| rules emitted by the checker | 40 |
-| pinned by a corpus program | 40 |
+| rules emitted by the checker | 57 |
+| pinned by a corpus program | 57 |
 | unpinned | none |
 
 `harness/data/admission_expected.json` states, per program, the verdict and the

@@ -16,7 +16,7 @@ class Sneaky(metaclass=Meta):        # metaclass-keyword
     def __radd__(self, other):       # reflected-dunder
         return self
 
-    def __eq__(self, other):         # hash-eq-contract (no __hash__)
+    def __eq__(self, other):         # user-equality
         return True
 
 

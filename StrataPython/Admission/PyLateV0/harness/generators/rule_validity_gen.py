@@ -147,6 +147,9 @@ SYNTAX: dict[str, list[tuple[str, str]]] = {
         ("equality_across_types", 'a = "a" == 1\nb = None is None\n'),
         ("membership", "a = 1 in [1, 2]\nb = 5 not in [1, 2]\n"),
         ("unorderable", 'v = "a" < 1\n'),
+        ("chained_call_rejected",
+         "a = 1 < len([1]) < 3\n",
+         "rejected"),
     ],
     "expr:ifexp": [
         ("takes_then", 'a = 1 if 1 else "x"\n'),
@@ -200,7 +203,7 @@ SYNTAX: dict[str, list[tuple[str, str]]] = {
     ],
     "target:attr": [
         ("retypes", OBJ + 'o.x = "s"\nv = o.x\n'),
-        ("new_attribute", OBJ + "o.y = 2\nv = o.y\n"),
+        ("declared_attribute", OBJ + "o.x = 2\nv = o.x\n"),
     ],
     "target:subscript": [
         ("list_slot", 'xs = [1, 2]\nxs[0] = "s"\nv = xs[0]\n'),
@@ -211,10 +214,49 @@ SYNTAX: dict[str, list[tuple[str, str]]] = {
     "stmt:assign": [
         ("chained", "a = b = 1\n"),
         ("single", "a = 1\n"),
+        ("chained_display_rejected",
+         "a = b = [1]\n",
+         "rejected"),
     ],
     "stmt:annAssign": [
         ("with_value", "a: int = 1\n"),
         ("bare_leaves_unbound", "a: int\nb = 1\n"),
+        ("annotation_after_del",
+         "T = 1\n"
+         "r = 0\n"
+         "if len(\"a\") > 0:\n"
+         "    del T\n"
+         "    try:\n"
+         "        x: T = 1\n"
+         "    except NameError:\n"
+         "        r = \"s\"\n",
+         "rejected"),
+        ("annotation_after_del_through_loop",
+         "T = 1\n"
+         "r = 0\n"
+         "for i in range(2):\n"
+         "    try:\n"
+         "        x: T = 1\n"
+         "    except NameError:\n"
+         "        r = \"s\"\n"
+         "    if i == 0:\n"
+         "        del T\n",
+         "rejected"),
+        ("annotation_after_rebind_in_loop",
+         "class K:\n"
+         "    pass\n"
+         "\n"
+         "\n"
+         "T = K\n"
+         "r = 0\n"
+         "for i in range(2):\n"
+         "    try:\n"
+         "        x: T = 1\n"
+         "    except NameError:\n"
+         "        r = \"s\"\n"
+         "    del T\n"
+         "    T = K\n",
+         "rejected"),
     ],
     "stmt:exprS": [
         ("discards_value", "xs = [1]\nxs.append(2)\nn = len(xs)\n"),
@@ -558,6 +600,11 @@ TRANSFERS: dict[str, list[tuple[str, str]]] = {
 }
 
 
+#: builtin rule key -> cases, for the rules whose cases aren't uniform enough to generate, e.g. a
+#: model fix that one probe pins.
+BUILTINS: dict[str, list[tuple]] = {
+}
+
 def build() -> list[dict]:
     cases: list[dict] = []
     for suffix, entries in sorted(BYTES.items()):
@@ -567,7 +614,7 @@ def build() -> list[dict]:
                 "name": name,
                 "source": BYTES_SETUP + f"r = {expression}\n",
             })
-    for table in (SYNTAX, TRANSFERS):
+    for table in (SYNTAX, TRANSFERS, BUILTINS):
         for rule, entries in sorted(table.items()):
             for entry in entries:
                 name, source = entry[0], entry[1]
@@ -576,6 +623,8 @@ def build() -> list[dict]:
                     case["expect"] = entry[2]
                 if len(entry) > 3 and entry[3] is not None:
                     case["min_python"] = list(entry[3])
+                if len(entry) > 4 and entry[4] is not None:
+                    case["gap"] = list(entry[4])
                 cases.append(case)
     return cases
 

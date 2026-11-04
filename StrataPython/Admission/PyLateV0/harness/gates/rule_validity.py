@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import ast
 import concurrent.futures
+import importlib.util
 import json
 import os
 import re
@@ -123,6 +124,29 @@ def inventory() -> dict[str, str]:
     items = {key: kind for kind, key in declared_rules()}
     items.update({key: "transfer" for key in transfer_claims()})
     return items
+
+
+#: The generator that writes `CASES`: the file must be exactly its output, so that running it
+#: never drops a case.
+GENERATOR = os.path.join(paths.HARNESS, "generators", "rule_validity_gen.py")
+
+
+def generated_mismatch() -> str | None:
+    """Why `CASES` differs from what `GENERATOR` writes, if it does."""
+    spec = importlib.util.spec_from_file_location("rule_validity_gen", GENERATOR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    expected = json.dumps({"cases": module.build()}, indent=1, sort_keys=True) + "\n"
+    with open(CASES, encoding="utf-8") as handle:
+        actual = handle.read()
+    if actual == expected:
+        return None
+    key = lambda case: json.dumps(case, sort_keys=True)  # noqa: E731
+    generated = {key(c) for c in module.build()}
+    committed = {key(c) for c in json.loads(actual)["cases"]}
+    return (f"{CASES} is not what {GENERATOR} writes: {len(committed - generated)} cases only in "
+            f"the file, {len(generated - committed)} only in the generator; add the cases to the "
+            "generator and run it")
 
 
 def load_cases() -> list[dict]:
@@ -441,6 +465,10 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     args = parser.parse_args()
 
+    stale = generated_mismatch()
+    if stale:
+        print(stale)
+        return 1
     items = inventory()
     cases = load_cases()
     if args.coverage:

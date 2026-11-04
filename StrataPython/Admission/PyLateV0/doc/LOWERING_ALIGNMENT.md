@@ -177,12 +177,12 @@ confirmed nor refuted. Five are blocked by one rule.
 
 | # | mechanism | probe blocked by | status of the mechanism itself |
 | --- | --- | --- | --- |
-| 11 | chained-comparison single-eval | `counter[0] += 1` → `unsupported-node` | chained comparison **is** admitted: `0 < mid() < 10` → `bool`. Single-evaluation of the middle operand is a side-effect property and remains unchecked |
-| 14 | default-argument def-time timing | `call_count[0] += 1` → `unsupported-node` | unchecked |
+| 11 | chained-comparison single-eval | `counter[0] += 1` → `unsupported-node` | a chained comparison is admitted only when every middle operand is a name or a constant; `0 < mid() < 10` is refused (`chained-comparison`) |
+| 14 | default-argument def-time timing | `call_count[0] += 1` → `unsupported-node` | a default that is not a constant or a negated number is refused (`nonliteral-default`) |
 | 15 | for-loop `iter()`-once | `self.iter_calls += 1` → `unsupported-node` | unchecked, and this is the mechanism a past soundness defect touched (`for` over a user iterable running zero iterations) |
 | 31 | dict key-before-value | `state['count'] += 1` → `unsupported-node` | dict literals with computed key and value **are** admitted; the order is unchecked |
 | 32 | f-string segment order | admitted, but the published probe's assertion is on a side-effect trace | f-strings are admitted; segment order unchecked |
-| 39 | chained assign shares one object | `assert a is b` → `identity-comparison` | `a = b = []` is admitted; whether a mutation through `a` is visible through `b` was inconclusive from tags alone |
+| 39 | chained assign shares one object | `assert a is b` → `identity-comparison` | a chained assignment is admitted only when its value is a name or a constant; `a = b = []` is refused (`chained-assignment`) |
 
 **The single highest-value item in this document:** four of these six are blocked
 by the *same* rejection — augmented assignment. Every published probe counts side
@@ -229,9 +229,10 @@ in `SUBSET_DEFINITION.md` §3 claims it is outside the subset.
 The direction is sound: it is an abort, a refusal to analyse, not a wrong value. But
 it makes any function that reads a module-level constant unanalysable.
 
-**No corpus program catches this.** Scanned all 250: functions reading a
+**No corpus program caught this.** Scanned all 250: functions reading a
 module-level binding they do not also assign locally — **zero**. That is why nine
-green gates coexist with the gap.
+green gates coexisted with the gap. The reader now refuses such a function
+(`global-read`), and `corpus/admission/reject_global_read.py` pins it.
 
 *To do, and this is the largest item in the document:*
 

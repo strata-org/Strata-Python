@@ -3,7 +3,6 @@
   "rules": [
    "class-body-stmt",
    "global-stmt",
-   "hash-eq-contract",
    "hook-override",
    "import",
    "lambda",
@@ -13,6 +12,7 @@
    "starred-arg",
    "starred-arg",
    "unsupported-node",
+   "user-equality",
    "with-stmt"
   ],
   "status": "rejected"
@@ -159,13 +159,13 @@
  },
  "admission/gr_he_eq_only.py": {
   "rules": [
-   "hash-eq-contract"
+   "user-equality"
   ],
   "status": "rejected"
  },
  "admission/gr_he_hash_only.py": {
   "rules": [
-   "hash-eq-contract"
+   "user-equality"
   ],
   "status": "rejected"
  },
@@ -410,6 +410,30 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_annotation_bound_in_branch.py": {
+  "rules": [
+   "unbound-annotation"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_annotation_bound_in_function.py": {
+  "rules": [
+   "unbound-annotation"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_assert_message.py": {
+  "rules": [
+   "assert-message"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_assign_then_def.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_async.py": {
   "rules": [
    "async-construct"
@@ -421,7 +445,32 @@
    "banned-builtin",
    "banned-builtin",
    "banned-builtin",
+   "banned-builtin",
    "banned-builtin"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_chained_assignment.py": {
+  "rules": [
+   "chained-assignment"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_chained_assignment_rebinds.py": {
+  "rules": [
+   "chained-assignment"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_chained_comparison.py": {
+  "rules": [
+   "chained-comparison"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_class_annotation_unbound.py": {
+  "rules": [
+   "unbound-annotation"
   ],
   "status": "rejected"
  },
@@ -439,9 +488,52 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_comp_filter_shadows_def.py": {
+  "rules": [
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_comp_target_shadows_def.py": {
+  "rules": [
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_def_and_class.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_del_def.py": {
+  "rules": [
+   "del-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_del_then_annotation.py": {
+  "rules": [
+   "unbound-annotation"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_duplicate_class.py": {
   "rules": [
-   "duplicate-class"
+   "duplicate-class",
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_duplicate_def.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_duplicate_method.py": {
+  "rules": [
+   "duplicate-method"
   ],
   "status": "rejected"
  },
@@ -457,6 +549,26 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_fn_annotation_later_class.py": {
+  "rules": [
+   "unbound-annotation",
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_fn_annotation_unimported.py": {
+  "rules": [
+   "unbound-annotation"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_fstring_format.py": {
+  "rules": [
+   "fstring-format",
+   "fstring-format"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_function_decorator.py": {
   "rules": [
    "function-decorator"
@@ -469,6 +581,13 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_global_read.py": {
+  "rules": [
+   "global-read",
+   "global-read"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_handler_name_collision.py": {
   "rules": [
    "handler-name-collision"
@@ -477,8 +596,8 @@
  },
  "admission/reject_hash_eq.py": {
   "rules": [
-   "hash-eq-contract",
-   "hash-eq-contract"
+   "user-equality",
+   "user-equality"
   ],
   "status": "rejected"
  },
@@ -508,6 +627,18 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_import_after_use.py": {
+  "rules": [
+   "unimported-name"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_import_alias.py": {
+  "rules": [
+   "import-alias"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_import_star.py": {
   "rules": [
    "import-star"
@@ -526,6 +657,12 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_local_import_shadows_def.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_match.py": {
   "rules": [
    "match-stmt"
@@ -535,6 +672,26 @@
  "admission/reject_metaclass.py": {
   "rules": [
    "metaclass-keyword"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_method_annotation_later.py": {
+  "rules": [
+   "unbound-annotation",
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_method_own_class_annotation.py": {
+  "rules": [
+   "unbound-annotation",
+   "unbound-annotation"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_module_dunder_read.py": {
+  "rules": [
+   "unmodelled-builtin"
   ],
   "status": "rejected"
  },
@@ -565,6 +722,12 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_nonliteral_default.py": {
+  "rules": [
+   "nonliteral-default"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_nonlocal.py": {
   "rules": [
    "nested-function",
@@ -582,6 +745,30 @@
  "admission/reject_nonstatic_base.py": {
   "rules": [
    "non-static-base"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_param_shadows_class.py": {
+  "rules": [
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_param_shadows_def.py": {
+  "rules": [
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_private_name.py": {
+  "rules": [
+   "private-name"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_raise_class_init.py": {
+  "rules": [
+   "use-before-def"
   ],
   "status": "rejected"
  },
@@ -604,6 +791,42 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_rebind_class.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_rebind_def.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_rebind_def_ann.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_rebind_def_for.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_rebind_def_tuple.py": {
+  "rules": [
+   "duplicate-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_rebound_builtin_call.py": {
+  "rules": [
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_recursion.py": {
   "rules": [
    "recursive-call",
@@ -618,6 +841,12 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_relative_import.py": {
+  "rules": [
+   "relative-import"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_scalar_constructors.py": {
   "rules": [
    "unmodeled-scalar-constructor",
@@ -626,6 +855,18 @@
    "unmodeled-scalar-constructor",
    "unmodeled-scalar-constructor",
    "unmodeled-scalar-constructor"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_setter_after_plain_def.py": {
+  "rules": [
+   "property-accessor"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_setter_without_property.py": {
+  "rules": [
+   "property-accessor"
   ],
   "status": "rejected"
  },
@@ -653,6 +894,18 @@
  "admission/reject_shape_store_primitive.py": {
   "rules": [
    "shape-store"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_slots_hide.py": {
+  "rules": [
+   "slots-hide-attribute"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_slots_hide_property.py": {
+  "rules": [
+   "slots-hide-attribute"
   ],
   "status": "rejected"
  },
@@ -708,6 +961,12 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_two_setters.py": {
+  "rules": [
+   "duplicate-method"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_type_params.py": {
   "rules": [
    "unsupported-node",
@@ -715,9 +974,29 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_typeddict_import_after_use.py": {
+  "rules": [
+   "unimported-name"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_typeddict_unimported.py": {
+  "rules": [
+   "unimported-name"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_unbound_annotation.py": {
+  "rules": [
+   "unbound-annotation",
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_unbound_base.py": {
   "rules": [
-   "unbound-base"
+   "unbound-base",
+   "use-before-def"
   ],
   "status": "rejected"
  },
@@ -726,6 +1005,18 @@
    "class-decorator",
    "unfrozen-dataclass",
    "unfrozen-dataclass"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_unimported_name.py": {
+  "rules": [
+   "unimported-name"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_unmodelled_builtin.py": {
+  "rules": [
+   "unmodelled-builtin"
   ],
   "status": "rejected"
  },
@@ -742,6 +1033,19 @@
    "unsupported-node",
    "unsupported-node",
    "unsupported-node"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_use_before_def.py": {
+  "rules": [
+   "use-before-def",
+   "use-before-def"
+  ],
+  "status": "rejected"
+ },
+ "admission/reject_user_ne.py": {
+  "rules": [
+   "user-equality"
   ],
   "status": "rejected"
  },
@@ -772,7 +1076,7 @@
  },
  "admission/t9_dunder.py": {
   "rules": [
-   "hash-eq-contract"
+   "user-equality"
   ],
   "status": "rejected"
  },
@@ -1532,9 +1836,9 @@
  },
  "generated/stress.py": {
   "rules": [
-   "hash-eq-contract",
    "unsupported-node",
-   "unsupported-node"
+   "unsupported-node",
+   "user-equality"
   ],
   "status": "rejected"
  },
@@ -3332,6 +3636,58 @@
    "status": "accepted"
   }
  },
+ "syntax/gt_builtin_call_before_def.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 1,
+   "policy": "audit",
+   "sites": 2,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 1,
+   "policy": "eafp",
+   "sites": 2,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 1,
+   "policy": "strict",
+   "sites": 2,
+   "status": "accepted"
+  }
+ },
+ "syntax/gt_chain_zero.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "audit",
+   "sites": 1,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "eafp",
+   "sites": 1,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "strict",
+   "sites": 1,
+   "status": "accepted"
+  }
+ },
  "syntax/gt_chained_cmp.py": {
   "audit": {
    "aborts": 0,
@@ -3437,30 +3793,11 @@
   }
  },
  "syntax/gt_eq_and_hash.py": {
-  "audit": {
-   "aborts": 0,
-   "deferred": 0,
-   "devirt": 0,
-   "policy": "audit",
-   "sites": 0,
-   "status": "accepted"
-  },
-  "eafp": {
-   "aborts": 0,
-   "deferred": 0,
-   "devirt": 0,
-   "policy": "eafp",
-   "sites": 0,
-   "status": "accepted"
-  },
-  "strict": {
-   "aborts": 0,
-   "deferred": 0,
-   "devirt": 0,
-   "policy": "strict",
-   "sites": 0,
-   "status": "accepted"
-  }
+  "rules": [
+   "user-equality",
+   "user-equality"
+  ],
+  "status": "rejected"
  },
  "syntax/gt_except_baseexception.py": {
   "audit": {
@@ -3566,6 +3903,32 @@
    "status": "accepted"
   }
  },
+ "syntax/gt_interleaved_defs.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 5,
+   "policy": "audit",
+   "sites": 5,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 5,
+   "policy": "eafp",
+   "sites": 5,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 5,
+   "policy": "strict",
+   "sites": 5,
+   "status": "accepted"
+  }
+ },
  "syntax/gt_kwargs_at_call.py": {
   "audit": {
    "aborts": 0,
@@ -3618,6 +3981,84 @@
    "status": "accepted"
   }
  },
+ "syntax/gt_module_ann_bytes.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 0,
+   "policy": "audit",
+   "sites": 0,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 0,
+   "policy": "eafp",
+   "sites": 0,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 0,
+   "policy": "strict",
+   "sites": 0,
+   "status": "accepted"
+  }
+ },
+ "syntax/gt_negative_default.py": {
+  "audit": {
+   "aborts": 1,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "audit",
+   "sites": 1,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 1,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "eafp",
+   "sites": 1,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 1,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "strict",
+   "sites": 1,
+   "status": "accepted"
+  }
+ },
+ "syntax/gt_nested_scope_names.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 4,
+   "policy": "audit",
+   "sites": 6,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 4,
+   "policy": "eafp",
+   "sites": 6,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 4,
+   "policy": "strict",
+   "sites": 6,
+   "status": "accepted"
+  }
+ },
  "syntax/gt_raise_name_call.py": {
   "audit": {
    "aborts": 0,
@@ -3641,6 +4082,32 @@
    "devirt": 1,
    "policy": "strict",
    "sites": 2,
+   "status": "accepted"
+  }
+ },
+ "syntax/gt_range_check.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 3,
+   "policy": "audit",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 3,
+   "policy": "eafp",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 3,
+   "policy": "strict",
+   "sites": 3,
    "status": "accepted"
   }
  },
