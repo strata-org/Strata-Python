@@ -1,0 +1,327 @@
+<!-- This file is "PyHard input restrictions, v2" of 2026-10-29, with "Mantle" renamed "Dyn"
+and its internal links and references left out.
+Its "Implemented today" and "Status" columns describe PyLate's POMAD v2 work, not the
+admission pass. The admission pass's own status for each restriction is the generated section
+"Admission pass" at the end. -->
+
+# PyHard input restrictions, v2
+
+**2026-10-29. Status: draft for review.** This catalog supersedes an earlier restrictions review and applies the review comments made on it. Each restriction has a category ID; the **old #** column links it to that review.
+
+Baseline: POMAD v2, with the homogeneous cell model assumed implemented. Annotation rules R1 to R7, which ANNO-1 names, and the evidence behind them are not part of this catalog.
+
+## 1. Reading the tables
+
+Each restriction row has an ID, its old number, and seven fields.
+
+- **Restriction**: the condition the input program must satisfy, in plain words.
+- **If allowed**: what goes wrong if PyHard admits the construct.
+- **Why**: the kind of obstacle.
+
+  - **runtime code generation**: In Python every function and class object is effectively created at runtime (a `class` statement runs its body and calls `__build_class__`), but for an admitted program we want the instructions and members of those objects to be explicitly readable in the program's source text. This tag marks constructs that instead compute them from runtime data: a dynamically computed string that gets passed to `exec` or `compile`, a namespace dict passed to three-argument `type()`, a metaclass that rewrites the namespace, or a `__code__` object assigned at runtime. Analyzing such a program would me evaluating and representing, inside the analysis, code or class definitions that exists only at runtime in the original python program and are not visible in the source text passed to the verification engine, which we cannot do for now.
+  - **unbounded dispatch**: this tag is for constructs such that the defunctionalization cannot be performed because the callables, classes, or attribute names that a callsite can reach are not a finite set known before execution and present in program text, so no finite dispatch table exists. We cannot 100% protect against this.
+  - **no abstract interpretation model**: this tag is for constructs for which the abstract interpreter has no usefully precise or no sound abstract value and transition model. 
+  - **no well-defined semantics**: this tag is for constructs where the semantics depends on memory addresses returned by `id(...)`, undocumented value interning behavior, hash order, the Python version, or any other another undocumented CPython choice (this is similar to implementation-defined or undefined behavior). 
+  - **breaks collection modeling assumptions**: since we want to offer tractable verification, we impose restrictions on programs that ensure that collections and comprehensions (list, set and dict) can be efficiently modeled all the way down to SMT. For instance, we assume that equality and hash agree, or that a comprehension iteratee expression has no side effects on the source collection it is ranging over. So we use this tag for python construct that break these restrictions in a way that would prevent us from using these efficient collection encodings, and would force us to use more general but much less tractable encodings.
+- **Checked on**: the level where the information that decides the check exists, in the target pipeline (the Python→Dyn translator on the AST, then Pylate on the Dyn CFG).
+
+  - **Python AST**: the syntax tree, with CPython's scope resolution.
+  - **Dyn CFG**: the translator's output.
+  - **AbsInt result**: the result of abstract interpretation (value sets, receiver types, write footprints, aliasing, float flags).
+  - **Verifier obligation**: the condition is not decided at admission; it is a proof obligation, and the run fails if it is not proved.
+- **Implemented today**: the component that enforces the restriction in the current code, with its rule name: Pylate's AST checker (violation names from `Pylate/Syntax/Check.lean` and `Pylate/Syntax/ClassTable.lean`), the Dyn translator, or none. This doc states the target; Pylate is being moved from the Python AST to the Dyn CFG, so this column records where each check lives during the transition.
+- **Status**, for what is implemented today (Pylate on the POMAD v2 branch, `c7df72e`):
+
+  - **DONE**: enforced as stated.
+  - **DONE-STRICT**: a stricter condition is enforced; the stated relaxation is not implemented.
+  - **TODO**: not enforced, or only partly.
+- **Notes**: the remaining gaps, and differences in the Dyn translator or on mainline.
+
+Rule names are Pylate violation names, checked on the POMAD branch at `c7df72e` on 2026-10-28.
+
+## 2. What the restrictions buy us
+
+The restrictions are conditions we check on the **input** program, to ensure that sound defunctionalization of the program can be performed. Our goal is that the defunctionalized program has the properties below, established by the lowering and the abstract interpretation pass before it gets translated to Strata Core.
+
+| # | property of the defunctionalized program | established by | status |
+| --- | --- | --- | --- |
+| P1 | every function value is a function object with code explicitly present in source text, created at one `def` or `lambda` site, together with its capture cell objects | lowering (`mkClosure` over captured cells) | DONE |
+| P2 | every callable reachable at any call site comes from a definition site in the program, or from an external callable described by a contract (Smithy, OpenAPI, Calyx, or a stub) | restrictions CGEN-10, CGEN-4, CGEN-5, CGEN-8 | TODO; CGEN-10 is partly enforced |
+| P3 | each dispatch table is computed by sound abstract interpretation over the admitted program, not at admission | POMAD | DONE (POMAD v2) |
+| P4 | every dispatch table ends in an `assert false` arm, so a missed case is a failed obligation, never a missing behavior | lowering of dispatch sites | DONE |
+| P5 | the control flow graph is reducible (this is a requirement of unstructured Strata.Core)  | by construction: Python's structured control flow cannot produce an irreducible graph (formerly D6.1) | DONE |
+| P6 | a construct the lowering cannot translate becomes `py.unsupported`, and the run fails | translator (`Translate.lean:86`, formerly D6.2) | DONE |
+
+### 2.1 Error modes for machine-raised exceptions
+
+The verifier runs in one of three error modes. A mode decides, for each exception the interpreter can raise, whether the raise is fatal (a proof obligation with no continuation) or an ordinary control-flow edge. A verdict is therefore a verdict under a mode: "proved under strict" and "proved under full Python semantics" are different claims.
+
+**Sources of a raise.** An explicit `raise` in user code is always an edge of the control flow graph. A machine-raised exception is one that an interpreter operation or a builtin raises (`d[k]`, `x.f`, `a / b`, `next(it)`, `int(s)`); its treatment depends on its category and the mode. The same exception type is therefore treated differently depending on where it is raised.
+
+| category | exceptions |
+| --- | --- |
+| dispatch | `TypeError`, `AttributeError`, `NameError`, `UnboundLocalError` |
+| key | `KeyError` |
+| index | `IndexError` |
+| arith | `ZeroDivisionError`, `OverflowError` |
+| value | `ValueError` |
+| exhaustion | `StopIteration` |
+| frozen | `FrozenInstanceError` |
+| resource | `RecursionError`, `MemoryError` |
+
+Each category is mapped to one of two policies:
+
+- **abort**: the raise must not happen. Each site emits a proof obligation that the raise is impossible, and the analysis continues on the non-raising states only.
+- **model**: the raise is an edge. It is routed to the matching handler or the function's exit, and joined at the merge points like any other edge.
+
+| mode | abort | model | admits |
+| --- | --- | --- | --- |
+| strict | all eight | none | programs in which no machine raise can happen |
+| EAFP | dispatch, index, arith, exhaustion, frozen, resource | key, value | the "easier to ask forgiveness than permission" style: a partial operation inside `try`/`except` with no precondition check |
+| full Python semantics | none | all eight | every Python execution |
+
+**The mode decides the pruning.** Under abort, the raising successor of a site carries an obligation and no state. The abstract interpreter and the symbolic executor continue only on the non-raising state, and a handler that only aborted categories reach is dead code. The pruning is sound: an unproved obligation fails the run, so no behavior is hidden. It is also what keeps the control flow graph small. Every modeled category adds an edge at each site that can raise it, and the edges meet at handlers, `done(k)` and the postamble, where they add joins. In the canonical-gallery measurements every category was modeled, so they are full-semantics numbers; the strict numbers have not been measured.
+
+**Points the modes must settle** (class relations checked on CPython 3.13):
+
+1. A handler matches by class, and the categories overlap in the class hierarchy: `FrozenInstanceError` subclasses `AttributeError`, `UnboundLocalError` subclasses `NameError`, `KeyError` and `IndexError` subclass `LookupError`, and `RecursionError` subclasses `RuntimeError`. The policy is chosen by the category of the raise site; whether the raise reaches `except AttributeError:` is then decided by the class.
+2. `StopIteration` raised by the iteration protocol of a `for` loop or a comprehension is the loop's exit, an edge in every mode. The exhaustion category covers explicit `next()` calls only.
+3. Some machine-raised exceptions are in no category: `RuntimeError` (a dict or set changing size during iteration, CMPR-3), `LookupError` raised directly, and `NotImplementedError`. Subclasses such as `UnicodeDecodeError` (a `ValueError`) need a rule: by class, or by the operation that raises them.
+4. A bare `raise` that re-raises a machine exception, and a `raise` inside an external contract or stub, need a source: user code or machine.
+5. Under strict, a program written in the EAFP style fails verification (its obligations are false); it is not rejected at admission. None of the restrictions in §3 depends on the mode.
+
+## 3. Input Restrictions
+
+Each restriction ID is a category prefix and a number. The **old #** column gives the restriction's number in that earlier review; `–` marks a restriction added in this version.
+
+### 3.1 Code generation and class creation (CGEN)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CGEN-1 | D1.1 | every class is created by a `class` statement: no programmatic class creation (three-argument `type()`, `types.new_class`) and no metaclass programming | the set of classes, their MROs, and their members are computed at runtime, so no dispatch table can enumerate them | runtime code generation, unbounded dispatch | Python AST | Pylate AST checker (`banned-builtin` for `type`, `import`, `metaclass-keyword`) | DONE |  |
+| CGEN-2 | – | a `class` statement appears only at module top level | a `class` statement inside a function or a loop creates a new class object each time it runs, and POMAD has no class recency to tell those classes apart (POMAD v2) | no abstract interpretation model | Python AST | Pylate AST checker (`nested-class`) | DONE | Row D1.1 of that earlier review calls nested classes admitted; that is out of date |
+| CGEN-3 | D1.2 | no `metaclass=` keyword | a metaclass can rewrite the namespace and the bases, and define `mro()` and `__call__` | runtime code generation, unbounded dispatch | Python AST | Pylate AST checker (`metaclass-keyword`) | DONE | the Dyn translator passes keywords to `__build_class__` |
+| CGEN-4 | D2.1 | no runtime code generation: no `eval`, `exec`, `compile`, `types.FunctionType`, `types.CodeType`; no assignment to `__code__`, `__defaults__`, `__closure__`, `__globals__`, or a function's `__dict__` | the new code exists only at runtime; analyzing it means evaluating, inside the analysis, the code the program builds | runtime code generation | Python AST | Pylate AST checker (`banned-builtin`, `shape-store`) | DONE |  |
+| CGEN-5 | D2.2 | function decorators are limited to `@property` and its setter, `@classmethod`, and `@staticmethod` | a decorator can return any object in place of the function, so the call site no longer reaches a known label | unbounded dispatch | Python AST | Pylate AST checker (`function-decorator`, `@property` only) | DONE-STRICT | TODO: `@classmethod`, `@staticmethod` |
+| CGEN-6 | D2.5 | no generator functions (`yield`, `yield from`) | a generator is a frame that its consumers suspend and resume. The analysis would need the frame encoding of §5 (CGEN-6 row), and a generator aliased by several variables and stepped from each is outside that encoding | no abstract interpretation model | Python AST | Pylate AST checker (`unsupported-node`); Dyn translator | DONE | Out of the fragment for now: no code action in the corpus defines a generator. The encoding is designed (§5) and prototyped in the last of the 15 examples of the PyHard proof workbench demo |
+| CGEN-7 | – | no coroutines: no `async def`, `await`, `async for`, `async with`, or async comprehension | a coroutine is a generator: CPython runs it on the same suspendable frame, and `await` delegates like `yield from`. It needs the frame encoding of CGEN-6, and in addition a model of the event loop, which decides how coroutines interleave | no abstract interpretation model | Python AST | Pylate AST checker (`async-construct`) | DONE | Out of the fragment for now (decision of 2026-10-29). This rests on a measured bytecode-level comparison with generators, and on run examples. When lifted, it is lifted together with CGEN-6, and needs a model of the event loop (which suspended task resumes next, and with which reply). CMPR-5 still applies: the corpus preprocessing rewrites `asyncio.gather` into a sequential `for` loop before admission, so no coroutine reaches Pylate |
+| CGEN-8 | D4.5 | no class decorator other than `@dataclass` with known arguments | a decorator can replace the class or rewrite its namespace | unbounded dispatch | Python AST | Pylate AST checker (`class-decorator`) | DONE | TODO: list the other decorators that can be modeled |
+| CGEN-9 | D1.3 | an `import` is admitted only if the imported module's code is itself admitted and analyzed, or the module has a contract; no dynamic imports (`importlib`, `__import__`) | a module's top-level code runs when it is first imported, with arbitrary effects; unanalyzed code at that point is code the analysis never sees | unbounded dispatch, no abstract interpretation model | Python AST, plus admission of the imported module | Pylate AST checker (`import`, `import-star`) | DONE-STRICT | every import is rejected except `from dataclasses import dataclass` and an allowlist of `typing` names. This also rejects `from __future__ import annotations` (see ANNO-1) |
+| CGEN-10 | D1.4 | a callable with no body has a contract that fixes its possible return types and its write footprint, with no `Any`; a callable with a body gets its return types from static analysis | an unconstrained return value can have any type, so every dispatch site it reaches has an unbounded table | unbounded dispatch | Python AST (contract signatures) | Pylate AST checker, partly (`stub-without-return-annotation`) | TODO | `any-in-contract` is not implemented |
+
+### 3.2 Reflection and selectors (REFL)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| REFL-1 | D3.1 | `getattr`, `hasattr`, `setattr`, `delattr` take a name that is a literal, or that abstract interpretation proves belongs to a finite set of literals | an attribute name computed at runtime is an unbounded selector: the dispatch table at that site cannot be finite, and a write with an unknown name breaks the declared shape (A6) | unbounded dispatch | AI result (Python AST for the literal case) | Pylate AST checker (`banned-builtin`, all four functions) | DONE-STRICT | TODO: the value-set relaxation |
+| REFL-2 | D3.3 | no reflective namespace access: no `vars`, `__dict__`, `globals()`, `locals()`, `sys.modules`; no reads or writes of a module's attributes | names become data: any binding can change behind the analysis, including the bindings dispatch depends on | unbounded dispatch, no abstract interpretation model | Python AST | Pylate AST checker (`banned-builtin`, `import`) | DONE |  |
+| REFL-3 | D4.7 | no shadowing or rebinding of builtin names, and no writes to `builtins` or `__builtins__` | every call to a builtin could reach an unknown callee | unbounded dispatch | Python AST | Pylate AST checker (`shadowed-builtin`); Dyn translator, partly | DONE | the translator rejects only writes to `__builtins__` |
+
+### 3.3 Bindings and scopes (BIND)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| BIND-1 | – | no `global` or `nonlocal` statement | Pylate's analysis does not model a write to a module slot or to an outer function's binding, so a later read would miss it | no abstract interpretation model | Python AST | Pylate AST checker (`global-stmt`, `nonlocal-stmt`) | DONE | the translator supports both (§5, D5.1 and D5.2) |
+| BIND-2 | – | no assignment expression (`:=`) | a binding inside an expression; the lowering has no expression-level write | no abstract interpretation model | Python AST | Pylate AST checker (`walrus`) | DONE |  |
+| BIND-3 | – | a `lambda` has plain parameters only: no defaults, no collectors, no keyword-only parameters | lambda defaults are evaluated at definition and stored on the function cell, which the lowering does not do for nested callables | no abstract interpretation model | Python AST | Pylate AST checker (`unsupported-node`) | DONE |  |
+
+### 3.4 Class shape and dispatch (SHAPE)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SHAPE-1 | D4.1 | a class's members are fixed by its declaration; an instance's attributes are fixed by its fully initialized state after `__init__` | the methods of a class can change while the program runs, so a dispatch table computed at one point is wrong at another, and class objects become heap cells the analysis must track as mutable | unbounded dispatch, no abstract interpretation model | AI result (the receiver is a class) | Pylate AST checker (`shape-store`) | DONE | `C.m = f` also aborts in the analysis |
+| SHAPE-2 | – | a class body holds only methods, annotated fields without defaults, `__slots__` as a literal tuple or list of strings, and a docstring | a class attribute or a class-level default is a value stored on the class object and shared by its instances; the analysis models instance fields only | no abstract interpretation model | Python AST | Pylate AST checker (`class-body-stmt`) | DONE | §5 lists class attributes as modeled (D2.3); one of the two is wrong and must be settled |
+| SHAPE-3 | D4.2 | no writes to `__class__`, `__bases__`, `__mro__` | an object's class or a class's MRO changes under existing dispatch tables, and a stored key's equality and hash can change under its container (A3) | unbounded dispatch, breaks collection modelling assumptions | Python AST | Pylate AST checker (`shape-store`) | DONE |  |
+| SHAPE-4 | D4.3 | no override of `__getattr__`, `__getattribute__`, `__setattr__`, `__delattr__`, `__new__` | attribute syntax stops meaning field access: every read or write may run arbitrary code, and `__new__` may return an instance of another class | unbounded dispatch, no abstract interpretation model | Python AST | Pylate AST checker (`hook-override`) | DONE |  |
+| SHAPE-5 | D4.4 | no override of `__instancecheck__` or `__subclasscheck__` | `isinstance` runs user code, so narrowing by `isinstance` is unsound | no abstract interpretation model | Python AST | Pylate AST checker, through CGEN-3 | DONE | `isinstance` looks these methods up on the metaclass, and metaclasses are rejected. No rule of its own |
+| SHAPE-6 | D4.9 | no in-place operator methods (`__iadd__` and the others) in user classes | `x += y` on such an object runs user code that may mutate `x` in place or return a new object; the analysis has no model of the augmented-assignment protocol | no abstract interpretation model | Python AST | Pylate AST checker (`reflected-dunder`) | DONE | moved back from §4, which listed it as supported; the translator lowers the protocol (`py.iAdd`), the analysis does not (§5) |
+| SHAPE-7 | D4.6 | a class's bases have at most 4 possible MROs (POMAD v2 MRO worlds); `class C(*bs)` is rejected | the set of possible class graphs is not bounded | no abstract interpretation model | Python AST (form), AI result (number of worlds) | Pylate AST checker (`mro-candidates-exceed-k`) | DONE |  |
+| SHAPE-8 | D4.8 | `super()` only in its zero-argument, immediately called form | `super(C, s)` starts the MRO walk at a class given at runtime, a dynamic MRO walk the analysis cannot fully model yet | no abstract interpretation model | Python AST | Pylate AST checker (`super-form`) | DONE | the translator lowers `super(C, s)` as a plain call |
+
+### 3.5 Equality, hashing, identity (EQHS)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EQHS-1 | D7.1 | no user `__eq__`, `__ne__`, or `__hash__`; among dataclasses, only frozen ones | a user equality may be inconsistent with its hash, unstable, effectful, or nonterminating; the extensional set and dict encoding (A1 to A4) is then unsound, and a sound model needs an operational hash table with user callbacks | breaks collection modelling assumptions | Python AST | Pylate AST checker, partly (`unfrozen-dataclass`, `hash-eq-contract`) | TODO | `hash-eq-contract` only rejects `__eq__` without `__hash__` and the reverse, so `Pylate/corpus/syntax/gt_eq_and_hash.py` is admitted |
+| EQHS-2 | D7.3 | `id(...)` is admitted only as an argument of `print`, or as an operand of `==` and `!=` against another `id(...)` | `id` returns the address of the object. If a program's output or control flow depends on an address, a verdict requires reproducing CPython's allocator. Two objects with disjoint lifetimes share an id in 994 of 1,000 measured trials | no well-defined semantics | Python AST | Pylate AST checker (`banned-builtin` bans `id`) | DONE-STRICT | TODO: the relaxation, with the id model of §5 (D7.4) |
+| EQHS-3 | D5.4 | `is` only against `None`, `True`, `False` | on integers and strings, `is` depends on CPython's interning (`1000 is 1000` is `True` in one code object, `c is int("1000")` is `False`). Between references, POMAD v2 erases the identity of bound-method objects, so `o.m is o.m` would be decided wrongly | no well-defined semantics, no abstract interpretation model | Python AST | Pylate AST checker (`identity-comparison`) | DONE | TODO: relax to references that abstract interpretation proves are neither scalars nor bound methods |
+| EQHS-4 | C5 | a dict key or set element that may be a float NaN is rejected | `nan != nan` breaks the structural equality the encoding assumes (A1): CPython finds a NaN key by identity only | breaks collection modelling assumptions | AI result (the float's NaN flag) | none | TODO |  |
+
+### 3.6 Comprehensions (CMPR)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| CMPR-1 | C1 | a comprehension has one `for` clause over a name target, and lowers to Dyn's high-level `forEach` form: a source, an iteratee expression, and optional filters | a comprehension in another shape has no contract in the comprehension encoding | breaks collection modelling assumptions | Python AST, Dyn CFG | Pylate AST checker (`multi-generator-comprehension`, `unsupported-node` for a non-name target) | DONE |  |
+| CMPR-2 | C2 | the iteratee and the filters of a comprehension have no side effects and capture no cells, for now: no writes, no walrus, no calls with a non-empty write footprint | the pointwise contract describes a state the program does not have; measured as a false proof. The state-history encoding that handles effects is not implemented | breaks collection modelling assumptions | AI result (write footprint), Python AST (walrus) | Pylate AST checker, partly (`walrus`) | TODO | the walrus part is enforced, because BIND-2 rejects every assignment expression; the write-footprint part is not |
+| CMPR-3 | C3 | no mutation of a dict or set while iterating over it, and no structural change to a comprehension's source | CPython raises `RuntimeError` for a dict or set, and a list iterator follows the changing length, so the source schedule the encoding assumes does not exist | breaks collection modelling assumptions | AI result, or a verifier obligation when the mutated object may be the source through an alias | none | TODO | `RuntimeError` is in no error category (§2.1) |
+| CMPR-4 | C4 | a generator expression is admitted only as the argument of an eager builtin (`list`, `tuple`, `set`, `dict`, `sum`, `min`, `max`, `sorted`, `any`, `all`, `str.join`), where it is consumed once | elsewhere its laziness is observable (examples below) and needs the generator model CGEN-6 excludes | no abstract interpretation model | Python AST | Pylate AST checker (`genexp-position`); Dyn translator (rejects every genexp) | DONE | the sole argument of `list`, `tuple`, `set`, `sum`, `min`, `max`, `sorted`, `any`, `all`, or `str.join` is rewritten to a comprehension, every other genexp is rejected. `dict` is not in Pylate's list |
+| CMPR-5 | C6 | `asyncio.gather` is admitted only when every call it dispatches is pure and the calls do not interfere: their write footprints are disjoint, no call reads a cell another call writes, and no call reads or writes an outer cell. Admitted calls are `call_boto3` and other callables whose contract declares an empty write footprint | the gather desugaring rewrites `asyncio.gather(f(x) for x in xs)` to a `for` loop over the branches; a `for` loop runs the branches sequentially and in order, while CPython's `asyncio.gather` runs them concurrently and leaves the interleaving to the scheduler. Modeling them as a loop is sound only when every interleaving yields the same final state, which is exactly the no-interference condition. 1,693 call sites across 1,382 corpus programs pass `return_exceptions=True`, and the desugaring assumes this disjointness in all of them without checking it (blocker A1) | breaks collection modelling assumptions, no abstract interpretation model | AI result (write and read footprints of each dispatched call), Python AST (`return_exceptions=True`) | none | TODO | the corpus preprocessing rewrites `asyncio.gather` into a sequential `for` loop without checking the condition |
+
+Why CMPR-4 needs eager, single consumption (measured, identical on CPython 3.13.5 and 3.14.7):
+
+| program | result | why it matters |
+| --- | --- | --- |
+| `sum(f(x) for x in [1, 2, 3])` | `6`; `f` ran on 1, 2, 3 | consumed once by an eager builtin: the same as the comprehension, so admitted |
+| `g = (f(x) for x in [1, 2, 3]); list(g); list(g)` | `[1, 2, 3]`, then `[]` | a stored generator is exhausted by its first consumer |
+| `any(f(x) > 1 for x in [1, 2, 3, 4])` | `True`; `f` ran on 1 and 2 only | `any` and `all` stop early, so the later elements' effects never happen |
+| `src = [1, 2]; g = (x for x in src); src.append(3); list(g)` | `[1, 2, 3]` | the source is read when consumed, not when the generator is created |
+| `g = (y for x in [1] for y in bad())` | no error at creation; `ValueError` at the first `next(g)` | only the outermost iterable is evaluated at creation; the rest is deferred |
+
+`zip`, `enumerate`, `map`, `filter`, and `reversed` return lazy iterators too, so their admission (§5) falls under the same condition: consumed once, by a `for` or an eager builtin.
+
+### 3.7 Collection operations (COLL)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| COLL-1 | – | no slices (`a[i:j]`) | the slice protocol is not lowered | no abstract interpretation model | Python AST | Pylate AST checker (`unsupported-node`) | DONE |  |
+| COLL-2 | – | no `**mapping` inside a dict literal | the merge of a mapping of unknown keys into a literal is not lowered | no abstract interpretation model | Python AST | Pylate AST checker (`starred-arg`) | DONE |  |
+
+### 3.8 Unpacking (UNPK)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| UNPK-1 | U1 | a starred assignment target (`a, *b = e`, `for a, *b in ...`) unpacks only a builtin container (tuple, list, dict, set, string, range), never an arbitrary iterator | a starred target consumes its iterator to exhaustion (measured: `first, *rest = gen(4)` consumed all 4 items), a loop over unknown data that needs either a loop invariant or an iterator model. Over a builtin container it is a slice | no abstract interpretation model | AI result (the source's possible types) | Pylate AST checker (`starred-arg`, every starred target) | DONE-STRICT | the remaining iterators would be those of builtin containers and of the lazy builtins (D1.5), which CMPR-4 restricts to single consumption. No Pylate rule was found for iteration through `__getitem__` alone; to check |
+
+### 3.9 Pattern matching (PATMAT)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PATMAT-1 | – | no `match` statement | structural pattern matching runs `__match_args__`, `__eq__`, and `isinstance` checks the analysis does not model | no abstract interpretation model | Python AST | Pylate AST checker (`match-stmt`) | DONE |  |
+
+### 3.10 Annotations (ANNO)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ANNO-1 | D1.6 | every annotation evaluates to the same value at declaration (3.13), at first read (3.14), and on every later evaluation; enforced by the two-pass check R1 to R7 | an annotation's value, its effects, and its errors then depend on the Python version and on when the program first reads it (the differences are measured) | no well-defined semantics | Python AST | Pylate AST checker and Dyn translator, partly (both reject `from __future__ import annotations`) | TODO | R1 to R7 are not implemented. The Dyn frontend accepts `x: Undefined`, which R2 rejects |
+| ANNO-2 | – | no PEP 695 type parameters (`def f[T]`, `class C[T]`) and no `type` aliases | their values are evaluated lazily, on first access, so they raise the same timing and version questions as 3.14 annotations (ANNO-1) | no abstract interpretation model | Python AST | Pylate AST checker (`unsupported-node`) | DONE |  |
+
+### 3.11 Value domains (VALS)
+
+| # | old # | restriction | if allowed | why | checked on | implemented today | status | notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| VALS-1 | – | no `bytes`, `complex`, or `Ellipsis` constants outside stub bodies | the analysis has no abstract domain for these values | no abstract interpretation model | Python AST | Pylate AST checker (`unsupported-node`, `constOf`) | DONE |  |
+| VALS-2 | – | no template strings (PEP 750) | a t-string builds a `Template` object that holds its interpolated values; the analysis has no model of it | no abstract interpretation model | Python AST | Pylate AST checker (`unsupported-node`) | DONE |  |
+
+## 4. Earlier restrictions that we can discard
+
+These restrictions can be discarded
+
+| # | former restriction | decision |
+| --- | --- | --- |
+| D3.2 | non-literal attribute names only for data reads and writes in dynamic mode | dropped |
+| D3.4 | no `*args` at call sites | supported (call-site splicing is admitted on the POMAD branch) |
+| D3.5 | parameter kinds in user functions limited to positional-or-keyword | supported on the POMAD branch: `lowerParams` admits every kind and `compileUserCallRule` keeps it. Mainline still compiles positional-only parameters as positional-or-keyword, the soundness bug this row recorded (`v(1, x=2)` is bound as `x = 2` where CPython raises `TypeError`) |
+| D5.1 | `nonlocal` as a write to a capture cell | supported (an admission, not a restriction) |
+| D5.2 | `global` writes rejected | supported |
+| D5.3 | writes to mutable default arguments rejected under `strict` | supported |
+| S1, S4 | `with`; `raise ... from ...`, `except*`, and `raise` of an arbitrary expression | supported (decision of 2026-10-29). Pylate at `c7df72e` still rejects them (`with-stmt`, `unsupported-node`) |
+| D6.1 | irreducible control flow graphs | not a restriction: Python's syntax cannot produce one (§2, P5) |
+| D6.2 | `unsupported(name)` rejected | a property of the lowered program (§2, P6) |
+| D7.2 | special methods invoked by builtins must be pure | replaced by CMPR-2 for comprehensions; other special methods are analyzed as ordinary calls (POMAD v2) |
+| former C2 | effectful comprehension bodies use the fold or state-history encoding | now the relaxation path of CMPR-2 |
+
+## 5. Admitted, with the modeling still to do
+
+These constructs are not restricted. Each needs its model before programs using it verify.
+
+| # | construct | modeling to do | status |
+| --- | --- | --- | --- |
+| D1.5 | `frozenset`, `bytearray`, `zip`, `enumerate`, `map`, `filter`, `reversed` | their equality and hash: `frozenset` is hashable (key sort K, normalized with `set`); `bytearray` is unhashable (value sort V); `zip`, `enumerate`, `map`, `filter`, `reversed` are lazy iterators, consumed once (CMPR-4). POMAD v2 reports wrong answers on all of them today | TODO |
+| D2.3 | lambdas and nested functions; class methods and class attributes | function objects with capture cell objects (P1) | DONE (POMAD v2) |
+| CGEN-6 | generator functions | `yield` is a call-shaped instruction with an on-raise successor, `%x = py.yield(%v) ^err(%e)`. Resumed by `next()` or `send(x)`, it falls through with the sent value; resumed by `throw(e)` or `close()` (which throws `GeneratorExit`), it leaves by `^err` with the exception, so a `finally` around a `yield` reaches `fin(k)` through the ordinary completion machinery. The generator's exit block applies Python's boundary rules: `Return v` becomes `Raise StopIteration(v)`, a `StopIteration` raised inside the body becomes `RuntimeError`, and a `yield` reached while closing is an error. On the consumer side, `next`, `send`, `throw`, and `close` are ordinary calls whose completions follow from how the generator step completed; a `for` loop that exits early closes the iterator at `done(k)` and discards any exception `close` raises. For verification the body is cut at each `yield` into step functions over a frame, a value holding the resume point and the locals live across a `yield`; one step runs from a resume point to the next `yield` or to the exit. In Lean the consumer holds the frame as an ordinary value. In SMT the steps become Horn clauses with one invariant per resume point (Spacer inferred the invariant in the prototype); well-formedness requires an invariant in front of every `yield`. Excluded even then: one generator aliased by several variables and stepped from each | TODO (designed and prototyped, not implemented) |
+| D2.4 | callables stored in local bindings | a call site dispatches over the function objects the binding may hold | DONE (homogeneous function cells) |
+| D3.4 | `*args` and `**kwargs` at call sites | an abstract `CallInput`: the positional arguments as an abstract tuple (length interval, exact end positions, middle summary) and the keywords as an abstract dict (literal keys marked must or may, a summary, an open bit). Binding as in §5.1 | DONE coarse: the POMAD branch binds an exact-size or closed-key source exactly, and otherwise marks every remaining parameter as maybe supplied, with arity as an obligation and a `TypeError` outcome. TODO: the abstract `CallInput` |
+| D3.5 | all parameter kinds in user functions: positional-only, keyword-only, `*args`, `**kwargs` | keep each parameter's kind through Pylate's `Param` and compile it as such (`compileUserCallRule`); store each default's definition-time value on the function cell (POMAD v2) instead of widening an omitted default to `any`; bind as in §5.1 | DONE for the kinds on the POMAD branch; TODO: port to mainline, and check how defaults are stored |
+| U2 | tuple assignment and unpacking: `a, b = e`, `a, *b, c = e`, nested targets, `for k, v in ...` | as in §5.2 | TODO; Dyn has `py.unpackEx v before after`, and POMAD binds exactly when the positions fall inside the window |
+| SHAPE-7 | uncertain bases and MROs | POMAD v2 MRO worlds | DONE |
+| SHAPE-6 | in-place operator methods (`__iadd__`, ...) | the augmented-assignment protocol (`py.iAdd` and friends in the translator); lifts restriction SHAPE-6 | TODO in the analysis |
+| D7.4 | `id(...)` beyond EQHS-2 | each object's id is a nondeterministic integer, fixed for that object once observed, and distinct from the ids of the other objects alive at the same time; objects with disjoint lifetimes may share one. The hash of an identity-hashed object, the iteration order of a set of such objects, and the default `repr` are unconstrained. This matches every CPython behavior measured. Distinctness needs liveness; without it the model drops distinctness, which stays sound but leaves `id(a) != id(b)` unprovable. Lifts restriction EQHS-2 | TODO |
+| D5.1, D5.2, D5.3 | `nonlocal`, `global` writes, mutable defaults | a capture cell; a module slot; one shared cell per `def` site; lifts restriction BIND-1 | DONE in the translator; TODO in Pylate, which rejects `nonlocal` and `global` (BIND-1) |
+
+### 5.1 Call binding without loop invariants
+
+CPython binds arguments in `initialize_locals` (in CPython's `Python/ceval.c`), which loops over the positional arguments, over the keyword names, over the parameter names for each keyword, and over the defaults. With a fixed call shape every bound is known, and Pylate's `Signature.bind` (`Pylate/RuleLang/Plan.lean`) unrolls them. A splat (`f(*xs, **d)`) makes the argument count and the keyword set symbolic, but the callee's parameter list stays finite: `n` positional parameters, `m` keyword-only parameters, optionally `*rest` and `**kw`. The binder therefore iterates over the parameters and queries the abstract arguments, one step per parameter:
+
+| step | abstract operation | cases |
+| --- | --- | --- |
+| positional parameter `i` | `i < len(args)`? then `args[i]`; otherwise keyword `p_i`, then the default | decided by the length interval, or both kept |
+| `*rest` | `args[n:]`, a slice: an abstract tuple of length `len - n` | no iteration |
+| too many positional arguments (no `*rest`) | `len(args) > n` | a `TypeError` outcome when possible |
+| keyword-only parameter `p` | `"p" in kwargs` | must, may, or absent, from the literal-key domain |
+| an argument given both positionally and by keyword | `i < len(args)` and `"p_i" in kwargs` | a `TypeError` outcome when possible |
+| `**kw` | `kwargs` minus the named parameters | a set difference on literal keys; the summary carries over |
+| an unexpected keyword (no `**kw`) | a key outside the parameter names | definite when every key is literal, possible otherwise |
+| a missing required argument | supplied neither positionally nor by keyword, and no default | a `TypeError` outcome |
+
+A `TypeError` outcome is an edge when the mode models the dispatch category, and an obligation otherwise (§2.1). The length test splits a call into at most `n + 2` cases per target (`len = 0, ..., n` and `len > n`), bounded by the signature, never by the data. Measured on CPython 3.13.5 and 3.14.7: for `def f(a, b, *rest, k=0)`, `f(*xs, k=9)` raises `TypeError` (missing `b`) for `xs = [1]`, and returns `(1, 2, (), 9)` for `[1, 2]` and `(1, 2, (3, 4), 9)` for `[1, 2, 3, 4]`. On the SMT side the same structure is an if-then-else on `Seq_len` plus `Seq_extract` for `*rest`, with no quantifier.
+
+Precision is lost, soundly, in three places: a parameter that falls on a middle position gets the summary value; an open key set makes "unexpected keyword" possible instead of definite; an imprecise length keeps several cases alive.
+
+### 5.2 Parameter unpacking without loop invariants
+
+CPython's `UNPACK_SEQUENCE n` takes a fast path for exact tuples and lists and otherwise calls `next()` at most `n + 1` times before checking the count, so its loop is bounded by the number of targets. A `ValueError` outcome below is an edge or an obligation according to the mode (§2.1). Measured: `x, y = <5 items>` consumed 3 items and raised "too many values to unpack (expected 2)"; `x, y, z = <2 items>` consumed 2 and raised "not enough values to unpack (expected 3, got 2)".
+
+| form | abstract treatment | loop? |
+| --- | --- | --- |
+| `a, b = e`, `e` a tuple or list | `len(e) == 2`: bind `e[0]` and `e[1]`; otherwise a `ValueError` outcome | no |
+| the same from an iterator | `n + 1` abstract `next()` steps, unrolled, with their effects in order | bounded by `n + 1` |
+| `a, *b, c = e`, `e` a tuple or list | `len >= 2`: `a = e[0]`, `c = e[-1]`, `b = list(e[1:-1])`; otherwise a `ValueError` outcome | no |
+| `first, *rest = <iterator>` | consumes the whole iterator | unbounded: restricted by UNPK-1 |
+| a set source | the targets receive the set's iteration order, which is unspecified | no; the values are nondeterministic (D7.4) |
+| `a, b = b, a` | evaluate the whole right-hand side, then assign | no |
+| `i, a[i] = 1, 5` | targets are assigned left to right after the right-hand side is evaluated, so `a[i]` uses the new `i` (measured: `a == [0, 5]`) | no; the lowering evaluates target subscripts at assignment time |
+
+
+## Admission pass
+
+The admission pass (`StrataPython/Admission.lean`, docs/PythonToDyn.md §11) checks these
+restrictions on the input program. For each restriction of §3, the table gives how far the pass
+enforces it and the pass's rules that do it. It is generated from `restrictionStatus` and each
+rule's `enforces` list; the test `StrataPythonTestExtra/AdmissionDocsTest.lean` keeps it equal to
+them, and checks that every ID of §3 has a row.
+
+<!-- admission pass status: generated, do not edit -->
+| Restriction | Status | Rules | Note |
+|---|---|---|---|
+| CGEN-1 | enforced | `dynamic-code`, `metaclass` |  |
+| CGEN-2 | not enforced yet | none |  |
+| CGEN-3 | enforced | `metaclass` |  |
+| CGEN-4 | enforced | `dynamic-code`, `rigid-shapes` |  |
+| CGEN-5 | not enforced yet | none |  |
+| CGEN-6 | not enforced yet | none |  |
+| CGEN-7 | not enforced yet | none |  |
+| CGEN-8 | not enforced yet | none |  |
+| CGEN-9 | stricter | `dynamic-import`, `unmodelled-module`, `unmodelled-member` | only the modules that an allowlist or a PySpec spec admits |
+| CGEN-10 | not enforced yet | none |  |
+| REFL-1 | stricter | `unmodelled-builtin`, `computed-name` | getattr, hasattr, setattr and delattr are not modelled yet, so every use is rejected |
+| REFL-2 | admits plain reads | `dynamic-code`, `introspection`, `rigid-shapes`, `unmodelled-dunder` | a plain read of another module's attribute is admitted: a program reads another module's constants and functions this way. `vars`, `globals`, `locals`, `__dict__`, `sys.modules` and writes to another module's attributes are rejected, so such an attribute changes only in the module that defines it |
+| REFL-3 | partly enforced | `builtins-module`, `rebinding` | only a binding of a builtin's name that a class statement can see |
+| BIND-1 | not enforced yet | none |  |
+| BIND-2 | not enforced yet | none |  |
+| BIND-3 | not enforced yet | none |  |
+| SHAPE-1 | partly enforced | `rigid-shapes`, `first-write-after-init`, `kind-change` | an analysis-based part; a write to a class attribute is first-write-after-init's or kind-change's |
+| SHAPE-2 | not enforced yet | none |  |
+| SHAPE-3 | enforced | `frozen-class-graph`, `unmodelled-dunder` | a write in a function is rejected as frozen-class-graph; any other write as an unmodelled dunder |
+| SHAPE-4 | enforced | `mro-bypass`, `unmodelled-dunder` | a definition of `__getattr__` or `__getattribute__` is rejected as an unmodelled dunder |
+| SHAPE-5 | enforced | `metaclass` |  |
+| SHAPE-6 | enforced | `unmodelled-dunder` |  |
+| SHAPE-7 | stricter | `computed-base` | every base must resolve statically, so a class has one MRO |
+| SHAPE-8 | partly enforced | `unmodelled-builtin` | `super` with arguments is rejected; a `super()` that isn't called at once is not yet |
+| EQHS-1 | partly enforced | `hashing`, `user-equality` | a dataclass that isn't frozen is not rejected yet |
+| EQHS-2 | stricter | `identity` | every use of `id` is rejected |
+| EQHS-3 | partly enforced | `identity` | only an `is` whose operand is a value literal; an `is` between names that hold such values is not decided |
+| EQHS-4 | not enforced yet | none |  |
+| CMPR-1 | not enforced yet | none |  |
+| CMPR-2 | not enforced yet | none |  |
+| CMPR-3 | partly enforced | `mutation-during-iteration` | dicts and sets only, through PyLate v0's analysis |
+| CMPR-4 | not enforced yet | none |  |
+| CMPR-5 | stricter | `unmodelled-module`, `unmodelled-member` | asyncio is not admitted |
+| COLL-1 | not enforced yet | none |  |
+| COLL-2 | not enforced yet | none |  |
+| UNPK-1 | not enforced yet | none |  |
+| PATMAT-1 | not enforced yet | none |  |
+| ANNO-1 | partly enforced | `annotations` | only typing annotations; the pass doesn't check ANNO-1's rules R1 to R7 yet |
+| ANNO-2 | not enforced yet | none |  |
+| VALS-1 | not enforced yet | none |  |
+| VALS-2 | enforced | none | CPython 3.12's parser has no template strings, so the parser refuses every module with one |
+<!-- end of admission pass status -->

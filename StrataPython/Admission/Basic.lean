@@ -106,7 +106,9 @@ inductive Rule where
   that doesn't come through it, e.g. a `.ion` file that `pydyn` or `pyAnalyze` reads. It misses
   the compiler's other errors, e.g. `x = *a`, which `unmodelled-syntax` rejects. -/
   | syntaxError
-  /-- A dict or set whose keys change while it is iterated, which PyLate v0 finds. -/
+  /-- A loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes
+  another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise,
+  so this may also reject a program that raises before the loop. -/
   | mutationDuringIteration
   /-- Iteration through `__getitem__` without `__iter__`, which PyLate v0 finds. -/
   | getitemIteration
@@ -147,6 +149,82 @@ def Rule.id : Rule → String
   | .mutationDuringIteration => "mutation-during-iteration"
   | .getitemIteration => "getitem-iteration"
   | .typedDictShape => "typed-dict-shape"
+
+/-- Every rule (`Rule.mem_all`). -/
+def Rule.all : List Rule :=
+  [.dynamicCode, .dynamicImport, .threadsSignals, .finalization, .rawMemory, .builtinsModule,
+   .introspection, .identity, .hashing, .annotations, .moduleValue, .rigidShapes,
+   .frozenClassGraph, .mroBypass, .classNamespace, .metaclass, .rebinding, .importCycle,
+   .unmodelledModule, .unmodelledMember, .unmodelledBuiltin, .unmodelledDunder, .computedName,
+   .computedBase, .userEquality, .keysBinding, .unmodelledSyntax, .syntaxError,
+   .mutationDuringIteration, .getitemIteration,
+   .typedDictShape]
+
+/-- `Rule.all` lists every rule. -/
+theorem Rule.mem_all (r : Rule) : r ∈ Rule.all := by
+  cases r <;> simp [Rule.all]
+
+/-- What the rule rejects, in a few words, for the docs. -/
+def Rule.summary : Rule → String
+  | .dynamicCode => "code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`, `breakpoint`, `types.FunctionType`, `type` with other than one argument"
+  | .dynamicImport => "a module imported by a computed name, `from m import *`, or a module-level `__getattr__`"
+  | .threadsSignals => "threads and signals"
+  | .finalization => "finalization and weak references"
+  | .rawMemory => "memory outside the object model, and objects rebuilt from bytes"
+  | .builtinsModule => "the builtins module"
+  | .introspection =>
+    "frames, tracebacks, code objects, `__self__`, every member of `sys` but those that only read a fact about the interpreter (`sysAdmittedMembers`), e.g. `sys.version_info` and `sys.getrecursionlimit`, also one that a model of `sys` declares, and every member of a module below `sys`, e.g. `sys.monitoring.register_callback`. So `sys.modules`, `sys.setrecursionlimit`, `sys.settrace`, `sys.excepthook` and an unknown member such as `sys.foo` are rejected. On a program object, such a name is an ordinary attribute"
+  | .identity => "`id`, and `is` on values whose identity CPython leaves undefined"
+  | .hashing => "a hash that disagrees with equality"
+  | .annotations => "an annotation that is not a type"
+  | .moduleValue => "a module used as a value"
+  | .rigidShapes => "a write that adds or deletes an attribute, any use of an object's `__dict__` (a read too), or a write to another module's attribute"
+  | .frozenClassGraph => "a write to `__class__` or `__bases__` in a function"
+  | .mroBypass => "an override that bypasses the class hierarchy, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass"
+  | .classNamespace => "a class body whose names depend on run-time values, or that binds a name twice"
+  | .metaclass => "a metaclass"
+  | .rebinding => "a second binding of a name that class declarations rely on, or of a builtin's name where a class statement can see it"
+  | .importCycle => "modules of the program that import each other in a cycle"
+  | .unmodelledModule => "a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have"
+  | .unmodelledMember => "a member of an admitted module that has no model yet"
+  | .unmodelledBuiltin => "a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=`"
+  | .unmodelledDunder => "a dunder attribute or method that has no model yet, and `__mro__` other than on a program class"
+  | .computedName => "`getattr` or `hasattr` with a computed attribute name"
+  | .computedBase => "a class base that the pass can't resolve"
+  | .userEquality => "a user `__eq__`, `__ne__` or `__hash__`"
+  | .keysBinding => "a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name`"
+  | .unmodelledSyntax => "a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, a format spec with a nested replacement field, e.g. `f\"{x:>{w}}\"`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order"
+  | .syntaxError => "a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, or a bare `except:` that isn't last; or a binding of `__debug__`, which the pass finds itself. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input"
+  | .mutationDuringIteration => "a loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise, so this may also reject a program that raises before the loop"
+  | .getitemIteration => "iteration through `__getitem__` without `__iter__`"
+  | .typedDictShape => "a TypedDict operation that changes its declared shape"
+
+/-- Where the rule comes from: the restriction IDs of docs/PyHardInputRestrictions.md §3, such as
+CGEN-2; a section of POMAD (StrataPython/Admission/PyLateV0/doc/POMAD.md); CPython 3.12's
+compiler; or the admission pass's own design, in docs/PythonToDyn.md §11. -/
+def Rule.source : Rule → String
+  | .dynamicCode => "CGEN-1, CGEN-4"
+  | .introspection => "REFL-2"
+  | .identity => "EQHS-2, EQHS-3"
+  | .hashing | .userEquality => "EQHS-1"
+  | .annotations => "ANNO-1"
+  | .rigidShapes => "POMAD §4.9; SHAPE-1"
+  | .classNamespace => "POMAD §5.2"
+  | .frozenClassGraph => "POMAD §5.2; SHAPE-3"
+  | .mroBypass => "POMAD §5.2; SHAPE-4"
+  | .builtinsModule | .rebinding => "REFL-3"
+  | .unmodelledDunder => "SHAPE-6"
+  | .unmodelledBuiltin => "SHAPE-8"
+  | .metaclass => "CGEN-3, SHAPE-5"
+  | .dynamicImport => "POMAD §5.5; CGEN-9"
+  | .threadsSignals | .finalization | .rawMemory | .importCycle | .getitemIteration => "POMAD §5.5"
+  | .computedName => "POMAD §4.7; REFL-1"
+  | .computedBase => "SHAPE-7"
+  | .unmodelledModule | .unmodelledMember => "CGEN-9, CMPR-5"
+  | .syntaxError => "CPython 3.12's compiler"
+  | .mutationDuringIteration => "CMPR-3"
+  | .typedDictShape => "POMAD §4.9"
+  | .moduleValue | .keysBinding | .unmodelledSyntax => "docs/PythonToDyn.md §11"
 
 /-- Whether the rule rejects by design or not yet. -/
 def Rule.reason : Rule → Reason

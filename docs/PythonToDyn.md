@@ -1689,48 +1689,186 @@ entry: the builder drops the others, such as the `catch` of a `try` body that ca
 ## 11. Coverage
 
 *Implemented* marks what `PyTranslate.translate` lowers. It rejects every other construct with
-a diagnostic.
+a diagnostic. *Reason* says whether PyHard leaves an unsupported construct out by design or
+doesn't support it yet.
 
-| Construct | Section | Status |
-|---|---|---|
-| module body; `def`, nested too, and `lambda`, with positional, positional-only, keyword-only, `*args` and `**kwargs` parameters, defaults, annotations and decorators; prologue; `return` | §5.2–§5.5 | specified; implemented |
-| name resolution (all five kinds, mangling, compile-time errors) | §5.1 | specified; implemented (`PyScope.analyze`, CPython 3.12 model) |
-| local names | §5.1 | specified; implemented |
-| cell and free names | §5.1 | specified; implemented |
-| global names, `global`, builtins | §5.1 | specified; implemented |
-| `import`, `from … import` | §6.1 | specified; implemented |
-| relative import, `import *` | §6.1 | unsupported (rejected by the scope pass and the translator) |
-| expression statement, `pass`, assignment to a name (chained too) | §6.1 | specified; implemented |
-| assignment to an attribute or subscript | §6.1 | specified; implemented |
-| tuple and starred targets | §6.1 | specified; implemented |
-| augmented assignment | §6.1 | specified; implemented |
-| annotated assignment | §6.1 | specified; implemented |
-| `del` | §6.1 | specified; implemented |
-| `assert` | §6.1 | specified; implemented |
-| `nonlocal` | §6.6 | specified; implemented |
-| `if` / `elif` / `else` | §6.2 | specified; implemented |
-| literals, `...`, every binary and unary operator, comparisons (chained too), `and`, `or`, `x if c else y` | §6.3 | specified; implemented |
-| conditions (`transCond`) | §6.2 | specified; implemented |
-| calls, with keywords, `*` and `**` | §6.3 | specified; implemented |
-| displays and unpacking in them | §6.3 | specified; implemented |
-| attribute, subscript, slice (inside a tuple too) | §6.3 | specified; implemented |
-| f-strings | §6.3 | specified; implemented |
-| walrus | §6.3 | specified; implemented |
-| complex literal, t-string | §6.3 | unsupported |
-| `while` / `else`, `break`, `continue` | §6.4–§6.5 | specified; implemented |
-| `for` / `else` | §6.4 | specified; implemented |
-| closures | §6.6 | specified; implemented |
-| `class`, bases, keywords, decorators | §6.7 | specified; implemented |
-| zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6) |
-| list, set and dict comprehensions | §6.8 | specified; implemented |
-| generator expressions, `yield` | §6.8 | unsupported; a generator function is a stub |
-| `raise`, `raise … from` | §7.1 | specified; implemented |
-| bare `raise` | §7.1 | specified; implemented |
-| `try` / `except` / `else` | §7.2 | specified; implemented |
-| `finally` | §7.2 | specified; implemented |
-| `with`, several items | §7.3 | specified; implemented |
-| `async`, `await`, `match`, `except*`, `type`, PEP 695 | §6.9 | unsupported; an `async def` is a stub |
-| facts from the admission pass | §6.10 | specified; implemented |
+| Construct | Section | Status | Reason |
+|---|---|---|---|
+| module body; `def`, nested too, and `lambda`, with positional, positional-only, keyword-only, `*args` and `**kwargs` parameters, defaults, annotations and decorators; prologue; `return` | §5.2–§5.5 | specified; implemented |  |
+| name resolution (all five kinds, mangling, compile-time errors) | §5.1 | specified; implemented (`PyScope.analyze`, CPython 3.12 model) |  |
+| local names | §5.1 | specified; implemented |  |
+| cell and free names | §5.1 | specified; implemented |  |
+| global names, `global`, builtins | §5.1 | specified; implemented |  |
+| `import`, `from … import` | §6.1 | specified; implemented |  |
+| relative import, `import *` | §6.1 | unsupported (rejected by the scope pass and the translator) | relative import: not yet; `import *`: by design (`dynamic-import`) |
+| expression statement, `pass`, assignment to a name (chained too) | §6.1 | specified; implemented |  |
+| assignment to an attribute or subscript | §6.1 | specified; implemented |  |
+| tuple and starred targets | §6.1 | specified; implemented |  |
+| augmented assignment | §6.1 | specified; implemented |  |
+| annotated assignment | §6.1 | specified; implemented |  |
+| `del` | §6.1 | specified; implemented |  |
+| `assert` | §6.1 | specified; implemented |  |
+| `nonlocal` | §6.6 | specified; implemented |  |
+| `if` / `elif` / `else` | §6.2 | specified; implemented |  |
+| literals, `...`, every binary and unary operator, comparisons (chained too), `and`, `or`, `x if c else y` | §6.3 | specified; implemented |  |
+| conditions (`transCond`) | §6.2 | specified; implemented |  |
+| calls, with keywords, `*` and `**` | §6.3 | specified; implemented |  |
+| displays and unpacking in them | §6.3 | specified; implemented |  |
+| attribute, subscript, slice (inside a tuple too) | §6.3 | specified; implemented |  |
+| f-strings | §6.3 | specified; implemented |  |
+| walrus | §6.3 | specified; implemented |  |
+| complex literal, t-string | §6.3 | unsupported | complex literal: not yet; t-string: as CPython 3.12, a syntax error |
+| `while` / `else`, `break`, `continue` | §6.4–§6.5 | specified; implemented |  |
+| `for` / `else` | §6.4 | specified; implemented |  |
+| closures | §6.6 | specified; implemented |  |
+| `class`, bases, keywords, decorators | §6.7 | specified; implemented |  |
+| zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6) |  |
+| list, set and dict comprehensions | §6.8 | specified; implemented |  |
+| generator expressions, `yield` | §6.8 | unsupported; a generator function is a stub | not yet |
+| `raise`, `raise … from` | §7.1 | specified; implemented |  |
+| bare `raise` | §7.1 | specified; implemented |  |
+| `try` / `except` / `else` | §7.2 | specified; implemented |  |
+| `finally` | §7.2 | specified; implemented |  |
+| `with`, several items | §7.3 | specified; implemented |  |
+| `async`, `await`, `match`, `except*`, `type`, PEP 695 | §6.9 | unsupported; an `async def` is a stub | not yet |
+| facts from the admission pass | §6.10 | specified; implemented |  |
+
+The admission pass (`StrataPython/Admission.lean`) decides whether PyHard admits a whole
+program, and rejects by default: a module, a member, a builtin or a dunder that no list admits is
+rejected as "not yet". A program that the pass admits can still fail translation: the
+translator rejects as "not yet" the constructs that the table above marks unsupported. The pass's
+rules follow, generated from `Rule.all` and `AnalysisRule.all` (the
+test `StrataPythonTestExtra/AdmissionDocsTest.lean` keeps the tables equal to them).
+The "Source" column gives where a rule comes from: restriction IDs of
+docs/PyHardInputRestrictions.md, a section of POMAD
+(StrataPython/Admission/PyLateV0/doc/POMAD.md), CPython 3.12's compiler, or this section, for a
+rule of the pass's own design.
+The "Enforces" column names the restrictions of "PyHard input restrictions, v2"
+(docs/PyHardInputRestrictions.md, §3) that each rule enforces; that doc's last section gives the
+pass's status for each restriction.
+
+<!-- admission rules: generated, do not edit -->
+The rules that reject a program:
+
+| Rule | What it rejects | Reason | Decided by | Enforces | Source |
+|---|---|---|---|---|---|
+| `dynamic-code` | code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`, `breakpoint`, `types.FunctionType`, `type` with other than one argument | by design | the syntactic rules | CGEN-1, CGEN-4, REFL-2 | CGEN-1, CGEN-4 |
+| `dynamic-import` | a module imported by a computed name, `from m import *`, or a module-level `__getattr__` | by design | the syntactic rules | CGEN-9 | POMAD §5.5; CGEN-9 |
+| `threads-signals` | threads and signals | by design | the syntactic rules | none | POMAD §5.5 |
+| `finalization` | finalization and weak references | by design | the syntactic rules | none | POMAD §5.5 |
+| `raw-memory` | memory outside the object model, and objects rebuilt from bytes | by design | the syntactic rules | none | POMAD §5.5 |
+| `builtins-module` | the builtins module | by design | the syntactic rules | REFL-3 | REFL-3 |
+| `introspection` | frames, tracebacks, code objects, `__self__`, every member of `sys` but those that only read a fact about the interpreter (`sysAdmittedMembers`), e.g. `sys.version_info` and `sys.getrecursionlimit`, also one that a model of `sys` declares, and every member of a module below `sys`, e.g. `sys.monitoring.register_callback`. So `sys.modules`, `sys.setrecursionlimit`, `sys.settrace`, `sys.excepthook` and an unknown member such as `sys.foo` are rejected. On a program object, such a name is an ordinary attribute | by design | the syntactic rules | REFL-2 | REFL-2 |
+| `identity` | `id`, and `is` on values whose identity CPython leaves undefined | by design | the syntactic rules | EQHS-2, EQHS-3 | EQHS-2, EQHS-3 |
+| `hashing` | a hash that disagrees with equality | by design | the syntactic rules | EQHS-1 | EQHS-1 |
+| `annotations` | an annotation that is not a type | by design | the syntactic rules | ANNO-1 | ANNO-1 |
+| `module-value` | a module used as a value | by design | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `rigid-shapes` | a write that adds or deletes an attribute, any use of an object's `__dict__` (a read too), or a write to another module's attribute | by design | the syntactic rules, and PyLate v0's analysis | SHAPE-1, CGEN-4, REFL-2 | POMAD §4.9; SHAPE-1 |
+| `frozen-class-graph` | a write to `__class__` or `__bases__` in a function | by design | the syntactic rules | SHAPE-3 | POMAD §5.2; SHAPE-3 |
+| `mro-bypass` | an override that bypasses the class hierarchy, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass | by design | the syntactic rules | SHAPE-4 | POMAD §5.2; SHAPE-4 |
+| `class-namespace` | a class body whose names depend on run-time values, or that binds a name twice | by design | the syntactic rules | none | POMAD §5.2 |
+| `metaclass` | a metaclass | by design | the syntactic rules | CGEN-1, CGEN-3, SHAPE-5 | CGEN-3, SHAPE-5 |
+| `rebinding` | a second binding of a name that class declarations rely on, or of a builtin's name where a class statement can see it | by design | the syntactic rules | REFL-3 | REFL-3 |
+| `import-cycle` | modules of the program that import each other in a cycle | by design | the syntactic rules | none | POMAD §5.5 |
+| `unmodelled-module` | a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have | not yet | the syntactic rules | CGEN-9, CMPR-5 | CGEN-9, CMPR-5 |
+| `unmodelled-member` | a member of an admitted module that has no model yet | not yet | the syntactic rules | CGEN-9, CMPR-5 | CGEN-9, CMPR-5 |
+| `unmodelled-builtin` | a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=` | not yet | the syntactic rules | REFL-1, SHAPE-8 | SHAPE-8 |
+| `unmodelled-dunder` | a dunder attribute or method that has no model yet, and `__mro__` other than on a program class | not yet | the syntactic rules | SHAPE-3, SHAPE-4, SHAPE-6, REFL-2 | SHAPE-6 |
+| `computed-name` | `getattr` or `hasattr` with a computed attribute name | not yet | the syntactic rules | REFL-1 | POMAD §4.7; REFL-1 |
+| `computed-base` | a class base that the pass can't resolve | not yet | the syntactic rules | SHAPE-7 | SHAPE-7 |
+| `user-equality` | a user `__eq__`, `__ne__` or `__hash__` | not yet | the syntactic rules | EQHS-1 | EQHS-1 |
+| `keys-binding` | a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `unmodelled-syntax` | a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, a format spec with a nested replacement field, e.g. `f"{x:>{w}}"`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `syntax-error` | a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, or a bare `except:` that isn't last; or a binding of `__debug__`, which the pass finds itself. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input | by design | the syntactic rules | none | CPython 3.12's compiler |
+| `mutation-during-iteration` | a loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise, so this may also reject a program that raises before the loop | by design | PyLate v0's analysis | CMPR-3 | CMPR-3 |
+| `getitem-iteration` | iteration through `__getitem__` without `__iter__` | by design | PyLate v0's analysis | none | POMAD §5.5 |
+| `typed-dict-shape` | a TypedDict operation that changes its declared shape | by design | PyLate v0's analysis | none | POMAD §4.9 |
+
+The analysis-based rules, which are by design; the verdict lists each that only PyLate v0 decides as unchecked:
+
+| Rule | What it is about | Checked by | A finding rejects as | Enforces | Source |
+|---|---|---|---|---|---|
+| `first-write-after-init` | a first write of an attribute after the object is built, through a receiver that the syntactic rules don't decide, e.g. `self`, `cls` or an alias of a class | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `rigid-shapes` | SHAPE-1 | POMAD §4.9 |
+| `mutation-during-iteration` | a change to the keys of a dict or set inside a loop over it that the loop then takes another step after, where CPython raises RuntimeError; a change right before a `break` keeps the rule | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `mutation-during-iteration` | CMPR-3 | CMPR-3 |
+| `getitem-iteration` | iteration through `__getitem__` without `__iter__` | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `getitem-iteration` | none | POMAD §5.5 |
+| `typed-dict-shape` | a TypedDict operation that changes the declared shape | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `typed-dict-shape` | none | POMAD §4.9 |
+| `kind-change` | a write to a class attribute that changes its kind | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | none | SHAPE-1 | POMAD §4.9 |
+<!-- end of admission rules -->
+
+A finding of PyLate v0 rejects only when PyLate v0 finds it certain. For
+`mutation-during-iteration`, PyLate v0 must find that CPython raises RuntimeError whenever it runs
+the loop: the loop runs its body at least once, and every path through the body's first run changes
+the number of keys, e.g. `for k in d: d["new"] = 1` with a `d` that is certainly not empty and has
+no key `"new"`. Nothing proves that PyLate v0 sees every raise, so such a rejection may also hit a
+program that raises before it reaches the loop. A change on some paths only, e.g. inside an `if`, a
+change that may keep the number of keys, or a loop over a dict that may be empty, is only possible,
+and doesn't reject the program.
+
+#### The admission rule for PySpec models
+
+A PySpec model stands for a library, so a program must not depend on what the model doesn't
+define. The pass checks this with a table of what each model class defines
+(`StrataPython/Admission/ModelTable.lean`), built from the PySpec declarations of the models:
+- `C.extra`, where no model class of `C`'s MRO defines `extra` before a standard-library class,
+  is rejected (`model-names`). `type`'s data descriptors, such as `__name__`, count as not defined.
+- A model class may appear only as a callee (`C(...)`), as the base of an attribute read
+  (`C.name`), in an annotation, as an `except` type, as a class that `isinstance` or
+  `issubclass` tests against, or as a class base. Any other use, such as `k = C` or `f(C)`, is
+  rejected (`model-names`), because the pass could no longer see `k.extra`. `C[int]` and
+  `C().Inner` are rejected too. Importing a model class is not a use.
+- A model type alias may appear only in an annotation (`model-names`).
+- A model function or method may only be called (`model-names`). Any other use, e.g. `call(lib.f)`,
+  `[lib.f]` or `lib.f.cache`, would give code that the rules don't see a value that the model
+  doesn't describe.
+- `p.q`, where `p.q` is a model submodule, is that submodule only if a top-level statement before
+  it loads `p.q` (`import p.q`, `from p.q import x` or `from p import q`), and the model of `p`
+  doesn't bind `q`; otherwise it is rejected (`model-names`). A package's attribute names its
+  submodule only once something loads the submodule, and a package that binds `q` while it runs,
+  e.g. by `from .q import q`, keeps that binding.
+- A name whose bindings don't agree on whether it stands for a model module or class, e.g.
+  `from lib import C` and `C = 5`, is rejected (`model-names`). So is a name that some binding,
+  in any scope, ties to a model, if a function stores it through `global`, if it is a local, or
+  if the module doesn't bind it at module level.
+- A write to an attribute of a model class, such as `C.x = 1`, is rejected (`rigid-shapes`).
+- A stub that returns a model class, such as `def f() -> C: ...`, is rejected (`stub-contract`)
+  unless the types of the fields that `C` and its model bases declare are closed: no `Any`,
+  `object` or generic without type arguments, and no name that the table doesn't declare as a
+  class or a type alias. The classes that `C`'s class
+  variables name, its nested classes and its model subclasses must be closed too. A base other
+  than `object` or a model class, or a class variable bound to anything else, makes `C` open. A
+  model class in a stub's parameter annotation needn't be closed.
+- A value that a model gives the program must have a closed type too (`model-contract`, CGEN-10):
+  a call of a model function or method whose return type is open, e.g. `Any`, `object` or a
+  missing annotation, is rejected, and so is a call of a model class that a stub couldn't
+  return, e.g. `lib.A()` when `def f() -> lib.A: ...` is rejected. A model class is open when a
+  method's return type is, as well as for the reasons above. The string arguments of a call pick
+  among a function's overloads: `connect("storage")` needs only the overload that admits
+  `"storage"`, and a call that no literal decides needs all of them. A read of a field of a model
+  exception that `except ... as e` caught, e.g. `e.response`, is rejected when the field's type
+  is open.
+- A TypedDict in a model is closed when the types of its values are closed, e.g.
+  `TypedDict('R', {'Name': Required[str], 'Count': NotRequired[int]})`. This rests on one trusted
+  assumption, which nothing checks: a model function, method or field whose declared type is a
+  TypedDict gives a dict that has no keys besides its declared ones, has every required key, and
+  holds values of the declared types. A key that may be missing (`total=False` or `NotRequired`)
+  is allowed, so a read of it may raise KeyError: PyLate v0 lets `t["Count"]` raise KeyError for
+  a TypedDict parameter `t`, and for a dict that a model gives, a later stage must check its
+  reads. A TypedDict in
+  a program's stub stays open.
+- A program class whose base is a model class is rejected (`computed-base`, not yet), so no
+  program class shares an MRO with a model class.
+- An operation that CPython performs through a special method is rejected on a fresh instance,
+  such as `len(C())`, unless a model class of the instance's MRO defines the method that CPython
+  looks up first, before any standard-library class (`model-special-methods`). For example,
+  `bool(C())` needs `__bool__` even when `C`'s model defines `__len__`, and an overloaded method
+  or an implicit `__hash__ = None` counts as not defined. Every other operation on an instance
+  of a model class, e.g. on a variable that holds one, or `{**C()}` and `range(C())`, is the
+  analysis-based rule `model-special-methods`, which no analysis checks yet. The same rule covers
+  a read of a model class's name through an instance or another value that the syntax doesn't
+  resolve, e.g. `c.Inner.nope` after `c = lib.C()`. It also covers every value that the program
+  gets from an instance of a model class and that the syntactic rules don't check. For a model
+  exception `e` that a handler catches, these are `e.args`, the result of `e.get()`, and `e`
+  passed on, also when `except Exception as x` catches it.
 
 ## 12. Contracts and PySpec models
 

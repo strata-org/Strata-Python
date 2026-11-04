@@ -91,6 +91,11 @@ def AnalysisRule.all : List AnalysisRule :=
   [.firstWriteAfterInit, .mutationDuringIteration, .getitemIteration,
    .typedDictShape, .kindChange]
 
+/-- `AnalysisRule.all` lists every analysis-based rule, so that the verdict on an admitted
+program lists each one, for each module, as checked or unchecked. -/
+theorem AnalysisRule.mem_all (r : AnalysisRule) : r ∈ AnalysisRule.all := by
+  cases r <;> simp [AnalysisRule.all]
+
 /-- An analysis-based rule that nothing checked for a module, and why. -/
 structure Unchecked where
   module : String
@@ -218,13 +223,17 @@ def cyclicModules (graph : Std.HashMap String (List String)) : Std.HashSet Strin
 /-! ## The analysis-based rules -/
 
 /-- The kinds of PyLate v0's obligations that are findings: a construct that a rule rejects by
-design, with that rule. -/
-def findingRule : String → Option (AnalysisRule × Rule)
-  | "keys-changed" => some (.mutationDuringIteration, .mutationDuringIteration)
-  | "getitem-iteration" => some (.getitemIteration, .getitemIteration)
-  | "store-outside-layout" | "init-missing" => some (.firstWriteAfterInit, .rigidShapes)
-  | "shape-break" => some (.typedDictShape, .typedDictShape)
-  | _ => none
+design. Each kind is given with the analysis-based rule it is about and the rule it rejects as. -/
+def findings : List (String × AnalysisRule × Rule) :=
+  [("keys-changed", .mutationDuringIteration, .mutationDuringIteration),
+   ("getitem-iteration", .getitemIteration, .getitemIteration),
+   ("store-outside-layout", .firstWriteAfterInit, .rigidShapes),
+   ("init-missing", .firstWriteAfterInit, .rigidShapes),
+   ("shape-break", .typedDictShape, .typedDictShape)]
+
+/-- The analysis-based rule that a finding of `kind` is about, and the rule it rejects as. -/
+def findingRule (kind : String) : Option (AnalysisRule × Rule) :=
+  (findings.find? (·.1 == kind)).map (·.2)
 
 /-- The kinds of PyLate v0's obligations under which it can't check any rule: the run skipped or
 summarized code the program runs there, e.g. a method of an unknown value, or the `__str__`
@@ -387,6 +396,169 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
         (cs.map (·.rule.id)) (us.map fun u => (u.rule.id, u.reason)))
     { rejections := #[], unchecked := results.flatMap (·.2.1), checked := results.flatMap (·.2.2),
       facts }
+
+/-! ## The rules, for the docs -/
+
+/-- The rule that a finding of PyLate v0 under `r` rejects as, if any. -/
+def AnalysisRule.rejectsAs (r : AnalysisRule) : Option Rule :=
+  ((findings.find? (·.2.1 == r)).map (·.2.2))
+
+/-- The rules that only PyLate v0's findings decide: no syntactic rule rejects them. -/
+def analysisOnlyRules : List Rule := [.mutationDuringIteration, .getitemIteration, .typedDictShape]
+
+/-- Each rule that only PyLate v0's findings decide is the rule that some finding rejects as. -/
+example : analysisOnlyRules.all (fun r => findings.any (·.2.2 == r)) := by decide
+
+/-- What decides whether a program breaks `r`: the syntactic rules, PyLate v0's analysis (when a
+finding rejects as `r`), or both. -/
+def Rule.decidedBy (r : Rule) : String :=
+  let byAnalysis := findings.any (·.2.2 == r)
+  if analysisOnlyRules.contains r then "PyLate v0's analysis"
+  else if byAnalysis then "the syntactic rules, and PyLate v0's analysis"
+  else "the syntactic rules"
+
+/-- What the rule is about, in a few words, for the docs. -/
+def AnalysisRule.summary : AnalysisRule → String
+  | .firstWriteAfterInit => "a first write of an attribute after the object is built, through a receiver that the syntactic rules don't decide, e.g. `self`, `cls` or an alias of a class"
+  | .mutationDuringIteration => "a change to the keys of a dict or set inside a loop over it that the loop then takes another step after, where CPython raises RuntimeError; a change right before a `break` keeps the rule"
+  | .getitemIteration => "iteration through `__getitem__` without `__iter__`"
+  | .typedDictShape => "a TypedDict operation that changes the declared shape"
+  | .kindChange => "a write to a class attribute that changes its kind"
+
+/-- Where the restriction comes from, as for `Rule.source`. -/
+def AnalysisRule.source : AnalysisRule → String
+  | .firstWriteAfterInit | .typedDictShape | .kindChange => "POMAD §4.9"
+  | .mutationDuringIteration => "CMPR-3"
+  | .getitemIteration => "POMAD §5.5"
+
+/-! ## The restrictions that the rules enforce
+
+docs/PyHardInputRestrictions.md is "PyHard input restrictions, v2". Its §3 gives each
+restriction an ID, such as `BIND-1`. Each rule names the IDs that it enforces, and
+`restrictionStatus` says how far the pass enforces each ID. -/
+
+/-- The restriction IDs of docs/PyHardInputRestrictions.md §3 that `r` enforces. -/
+def Rule.enforces : Rule → List String
+  | .dynamicCode => ["CGEN-1", "CGEN-4", "REFL-2"]
+  | .dynamicImport => ["CGEN-9"]
+  | .threadsSignals | .finalization | .rawMemory | .moduleValue | .classNamespace
+  | .importCycle | .getitemIteration | .typedDictShape | .keysBinding | .unmodelledSyntax => []
+  | .builtinsModule => ["REFL-3"]
+  | .introspection => ["REFL-2"]
+  | .identity => ["EQHS-2", "EQHS-3"]
+  | .hashing => ["EQHS-1"]
+  | .annotations => ["ANNO-1"]
+  | .rigidShapes => ["SHAPE-1", "CGEN-4", "REFL-2"]
+  | .frozenClassGraph => ["SHAPE-3"]
+  | .mroBypass => ["SHAPE-4"]
+  | .metaclass => ["CGEN-1", "CGEN-3", "SHAPE-5"]
+  | .rebinding => ["REFL-3"]
+  | .unmodelledModule | .unmodelledMember => ["CGEN-9", "CMPR-5"]
+  | .unmodelledBuiltin => ["REFL-1", "SHAPE-8"]
+  | .unmodelledDunder => ["SHAPE-3", "SHAPE-4", "SHAPE-6", "REFL-2"]
+  | .computedName => ["REFL-1"]
+  | .computedBase => ["SHAPE-7"]
+  | .userEquality => ["EQHS-1"]
+  | .syntaxError => []
+  | .mutationDuringIteration => ["CMPR-3"]
+
+/-- The restriction IDs of docs/PyHardInputRestrictions.md §3 that `r` enforces. -/
+def AnalysisRule.enforces : AnalysisRule → List String
+  | .firstWriteAfterInit | .kindChange => ["SHAPE-1"]
+  | .mutationDuringIteration => ["CMPR-3"]
+  | .getitemIteration | .typedDictShape => []
+
+/-- Every restriction ID of docs/PyHardInputRestrictions.md §3, in its order. -/
+def restrictionIds : List String :=
+  (List.range 10).map (s!"CGEN-{· + 1}") ++ (List.range 3).map (s!"REFL-{· + 1}") ++
+  (List.range 3).map (s!"BIND-{· + 1}") ++ (List.range 8).map (s!"SHAPE-{· + 1}") ++
+  (List.range 4).map (s!"EQHS-{· + 1}") ++ (List.range 5).map (s!"CMPR-{· + 1}") ++
+  (List.range 2).map (s!"COLL-{· + 1}") ++ ["UNPK-1", "PATMAT-1"] ++
+  (List.range 2).map (s!"ANNO-{· + 1}") ++ (List.range 2).map (s!"VALS-{· + 1}")
+
+/-- How far the pass enforces a restriction. -/
+inductive RestrictionStatus where
+  /-- The pass rejects every program that breaks it. -/
+  | enforced
+  /-- The pass rejects only some of the programs that break it. -/
+  | partlyEnforced
+  /-- The pass rejects more than the restriction says, e.g. the cases that a relaxation admits. -/
+  | stricter
+  /-- The pass admits a plain read of an imported module's name, which a program uses to read
+  another module's constants and functions. -/
+  | admitsPlainReads
+  /-- An analysis-based rule decides it; the verdict lists the rule as unchecked when PyLate v0
+  doesn't, and a later stage must check it. -/
+  | checkedLater
+  /-- The pass doesn't enforce it yet. -/
+  | notEnforcedYet
+  deriving DecidableEq, Repr
+
+/-- The status in the docs' words. -/
+def RestrictionStatus.text : RestrictionStatus → String
+  | .enforced => "enforced"
+  | .partlyEnforced => "partly enforced"
+  | .stricter => "stricter"
+  | .admitsPlainReads => "admits plain reads"
+  | .checkedLater => "checked by a later stage"
+  | .notEnforcedYet => "not enforced yet"
+
+/-- How far the pass enforces restriction `id`, with a note where its parts differ; `none` for an
+ID that the pass doesn't know. -/
+def restrictionStatus : String → Option (RestrictionStatus × String)
+  | "CGEN-1" | "CGEN-3" | "CGEN-4" | "SHAPE-5" | "SHAPE-6" => some (.enforced, "")
+  | "VALS-2" => some (.enforced, "CPython 3.12's parser has no template strings, so the parser refuses every module with one")
+  | "CGEN-9" => some (.stricter, "only the modules that an allowlist or a PySpec spec admits")
+  | "REFL-1" => some (.stricter, "getattr, hasattr, setattr and delattr are not modelled yet, so every use is rejected")
+  | "REFL-2" => some (.admitsPlainReads, "a plain read of another module's attribute is admitted: a program reads another module's constants and functions this way. `vars`, `globals`, `locals`, `__dict__`, `sys.modules` and writes to another module's attributes are rejected, so such an attribute changes only in the module that defines it")
+  | "REFL-3" => some (.partlyEnforced, "only a binding of a builtin's name that a class statement can see")
+  | "SHAPE-1" => some (.partlyEnforced, "an analysis-based part; a write to a class attribute is first-write-after-init's or kind-change's")
+  | "SHAPE-3" => some (.enforced, "a write in a function is rejected as frozen-class-graph; any other write as an unmodelled dunder")
+  | "SHAPE-4" => some (.enforced, "a definition of `__getattr__` or `__getattribute__` is rejected as an unmodelled dunder")
+  | "SHAPE-7" => some (.stricter, "every base must resolve statically, so a class has one MRO")
+  | "SHAPE-8" => some (.partlyEnforced, "`super` with arguments is rejected; a `super()` that isn't called at once is not yet")
+  | "EQHS-1" => some (.partlyEnforced, "a dataclass that isn't frozen is not rejected yet")
+  | "EQHS-2" => some (.stricter, "every use of `id` is rejected")
+  | "EQHS-3" => some (.partlyEnforced, "only an `is` whose operand is a value literal; an `is` between names that hold such values is not decided")
+  | "CMPR-3" => some (.partlyEnforced, "dicts and sets only, through PyLate v0's analysis")
+  | "CMPR-5" => some (.stricter, "asyncio is not admitted")
+  | "ANNO-1" => some (.partlyEnforced, "only typing annotations; the pass doesn't check ANNO-1's rules R1 to R7 yet")
+  | _ => some (.notEnforcedYet, "")
+
+/-- The rules that enforce restriction `id`, as backquoted IDs. -/
+def enforcingRules (id : String) : List String :=
+  ((Rule.all.filter (·.enforces.contains id)).map (s!"`{·.id}`") ++
+    (AnalysisRule.all.filter (·.enforces.contains id)).map (s!"`{·.id}`")).eraseDups
+
+/-- The admission pass's status for each restriction, as a markdown table for the end of
+docs/PyHardInputRestrictions.md. -/
+def restrictionsTable : String :=
+  let rows := restrictionIds.map fun id =>
+    let (status, note) := match restrictionStatus id with
+      | some (st, note) => (st.text, note)
+      | none => ("unknown", "")
+    let rules := match enforcingRules id with | [] => "none" | rs => ", ".intercalate rs
+    s!"| {id} | {status} | {rules} | {note} |"
+  "\n".intercalate (["| Restriction | Status | Rules | Note |", "|---|---|---|---|"] ++ rows) ++ "\n"
+
+/-- The rules of the admission pass, as two markdown tables for docs/PythonToDyn.md §11: the
+rules that reject, and the analysis-based rules, of which the verdict lists those that only
+PyLate v0 decides as unchecked. -/
+def rulesTable : String :=
+  let reasonText (r : Reason) := match r with | .byDesign => "by design" | .notYet => "not yet"
+  let enforcesText (ids : List String) := match ids with | [] => "none" | ids => ", ".intercalate ids
+  let rows := Rule.all.map fun r =>
+    s!"| `{r.id}` | {r.summary} | {reasonText r.reason} | {r.decidedBy} | {enforcesText r.enforces} | {r.source} |"
+  let analysis := AnalysisRule.all.map fun r =>
+    let checkedBy :=
+      "never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects"
+    let rejects := (r.rejectsAs.map fun x => s!"`{x.id}`").getD "none"
+    s!"| `{r.id}` | {r.summary} | {checkedBy} | {rejects} | {enforcesText r.enforces} | {r.source} |"
+  "\n".intercalate (["The rules that reject a program:", "",
+    "| Rule | What it rejects | Reason | Decided by | Enforces | Source |", "|---|---|---|---|---|---|"] ++ rows ++
+    ["", "The analysis-based rules, which are by design; the verdict lists each that only PyLate v0 decides as unchecked:", "",
+     "| Rule | What it is about | Checked by | A finding rejects as | Enforces | Source |", "|---|---|---|---|---|---|"] ++
+    analysis) ++ "\n"
 
 /-- `r` as `range reason rule: construct`, the range as `line:col-line:col` given `fileMap`. -/
 def Rejection.format (fileMap : Option Lean.FileMap) (r : Rejection) : String :=
