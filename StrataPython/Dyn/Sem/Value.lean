@@ -25,7 +25,8 @@ a mutable object of the store.
   every seed when both are exact and equal, or both are symbolic with equal sources.
 
 The theorems about hashes and their sources, and the lawfulness of `Value.beq`, are in
-`ValueProps.lean`.
+`ValueProps.lean`, except `HashSrc.shash_eq_shashFast` and `HashSrc.code_eq_codeFast`: they are
+`@[csimp]` lemmas, which must come before the instances that compile `shash` and `code`.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -300,6 +301,104 @@ def shashParts : List (Int ⊕ HashSrc) → UInt64
   | .inl a :: ps => mixHash (hash a) (shashParts ps)
   | .inr s :: ps => mixHash (shash s) (shashParts ps)
 end
+
+/-! The compiled code computes `shash` and `code` by `shashFast` and `codeFast`, which walk each
+list of parts with a loop, so that their native stack doesn't grow with the number of parts. -/
+
+mutual
+/-- `shash`, with each list of parts walked by `partsRev`, a loop. -/
+def shashFast : HashSrc → UInt64
+  | buffer b => mixHash 0 (hash b)
+  | addr id => mixHash 1 (hash id)
+  | const b => mixHash 2 (hash b.ctorIdx)
+  | tuple' ps => mixHash 3 ((partsRev ps []).foldl (fun acc h => mixHash h acc) 11)
+  | frozenset' ps => mixHash 4 ((partsRev ps []).foldl (fun acc h => mixHash h acc) 11)
+  | combine' t ps =>
+    mixHash 5 (mixHash (hash t) ((partsRev ps []).foldl (fun acc h => mixHash h acc) 11))
+  | reduced' s => mixHash 6 (shashFast s)
+  | singleton e => mixHash 7 (hash e)
+  | builtinFn b => mixHash 8 (hash b.ctorIdx)
+  | descr t n => mixHash 9 (mixHash (hash t.ctorIdx) (hash n))
+/-- The hashes of the parts `ps`, the last one first, in front of `acc`. -/
+def partsRev : List (Int ⊕ HashSrc) → List UInt64 → List UInt64
+  | [], acc => acc
+  | .inl a :: ps, acc => partsRev ps (hash a :: acc)
+  | .inr s :: ps, acc => partsRev ps (shashFast s :: acc)
+end
+
+mutual
+/-- `shashFast` is `shash`: by induction on the source and its parts. -/
+private theorem shash_eq_fast : ∀ s, shash s = shashFast s
+  | buffer _ | addr _ | const _ | singleton _ | builtinFn _ | descr .. => rfl
+  | tuple' ps => by simp only [shash, shashFast, shashParts_eq_rev ps []]; rfl
+  | frozenset' ps => by simp only [shash, shashFast, shashParts_eq_rev ps []]; rfl
+  | combine' t ps => by simp only [shash, shashFast, shashParts_eq_rev ps []]; rfl
+  | reduced' s => by simp only [shash, shashFast, shash_eq_fast s]
+/-- Folding `mixHash` over `partsRev ps acc` from 11 gives the same as folding it over `acc` from
+`shashParts ps`. -/
+private theorem shashParts_eq_rev : ∀ (ps : List (Int ⊕ HashSrc)) (acc : List UInt64),
+    (partsRev ps acc).foldl (fun acc h => mixHash h acc) 11 =
+      acc.foldl (fun acc h => mixHash h acc) (shashParts ps)
+  | [], _ => rfl
+  | .inl a :: ps, acc => by
+    simp only [partsRev, shashParts, shashParts_eq_rev ps (hash a :: acc), List.foldl_cons]
+  | .inr s :: ps, acc => by
+    simp only [partsRev, shashParts, shashParts_eq_rev ps (shashFast s :: acc), List.foldl_cons,
+      shash_eq_fast s]
+end
+
+/-- `shash` and `shashFast` are the same function, so the compiled code runs `shashFast` in its
+place (`@[csimp]`). -/
+@[csimp] theorem shash_eq_shashFast : @shash = @shashFast := funext shash_eq_fast
+
+mutual
+/-- `code`, with each list of parts encoded by `partsChunks`, a loop. -/
+def codeFast : HashSrc → List Nat
+  | buffer b => 0 :: b.data.toList.map (·.toNat)
+  | addr id => [1, id]
+  | const b => [2, b.ctorIdx]
+  | tuple' ps => 3 :: ps.length :: (partsChunks ps []).reverse.flatten
+  | frozenset' ps => 4 :: ps.length :: (partsChunks ps []).reverse.flatten
+  | combine' t ps =>
+    5 :: t.length :: (t.toList.map (·.toNat) ++ ps.length :: (partsChunks ps []).reverse.flatten)
+  | reduced' s => 6 :: codeFast s
+  | singleton e => [7, if e then 1 else 0]
+  | builtinFn b => [8, b.ctorIdx]
+  | descr t n => 9 :: t.ctorIdx :: n.length :: n.toList.map (·.toNat)
+/-- The encodings of the parts `ps`, each prefixed by its length, the last one first, in front of
+`acc`. -/
+def partsChunks : List (Int ⊕ HashSrc) → List (List Nat) → List (List Nat)
+  | [], acc => acc
+  | .inl h :: ps, acc =>
+    let c := 0 :: encodeInt h
+    partsChunks ps ((c.length :: c) :: acc)
+  | .inr s :: ps, acc =>
+    let c := 1 :: (codeFast s).length :: codeFast s
+    partsChunks ps ((c.length :: c) :: acc)
+end
+
+mutual
+/-- `codeFast` is `code`: by induction on the source and its parts. -/
+private theorem code_eq_fast : ∀ s, code s = codeFast s
+  | buffer _ | addr _ | const _ | singleton _ | builtinFn _ | descr .. => rfl
+  | tuple' ps => by simp only [code, codeFast, partsCode_eq_chunks ps []]; simp
+  | frozenset' ps => by simp only [code, codeFast, partsCode_eq_chunks ps []]; simp
+  | combine' t ps => by simp only [code, codeFast, partsCode_eq_chunks ps []]; simp
+  | reduced' s => by simp only [code, codeFast, code_eq_fast s]
+/-- The chunks that `partsChunks ps acc` lists, in order, are those of `acc` followed by
+`partsCode ps`. -/
+private theorem partsCode_eq_chunks : ∀ (ps : List (Int ⊕ HashSrc)) (acc : List (List Nat)),
+    (partsChunks ps acc).reverse.flatten = acc.reverse.flatten ++ partsCode ps
+  | [], acc => by simp [partsChunks, partsCode]
+  | .inl h :: ps, acc => by
+    simp only [partsChunks, partsCode_eq_chunks ps, partsCode, partCode]; simp
+  | .inr s :: ps, acc => by
+    simp only [partsChunks, partsCode_eq_chunks ps, partsCode, partCode, code_eq_fast s]; simp
+end
+
+/-- `code` and `codeFast` are the same function, so the compiled code runs `codeFast` in its place
+(`@[csimp]`). -/
+@[csimp] theorem code_eq_codeFast : @code = @codeFast := funext code_eq_fast
 
 instance : Inhabited HashSrc := ⟨addr 0⟩
 instance : Repr HashSrc := ⟨fun a n => reprPrec a.code n⟩

@@ -4208,6 +4208,10 @@ its parts 19 levels deep, with 8 MB, the repr of the tuple and a sort of 20,000 
 the 8,999-deep comparison only when `SEM_SCALE` is set, since it takes about a minute. The corpus
 program `lib_sizes` runs library rules over values of up to 400,000 members.
 
+A symbolic hash's source is hashed, and its code (the list of numbers that orders and prints it) is
+built, with a loop over its parts, so the set of a tuple of 1,000,000 members that hold an object
+runs within 8 MB, and within 1 MB.
+
 A dict or set key that is a tuple of about a million members can still exhaust 8 MB of native stack,
 and then `pydyn` aborts and gives no result: the walks over the key's members, which decide how it
 compares and hashes, take native stack for each member that makes no request, until the walk's next

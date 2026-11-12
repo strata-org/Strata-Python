@@ -37,9 +37,10 @@ pairs with 1 MB.
 about a million member comparisons in one operation, and a `typing.Union` of 500 classes, whose
 deduplication compares every pair of its classes.
 
-The list `stackPrograms` also runs one operation over one value of a million members (`repr`, `list(range(…))`,
-a starred set display), each with a native stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default
-is 1 GiB), and the tuple's repr at 1 MB, which shows that the stack doesn't grow with the value's size.  When
+The list `stackPrograms` also runs one operation over one value of a million members (`repr`,
+`list(range(…))`, a starred set display, a set of a tuple that holds an object, a frozenset of two
+such tuples), with a native stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default is 1 GiB), and
+some of them with 1 MB, which shows that the stack doesn't grow with the value's size.  When
 `SEM_SCALE` is set, it also runs `<` of two tuples nested 8,999 deep, below the model's C depth
 limit, which takes about a minute.
 -/
@@ -125,6 +126,13 @@ private meta def stackPrograms : List (String × String × Nat × String) := [
     "r = 500"),
   ("starred set display of 1,000,000", "s = {*range(1000000)}\nn = len(s)\ndel s\n", 8192,
     "n = 1000000"),
+  ("set of a tuple of 1,000,000 members that hold an object", "class O:\n    pass\no = O()\n\
+    t = (o,) * 1000000\nr = len({t})\ndel t, o\n", 8192, "r = 1"),
+  ("set of a tuple of 1,000,000 members that hold an object in 1 MB", "class O:\n    pass\n\
+    o = O()\nt = (o,) * 1000000\nr = len({t})\ndel t, o\n", 1024, "r = 1"),
+  ("frozenset of two tuples of 1,000,000 members that hold objects in 1 MB", "class O:\n    pass\n\
+    o = O()\np = O()\nt = (o,) * 1000000\nu = (p,) * 1000000\nr = len({frozenset([t, u])})\n\
+    del t, u, o, p\n", 1024, "r = 1"),
   ("repr of a tuple of 1,000,000 members in 1 MB", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n",
     1024, "a = 3000000")]
 
