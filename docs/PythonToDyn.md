@@ -4194,29 +4194,31 @@ The order of two such hashes, which a frozenset's hash sorts its members' hashes
 their codes (`HashSrc.code`) in full, so it costs time in the size of the hashes written out as
 trees.
 
-Two kinds of input can exhaust `pydyn`'s native stack, and then `pydyn` may run for minutes or
-abort, and it gives no result:
-- Deep nesting, before the model's C depth limit (`cDepthLimit`, 9,000) stops it with a gap. For
-  example, `a < b` on two tuples nested 1,250 deep makes `pydyn` abort, where CPython answers at
-  once.
-- One operation over a value of about a million members, such as the `repr` of a list, a tuple or
-  a dict of 1,000,000 members, or a dict or set key that is a tuple of 1,000,000 members holding an
-  object, a `str` or a tuple (a tuple of numbers hashes within the stack); or a library rule's
-  loop over one long value inside one step, such as `list(range(1000000))`, or a sort through
-  CPython's port of about 70,000 built-in values such as tuples, or a `max` or `list.index` over a
-  few hundred thousand of them, or a `Union[...]` of about 500 classes, whose comparisons run no Python code (a sort of user objects, whose `__lt__` is Python code, doesn't build up native stack). A
-  loop inside a rule over one value's members takes native stack for each member until the rule
-  ends.
-  `StrataPythonTestExtra/SemScaleTest.lean` runs these reprs at 100,000 members, and the corpus
-  program `lib_sizes` runs library rules over values of up to 400,000 members, with sorts through
-  the port of up to 20,000 tuples. The library's loop
-  test builds its values of 1,000,000 members one member per step.
+The runner settles a rule's requests in one loop, so a rule that makes a request for each member
+of a value, such as the `repr` of a list, a tuple or a dict of 1,000,000 members, `list(range(1000000))`
+or `{*range(1000000)}`, a sort through CPython's port of 200,000 pairs, or a `max` or `list.index`
+over 300,000 pairs, runs within 8 MB of native stack, and `a < b` on two tuples nested 8,999 deep,
+below the model's C depth limit (`cDepthLimit`, 9,000), runs within 8 MB. So does a `typing.Union`
+of 500 classes, but its deduplication compares every pair of its classes, so its time is quadratic
+in their number: about 5 s at 500 classes, and 20 s at 1,000. (`pydyn`'s own native stack is
+1 GiB; `LEAN_STACK_SIZE_KB` sets it.) `StrataPythonTestExtra/SemScaleTest.lean` runs the reprs,
+`list(range(1000000))`, the set display, a sort of 200,000 pairs, a `max` and a `list.index` of
+300,000 pairs, the `typing.Union` of 500 classes, and `(t,) == (t,)` for the tuple below that shares
+its parts 19 levels deep, with 8 MB, the repr of the tuple and a sort of 20,000 pairs with 1 MB, and
+the 8,999-deep comparison only when `SEM_SCALE` is set, since it takes about a minute. The corpus
+program `lib_sizes` runs library rules over values of up to 400,000 members.
+
+A dict or set key that is a tuple of about a million members can still exhaust 8 MB of native stack,
+and then `pydyn` aborts and gives no result: the walks over the key's members, which decide how it
+compares and hashes, take native stack for each member that makes no request, until the walk's next
+request. For example,
+`{(0,) * 1000000}` aborts with 8 MB, and `{("a",) * 1000000}` aborts even with 1 GiB.
 
 Two equal tuples that share sub-tuples compare in time proportional to their unfolded size, even
 where CPython's identity shortcut answers at once: with `t = (t, t)` repeated 18 times,
-`(t,) == (t,)` takes 2 to 3 s, where CPython takes under a microsecond; repeated 19 times, it makes
-about a million member comparisons in one operation and exhausts the native stack, as in the second
-case above. The model keeps a tuple as a value without identity, and its `==` isn't reflexive (a
+`(t,) == (t,)` takes 1.5 to 2 s, where CPython takes under a microsecond; repeated 19 times, it makes
+about a million member comparisons in one operation, which run within 8 MB of native stack.
+The model keeps a tuple as a value without identity, and its `==` isn't reflexive (a
 NaN gaps against itself), so it can't skip a part that is the same on both sides. Either of two
 changes would make this polynomial: a cached bit per tuple saying that every member, at every
 depth, is equal to itself, read with a pointer-equality shortcut; or tuples with identity.

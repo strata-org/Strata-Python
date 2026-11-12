@@ -34,6 +34,8 @@ new tree is no part of the old one.
 * `runHooked_fused`: a hook that only observes, run long enough, ends as `runFused` does.
 * `runHooked_resume`: a run that a hook which never modifies stopped, resumed with
   `runFused`, ends at a configuration of the trace of the uninterrupted run.
+* `fsettleLoop_eq_fast`: the compiled code runs `fsettleLoop` as `fsettleLoopFast`, one loop over
+  a rule's requests, so that the native stack doesn't grow with a rule's requests.
 
 A fused step and a step differ in general.  A rule's requests are each a step but all part of
 one fused step, so `t` grows with the number of requests one rule makes, and no bound
@@ -145,6 +147,84 @@ def fsettleAfter (top : Frame M) (conts : List (Wait M)) (heap : Heap M) (i : In
     M.W × i.Tree → FStep m B
   | (w, k) => fsettleLoop ⟨top, conts, heap, w⟩ i hi hK drawn k
 end
+
+/-- `fsettleLoop` as one loop of the compiled code, for its first `fuel` requests, after which
+`fsettleLoop` goes on. In `fsettleLoop`, an update goes through `fsettleAfter`. A call from one
+function to another is no tail call in the compiled code, so each update keeps two native frames
+until the rule ends, and a rule that loops over a long container overflows the native stack. Here
+every request continues the loop itself. -/
+@[specialize]
+def fsettleLoopN : Nat → (c : Core M) → (i : Inst M) → InstOK m c.top i →
+    ContsOK m B c.top.func.ret c.conts → Nat → i.Tree → FStep m B
+  | 0, c, i, hi, hK, drawn, t => fsettleLoop hwf oracle c i hi hK drawn t
+  | fuel + 1, c, i, hi, hK, drawn, t =>
+    match t with
+    | .choose k => fsettleLoopN fuel c i hi hK (drawn + 1) (k (oracle drawn))
+    | .update f =>
+      -- Taking the state apart first leaves `f` the only holder of the world.
+      match c, hi, hK with
+      | ⟨top, conts, heap, w⟩, hi, hK =>
+        match f w with
+        | (w', k) => fsettleLoopN fuel ⟨top, conts, heap, w'⟩ i hi hK drawn k
+    | .vis (.new t v) k =>
+      -- The new location is read before the push, so that the push finds the heap unshared.
+      let l := c.heap.cells.size
+      fsettleLoopN fuel { c with heap := c.heap.push ⟨t, v⟩ } i hi hK drawn (k ⟨⟨l, trivial⟩⟩)
+    | .vis (.get t l) k =>
+      c.heap.cell l t (fun hl ht => fsettleLoopN fuel c i hi hK drawn (k (c.heap.valueAt hl ht)))
+        (fun _ => .final (.fault (.badCell l)) c.heap c.world drawn)
+    | .vis (.set t l v) k =>
+      c.heap.cell l t
+        (fun hl _ => fsettleLoopN fuel { c with heap := c.heap.set l ⟨t, v⟩ hl } i hi hK drawn
+          (k ()))
+        (fun _ => .final (.fault (.badCell l)) c.heap c.world drawn)
+    | .vis (.modify t l g) k =>
+      c.heap.cell l t
+        (fun hl ht => fsettleLoopN fuel { c with heap := c.heap.modifyAt l t g hl ht } i hi hK drawn
+          (k ()))
+        (fun _ => .final (.fault (.badCell l)) c.heap c.world drawn)
+    | .vis (.bind t v sig idx captured) k =>
+      let l := c.heap.caps.size + 1
+      m.callee c.heap idx captured (t :: sig.1) sig.2
+        (fun _ caps _ _ => fsettleLoopN fuel { c with heap := c.heap.capture (caps ++ [⟨t, v⟩]) }
+          i hi hK drawn (k ⟨⟨idx, l, trivial⟩⟩))
+        (fun _ => .final (.fault (.badCall (m.fnName idx))) c.heap c.world drawn)
+    | t => fsettleLoop hwf oracle c i hi hK drawn t
+
+/-- `fsettleLoopN` settles a rule as `fsettleLoop` does, on every fuel: by induction on the fuel,
+one request at a time. -/
+private theorem fsettleLoopN_eq (fuel : Nat) : ∀ (c : Core M) (i : Inst M) (hi : InstOK m c.top i)
+    (hK : ContsOK m B c.top.func.ret c.conts) (drawn : Nat) (t : i.Tree),
+    fsettleLoopN hwf oracle fuel c i hi hK drawn t = fsettleLoop hwf oracle c i hi hK drawn t := by
+  induction fuel with
+  | zero => intros; rfl
+  | succ n ih =>
+    intro c i hi hK drawn t
+    cases t with
+    | update f =>
+      obtain ⟨top, conts, heap, w⟩ := c
+      rcases hp : f w with ⟨w', k⟩
+      simp only [fsettleLoopN, hp, ih, fsettleLoop, fsettleAfter]
+    | choose k => simp only [fsettleLoopN, ih, fsettleLoop]
+    | vis q k => cases q <;> first | rfl | simp only [fsettleLoopN, ih, fsettleLoop]
+    | ret v => rfl
+    | stop s => rfl
+
+/-- The fuel of `fsettleLoopFast`: `2 ^ 62` requests, below `2 ^ 63`, so that it stays an unboxed
+number at run time. It is built once, when the module loads, and not at each call. -/
+@[noinline] def settleFuel : Nat := 2 ^ 62
+
+/-- The compiled form of `fsettleLoop`: `fsettleLoopN` with fuel for `settleFuel` requests. A rule
+that makes more goes on in `fsettleLoop`. -/
+@[specialize] def fsettleLoopFast (c : Core M) (i : Inst M) (hi : InstOK m c.top i)
+    (hK : ContsOK m B c.top.func.ret c.conts) (drawn : Nat) (t : i.Tree) : FStep m B :=
+  fsettleLoopN hwf oracle settleFuel c i hi hK drawn t
+
+/-- `fsettleLoop` and `fsettleLoopFast` are the same function, so the compiled code runs
+`fsettleLoopFast` in its place (`@[csimp]`). -/
+@[csimp] theorem fsettleLoop_eq_fast : @fsettleLoop = @fsettleLoopFast := by
+  funext M m hwf oracle B c i hi hK drawn t
+  exact (fsettleLoopN_eq hwf oracle _ c i hi hK drawn t).symm
 
 /-- `fsettleLoop`, with its first step inlined if it is a result, a stop or a region: a rule
 that makes no other request, as most do, runs with no call.  The other requests go to

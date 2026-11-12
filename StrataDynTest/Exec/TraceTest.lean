@@ -219,4 +219,12 @@ def printer : Program := #while
 #guard_msgs in
 #print axioms Exec.beh_of_runFused
 
+-- `fsettleLoop_eq_fast` is a `@[csimp]` lemma, so the compiled runner runs `fsettleLoopFast` in
+-- place of `fsettleLoop`. Lean also accepts the attribute on an axiom or on a lemma proved by
+-- `sorry`, and then nothing would prove the two equal, so this checks that the lemma depends on the
+-- standard axioms only.
+/-- info: 'Strata.Dyn.Exec.fsettleLoop_eq_fast' depends on axioms: [propext, Quot.sound] -/
+#guard_msgs in
+#print axioms Exec.fsettleLoop_eq_fast
+
 end Strata.Dyn.TraceTest

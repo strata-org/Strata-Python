@@ -8,19 +8,19 @@ module
 meta import StrataPythonTest.Util.SemDiff
 meta import StrataPythonTest.Util.Python
 
-/-! # Loops of calls and container writes run fast
-
+/-! # Loops of calls and container writes run fast, and large values fit the native stack
 Runs `pydyn run` on loops of 200000 steps: calls that each allocate a kwargs dict and a list, and
 writes that grow a dict, a list and a set, deletions that shrink a list, the iteration of a
 non-ASCII `str`, a loop after many iterators of a non-ASCII `str` that stopped early, the walks of
 a tuple of a million members, an empty `str` repeated `2 ** 40` times, indexing and growing a
 non-ASCII `str`, the hash of a tuple of a million members, and the reprs of a tuple, a list and a
 dict of 100,000 members, `<` of two tuples nested 800 deep, and `==` of two tuples that share their
-parts 16 levels deep (sizes that currently run within the native stack, and costs that
-docs/PythonToDyn.md §13.6 states).  Each run takes a few seconds of CPU time, and the test fails if
-one takes more than 30 seconds of it; a store or a container that copied itself on each write would
-take about a minute.  It measures the CPU time of `pydyn`, not the time on the clock, so that a
-busy build host doesn't make it fail.
+parts 16 levels deep, all with pydyn's default stack, at costs that docs/PythonToDyn.md §13.6
+states.  Each run takes a few seconds of CPU time, and the test fails if one takes more than 30
+seconds of it; a store or a container that copied itself on each write would take about a minute.
+It measures the CPU time of `pydyn`, not the time on the clock, so that a busy build host doesn't
+make it fail.  Each run is killed if it doesn't end within 600 seconds on the clock, so that a run
+that hangs fails the test instead of stalling the build.
 
 With `SEM_SCALE_TIME=1` it also checks how one cost grows: `<` of two tuples that differ only
 innermost, nested 1,000 deep, may take at most 4.5 times its time at 500 deep, as a cost in the
@@ -28,6 +28,20 @@ square of the depth does (CPython's), where one in its cube took 6.5 to 8.5 time
 Without it, the test still runs both comparisons and checks their answers, but does not compare
 their times: under load that comes and goes, the ratio of even their CPU times has reached 5, so
 the comparison is not reliable enough for a build.
+
+Some library rules loop over one long value inside one step: `stackPrograms` runs a sort of
+200,000 pairs and a `max` and a `list.index` over 300,000 pairs with 8 MB, and a sort of 20,000
+pairs with 1 MB.
+
+`stackPrograms` also runs, with 8 MB, `==` of two tuples that share their parts 19 levels deep,
+about a million member comparisons in one operation, and a `typing.Union` of 500 classes, whose
+deduplication compares every pair of its classes.
+
+The list `stackPrograms` also runs one operation over one value of a million members (`repr`, `list(range(…))`,
+a starred set display), each with a native stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default
+is 1 GiB), and the tuple's repr at 1 MB, which shows that the stack doesn't grow with the value's size.  When
+`SEM_SCALE` is set, it also runs `<` of two tuples nested 8,999 deep, below the model's C depth
+limit, which takes about a minute.
 -/
 
 namespace StrataPython.SemScaleTest
@@ -63,16 +77,21 @@ private meta def programs : List (String × String × String) := [
   ("shared tuples", "t = ()\ni = 0\nwhile i < 16:\n    t = (t, t)\n    i = i + 1\n\
     r = (t,) == (t,)\ndel t\n", "r = True")]
 
-/-- A Python program that runs `pydyn run FILE`, then prints its exit code and its CPU time in ms
-(user and system) on a first line, and its output after it. -/
+/-- A Python program that runs `pydyn run FILE`, and kills the run if it doesn't end within 600
+seconds on the clock. It prints the run's exit code (`timeout` if it was killed) and its CPU time in
+ms (user and system) on a first line, then the run's output. -/
 private meta def cpuTime : String :=
   "import resource, subprocess, sys\n\
-   r = subprocess.run(sys.argv[1:], capture_output=True)\n\
+   try:\n    \
+     r = subprocess.run(sys.argv[1:], capture_output=True, timeout=600)\n    \
+     code, out, err = str(r.returncode), r.stdout, r.stderr\n\
+   except subprocess.TimeoutExpired as e:\n    \
+     code, out, err = 'timeout', e.stdout or b'', e.stderr or b''\n\
    u = resource.getrusage(resource.RUSAGE_CHILDREN)\n\
-   sys.stdout.write(f'{r.returncode} {int((u.ru_utime + u.ru_stime) * 1000)}\\n')\n\
+   sys.stdout.write(f'{code} {int((u.ru_utime + u.ru_stime) * 1000)}\\n')\n\
    sys.stdout.flush()\n\
-   sys.stdout.buffer.write(r.stdout)\n\
-   sys.stderr.buffer.write(r.stderr)\n"
+   sys.stdout.buffer.write(out)\n\
+   sys.stderr.buffer.write(err)\n"
 
 /-- `<` of two tuples nested `d` deep that differ only innermost: CPython compares about `d²/2`
 members. -/
@@ -80,24 +99,69 @@ private meta def sameShape (d : Nat) : String :=
   s!"a = ()\nb = (1,)\ni = 0\nwhile i < {d}:\n    a = (a,)\n    b = (b,)\n    i = i + 1\n\
     r = a < b\ndel a, b\n"
 
-/-- The CPU time in ms of `pydyn run` on `program`, which it writes to a file in `dir`.  The run
-must exit with 0, its output must hold the line `expected`, and it must take at most 30 seconds of
-CPU time. -/
-private meta def measure (python : System.FilePath) (dir : System.FilePath)
-    (name program expected : String) : IO Nat := do
-  let file := dir / s!"{name.replace " " "_"}.py"
+/-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
+in and the line its run's globals must hold. -/
+private meta def stackPrograms : List (String × String × Nat × String) := [
+  ("repr of a tuple of 1,000,000 members", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n", 8192,
+    "a = 3000000"),
+  ("repr of a list of 1,000,000 members", "l = [0] * 1000000\na = len(repr(l))\ndel l\n", 8192,
+    "a = 3000000"),
+  ("repr of a dict of 1,000,000 entries", "d = {}\ni = 0\nwhile i < 1000000:\n    d[i] = i\n    \
+    i = i + 1\na = len(repr(d))\ndel d\n", 8192, "a = 15777780"),
+  ("list of a range of 1,000,000", "l = list(range(1000000))\nn = len(l)\ndel l\n", 8192,
+    "n = 1000000"),
+  ("sort of 20,000 scrambled pairs in 1 MB", "l = list(zip([(i * 7919) % 20011 for i in range(20000)], \
+    range(20000)))\nl.sort()\na = l[0]\nb = l[-1]\ndel l\n", 1024, "b = (20010, 18980)"),
+  ("sort of 200,000 pairs", "l = list(zip(range(200000, 0, -1), range(200000)))\nl.sort()\n\
+    a = l[0]\ndel l\n", 8192, "a = (1, 199999)"),
+  ("max of 300,000 pairs", "l = list(zip(range(300000), range(300000)))\nm = max(l)\ndel l\n", 8192,
+    "m = (299999, 299999)"),
+  ("index in 300,000 pairs", "l = list(zip(range(300000), range(300000)))\n\
+    k = l.index((299999, 299999))\ndel l\n", 8192, "k = 299999"),
+  ("== of two tuples that share their parts 19 levels deep", "t = ()\ni = 0\nwhile i < 19:\n    \
+    t = (t, t)\n    i = i + 1\nr = (t,) == (t,)\ndel t\n", 8192, "r = True"),
+  ("typing.Union of 500 classes", "import typing\ncs = []\nfor i in range(500):\n    class C:\n        \
+    pass\n    cs.append(C)\nu = typing.Union[tuple(cs)]\nr = len(u.__args__)\ndel cs, u\n", 8192,
+    "r = 500"),
+  ("starred set display of 1,000,000", "s = {*range(1000000)}\nn = len(s)\ndel s\n", 8192,
+    "n = 1000000"),
+  ("repr of a tuple of 1,000,000 members in 1 MB", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n",
+    1024, "a = 3000000")]
+
+/-- The slow run, only when `SEM_SCALE` is set. -/
+private meta def slowPrograms : List (String × String × Nat × String) := [
+  ("< of two tuples nested 8,999 deep", "a = 0\nb = 0\ni = 0\nwhile i < 8999:\n    a = (a,)\n    \
+    b = (b, 1)\n    i = i + 1\nr = a < b\ndel a, b\n", 8192, "r = True")]
+
+/-- Run `program` with `pydyn run`, under `python`'s `cpuTime`, with the native stack `stackKB`
+(none: pydyn's default); fail unless it ends within 600 seconds on the clock, exits with 0, and its
+globals hold `expected`.  Returns its CPU time in ms. -/
+private meta def runOne (python : System.FilePath) (dir : System.FilePath) (name program : String)
+    (stackKB : Option Nat) (expected : String) : IO Nat := do
+  let file := dir / s!"{(name.replace " " "_").replace "," ""}.py"
   IO.FS.writeFile file program
+  let env := match stackKB with
+    | some kb => #[("LEAN_STACK_SIZE_KB", some (toString kb))]
+    | none => #[]
   let r ← IO.Process.output
-    { cmd := python.toString, args := #["-c", cpuTime, SemDiff.pydynPath.toString, "run", file.toString] }
+    { cmd := python.toString, args := #["-c", cpuTime, SemDiff.pydynPath.toString, "run", file.toString], env }
   let lines := r.stdout.splitOn "\n"
   let (code, ms) ← match (lines.headD "").splitOn " " with
+    | ["timeout", _] => throw <| .userError s!"SemScaleTest: the {name} run didn't end within 600 \
+        seconds on the clock and was killed:\n{r.stdout}{r.stderr}"
     | [c, t] => match c.toInt?, t.toNat? with
       | some code, some ms => pure (code, ms)
       | _, _ => throw <| .userError s!"SemScaleTest: no CPU time for the {name} run:\n{r.stdout}{r.stderr}"
     | _ => throw <| .userError s!"SemScaleTest: no CPU time for the {name} run:\n{r.stdout}{r.stderr}"
   unless code == 0 && (lines.drop 1).contains expected do
-    throw <| .userError s!"SemScaleTest: the {name} run failed:\n{r.stderr}"
+    throw <| .userError s!"SemScaleTest: the {name} run failed (exit {code}):\n{r.stderr}"
   IO.println s!"SemScaleTest: {name} {ms} ms of CPU time"
+  return ms
+
+/-- `runOne`, which also fails if the run takes more than 30 seconds of CPU time. -/
+private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
+    (name program : String) (stackKB : Option Nat) (expected : String) : IO Nat := do
+  let ms ← runOne python dir name program stackKB expected
   if ms > 30000 then
     throw <| .userError s!"SemScaleTest: the {name} run took {ms} ms of CPU time, more than 30000"
   return ms
@@ -106,13 +170,20 @@ private meta def measure (python : System.FilePath) (dir : System.FilePath)
 #eval StrataPython.withPython fun python => do
   IO.FS.withTempDir fun dir => do
     for (name, program, expected) in programs do
-      discard <| measure python dir name program expected
-    let half ← measure python dir "same-shape tuples 500 deep" (sameShape 500) "r = True"
-    let full ← measure python dir "same-shape tuples 1000 deep" (sameShape 1000) "r = True"
+      discard <| runLimited python dir name program none expected
+    let half ← runLimited python dir "same-shape tuples 500 deep" (sameShape 500) none "r = True"
+    let full ← runLimited python dir "same-shape tuples 1000 deep" (sameShape 1000) none "r = True"
     if (← IO.getEnv "SEM_SCALE_TIME") != some "1" then
       IO.println "SemScaleTest: SEM_SCALE_TIME not set; the growth of `<` is not checked."
     else if full * 2 > half * 9 then
       throw <| .userError s!"SemScaleTest: `<` of same-shape tuples took {full} ms at 1,000 deep and \
         {half} ms at 500 deep, more than 4.5 times"
+    for (name, program, kb, expected) in stackPrograms do
+      discard <| runOne python dir name program (some kb) expected
+    if (← IO.getEnv "SEM_SCALE").isSome then
+      for (name, program, kb, expected) in slowPrograms do
+        discard <| runOne python dir name program (some kb) expected
+    else
+      IO.println "SemScaleTest: SEM_SCALE not set; the slow run is skipped."
 
 end StrataPython.SemScaleTest
