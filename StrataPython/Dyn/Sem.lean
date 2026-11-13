@@ -40,6 +40,7 @@ public import StrataPython.Dyn.Sem.Proto.Values
 public import StrataPython.Dyn.Sem.Imm
 public import StrataPython.Dyn.Sem.ImmProps
 public import StrataPython.Dyn.Sem.MonadProps
+public import StrataPython.Dyn.Sem.LoopsProps
 public import StrataPython.Dyn.Sem.DictLookup
 public import StrataPython.Dyn.Sem.Rules.Comprehensions
 public import StrataPython.Dyn.Sem.Rules.Values

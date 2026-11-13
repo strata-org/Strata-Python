@@ -413,7 +413,7 @@ their monad (`#py_rule_shapes`) are not among them.  The walk, and its choice of
 are below the rule monad, are trusted: no theorem proves that it misses no write or read of the
 marker. -/
 /--
-info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 196 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
+info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 205 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
 StrataPython.Dyn.Sem.BEff
 StrataPython.Dyn.Sem.BTree
 StrataPython.Dyn.Sem.ContOK
@@ -490,6 +490,7 @@ StrataPython.Dyn.Sem.Prim.objClass
 StrataPython.Dyn.Sem.Prim.objDict
 StrataPython.Dyn.Sem.Prim.objEnsureDict
 StrataPython.Dyn.Sem.Prim.objGet
+StrataPython.Dyn.Sem.Prim.objKeyClass
 StrataPython.Dyn.Sem.Prim.objView
 StrataPython.Dyn.Sem.Prim.ofArith
 StrataPython.Dyn.Sem.Prim.ownData
@@ -573,6 +574,14 @@ StrataPython.Dyn.Sem.PyM.lift
 StrataPython.Dyn.Sem.PyM.pure'
 StrataPython.Dyn.Sem.PyM.region
 StrataPython.Dyn.Sem.PyM.relax
+StrataPython.Dyn.Sem.PyM.segFirstFalseIdx
+StrataPython.Dyn.Sem.PyM.segFold
+StrataPython.Dyn.Sem.PyM.segFoldFn
+StrataPython.Dyn.Sem.PyM.segFoldLoop
+StrataPython.Dyn.Sem.PyM.segFoldLoop._f
+StrataPython.Dyn.Sem.PyM.segIdxFn
+StrataPython.Dyn.Sem.PyM.segIdxLoop
+StrataPython.Dyn.Sem.PyM.segIdxLoop._f
 StrataPython.Dyn.Sem.PyM.throw'
 StrataPython.Dyn.Sem.PyM.tryCatch'
 StrataPython.Dyn.Sem.Rules.globalCell

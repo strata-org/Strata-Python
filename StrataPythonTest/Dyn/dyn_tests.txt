@@ -847,3 +847,5 @@ li_r_old_two_args | yes | a call in a loop invariant
 li_o_forms | yes |
 li_o_split | yes |
 li_r_old_is_view | yes | is with an OLD part in a loop invariant
+loop_stops_at_first | yes |
+loop_fast_paths | yes |

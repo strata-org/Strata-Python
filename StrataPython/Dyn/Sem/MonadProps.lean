@@ -20,6 +20,14 @@ module table (`valid_of_cell?`, `refsOK_withCell`) keep the refs valid or are va
 
 The inputs of a region handle take exactly their number of values: `noValues_eq_some`,
 `oneValue_eq_some` and `twoValues_eq_some`.
+
+The rule monad's `pure` and `bind` meet the monad laws by definition: `pym_pure_bind`,
+`pym_bind_assoc` and `pym_lawful`.
+
+The loops `PyM.segFirstFalseIdx` and `PyM.segFold` of `Monad.lean` take a step's result from a
+test `fast` where it answers, instead of running the step.  When `fast` gives `some b` only for a
+step that is `pure b`, they equal the monadic loops that they replace, `firstFalseIdxM` and
+`List.foldlM`: `PyM.segFirstFalseIdx_eq` and `PyM.segFold_eq`.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -137,6 +145,58 @@ theorem oneValue_eq_some (a : Array Value) (x : Value) : oneValue a = some x ↔
 theorem twoValues_eq_some (a : Array Value) (x y : Value) :
     twoValues a = some (x, y) ↔ a = #[x, y] := by
   rcases a with ⟨_ | ⟨u, _ | ⟨v, _ | ⟨w, l⟩⟩⟩⟩ <;> simp [twoValues]
+
+section
+variable {σ : Type} [Store σ] [Decode σ] {e : Level} {fr : Bool}
+
+/-- At the rule monad, binding `pure a` runs the continuation on `a`. -/
+theorem pym_pure_bind {α β : Type} (a : α) (f : α → PyM σ e fr β) :
+    ((pure a : PyM σ e fr α) >>= f) = f a := rfl
+
+/-- At the rule monad, binding is associative. -/
+theorem pym_bind_assoc {α β γ : Type} (x : PyM σ e fr α) (f : α → PyM σ e fr β)
+    (g : β → PyM σ e fr γ) : ((x >>= f) >>= g) = x >>= fun a => f a >>= g := rfl
+
+/-- The rule monad is a lawful monad, since binding `pure a` runs the continuation on `a` and
+binding is associative.  It is a theorem, not an instance: a proof that rewrites with the monad
+laws at the rule monad makes it a local instance. -/
+theorem pym_lawful : LawfulMonad (PyM σ e fr) :=
+  LawfulMonad.mk' (PyM σ e fr) (id_map := fun _ => rfl) (pure_bind := pym_pure_bind)
+    (bind_assoc := pym_bind_assoc)
+
+end
+
+namespace PyM
+variable {σ : Type} [Store σ] [Decode σ] {e : Level} {fr : Bool}
+
+/-- `segStep fast f` is `f` when `fast` answers only as `f` does. -/
+private theorem segStep_eq {α β : Type} (fast : α → Option β) (f : α → PyM σ e fr β)
+    (hf : ∀ x b, fast x = some b → f x = pure b) : segStep fast f = f := by
+  funext x; unfold segStep
+  cases hx : fast x
+  · rfl
+  · exact (hf x _ hx).symm
+
+/-- `segFirstFalseIdx` is `firstFalseIdxM p` when `fast` answers only as `p` does. -/
+theorem segFirstFalseIdx_eq (fast : Nat → Option Bool) (p : Nat → PyM σ e fr Bool) (n : Nat)
+    (hp : ∀ i b, fast i = some b → p i = pure b) :
+    segFirstFalseIdx fast p n = Strata.Dyn.firstFalseIdxM p n := by
+  apply Subtype.ext
+  show @segIdxFn σ _ _ e fr fast p n = _
+  rw [segIdxFn_eq, segStep_eq fast p hp]
+
+/-- `segFold` is `List.foldlM f` when `fast` answers only as `f` does. -/
+theorem segFold_eq {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → PyM σ e fr γ) (a : γ)
+    (xs : List α) (hf : ∀ a x b, fast a x = some b → f a x = pure b) :
+    segFold fast f a xs = xs.foldlM f a := by
+  apply Subtype.ext
+  show @segFoldFn σ _ _ e fr α γ fast f a xs = _
+  rw [segFoldFn_eq]
+  have hstep : (fun a x => segStep (fast a) (f a) x) = f := by
+    funext a x; exact congrFun (segStep_eq (fast a) (f a) (hf a)) x
+  rw [hstep]
+
+end PyM
 
 end
 

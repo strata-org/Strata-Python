@@ -38,9 +38,12 @@ about a million member comparisons in one operation, and a `typing.Union` of 500
 deduplication compares every pair of its classes.
 
 The list `stackPrograms` also runs one operation over one value of a million members (`repr`,
-`list(range(…))`, a starred set display, a set of a tuple that holds an object, a frozenset of two
-such tuples), with a native stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default is 1 GiB), and
-some of them with 1 MB, which shows that the stack doesn't grow with the value's size.  When
+`list(range(…))`, a starred set display, sets, dict writes and lookups, membership and `==` of
+tuples of numbers, `str`s or objects, a frozenset of two tuples that hold objects), with a native
+stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default is 1 GiB), and some of them with 1 MB,
+which shows that the stack doesn't grow with the value's size.  With `SEM_SCALE_TIME=1`, the
+test also checks that `<` on tuples nested 2,000 deep whose members differ in size takes less than
+6 times as long as at 1,000 deep, as a quadratic cost does.  When
 `SEM_SCALE` is set, it also runs `<` of two tuples nested 8,999 deep, below the model's C depth
 limit, which takes about a minute.
 -/
@@ -133,6 +136,29 @@ private meta def stackPrograms : List (String × String × Nat × String) := [
   ("frozenset of two tuples of 1,000,000 members that hold objects in 1 MB", "class O:\n    pass\n\
     o = O()\np = O()\nt = (o,) * 1000000\nu = (p,) * 1000000\nr = len({frozenset([t, u])})\n\
     del t, u, o, p\n", 1024, "r = 1"),
+  ("set of a tuple of 1,000,000 ints", "r = len({(0,) * 1000000})\n", 8192, "r = 1"),
+  ("set of a tuple of 1,000,000 strs", "r = len({(\"a\",) * 1000000})\n", 8192, "r = 1"),
+  ("set of a tuple of an object and 1,000,000 ints", "class O:\n    pass\no = O()\n\
+    r = len({(o,) + (0,) * 1000000})\ndel o\n", 8192, "r = 1"),
+  ("== of two equal tuples of 1,000,000 members that hold an object", "class O:\n    pass\n\
+    o = O()\nt = (o,) * 1000000\nu = (o,) * 1000000\nr = t == u\ndel t, u, o\n", 8192, "r = True"),
+  ("set of two equal tuples of 1,000,000 members that hold an object", "class O:\n    pass\n\
+    o = O()\nt = (o,) * 1000000\nu = (o,) * 1000000\nr = len({t, u})\ndel t, u, o\n", 8192,
+    "r = 1"),
+  ("dict lookup of a tuple of 1,000,000 members that hold an object", "class O:\n    pass\n\
+    o = O()\nt = (o,) * 1000000\nd = {t: 1}\nr = d[t]\ndel t, d, o\n", 8192, "r = 1"),
+  ("dict write, membership and set add of a tuple of an object and 1,000,000 ints",
+    "class O:\n    pass\no = O()\nt = (o,) + (0,) * 1000000\nd = {}\nd[t] = 1\ns = {t}\ns.add(t)\n\
+    r = (t in s) and len(d) == 1\ndel t, d, s, o\n", 8192, "r = True"),
+  ("== of two tuples of 1,000,000 equal ints", "r = (0,) * 1000000 == (0,) * 1000000\n", 8192,
+    "r = True"),
+  ("== of two tuples of 1,000,000 equal strs", "r = (\"a\",) * 1000000 == (\"a\",) * 1000000\n",
+    8192, "r = True"),
+  ("== of a tuple of 1,000,000 ints and one of floats", "r = (1,) * 1000000 == (1.0,) * 1000000\n",
+    8192, "r = True"),
+  ("dict key that is a tuple of 1,000,000 pairs of ints", "d = {}\n\
+    d[tuple([(i, i) for i in range(1000000)])] = 1\nr = len(d)\ndel d\n", 8192, "r = 1"),
+  ("set of a tuple of 1,000,000 strs in 1 MB", "r = len({(\"a\",) * 1000000})\n", 1024, "r = 1"),
   ("repr of a tuple of 1,000,000 members in 1 MB", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n",
     1024, "a = 3000000")]
 
@@ -188,6 +214,20 @@ private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
         {half} ms at 500 deep, more than 4.5 times"
     for (name, program, kb, expected) in stackPrograms do
       discard <| runOne python dir name program (some kb) expected
+    -- `<` of two tuples nested `d` deep whose members differ in size costs time quadratic in `d`, as
+    -- CPython's own algorithm does: twice as deep must cost less than 6 times as long (a cubic cost
+    -- gives about 8). As for the same-shape tuples, the times are compared only with
+    -- `SEM_SCALE_TIME=1`.
+    let deep (d : Nat) : String :=
+      s!"a = 0\nb = 0\ni = 0\nwhile i < {d}:\n    a = (a,)\n    b = (b, 1)\n    i = i + 1\nr = a < b\ndel a, b\n"
+    let t₁ ← runLimited python dir "< nested 1,000 deep" (deep 1000) none "r = True"
+    let t₂ ← runLimited python dir "< nested 2,000 deep" (deep 2000) none "r = True"
+    if (← IO.getEnv "SEM_SCALE_TIME") != some "1" then
+      IO.println "SemScaleTest: SEM_SCALE_TIME not set; the growth of `<` nested 2,000 deep is \
+        not checked."
+    else if t₂ > 6 * t₁ then
+      throw <| .userError s!"SemScaleTest: < nested 2,000 deep took {t₂} ms, more than 6 times \
+        the {t₁} ms at 1,000 deep"
     if (← IO.getEnv "SEM_SCALE").isSome then
       for (name, program, kb, expected) in slowPrograms do
         discard <| runOne python dir name program (some kb) expected

@@ -296,6 +296,8 @@ lib_view_dispatch | reject | unmodelled-builtin, unmodelled-member
 lib_view_mapping | reject | unmodelled-member
 lib_wrong_calls | reject | computed-name, generator-expression, rigid-shapes, unmodelled-builtin, unmodelled-dunder, value-constant
 lib_zip_enumerate | reject | dynamic-code, generator-expression, identity, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+loop_fast_paths | reject | unmodelled-builtin, user-equality
+loop_stops_at_first | reject | unmodelled-builtin, user-equality
 m_annotations | reject | annotations, class-body, class-namespace, generator, hashing, nested-class, unmodelled-dunder
 m_annotations_nested | reject | class-body, class-namespace, match, unmodelled-builtin, unmodelled-syntax
 m_assert | reject | rebinding

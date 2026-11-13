@@ -1,0 +1,33 @@
+--- stdout 148
+A.__eq__
+False
+True
+True
+True
+False
+False
+False
+True
+False
+False
+A.__hash__
+A.__hash__
+True
+A.__hash__
+A.__hash__
+1
+1 True
+True True True True
+True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'
+a = <A object>
+big = 9007199254740993
+d = {9007199254740993: 'int'}
+nan = nan
+s = {<A object>}

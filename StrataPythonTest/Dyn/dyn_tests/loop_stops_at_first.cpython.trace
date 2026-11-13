@@ -1,0 +1,13 @@
+--- stdout 26
+TypeError
+False
+eq X
+True
+
+--- outcome
+ok
+--- globals
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+o = <X object>

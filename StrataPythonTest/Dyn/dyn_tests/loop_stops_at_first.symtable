@@ -1,0 +1,17 @@
+module top
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  hash: global implicit (referenced)
+  o: local (assigned, referenced)
+  print: global implicit (referenced)
+  class X
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    function __hash__
+      print: global implicit (referenced)
+      self: local (parameter)
+    function __eq__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: X, X.__eq__, X.__hash__

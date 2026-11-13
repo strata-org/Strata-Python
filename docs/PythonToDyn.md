@@ -4209,14 +4209,16 @@ the 8,999-deep comparison only when `SEM_SCALE` is set, since it takes about a m
 program `lib_sizes` runs library rules over values of up to 400,000 members.
 
 A symbolic hash's source is hashed, and its code (the list of numbers that orders and prints it) is
-built, with a loop over its parts, so the set of a tuple of 1,000,000 members that hold an object
-runs within 8 MB, and within 1 MB.
-
-A dict or set key that is a tuple of about a million members can still exhaust 8 MB of native stack,
-and then `pydyn` aborts and gives no result: the walks over the key's members, which decide how it
-compares and hashes, take native stack for each member that makes no request, until the walk's next
-request. For example,
-`{(0,) * 1000000}` aborts with 8 MB, and `{("a",) * 1000000}` aborts even with 1 GiB.
+built, with a loop over its parts. The loops over a tuple's members in its hash and in the search
+for the first members of two tuples that differ skip a member with a loop of their own when the
+record knows the step's answer without a request (an immediate's hash, two members that are the
+same value), and run every other member as a step whose continuation is the rest of the loop (the
+record's segmented loops). The key class of a key takes one walk of the key and then one class read
+for each object inside it. So a set or dict key that is a tuple of 1,000,000 numbers, `str`s or
+objects, `==` of two such tuples, and a frozenset of two of them run within 1 MB of native stack,
+the key class of a key costs time linear in its size, and `<` on two tuples nested `d` deep costs
+time quadratic in `d`, as CPython's own algorithm does, both when their members differ in size at
+each level and when they differ only innermost.
 
 Two equal tuples that share sub-tuples compare in time proportional to their unfolded size, even
 where CPython's identity shortcut answers at once: with `t = (t, t)` repeated 18 times,

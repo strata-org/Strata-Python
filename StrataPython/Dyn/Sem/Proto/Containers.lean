@@ -247,6 +247,12 @@ def seqGetItem [PyCalls m V] (s : Seq V) (key : V) : m V := do
 /-- The built-in types whose instances CPython can't hash. -/
 def unhashableTypes : List String := ["list", "dict", "set", "bytearray", "dict_keys", "dict_items"]
 
+/-- The hash that `hashN fuel v` gives when the record knows it without a request: an immediate's
+hash, which `hashN` gives at once while it has fuel. -/
+def hashFast (m : Type → Type 1) [PyPure m V] : Nat → V → Option Hash
+  | 0, _ => none
+  | _ + 1, v => PyPure.immHashFast? (m := m) v
+
 /-- CPython's `PyObject_Hash`, with `fuel` the depth of nested tuples left: an immediate's hash, a
 tuple's or a slice's from its members', the address hash of an object whose built-in type hashes
 by identity, a user object's `__hash__`, and `TypeError` for an instance of an unhashable type.
@@ -256,7 +262,8 @@ def hashN [PyCalls m V] : Nat → V → m Hash
   | fuel + 1, v => do
     if let some h ← PyPure.immHash v then return h
     match ← PyPure.immView v with
-    | some (.tuple xs) => return tupleHash (← xs.toList.mapM (hashN fuel))
+    | some (.tuple xs) =>
+      return tupleHash (← PyPure.segMapList (hashFast m fuel) (hashN fuel) xs.toList)
     | some (.slice a b c) => return sliceHash [← hashN fuel a, ← hashN fuel b, ← hashN fuel c]
     | some _ => PyPure.gap "the hash of this value is not modelled yet"
     | none =>

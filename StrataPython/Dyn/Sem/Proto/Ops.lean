@@ -760,12 +760,43 @@ def richDefault [PyReads m V] (op : Arith.CmpOp) (a b : V) : m Bool := do
     raiseBuiltin "TypeError"
       s!"'{cmpSymbol op}' not supported between instances of '{← typeName a}' and '{← typeName b}'"
 
+/-- Whether the members of `xs` and `ys` at `i` are equal, `is` first and then `eq`; `true` past
+the end of either. -/
+def pairEq [PyPure m V] (eq : V → V → m Bool) (xs ys : Array V) (i : Nat) : m Bool :=
+  match xs[i]?, ys[i]? with
+  | some x, some y => sameOrEq eq x y
+  | _, _ => pure true
+
+/-- `true` when the record knows without a request that the members of `xs` and `ys` at `i` are the
+same value, so that `pairEq` gives `true` without calling `eq`. -/
+def pairSameFast (m : Type → Type 1) [PyPure m V] (xs ys : Array V) (i : Nat) : Option Bool :=
+  match xs[i]?, ys[i]? with
+  | some x, some y => if PyPure.identicalFast? (m := m) x y = some .yes then some true else none
+  | _, _ => none
+
+/-- The members of `xs` and `ys` at the position `i`, if both have one. -/
+def pairAt [PyPure m V] (xs ys : Array V) : Option Nat → m (Option (V × V))
+  | some i =>
+    match xs[i]?, ys[i]? with
+    | some x, some y => pure (some (x, y))
+    | _, _ => pure none
+  | none => pure none
+
+/-- The first pair of members of `xs` and `ys` at one position that are not equal, `is` first and
+then `eq`, searched by the record's `segFirstFalseIdxA`, which takes the pairs that are the same
+value with a loop.  At the rule monad it is `firstDiff` from position 0 (`firstDiffIdx_eq`); at
+another instance of the record, the two agree when its `bind` is associative, `pure` is a unit for
+it, and `pairEq` gives `pure true` wherever `pairSameFast` answers, as `pairEq_of_fast` proves at
+the rule monad. -/
+def firstDiffIdx [PyPure m V] (eq : V → V → m Bool) (xs ys : Array V) : m (Option (V × V)) :=
+  PyPure.segFirstFalseIdxA (pairSameFast m xs ys) (pairEq eq xs ys) (min xs.size ys.size) >>=
+    pairAt xs ys
+
 /-- `xs op ys` for two tuples or two lists, comparing their members with `cmp`: the first position
 where the members are not equal decides, else the sizes do. -/
 def seqCompare [PyPure m V] (cmp : Arith.CmpOp → V → V → m Bool) (op : Arith.CmpOp)
     (xs ys : Array V) : m Bool := do
-  let n := min xs.size ys.size
-  match ← firstDiff (cmp .eq) xs ys n (n + 1) 0 with
+  match ← firstDiffIdx (cmp .eq) xs ys with
   | none => return holdsOrd op (compare xs.size ys.size)
   | some (x, y) => match op with
     | .eq => return false
@@ -920,8 +951,7 @@ def richCompareVN [PyCalls m V] : Nat → Arith.CmpOp → V → V → m V
       if let some (.tuple xs) ← PyPure.immView a then
         if let some (.tuple ys) ← PyPure.immView b then
           return ← PyReads.withDepth 1 do
-            let n := min xs.size ys.size
-            match ← firstDiff (fun x y => do pauseStep; eqv x y) xs ys n (n + 1) 0 with
+            match ← firstDiffIdx (fun x y => do pauseStep; eqv x y) xs ys with
             | none => pure (boolV (holdsOrd op (compare xs.size ys.size)))
             | some (x, y) => richCompareVN fuel op x y
       if (← listOf? a).isSome && (← listOf? b).isSome then

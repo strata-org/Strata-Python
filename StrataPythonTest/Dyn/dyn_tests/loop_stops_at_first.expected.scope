@@ -1,0 +1,18 @@
+module
+  X: local (assigned, referenced)
+  hash: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  print: global implicit (referenced)
+  o: local (assigned, referenced)
+  class X
+    __hash__: local (assigned)
+    __eq__: local (assigned)
+    function X.__hash__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+    function X.__eq__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)

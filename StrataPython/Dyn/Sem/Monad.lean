@@ -9,6 +9,7 @@ public import StrataDyn.Exec.CertCapsProps
 public import StrataDyn.Exec.EffectsProps
 public import StrataPython.Dyn.Sem.Invariant
 public import StrataPython.Dyn.Sem.WorldProps
+public import StrataDyn.Util.ListM
 
 set_option autoImplicit false
 
@@ -482,6 +483,128 @@ model-invariant gap: generic code never passes one. -/
 @[inline] def failure {α : Type} (msg : String) : PyM σ e fr α :=
   ⟨fun _ _ _ _ _ => modelInvariant msg, by intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _; exact ⟨fun _ => Spec.sat_fault, fun _ => trivial⟩,
     by intro _; unfold StartFree; intros; rfl⟩
+
+
+/-! ## Loops that skip the steps known to be `pure`
+
+A monadic loop in `PyM` calls the next step from inside the continuation of the step before, so a
+long run of steps that make no request keeps a native frame for each until the next request.  The
+loops below take a test `fast` that gives, without running a step, the result `b` of a step that is
+`pure b`: on those members they go on with a loop of their own, and they run every other member as a
+step whose continuation is the rest of the loop.  Each gives the tree of the monadic loop whose step
+is `fast`'s answer where it has one (`segStep`), so it is the monadic loop itself when `fast`
+answers only as the step does (`segFirstFalseIdx_eq` and `segFold_eq`, in `MonadProps.lean`). -/
+
+/-- The step `f`, with `fast`'s answer where it has one. -/
+@[inline] def segStep {α β : Type} (fast : α → Option β) (f : α → PyM σ e fr β) (x : α) :
+    PyM σ e fr β :=
+  match fast x with
+  | some b => pure b
+  | none => f x
+
+/-- `firstFalseIdxFrom (segStep fast p) n fuel i`, with the positions on which `fast` answers taken
+by the loop. -/
+def segIdxLoop (fast : Nat → Option Bool) (p : Nat → PyM σ e fr Bool) (n : Nat) {ε : Eff}
+    {E : Type} [PyLang σ ε] (hs : Handles ε E) (s : Start) {γ : Type}
+    (k : Option Nat → Sem ε E γ) (ke : Value → Sem ε E γ) : Nat → Nat → Sem ε E γ
+  | 0, _ => k none
+  | fuel + 1, i =>
+    if i < n then
+      match fast i with
+      | some true => segIdxLoop fast p n hs s k ke fuel (i + 1)
+      | some false => k (some i)
+      | none => (p i).1 hs s
+          (fun b => if b then segIdxLoop fast p n hs s k ke fuel (i + 1) else k (some i)) ke
+    else k none
+
+/-- `segIdxLoop` gives the tree of `firstFalseIdxFrom (segStep fast p)`: by induction on the
+fuel. -/
+private theorem segIdxLoop_eq (fast : Nat → Option Bool) (p : Nat → PyM σ e fr Bool) (n : Nat)
+    {ε : Eff} {E : Type} [PyLang σ ε] (hs : Handles ε E) (s : Start) {γ : Type}
+    (k : Option Nat → Sem ε E γ) (ke : Value → Sem ε E γ) :
+    ∀ (fuel i : Nat), segIdxLoop fast p n hs s k ke fuel i =
+      (Strata.Dyn.firstFalseIdxFrom (segStep fast p) n fuel i).1 hs s k ke
+  | 0, _ => rfl
+  | fuel + 1, i => by
+    simp only [segIdxLoop, Strata.Dyn.firstFalseIdxFrom]
+    by_cases hi : i < n
+    · simp only [hi, ↓reduceIte]
+      show _ = (segStep fast p i).1 hs s (fun b =>
+        (if b then Strata.Dyn.firstFalseIdxFrom (segStep fast p) n fuel (i + 1)
+          else pure (some i) : PyM σ e fr (Option Nat)).1 hs s k ke) ke
+      unfold segStep
+      split
+      · rename_i h; rw [h]; exact segIdxLoop_eq fast p n hs s k ke fuel (i + 1)
+      · rename_i h; rw [h]; rfl
+      · rename_i h; rw [h]
+        exact congrArg (fun K => (p i).1 hs s K ke) (funext fun b => by
+          cases b
+          · rfl
+          · exact segIdxLoop_eq fast p n hs s k ke fuel (i + 1))
+    · simp only [hi, ↓reduceIte]; rfl
+
+/-- The tree function of `segFirstFalseIdx`. -/
+def segIdxFn (fast : Nat → Option Bool) (p : Nat → PyM σ e fr Bool) (n : Nat) :
+    PyFn σ (Option Nat) :=
+  fun {ε E} [PyLang σ ε] hs s {_} k ke => segIdxLoop (ε := ε) (E := E) fast p n hs s k ke n 0
+
+/-- `segIdxFn` is the tree function of `firstFalseIdxM (segStep fast p)`. -/
+theorem segIdxFn_eq (fast : Nat → Option Bool) (p : Nat → PyM σ e fr Bool) (n : Nat) :
+    @segIdxFn σ _ _ e fr fast p n =
+      @Subtype.val (PyFn σ (Option Nat)) _ (Strata.Dyn.firstFalseIdxM (segStep fast p) n) := by
+  funext ε E _ hs s γ k ke; exact segIdxLoop_eq fast p n hs s k ke n 0
+
+/-- `firstFalseIdxM (segStep fast p) n`, with the positions on which `fast` answers taken by a
+loop. -/
+def segFirstFalseIdx (fast : Nat → Option Bool) (p : Nat → PyM σ e fr Bool) (n : Nat) :
+    PyM σ e fr (Option Nat) :=
+  ⟨segIdxFn fast p n, segIdxFn_eq fast p n ▸ (Strata.Dyn.firstFalseIdxM (segStep fast p) n).2⟩
+
+/-- `List.foldlM (fun a x => segStep (fast a) (f a) x) a xs`, with the members on which `fast`
+answers taken by the loop. -/
+def segFoldLoop {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → PyM σ e fr γ) {ε : Eff}
+    {E : Type} [PyLang σ ε] (hs : Handles ε E) (s : Start) {δ : Type} (k : γ → Sem ε E δ)
+    (ke : Value → Sem ε E δ) : γ → List α → Sem ε E δ
+  | a, [] => k a
+  | a, x :: xs =>
+    match fast a x with
+    | some b => segFoldLoop fast f hs s k ke b xs
+    | none => (f a x).1 hs s (fun b => segFoldLoop fast f hs s k ke b xs) ke
+
+/-- `segFoldLoop` gives the tree of `List.foldlM` with the step `segStep (fast a) (f a)`: by
+induction on the list. -/
+private theorem segFoldLoop_eq {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → PyM σ e fr γ)
+    {ε : Eff} {E : Type} [PyLang σ ε] (hs : Handles ε E) (s : Start) {δ : Type}
+    (k : γ → Sem ε E δ) (ke : Value → Sem ε E δ) :
+    ∀ (a : γ) (xs : List α), segFoldLoop fast f hs s k ke a xs =
+      (xs.foldlM (fun a x => segStep (fast a) (f a) x) a).1 hs s k ke
+  | _, [] => rfl
+  | a, x :: xs => by
+    show _ = (segStep (fast a) (f a) x).1 hs s
+      (fun b => (xs.foldlM (fun a x => segStep (fast a) (f a) x) b).1 hs s k ke) ke
+    simp only [segFoldLoop, segStep]
+    split
+    · rename_i b _; exact segFoldLoop_eq fast f hs s k ke b xs
+    · exact congrArg (fun K => (f a x).1 hs s K ke)
+        (funext fun b => segFoldLoop_eq fast f hs s k ke b xs)
+
+/-- The tree function of `segFold`. -/
+def segFoldFn {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → PyM σ e fr γ) (a : γ)
+    (xs : List α) : PyFn σ γ :=
+  fun {ε E} [PyLang σ ε] hs s {_} k ke => segFoldLoop (ε := ε) (E := E) fast f hs s k ke a xs
+
+/-- `segFoldFn` is the tree function of `List.foldlM` with the step `segStep (fast a) (f a)`. -/
+theorem segFoldFn_eq {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → PyM σ e fr γ) (a : γ)
+    (xs : List α) :
+    @segFoldFn σ _ _ e fr α γ fast f a xs =
+      @Subtype.val (PyFn σ γ) _ (xs.foldlM (fun a x => segStep (fast a) (f a) x) a) := by
+  funext ε E _ hs s δ k ke; exact segFoldLoop_eq fast f hs s k ke a xs
+
+/-- `List.foldlM f a xs`, with the members on which `fast` answers taken by a loop. -/
+def segFold {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → PyM σ e fr γ) (a : γ)
+    (xs : List α) : PyM σ e fr γ :=
+  ⟨segFoldFn fast f a xs,
+    segFoldFn_eq fast f a xs ▸ (xs.foldlM (fun a x => segStep (fast a) (f a) x) a).2⟩
 
 end PyM
 

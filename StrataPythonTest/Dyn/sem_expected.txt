@@ -296,6 +296,8 @@ lib_view_dispatch | agree
 lib_view_mapping | agree
 lib_wrong_calls | gap | CPython's output is compared only up to its first 1073 characters
 lib_zip_enumerate | gap | the message of this wrong call of enumerate depends on how it is called
+loop_fast_paths | agree
+loop_stops_at_first | agree
 m_annotations | gap | the translator does not support generator function
 m_annotations_nested | gap | the translator does not support match, try/except*
 m_assert | agree

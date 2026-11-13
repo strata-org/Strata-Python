@@ -1,0 +1,21 @@
+module top
+  A: local (assigned, referenced)
+  a: local (assigned, referenced)
+  big: local (assigned, referenced)
+  d: local (assigned, referenced)
+  float: global implicit (referenced)
+  hash: global implicit (referenced)
+  nan: local (assigned, referenced)
+  print: global implicit (referenced)
+  s: local (assigned, referenced)
+  class A
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    function __eq__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+    function __hash__
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: A, A.__eq__, A.__hash__

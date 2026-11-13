@@ -22,6 +22,14 @@ record at `PyM σ e` lift a primitive to every higher effect (`Level.AtLeast`).
 
 Key theorem: `same_depth`.  The lemmas on where the parts of the world hold refs are in
 `MonadProps.lean`; the primitives' properties are in `ConcreteProps.lean`.
+
+`immHash_of_fast` and `immHashFast_eq` prove that `immHashFast?` gives only what `immHash` gives.
+The `PyPure` instance below proves its law on `immHashFast?` with them, and `ConcreteProps.lean`
+imports this file, so they are here, not in `ConcreteProps.lean`.
+
+`keyClassOf_eq_keyClassOfFast` swaps in a key class that walks a tuple or a slice once and then
+reads the class of each object inside it.  It must come before `probeOf`, its caller in this file,
+since a `@[csimp]` lemma changes only the code compiled after it.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -534,16 +542,19 @@ def raiseNew {α : Type} (cls : Value) (args : Array Value) (fields : Array (Str
 def _root_.StrataPython.Dyn.Sem.KeyClass.join (a b : KeyClass) : KeyClass :=
   if compare a b == .lt then b else a
 
-/-- The key class of `v`, decided by what can't change: an object of exactly a built-in type is
-`builtin`, except a frozenset, which compares its members and counts as `user`; any other object
-is `user`; a tuple or a slice takes the strongest class of its members. -/
+/-- The key class of the object `id`: an object of exactly a built-in type is `builtin`, except a
+frozenset, which compares its members and counts as `user`; any other object is `user`. -/
+def objKeyClass (id : ObjId) : PyM σ .pure true KeyClass := do
+  match ← objClass id with
+  | some (.builtin b) => pure (if b == .frozenset then .user else .builtin)
+  | some _ => pure .user
+  | none => PyM.failure s!"object {id} does not exist"
+
+/-- The key class of `v`, decided by what can't change: an object has the class that `objKeyClass`
+gives, and a tuple or a slice takes the strongest class of its members. -/
 def keyClassOf (v : Value) : PyM σ .pure true KeyClass :=
   match v with
-  | .obj id => do
-    match ← objClass id with
-    | some (.builtin b) => pure (if b == .frozenset then .user else .builtin)
-    | some _ => pure .user
-    | none => PyM.failure s!"object {id} does not exist"
+  | .obj id => objKeyClass id
   | .tuple xs => xs.attach.foldlM (fun acc ⟨x, _⟩ => do pure (acc.join (← keyClassOf x))) .builtin
   | .slice a b c => do pure (((← keyClassOf a).join (← keyClassOf b)).join (← keyClassOf c))
   | .symHash _ => pure .symHash
@@ -561,6 +572,138 @@ def _root_.StrataPython.Dyn.Sem.Value.deeperThan : Nat → Value → Bool
   | n + 1, .tuple xs => xs.any (·.deeperThan n)
   | n + 1, .slice a b c => a.deeperThan n || b.deeperThan n || c.deeperThan n
   | _, _ => false
+
+/-- `acc` with the objects inside `v` pushed onto its array, in the order in which `keyClassOf v`
+reads their classes, and the classes of the other values inside `v` joined into its class. -/
+def keyWalk (v : Value) (acc : KeyClass × Array ObjId) : KeyClass × Array ObjId :=
+  match v with
+  | .obj id => (acc.1, acc.2.push id)
+  | .tuple xs => xs.attach.foldl (fun a (p : Subtype (· ∈ xs)) => keyWalk p.1 a) acc
+  | .slice a b c => keyWalk c (keyWalk b (keyWalk a acc))
+  | .symHash _ => (acc.1.join .symHash, acc.2)
+  | _ => acc
+termination_by sizeOf v
+decreasing_by
+  all_goals simp_wf
+  all_goals first
+    | omega
+    | (have := Array.sizeOf_lt_of_mem p.2; omega)
+
+/-- The class `p.1` joined with the key classes of the objects `p.2`, read in order. -/
+def keyClassOfObjs (p : KeyClass × Array ObjId) : PyM σ .pure true KeyClass :=
+  p.2.foldlM (fun acc id => do pure (acc.join (← objKeyClass id))) p.1
+
+/-- `keyClassOf v`, with one walk of a tuple or a slice that gathers the objects inside it, and then
+one class read for each of them.  `keyClassOf` runs a step of the rule monad for each member, which
+keeps a native frame for each member that makes no request; the walk takes those members without
+a step. -/
+def keyClassOfFast (v : Value) : PyM σ .pure true KeyClass :=
+  match v with
+  | .obj id => objKeyClass id
+  | .tuple _ | .slice .. => keyClassOfObjs (keyWalk v (.builtin, #[]))
+  | .symHash _ => pure .symHash
+  | _ => pure .builtin
+
+section
+attribute [local instance] pym_lawful
+
+/-- `KeyClass.join` is associative. -/
+private theorem keyClass_join_assoc (a b c : KeyClass) : (a.join b).join c = a.join (b.join c) := by
+  cases a <;> cases b <;> cases c <;> decide
+
+/-- `KeyClass.join` is commutative. -/
+private theorem keyClass_join_comm (a b : KeyClass) : a.join b = b.join a := by
+  cases a <;> cases b <;> decide
+
+/-- `builtin` is the unit of `KeyClass.join`, on the right. -/
+private theorem keyClass_join_builtin (a : KeyClass) : a.join .builtin = a := by
+  cases a <;> decide
+
+/-- `builtin` is the unit of `KeyClass.join`, on the left. -/
+private theorem keyClass_builtin_join (a : KeyClass) : KeyClass.join .builtin a = a := by
+  cases a <;> decide
+
+/-- A fold that joins the class `h x` into its accumulator for each `x`, started from `c.join d`,
+gives the result of the same fold started from `c`, joined with `d`: by induction on the list,
+since `join` is associative and commutative. -/
+private theorem foldlM_join_start {α : Type} (h : α → PyM σ .pure true KeyClass) (d : KeyClass) :
+    ∀ (l : List α) (c : KeyClass),
+      l.foldlM (fun acc x => do pure (acc.join (← h x))) (c.join d) =
+        (do let a ← l.foldlM (fun acc x => do pure (acc.join (← h x))) c; pure (a.join d))
+  | [], _ => by simp
+  | x :: l, c => by
+    simp only [List.foldlM_cons, bind_assoc, pure_bind]
+    congr 1; funext y
+    rw [keyClass_join_assoc, keyClass_join_comm d, ← keyClass_join_assoc]
+    exact foldlM_join_start h d l (c.join y)
+
+/-- Reading the classes of the objects that `keyWalk v p` gathers, and joining them into its class,
+makes the reads of `keyClassOfObjs p` and then those of `keyClassOf v`, in that order, and gives the
+join of their two results: by induction on `v`, since `join` is associative and commutative and has
+the unit `builtin`. -/
+private theorem keyClassOfObjs_keyWalk : ∀ (v : Value) (p : KeyClass × Array ObjId),
+    keyClassOfObjs (σ := σ) (keyWalk v p) =
+      (do let a ← keyClassOfObjs p; let b ← keyClassOf v; pure (a.join b))
+  | .obj id, p => by
+    simp only [keyWalk, keyClassOfObjs, keyClassOf, Array.foldlM_push]
+  | .tuple xs, p => by
+    have hk : keyClassOf (σ := σ) (.tuple xs) =
+        xs.attach.toList.foldlM (fun acc q => do pure (acc.join (← keyClassOf q.1))) .builtin := by
+      rw [keyClassOf, ← Array.foldlM_toList]
+    rw [keyWalk, hk, ← Array.foldl_toList]
+    have key : ∀ (l : List (Subtype (· ∈ xs))) (p : KeyClass × Array ObjId) (d : KeyClass),
+        (do let a ← keyClassOfObjs (σ := σ) (l.foldl (fun a (q : Subtype (· ∈ xs)) => keyWalk q.1 a) p)
+            pure (a.join d)) =
+          (do let a ← keyClassOfObjs p
+              let b ← l.foldlM (fun (acc : KeyClass) (q : Subtype (· ∈ xs)) => do
+                pure (acc.join (← keyClassOf q.1))) d
+              pure (a.join b)) := by
+      intro l
+      induction l with
+      | nil => intro p d; simp
+      | cons q l ih =>
+        intro p d
+        rw [List.foldl_cons, ih, keyClassOfObjs_keyWalk q.1 p]
+        simp only [List.foldlM_cons, bind_assoc, pure_bind]
+        congr 1; funext a; congr 1; funext y
+        rw [foldlM_join_start (fun q : Subtype (· ∈ xs) => keyClassOf q.1) y l d]
+        simp only [bind_assoc, pure_bind]
+        congr 1; funext b
+        rw [keyClass_join_assoc, keyClass_join_comm y]
+    simpa only [keyClass_join_builtin, bind_pure] using key xs.attach.toList p .builtin
+  | .slice a b c, p => by
+    rw [keyWalk, keyClassOfObjs_keyWalk c, keyClassOfObjs_keyWalk b, keyClassOfObjs_keyWalk a,
+      keyClassOf]
+    simp only [bind_assoc, pure_bind, keyClass_join_assoc]
+  | .symHash _, p => by
+    simp only [keyWalk, keyClassOfObjs, keyClassOf, pure_bind]
+    rw [← Array.foldlM_toList, ← Array.foldlM_toList, foldlM_join_start]
+  | .none, p | .notImplemented, p | .ellipsis, p | .bool _, p | .int _, p | .float _, p
+  | .str _, p | .bytes _, p | .range .., p | .builtin _, p | .descr .., p | .bound .., p
+  | .method .., p | .traceback, p | .undef _, p | .marker _, p => by
+    simp only [keyWalk, keyClassOf, pure_bind, keyClass_join_builtin, bind_pure]
+termination_by v => sizeOf v
+decreasing_by
+  all_goals simp_wf
+  all_goals first
+    | omega
+    | (have := Array.sizeOf_lt_of_mem q.2; omega)
+
+/-- **`keyClassOf` is `keyClassOfFast`**: the walk gathers the objects inside a tuple or a slice in
+the order in which `keyClassOf` reads their classes, and the join of the classes doesn't depend on
+the order in which they are joined. -/
+-- It comes before `probeOf`, its caller, since a `@[csimp]` lemma changes only the code compiled
+-- after it.
+@[csimp] theorem keyClassOf_eq_keyClassOfFast : @keyClassOf = @keyClassOfFast := by
+  funext σ _ _ v
+  have h0 : keyClassOfObjs (σ := σ) (.builtin, #[]) = pure .builtin := by simp [keyClassOfObjs]
+  have hw := keyClassOfObjs_keyWalk (σ := σ) v (.builtin, #[])
+  rw [h0, pure_bind] at hw
+  simp only [keyClass_builtin_join, bind_pure] at hw
+  cases v <;> first
+    | (rw [keyClassOfFast]; exact hw.symm)
+    | (rw [keyClassOf, keyClassOfFast] <;> simp)
+end
 
 /-- The depth of nested tuples and slices that a key of a dict or set may have.  CPython compares
 nested keys until its C recursion limit, near a depth of 10000, and then raises `RecursionError`;
@@ -1720,6 +1863,38 @@ def immHash (v : Value) : PyM σ .pure true (Option Hash) :=
     | .unhashable => PyM.gap "the hash of an unhashable built-in constant is not modelled yet"
     | .unknown => PyM.gap "the hash of this value is not modelled yet"
 
+/-- The hash that `immHash v` gives when it gives one with no gap: none for an object, a value
+nested deeper than the model follows, and a value whose hash needs the store. -/
+def immHashFast? (v : Value) : Option Hash :=
+  if v.deeperThan keyDepth then none else
+  match v with
+  | .obj _ | .undef _ => none
+  | v => match v.immHash with
+    | .hash h => some h
+    | _ => none
+
+/-- `immHashFast?` gives only what `immHash` gives. -/
+private theorem immHash_of_fast (v : Value) (h : Hash) (hv : immHashFast? v = some h) :
+    immHash (σ := σ) v = pure (some h) := by
+  unfold immHashFast? at hv
+  unfold immHash
+  split at hv
+  · cases hv
+  · rename_i hd
+    split at hv
+    · cases hv
+    · cases hv
+    · split at hv
+      · rename_i hh; cases hv; simp only [hd, hh, Bool.false_eq_true, ↓reduceIte]
+      all_goals cases hv
+
+/-- `immHashFast?` gives only what the record's `immHash` gives, at every level. -/
+theorem immHashFast_eq {e : Level} {fr : Bool} [Level.AtLeast .pure e] (v : Value) (h : Hash)
+    (hv : immHashFast? v = some h) :
+    ((immHash (σ := σ) v).relax.lift Level.AtLeast.le : PyM σ e fr (Option Hash)) =
+      pure (some h) := by
+  rw [immHash_of_fast v h hv]; rfl
+
 /-- `hash()`'s result for the hash `h`. -/
 def hashValue (h : Hash) : PyM σ .pure true Value :=
   match h with
@@ -1805,6 +1980,28 @@ instance {e : Level} {fr : Bool} : PyPure (PyM σ e fr) Value where
   allocList xs := (Prim.allocList xs).relax.lift Level.AtLeast.le
   allocSet frozen inexact := (Prim.allocSet frozen inexact).relax.lift Level.AtLeast.le
   allocObj c o := (Prim.allocObj c o).relax.lift Level.AtLeast.le
+  -- `is` of two tuples, two strs or two bytes is never `.yes`, and its answer compares the two
+  -- values' contents: none here, so that a search for members that are the same value doesn't
+  -- walk them.  None for a loop-invariant marker either: the search for the first members that
+  -- differ views each member first (`sameOrEq`), and that view stops with a gap on a marker.
+  identicalFast? a b := match a, b with
+    | .bound _ _ _ .tpNew, _ | _, .bound _ _ _ .tpNew => none
+    | .tuple _, .tuple _ | .str _, .str _ | .bytes _, .bytes _ => none
+    | .marker _, _ | _, .marker _ => none
+    | _, _ => some (a.identical b)
+  identicalFast_eq a b r h := by
+    split at h
+    any_goals cases h
+    split
+    · exfalso; solve_by_elim
+    · exfalso; solve_by_elim
+    · rfl
+  immHashFast? v := Prim.immHashFast? v
+  immHashFast_eq v h hv := Prim.immHashFast_eq v h hv
+  segFoldA fast f a xs := PyM.segFold fast f a xs
+  segFoldA_eq fast f a xs hf := PyM.segFold_eq fast f a xs hf
+  segFirstFalseIdxA fast p n := PyM.segFirstFalseIdx fast p n
+  segFirstFalseIdxA_eq fast p n hp := PyM.segFirstFalseIdx_eq fast p n hp
 
 instance {e : Level} : PyNew (PyM σ e false) Value where
   dictSetNew := Prim.dictSetNew

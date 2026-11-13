@@ -1,4 +1,4 @@
-promoted cells: 3002
+promoted cells: 3008
 functions with a removed read: 1063
 candidates left as cells:
   m_shape_cases.expected.dyn: m_shape_cases.CompWalrus.__init__: self.cell.0

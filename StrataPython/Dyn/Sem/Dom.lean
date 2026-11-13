@@ -5,6 +5,7 @@
 -/
 module
 public import StrataPython.Dyn.Sem.Store
+public import StrataDyn.Util.ListM
 public import StrataPython.Dyn.Sem.Imm
 public import StrataPython.Dyn.Sem.Arith
 public import StrataPython.Dyn.Sem.Invariant
@@ -240,6 +241,35 @@ class PyPure (m : Type → Type 1) (V : outParam Type) extends Monad m, MonadExc
   /-- A new object of the class `cls` with the contents `o`; a new class goes first in its own
   MRO. -/
   allocObj : V → NewObj V → m V
+  /-- `some r` only when `identical a b` is `pure r` (`identicalFast_eq`); an instance may give
+  `none` for any pair.  The default gives none. -/
+  identicalFast? : V → V → Option IdResult := fun _ _ => none
+  /-- `identicalFast?` gives only what `identical` gives, with no request. -/
+  identicalFast_eq : ∀ a b r, identicalFast? a b = some r → identical a b = pure r := by
+    intro _ _ _ h; cases h
+  /-- The answer of `immHash v` when it is a hash known without a request (`immHashFast_eq`);
+  `none` otherwise.  The default knows none. -/
+  immHashFast? : V → Option Hash := fun _ => none
+  /-- `immHashFast?` gives only what `immHash` gives, with no request. -/
+  immHashFast_eq : ∀ v h, immHashFast? v = some h → immHash v = pure (some h) := by
+    intro _ _ h; cases h
+  /-- `xs.foldlM f a`, where `fast a x = some b` says that `f a x` is `pure b` (`segFoldA_eq`): the
+  rule monad runs the members on which `fast` answers with a loop that takes no native stack. -/
+  segFoldA : {α γ : Type} → (γ → α → Option γ) → (γ → α → m γ) → γ → List α → m γ :=
+    fun _ f a xs => xs.foldlM f a
+  /-- `segFoldA` is `List.foldlM` when `fast` answers only as `f` does. -/
+  segFoldA_eq : ∀ {α γ : Type} (fast : γ → α → Option γ) (f : γ → α → m γ) (a : γ) (xs : List α),
+    (∀ a x b, fast a x = some b → f a x = pure b) → segFoldA fast f a xs = xs.foldlM f a := by
+    intros; rfl
+  /-- `firstFalseIdxM p n`, where `fast i = some b` says that `p i` is `pure b`
+  (`segFirstFalseIdxA_eq`): the rule monad runs the positions on which `fast` answers with a loop
+  that takes no native stack. -/
+  segFirstFalseIdxA : (Nat → Option Bool) → (Nat → m Bool) → Nat → m (Option Nat) :=
+    fun _ p n => Strata.Dyn.firstFalseIdxM p n
+  /-- `segFirstFalseIdxA` is `firstFalseIdxM` when `fast` answers only as `p` does. -/
+  segFirstFalseIdxA_eq : ∀ (fast : Nat → Option Bool) (p : Nat → m Bool) (n : Nat),
+    (∀ i b, fast i = some b → p i = pure b) →
+      segFirstFalseIdxA fast p n = Strata.Dyn.firstFalseIdxM p n := by intros; rfl
 
 /-- Stop with a model-invariant gap (`Invariant.lean`): a case that the model's own code rules
 out. -/
@@ -331,6 +361,16 @@ depends on the hash seed stops with a gap, so that no consumer can take it for a
   match ← PyPure.immViewAll v with
   | some (.symHash _) => PyPure.gap "a hash whose number the model does not know"
   | r => pure r
+
+/-- `xs.mapM f`, by the record's fold `segFoldA`, which puts each result in front of a list that it
+then reverses: `fast x = some b` says that `f x` is `pure b`, so the rule monad takes the members on
+which it answers with a loop that takes no native stack.  The fold still holds its state while
+`fast` runs, because the full step needs it when `fast` gives no answer, so pushing onto an array
+would copy it at each member; a list grows in front without a copy. -/
+@[inline] def PyPure.segMapList {m : Type → Type 1} {V : Type} [PyPure m V] {α β : Type}
+    (fast : α → Option β) (f : α → m β) (xs : List α) : m (List β) :=
+  List.reverse <$> PyPure.segFoldA (fun acc x => (fast x).map (· :: acc))
+    (fun acc x => do return (← f x) :: acc) [] xs
 
 /-- Whether `v` is unassigned. -/
 @[inline] def PyPure.isUndef {m : Type → Type 1} {V : Type} [PyPure m V] (v : V) : m Bool :=
