@@ -41,9 +41,12 @@ The list `stackPrograms` also runs one operation over one value of a million mem
 `list(range(…))`, a starred set display, sets, dict writes and lookups, membership and `==` of
 tuples of numbers, `str`s or objects, a frozenset of two tuples that hold objects), with a native
 stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default is 1 GiB), and some of them with 1 MB,
-which shows that the stack doesn't grow with the value's size.  With `SEM_SCALE_TIME=1`, the
-test also checks that `<` on tuples nested 2,000 deep whose members differ in size takes less than
-6 times as long as at 1,000 deep, as a quadratic cost does.  When
+which shows that the stack doesn't grow with the value's size.  It also runs the reprs of a list, a
+tuple and a dict of exactly 2^24 characters, the output's length limit, which print, and one
+character past it, which stop with the length gap, and those of a list and a dict that grow during
+their own repr, which stop with it too.  With `SEM_SCALE_TIME=1`, the test also checks that
+`<` on tuples nested 2,000 deep whose members differ in size takes less than 6 times as long as at
+1,000 deep, as a quadratic cost does.  When
 `SEM_SCALE` is set, it also runs `<` of two tuples nested 8,999 deep, below the model's C depth
 limit, which takes about a minute.
 -/
@@ -104,14 +107,34 @@ private meta def sameShape (d : Nat) : String :=
     r = a < b\ndel a, b\n"
 
 /-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
-in and the line its run's globals must hold. -/
+in and the line its run's output must hold. -/
 private meta def stackPrograms : List (String × String × Nat × String) := [
   ("repr of a tuple of 1,000,000 members", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n", 8192,
     "a = 3000000"),
-  ("repr of a list of 1,000,000 members", "l = [0] * 1000000\na = len(repr(l))\ndel l\n", 8192,
-    "a = 3000000"),
-  ("repr of a dict of 1,000,000 entries", "d = {}\ni = 0\nwhile i < 1000000:\n    d[i] = i\n    \
-    i = i + 1\na = len(repr(d))\ndel d\n", 8192, "a = 15777780"),
+  ("repr of a list of 2 ^ 20 members", "l = [0] * 1048576\na = len(repr(l))\ndel l\n", 8192,
+    "a = 3145728"),
+  ("repr of a dict of 2 ^ 20 entries", "d = {}\ni = 0\nwhile i < 1048576:\n    d[i] = i\n    \
+    i = i + 1\na = len(repr(d))\ndel d\n", 8192, "a = 16652148"),
+  ("repr of a list of exactly 2 ^ 24 characters", "l = [\"a\" * 12] * 1048576\na = len(repr(l))\n\
+    del l\n", 8192, "a = 16777216"),
+  ("repr of a tuple of exactly 2 ^ 24 characters", "t = (\"a\" * 12,) * 1048576\na = len(repr(t))\n\
+    del t\n", 8192, "a = 16777216"),
+  ("repr of a list of one str, exactly 2 ^ 24 characters", "l = [\"a\" * 16777212]\n\
+    a = len(repr(l))\ndel l\n", 8192, "a = 16777216"),
+  ("repr of a list of one str, one past 2 ^ 24 characters", "l = [\"a\" * 16777213]\n\
+    r = repr(l)\n", 8192, "--- gap not modelled: a result longer than 2 ^ 24 characters"),
+  ("repr of a dict of one entry, exactly 2 ^ 24 characters", "d = {0: \"a\" * 16777209}\n\
+    a = len(repr(d))\ndel d\n", 8192, "a = 16777216"),
+  ("repr of a dict of one entry, one past 2 ^ 24 characters", "d = {0: \"a\" * 16777210}\n\
+    r = repr(d)\n", 8192, "--- gap not modelled: a result longer than 2 ^ 24 characters"),
+  ("repr of a list that grows during its repr", "class E:\n    def __init__(self, c):\n        \
+    self.c = c\n    def __repr__(self):\n        self.c.append(E(self.c))\n        \
+    return \"x\" * 1000\nl = []\nl.append(E(l))\nr = repr(l)\n", 8192,
+    "--- gap not modelled: a result longer than 2 ^ 24 characters"),
+  ("repr of a dict that grows during its repr", "class E:\n    def __init__(self, c):\n        \
+    self.c = c\n    def __repr__(self):\n        self.c[len(self.c)] = E(self.c)\n        \
+    return \"x\" * 1000\nd = {}\nd[0] = E(d)\nr = repr(d)\n", 8192,
+    "--- gap not modelled: a result longer than 2 ^ 24 characters"),
   ("list of a range of 1,000,000", "l = list(range(1000000))\nn = len(l)\ndel l\n", 8192,
     "n = 1000000"),
   ("sort of 20,000 scrambled pairs in 1 MB", "l = list(zip([(i * 7919) % 20011 for i in range(20000)], \
@@ -169,7 +192,7 @@ private meta def slowPrograms : List (String × String × Nat × String) := [
 
 /-- Run `program` with `pydyn run`, under `python`'s `cpuTime`, with the native stack `stackKB`
 (none: pydyn's default); fail unless it ends within 600 seconds on the clock, exits with 0, and its
-globals hold `expected`.  Returns its CPU time in ms. -/
+output holds the line `expected`.  Returns its CPU time in ms. -/
 private meta def runOne (python : System.FilePath) (dir : System.FilePath) (name program : String)
     (stackKB : Option Nat) (expected : String) : IO Nat := do
   let file := dir / s!"{(name.replace " " "_").replace "," ""}.py"

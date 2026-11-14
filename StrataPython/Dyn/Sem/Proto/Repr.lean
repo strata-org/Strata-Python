@@ -97,9 +97,6 @@ def builtinIn [PyReads m V] (t : V) (b : Builtin) : m Bool := do
   let some mro ← mroOf t | return false
   inMro (PyPure.imm (m := m) (.builtin b)) mro
 
-/-- The steps that `list_repr` and `dict_repr` take at most, past which a walk stops with a gap. -/
-def reprWalkFuel : Nat := 2 ^ 20
-
 mutual
 /-- **`repr(v)`**, CPython's `PyObject_Repr`, with `n` the steps left: one C level deeper, the
 type's `__repr__` (`reprCore`), whose result must be a `str`. -/
@@ -217,8 +214,8 @@ def listRepr [PyCalls m V] : Nat → V → m String
     | .unknown => PyPure.gap "the repr of a tuple met again, or of an equal tuple, is not modelled yet"
     | .fresh => PyReads.withRepr v do
       let mut parts : List String := []
-      let mut len := 1
-      for i in [0:reprWalkFuel] do
+      let mut len := 0
+      for i in [0:walkFuel] do
         let some (ys, _) ← PyReads.listView v | PyPure.modelInvariant "a list that is no longer a list"
         let some x := ys[i]? | return "[" ++ ", ".intercalate parts.reverse ++ "]"
         let s ← textOf (← reprN n x)
@@ -239,9 +236,9 @@ def dictRepr [PyCalls m V] : Nat → V → m String
       if (← PyReads.dictLen v) == 0 then return "{}"
       let (_, version) ← PyReads.dictFlags v
       let mut parts : List String := []
-      let mut len := 1
+      let mut len := 0
       let mut pos := 0
-      for _ in [0:reprWalkFuel] do
+      for _ in [0:walkFuel] do
         compactGap v version
           "a dict whose entries may move during its repr is not modelled yet"
         let some (j, k, x) ← dictEntryFrom v pos | return "{" ++ ", ".intercalate parts.reverse ++ "}"

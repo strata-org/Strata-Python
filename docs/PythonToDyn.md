@@ -4240,6 +4240,11 @@ out.
 The rules' meaning is defined for every size; only the compiled runner aborts, so no verdict
 depends on these limits.
 
+The list and dict reprs walk all their members; only the output's length limit (2^24 characters)
+stops a longer repr, with a gap, and a repr of exactly 2^24 characters prints, as CPython's does. A
+list or a dict that keeps growing during its own repr reaches that limit too, a list after at most
+2^23 members and a dict after at most 2^22 entries.
+
 ## 14. The typed environment
 
 A translated module applies Python's operations to `py.Value`s: `x % y` is `py.mod`, which
