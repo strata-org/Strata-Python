@@ -233,10 +233,25 @@ namespace Groups
 variable {α C K : Type} [BEq C] [LawfulBEq C] [Hashable C] [BEq K] [LawfulBEq K] [Hashable K]
   {f : α → Option (C × K)}
 
-/-- `m` with the count of `(c, k)` replaced by `g` of it. -/
+/-- The inner map `i`, or none if it is empty: `bump` removes a class from the map when its last
+count is removed, so that the map is empty whenever no class has a count. -/
+def nonEmpty (i : Std.HashMap K Nat) : Option (Std.HashMap K Nat) := if i.isEmpty then none else some i
+
+/-- `m` with the count of `(c, k)` replaced by `g` of it, and `c` removed when its inner map
+becomes empty. -/
 def bump (m : Std.HashMap C (Std.HashMap K Nat)) (c : C) (k : K) (g : Nat → Nat) :
     Std.HashMap C (Std.HashMap K Nat) :=
-  m.alter c fun o => some ((o.getD ∅).alter k fun v => nz (g (v.getD 0)))
+  m.alter c fun o => nonEmpty ((o.getD ∅).alter k fun v => nz (g (v.getD 0)))
+
+/-- Reading through `nonEmpty` gives the inner map's counts. -/
+private theorem getElem?_nonEmpty (i : Std.HashMap K Nat) (k : K) :
+    ((nonEmpty i).getD ∅)[k]? = i[k]? := by
+  unfold nonEmpty
+  split
+  · rename_i h
+    simp only [Option.getD_none, Std.HashMap.getElem?_empty]
+    exact (Std.HashMap.getElem?_of_isEmpty h).symm
+  · rfl
 
 /-- `bump` changes the count of its own key, and no other. -/
 private theorem getD_bump (m : Std.HashMap C (Std.HashMap K Nat)) (c : C) (k : K)
@@ -247,7 +262,7 @@ private theorem getD_bump (m : Std.HashMap C (Std.HashMap K Nat)) (c : C) (k : K
   rw [Std.HashMap.getD_alter]
   by_cases hc : c = c'
   · subst hc
-    simp only [beq_self_eq_true, ↓reduceIte, Option.getD_some, Std.HashMap.getElem?_alter,
+    simp only [beq_self_eq_true, ↓reduceIte, getElem?_nonEmpty, Std.HashMap.getElem?_alter,
       ← Std.HashMap.getD_eq_getD_getElem?]
     by_cases hk : k = k'
     · subst hk; simp

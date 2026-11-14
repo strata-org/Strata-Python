@@ -230,10 +230,24 @@ def mixed : SetTable :=
   ((mixed.search h).map fun s => s.candidates.eraseDups.mergeSort) ==
     some ((mixed.active.filter (·.2.1 == h)).map (·.1)).mergeSort
 
--- The groups: two user objects of one hash are one group; an `int` is another.
-#guard (collide 1 2 1).groupCount .exact .user == 1
-#guard (collide 1 2 1).groupCount .exact .builtin == 1
-#guard withA.groupCount .otherSymbolic .builtin == 1 && aGone.groupCount .otherSymbolic .builtin == 0
+-- The groups by rare class: two user objects of one hash are one group.
+#guard (collide 1 2 1).rareGroupCount .exact .user == 1
+-- The groups by hash kind count a `str` and lose it when it is removed.
+#guard withA.kindGroupCount .otherSymbolic == 1 && aGone.kindGroupCount .otherSymbolic == 0
+-- The groups by rare class hold no built-in key: a set of `int`s and `str`s keeps them empty.
+#guard mixed.groups.map.isEmpty && withA.groups.map.isEmpty
+#guard !(collide 1 2 1).groups.map.isEmpty
+-- A member of class `symHash` is counted in its own class.
+def symSet : SetTable :=
+  let h : Hash := .symbolic (.buffer [99].toByteArray)
+  match SetTable.empty.search h with
+  | some s => SetTable.empty.addNew s h (.symHash (.buffer [99].toByteArray)) .symHash
+  | none => .empty
+#guard symSet.rareGroupCount .otherSymbolic .symHash == 1 && symSet.rareGroupCount .otherSymbolic .user == 0
+-- `bump` removes a class from the map when its last member is removed.
+#guard (match (collide 1 1 0).active with
+  | (i, _) :: _ => ((collide 1 1 0).discardAt i).groups.map.isEmpty && !(collide 1 1 0).groups.map.isEmpty
+  | [] => false)
 
 -- `put` sets the flag itself when it places a symbolic hash.
 #guard !(SetTable.empty.put 3 (.entry hashA strA .builtin)).exactLayout

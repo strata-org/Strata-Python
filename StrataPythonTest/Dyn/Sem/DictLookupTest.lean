@@ -250,4 +250,29 @@ def lookSet (t : SetTable) (k : Value) (kc : KeyClass) (h : Hash)
   (lookSet userSet k1 .user (.exact 7)).toOption.map (·.1)
 #guard ((lookSet userSet k1 .user (.exact 7)).toOption.map (·.1)).join.isSome
 
+-- A built-in probe must consider a group of another hash only when it holds a key of a rare
+-- class: a user key with an address hash, or a key of class `symHash`.  These guards fail if the
+-- groups miss a user or a symHash key.
+def strX : Value := .ofString "x"
+def hx : Hash := strHash (.ofString "x")
+#guard ((look (table [(.symbolic (.addr 7), .obj 7, .user)]) strX .builtin hx [0]).toOption.map (·.2)) ==
+  some ["choose 1"]
+#guard ((look (table [(hsh, sh, .symHash)]) strX .builtin hx [0]).toOption.map (·.2)) ==
+  some ["choose 1"]
+#guard ((look (table [(.exact 1, .int 1, .builtin)]) strX .builtin hx [0]).toOption.map (·.2)) ==
+  some []
+
+/-- A set of the entries `es`: hash, key, class. -/
+def setOf (es : List (Hash × Value × KeyClass)) : SetTable :=
+  es.foldl (fun t (h, k, c) => match t.search h with
+    | some s => t.addNew s h k c
+    | none => t) .empty
+
+#guard ((lookSet (setOf [(.symbolic (.addr 7), .obj 7, .user)]) strX .builtin hx).toOption.map (·.2)) ==
+  some ["choose 1"]
+#guard ((lookSet (setOf [(hsh, sh, .symHash)]) strX .builtin hx).toOption.map (·.2)) ==
+  some ["choose 1"]
+#guard ((lookSet (setOf [(.exact 1, .int 1, .builtin)]) strX .builtin hx).toOption.map (·.2)) ==
+  some []
+
 end StrataPython.Dyn.Sem.DictLookupTest

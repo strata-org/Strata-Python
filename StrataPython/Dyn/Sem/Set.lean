@@ -23,10 +23,11 @@ compares, revisits included.  An entry whose hash is symbolic is placed by a pla
 it is gone.  So placing one sets the sticky flag `inexact`, which only `clear` resets; a set
 built from an inexact set must keep it.
 
-`Groups` count the distinct hashes of the entries by hash kind, and by hash kind and key class,
-for the check of possibly equal hashes.  The functions here don't compare keys: `SetTable.search` gives the
-entries whose stored hash equals the given one, in the order CPython compares them, and the rules
-compare them.
+`Groups` count the distinct hashes of the entries by hash kind, and, for the entries of a rare
+class (`symHash` or `user`), by hash kind and class, for the check of possibly equal hashes; a set
+of built-in keys keeps no entry in the count by hash kind and class.  The functions here don't
+compare keys: `SetTable.search` gives the entries whose stored hash equals the given one, in the
+order CPython compares them, and the rules compare them.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -47,9 +48,10 @@ inductive SetSlot where
   | entry (hash : Hash) (key : Value) (cls : KeyClass)
   deriving BEq, Repr
 
-/-- The hash kind and key class of an entry, with its hash. -/
-def SetSlot.groupKey : SetSlot → Option ((HashKind × KeyClass) × Hash)
-  | .entry h _ c => some ((h.kind, c), h)
+/-- The hash kind and key class of an entry of a rare class, with its hash; `none` for an entry
+of class `builtin`. -/
+def SetSlot.groupKey : SetSlot → Option ((HashKind × RareClass) × Hash)
+  | .entry h _ c => c.rare?.map fun r => ((h.kind, r), h)
   | _ => none
 
 /-- The hash kind of an entry, with its hash. -/
@@ -79,7 +81,7 @@ structure SetTable where
   changed the set during a comparison.  It never repeats a value for one set: a write that gives
   the set another table keeps counting from the set's own version. -/
   version : Nat
-  groups : Groups SetSlot (HashKind × KeyClass) Hash SetSlot.groupKey slots
+  groups : Groups SetSlot (HashKind × RareClass) Hash SetSlot.groupKey slots
   kindGroups : Groups SetSlot HashKind Hash SetSlot.kindKey slots
 
 namespace SetTable
@@ -101,10 +103,11 @@ def exactLayout (t : SetTable) : Bool := !t.inexact
 /-- The slot at `i` (`empty` out of range). -/
 def slot (t : SetTable) (i : Nat) : SetSlot := t.slots.getD i .empty
 
-/-- The number of distinct hashes of kind `k` among the entries of key class `c`. -/
-def groupCount (t : SetTable) (k : HashKind) (c : KeyClass) : Nat := t.groups.count (k, c)
+/-- The number of distinct hashes of kind `k` among the entries of the rare class `c`. -/
+def rareGroupCount (t : SetTable) (k : HashKind) (c : RareClass) : Nat := t.groups.count (k, c)
 
-/-- The number of distinct hashes of kind `k` among the entries, of any key class. -/
+/-- The number of distinct hashes of kind `k` among the entries, of any key class, `builtin`
+included. -/
 def kindGroupCount (t : SetTable) (k : HashKind) : Nat := t.kindGroups.count k
 
 /-- `t` with slot `i` replaced by `x` (nothing out of range), the flag `inexact` set if `x` is

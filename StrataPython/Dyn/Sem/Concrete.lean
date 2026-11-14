@@ -740,7 +740,7 @@ def dictOf (id : ObjId) : PyM σ .reads true DictTable := do
 then a read of a `str` key compares no key that can run user code, and draws no choice. -/
 def _root_.StrataPython.Dyn.Sem.DictTable.plainKeys (t : DictTable) : Bool :=
   [HashKind.exact, .addr, .otherSymbolic].all fun k =>
-    t.groupCount k .user == 0 && t.groupCount k .symHash == 0
+    t.rareGroupCount k .user == 0 && t.rareGroupCount k .symHash == 0
 
 /-- The value of the `str` key `name` in the dict table `t`, for a table whose keys are
 `plainKeys`: only an exact `str` equals it, and the other keys of its hash compare without code. -/
@@ -1101,23 +1101,23 @@ def _root_.StrataPython.Dyn.Sem.SetTable.reserve (t : SetTable) (n : Nat) : SetT
 
 /-- Whether a member of the set table `t` may run user code when compared. -/
 def _root_.StrataPython.Dyn.Sem.SetTable.hasUser (t : SetTable) : Bool :=
-  [HashKind.exact, .addr, .otherSymbolic].any fun k => t.groupCount k .user != 0
+  [HashKind.exact, .addr, .otherSymbolic].any fun k => t.rareGroupCount k .user != 0
 
 /-- The kinds of the members of the set table `t`, for `WalkKinds.mayRunUser`. -/
 def _root_.StrataPython.Dyn.Sem.SetTable.walkKinds (t : SetTable) : WalkKinds :=
-  { userAddr := t.groupCount .addr .user != 0,
-    userOther := t.groupCount .exact .user != 0 || t.groupCount .otherSymbolic .user != 0,
+  { userAddr := t.rareGroupCount .addr .user != 0,
+    userOther := t.rareGroupCount .exact .user != 0 || t.rareGroupCount .otherSymbolic .user != 0,
     nonAddr := t.kindGroupCount .exact != 0 || t.kindGroupCount .otherSymbolic != 0 }
 
 /-- The kinds of the keys of the dict table `t`, for `WalkKinds.mayRunUser`. -/
 def _root_.StrataPython.Dyn.Sem.DictTable.walkKinds (t : DictTable) : WalkKinds :=
-  { userAddr := t.groupCount .addr .user != 0,
-    userOther := t.groupCount .exact .user != 0 || t.groupCount .otherSymbolic .user != 0,
+  { userAddr := t.rareGroupCount .addr .user != 0,
+    userOther := t.rareGroupCount .exact .user != 0 || t.rareGroupCount .otherSymbolic .user != 0,
     nonAddr := t.kindGroupCount .exact != 0 || t.kindGroupCount .otherSymbolic != 0 }
 
 /-- Whether a key of the dict table `t` may run user code when compared. -/
 def _root_.StrataPython.Dyn.Sem.DictTable.hasUser (t : DictTable) : Bool :=
-  [HashKind.exact, .addr, .otherSymbolic].any fun k => t.groupCount k .user != 0
+  [HashKind.exact, .addr, .otherSymbolic].any fun k => t.rareGroupCount k .user != 0
 
 /-- `t`, resized as `set_merge` first resizes a set before merging `src` into it. -/
 def _root_.StrataPython.Dyn.Sem.SetTable.mergeResize (t src : SetTable) : SetTable :=

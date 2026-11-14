@@ -67,12 +67,23 @@ def collide : DictTable :=
 #guard collide.objPositions 6 == #[2]
 #guard collide.objPositions 9 == #[]
 #guard (collide.deleteAt 2).objPositions 6 == #[]
-#guard collide.groupCount .exact .user == 1
-#guard collide.groupCount .exact .builtin == 1
-#guard (collide.deleteAt 2).groupCount .exact .user == 1
-#guard ((collide.deleteAt 2).deleteAt 0).groupCount .exact .user == 0
-#guard ((DictTable.empty.insertNew (objKey 5 7) (.int 0)).insertNew (objKey 6 8) (.int 1)).groupCount
+#guard collide.rareGroupCount .exact .user == 1
+#guard collide.kindGroupCount .exact == 2
+#guard (collide.deleteAt 2).rareGroupCount .exact .user == 1
+#guard ((collide.deleteAt 2).deleteAt 0).rareGroupCount .exact .user == 0
+#guard ((DictTable.empty.insertNew (objKey 5 7) (.int 0)).insertNew (objKey 6 8) (.int 1)).rareGroupCount
   .exact .user == 2
+
+-- The groups by rare class hold no built-in key, so a dict of `int`s keeps them empty, and `bump`
+-- removes a class from the map when its last key is removed.
+#guard d134.groups.map.isEmpty && d134.kindGroupCount .exact == 3
+#guard ((DictTable.empty.insertNew (objKey 5 7) (.int 0)).deleteAt 0).groups.map.isEmpty
+#guard !collide.groups.map.isEmpty
+-- A key of class `symHash` is counted in its own class.
+def symKey : DictEntry :=
+  ⟨.symbolic (.buffer [99].toByteArray), .symHash (.buffer [99].toByteArray), .symHash⟩
+#guard (DictTable.empty.insertNew symKey (.int 0)).rareGroupCount .otherSymbolic .symHash == 1
+#guard (DictTable.empty.insertNew symKey (.int 0)).rareGroupCount .otherSymbolic .user == 0
 
 -- Compaction keeps the live entries, their order and values, and the deletion flag.
 def compacted : DictTable := d134.compact
@@ -108,7 +119,7 @@ def compacted : DictTable := d134.compact
 -- `{5: "a", K5(): "b"}`, where `K5.__hash__` returns 5: one exact hash, in two key classes.
 def mixed : DictTable :=
   (DictTable.empty.insertNew (intKey 5) (.int 0)).insertNew (objKey 9 5) (.int 1)
-#guard mixed.groupCount .exact .builtin == 1 && mixed.groupCount .exact .user == 1
+#guard mixed.rareGroupCount .exact .user == 1
 #guard mixed.kindGroupCount .exact == 1 && mixed.kindGroupCount .addr == 0
 #guard (mixed.deleteAt 0).kindGroupCount .exact == 1 && ((mixed.deleteAt 0).deleteAt 1).kindGroupCount .exact == 0
 

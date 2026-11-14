@@ -49,15 +49,16 @@ def limitPositions : List (Array Nat) :=
 example : limitPositions = [#[0], #[], #[], #[]] := by dyn_kernel_rfl
 #guard limitPositions == [#[0], #[], #[], #[]]
 
-/-- The numbers of groups: of the key's symbolic hash, of exact hashes, and of those that a
-built-in probe of the key's hash and a probe of class `user` meet. -/
+/-- The numbers of groups: of the other symbolic hashes among the keys of class `symHash` (none:
+the only key is built-in), of exact hashes, and of those that a built-in probe of the key's hash
+and a probe of class `user` meet. -/
 def limitCounts : List Nat :=
-  [limit.groupCount .otherSymbolic .builtin, limit.kindGroupCount .exact,
+  [limit.rareGroupCount .otherSymbolic .symHash, limit.kindGroupCount .exact,
     limit.collisionGroups .builtin limitHash .otherSymbolic,
     limit.collisionGroups .user (.exact 5) .otherSymbolic]
 
-example : limitCounts = [1, 0, 0, 1] := by dyn_kernel_rfl
-#guard limitCounts == [1, 0, 0, 1]
+example : limitCounts = [0, 0, 0, 1] := by dyn_kernel_rfl
+#guard limitCounts == [0, 0, 0, 1]
 
 /-! ## A dict with every kind of key -/
 
@@ -86,20 +87,21 @@ example : mixedPositions = [#[1, 2], #[3, 4], #[2], #[1], #[], #[3], #[], #[5]] 
   dyn_kernel_rfl
 #guard mixedPositions == [#[1, 2], #[3, 4], #[2], #[1], #[], #[3], #[], #[5]]
 
-/-- The numbers of groups by hash kind and key class, one after the object `6` is deleted, and by
+/-- The numbers of groups by hash kind and rare class, one after the object `6` is deleted, and by
 hash kind; then of the groups that probes meet: a probe of class `user` meets every other exact
 hash, and a built-in one the hashes of the `symHash` and `user` groups, the address `3` once
 although both classes hold it, and not at all when the probe has that hash. -/
 def mixedCounts : List Nat :=
-  [mixed.groupCount .exact .builtin, mixed.groupCount .exact .user, mixed.groupCount .addr .user,
-    (mixed.deleteAt 1).groupCount .exact .user, mixed.kindGroupCount .exact,
-    mixed.kindGroupCount .addr, mixed.collisionGroups .user (.exact 1) .exact,
+  [mixed.rareGroupCount .addr .symHash, mixed.rareGroupCount .exact .user,
+    mixed.rareGroupCount .addr .user, (mixed.deleteAt 1).rareGroupCount .exact .user,
+    mixed.kindGroupCount .exact, mixed.kindGroupCount .addr,
+    mixed.collisionGroups .user (.exact 1) .exact,
     mixed.collisionGroups .builtin (.exact 1) .exact,
     mixed.collisionGroups .builtin (.exact 1) .addr,
     mixed.collisionGroups .builtin (.symbolic (.addr 3)) .addr]
 
-example : mixedCounts = [2, 2, 1, 1, 3, 1, 2, 2, 1, 0] := by dyn_kernel_rfl
-#guard mixedCounts == [2, 2, 1, 1, 3, 1, 2, 2, 1, 0]
+example : mixedCounts = [1, 2, 1, 1, 3, 1, 2, 2, 1, 0] := by dyn_kernel_rfl
+#guard mixedCounts == [1, 2, 1, 1, 3, 1, 2, 2, 1, 0]
 
 /-! ## A set -/
 
@@ -116,16 +118,17 @@ def members : SetTable :=
   add (add (add (add .empty (.exact 1) (.int 1) .builtin) (.exact 7) (.int 7) .builtin) (.exact 7)
     (.obj 6) .user) (.exact 9) (.obj 9) .user
 
-/-- The numbers of groups by hash kind and key class, one after `1` is discarded, and by hash kind;
-then of the groups that a built-in probe of hash 1 and a probe of class `user` meet. -/
+/-- The numbers of groups by hash kind and rare class (none of class `symHash`), one after the
+object `6`, in slot 4, is discarded, and by hash kind; then of the groups that a built-in probe of
+hash 1 and a probe of class `user` meet. -/
 def memberCounts : List Nat :=
-  [members.groupCount .exact .builtin, members.groupCount .exact .user,
-    (members.discardAt 1).groupCount .exact .builtin, members.kindGroupCount .exact,
+  [members.rareGroupCount .exact .symHash, members.rareGroupCount .exact .user,
+    (members.discardAt 4).rareGroupCount .exact .user, members.kindGroupCount .exact,
     collisionCount members.groups members.kindGroups .builtin (.exact 1) .exact,
     collisionCount members.groups members.kindGroups .user (.exact 1) .exact]
 
-example : memberCounts = [2, 2, 1, 3, 2, 2] := by dyn_kernel_rfl
-#guard memberCounts == [2, 2, 1, 3, 2, 2]
+example : memberCounts = [0, 2, 1, 3, 2, 2] := by dyn_kernel_rfl
+#guard memberCounts == [0, 2, 1, 3, 2, 2]
 
 /-! ## Compiled code reads the maps -/
 

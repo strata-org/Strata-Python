@@ -21,8 +21,10 @@ keeps an `Index` by hash, which carries the proof that it equals the scan, and `
 in for compiled code, and so for its other indexes and its groups.  An index by the object id of the
 key serves identity lookups, and one by the key itself, for the keys of class `user` that are not
 objects (a tuple that holds one), serves the check of a key whose hash changed.  `Groups` count the
-distinct hashes of the live entries by hash kind, and by hash kind and key class, for the check of
-possibly equal hashes.
+distinct hashes of the live entries by hash kind, and, for the entries of a rare class (`symHash`
+or `user`), by hash kind and class, for the check of possibly equal hashes.  Two `builtin` keys
+with different hashes are never equal, so the check never reads the count by hash kind and class
+for the `builtin` class, and a table of built-in keys keeps no entry in that count.
 
 Two more fields serve the rules: `deleted`, a sticky flag set by a deletion and cleared only by
 `clear`, and `keysVersion`, which changes whenever a key is added or removed, so that an iterator
@@ -51,6 +53,28 @@ inductive KeyClass where
   deriving DecidableEq, Repr, Inhabited, Ord
 
 instance : Hashable KeyClass := ⟨fun k => hash k.ctorIdx⟩
+
+/-- A key class other than `builtin`: the classes whose keys may be equal to a key of another
+hash. -/
+inductive RareClass where
+  | symHash
+  | user
+  deriving DecidableEq, Repr, Inhabited, Ord
+
+instance : Hashable RareClass := ⟨fun k => hash k.ctorIdx⟩
+
+/-- The key class `r` is. -/
+def RareClass.toKeyClass : RareClass → KeyClass
+  | .symHash => .symHash
+  | .user => .user
+
+instance : Coe RareClass KeyClass := ⟨RareClass.toKeyClass⟩
+
+/-- The rare class that `c` is, if it is one. -/
+def KeyClass.rare? : KeyClass → Option RareClass
+  | .builtin => none
+  | .symHash => some .symHash
+  | .user => some .user
 
 /-- The kind of a stored hash, for the check of possibly equal hashes. -/
 inductive HashKind where
@@ -90,9 +114,10 @@ def DictEntry.userImmKey : Option DictEntry → Option Value := fun e? => e?.bin
   | k, .user => some k
   | _, _ => none
 
-/-- The hash kind and key class of an entry, with its hash. -/
-def DictEntry.groupKey : Option DictEntry → Option ((HashKind × KeyClass) × Hash) := fun e? =>
-  e?.map fun e => ((e.hash.kind, e.cls), e.hash)
+/-- The hash kind and key class of an entry of a rare class, with its hash; `none` for an entry
+of class `builtin`. -/
+def DictEntry.groupKey : Option DictEntry → Option ((HashKind × RareClass) × Hash) := fun e? =>
+  e?.bind fun e => e.cls.rare?.map fun r => ((e.hash.kind, r), e.hash)
 
 /-- The hash kind of an entry, with its hash. -/
 def DictEntry.kindKey : Option DictEntry → Option (HashKind × Hash) := fun e? =>
@@ -113,7 +138,7 @@ structure DictTable where
   byHash : Index (Option DictEntry) Hash DictEntry.hashKey entries
   byObj : Index (Option DictEntry) ObjId DictEntry.objKey entries
   byUserImm : Index (Option DictEntry) Value DictEntry.userImmKey entries
-  groups : Groups (Option DictEntry) (HashKind × KeyClass) Hash DictEntry.groupKey entries
+  groups : Groups (Option DictEntry) (HashKind × RareClass) Hash DictEntry.groupKey entries
   kindGroups : Groups (Option DictEntry) HashKind Hash DictEntry.kindKey entries
   /-- Whether the entry array may differ from CPython's: a copy that dropped holes, a `popitem`,
   or an instance's dict. A walk by position can then lose its place at any change of the keys. -/
@@ -141,10 +166,11 @@ def objPositions (t : DictTable) (id : ObjId) : Array Nat := t.byObj.positions i
 /-- The positions of the live entries of class `user` whose key is `k`, a tuple or slice. -/
 def userImmPositions (t : DictTable) (k : Value) : Array Nat := t.byUserImm.positions k
 
-/-- The number of distinct hashes of kind `k` among the live entries of key class `c`. -/
-def groupCount (t : DictTable) (k : HashKind) (c : KeyClass) : Nat := t.groups.count (k, c)
+/-- The number of distinct hashes of kind `k` among the live entries of the rare class `c`. -/
+def rareGroupCount (t : DictTable) (k : HashKind) (c : RareClass) : Nat := t.groups.count (k, c)
 
-/-- The number of distinct hashes of kind `k` among the live entries, of any key class. -/
+/-- The number of distinct hashes of kind `k` among the live entries, of any key class,
+`builtin` included. -/
 def kindGroupCount (t : DictTable) (k : HashKind) : Nat := t.kindGroups.count k
 
 /-- The key part of the live entry at position `i`, if there is one. -/

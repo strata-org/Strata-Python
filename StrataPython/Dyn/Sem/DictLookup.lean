@@ -148,13 +148,13 @@ structure LookupOps.{u} (m : Type → Type u) where
   structural : Value → List Value → m Bool
 
 /-- The number of groups of kind `k`, other than `h`'s own, that a probe of class `kc` must
-consider, in a table whose groups by hash kind and key class are `groups` and whose groups by hash
+consider, in a table whose groups by hash kind and rare class are `groups` and whose groups by hash
 kind are `kinds`: every group of the kind when the probe may run user code or is a symbolic hash
 value, and otherwise the groups with a key of class `symHash` or `user`.  It counts the scans of
 the groups, which the kernel reduces. -/
-def collisionCount {α : Type} {fg : α → Option ((HashKind × KeyClass) × Hash)}
+def collisionCount {α : Type} {fg : α → Option ((HashKind × RareClass) × Hash)}
     {fk : α → Option (HashKind × Hash)} {es : Array α}
-    (groups : Groups α (HashKind × KeyClass) Hash fg es) (kinds : Groups α HashKind Hash fk es)
+    (groups : Groups α (HashKind × RareClass) Hash fg es) (kinds : Groups α HashKind Hash fk es)
     (kc : KeyClass) (h : Hash) (k : HashKind) : Nat :=
   if kc != .builtin then
     (kinds.keys k).length - (if h.kind == k && (kinds.keys k).contains h then 1 else 0)
@@ -165,9 +165,9 @@ def collisionCount {α : Type} {fg : α → Option ((HashKind × KeyClass) × Ha
       (if h.kind == k && (s.contains h || u.contains h) then 1 else 0)
 
 /-- `collisionCount` through the groups' maps, which compiled code runs. -/
-def collisionCountFast {α : Type} {fg : α → Option ((HashKind × KeyClass) × Hash)}
+def collisionCountFast {α : Type} {fg : α → Option ((HashKind × RareClass) × Hash)}
     {fk : α → Option (HashKind × Hash)} {es : Array α}
-    (groups : Groups α (HashKind × KeyClass) Hash fg es) (kinds : Groups α HashKind Hash fk es)
+    (groups : Groups α (HashKind × RareClass) Hash fg es) (kinds : Groups α HashKind Hash fk es)
     (kc : KeyClass) (h : Hash) (k : HashKind) : Nat :=
   if kc != .builtin then
     (kinds.map.getD k ∅).size - (if h.kind == k && (kinds.map.getD k ∅).contains h then 1 else 0)
