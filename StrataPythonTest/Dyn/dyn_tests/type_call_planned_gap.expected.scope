@@ -1,0 +1,6 @@
+module
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  iter: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  ex: local (assigned, referenced)

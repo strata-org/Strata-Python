@@ -1,0 +1,29 @@
+module
+  S: local (assigned)
+  str: global implicit (referenced)
+  B: local (assigned, referenced)
+  KeyError: global implicit (referenced)
+  LookupError: global implicit (referenced)
+  x: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  OSError: global implicit (referenced)
+  r: local (assigned, referenced)
+  r2: local (assigned, referenced)
+  class S
+    __init__: local (assigned)
+    function S.__init__
+      params: self, *a
+      self: local (parameter)
+      a: local (parameter, referenced)
+      print: global implicit (referenced)
+      len: global implicit (referenced)
+  class B
+    __str__: local (assigned)
+    p: local (assigned)
+    property: global implicit (referenced)
+    str: global implicit (referenced)
+    function B.__str__
+      params: self
+      self: local (parameter)
+      S: global implicit (referenced)

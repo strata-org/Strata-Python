@@ -1,0 +1,9 @@
+--- stdout 57
+before
+TypeError cannot create 'list_iterator' instances
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'

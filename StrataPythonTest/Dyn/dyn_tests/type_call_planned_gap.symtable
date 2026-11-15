@@ -1,0 +1,7 @@
+module top
+  TypeError: global implicit (referenced)
+  ex: local (assigned, referenced)
+  iter: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+qualnames: 

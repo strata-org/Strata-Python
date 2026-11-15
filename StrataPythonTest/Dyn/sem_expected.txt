@@ -839,3 +839,6 @@ tc14_overload_dispatch | gap | import of module cloudkit is not modelled yet
 tc15_arg_count | gap | import of module math is not modelled yet
 tc16_unknown_attr | gap | import of module math is not modelled yet
 tc17_transitive_dispatch | gap | import of module cloudkit is not modelled yet
+type_call_planned | agree
+type_call_planned_gap | gap | a class whose __new__ comes from another built-in base than its tp_new is not modelled yet
+type_call_planned_raise | agree

@@ -209,11 +209,72 @@ nesting stops with a gap, where CPython would raise `RecursionError`. Built-in c
 bound, `builtinFuel`. -/
 def machinesFuel : Nat := 10000
 
+/-- `Proto.newPlanOf` of every built-in constant, at its constructor's index. -/
+def newPlanTable : Array NewPlan :=
+  Array.ofFn fun i : Fin Builtin.allConstants.size => Proto.newPlanOf (Builtin.ofNat i)
+
+/-- `Proto.initPlanOf` of every built-in constant, at its constructor's index. -/
+def initPlanTable : Array (InitPlan Value) :=
+  Array.ofFn fun i : Fin Builtin.allConstants.size =>
+    Proto.initPlanOf Imm.toValue (Builtin.ofNat i)
+
+/-- `Proto.initPlanOf` of the built-in class `c`, read from its table. -/
+def initPlanAt (c : Builtin) : InitPlan Value := (initPlanTable[c.ctorIdx]?).getD .none
+
+/-- **The class calls that the rule monad knows** (`PyCalls.typePlan?`): for a built-in type that
+`Proto.typeCallPlanned` admits, its `Proto.newPlanOf` and every built-in class's
+`Proto.initPlanOf`, read from their tables; `none` for any other value.  It reads nothing of the
+world.  The bodies of built-ins run with `callBuiltinWith`'s own record, which keeps the default,
+so the class calls they make take `Proto.typeCallSlow`. -/
+def pyTypePlan : Value → Option (NewPlan × (Builtin → InitPlan Value))
+  | .builtin b =>
+    if Proto.typeCallPlanned b then some ((newPlanTable[b.ctorIdx]?).getD default, initPlanAt)
+    else none
+  | _ => none
+
+/-- Every built-in constant's constructor index is a position of the tables. -/
+private theorem Builtin.ctorIdx_lt (b : Builtin) : b.ctorIdx < Builtin.allConstants.size := by
+  have hs : Builtin.allConstants.size = 186 := rfl
+  rw [hs]
+  cases b <;> decide
+
+/-- `newPlanTable` holds `newPlanOf` of every built-in constant at its constructor's index. -/
+private theorem newPlanTable_get (b : Builtin) :
+    newPlanTable[b.ctorIdx]? = some (Proto.newPlanOf b) := by
+  simp only [newPlanTable, Array.getElem?_ofFn, Builtin.ctorIdx_lt b, ↓reduceDIte,
+    Builtin.ofNat_ctorIdx]
+
+/-- For every built-in constant, the plan that `initPlanAt` reads from its table is the plan that
+`Proto.initPlanOf` computes. -/
+private theorem initPlanAt_eq : initPlanAt = Proto.initPlanOf Imm.toValue := by
+  funext c
+  simp only [initPlanAt, initPlanTable, Array.getElem?_ofFn, Builtin.ctorIdx_lt c, ↓reduceDIte,
+    Builtin.ofNat_ctorIdx, Option.getD_some]
+
+/-- **The record answers for every type that `typeCallPlanned` admits**, with that type's
+`newPlanOf` and `initPlanOf`. -/
+theorem pyTypePlan_builtin (b : Builtin) (h : Proto.typeCallPlanned b = true) :
+    pyTypePlan (.builtin b) = some (Proto.newPlanOf b, Proto.initPlanOf Imm.toValue) := by
+  simp only [pyTypePlan, h, ↓reduceIte, newPlanTable_get, Option.getD_some, initPlanAt_eq]
+
+/-- **The record answers only for a type that `typeCallPlanned` admits**, with that type's
+`newPlanOf` and `initPlanOf`: the law of `PyCalls.typePlan?` (`Proto.PlanLaw`), which the records
+below meet. -/
+theorem pyTypePlan_eq_some : Proto.PlanLaw Imm.toValue pyTypePlan := by
+  intro v p h
+  cases v with
+  | builtin b =>
+    by_cases hb : Proto.typeCallPlanned b = true
+    · rw [pyTypePlan_builtin b hb] at h
+      exact ⟨b, rfl, hb, (Option.some.inj h).symm⟩
+    · simp only [pyTypePlan, hb, Bool.false_eq_true, ↓reduceIte, reduceCtorEq] at h
+  | _ => simp only [pyTypePlan, reduceCtorEq] at h
+
 instance {fr : Bool} : PyWrites (PyM σ .writes fr) Value :=
-  writesRecord (callBuiltinWith Assembly.impls builtinFuel)
+  writesRecord (callBuiltinWith Assembly.impls builtinFuel) pyTypePlan pyTypePlan_eq_some
 
 instance {fr : Bool} : PyCalls (PyM σ .calls fr) Value :=
-  callsRecord (callBuiltinWith Assembly.impls builtinFuel)
+  callsRecord (callBuiltinWith Assembly.impls builtinFuel) pyTypePlan pyTypePlan_eq_some
 
 /-- **CPython's checks of an unbound call of the built-in callable `f` on `args`**, which run before
 its C function and so before a step machine's first step: `tp_new_wrapper`'s for `t.__new__`, and

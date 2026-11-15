@@ -2139,11 +2139,16 @@ def resolveBuiltin (f args : Value) : PyM σ .reads true (Option (ImplKey × Val
     | _ => pure none
   | _ => pure none
 
-/-- The record at `PyM σ .writes fr`, with `cb` as its calls of built-ins. -/
-@[reducible] def writesRecord {fr : Bool} (cb : Value → Value → Value → PyM σ .writes true Value) :
+/-- The record at `PyM σ .writes fr`, with `cb` as its calls of built-ins and `plan` as the class
+calls it knows (`PyCalls.typePlan?`), which meets its law by `hplan`. -/
+@[reducible] def writesRecord {fr : Bool} (cb : Value → Value → Value → PyM σ .writes true Value)
+    (plan : Value → Option (NewPlan × (Builtin → InitPlan Value)) := fun _ => none)
+    (hplan : Proto.PlanLaw Imm.toValue plan := by intro _ _ h; cases h) :
     PyWrites (PyM σ .writes fr) Value where
   callFunc f a k := (Prim.callFunc f a k).relax.lift Level.AtLeast.le
   callBuiltin f a k := (cb f a k).relax
+  typePlan? := plan
+  typePlan?_spec := hplan
   setHandled v := (Prim.setHandled v).relax
   write t := (Prim.writeOut t).relax
   dictSet := Prim.dictSet
@@ -2176,12 +2181,17 @@ def resolveBuiltin (f args : Value) : PyM σ .reads true (Option (ImplKey × Val
   objEnsureDict v := (Prim.objEnsureDict v).relax
 
 /-- The record at `PyM σ .calls fr`, with `cb` as its calls of built-ins, each in a call
-bracket. -/
-@[reducible] def callsRecord {fr : Bool} (cb : Value → Value → Value → PyM σ .writes true Value) :
+bracket, and `plan` as the class calls it knows (`PyCalls.typePlan?`), which meets its law by
+`hplan`. -/
+@[reducible] def callsRecord {fr : Bool} (cb : Value → Value → Value → PyM σ .writes true Value)
+    (plan : Value → Option (NewPlan × (Builtin → InitPlan Value)) := fun _ => none)
+    (hplan : Proto.PlanLaw Imm.toValue plan := by intro _ _ h; cases h) :
     PyCalls (PyM σ .calls fr) Value where
   callFunc f a k := (Prim.callFunc f a k).relax
   callBuiltin f a k := (Prim.bracketed "a built-in that runs user code changed the world outside its call"
     (cb f a k)).relax
+  typePlan? := plan
+  typePlan?_spec := hplan
 
 /-- Whether `x` is an exact `TypeError` whose message starts with `pre`: a built-in method's error
 about its arguments, which names the method by its type. -/

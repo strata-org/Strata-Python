@@ -839,3 +839,6 @@ tc14_overload_dispatch | reject | unmodelled-member, unmodelled-module
 tc15_arg_count | reject | unmodelled-member, unmodelled-module
 tc16_unknown_attr | reject | unmodelled-member, unmodelled-module
 tc17_transitive_dispatch | reject | unmodelled-member, unmodelled-module
+type_call_planned | reject | dynamic-code, generator-expression, mro-bypass, unmodelled-builtin, unmodelled-dunder
+type_call_planned_gap | reject | dynamic-code
+type_call_planned_raise | reject | class-body, dynamic-code, mro-bypass, unmodelled-builtin, unmodelled-dunder

@@ -1,0 +1,22 @@
+--- stdout 148
+S.__init__ 1
+S.__init__ 1
+S x
+FileNotFoundError 2 x [Errno 2] x
+KeyError KeyError('k') 'k'
+list_reverseiterator [3, 2, 1]
+ExceptionGroup 1
+5 7 bool
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+e = <FileNotFoundError object>
+g = <ExceptionGroup object>
+it = <list_reverseiterator object>
+k = <KeyError object>
+r = <S object>

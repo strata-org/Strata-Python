@@ -1,0 +1,34 @@
+module top
+  A: local (assigned, referenced)
+  ExceptionGroup: global implicit (referenced)
+  KeyError: global implicit (referenced)
+  OSError: global implicit (referenced)
+  S: local (assigned)
+  ValueError: global implicit (referenced)
+  bool: global implicit (referenced)
+  e: local (assigned, referenced)
+  g: local (assigned, referenced)
+  int: global implicit (referenced)
+  it: local (assigned, referenced)
+  k: local (assigned, referenced)
+  len: global implicit (referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  r: local (assigned, referenced)
+  repr: global implicit (referenced)
+  reversed: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  class S
+    __init__: local (assigned)
+    function __init__
+      a: local (parameter, referenced)
+      len: global implicit (referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class A
+    __str__: local (assigned)
+    function __str__
+      S: global implicit (referenced)
+      self: local (parameter)
+qualnames: A, A.__str__, S, S.__init__

@@ -17,7 +17,10 @@ operator needs:
 
 * `lookupType t name`, CPython's `_PyType_Lookup`: the first class of `t`'s MRO whose namespace
   has `name`, a user class's namespace dict or a built-in type's table (`Builtin.ownNames`);
-* `callN f args kwargs`, CPython's `PyObject_Call`, and `typeCallN`, `type.__call__`;
+* `callN f args kwargs`, CPython's `PyObject_Call`, and `typeCallN`, `type.__call__`
+  (`typeCallSlow`), which takes `typeCallFast` on a built-in type whose call the record knows
+  (`PyCalls.typePlan?`): the same requests, with the pure lookups before `__new__` and around
+  `__init__` taken from the type's plan (`newPlanOf`, `initPlanOf`);
 * `descrGetN d obj type`, the `__get__` of each kind of descriptor: functions bind as methods,
   built-in methods bind to their object, `classmethod`, `staticmethod`, `property`, slots'
   `member` descriptors, the getsets of built-in types that this piece models, and a user class's
@@ -163,16 +166,6 @@ def kwargsKeysGap [PyReads m V] (f kwargs : V) : m Unit := do
   | none => match ← PyReads.objView f with
     | some (.func ..) => pure ()
     | _ => PyPure.gap "a call of a built-in with a keyword that is not a str is not modelled yet"
-
-/-- The descriptor kind of an entry of a built-in type's table, if the entry is a descriptor. -/
-def _root_.StrataPython.Dyn.Sem.AttrKind.descr? : AttrKind → Option DescrKind
-  | .slotWrapper => some .slotWrapper
-  | .method => some .method
-  | .classMethodDescr => some .classMethod
-  | .staticMethod => some .staticMethod
-  | .getset => some .getset
-  | .member => some .member
-  | _ => none
 
 /-- The entry `name` of the built-in type `t`'s own table: a descriptor, `None`, or a gap for a
 value the model doesn't hold; `none` if the table has no such name. -/
@@ -598,22 +591,6 @@ def bestBase [PyReads m V] (bases : Array V) : m V := do
   | some (b, _) => pure b
   | none => PyPure.gap "a class without bases"
 
-/-- The class whose C function is the `tp_new` of the built-in exception class `u`, as
-`exceptions.c` defines them: `OSError_new` for `FileNotFoundError`, `BaseException_new` for
-`ValueError`. -/
-def excNewClass (u : Builtin) : Builtin :=
-  if u.info.mro.contains .OSError then .OSError
-  else if u.info.mro.contains .BaseExceptionGroup then .BaseExceptionGroup
-  else if u.info.mro.contains .MemoryError then .MemoryError
-  else .BaseException
-
-/-- The C function of the `tp_new` of the built-in type `b`, named by the type that defines it,
-where the model knows it: the exception classes, `object` and `type`. -/
-def _root_.StrataPython.Dyn.Sem.Builtin.newId (b : Builtin) : Option Builtin :=
-  if b.info.mro.contains .BaseException then some (excNewClass b)
-  else if b == .object || b == .type then some b
-  else none
-
 /-- What a class's `tp_new` is: CPython's `slot_tp_new`, which calls the `__new__` that the MRO
 gives, decided at the class `decidedAt` of the class's chain of `tp_base`s (every class of the chain
 before `decidedAt` has the same `tp_new`); or the `tp_new` of the built-in type `b`. -/
@@ -718,6 +695,140 @@ def isOwnSlot [PyReads m V] (name : String) (f t : V) : m Bool := do
     inMro (PyPure.imm (m := m) (.builtin b)) mro
   | _ => return false
 
+/-! ### What a class call computes with no request
+
+On a built-in type, the lookups and checks of a class call before its `__new__` runs, and the
+lookup of `__init__` on a result whose class is a built-in type, make no request: a built-in type's
+table and MRO are constants.  `newPlanOf` and `initPlanOf` (Dom.lean) give their answers; an
+instance that knows them (`PyCalls.typePlan?`) takes `typeCallFast` in place of `typeCallSlow`. -/
+
+/-- The value of `r`, or a gap with its message. -/
+def exceptOrGap [PyPure m V] {α : Type} : Except String α → m α
+  | .ok a => pure a
+  | .error msg => PyPure.gap msg
+
+/-- `f b` when `v` is the built-in constant `b`; `g` when `immView` gives any other answer (an
+object included); `immView`'s gap where it stops (a symbolic hash, a loop-invariant marker). -/
+def withBuiltin [PyPure m V] {α : Type} (v : V) (f : Builtin → m α) (g : m α) : m α := do
+  match ← PyPure.immView v with
+  | some (.builtin b) => f b
+  | _ => g
+
+/-- The `__init__` part of a class call (`initPart`) from `k`, the class of the new object `obj` as
+read for the second time: `run` of the `__init__` that `k` gives and the class read again, or
+`done` if there is none. -/
+def initFromLookup [PyReads m V] {R : Type} (run : V → V → m R) (done : R) (obj k : V) : m R := do
+  let some init ← lookupType k "__init__" | return done
+  run init (← PyReads.classOf obj)
+
+/-- The `__init__` part of a class call (`initPart`) from `k`, the class of the new object `obj` as
+read first: `initFromLookup` when `obj` is an instance of `cls`, `done` otherwise. -/
+def initFromClass [PyReads m V] {R : Type} (run : V → V → m R) (done : R) (cls obj k : V) :
+    m R := do
+  let some objMro ← mroOf k | return done
+  let mut isInst := false
+  for c in objMro do
+    if (← PyPure.identical c cls) == .yes then isInst := true
+  if !isInst then return done
+  initFromLookup run done obj (← PyReads.classOf obj)
+
+/-- **The `__init__` part of a call of the class `cls`**, after `__new__` made `obj`, as
+`type_call` runs it: when `obj` is an instance of `cls`, `run` of the `__init__` that its class
+gives and its class; otherwise `done`.  `obj`'s class is read three times: for the instance check,
+for the lookup and for the binding. -/
+def initPart [PyReads m V] {R : Type} (run : V → V → m R) (done : R) (cls obj : V) : m R := do
+  initFromClass run done cls obj (← PyReads.classOf obj)
+
+/-- What `initFromLookup` does once `__init__` is found as `p`: `done`, the gap, or `run` of the
+entry and `obj`'s class read again. -/
+def runInitPlan [PyReads m V] {R : Type} (run : V → V → m R) (done : R) (obj : V) :
+    InitPlan V → m R
+  | .none => pure done
+  | .gap msg => PyPure.gap msg
+  | .entry init => do run init (← PyReads.classOf obj)
+
+/-- **`initPart` with the lookups on built-in types taken from `ip`** (`initPlanOf`): the same
+three reads of `obj`'s class, in the same order.  When `cls` is the built-in type `b` and a read
+gives the built-in type `c`, the pure work after it is `ip`'s and `c`'s MRO's; otherwise it is
+`initPart`'s from that read. -/
+def initPartFast [PyReads m V] {R : Type} (ip : Builtin → InitPlan V) (run : V → V → m R)
+    (done : R) (cls obj : V) : m R :=
+  withBuiltin cls (fun b => do
+    let k₁ ← PyReads.classOf obj
+    withBuiltin k₁ (fun c => do
+      if !(c.info.kind == .type && c.info.mro.contains b) then return done
+      let k₂ ← PyReads.classOf obj
+      withBuiltin k₂ (fun c₂ => runInitPlan run done obj (ip c₂))
+        (initFromLookup run done obj k₂))
+      (initFromClass run done cls obj k₁))
+    (initPart run done cls obj)
+
+/-- `type_call`'s call of `__init__` on `obj`: the entry `init` bound by `descrGet` to `obj` and
+its class `t`, called with the call's arguments, through `callBuiltin` when it is a built-in type's
+own `tp_init` slot (`isOwnSlot`) and by `call` otherwise; `TypeError` unless it returns `None`;
+then `obj`. -/
+def initCall [PyCalls m V] (call : V → V → V → m V) (descrGet : V → Option V → V → m V)
+    (obj args kwargs init t : V) : m V := do
+  let initF ← descrGet init (some obj) t
+  -- `type_call` runs a built-in type's own `tp_init` as the C slot, with no C level of its own.
+  let r ← if ← isOwnSlot "__init__" init (← PyReads.classOf obj) then
+      PyCalls.callBuiltin initF args kwargs
+    else call initF args kwargs
+  if !((← PyPure.immView r) matches some .none) then
+    raiseBuiltin "TypeError" s!"__init__() should return None, not '{← typeName r}'"
+  return obj
+
+/-- **A call of the class `cls`**, with `call` and `descrGet` for the calls and bindings that it
+makes (`typeCallN` gives `callN n` and `descrGetN n`): with `viaMeta`, a metaclass's own
+`__call__` if it has one; then, as `type.__call__` (`type_call`), `type(x)`'s one-argument form,
+else `__new__`, then `__init__` if the result is an instance of `cls`.  `typeCallN` takes it
+unless the record knows the call (`PyCalls.typePlan?`); at every record of the rule monad whose
+reads are the rule monad's, `typeCallFast` with that plan is proved equal to it (`typeCallFast_eq`,
+`typeCallN_eq`, `TypePlanCorrect.lean`). -/
+def typeCallSlow [PyCalls m V] (call : V → V → V → m V) (descrGet : V → Option V → V → m V)
+    (viaMeta : Bool) (cls args kwargs : V) : m V := do
+  cTypeNewGap cls
+  -- A call of a class goes through `_PyObject_MakeTpCall`, which counts a C level.
+  PyReads.withDepth 1 do
+    let mt ← PyReads.classOf cls
+    if viaMeta then
+      if let some mc ← metaCall? cls then
+        let g ← descrGet mc (some cls) mt
+        return ← call g args kwargs
+    let some (.tuple xs) ← PyPure.immView args | PyPure.gap "an args value that is not a tuple"
+    if (← PyPure.immView cls) matches some (.builtin .type) then
+      -- `type_vectorcall`: one argument and keywords is its own error.
+      if let #[x] := xs then
+        if (← PyReads.dictLen kwargs) == 0 then return ← PyReads.classOf x
+        raiseBuiltin "TypeError" "type() takes no keyword arguments"
+      if xs.size != 3 then raiseBuiltin "TypeError" "type() takes 1 or 3 arguments"
+    let some new ← lookupType cls "__new__" |
+      PyPure.gap s!"a class without __new__"
+    metaGetattributeCheck cls
+    -- `type_call` runs the class's `tp_new`, not the `__new__` that the MRO gives: where that
+    -- is a built-in type's, the two must be the same C function.
+    let some tpNew ← tpNewFor cls new | PyPure.gap tpNewMismatchGap
+    let obj ← match tpNew with
+      -- `type_call` calls the type's `tp_new` directly, without `tp_new_wrapper`'s check.
+      | .builtin s u => callTpNew s u (← prepend cls args) kwargs
+      | .slot => call (← descrGet new none cls) (← prepend cls args) kwargs
+    -- `__init__` runs only on an instance of `cls`.
+    initPart (initCall call descrGet obj args kwargs) obj cls obj
+
+/-- **`typeCallSlow` for a class whose call the instance knows** (`PyCalls.typePlan?`): `p` gives
+what the call runs for `__new__` and for `__init__`.  It makes the same requests in the same
+order, and takes from `p` the pure work between them: the lookups, the metaclass checks and
+`tpNewFor`.  At the rule monad it is `typeCallSlow` (`typeCallFast_eq`, `TypePlanCorrect.lean`). -/
+def typeCallFast [PyCalls m V] (p : NewPlan × (Builtin → InitPlan V))
+    (call : V → V → V → m V) (descrGet : V → Option V → V → m V) (cls args kwargs : V) : m V :=
+  PyReads.withDepth 1 do
+    let some (.tuple _) ← PyPure.immView args | PyPure.gap "an args value that is not a tuple"
+    match p.1 with
+    | .gap msg => PyPure.gap msg
+    | .builtin u =>
+      let obj ← callTpNew (PyPure.imm (m := m) (.builtin u)) u (← prepend cls args) kwargs
+      initPartFast p.2 (initCall call descrGet obj args kwargs) obj cls obj
+
 mutual
 /-- **`f(*args, **kwargs)`**, CPython's `PyObject_Call`, at the dispatch depth `n`: a function
 object runs its closure; a built-in callable or a native function its body (`callBuiltin`); a bound
@@ -769,53 +880,14 @@ def callN [PyCalls m V] : Nat → V → V → V → m V
         | none => raiseBuiltin "TypeError" s!"'{← classTpName t}' object is not callable"
       | _ => PyPure.gap "a call of this built-in object is not modelled yet"
 
-/-- **A call of the class `cls`**: with `viaMeta`, a metaclass's own `__call__` if it has one; then,
-as `type.__call__` (`type_call`), `type(x)`'s one-argument form, else `__new__`, then `__init__`
-if the result is an instance of `cls`. -/
+/-- **A call of the class `cls`**, `typeCallSlow` with the calls one dispatch deeper, or
+`typeCallFast` when the instance knows the call (`PyCalls.typePlan?`). -/
 def typeCallN [PyCalls m V] : Nat → Bool → V → V → V → m V
   | 0, _, _, _, _ => PyPure.gap "a call dispatch nested deeper than the model follows"
-  | n + 1, viaMeta, cls, args, kwargs => do
-    cTypeNewGap cls
-    -- A call of a class goes through `_PyObject_MakeTpCall`, which counts a C level.
-    PyReads.withDepth 1 do
-      let mt ← PyReads.classOf cls
-      if viaMeta then
-        if let some mc ← metaCall? cls then
-          let g ← descrGetN n mc (some cls) mt
-          return ← callN n g args kwargs
-      let some (.tuple xs) ← PyPure.immView args | PyPure.gap "an args value that is not a tuple"
-      if (← PyPure.immView cls) matches some (.builtin .type) then
-        -- `type_vectorcall`: one argument and keywords is its own error.
-        if let #[x] := xs then
-          if (← PyReads.dictLen kwargs) == 0 then return ← PyReads.classOf x
-          raiseBuiltin "TypeError" "type() takes no keyword arguments"
-        if xs.size != 3 then raiseBuiltin "TypeError" "type() takes 1 or 3 arguments"
-      let some new ← lookupType cls "__new__" |
-        PyPure.gap s!"a class without __new__"
-      metaGetattributeCheck cls
-      -- `type_call` runs the class's `tp_new`, not the `__new__` that the MRO gives: where that
-      -- is a built-in type's, the two must be the same C function.
-      let some tpNew ← tpNewFor cls new |
-        PyPure.gap "a class whose __new__ comes from another built-in base than its tp_new is not modelled yet"
-      let obj ← match tpNew with
-        -- `type_call` calls the type's `tp_new` directly, without `tp_new_wrapper`'s check.
-        | .builtin s u => callTpNew s u (← prepend cls args) kwargs
-        | .slot => callN n (← descrGetN n new none cls) (← prepend cls args) kwargs
-      -- `__init__` runs only on an instance of `cls`.
-      let some objMro ← mroOf (← PyReads.classOf obj) | return obj
-      let mut isInst := false
-      for c in objMro do
-        if (← PyPure.identical c cls) == .yes then isInst := true
-      if !isInst then return obj
-      let some init ← lookupType (← PyReads.classOf obj) "__init__" | return obj
-      let initF ← descrGetN n init (some obj) (← PyReads.classOf obj)
-      -- `type_call` runs a built-in type's own `tp_init` as the C slot, with no C level of its own.
-      let r ← if ← isOwnSlot "__init__" init (← PyReads.classOf obj) then
-          PyCalls.callBuiltin initF args kwargs
-        else callN n initF args kwargs
-      if !((← PyPure.immView r) matches some .none) then
-        raiseBuiltin "TypeError" s!"__init__() should return None, not '{← typeName r}'"
-      return obj
+  | n + 1, viaMeta, cls, args, kwargs =>
+    match PyCalls.typePlan? (m := m) cls with
+    | some p => typeCallFast p (callN n) (descrGetN n) cls args kwargs
+    | none => typeCallSlow (callN n) (descrGetN n) viaMeta cls args kwargs
 
 /-- **`d.__get__(obj, type)`**, for the descriptor `d` found on the class `type`; `obj` is `none`
 for a lookup on the class itself (CPython's `NULL`), which differs from the object `None`. -/

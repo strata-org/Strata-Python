@@ -131,16 +131,11 @@ call is the value's whole life. -/
 def startTpNew (self : V) (t : Builtin) (args kwargs : V) : m (Option (CallStep S V)) :=
   PyMachines.startStep (PyPure.imm (m := m) (.bound self t "__new__" .tpNew)) args kwargs
 
-/-- `type.__call__` after `__new__` made `obj`: `__init__` when `obj` is an instance of `cls`,
-which may suspend as a `typeInit` frame; then `obj`. -/
-def typeInitStep (cls obj args kwargs : V) : m (CallStep S V) := do
-  let some objMro ← mroOf (← PyReads.classOf obj) | return .done obj
-  let mut isInst := false
-  for c in objMro do
-    if (← PyPure.identical c cls) == .yes then isInst := true
-  if !isInst then return .done obj
-  let some init ← lookupType (← PyReads.classOf obj) "__init__" | return .done obj
-  let initF ← descrGetN dispatchDepth init (some obj) (← PyReads.classOf obj)
+/-- `typeInitStep`'s call of `__init__` on `obj`: the entry `init` bound to `obj` and its class
+`t`, then called on the call's arguments, which may suspend as a `typeInit` frame; `TypeError`
+unless it returns `None`; then `obj`. -/
+def initStepCall (obj args kwargs init t : V) : m (CallStep S V) := do
+  let initF ← descrGetN dispatchDepth init (some obj) t
   match ← stepCall initF args kwargs with
   | .suspend fs => return .suspend (HasLoopPart.inj (OpsLoopState.typeInit obj) :: fs)
   | .done r =>
@@ -148,10 +143,28 @@ def typeInitStep (cls obj args kwargs : V) : m (CallStep S V) := do
       raiseBuiltin "TypeError" s!"__init__() should return None, not '{← typeName r}'"
     return .done obj
 
+/-- `type.__call__` after `__new__` made `obj`: `__init__` when `obj` is an instance of `cls`,
+which may suspend as a `typeInit` frame; then `obj`. -/
+def typeInitStepSlow (cls obj args kwargs : V) : m (CallStep S V) :=
+  initPart (initStepCall obj args kwargs) (.done obj) cls obj
+
+/-- `typeInitStepSlow` with the lookups on built-in types taken from `ip`, the `__init__` part of
+a plan (`PyCalls.typePlan?`): `initPartFast`.  At the rule monad it is `typeInitStepSlow`
+(`typeInitStepFast_eq`, `TypePlanCorrect.lean`). -/
+def typeInitStepFast (ip : Builtin → InitPlan V) (cls obj args kwargs : V) : m (CallStep S V) :=
+  initPartFast ip (initStepCall obj args kwargs) (.done obj) cls obj
+
+/-- **`type.__call__` after `__new__` made `obj`**: `typeInitStepSlow`, or `typeInitStepFast` when
+the instance knows the call of `cls` (`PyCalls.typePlan?`). -/
+def typeInitStep (cls obj args kwargs : V) : m (CallStep S V) :=
+  match PyCalls.typePlan? (m := m) cls with
+  | some p => typeInitStepFast p.2 cls obj args kwargs
+  | none => typeInitStepSlow cls obj args kwargs
+
 /-- **A call of the class `cls` that a step machine may suspend**: the steps of `typeCallN`, where
 the `__new__` or the `__init__` that it calls may be a machine, which suspends as a `typeNew` or a
 `typeInit` frame. A metaclass's own `__call__` and `type`'s own call go through `typeCallN`. -/
-def typeCallStep (cls args kwargs : V) : m (CallStep S V) := do
+def typeCallStepSlow (cls args kwargs : V) : m (CallStep S V) := do
   cTypeNewGap cls
   if (← PyPure.immView cls) matches some (.builtin .type) then
     return .done (← typeCallN dispatchDepth true cls args kwargs)
@@ -160,8 +173,7 @@ def typeCallStep (cls args kwargs : V) : m (CallStep S V) := do
   PyReads.withDepth 1 do
     let some new ← lookupType cls "__new__" | PyPure.gap s!"a class without __new__"
     metaGetattributeCheck cls
-    let some tpNew ← tpNewFor cls new |
-      PyPure.gap "a class whose __new__ comes from another built-in base than its tp_new is not modelled yet"
+    let some tpNew ← tpNewFor cls new | PyPure.gap tpNewMismatchGap
     let args' ← prepend cls args
     let step ← match tpNew with
       -- `type_call` calls the type's `tp_new` directly, without `tp_new_wrapper`'s check.
@@ -174,6 +186,33 @@ def typeCallStep (cls args kwargs : V) : m (CallStep S V) := do
     | .suspend fs =>
       return .suspend (HasLoopPart.inj (OpsLoopState.typeNew cls args kwargs) :: fs)
     | .done obj => typeInitStep cls obj args kwargs
+
+/-- **`typeCallStepSlow` for a class whose call the instance knows** (`PyCalls.typePlan?`): `p`
+gives what the call runs for `__new__` and for `__init__`.  It makes the same requests in the same
+order, and takes from `p` the pure work between them.  At the rule monad it is `typeCallStepSlow`
+(`typeCallStepFast_eq`, `TypePlanCorrect.lean`). -/
+def typeCallStepFast (p : NewPlan × (Builtin → InitPlan V)) (cls args kwargs : V) :
+    m (CallStep S V) :=
+  PyReads.withDepth 1 do
+    match p.1 with
+    | .gap msg => PyPure.gap msg
+    | .builtin u =>
+      let s := PyPure.imm (m := m) (.builtin u)
+      let args' ← prepend cls args
+      let step : CallStep S V ← match ← startTpNew s u args' kwargs with
+        | some r => pure r
+        | none => .done <$> callTpNew s u args' kwargs
+      match step with
+      | .suspend fs =>
+        return .suspend (HasLoopPart.inj (OpsLoopState.typeNew cls args kwargs) :: fs)
+      | .done obj => typeInitStepFast p.2 cls obj args kwargs
+
+/-- **A call of the class `cls` that a step machine may suspend**: `typeCallStepSlow`, or
+`typeCallStepFast` when the instance knows the call (`PyCalls.typePlan?`). -/
+def typeCallStep (cls args kwargs : V) : m (CallStep S V) :=
+  match PyCalls.typePlan? (m := m) cls with
+  | some p => typeCallStepFast p cls args kwargs
+  | none => typeCallStepSlow cls args kwargs
 
 /-- **`callResumable f args kwargs saved`**: with no saved frames, a call of `f` as `callN` makes
 it, where a built-in step machine that the dispatch reaches (directly, through a class's

@@ -1,0 +1,19 @@
+--- stdout 97
+caught KeyError ()
+caught OSError ()
+S.__init__ 1
+S.__init__ 1
+S y
+S.__init__ 1
+S.__init__ 1
+S y
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+r = <S object>
+r2 = <S object>

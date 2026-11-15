@@ -1,0 +1,68 @@
+module type_call_planned_gap {
+  func @|type_call_planned_gap.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("type_call_planned_gap")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %print.0 : py.Value = py.loadGlobal("type_call_planned_gap", "print") ^propagate.0()
+      %str.1 : py.Value = py.strLit("before")
+      %tuple.0 : py.Value = py.mkTuple(%str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %type.0 : py.Value = py.loadGlobal("type_call_planned_gap", "type") ^catch.0()
+      %iter.0 : py.Value = py.loadGlobal("type_call_planned_gap", "iter") ^catch.0()
+      %list.0 : py.Value = py.mkList
+      %tuple.1 : py.Value = py.mkTuple(%list.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%iter.0, %tuple.1, %kwargs.1) ^catch.0()
+      %tuple.2 : py.Value = py.mkTuple(%call.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%type.0, %tuple.2, %kwargs.2) ^catch.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%call.2, %tuple.3, %kwargs.3) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %TypeError.0 : py.Value = py.loadGlobal("type_call_planned_gap", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %ex.cell.0 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "ex")
+      %set.2 : base.Unit = base.refSet[py.Value](%ex.cell.0, %exc.0)
+      %print.1 : py.Value = py.loadGlobal("type_call_planned_gap", "print") ^clear.0()
+      %str.2 : py.Value = py.strLit("TypeError")
+      %ex.0 : py.Value = py.loadGlobal("type_call_planned_gap", "ex") ^clear.0()
+      %tuple.4 : py.Value = py.mkTuple(%str.2, %ex.0)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%print.1, %tuple.4, %kwargs.4) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %ex.1 : py.Value = py.undef("ex")
+      %ex.cell.1 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "ex")
+      %set.3 : base.Unit = base.refSet[py.Value](%ex.cell.1, %ex.1)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %ex.2 : py.Value = py.undef("ex")
+      %ex.cell.2 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "ex")
+      %set.4 : base.Unit = base.refSet[py.Value](%ex.cell.2, %ex.2)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+}
+

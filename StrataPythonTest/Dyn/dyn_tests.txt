@@ -849,3 +849,6 @@ li_o_split | yes |
 li_r_old_is_view | yes | is with an OLD part in a loop invariant
 loop_stops_at_first | yes |
 loop_fast_paths | yes |
+type_call_planned | yes |
+type_call_planned_raise | yes |
+type_call_planned_gap | yes |

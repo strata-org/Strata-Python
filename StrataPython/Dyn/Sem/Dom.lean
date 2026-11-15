@@ -9,6 +9,7 @@ public import StrataDyn.Util.ListM
 public import StrataPython.Dyn.Sem.Imm
 public import StrataPython.Dyn.Sem.Arith
 public import StrataPython.Dyn.Sem.Invariant
+public import StrataPython.Dyn.Sem.Generated.Names
 
 set_option autoImplicit false
 
@@ -486,6 +487,136 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   /-- `body` with `v` entered in the `repr` guard; the guard is back as it was after `body`. -/
   withRepr : {α : Type} → V → m α → m α
 
+/-- What a call of a built-in type runs for `__new__`, which the type alone decides
+(`Proto.newPlanOf`): a gap with its message, or the `tp_new` of the built-in type `u`, the type
+whose `__new__` the callee's MRO gives. -/
+inductive NewPlan where
+  | gap (msg : String)
+  | builtin (u : Builtin)
+  deriving DecidableEq, Repr, Inhabited
+
+/-- What a call of a built-in type runs for `__init__` on a result whose class is a given built-in
+type (`Proto.initPlanOf`): nothing, a gap with its message, or the entry `v` that the class's MRO
+gives for `__init__`. -/
+inductive InitPlan (V : Type) where
+  | none
+  | gap (msg : String)
+  | entry (v : V)
+  deriving BEq, Repr, Inhabited
+
+/-! ## What a call of a built-in type runs
+
+A built-in type's table and MRO are constants, so what a call of a built-in type runs for `__new__`,
+and for `__init__` on a result whose class is a built-in type, is a pure function of the types
+(`Proto.newPlanOf`, `Proto.initPlanOf`).  A `PyCalls` instance may give it (`PyCalls.typePlan?`),
+only for the types that `Proto.typeCallPlanned` admits (`Proto.PlanLaw`). -/
+
+/-- The descriptor kind of an entry of a built-in type's table, if the entry is a descriptor. -/
+def AttrKind.descr? : AttrKind → Option DescrKind
+  | .slotWrapper => some .slotWrapper
+  | .method => some .method
+  | .classMethodDescr => some .classMethod
+  | .staticMethod => some .staticMethod
+  | .getset => some .getset
+  | .member => some .member
+  | _ => none
+
+namespace Proto
+
+/-- The first of the built-in types `mro` whose own table has `name`, with the kind of its
+entry. -/
+def firstOwnEntry : List Builtin → String → Option (Builtin × AttrKind)
+  | [], _ => none
+  | t :: rest, name => match t.ownNames.find? (·.1 == name) with
+    | some (_, k) => some (t, k)
+    | none => firstOwnEntry rest name
+
+/-- The entry `name` of kind `k` of the built-in type `t`'s table, as `builtinEntry` gives it,
+with `imm` making the values: a descriptor, a built-in method bound to `t`, `None`, or the gap's
+message for a value that the model doesn't hold. -/
+def entryValue {V : Type} (imm : Imm V → V) (t : Builtin) (name : String) (k : AttrKind) :
+    Except String V :=
+  match k.descr? with
+  | some d => .ok (imm (.descr t name d))
+  | none => match k with
+    | .builtinMethod => .ok (imm (.bound (imm (.builtin t)) t name .method))
+    | .noneValue => .ok (imm .none)
+    | _ => .error s!"the attribute {t.info.name}.{name} is not modelled yet"
+
+/-- **The entry `name` along the built-in types `mro`**, as `lookupMroK` finds it on their tables:
+the first one (`entryValue`), or `none`. -/
+def builtinLookup {V : Type} (imm : Imm V → V) (mro : List Builtin) (name : String) :
+    Except String (Option V) :=
+  match firstOwnEntry mro name with
+  | none => .ok none
+  | some (t, k) => match entryValue imm t name k with
+    | .ok v => .ok (some v)
+    | .error msg => .error msg
+
+/-- Whether a call of the built-in constant `b` makes no request in its lookups and checks before
+`__new__`: `b` is a type whose type is `type`, other than `type` itself, whose call with one
+argument is `type(x)`. -/
+def typeCallPlanned (b : Builtin) : Bool :=
+  b.info.kind == .type && b.typeOf == .type && b != .type
+
+/-- The gap of a class call whose `__new__`, as its MRO gives it, is a built-in type's other than
+the class's `tp_new` (`tpNewFor`). -/
+def tpNewMismatchGap : String :=
+  "a class whose __new__ comes from another built-in base than its tp_new is not modelled yet"
+
+/-- The class whose C function is the `tp_new` of the built-in exception class `u`, as
+`exceptions.c` defines them: `OSError_new` for `FileNotFoundError`, `BaseException_new` for
+`ValueError`. -/
+def excNewClass (u : Builtin) : Builtin :=
+  if u.info.mro.contains .OSError then .OSError
+  else if u.info.mro.contains .BaseExceptionGroup then .BaseExceptionGroup
+  else if u.info.mro.contains .MemoryError then .MemoryError
+  else .BaseException
+
+end Proto
+
+/-- The C function of the `tp_new` of the built-in type `b`, named by the type that defines it,
+where the model knows it: the exception classes, `object` and `type`. -/
+def Builtin.newId (b : Builtin) : Option Builtin :=
+  if b.info.mro.contains .BaseException then some (Proto.excNewClass b)
+  else if b == .object || b == .type then some b
+  else none
+
+namespace Proto
+
+/-- **What a call of the built-in type `b` runs for `__new__`**, as `typeCallSlow` finds it: the
+`tp_new` of the built-in type `u` whose `__new__` the MRO of `b` gives first, when `tpNewFor` takes
+it as `b`'s own; else the gap that `tpNewFor` stops with.  Every type that `typeCallPlanned` admits
+finds its `__new__` as a built-in method (`newEntry_builtinMethod`, `TypePlanCorrect.lean`); any
+other entry would be a model invariant. -/
+def newPlanOf (b : Builtin) : NewPlan :=
+  match firstOwnEntry b.info.mro.toList "__new__" with
+  | none => .gap "a class without __new__"
+  | some (u, .builtinMethod) =>
+    if b == u || (b.newId.isSome && b.newId == u.newId) then .builtin u else .gap tpNewMismatchGap
+  | some _ => .gap (modelInvariantPrefix ++ "a built-in type's __new__ that is not a built-in method")
+
+/-- **What a call of a built-in type runs for `__init__` on a result whose class is the built-in
+type `c`**, as `initFromLookup` finds it, with `imm` making the values: the entry that `c`'s MRO
+gives, `none` when there is none, or the gap of the lookup, a gap too when `c` is not a type. -/
+def initPlanOf {V : Type} (imm : Imm V → V) (c : Builtin) : InitPlan V :=
+  if c.info.kind == .type then
+    match builtinLookup imm c.info.mro.toList "__init__" with
+    | .error msg => .gap msg
+    | .ok none => .none
+    | .ok (some v) => .entry v
+  else .gap "a lookup on a type that is not a class"
+
+/-- **The law of a record's plans of class calls** (`PyCalls.typePlan?_spec`), with `imm` making
+the values: `plan` answers only for a built-in type that `typeCallPlanned` admits, with that type's
+plan, `newPlanOf` and `initPlanOf`. -/
+def PlanLaw {V : Type} (imm : Imm V → V) (plan : V → Option (NewPlan × (Builtin → InitPlan V))) :
+    Prop :=
+  ∀ v p, plan v = some p → ∃ b, v = imm (.builtin b) ∧ typeCallPlanned b = true ∧
+    p = (newPlanOf b, initPlanOf imm)
+
+end Proto
+
 /-- What a `calls` rule may do in addition: call Python code. -/
 class PyCalls (m : Type → Type 1) (V : outParam Type) extends PyReads m V where
   /-- Call a function object with an args tuple and a kwargs dict, one Python call deeper. -/
@@ -494,6 +625,18 @@ class PyCalls (m : Type → Type 1) (V : outParam Type) extends PyReads m V wher
   function) with an args tuple and a kwargs dict, through the assembly's bodies (`Impls`), inside
   a call bracket below `writes`. -/
   callBuiltin : V → V → V → m V
+  /-- For a class whose call makes no request in its lookups and checks before `__new__`: what that
+  call runs for `__new__`, and for `__init__` on a result of each built-in class
+  (`Proto.typeCallFast`); `none` for any other value.  The default knows none. -/
+  typePlan? : V → Option (NewPlan × (Builtin → InitPlan V)) := fun _ => none
+  /-- `typePlan?` answers only for a built-in type that `Proto.typeCallPlanned` admits, with that
+  type's plan: `Proto.newPlanOf` and `Proto.initPlanOf`.  The law fixes the plan, not the reads
+  that the fast definitions make with it: TypePlanCorrect.lean proves the fast definitions with
+  that plan equal to the slow ones for the records of the rule monad whose reads are the rule
+  monad's.  An instance at another monad, or with reads of its own, that sets `typePlan?` must
+  prove that equality itself. -/
+  typePlan?_spec : Proto.PlanLaw imm typePlan? := by
+    intro _ _ h; cases h
 
 /-- What a `writes` rule may do in addition: change existing state. -/
 class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V where
