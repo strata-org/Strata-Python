@@ -30,27 +30,34 @@ their times: under load that comes and goes, the ratio of even their CPU times h
 the comparison is not reliable enough for a build.
 
 Some library rules loop over one long value inside one step: `stackPrograms` runs a sort of
-200,000 pairs and a `max` and a `list.index` over 300,000 pairs with 8 MB, and a sort of 20,000
-pairs with 1 MB.  It also runs 16 library operations that read all the entries of a dict of 100,000
-keys, such as the `repr` of `d.keys()`, `dict(d)` and `set(d)`, with 8 MB.
+200,000 pairs, a `max` and a `list.index` over 300,000 pairs and the `list` of the items of a dict
+of 400,000 entries with 8 MB, and a sort of 20,000 pairs with 1 MB.  It also runs 16 library
+operations that read all the entries of a dict of 100,000 keys, such as the `repr` of `d.keys()`,
+`dict(d)` and `set(d)`, with 8 MB.
 
 `stackPrograms` also runs, with 8 MB, `==` of two tuples that share their parts 19 levels deep,
 about a million member comparisons in one operation, and a `typing.Union` of 500 classes, whose
 deduplication compares every pair of its classes.
 
 The list `stackPrograms` also runs one operation over one value of a million members (`repr`,
-`list(range(…))`, a starred set display, sets, dict writes and lookups, membership and `==` of
-tuples of numbers, `str`s or objects, a frozenset of two tuples that hold objects), with a native
-stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default is 1 GiB), and some of them with 1 MB,
-which shows that the stack doesn't grow with the value's size.  It also runs the reprs of a list, a
-tuple and a dict of exactly 2^24 characters, the output's length limit, which print, and one
-character past it, which stop with the length gap, and those of a list and a dict that grow during
-their own repr, which stop with it too.  With `SEM_SCALE_TIME=1`, the test also checks that
-`<` on tuples nested 2,000 deep whose members differ in size takes less than 6 times as long as at
-1,000 deep, as a quadratic cost does.  When
-`SEM_SCALE` is set, it also runs `<` of two tuples nested 8,999 deep, below the model's C depth
-limit, which takes about a minute, and 15 of those library operations on a dict of 1,000,000 keys,
-which take about two minutes and 3 GB of memory.
+`str.join`, `list(range(…))`, a starred set display, sets, dict writes and lookups, membership and
+`==` of tuples of numbers, `str`s or objects, a frozenset of two tuples that hold objects), with a
+native stack of 8 MB (`LEAN_STACK_SIZE_KB`; pydyn's own default is 1 GiB), and some of them with
+1 MB, which shows that the stack doesn't grow with the value's size.  It also runs the reprs of a
+list, a tuple and a dict of exactly 2^24 characters, the output's length limit, which print, and
+one character past it, which stop with the length gap, and those of a list and a dict that grow
+during their own repr, which stop with it too, and the hash of a union of 1,600 classes, which
+walks all its arguments and then stops with a gap, since a class's hash depends on its address.
+With `SEM_SCALE_TIME=1`, the test also checks that `<` on tuples nested 2,000 deep whose members
+differ in size takes less than 6 times as long as at 1,000 deep, as a quadratic cost does.
+
+When `SEM_SCALE` is set, it also runs `slowPrograms` with 8 MB, each of which takes from 6 seconds
+to two minutes of CPU time: `<` of two tuples nested 8,999 deep, below the model's C depth limit; the
+reprs of a tuple that shares its parts (6,291,452 characters) and of a set of 1,000,000 members;
+`str.join` of the `str`s of 1,000,000 `int`s; `==` of a dict's keys and a set, `^` of two dicts'
+items and the `set` of a dict's keys, for dicts of 400,000 entries; `==` of two unions of 1,600
+classes; a dict lookup of a union of 400 `GenericAlias`es; and 15 library operations that read all
+the entries of a dict of 1,000,000 keys, which take 3 GB of memory.
 -/
 
 namespace StrataPython.SemScaleTest
@@ -108,6 +115,11 @@ private meta def sameShape (d : Nat) : String :=
   s!"a = ()\nb = (1,)\ni = 0\nwhile i < {d}:\n    a = (a,)\n    b = (b,)\n    i = i + 1\n\
     r = a < b\ndel a, b\n"
 
+/-- A program that makes 1,600 classes and the union `u` of `int` and all of them. -/
+private meta def wideUnion : String :=
+  "cs = []\nfor i in range(1600):\n    class C:\n        pass\n    cs.append(C)\nu = int\n\
+    for c in cs:\n    u = u | c\n"
+
 /-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
 in and the line its run's output must hold. -/
 private meta def stackPrograms : List (String × String × Nat × String) := [
@@ -143,8 +155,17 @@ private meta def stackPrograms : List (String × String × Nat × String) := [
     self.c = c\n    def __repr__(self):\n        self.c[len(self.c)] = E(self.c)\n        \
     return \"x\" * 1000\nd = {}\nd[0] = E(d)\nr = repr(d)\n", 8192,
     "--- gap not modelled: a result longer than 2 ^ 24 characters"),
+  ("repr of a list of 200,000 empty tuples", "a = len(repr([(), ()] * 100000))\n", 8192,
+    "a = 800000"),
+  ("str.join of 1,000,000 strs", "a = len(\",\".join([\"a\"] * 1000000))\n", 8192, "a = 1999999"),
   ("list of a range of 1,000,000", "l = list(range(1000000))\nn = len(l)\ndel l\n", 8192,
     "n = 1000000"),
+  ("list of the items of a dict of 400,000 entries", "d = {i: i for i in range(400000)}\n\
+    l = list(d.items())\nr = l[-1]\ndel d, l\n", 8192, "r = (399999, 399999)"),
+  -- A class's hash depends on its address, so the hash of a union of classes stops with a gap,
+  -- after it has walked all the union's arguments.
+  ("hash of a union of 1,600 classes", wideUnion ++ "h = hash(u)\n", 8192,
+    "--- gap hash(x) depends on an address"),
   ("sort of 20,000 scrambled pairs in 1 MB", "l = list(zip([(i * 7919) % 20011 for i in range(20000)], \
     range(20000)))\nl.sort()\na = l[0]\nb = l[-1]\ndel l\n", 1024, "b = (20010, 18980)"),
   ("sort of 200,000 pairs", "l = list(zip(range(200000, 0, -1), range(200000)))\nl.sort()\n\
@@ -193,7 +214,7 @@ private meta def stackPrograms : List (String × String × Nat × String) := [
   ("repr of a tuple of 1,000,000 members in 1 MB", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n",
     1024, "a = 3000000")]
 
-/-- The slow run, only when `SEM_SCALE` is set. -/
+/-- The slow runs, only when `SEM_SCALE` is set. -/
 private meta def slowPrograms : List (String × String × Nat × String) := [
   ("15 library operations that read all the entries of a dict of 1,000,000 keys", "d = {i: 0 for i in range(1000000)}\nr = (len(repr(d.keys())), len(repr(d.values())), \
     len(repr(d.items())), len(str(d.values())))\nd = {i: i for i in range(1000000)}\ne = {}\ne.update(d)\n\
@@ -202,7 +223,25 @@ private meta def slowPrograms : List (String × String × Nat × String) := [
     len(d.keys() - set()), len(d.items() ^ {}.items()), len({-1}.union(d)))\ndel d, e, s, t\n", 8192,
     "r = (7888901, 3000013, 12888902, 3000013, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000001)"),
   ("< of two tuples nested 8,999 deep", "a = 0\nb = 0\ni = 0\nwhile i < 8999:\n    a = (a,)\n    \
-    b = (b, 1)\n    i = i + 1\nr = a < b\ndel a, b\n", 8192, "r = True")]
+    b = (b, 1)\n    i = i + 1\nr = a < b\ndel a, b\n", 8192, "r = True"),
+  ("repr of a tuple that shares its parts, of 6,291,452 characters",
+    "t = ()\nfor i in range(20):\n    t = (t, t)\na = len(repr(t))\ndel t\n", 8192, "a = 6291452"),
+  ("repr of a set of 1,000,000 members", "s = set(range(1000000))\na = len(repr(s))\ndel s\n", 8192,
+    "a = 7888890"),
+  ("str.join of the strs of 1,000,000 ints", "a = len(\",\".join([str(i) for i in range(1000000)]))\n",
+    8192, "a = 6888889"),
+  ("== of the keys of a dict of 400,000 entries and a set", "d = {i: i for i in range(400000)}\n\
+    r = d.keys() == set(range(400000))\ndel d\n", 8192, "r = True"),
+  ("^ of the items of two dicts of 400,000 entries", "d = {i: i for i in range(400000)}\n\
+    e = {i: i for i in range(1, 400001)}\nr = sorted(d.items() ^ e.items())\ndel d, e\n", 8192,
+    "r = [(0, 0), (400000, 400000)]"),
+  ("set of the keys of a dict of 400,000 entries", "d = {i: i for i in range(400000)}\n\
+    n = len(set(d.keys()))\ndel d\n", 8192, "n = 400000"),
+  ("== of two unions of 1,600 classes", wideUnion ++ "v = int\nfor c in cs:\n    v = v | c\n\
+    r = u == v\ndel cs, c, u, v, C\n", 8192, "r = True"),
+  ("dict lookup of a union of 400 GenericAliases", "u = int\nfor i in range(400):\n    \
+    u = u | list[i]\nv = int\nfor i in range(400):\n    v = v | list[i]\nd = {u: 1}\nr = d[v]\n\
+    del u, v, d\n", 8192, "r = 1")]
 
 /-- Run `program` with `pydyn run`, under `python`'s `cpuTime`, with the native stack `stackKB`
 (none: pydyn's default); fail unless it ends within 600 seconds on the clock, exits with 0, and its
@@ -269,6 +308,6 @@ private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
       for (name, program, kb, expected) in slowPrograms do
         discard <| runOne python dir name program (some kb) expected
     else
-      IO.println "SemScaleTest: SEM_SCALE not set; the slow run is skipped."
+      IO.println "SemScaleTest: SEM_SCALE not set; the slow runs are skipped."
 
 end StrataPython.SemScaleTest

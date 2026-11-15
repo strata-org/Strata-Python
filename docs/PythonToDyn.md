@@ -4145,23 +4145,22 @@ the translator rejects: the model's `str` is a Lean `String`, which holds no lon
 ### 13.6 Cost
 
 What a step of a translated program costs when `pydyn run` runs it, on top of a plain loop step
-(`n = n + i`, about 3 µs): the fastest of three runs of a loop of 100,000 iterations, minus the
+(`n = n + i`, about 2 µs): the fastest of three runs of a loop of 100,000 iterations, minus the
 same loop with the plain step only.
 
 | Step | Cost |
 |---|---|
-| `o.x`, on a class 2 deep (with `object`) | 21 µs |
-| `o.x`, on a class 5 deep | 52 µs |
-| `o.x = i` | 16 µs |
-| `o.m()` | 33 µs |
-| `A()`, with a user `__init__` | 65 µs |
-| `isinstance(o, A)` | 12 µs |
-| `len(repr(x))` of a `float` | 41 µs |
-| `i in {1, 2, 3}` (a set display of constants, built at each evaluation) | 23 µs |
-| `d["a"]` | 8 µs |
+| `o.x`, on a class 2 deep (with `object`) | 14 µs |
+| `o.x`, on a class 5 deep, found on the base class | 30 µs |
+| `o.m()` | 36 µs |
+| `A()`, with a user `__init__` | 81 µs |
+| `isinstance(o, A)` | 16 µs |
+| `len(repr(x))` of a `float` | 51 µs |
+| `i in {1, 2, 3}` (a set display of constants, built at each evaluation) | 28 µs |
+| `d["a"]` | 7 µs |
 
 Most of an attribute read's cost is per class of the MRO: three namespace lookups of a `str` key
-for each class, about 10 µs a class.
+for each class, about 5 µs a class. The cost of `o.x = i` is in the table of loop costs below.
 
 `StrataPythonTestExtra/SemLoopsTest.lean` runs eight loops (`print`, a `try` whose `except`
 catches, `l += [i]`, `d[i] = i`, `del d[i]`, `o.x = i`, a call of a Python function and a list
@@ -4174,6 +4173,30 @@ runs take about 10 minutes, so it runs only when `SEM_LOOPS` is set.
 same way: `sum` and `list` over a user iterator, `reversed` of a dict then `popitem` until it is
 empty, `enumerate` of a list, and `set.update` with one member at a time. Each takes about 10
 times as long at 1,000,000 iterations as at 100,000, and its runs take about 20 minutes.
+
+`StrataPythonTestExtra/SemLoopCostsTest.lean` checks what one iteration of ten loops costs against
+a target. The cost is the smallest CPU time of three runs of 1,000,000 iterations, minus that of
+the loop's setup alone, divided by 1,000,000, so it includes the loop's own step; the test runs
+every program once, three times over, so that a spike of the machine's load in one round doesn't
+reach all three runs of one program. The setup of `del d[i]` and of `reversed(d)` is the loop of
+`d[i] = i` that fills the dict. Each target is the measured cost plus about 25%, so that changes of
+a few percent, from the code's layout in memory, don't make the test fail; a host under heavy load
+for the whole run can still make it fail. The test fails if a loop costs more than its target. The
+cost of `print(i)` is with standard output to a pipe, as the test runs it. Its runs take about 10
+minutes, so it runs only when `SEM_LOOPS` is set.
+
+| Loop | Cost an iteration | Target |
+|---|---|---|
+| `for i in range(n): pass` | 1.2 µs | 1.5 µs |
+| `print(i)` | 22 µs | 27 µs |
+| `raise ValueError`, caught by `except ValueError` | 40 µs | 50 µs |
+| `l += [i]` | 11.2 µs | 14 µs |
+| `d[i] = i` | 8.7 µs | 11 µs |
+| `del d[i]` | 7.1 µs | 9 µs |
+| `o.x = i` | 18.1 µs | 23 µs |
+| `f(i)`, where `f` returns its argument | 16.0 µs | 20 µs |
+| `for i, x in enumerate(l)` | 15.1 µs | 19 µs |
+| `for k in reversed(d)` | 10.7 µs | 14 µs |
 
 A non-ASCII `str` also keeps its characters in an array (`PyStr.chars`, 8 bytes a character),
 computed the first time it is indexed, sliced or measured with `len`, so that later indexing and
@@ -4198,15 +4221,25 @@ The runner settles a rule's requests in one loop, so a rule that makes a request
 of a value, such as the `repr` of a list, a tuple or a dict of 1,000,000 members, `list(range(1000000))`
 or `{*range(1000000)}`, a sort through CPython's port of 200,000 pairs, or a `max` or `list.index`
 over 300,000 pairs, runs within 8 MB of native stack, and `a < b` on two tuples nested 8,999 deep,
-below the model's C depth limit (`cDepthLimit`, 9,000), runs within 8 MB. So does a `typing.Union`
-of 500 classes, but its deduplication compares every pair of its classes, so its time is quadratic
-in their number: about 5 s at 500 classes, and 20 s at 1,000. (`pydyn`'s own native stack is
-1 GiB; `LEAN_STACK_SIZE_KB` sets it.) `StrataPythonTestExtra/SemScaleTest.lean` runs the reprs,
-`list(range(1000000))`, the set display, a sort of 200,000 pairs, a `max` and a `list.index` of
-300,000 pairs, the `typing.Union` of 500 classes, and `(t,) == (t,)` for the tuple below that shares
-its parts 19 levels deep, with 8 MB, the repr of the tuple and a sort of 20,000 pairs with 1 MB, and
-the 8,999-deep comparison only when `SEM_SCALE` is set, since it takes about a minute. The corpus
-program `lib_sizes` runs library rules over values of up to 400,000 members.
+below the model's C depth limit (`cDepthLimit`, 9,000), runs within 8 MB. So do `str.join` of
+1,000,000 `str`s, the reprs of a set of 1,000,000 members and of a tuple that shares its parts
+(`t = (t, t)` 20 times, 6,291,452 characters), `list(d.items())`, `set(d.keys())`,
+`d.keys() == set(range(400000))` and `d.items() ^ e.items()` for dicts of 400,000 entries, `==` of
+two unions of 1,600 classes, a dict lookup of a union of 400 `GenericAlias`es, and a
+`typing.Union` of 500 classes; the hash of a union of 1,600 classes stops with a gap, since a
+class's hash depends on its address. The deduplication of a `typing.Union` compares every pair of
+its classes, so its time is quadratic in their number: about 5 s at 500 classes, and 20 s at 1,000.
+(`pydyn`'s own native stack is 1 GiB; `LEAN_STACK_SIZE_KB` sets it.)
+`StrataPythonTestExtra/SemScaleTest.lean` runs the reprs of the list, the tuple and the dict,
+`str.join` of 1,000,000 `"a"`s, `list(range(1000000))`, the set display, a sort of 200,000 pairs, a
+`max` and a `list.index` of 300,000 pairs, the `typing.Union` of 500 classes, `(t,) == (t,)` for the
+shared tuple at 19 levels, `list(d.items())` and the hash of the union of classes with 8 MB, and the
+repr of the tuple and a sort of 20,000 pairs with 1 MB. When `SEM_SCALE` is set, it also runs the
+others with 8 MB, each of which takes from 6 seconds to two minutes: the 8,999-deep comparison, the
+reprs of the set and of the shared tuple, `str.join` of `str(i)` for 1,000,000 `i`s, the other three
+operations on dicts of 400,000 entries, `==` of the unions of classes, and the dict lookup of the
+union of `GenericAlias`es. The corpus program `lib_sizes` runs library rules over values of up to
+400,000 members.
 
 A library rule that reads all of a dict's entries, such as the `repr` of `d.keys()`, `dict(d)`,
 `set(d)` or `dict.fromkeys(d)`, gets them from `DictTable.triples`, which compiles to a loop, so it
@@ -4235,12 +4268,27 @@ changes would make this polynomial: a cached bit per tuple saying that every mem
 depth, is equal to itself, read with a pointer-equality shortcut; or tuples with identity.
 
 Memory grows with the number of objects that a run makes, not with its live data: every object
-stays in the store until the run ends. A dict or a set of one entry takes about 1.2 to 1.5 KB, an
-instance with one attribute (`self.x = 1`) about 1.9 KB and one without attributes about 0.35 KB,
-a list of one item about 0.15 KB, and a tuple of numbers nothing. So 1,000,000 iterations of
-`A()`, whose `__init__` sets one attribute, need about 2 GB, where CPython's memory stays flat. When
-the host runs out of memory, `pydyn` is killed and gives no result, as when its native stack runs
-out.
+stays in the store until the run ends. `StrataPythonTest/Dyn/Sem/StoreTest.lean` pins this: a loop
+that makes a new list on each iteration and keeps only the last one leaves one more object in the
+store for each iteration. A dict of one entry takes about 1.0 KB, a set of one entry about 0.75 KB,
+an instance with one attribute (`self.x = 1`) about 1.4 KB and one without attributes about
+0.3 KB, a list of one item about 0.16 KB, and a tuple of numbers nothing. So 1,000,000 iterations
+of `A()`, whose `__init__` sets one attribute, need about 1.4 GB, where CPython's memory stays
+flat. When the host runs out of memory, `pydyn` is killed and gives no result, as when its native
+stack runs out.
+
+Measured as the growth of a run's peak memory, a dict's table of 1,000,000 `int` keys takes 247 B an
+entry, where CPython's table takes 42 B (70 B with the `int` object that each entry holds), and a
+set's table of 1,000,000 `int`s takes about 280 B an entry, where CPython's takes 34 B. Most of a
+dict's table is its indexes. `byHash`, a map from each hash to its positions, takes about 92 B an
+entry, and `kindGroups`, a count for each hash kind and hash, about 50 B. `groups`, the same counts
+for the keys of the classes `symHash` and `user` only, takes nothing for a key of a built-in class
+and about 50 B for any other key. `byObj` and `byUserImm` take nothing when no key is an object or
+may run user code. The other 105 B or so are the arrays of entries and values, the entry records,
+and the boxed hashes and keys. A set's table has no `byHash`: it holds its slots (2^21 of them for
+1,000,000 entries) and the same two count maps. In a table of one entry, most of the memory is these
+maps: a map of one entry takes about 0.25 KB, and `kindGroups` is two of them, a map from each hash
+kind to a map of hashes.
 
 The rules' meaning is defined for every size; only the compiled runner aborts, so no verdict
 depends on these limits.
