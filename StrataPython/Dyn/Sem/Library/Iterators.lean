@@ -108,6 +108,17 @@ def enumerateVectorcallAccepts (nargs : Nat) (kws : List String) : Bool :=
   | 0, ["iterable", "start"] | 0, ["start", "iterable"] => true
   | _, _ => false
 
+/-- The keywords of a call of `enumerate`, the keys of the entries `es` in order; a key that is not
+exactly a `str` stops with a gap.  The record's fold takes the keys that it knows to be exactly
+`str`s with a loop (`enumerateKeywords_eq` at the rule monad). -/
+def enumerateKeywords [PyPure m V] (es : Array (V × V × Hash)) : m (List String) :=
+  PyPure.segMapList (fun e => (PyPure.keyStrFast m e).map (·.s))
+    (fun (k, _, _) => do
+      match ← str? k with
+      | some s => pure s
+      | none => PyPure.gap "a keyword argument of enumerate that is not a str")
+    es.toList
+
 /-- **`enumerate.__new__(cls, iterable, start=0)`**, CPython's `enum_new_impl`: `start` through
 `PyNumber_Index` first, then the iterator of `iterable`. A call of `enumerate` goes through the
 type's vectorcall, an explicit `enumerate.__new__` through the argument parser, and a body can't
@@ -115,10 +126,7 @@ tell them apart. Both accept the same calls; for the others, both give the same 
 with no keyword and more than two arguments, so every other wrong call stops with a gap. -/
 def enumerateNew [PyWrites m V] (_self args kwargs : V) : m V := do
   let xs ← exactNew .enumerate args
-  let kws ← (← PyReads.dictEntries kwargs).toList.mapM fun (k, _, _) => do
-    match ← str? k with
-    | some s => pure s
-    | none => PyPure.gap "a keyword argument of enumerate that is not a str"
+  let kws ← enumerateKeywords (← PyReads.dictEntries kwargs)
   unless enumerateVectorcallAccepts xs.size kws do
     unless kws.isEmpty && xs.size > 2 do
       PyPure.gap "the message of this wrong call of enumerate depends on how it is called"

@@ -13,13 +13,18 @@ meta import Lean.Compiler.CSimpAttr
 set_option autoImplicit false
 
 /-!
-# The rule monad's view of identity
+# The rule monad's views of identity and of an immediate
 
 `PyPure.identicalFast?` lets a loop over a value's members skip a member that is the same value
 without a request.  At the rule monad it gives no answer for two tuples, two strs or two bytes,
 whose identity is never `.yes` and would walk both values, so that a search for the first members
 that differ doesn't walk them twice.  It gives none for a loop-invariant marker either, so that a
 loop runs the step that stops with a gap on it.
+
+`PyPure.immViewFast?` lets a loop over a call's keywords take a key that is exactly a `str` without
+a request.  At the rule monad it gives the immediate of a `str` and of an `int`, and none for an
+object (a `str` subclass's instance included), an unassigned value, and a symbolic hash and a
+loop-invariant marker, on which `immView` stops with a gap.
 -/
 
 namespace StrataPython.Dyn.Sem.FastViewsTest
@@ -38,6 +43,15 @@ example : PyPure.identicalFast? (m := PyM σ .pure true)
     (Value.marker "loop_invariant") (.marker "loop_invariant") = none := rfl
 example : PyPure.identicalFast? (m := PyM σ .pure true) (Value.int 1) (.marker "OLD") = none :=
   rfl
+
+example : PyPure.immViewFast? (m := PyM σ .pure true) (Value.str (.ofString "a")) =
+    some (.str (.ofString "a")) := rfl
+example : PyPure.immViewFast? (m := PyM σ .pure true) (Value.int 1) = some (.int 1) := rfl
+example : PyPure.immViewFast? (m := PyM σ .pure true) (Value.obj 0) = none := rfl
+example : PyPure.immViewFast? (m := PyM σ .pure true) (Value.undef "x") = none := rfl
+example (src : HashSrc) : PyPure.immViewFast? (m := PyM σ .pure true) (Value.symHash src) = none :=
+  rfl
+example : PyPure.immViewFast? (m := PyM σ .pure true) (Value.marker "loop_invariant") = none := rfl
 
 /-! ## The key class of a key, with one walk
 

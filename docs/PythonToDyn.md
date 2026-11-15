@@ -4267,6 +4267,23 @@ NaN gaps against itself), so it can't skip a part that is the same on both sides
 changes would make this polynomial: a cached bit per tuple saying that every member, at every
 depth, is equal to itself, read with a pointer-equality shortcut; or tuples with identity.
 
+The loops over a call's keyword dict view each key, and make no request for a key that is exactly
+a `str`; they run through the record's fold `segFoldA` in the same way. The fold's loop takes a key
+when the record knows the key's immediate without a request (`PyPure.immViewFast?`, which gives
+none for a symbolic hash, on which `immView` stops with a gap) and the key's step raises nothing.
+Every other key runs the loop's full step, so each call checks the same keys in the same order and
+raises or stops with a gap at the same key. These are the checks of the keys of a call of a Python
+function (`checkKwargs`, `kwargsKeysGap`, `bindArgs` and its check of positional-only names), of a
+built-in (`kwPairs`), of a model's function (`keywordsCheck`, `bindPyFull`), of `sorted`, `dict`'s
+merge, `enumerate`, a class statement's keywords, `TypedDict` and the contracts' `strEntries?`;
+`py.argOf` then finds its key among the entries with `find?`, which compiles to a loop.
+So a call with a keyword dict of 100,000 `str` keys runs within 8 MB of native stack;
+SemScaleTest runs such calls of a function with `**kw` and of `def f(a)`, `dict`, `dict.update`,
+`int`, `sorted`, `enumerate`, `NameError`, `dataclasses.field`, a dataclass's `__init__`,
+`dataclasses.replace`, `__init_subclass__` and `TypedDict`, and ContractScaleTest runs
+`py.argOf`, `py.extraKwargs`, `py.bindsTo` and `py.dictKeysWithin` on a dict of 100,000 `str`
+keys.
+
 Memory grows with the number of objects that a run makes, not with its live data: every object
 stays in the store until the run ends. `StrataPythonTest/Dyn/Sem/StoreTest.lean` pins this: a loop
 that makes a new list on each iteration and keeps only the last one leaves one more object in the

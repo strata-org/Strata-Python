@@ -395,6 +395,26 @@ def subclassModule (k : Nat) (j e : Nat := 0) : String := s!"module m \{
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.kwargsStrSub ^err.0()"
 
+-- `mergeKwargs` raises `TypeError` with nothing set, whether the key that is not a `str` comes
+-- first or last, and sets both entries of `str` keys.
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError), StrataPython.Dyn.Sem.Value.int 0]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mergeKwargsOrder(0) ^err.0()"
+
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError), StrataPython.Dyn.Sem.Value.int 0]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mergeKwargsOrder(1) ^err.0()"
+
+/-- info: StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.none, StrataPython.Dyn.Sem.Value.int 2] -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mergeKwargsOrder(2) ^err.0()"
+
 /--
 info: exception StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError) StrataPython.Dyn.Sem.Value.tuple
   #[StrataPython.Dyn.Sem.Value.str

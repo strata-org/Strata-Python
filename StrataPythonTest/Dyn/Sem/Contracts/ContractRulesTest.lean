@@ -43,9 +43,9 @@ def showObj : Obj Run → Option String
     some s!"dict {(t.live.map fun (e, v) => s!"{showV e.key}: {showV v}").toList}"
   | _ => none
 
-/-- Run `@m.main` of `text`: its result, the class and arguments of its exception, or its
-fault. -/
-def run : String → IO Unit := runMain showObj
+/-- Run `@m.main` of `text` with `fuel` steps: its result, the class and arguments of its
+exception, or its fault. -/
+def run (text : String) (fuel : Nat := 1000) : IO Unit := runMain showObj text fuel
 
 /-- The block `^err.0`, which returns the exception it receives, if `body` reaches it: a function
 whose blocks aren't all reachable is not well formed. -/
@@ -327,6 +327,50 @@ def callValues : String := "      %one.0 : py.Value = py.intLit(1)
 /-- info: False -/
 #guard_msgs in
 #eval run (mainBool (callValues ++ "      %b.0 : base.Bool = py.dictKeysWithin(%args.0, \"c\")"))
+
+/-! ## Many keyword arguments
+
+The operations read a kwargs dict's keys with a fold that takes the keys known to be exactly
+`str`s with a loop: a dict of 2,000 `str` keys, made by one `py.mkDict`. -/
+
+/-- The number of keys of `manyKwargs`. -/
+def manyN : Nat := 2000
+
+/-- The names `"k0"`, …, `"k{n - 1}"`, as the operands of an instruction. -/
+def kNames (n : Nat) : String := ", ".intercalate ((List.range n).map fun i => s!"\"k{i}\"")
+
+/-- The values `args = ()` and `kwargs = {"k0": 0, …, "k{manyN - 1}": manyN - 1}`. -/
+def manyKwargs : String :=
+  String.join ((List.range manyN).map fun i =>
+    s!"      %k{i}.0 : py.Value = py.strLit(\"k{i}\")\n      %v{i}.0 : py.Value = py.intLit({i})\n") ++
+  s!"      %kwargs.0 : py.Value = py.mkDict(\
+    {", ".intercalate ((List.range manyN).map fun i => s!"%k{i}.0, %v{i}.0")}) ^err.0()
+      %args.0 : py.Value = py.mkTuple()
+      %none.0 : py.Value = py.noneLit
+"
+
+-- `argOf` finds the last key.
+/-- info: 1999 -/
+#guard_msgs in
+#eval run (main (manyKwargs ++ s!"      %v.0 : py.Value = py.argOf(%args.0, %kwargs.0, -1, \"k{manyN - 1}\", %none.0)")) 1000000
+-- `extraKwargs` drops every key but the last.
+/-- info: dict ['k1999': 1999] -/
+#guard_msgs in
+#eval run (main (manyKwargs ++ s!"      %v.0 : py.Value = py.extraKwargs(%kwargs.0, {kNames (manyN - 1)})")) 1000000
+-- `bindsTo` holds with every name, and not without the last one.
+/-- info: True -/
+#guard_msgs in
+#eval run (mainBool (manyKwargs ++ s!"      %b.0 : base.Bool = py.bindsTo(%args.0, %kwargs.0, 0, false, {kNames manyN})")) 1000000
+/-- info: False -/
+#guard_msgs in
+#eval run (mainBool (manyKwargs ++ s!"      %b.0 : base.Bool = py.bindsTo(%args.0, %kwargs.0, 0, false, {kNames (manyN - 1)})")) 1000000
+-- `dictKeysWithin` holds with every name, and not without the last one.
+/-- info: True -/
+#guard_msgs in
+#eval run (mainBool (manyKwargs ++ s!"      %b.0 : base.Bool = py.dictKeysWithin(%kwargs.0, {kNames manyN})")) 1000000
+/-- info: False -/
+#guard_msgs in
+#eval run (mainBool (manyKwargs ++ s!"      %b.0 : base.Bool = py.dictKeysWithin(%kwargs.0, {kNames (manyN - 1)})")) 1000000
 
 /-! ## `reSearch` on an undefined subject -/
 

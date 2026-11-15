@@ -30,9 +30,10 @@ on `DictTable.plainKeys` that its proof uses are here, not in `ConcreteProps.lea
 `dictOf_eq_dictOfFast` swaps in a read of a dict's table that matches the object's own payload,
 and comes before `dictOf`'s callers for the same reason.
 
-`immHash_of_fast` and `immHashFast_eq` prove that `immHashFast?` gives only what `immHash` gives.
-The `PyPure` instance below proves its law on `immHashFast?` with them, and `ConcreteProps.lean`
-imports this file, so they are here, not in `ConcreteProps.lean`.
+`immView_of_fast`, `immHash_of_fast` and `immHashFast_eq` prove that `immViewFast?` and
+`immHashFast?` give only what `immView` and `immHash` give. The `PyPure` instance below proves its
+laws on `immViewFast?` and `immHashFast?` with them, and `ConcreteProps.lean` imports this file, so
+they are here, not in `ConcreteProps.lean`.
 
 `keyClassOf_eq_keyClassOfFast` swaps in a key class that walks a tuple or a slice once and then
 reads the class of each object inside it.  It must come before `probeOf`, its caller in this file,
@@ -521,6 +522,23 @@ def immView (v : Value) : PyM σ .pure true (Option (Imm Value)) :=
   | v => match v.toImm? with
     | some i => pure (some i)
     | none => PyM.failure "a symbolic int whose source holds an object's address"
+
+/-- `v` as an immediate, as `immView` gives it with no request; none for an object, an unassigned
+value, a symbolic hash and a loop-invariant marker, on the last two of which the record's `immView`
+stops with a gap. -/
+def immViewFast? (v : Value) : Option (Imm Value) :=
+  match v with
+  | .symHash _ => none
+  | v => v.toImm?
+
+/-- An immediate that `immViewFast?` gives is what `immView` gives, and not a symbolic hash. -/
+theorem immView_of_fast (v : Value) (i : Imm Value) (h : immViewFast? v = some i) :
+    immView (σ := σ) v = pure (some i) ∧ ∀ n, i ≠ .symHash n := by
+  unfold immViewFast? at h
+  cases v <;> simp only [Value.toImm?, reduceCtorEq, Option.some.injEq] at h
+  all_goals first
+    | (subst h; exact ⟨rfl, fun _ h => by cases h⟩)
+    | exact absurd h (by simp)
 
 /-- The hash of the address of the object `v`. -/
 def addrHash (v : Value) : PyM σ .pure true Hash :=
@@ -2114,6 +2132,15 @@ instance {e : Level} {fr : Bool} : PyPure (PyM σ e fr) Value where
   segFoldA_eq fast f a xs hf := PyM.segFold_eq fast f a xs hf
   segFirstFalseIdxA fast p n := PyM.segFirstFalseIdx fast p n
   segFirstFalseIdxA_eq fast p n hp := PyM.segFirstFalseIdx_eq fast p n hp
+  -- A symbolic hash, on which `PyPure.immView` stops with a gap, gets none.
+  immViewFast? v := Prim.immViewFast? v
+  immViewFast_eq v i h := by
+    obtain ⟨hv, hn⟩ := Prim.immView_of_fast (σ := σ) v i h
+    show (((Prim.immView v).relax.lift Level.AtLeast.le : PyM σ e fr _) >>= _) = _
+    rw [hv]
+    cases i
+    case symHash n => exact absurd rfl (hn n)
+    all_goals rfl
 
 instance {e : Level} : PyNew (PyM σ e false) Value where
   dictSetNew := Prim.dictSetNew

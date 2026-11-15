@@ -222,15 +222,21 @@ def builtinsUnchanged [PyReads m V] : m Bool := do
   if (← PyReads.dictLen d) != Builtin.dictNames.size then return false
   Builtin.dictNames.allM builtinUnchanged
 
+/-- `keywordsCheck`'s step over the kwargs entry `e`. -/
+def keywordsCheckStep [PyReads m V] (_ : Unit) (e : V × V × Hash) : m Unit := do
+  let (k, _, _) := e
+  match ← PyPure.immView k with
+  | some (.str _) => pure ()
+  | some _ => raiseBuiltin "TypeError" "keywords must be strings"
+  | none => PyPure.gap "a keyword that is not an exact str"
+
 /-- `_PyStack_UnpackDict`'s check of the keywords: one that is not a `str` raises CPython's
 `TypeError`, and one that is an object (a `str` subclass's instance, or another object) stops with
-a gap. -/
+a gap.  The record's fold takes the keys that it knows to be exactly `str`s with a loop
+(`keywordsCheck_eq` at the rule monad). -/
 def keywordsCheck [PyReads m V] (kwargs : V) : m Unit := do
-  for (k, _, _) in ← PyReads.dictEntries kwargs do
-    match ← PyPure.immView k with
-    | some (.str _) => pure ()
-    | some _ => raiseBuiltin "TypeError" "keywords must be strings"
-    | none => PyPure.gap "a keyword that is not an exact str"
+  PyPure.segFoldA (PyPure.strKeyPassFast m) keywordsCheckStep ()
+    (← PyReads.dictEntries kwargs).toList
 
 /-- The arguments of a call of the Python function `qualname` of the model, bound to its
 parameters `names` (none with a default), with `*args` (`varPos`) and `**kwargs` (`varKw`) after
@@ -241,6 +247,44 @@ def bindPy [PyReads m V] [PyNew m V] (qualname : String) (names : Array String) 
   let r ← bindArgs qualname args kwargs (PyPure.imm (m := m) (.tuple #[])) 0 names.size varPos varKw
     names
   tupleItems r
+
+/-- The keys of the keyword entries `kws` that are exactly `str`s, in order.  The record's fold
+takes the keys that it knows to be exactly `str`s with a loop (`strKeyNames_eq` at the rule
+monad).  The fold keeps its state for the step that the fast check doesn't answer, so an array
+that each key pushed onto would be copied at each key; the keys go in front of a list, which is
+reversed at the end. -/
+def strKeyNames [PyPure m V] (kws : Array (V × V × Hash)) : m (Array String) :=
+  (fun l => l.reverse.toArray) <$> PyPure.segFoldA
+    (fun acc e => (PyPure.keyStrFast m e).map fun s => s.s :: acc)
+    (fun acc (k', _, _) => do
+      if let some (.str ks') ← PyPure.immView k' then return ks'.s :: acc else return acc)
+    [] kws.toList
+
+/-- `bindPyFull`'s step over the keyword entry `e` of the dict `kwargs`, with the parameters'
+values `st.1` so far and the other keywords `st.2`, the last first; `keywordsCheck` has checked
+that every key is exactly a `str`. -/
+def bindPyKeyStep [PyReads m V] (qualname : String) (kwargs : V) (nPosOnly : Nat) (varKw : Bool)
+    (names : Array String) (st : Array (Option V) × List (String × V)) (e : V × V × Hash) :
+    m (Array (Option V) × List (String × V)) := do
+  let fail {α : Type} (msg : String) : m α := raiseBuiltin "TypeError" s!"{qualname}() {msg}"
+  let (slots, rest) := st
+  let (k, v, _) := e
+  let some (.str ks) ← PyPure.immView k | PyPure.modelInvariant "a keyword that keywordsCheck let pass"
+  let s := ks.s
+  match (names.extract nPosOnly names.size).findIdx? (· == s) with
+  | some j =>
+    if slots[nPosOnly + j]!.isSome then fail s!"got multiple values for argument '{s}'"
+    return (slots.set! (nPosOnly + j) (some v), rest)
+  | none =>
+    if !varKw then
+      -- `positional_only_passed_as_keyword`: the positional-only parameters, in their order,
+      -- that any keyword names.
+      let given ← strKeyNames (← PyReads.dictEntries kwargs)
+      let posOnly := (names.extract 0 nPosOnly).filter given.contains
+      if !posOnly.isEmpty then
+        fail s!"got some positional-only arguments passed as keyword arguments: '{", ".intercalate posOnly.toList}'"
+      fail s!"got an unexpected keyword argument '{s}'"
+    return (slots, (s, v) :: rest)
 
 /-- **The arguments of a call of the Python function `qualname`** bound to its parameters
 `names`, as CPython 3.12's `initialize_locals` binds them, with its `TypeError`s in its order:
@@ -258,26 +302,12 @@ def bindPyFull [PyReads m V] [PyNew m V] (qualname : String) (names : Array Stri
   let n := min xs.size nPos
   for i in [:n] do
     slots := slots.set! i xs[i]?
-  let mut rest : Array (String × V) := #[]
-  for (k, v, _) in ← PyReads.dictEntries kwargs do
-    let some (.str ks) ← PyPure.immView k | PyPure.modelInvariant "a keyword that keywordsCheck let pass"
-    let s := ks.s
-    match (names.extract nPosOnly names.size).findIdx? (· == s) with
-    | some j =>
-      if slots[nPosOnly + j]!.isSome then fail s!"got multiple values for argument '{s}'"
-      slots := slots.set! (nPosOnly + j) (some v)
-    | none =>
-      if !varKw then
-        -- `positional_only_passed_as_keyword`: the positional-only parameters, in their order,
-        -- that any keyword names.
-        let mut given : Array String := #[]
-        for (k', _, _) in ← PyReads.dictEntries kwargs do
-          if let some (.str ks') ← PyPure.immView k' then given := given.push ks'.s
-        let posOnly := (names.extract 0 nPosOnly).filter given.contains
-        if !posOnly.isEmpty then
-          fail s!"got some positional-only arguments passed as keyword arguments: '{", ".intercalate posOnly.toList}'"
-        fail s!"got an unexpected keyword argument '{s}'"
-      rest := rest.push (s, v)
+  -- The keywords in order, by the record's fold (`bindPyKeys_eq` at the rule monad).
+  let (slots', restRev) ← PyPure.segFoldA (bindArgsKeyFast m nPosOnly varKw names)
+    (bindPyKeyStep qualname kwargs nPosOnly varKw names) (slots, [])
+    (← PyReads.dictEntries kwargs).toList
+  slots := slots'
+  let rest := restRev.reverse.toArray
   let defcount := ((defaults.extract 0 nPos).filter (·.isSome)).size
   let isKwonly (i : Nat) := nPos ≤ i
   if xs.size > nPos && !varPos then

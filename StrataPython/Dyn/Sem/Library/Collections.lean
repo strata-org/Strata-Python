@@ -217,11 +217,19 @@ def dictNew [PyWrites m V] (_self args _kwargs : V) : m V := do
 def dictPut [PyWrites m V] (self k v : V) : m Unit := do
   PyWrites.dictSet self k v (some (← hash k)) (keyEq k)
 
+/-- `TypeError` unless every key of the entries `es` is a `str`, a subclass's instance included, as
+`dict`'s check of its keyword arguments raises it before it sets any.  The record's fold takes the
+keys that it knows to be exactly `str`s with a loop (`kwargsStrCheck_eq` at the rule monad). -/
+def kwargsStrCheck [PyReads m V] (es : Array (V × V × Hash)) : m Unit :=
+  PyPure.segFoldA (PyPure.strKeyPassFast m)
+    (fun _ (k, _, _) => do
+      if (← strText? k).isNone then raiseBuiltin "TypeError" "keywords must be strings")
+    () es.toList
+
 /-- The keywords of `dict(**kwargs)` merged, after `PyArg_ValidateKeywordArguments`. -/
 def mergeKwargs [PyWrites m V] (self kwargs : V) : m Unit := do
   let es ← PyReads.dictEntries kwargs
-  for (k, _, _) in es do
-    if (← strText? k).isNone then raiseBuiltin "TypeError" "keywords must be strings"
+  kwargsStrCheck es
   for (k, v, h) in es do PyWrites.dictSet self k v (some h) (keyEq k)
 
 /-- The entries of the dict `x` (a subclass included) set in `self`, `dict_merge`'s fast path,

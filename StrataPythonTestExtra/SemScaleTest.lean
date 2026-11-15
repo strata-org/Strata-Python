@@ -51,6 +51,14 @@ walks all its arguments and then stops with a gap, since a class's hash depends 
 With `SEM_SCALE_TIME=1`, the test also checks that `<` on tuples nested 2,000 deep whose members
 differ in size takes less than 6 times as long as at 1,000 deep, as a quadratic cost does.
 
+The list `kwargsPrograms` runs, with 8 MB, calls with a keyword dict of 100,000 `str` keys: to a
+Python function, to `dict`, `dict.update`, `int`, `sorted`, `enumerate`, `NameError`,
+`dataclasses.field`, a dataclass's `__init__`, `dataclasses.replace`, a class statement's
+`__init_subclass__` and `TypedDict`.  It also runs two programs whose keyword dicts have two keys:
+the order of a call's keyword errors, and a key that is a seeded hash, which stops with a gap.
+Each of these runs fails if it takes more than 30 seconds of CPU time, as the loops of 200,000
+steps do.
+
 When `SEM_SCALE` is set, it also runs `slowPrograms` with 8 MB, each of which takes from 6 seconds
 to two minutes of CPU time: `<` of two tuples nested 8,999 deep, below the model's C depth limit; the
 reprs of a tuple that shares its parts (6,291,452 characters) and of a set of 1,000,000 members;
@@ -119,6 +127,68 @@ private meta def sameShape (d : Nat) : String :=
 private meta def wideUnion : String :=
   "cs = []\nfor i in range(1600):\n    class C:\n        pass\n    cs.append(C)\nu = int\n\
     for c in cs:\n    u = u | c\n"
+
+/-- A program that makes the dict `d` of the 100,000 `str` keys `'a0'`, …, `'a99999'`, the
+keyword arguments of the calls of `kwargsPrograms`. -/
+private meta def manyKeys : String := "d = {f'a{i}': i for i in range(100000)}\n"
+
+/-- `body` run in a `try`, `r` the message of its `TypeError`. -/
+private meta def typeErrorOf (body : String) : String :=
+  s!"try:\n    {body}\n    r = 'ok'\nexcept TypeError as x:\n    r = str(x)\n"
+
+/-- The calls with a keyword dict of 100,000 `str` keys, then two programs whose keyword dicts
+have two keys, each with the line its run's output must hold, as CPython 3.12 gives it, or the
+model's gap where it has one; all run with 8 MB.  CPython raises `TypeError`s for
+`enumerate([], **d)` ("enumerate() takes at most 2 arguments (100001 given)"),
+`class X(TypedDict, **d)` ("_TypedDictMeta.__new__() got an unexpected keyword argument 'a0'") and
+`dataclasses.field(default=1, **d)` with `'default'` among the keys ("dataclasses.field() got
+multiple values for keyword argument 'default'"). -/
+private meta def kwargsPrograms : List (String × String × String) := [
+  ("a call of a function with **kw", manyKeys ++ "def f(**kw):\n    return len(kw)\nr = f(**d)\ndel d\n",
+    "r = 100000"),
+  ("dict(**d)", manyKeys ++ "r = len(dict(**d))\ndel d\n", "r = 100000"),
+  ("dict.update(**d)", manyKeys ++ "e = {}\ne.update(**d)\nr = len(e)\ndel d, e\n", "r = 100000"),
+  ("int(**d)", manyKeys ++ typeErrorOf "int(**d)" ++ "del d\n",
+    "r = 'int() takes at most 2 keyword arguments (100000 given)'"),
+  ("sorted([], **d)", manyKeys ++ typeErrorOf "sorted([], **d)" ++ "del d\n",
+    "r = 'sort() takes at most 2 keyword arguments (100000 given)'"),
+  ("enumerate([], **d)", manyKeys ++ typeErrorOf "enumerate([], **d)" ++ "del d\n",
+    "--- gap the message of this wrong call of enumerate depends on how it is called"),
+  ("dataclasses.field(**d)", "import dataclasses\n" ++ manyKeys ++ typeErrorOf "dataclasses.field(**d)" ++
+    "del d\n", "r = \"field() got an unexpected keyword argument 'a0'\""),
+  ("dataclasses.field(default=1, **d) with 'default' last", "import dataclasses\n" ++ manyKeys ++
+    "d['default'] = 2\n" ++ typeErrorOf "dataclasses.field(default=1, **d)" ++ "del d\n",
+    "--- gap a TypeError that names a function is not modelled yet"),
+  ("class X(TypedDict, **d)", "from typing import TypedDict\n" ++ manyKeys ++
+    "try:\n    class X(TypedDict, **d):\n        a: int\n    r = 'ok'\nexcept TypeError as x:\n    r = str(x)\n",
+    "--- gap _TypedDictMeta.__new__ with keywords other than total is not modelled yet"),
+  ("NameError(**d)", manyKeys ++ typeErrorOf "NameError(**d)" ++ "del d\n",
+    "r = 'NameError() takes at most 1 keyword argument (100000 given)'"),
+  ("a class statement's keywords to __init_subclass__", manyKeys ++
+    "class B:\n    def __init_subclass__(cls, **kw):\n        cls.n = len(kw)\nclass C(B, **d):\n    pass\n\
+    r = C.n\ndel d\n", "r = 100000"),
+  ("a call of def f(a)", manyKeys ++ "def f(a):\n    return a\n" ++ typeErrorOf "f(**d)" ++ "del d\n",
+    "r = \"f() got an unexpected keyword argument 'a0'\""),
+  ("a call of def f(a, **kw) with 'a' last", manyKeys ++ "d['a'] = 3\ndef f(a, **kw):\n    return a\n" ++
+    typeErrorOf "f(1, **d)" ++ "del d\n", "r = \"f() got multiple values for argument 'a'\""),
+  ("a dataclass's __init__ with 'x' first", "import dataclasses\n@dataclasses.dataclass\nclass P:\n    x: int\n\
+    d = {'x': 2, **{f'a{i}': i for i in range(100000)}}\n" ++ typeErrorOf "P(1, **d)" ++ "del d\n",
+    "r = \"P.__init__() got multiple values for argument 'x'\""),
+  ("a dataclass's __init__ with 'x' last", "import dataclasses\n@dataclasses.dataclass\nclass P:\n    x: int\n" ++
+    manyKeys ++ "d['x'] = 2\n" ++ typeErrorOf "P(1, **d)" ++ "del d\n",
+    "r = \"P.__init__() got an unexpected keyword argument 'a0'\""),
+  ("dataclasses.replace(p, **d)", "import dataclasses\n@dataclasses.dataclass\nclass P:\n    x: int\n" ++
+    manyKeys ++ typeErrorOf "dataclasses.replace(P(1), **d)" ++ "del d\n",
+    "r = \"P.__init__() got an unexpected keyword argument 'a0'\""),
+  -- The keywords are checked in order: the first unexpected one and the first one that a positional
+  -- argument already gave decide which error a call raises.
+  ("the order of a call's keyword errors", "def f(a):\n    return a\n" ++
+    (typeErrorOf "f(1, **{'b': 2, 'a': 3})").replace "r =" "r1 =" ++
+    (typeErrorOf "f(1, **{'a': 3, 'b': 2})").replace "r =" "r2 =" ++ "r = (r1, r2)\n",
+    "r = (\"f() got an unexpected keyword argument 'b'\", \"f() got multiple values for argument 'a'\")"),
+  -- A key whose number depends on the hash seed stops with a gap, as before.
+  ("a keyword that is a seeded hash", "d = {1: 0, hash('a'): 0}\ndef f(**kw):\n    return len(kw)\n" ++
+    typeErrorOf "f(**d)", "--- gap a hash whose number the model does not know")]
 
 /-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
 in and the line its run's output must hold. -/
@@ -290,6 +360,8 @@ private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
         {half} ms at 500 deep, more than 4.5 times"
     for (name, program, kb, expected) in stackPrograms do
       discard <| runOne python dir name program (some kb) expected
+    for (name, program, expected) in kwargsPrograms do
+      discard <| runLimited python dir name program (some 8192) expected
     -- `<` of two tuples nested `d` deep whose members differ in size costs time quadratic in `d`, as
     -- CPython's own algorithm does: twice as deep must cost less than 6 times as long (a cubic cost
     -- gives about 8). As for the same-shape tuples, the times are compared only with

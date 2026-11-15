@@ -39,14 +39,14 @@ def showV : Value → String
   | .traceback => "<traceback>"
   | v => reprStr v
 
-/-- Run `@m.main` of the module `text` with fuel 1000, and print its result or its fault.  An
+/-- Run `@m.main` of the module `text` with `fuel` steps, and print its result or its fault.  An
 object that `main` returns is printed by `showObj`, or as `object N` when `showObj` gives
 `none`. -/
-def runMain (showObj : Obj Run → Option String) (text : String) : IO Unit := do
+def runMain (showObj : Obj Run → Option String) (text : String) (fuel : Nat := 1000) : IO Unit := do
   match ← Module.read Py.env text "t.dyn" with
   | .error e => IO.println s!"read: {e}"
   | .ok m =>
-    let o := runModule PySem.model m (.str (.str .base "m") "main") #[] 1000
+    let o := runModule PySem.model m (.str (.str .base "m") "main") #[] fuel
     match o.result with
     | .ok _ => match o.read? Value with
       | some (.obj id) =>

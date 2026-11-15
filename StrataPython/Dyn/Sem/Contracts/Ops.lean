@@ -60,11 +60,15 @@ def isExactDict [PyReads m V] (v : V) : m Bool := do
   return (← Proto.builtinClass? v) matches some .dict
 
 /-- The keys of the dict `d` that are exactly `str`s, with each entry's position and value, and
-whether every key is exactly a `str`; `none` if `d` is not exactly a dict. -/
+whether every key is exactly a `str`; `none` if `d` is not exactly a dict.  The record's fold
+takes the keys that it knows to be exactly `str`s with a loop (`strEntries_eq` at the rule
+monad). -/
 def strEntries? [PyReads m V] (d : V) : m (Option (Array (Option String × V))) := do
   unless ← isExactDict d do return none
   let es ← PyReads.dictEntries d
-  return some (← es.mapM fun (k, v, _) => return (← exactStr? k, v))
+  return some (← List.toArray <$> PyPure.segMapList
+    (fun e => (PyPure.keyStrFast m e).map fun s => (some s.s, e.2.1))
+    (fun (k, v, _) => return (← exactStr? k, v)) es.toList)
 
 /-- `py.argOf args kwargs pos name default`: `args[pos]` if `args` is exactly a tuple and `pos` is
 in range, else the value of the key of `kwargs` that is exactly the `str` `name`, if `kwargs` is
@@ -74,8 +78,7 @@ def argOf [PyReads m V] (args kwargs : V) (pos : Int) (name : String) (default :
     if 0 ≤ pos then
       if h : pos.toNat < xs.size then return xs[pos.toNat]
   if let some es ← strEntries? kwargs then
-    for (k, v) in es do
-      if k == some name then return v
+    if let some (_, v) := es.find? (·.1 == some name) then return v
   return default
 
 /-- `py.extraKwargs kwargs names`: a new dict of the entries of `kwargs`, in order, but those whose

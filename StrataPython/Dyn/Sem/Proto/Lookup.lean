@@ -139,26 +139,42 @@ def strArg? [PyReads m V] (what : String) (v : V) : m (Option String) := do
     PyPure.gap s!"{what} that is an instance of a subclass of str is not modelled yet"
   return none
 
+/-- `checkKwargs`'s step over the kwargs entry `e`. -/
+def checkKwargsStep [PyReads m V] (_ : Unit) (e : V × V × Hash) : m Unit := do
+  let (k, _, _) := e
+  match ← PyPure.immView k with
+  | some (.str _) => pure ()
+  | some _ => raiseBuiltin "TypeError" "keywords must be strings"
+  | none => do
+    discard <| strArg? "a keyword" k
+    raiseBuiltin "TypeError" "keywords must be strings"
+
 /-- `TypeError` if a key of the kwargs dict `kwargs` is not a `str`, as CPython's
 `_PyStack_UnpackDict` raises it; a key that is an instance of a subclass of `str`, which CPython
-accepts, stops with a gap. -/
+accepts, stops with a gap.  The record's fold takes the keys that it knows to be exactly `str`s
+with a loop (`checkKwargs_eq` at the rule monad). -/
 def checkKwargs [PyReads m V] (kwargs : V) : m Unit := do
-  for (k, _, _) in ← PyReads.dictEntries kwargs do
-    match ← PyPure.immView k with
-    | some (.str _) => pure ()
-    | some _ => raiseBuiltin "TypeError" "keywords must be strings"
-    | none => do
-      discard <| strArg? "a keyword" k
-      raiseBuiltin "TypeError" "keywords must be strings"
+  PyPure.segFoldA (PyPure.strKeyPassFast m) checkKwargsStep ()
+    (← PyReads.dictEntries kwargs).toList
+
+/-- Whether every key of the entries `es` is exactly a `str`, after viewing each one: the record's
+fold takes the keys that it knows to be immediates with a loop (`allStrKeys_eq` at the rule
+monad). -/
+def allStrKeys [PyPure m V] (es : Array (V × V × Hash)) : m Bool :=
+  PyPure.segFoldA
+    (fun allStr e => (PyPure.immViewFast? (m := m) e.1).map fun i =>
+      if i matches .str _ then allStr else false)
+    (fun allStr (k, _, _) => do
+      if !((← PyPure.immView k) matches some (.str _)) then return false
+      return allStr)
+    true es.toList
 
 /-- A gap when the kwargs dict `kwargs` has a key that isn't a `str` and the callee `f` is neither
 a Python function nor a bound method: CPython checks the keys where the callee's own call path
 unpacks them, so which error a built-in raises first depends on the built-in. -/
 def kwargsKeysGap [PyReads m V] (f kwargs : V) : m Unit := do
   if (← PyReads.dictLen kwargs) == 0 then return
-  let mut allStr := true
-  for (k, _, _) in ← PyReads.dictEntries kwargs do
-    if !((← PyPure.immView k) matches some (.str _)) then allStr := false
+  let allStr ← allStrKeys (← PyReads.dictEntries kwargs)
   if allStr then return
   match ← PyPure.immView f with
   | some (.method ..) => pure ()

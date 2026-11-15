@@ -793,6 +793,16 @@ def namedTupleNew [PyWrites m V] [PyNew m V] (typename bases ns : V) : m V := do
         setOnClass nm ks.s v
   pure nm
 
+/-- The values of the keys of the keyword entries `kws` that are the `str` `"total"`, in order, as
+`filterMapM` gives them.  The record's fold takes the keys that it knows to be exactly `str`s with a
+loop (`totalKeywords_eq` at the rule monad). -/
+def totalKeywords [PyPure m V] (kws : Array (V × V × Hash)) : m (Array V) :=
+  PyPure.segFoldA
+    (fun acc e => (PyPure.keyStrFast m e).map fun s => if s.s == "total" then acc.push e.2.1 else acc)
+    (fun acc (k, v, _) => do
+      if (← str? k) == some "total" then return acc.push v else return acc)
+    #[] kws.toList
+
 /-- The bodies of the Python functions of the model of `typing`, by native key, over the native
 `fn` and its arguments. -/
 def typingBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V := do
@@ -1046,8 +1056,7 @@ def typingBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : 
   if key == k "_TypedDictMeta" "__new__" then
     let xs ← tupleItems args
     let kws ← PyReads.dictEntries kwargs
-    let totalKw ← kws.filterMapM fun (k, v, _) => do
-      if (← str? k) == some "total" then pure (some v) else pure none
+    let totalKw ← totalKeywords kws
     if kws.size != totalKw.size then
       PyPure.gap "_TypedDictMeta.__new__ with keywords other than total is not modelled yet"
     match xs, totalKw with

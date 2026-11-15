@@ -297,6 +297,57 @@ def missingList (ns : Array String) : String :=
   | 2 => s!"{q[0]!} and {q[1]!}"
   | k => ", ".intercalate (q.extract 0 (k - 1)).toList ++ s!", and {q[k - 1]!}"
 
+/-- A gap if a key of the entries `kws` is exactly a `str` that names a parameter of `posOnly`:
+`bindArgs`' check before an unexpected keyword's `TypeError`.  The record's fold takes the keys that
+it knows to be immediates and that name none of them with a loop (`posOnlyKeysGap_eq` at the rule
+monad). -/
+def posOnlyKeysGap [PyPure m V] (kws : Array (V × V × Hash)) (posOnly : Array String) : m Unit :=
+  PyPure.segFoldA
+    (fun _ e => (PyPure.immViewFast? (m := m) e.1).bind fun
+      | .str s' => if posOnly.contains s'.s then none else some ()
+      | _ => some ())
+    (fun _ (k', _, _) => do
+      if let some (.str s') ← PyPure.immView k' then
+        if posOnly.contains s'.s then
+          PyPure.gap "a keyword that names a positional-only parameter")
+    () kws.toList
+
+/-- `bindArgs`' step over the keyword entry `e`, with the parameters' values `st.1` so far and the
+other keywords `st.2`, the last first. -/
+def bindArgsKeyStep [PyReads m V] (qualname : String) (kws : Array (V × V × Hash))
+    (nPosOnly : Nat) (varKw : Bool) (names : Array String)
+    (st : Array (Option V) × List (String × V)) (e : V × V × Hash) :
+    m (Array (Option V) × List (String × V)) := do
+  let fail {α : Type} (msg : String) : m α := raiseBuiltin "TypeError" s!"{qualname}() {msg}"
+  let (slots, rest) := st
+  let (k, v, _) := e
+  let s ← match ← PyPure.immView k with
+    | some (.str s) => pure s.s
+    | some _ => fail "keywords must be strings"
+    | none => PyPure.gap "a keyword that is not an exact str"
+  match (names.extract nPosOnly names.size).findIdx? (· == s) with
+  | some j =>
+    if slots[nPosOnly + j]!.isSome then fail s!"got multiple values for argument '{s}'"
+    return (slots.set! (nPosOnly + j) (some v), rest)
+  | none =>
+    if !varKw then
+      posOnlyKeysGap kws (names.extract 0 nPosOnly)
+      fail s!"got an unexpected keyword argument '{s}'"
+    return (slots, (s, v) :: rest)
+
+/-- The result of `bindArgsKeyStep` (and of `bindPyKeyStep`) when the record knows without a
+request that the key of `e` is exactly a `str` and the step raises nothing. -/
+def bindArgsKeyFast (m : Type → Type 1) [PyPure m V] (nPosOnly : Nat) (varKw : Bool)
+    (names : Array String) (st : Array (Option V) × List (String × V)) (e : V × V × Hash) :
+    Option (Array (Option V) × List (String × V)) :=
+  match PyPure.keyStrFast m e with
+  | none => none
+  | some ks =>
+    match (names.extract nPosOnly names.size).findIdx? (· == ks.s) with
+    | some j =>
+      if st.1[nPosOnly + j]!.isSome then none else some (st.1.set! (nPosOnly + j) (some e.2.1), st.2)
+    | none => if !varKw then none else some (st.1, (ks.s, e.2.1) :: st.2)
+
 /-- The arguments `args` (a tuple) and `kwargs` (a dict) of a call of the Python
 function `qualname` bound to its parameters `names`, as CPython 3.12's `initialize_locals` binds
 them, with its `TypeError`s in its order (`py.bindArgs`).  The first `nPosOnly` names are
@@ -318,24 +369,11 @@ def bindArgs [PyReads m V] [PyNew m V] (qualname : String) (args kwargs defaults
   for i in [:n] do
     slots := slots.set! i xs[i]?
   let kws ← PyReads.dictEntries kwargs
-  let mut rest : Array (String × V) := #[]
-  for (k, v, _) in kws do
-    let s ← match ← PyPure.immView k with
-      | some (.str s) => pure s.s
-      | some _ => fail "keywords must be strings"
-      | none => PyPure.gap "a keyword that is not an exact str"
-    match (names.extract nPosOnly names.size).findIdx? (· == s) with
-    | some j =>
-      if slots[nPosOnly + j]!.isSome then fail s!"got multiple values for argument '{s}'"
-      slots := slots.set! (nPosOnly + j) (some v)
-    | none =>
-      if !varKw then
-        for (k', _, _) in kws do
-          if let some (.str s') ← PyPure.immView k' then
-            if (names.extract 0 nPosOnly).contains s'.s then
-              PyPure.gap "a keyword that names a positional-only parameter"
-        fail s!"got an unexpected keyword argument '{s}'"
-      rest := rest.push (s, v)
+  -- The keywords in order, by the record's fold (`bindArgsKeys_eq` at the rule monad).
+  let (slots', restRev) ← PyPure.segFoldA (bindArgsKeyFast m nPosOnly varKw names)
+    (bindArgsKeyStep qualname kws nPosOnly varKw names) (slots, []) kws.toList
+  slots := slots'
+  let rest := restRev.reverse.toArray
   let mut defcount := 0
   for i in [:nPos] do
     if let some d := dfl[i]? then

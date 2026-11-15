@@ -97,6 +97,7 @@ public environment PyT extends Py where
   insn buildClassName (f : Value) (k : base.Int) (^err (exc : Value)) : Value
   insn dictOrSub (k : base.Int) (^err (exc : Value)) : Value
   insn kwargsStrSub (^err (exc : Value)) : Value
+  insn mergeKwargsOrder (k : base.Int) (^err (exc : Value)) : Value
   insn bindCase (i : base.Int) (^err (exc : Value)) : Value
   insn subclassOps (^err (exc : Value)) : Value
   insn subclassContainers (^err (exc : Value)) : Value
@@ -316,6 +317,26 @@ accepts: a gap. -/
     PyWrites.dictSet kw k (.int 1) (some (.exact 7)) fun _ => pure false
     Proto.checkKwargs kw
     pure Value.none
+    : PyM σ .writes true Value)
+
+/-- `Library.mergeKwargs` of a new dict and a kwargs dict whose keys are `1` and `'a'` (`0`), `'a'`
+and `1` (`1`), or `'a'` and `'b'` (`2`): the class of the exception it raises, or `None`, and the
+number of entries it set.  It checks every key before it sets the first, so `dict(**{'a': 3, 1: 2})`
+sets nothing before its `TypeError`. -/
+@[dyn_sem PyT.mergeKwargsOrder, expose] public def mergeKwargsOrder (k : Int)
+    (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    let kw ← PyPure.allocDict
+    let entries : List (Value × Value) := match k with
+      | 0 => [(.int 1, .int 2), (Value.ofString "a", .int 3)]
+      | 1 => [(Value.ofString "a", .int 3), (.int 1, .int 2)]
+      | _ => [(Value.ofString "a", .int 3), (Value.ofString "b", .int 4)]
+    for (key, v) in entries do
+      PyWrites.dictSet kw key v none fun _ => pure false
+    let self ← PyPure.allocDict
+    let cls ← tryCatch (do Library.mergeKwargs self kw; pure Value.none)
+      fun x => PyReads.classOf x
+    pure (Value.tuple #[cls, .int (← PyReads.dictLen self)])
     : PyM σ .writes true Value)
 
 /-- `|` and `|=` of dicts with an instance `d` of a subclass `D` of `dict` that holds one entry:
@@ -2057,7 +2078,7 @@ def ptEffect : String → Effects.Level
   | "pt.callNew" => .calls
   | "pt.raiseIn" => .writes
   | "pt.classOfNew" | "pt.dictWalkSub" => .reads
-  | "pt.nativeWrite" | "pt.immutableWrite" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" => .writes
+  | "pt.nativeWrite" | "pt.immutableWrite" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" | "pt.mergeKwargsOrder" => .writes
   | "pt.probeCase" => .reads
   | "pt.requireIn" => .writes
   | "pt.importGaps" => .writes

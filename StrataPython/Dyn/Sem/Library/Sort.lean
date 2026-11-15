@@ -281,6 +281,18 @@ def sortAll [PyWrites m V] (s : SortState V) : m V := do
 def sortBody [PyWrites m V] (self args kwargs : V) : m V := do
   sortAll (← sortFirst self args kwargs)
 
+/-- Whether every key of the entries `es` is the `str` `"reverse"`, as `Array.allM` decides it: the
+keys are viewed in order up to the first other one, and none after it.  The record's fold takes
+the keys after it, and those that it knows to be exactly `str`s, with a loop (`onlyReverseKeys_eq`
+at the rule monad). -/
+def onlyReverseKeys [PyPure m V] (es : Array (V × V × Hash)) : m Bool :=
+  PyPure.segFoldA
+    (fun acc e => if !acc then some false else (PyPure.keyStrFast m e).map (·.s == "reverse"))
+    (fun acc (k, _, _) => do
+      if !acc then return false
+      return (← str? k) == some "reverse")
+    true es.toList
+
 /-- **`sorted(iterable, /, **kwargs)`**: the items in a new list, then its `sort(**kwargs)`;
 CPython checks only the positional count first. Without a key, the sort of an inexact set of
 `int`s or `str`s doesn't depend on the set's order (`orderFree`). -/
@@ -290,8 +302,7 @@ def sortedFirst [PyWrites m V] (args kwargs : V) : m (V × Option V) := do
   let xs ← tupleItems args
   let #[x] := xs |
     raiseBuiltin "TypeError" s!"sorted expected 1 argument, got {xs.size}"
-  let noKey ← (← PyReads.dictEntries kwargs).allM fun (k, _, _) => do
-    return (← str? k) == some "reverse"
+  let noKey ← onlyReverseKeys (← PyReads.dictEntries kwargs)
   let x ← if noKey then orderFree x else pure x
   let acc ← PyPure.allocList #[]
   return (acc, ← listExtendFirst acc x)

@@ -41,11 +41,15 @@ open Proto
 section
 variable {m : Type → Type 1} {V : Type}
 
-/-- The entries of the kwargs dict `kw`, by name; a key that is not a `str` gaps. -/
+/-- The entries of the kwargs dict `kw`, by name; a key that is not a `str` gaps.  The record's
+fold takes the keys that it knows to be exactly `str`s with a loop (`kwEntries_eq` at the rule
+monad). -/
 def kwEntries [PyReads m V] (kw : V) : m (Array (String × V)) := do
-  (← PyReads.dictEntries kw).mapM fun (k, v, _) => do
-    let some s ← str? k | PyPure.gap "a keyword that is not a str"
-    pure (s, v)
+  List.toArray <$> PyPure.segMapList (PyPure.strKeyPairFast m)
+    (fun (k, v, _) => do
+      let some s ← str? k | PyPure.gap "a keyword that is not a str"
+      pure (s, v))
+    (← PyReads.dictEntries kw).toList
 
 /-- A new dict of the `str`-keyed entries `kvs`. -/
 def dictOfEntries [PyReads m V] [PyNew m V] (kvs : Array (String × V)) : m V := do

@@ -271,6 +271,18 @@ class PyPure (m : Type → Type 1) (V : outParam Type) extends Monad m, MonadExc
   segFirstFalseIdxA_eq : ∀ (fast : Nat → Option Bool) (p : Nat → m Bool) (n : Nat),
     (∀ i b, fast i = some b → p i = pure b) →
       segFirstFalseIdxA fast p n = Strata.Dyn.firstFalseIdxM p n := by intros; rfl
+  /-- `v` as an immediate when `PyPure.immView v` gives it with no request (`immViewFast_eq`);
+  an instance may give `none` for any value, and gives none where `immView` stops with a gap.  The
+  default gives none. -/
+  immViewFast? : V → Option (Imm V) := fun _ => none
+  /-- `immViewFast?` gives only what `PyPure.immView` gives, with no request: the body below is
+  `PyPure.immView`'s (`PyPure.immView_of_fast`). -/
+  immViewFast_eq : ∀ v i, immViewFast? v = some i →
+    (do
+      match ← immViewAll v with
+      | some (.symHash _) => gap "a hash whose number the model does not know"
+      | r => pure r) = pure (some i) := by
+    intro _ _ h; cases h
 
 /-- Stop with a model-invariant gap (`Invariant.lean`): a case that the model's own code rules
 out. -/
@@ -362,6 +374,32 @@ depends on the hash seed stops with a gap, so that no consumer can take it for a
   match ← PyPure.immViewAll v with
   | some (.symHash _) => PyPure.gap "a hash whose number the model does not know"
   | r => pure r
+
+/-- An immediate that `immViewFast?` gives is what `immView` gives, with no request. -/
+theorem PyPure.immView_of_fast {m : Type → Type 1} {V : Type} [PyPure m V] (v : V) (i : Imm V)
+    (h : PyPure.immViewFast? (m := m) v = some i) : PyPure.immView (m := m) v = pure (some i) :=
+  PyPure.immViewFast_eq v i h
+
+/-- The text of the key of the entry `e` when the record knows without a request that the key is
+exactly a `str` (`immViewFast?`); `none` otherwise. -/
+@[inline] def PyPure.keyStrFast (m : Type → Type 1) {V : Type} [PyPure m V] {β : Type}
+    (e : V × β) : Option PyStr :=
+  match PyPure.immViewFast? (m := m) e.1 with
+  | some (.str s) => some s
+  | _ => none
+
+/-- The fast step of a check over keyword entries that passes, with no request, each entry whose
+key the record knows to be exactly a `str` (`keyStrFast`); `none` for any other entry. -/
+@[inline] def PyPure.strKeyPassFast (m : Type → Type 1) {V : Type} [PyPure m V] {β : Type}
+    (_ : Unit) (e : V × β) : Option Unit :=
+  (PyPure.keyStrFast m e).map fun _ => ()
+
+/-- The fast step of a map over keyword entries that gives, with no request, the key's text and
+the value of an entry whose key the record knows to be exactly a `str` (`keyStrFast`); `none` for
+any other entry. -/
+@[inline] def PyPure.strKeyPairFast (m : Type → Type 1) {V : Type} [PyPure m V] {β γ : Type}
+    (e : V × β × γ) : Option (String × β) :=
+  (PyPure.keyStrFast m e).map fun s => (s.s, e.2.1)
 
 /-- `xs.mapM f`, by the record's fold `segFoldA`, which puts each result in front of a list that it
 then reverses: `fast x = some b` says that `f x` is `pure b`, so the rule monad takes the members on

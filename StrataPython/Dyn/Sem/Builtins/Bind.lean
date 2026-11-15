@@ -80,11 +80,15 @@ section
 variable {m : Type → Type 1} {V : Type}
 
 /-- The `str` keys of the kwargs dict `kw` with their values, in order; a key that is not a `str`
-raises CPython's `TypeError`, and an instance of a subclass of `str` stops with a gap. -/
+raises CPython's `TypeError`, and an instance of a subclass of `str` stops with a gap.  The
+record's fold takes the keys that it knows to be exactly `str`s with a loop (`kwPairs_eq` at the
+rule monad). -/
 def kwPairs [PyReads m V] (kw : V) : m (Array (String × V)) := do
-  (← PyReads.dictEntries kw).mapM fun (k, v, _) => do
-    let some s ← strArg? "a keyword" k | raiseBuiltin "TypeError" "keywords must be strings"
-    pure (s, v)
+  List.toArray <$> PyPure.segMapList (PyPure.strKeyPairFast m)
+    (fun (k, v, _) => do
+      let some s ← strArg? "a keyword" k | raiseBuiltin "TypeError" "keywords must be strings"
+      pure (s, v))
+    (← PyReads.dictEntries kw).toList
 
 /-- `_PyArg_UnpackKeywords`: positional arguments `xs` and keyword arguments `kws` bound to the
 parameters of `sig`. -/
