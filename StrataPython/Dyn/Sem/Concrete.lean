@@ -1753,6 +1753,12 @@ def strTable (kvs : Array (String × Value)) : PyM σ .pure true DictTable :=
     let (kc, h) ← probeOf key none
     pure (t.insertNew ⟨h, key, kc⟩ v)
 
+/-- The slot values `slots` as an instance holds them, an empty slot unassigned.  It takes no
+instance arguments, so Lean compiles its map to a loop; the same map inside `allocInstance`
+compiles to a generic map that uses native stack for each slot. -/
+def slotValues (slots : Array (Option Value)) : Array Value :=
+  slots.map (·.getD (.undef ""))
+
 /-- A new instance of the class `cls` with the built-in part `p`, its `__dict__`'s first entries
 `dict` and its slot values `slots`. -/
 def allocInstance (cls : Value) (p : BuiltinPart Value) (dict : Array (String × Value))
@@ -1767,7 +1773,7 @@ def allocInstance (cls : Value) (p : BuiltinPart Value) (dict : Array (String ×
         PyM σ .pure true Value).lift (by decide)
     else pure none
   let dictId := match d with | some (.obj i) => some i | _ => none
-  (alloc ⟨cls, dictId, slots.map (·.getD (.undef "")), partPayload p⟩).lift (by decide)
+  (alloc ⟨cls, dictId, slotValues slots, partPayload p⟩).lift (by decide)
 
 /-- Give the class `id`'s MRO after itself `tail`, as `modify` changes a payload. -/
 def withMroTail (id : ObjId) (tail : Array Value) : ObjPayload σ → ObjPayload σ

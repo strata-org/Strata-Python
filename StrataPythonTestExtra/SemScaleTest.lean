@@ -59,13 +59,23 @@ the order of a call's keyword errors, and a key that is a seeded hash, which sto
 Each of these runs fails if it takes more than 30 seconds of CPU time, as the loops of 200,000
 steps do.
 
+The list `classPrograms` runs class statements with 8 MB: a class with 100,000 `__slots__`, an
+instance of it, and a write and a read of its last slot; the errors of an item of `__slots__` after
+50,000 names (an `int`, a name that is not an identifier, a second `__dict__`, and a class variable
+that the last name names); a chain of 300 classes with an instance and an attribute; and a class
+with 300 bases.
+
 When `SEM_SCALE` is set, it also runs `slowPrograms` with 8 MB, each of which takes from 6 seconds
 to two minutes of CPU time: `<` of two tuples nested 8,999 deep, below the model's C depth limit; the
 reprs of a tuple that shares its parts (6,291,452 characters) and of a set of 1,000,000 members;
 `str.join` of the `str`s of 1,000,000 `int`s; `==` of a dict's keys and a set, `^` of two dicts'
 items and the `set` of a dict's keys, for dicts of 400,000 entries; `==` of two unions of 1,600
-classes; a dict lookup of a union of 400 `GenericAlias`es; and 15 library operations that read all
-the entries of a dict of 1,000,000 keys, which take 3 GB of memory.
+classes; a dict lookup of a union of 400 `GenericAlias`es; 15 library operations that read all
+the entries of a dict of 1,000,000 keys, which take 3 GB of memory; and a chain of 999 classes, the
+longest that the model follows, with an instance and an attribute. With `SEM_SCALE`, it also pins a
+known limit: an instance of a class whose MRO has 3,500 classes overflows 8 MB of native stack,
+while the class statement alone runs within 8 MB, and the instance runs with pydyn's own stack;
+each of these three runs takes about 100 seconds of CPU time.
 -/
 
 namespace StrataPython.SemScaleTest
@@ -190,6 +200,63 @@ private meta def kwargsPrograms : List (String × String × String) := [
   ("a keyword that is a seeded hash", "d = {1: 0, hash('a'): 0}\ndef f(**kw):\n    return len(kw)\n" ++
     typeErrorOf "f(**d)", "--- gap a hash whose number the model does not know")]
 
+/-- A class statement whose `__slots__` are the 50,000 names `'a0'`, …, `'a49999'` followed by the
+items `extra`, with the class body's other lines `body`, run in a `try`, `r` the message of its
+exception of the class `exc`. -/
+private meta def slotsErrorOf (extra exc : String) (body : String := "") : String :=
+  s!"try:\n    class A:\n        __slots__ = tuple(['a%d' % i for i in range(50000)]{extra})\n{body}    \
+    r = 'ok'\nexcept {exc} as x:\n    r = str(x)\n"
+
+/-- A chain of `n` classes, each the only base of the next, an instance `o` of the last one and its
+attribute `o.x`; `r` is the length of the last class's MRO and `o.x`. -/
+private meta def chainOf (n : Nat) : String :=
+  s!"B = object\nfor j in range({n}):\n    class C(B):\n        pass\n    B = C\no = B()\no.x = 1\n\
+    r = (len(B.__mro__), o.x)\n"
+
+/-- A class `C` whose bases are `n - 2` new classes, so that its MRO has `n` classes, with an
+instance `o` of it if `withInstance`; `r` is the length of `C`'s MRO. -/
+private meta def manyBases (n : Nat) (withInstance : Bool) : String :=
+  s!"bs = []\nfor i in range({n - 2}):\n    class K:\n        pass\n    bs.append(K)\n\
+    class C(*bs):\n    pass\n" ++ (if withInstance then "o = C()\n" else "") ++ "r = len(C.__mro__)\ndel bs\n"
+
+/-- A Python program that runs `sys.argv[1:]` with no core dump, since the run may abort. It prints
+the run's exit code on a line of its own, or `timeout` if the run didn't end within 600 seconds on
+the clock and was killed, then the run's output, and it writes the run's error output to its own
+error output. -/
+private meta def noCore : String :=
+  "import resource, subprocess, sys\n\
+   try:\n    \
+     r = subprocess.run(sys.argv[1:], capture_output=True, timeout=600, \
+       preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_CORE, (0, 0)))\n    \
+     code, out, err = str(r.returncode), r.stdout, r.stderr\n\
+   except subprocess.TimeoutExpired as e:\n    \
+     code, out, err = 'timeout', e.stdout or b'', e.stderr or b''\n\
+   sys.stdout.write(code + '\\n')\n\
+   sys.stdout.flush()\n\
+   sys.stdout.buffer.write(out)\n\
+   sys.stdout.flush()\n\
+   sys.stderr.buffer.write(err)\n"
+
+/-- The class statements with many `__slots__` or many classes, each with the line its run's output
+must hold, as CPython 3.12 gives it; all run with 8 MB. -/
+private meta def classPrograms : List (String × String × String) := [
+  ("a class with 100,000 slots, an instance, and a write and read of its last slot",
+    "class A:\n    __slots__ = tuple(['a%d' % i for i in range(100000)])\no = A()\no.a99999 = 7\n\
+    r = (len(A.__slots__), o.a99999)\n", "r = (100000, 7)"),
+  ("an int in __slots__ after 50,000 names", slotsErrorOf " + [1]" "TypeError",
+    "r = \"__slots__ items must be strings, not 'int'\""),
+  ("a name in __slots__ that is not an identifier after 50,000 names",
+    slotsErrorOf " + ['1a']" "TypeError", "r = '__slots__ must be identifiers'"),
+  ("a second __dict__ in __slots__ after 50,000 names",
+    slotsErrorOf " + ['__dict__', '__dict__']" "TypeError",
+    "r = '__dict__ slot disallowed: we already got one'"),
+  ("a class variable named by the last of 50,000 slots",
+    slotsErrorOf "" "ValueError" "        a49999 = 5\n",
+    "r = \"'a49999' in __slots__ conflicts with class variable\""),
+  ("a chain of 300 classes, an instance and an attribute", chainOf 300, "r = (301, 1)"),
+  ("a class with 300 bases", "bs = []\nfor i in range(300):\n    class K:\n        pass\n    \
+    bs.append(K)\nclass C(*bs):\n    pass\nr = len(C.__mro__)\ndel bs\n", "r = 302")]
+
 /-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
 in and the line its run's output must hold. -/
 private meta def stackPrograms : List (String × String × Nat × String) := [
@@ -311,7 +378,9 @@ private meta def slowPrograms : List (String × String × Nat × String) := [
     r = u == v\ndel cs, c, u, v, C\n", 8192, "r = True"),
   ("dict lookup of a union of 400 GenericAliases", "u = int\nfor i in range(400):\n    \
     u = u | list[i]\nv = int\nfor i in range(400):\n    v = v | list[i]\nd = {u: 1}\nr = d[v]\n\
-    del u, v, d\n", 8192, "r = 1")]
+    del u, v, d\n", 8192, "r = 1"),
+  -- The model follows a chain of at most 999 classes before `object`.
+  ("a chain of 999 classes, an instance and an attribute", chainOf 999, 8192, "r = (1000, 1)")]
 
 /-- Run `program` with `pydyn run`, under `python`'s `cpuTime`, with the native stack `stackKB`
 (none: pydyn's default); fail unless it ends within 600 seconds on the clock, exits with 0, and its
@@ -362,6 +431,8 @@ private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
       discard <| runOne python dir name program (some kb) expected
     for (name, program, expected) in kwargsPrograms do
       discard <| runLimited python dir name program (some 8192) expected
+    for (name, program, expected) in classPrograms do
+      discard <| runOne python dir name program (some 8192) expected
     -- `<` of two tuples nested `d` deep whose members differ in size costs time quadratic in `d`, as
     -- CPython's own algorithm does: twice as deep must cost less than 6 times as long (a cubic cost
     -- gives about 8). As for the same-shape tuples, the times are compared only with
@@ -379,6 +450,33 @@ private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
     if (← IO.getEnv "SEM_SCALE").isSome then
       for (name, program, kb, expected) in slowPrograms do
         discard <| runOne python dir name program (some kb) expected
+      -- A known limit: making an instance of a class whose MRO has 3,500 classes walks the MRO in a
+      -- loop of the rules whose steps make no request, so it overflows 8 MB of native stack, and
+      -- runs with pydyn's own 1 GiB. The class statement alone runs within 8 MB, so the overflow
+      -- comes from making the instance. The class statement also takes native stack for each class
+      -- of the MRO, so 3,500 lies between the sizes where either run with 8 MB would change: with
+      -- 8 MB, the instance overflows after fewer than 3,000 classes, and the class statement alone
+      -- overflows at about 4,000.
+      discard <| runOne python dir "an instance of a class whose MRO has 3,500 classes"
+        (manyBases 3500 true) none "r = 3500"
+      let run8 (file program : String) : IO IO.Process.Output := do
+        IO.FS.writeFile (dir / file) program
+        IO.Process.output
+          { cmd := python.toString, args := #["-c", noCore, SemDiff.pydynPath.toString, "run",
+              (dir / file).toString], env := #[("LEAN_STACK_SIZE_KB", some "8192")] }
+      let c ← run8 "mro_class_8mb.py" (manyBases 3500 false)
+      unless c.stdout.startsWith "0\n" && (c.stdout.splitOn "\n").contains "r = 3500" do
+        throw <| .userError s!"SemScaleTest: the class statement of a class whose MRO has 3,500 \
+          classes did not run with 8 MB of native stack, so the check of the instance can't tell \
+          where it overflows:\n{c.stdout}{c.stderr}"
+      let r ← run8 "mro_instance_8mb.py" (manyBases 3500 true)
+      if r.stdout.startsWith "timeout\n" then
+        throw <| .userError s!"SemScaleTest: the instance of a class whose MRO has 3,500 classes \
+          didn't end within 600 seconds on the clock with 8 MB of native stack:\n{r.stderr}"
+      unless !r.stdout.startsWith "0\n" && (r.stderr.splitOn "Stack overflow detected").length > 1 do
+        throw <| .userError s!"SemScaleTest: the instance of a class whose MRO has 3,500 classes did \
+          not overflow 8 MB of native stack. Update the known limit in docs/PythonToDyn.md §13.6 or \
+          this check:\n{r.stdout}{r.stderr}"
     else
       IO.println "SemScaleTest: SEM_SCALE not set; the slow runs are skipped."
 

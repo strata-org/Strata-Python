@@ -4284,6 +4284,29 @@ SemScaleTest runs such calls of a function with `**kw` and of `def f(a)`, `dict`
 `py.argOf`, `py.extraKwargs`, `py.bindsTo` and `py.dictKeysWithin` on a dict of 100,000 `str`
 keys.
 
+A class statement's loop over the items of `__slots__` runs through the same fold: an item that the
+record knows without a request to be exactly a `str` is taken by the fold's loop when its step
+raises nothing and stops with no gap (an ASCII identifier, not `__weakref__`, and not a `__dict__`
+after another one or when the best base gives a dict), and every other item runs the loop's full
+step, so the same item raises or stops with a gap.
+An instance's slot values are made by `Prim.slotValues`, which compiles to a loop. C3's numbering
+of the classes (`c3Tail`) finds a class among the classes numbered so far with the record's
+`segFirstFalseIdxA` and `PyPure.identicalFast?`, and numbers the classes of each base's MRO and the
+bases with `segFoldA`; a base that is not in its own MRO stops with a gap, so its step is never
+taken by the fold's loop. So a class with 100,000 `__slots__` and an instance of it, a chain of 999
+classes (the longest that the model follows) and a class with 300 bases run within 8 MB of native
+stack. SemScaleTest runs the class with 100,000 slots, the four errors of an item of `__slots__`
+after 50,000 names, a chain of 300 classes and the class with 300 bases with 8 MB, and the chain of
+999 classes when `SEM_SCALE` is set. The numbering still takes time quadratic in the length of the
+MRO for each class statement.
+
+Other loops of the rules over a large value, whose steps make no request, may still use native
+stack for each member and overflow 8 MB, e.g. a loop over the MRO that the call `C()` runs when
+the MRO of the class `C` has 3,500 classes. `pydyn`'s own native stack of 1 GiB runs it. When
+`SEM_SCALE` is set, SemScaleTest pins this limit: `C()` overflows 8 MB, while the class statement
+alone runs within 8 MB, and `C()` runs with `pydyn`'s own stack; each of these runs takes about 100
+seconds of CPU time.
+
 Memory grows with the number of objects that a run makes, not with its live data: every object
 stays in the store until the run ends. `StrataPythonTest/Dyn/Sem/StoreTest.lean` pins this: a loop
 that makes a new list on each iteration and keeps only the last one leaves one more object in the

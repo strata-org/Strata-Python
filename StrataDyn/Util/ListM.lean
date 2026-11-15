@@ -21,8 +21,9 @@ namespace Strata.Dyn
 universe u
 
 /-- From position `i`, with `fuel` above the positions left, the first position below `n` for which
-`p` gives `false`, after `p` has run on each position before it; `none` if there is none. -/
-def firstFalseIdxFrom {m : Type → Type u} [Monad m] (p : Nat → m Bool) (n : Nat) :
+`p` gives `false`, after `p` has run on each position before it; `none` if there is none.  It is
+`@[specialize]`, so that a caller's test `p` is compiled into the loop and called directly. -/
+@[specialize] def firstFalseIdxFrom {m : Type → Type u} [Monad m] (p : Nat → m Bool) (n : Nat) :
     Nat → Nat → m (Option Nat)
   | 0, _ => pure none
   | fuel + 1, i =>
@@ -31,7 +32,7 @@ def firstFalseIdxFrom {m : Type → Type u} [Monad m] (p : Nat → m Bool) (n : 
 
 /-- The first position below `n` for which `p` gives `false`, after `p` has run on each position
 before it; `none` if `p` gives `true` on every position. -/
-def firstFalseIdxM {m : Type → Type u} [Monad m] (p : Nat → m Bool) (n : Nat) : m (Option Nat) :=
+@[specialize] def firstFalseIdxM {m : Type → Type u} [Monad m] (p : Nat → m Bool) (n : Nat) : m (Option Nat) :=
   firstFalseIdxFrom p n n 0
 
 end

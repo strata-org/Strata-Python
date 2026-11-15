@@ -31,6 +31,12 @@ with `find?`.  At the rule monad each is a plain monadic loop over the entries (
 `bindPyKeys_eq` (`bindPyFull`), `onlyReverseKeys_eq` (`sorted`), `kwargsStrCheck_eq` and
 `mergeKwargs_eq`, `enumerateKeywords_eq` (`enumerate`), `totalKeywords_eq` (`TypedDict`) and
 `strEntries_eq` (the contracts).
+
+The loops of a class statement over the items of `__slots__` and over the classes of the bases'
+MROs run through the same fold, and the search for a class's position through the record's
+`segFirstFalseIdxA`.  At the rule monad each is a `for` loop: `slotNames_eq` (`typeNew`),
+`indexOf_eq`, and `c3Ids_eq` and `c3BaseIds_eq` (`c3Tail`).  By `indexOf_of_fast`, where
+`indexOfFast?` answers, `indexOf` gives that answer with no request.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -705,6 +711,262 @@ theorem strEntries_eq {e : Level} {fr : Bool} [Level.AtLeast .reads e] (d : Valu
     simp only [Contracts.exactStr?, immViewAll_of_fast _ _ (immViewFast_of_keyStr _ _ hs),
       pure_bind]
   · rfl
+
+/-! ## Loops of a class statement
+
+`typeNew`'s loop over the items of `__slots__` runs through the record's fold `segFoldA`, whose
+fast step answers only for an item that the record knows without a request to be exactly a `str`
+on which the loop's full step raises nothing and stops with no gap.  `c3Tail` finds a class's
+position by the record's search `segFirstFalseIdxA` (`indexOf`), which takes the classes whose
+identity it knows without a request with a loop, and numbers the classes of each base's MRO and the
+bases by folds whose fast steps answer only when that search does, and, for a base, when it finds
+the base.  At the rule monad each is the `for` loop on the right-hand side of its theorem, so it
+reads the same values in the same order, and raises or stops with a gap at the same item. -/
+
+/-- `notIdenticalFast` answers only as `notIdenticalAt` does, at the rule monad. -/
+private theorem notIdenticalAt_of_fast {e : Level} {fr : Bool} (x : Value) (xs : Array Value)
+    (i : Nat) (b : Bool) (h : Builtins.notIdenticalFast (PyM σ e fr) x xs i = some b) :
+    Builtins.notIdenticalAt (m := PyM σ e fr) x xs i = pure b := by
+  unfold Builtins.notIdenticalFast at h
+  unfold Builtins.notIdenticalAt
+  cases hy : xs[i]? with
+  | none => rw [hy] at h; cases h; rfl
+  | some y =>
+    rw [hy] at h
+    simp only [Option.map_eq_some_iff] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    dsimp only
+    rw [PyPure.identicalFast_eq _ _ _ hr]; rfl
+
+/-- From the position `i`, the search of `indexOf` by position, and the `for` loop over the
+members of `xs` from `i` with their positions, give the same computation, with fuel above the
+positions left: by induction on the fuel. -/
+private theorem firstFalseIdx_notIdentical {e : Level} {fr : Bool} (x : Value) (xs : Array Value) :
+    ∀ (fuel i : Nat), xs.size - i ≤ fuel →
+      Strata.Dyn.firstFalseIdxFrom (Builtins.notIdenticalAt (m := PyM σ e fr) x xs) xs.size fuel i =
+        (do
+          let r ← forIn ((xs.toList.drop i).zipIdx i) ((none : Option (Option Nat)), ())
+            fun (y, j) _ => do
+              if (← PyPure.identical x y) == .yes then
+                pure (ForInStep.done (some (some j), ()))
+              else pure (ForInStep.yield (none, ()))
+          match r.1 with
+          | some r => pure r
+          | none => pure none)
+  | 0, i, h => by
+    have hd : xs.toList.drop i = [] := List.drop_of_length_le (by simp; omega)
+    simp only [Strata.Dyn.firstFalseIdxFrom, hd, List.zipIdx_nil, List.forIn_nil, pure_bind]
+  | fuel + 1, i, h => by
+    unfold Strata.Dyn.firstFalseIdxFrom
+    by_cases hi : i < xs.size
+    · have hl : i < xs.toList.length := by simpa using hi
+      simp only [hi, ↓reduceIte, List.drop_eq_getElem_cons hl, List.zipIdx_cons, List.forIn_cons,
+        Builtins.notIdenticalAt, Array.getElem?_eq_getElem hi, Array.getElem_toList, bind_assoc,
+        pure_bind]
+      congr 1; funext r
+      cases r
+      · rfl
+      all_goals exact firstFalseIdx_notIdentical x xs fuel (i + 1) (by omega)
+    · have hd : xs.toList.drop i = [] := List.drop_of_length_le (by simp; omega)
+      simp only [hi, ↓reduceIte, hd, List.zipIdx_nil, List.forIn_nil, pure_bind]
+
+/-- At the rule monad, `indexOf` is the `for` loop over the members of `xs` with their positions. -/
+theorem indexOf_eq {e : Level} {fr : Bool} (x : Value) (xs : Array Value) :
+    Builtins.indexOf (m := PyM σ e fr) x xs = (do
+      for (y, i) in xs.zipIdx do
+        if (← PyPure.identical x y) == .yes then return some i
+      return none) := by
+  unfold Builtins.indexOf
+  rw [PyPure.segFirstFalseIdxA_eq _ _ _ (notIdenticalAt_of_fast x xs)]
+  unfold Strata.Dyn.firstFalseIdxM
+  rw [firstFalseIdx_notIdentical x xs xs.size 0 (by omega), ← Array.forIn_toList,
+    Array.toList_zipIdx]
+  simp only [List.drop_zero]
+  congr 1; funext r
+  rcases r with ⟨_ | _, _⟩ <;> rfl
+
+/-- From the position `i`, the search by position at the rule monad on `p` gives, with no request,
+the answer that the same search in `Option` on `fast` gives, when `fast` answers only as `p` does:
+by induction on the fuel. -/
+private theorem firstFalseIdx_of_fast {e : Level} {fr : Bool} (fast : Nat → Option Bool)
+    (p : Nat → PyM σ e fr Bool) (hp : ∀ i b, fast i = some b → p i = pure b) (n : Nat)
+    (r : Option Nat) :
+    ∀ (fuel i : Nat), Strata.Dyn.firstFalseIdxFrom fast n fuel i = some r →
+      Strata.Dyn.firstFalseIdxFrom p n fuel i = pure r
+  | 0, _, h => by cases h; rfl
+  | fuel + 1, i, h => by
+    unfold Strata.Dyn.firstFalseIdxFrom at h ⊢
+    by_cases hi : i < n
+    · simp only [hi, ↓reduceIte] at h ⊢
+      cases hf : fast i with
+      | none => rw [hf] at h; cases h
+      | some b =>
+        rw [hf] at h
+        rw [hp i b hf, pure_bind]
+        cases b
+        · cases h; rfl
+        · exact firstFalseIdx_of_fast fast p hp n r fuel (i + 1) h
+    · simp only [hi, ↓reduceIte] at h ⊢
+      cases h; rfl
+
+/-- At the rule monad, `indexOf x xs` is the answer that `indexOfFast?` gives, with no request. -/
+theorem indexOf_of_fast {e : Level} {fr : Bool} (x : Value) (xs : Array Value) (r : Option Nat)
+    (h : Builtins.indexOfFast? (PyM σ e fr) x xs = some r) :
+    Builtins.indexOf (m := PyM σ e fr) x xs = pure r := by
+  unfold Builtins.indexOf
+  rw [PyPure.segFirstFalseIdxA_eq _ _ _ (notIdenticalAt_of_fast x xs)]
+  exact firstFalseIdx_of_fast _ _ (notIdenticalAt_of_fast x xs) xs.size r xs.size 0 h
+
+/-- At the rule monad, `c3Tail`'s fold over the classes of a base's MRO is the `for` loop that
+numbers each class by its position among the classes `classes₀` and those it adds; its search
+`indexOf` is a `for` loop by `indexOf_eq`. -/
+theorem c3Ids_eq {e : Level} {fr : Bool} (classes₀ mro : Array Value) :
+    (fun st => (st.1, st.2.reverse.toArray)) <$>
+      PyPure.segFoldA (Builtins.c3IdFast (PyM σ e fr)) Builtins.c3IdStep (classes₀, [])
+        mro.toList = (do
+      let mut classes := classes₀
+      let mut ids : Array Nat := #[]
+      for c in mro do
+        match ← Builtins.indexOf (m := PyM σ e fr) c classes with
+        | some i => ids := ids.push i
+        | none =>
+          ids := ids.push classes.size
+          classes := classes.push c
+      return (classes, ids)) := by
+  rw [PyPure.segFoldA_eq]
+  · simp only [Prod.eta, bind_pure]
+    rw [forIn_eq_foldlM_rev]
+    intro c classes idsRev
+    simp only [Builtins.c3IdStep, map_bind]
+    congr 1; funext r
+    cases r <;> simp only [map_pure, reverse_cons_toArray]
+  · intro st c b hb
+    obtain ⟨classes, ids⟩ := st
+    unfold Builtins.c3IdFast at hb
+    unfold Builtins.c3IdStep
+    dsimp only at hb ⊢
+    split at hb
+    · rename_i i hi
+      cases hb
+      rw [indexOf_of_fast _ _ _ hi, pure_bind]
+    · rename_i hi
+      cases hb
+      rw [indexOf_of_fast _ _ _ hi, pure_bind]
+    · cases hb
+
+/-- At the rule monad, `c3Tail`'s fold over the bases is the `for` loop that numbers each base by
+its position among `classes`, and stops with a gap at the first base that isn't there; its search
+`indexOf` is a `for` loop by `indexOf_eq`. -/
+theorem c3BaseIds_eq {e : Level} {fr : Bool} (classes bases : Array Value) :
+    (fun r => r.reverse.toArray) <$>
+      PyPure.segFoldA (Builtins.c3BaseIdFast (PyM σ e fr) classes)
+        (Builtins.c3BaseIdStep classes) [] bases.toList = (do
+      let mut baseIds : Array Nat := #[]
+      for b in bases do
+        let some i ← Builtins.indexOf (m := PyM σ e fr) b classes |
+          PyPure.gap "a base outside its own MRO"
+        baseIds := baseIds.push i
+      return baseIds) := by
+  rw [PyPure.segFoldA_eq]
+  · simp only [bind_pure]
+    rw [← Array.forIn_toList]
+    refine (forIn_eq_foldlM_map (m := PyM σ e fr) (fun r : List Nat => r.reverse.toArray) _ _ ?_
+      bases.toList []).symm
+    intro b idsRev
+    simp only [Builtins.c3BaseIdStep, map_bind]
+    congr 1; funext r
+    cases r
+    · rfl
+    · simp only [map_pure, reverse_cons_toArray]
+  · intro ids b r hb
+    unfold Builtins.c3BaseIdFast at hb
+    unfold Builtins.c3BaseIdStep
+    split at hb
+    · rename_i i hi
+      cases hb
+      rw [indexOf_of_fast _ _ _ hi, pure_bind]
+    · cases hb
+
+/-- At the rule monad, the item that `slotNameFast` takes is a `str` that `strArg?` gives, with no
+request. -/
+private theorem strArg_of_fast {e : Level} {fr : Bool} [Level.AtLeast .reads e] (what : String)
+    (x : Value) (s : PyStr) (hx : PyPure.immViewFast? (m := PyM σ e fr) x = some (.str s)) :
+    strArg? (m := PyM σ e fr) what x = pure (some s.s) := by
+  simp only [strArg?, str?, PyPure.immView_of_fast _ _ hx, pure_bind]
+
+/-- At the rule monad, raising a built-in exception skips what follows. -/
+private theorem raiseBuiltin_bind {e : Level} {fr : Bool} [Level.AtLeast .reads e] {α β : Type}
+    (cls msg : String) (fields : Array (String × Value)) (f : α → PyM σ e fr β) :
+    (raiseBuiltin (m := PyM σ e fr) cls msg fields >>= f) = raiseBuiltin cls msg fields := by
+  unfold raiseBuiltin
+  split <;> rfl
+
+/-- At the rule monad, `typeNew`'s fold over the items of `__slots__` is the `for` loop that
+collects their names in order and whether one is `__dict__`. -/
+theorem slotNames_eq {e : Level} {fr : Bool} [Level.AtLeast .reads e] (baseDict : Bool)
+    (items : Array Value) :
+    (fun st => (st.1.reverse.toArray, st.2)) <$>
+      PyPure.segFoldA (Builtins.slotNameFast (PyM σ e fr) baseDict)
+        (Builtins.slotNameStep baseDict) ([], false) items.toList = (do
+      let mut names : Array String := #[]
+      let mut addDict := false
+      for x in items do
+        let some n ← strArg? (m := PyM σ e fr) "a __slots__ item" x |
+          raiseBuiltin "TypeError" s!"__slots__ items must be strings, not '{← typeName x}'"
+        match Builtins.asciiIdentifier? n with
+        | some true => pure ()
+        | some false => raiseBuiltin "TypeError" "__slots__ must be identifiers"
+        | none => PyPure.gap "a non-ASCII name in __slots__ is not modelled yet"
+        if n == "__dict__" then
+          if baseDict || addDict then
+            raiseBuiltin "TypeError" "__dict__ slot disallowed: we already got one"
+          addDict := true
+        if n == "__weakref__" then PyPure.gap "a __weakref__ slot is not modelled yet"
+        names := names.push n
+      return (names, addDict)) := by
+  rw [PyPure.segFoldA_eq]
+  · simp only [Prod.eta, bind_pure]
+    rw [← Array.forIn_toList]
+    refine (forIn_eq_foldlM_map (m := PyM σ e fr)
+      (fun c : List String × Bool => (c.1.reverse.toArray, c.2)) _ _ ?_ items.toList ([], false)).symm
+    intro x ⟨namesRev, addDict⟩
+    simp only [Builtins.slotNameStep, map_bind]
+    congr 1; funext r
+    rcases r with _ | n
+    · -- The `for` loop's step goes on with the loop after this raise, which skips the rest.
+      simp only [map_bind]
+      exact bind_congr fun _ => by rw [raiseBuiltin_bind, map_eq_pure_bind, raiseBuiltin_bind]
+    · dsimp only
+      generalize Builtins.asciiIdentifier? n = a
+      by_cases h1 : (n == "__dict__") = true <;> by_cases h2 : (baseDict || addDict) = true <;>
+        by_cases h3 : (n == "__weakref__") = true <;> rcases a with _ | _ | _ <;>
+        simp only [h1, h2, h3, ↓reduceIte, map_bind, map_pure, reverse_cons_toArray,
+          Bool.false_eq_true]
+  · intro st x b hb
+    obtain ⟨namesRev, addDict⟩ := st
+    unfold Builtins.slotNameFast at hb
+    split at hb
+    · rename_i s hs
+      unfold Builtins.slotNameStep
+      rw [strArg_of_fast _ _ _ hs]
+      simp only [pure_bind]
+      dsimp only at hb ⊢
+      by_cases h1 : (Builtins.asciiIdentifier? s.s != some true || s.s == "__weakref__") = true
+      · simp only [h1, ↓reduceIte, reduceCtorEq] at hb
+      · simp only [h1, Bool.false_eq_true, ↓reduceIte] at hb
+        simp only [Bool.or_eq_true, bne_iff_ne, ne_eq, not_or, Decidable.not_not] at h1
+        obtain ⟨ha, hw⟩ := h1
+        simp only [ha, hw, Bool.false_eq_true, ↓reduceIte]
+        by_cases h2 : (s.s == "__dict__") = true
+        · by_cases h3 : (baseDict || addDict) = true
+          · simp only [h2, h3, ↓reduceIte, reduceCtorEq] at hb
+          · simp only [h2, h3, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at hb
+            subst hb
+            simp only [h2, h3, Bool.false_eq_true, ↓reduceIte]
+        · simp only [h2, Bool.false_eq_true, ↓reduceIte, Option.some.injEq] at hb
+          subst hb
+          simp only [h2, Bool.false_eq_true, ↓reduceIte]
+    · cases hb
 
 end
 

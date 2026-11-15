@@ -58,31 +58,78 @@ def dictOfEntries [PyReads m V] [PyNew m V] (kvs : Array (String × V)) : m V :=
     PyNew.dictSetNew d (strKey (m := m) k) v none fun _ => pure false
   pure d
 
-/-- The position of `x` in `xs`, by identity. -/
-def indexOf [PyPure m V] (x : V) (xs : Array V) : m (Option Nat) := do
-  for (y, i) in xs.zipIdx do
-    if (← PyPure.identical x y) == .yes then return some i
-  return none
+/-- Whether the member of `xs` at `i` is not `x`, by identity; `true` past the end. -/
+def notIdenticalAt [PyPure m V] (x : V) (xs : Array V) (i : Nat) : m Bool :=
+  match xs[i]? with
+  | some y => do return (← PyPure.identical x y) != .yes
+  | none => pure true
+
+/-- `notIdenticalAt x xs i` when the record knows the identity of `x` and the member at `i`
+without a request (`PyPure.identicalFast?`). -/
+def notIdenticalFast (m : Type → Type 1) [PyPure m V] (x : V) (xs : Array V) (i : Nat) :
+    Option Bool :=
+  match xs[i]? with
+  | some y => (PyPure.identicalFast? (m := m) x y).map (· != .yes)
+  | none => some true
+
+/-- The position of `x` in `xs`, by identity, searched by the record's `segFirstFalseIdxA`,
+which takes the members whose identity it knows without a request with a loop (`indexOf_eq` at
+the rule monad). -/
+def indexOf [PyPure m V] (x : V) (xs : Array V) : m (Option Nat) :=
+  PyPure.segFirstFalseIdxA (notIdenticalFast m x xs) (notIdenticalAt x xs) xs.size
+
+/-- `indexOf x xs` when the record knows it without a request (`indexOf_of_fast` at the rule
+monad): `indexOf`'s search, run in `Option` on `notIdenticalFast`.  It gives `none` when it
+reaches, before `x`, a member whose identity with `x` the record doesn't know. -/
+def indexOfFast? (m : Type → Type 1) [PyPure m V] (x : V) (xs : Array V) : Option (Option Nat) :=
+  Strata.Dyn.firstFalseIdxM (notIdenticalFast m x xs) xs.size
+
+/-- `c3Tail`'s step over the class `c` of a base's MRO, with the classes numbered so far `st.1` and
+the numbers of the MRO's classes so far `st.2`, the last first: `c`'s number, a new one if `c` is
+new. -/
+def c3IdStep [PyPure m V] (st : Array V × List Nat) (c : V) : m (Array V × List Nat) := do
+  let (classes, ids) := st
+  match ← indexOf c classes with
+  | some i => pure (classes, i :: ids)
+  | none => pure (classes.push c, classes.size :: ids)
+
+/-- The result of `c3IdStep` when the record knows `c`'s position without a request. -/
+def c3IdFast (m : Type → Type 1) [PyPure m V] (st : Array V × List Nat) (c : V) :
+    Option (Array V × List Nat) :=
+  match indexOfFast? m c st.1 with
+  | some (some i) => some (st.1, i :: st.2)
+  | some none => some (st.1.push c, st.1.size :: st.2)
+  | none => none
+
+/-- `c3Tail`'s step over the base `b`, with the numbers of the bases so far `ids`, the last first:
+`b`'s number among `classes`, or a gap if it isn't there. -/
+def c3BaseIdStep [PyPure m V] (classes : Array V) (ids : List Nat) (b : V) : m (List Nat) := do
+  let some i ← indexOf b classes | PyPure.gap "a base outside its own MRO"
+  pure (i :: ids)
+
+/-- The result of `c3BaseIdStep` when the record finds `b` among `classes` without a request; a
+base that isn't there gaps, so that step is never fast. -/
+def c3BaseIdFast (m : Type → Type 1) [PyPure m V] (classes : Array V) (ids : List Nat) (b : V) :
+    Option (List Nat) :=
+  match indexOfFast? m b classes with
+  | some (some i) => some (i :: ids)
+  | _ => none
 
 /-- The MRO after the new class of a class with the bases `bases`, by C3 (`C3.mro`), with
-CPython's `TypeError` when there is none.  The classes are numbered by identity for C3. -/
+CPython's `TypeError` when there is none.  The classes are numbered by identity for C3; the
+record's fold takes the classes and the bases whose numbers it knows without a request with a loop
+(`c3Ids_eq` and `c3BaseIds_eq` at the rule monad). -/
 def c3Tail [PyReads m V] (bases : Array V) : m (Array V) := do
   let mut classes : Array V := #[]
   let mut baseMros : Array (List Nat) := #[]
   for b in bases do
     let some mro ← mroOf b | PyPure.gap "a base that is not a class"
-    let mut ids := #[]
-    for c in mro do
-      match ← indexOf c classes with
-      | some i => ids := ids.push i
-      | none =>
-        ids := ids.push classes.size
-        classes := classes.push c
-    baseMros := baseMros.push ids.toList
-  let mut baseIds := #[]
-  for b in bases do
-    let some i ← indexOf b classes | PyPure.gap "a base outside its own MRO"
-    baseIds := baseIds.push i
+    let (classes', idsRev) ← PyPure.segFoldA (c3IdFast m) c3IdStep (classes, []) mro.toList
+    classes := classes'
+    baseMros := baseMros.push idsRev.reverse
+  let baseIdsRev ← PyPure.segFoldA (c3BaseIdFast m classes) (c3BaseIdStep classes) []
+    bases.toList
+  let baseIds := baseIdsRev.reverse.toArray
   -- The new class is the number after every other class.
   let self := classes.size
   let mroOfId (i : Nat) : List Nat := (baseIds.zip baseMros).findSome? (fun (b, ms) =>
@@ -109,6 +156,39 @@ def asciiIdentifier? (s : String) : Option Bool :=
   else some (match s.toList with
     | c :: rest => (c.isAlpha || c == '_') && rest.all fun (d : Char) => d.isAlphanum || d == '_'
     | [] => false)
+
+/-- `typeNew`'s step over the item `x` of `__slots__`, with the names so far `st.1`, the last
+first, and whether one was `__dict__` `st.2`, as `type_new_get_slots` checks it; `baseDict` says
+whether the best base gives the instances a dict. -/
+def slotNameStep [PyReads m V] (baseDict : Bool) (st : List String × Bool) (x : V) :
+    m (List String × Bool) := do
+  let mut addDict := st.2
+  let some n ← strArg? "a __slots__ item" x |
+    raiseBuiltin "TypeError" s!"__slots__ items must be strings, not '{← typeName x}'"
+  match asciiIdentifier? n with
+  | some true => pure ()
+  | some false => raiseBuiltin "TypeError" "__slots__ must be identifiers"
+  | none => PyPure.gap "a non-ASCII name in __slots__ is not modelled yet"
+  if n == "__dict__" then
+    if baseDict || addDict then
+      raiseBuiltin "TypeError" "__dict__ slot disallowed: we already got one"
+    addDict := true
+  if n == "__weakref__" then PyPure.gap "a __weakref__ slot is not modelled yet"
+  return (n :: st.1, addDict)
+
+/-- The result of `slotNameStep` when the record knows without a request that `x` is exactly a
+`str`, and the step raises nothing and stops with no gap: an ASCII identifier, not `__weakref__`,
+and not a `__dict__` after another one or with the best base's dict. -/
+def slotNameFast (m : Type → Type 1) [PyPure m V] (baseDict : Bool) (st : List String × Bool)
+    (x : V) : Option (List String × Bool) :=
+  match PyPure.immViewFast? (m := m) x with
+  | some (.str s) =>
+    let n := s.s
+    if asciiIdentifier? n != some true || n == "__weakref__" then none
+    else if n == "__dict__" then
+      if baseDict || st.2 then none else some (n :: st.1, true)
+    else some (n :: st.1, st.2)
+  | _ => none
 
 /-- **CPython's `tp_new_wrapper`** for `t.__new__(subtype, ...)`, with the arguments `args`
 (`subtype` first): `TypeError` unless `subtype` is a class that is `t` or a subclass of it, and
@@ -268,21 +348,10 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
         let (_, sz) ← itemsizeOf best
         if sz != 0 then
           raiseBuiltin "TypeError" s!"nonempty __slots__ not supported for subtype of '{← tpNameOf best}'"
-      let mut names : Array String := #[]
-      let mut addDict := false
-      for x in items do
-        let some n ← strArg? "a __slots__ item" x |
-          raiseBuiltin "TypeError" s!"__slots__ items must be strings, not '{← typeName x}'"
-        match asciiIdentifier? n with
-        | some true => pure ()
-        | some false => raiseBuiltin "TypeError" "__slots__ must be identifiers"
-        | none => PyPure.gap "a non-ASCII name in __slots__ is not modelled yet"
-        if n == "__dict__" then
-          if baseDict || addDict then
-            raiseBuiltin "TypeError" "__dict__ slot disallowed: we already got one"
-          addDict := true
-        if n == "__weakref__" then PyPure.gap "a __weakref__ slot is not modelled yet"
-        names := names.push n
+      -- The items in order, by the record's fold (`slotNames_eq` at the rule monad).
+      let (namesRev, addDict) ← PyPure.segFoldA (slotNameFast m baseDict)
+        (slotNameStep baseDict) ([], false) items.toList
+      let names := namesRev.reverse.toArray
       let own := names.filter (· != "__dict__") |>.map (mangle name ·)
       for n in own do
         -- The class body's own `__qualname__` and `__classcell__` are removed before they could
