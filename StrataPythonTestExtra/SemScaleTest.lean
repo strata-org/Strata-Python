@@ -31,7 +31,8 @@ the comparison is not reliable enough for a build.
 
 Some library rules loop over one long value inside one step: `stackPrograms` runs a sort of
 200,000 pairs and a `max` and a `list.index` over 300,000 pairs with 8 MB, and a sort of 20,000
-pairs with 1 MB.
+pairs with 1 MB.  It also runs 16 library operations that read all the entries of a dict of 100,000
+keys, such as the `repr` of `d.keys()`, `dict(d)` and `set(d)`, with 8 MB.
 
 `stackPrograms` also runs, with 8 MB, `==` of two tuples that share their parts 19 levels deep,
 about a million member comparisons in one operation, and a `typing.Union` of 500 classes, whose
@@ -48,7 +49,8 @@ their own repr, which stop with it too.  With `SEM_SCALE_TIME=1`, the test also 
 `<` on tuples nested 2,000 deep whose members differ in size takes less than 6 times as long as at
 1,000 deep, as a quadratic cost does.  When
 `SEM_SCALE` is set, it also runs `<` of two tuples nested 8,999 deep, below the model's C depth
-limit, which takes about a minute.
+limit, which takes about a minute, and 15 of those library operations on a dict of 1,000,000 keys,
+which take about two minutes and 3 GB of memory.
 -/
 
 namespace StrataPython.SemScaleTest
@@ -109,6 +111,12 @@ private meta def sameShape (d : Nat) : String :=
 /-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
 in and the line its run's output must hold. -/
 private meta def stackPrograms : List (String × String × Nat × String) := [
+  ("16 library operations that read all the entries of a dict of 100,000 keys", "d = {i: 0 for i in range(100000)}\nr = (len(repr(d.keys())), len(repr(d.values())), \
+    len(repr(d.items())), len(str(d.values())))\nd = {i: i for i in range(100000)}\ne = {}\ne.update(d)\n\
+    s = set()\ns.update(d)\nt = set()\nt.symmetric_difference_update(d)\nr = r + (len(dict(d)), len(set(d)), \
+    len(frozenset(d)), len(e), len(dict.fromkeys(d)), len(str.maketrans(d)), len(s), len(t), \
+    len(set(range(400005)).difference(d)), len(d.keys() - set()), len(d.items() ^ {}.items()), len({-1}.union(d)))\ndel d, e, s, t\n", 8192,
+    "r = (688901, 300013, 1188902, 300013, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 100000, 300005, 100000, 100000, 100001)"),
   ("repr of a tuple of 1,000,000 members", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n", 8192,
     "a = 3000000"),
   ("repr of a list of 2 ^ 20 members", "l = [0] * 1048576\na = len(repr(l))\ndel l\n", 8192,
@@ -187,6 +195,12 @@ private meta def stackPrograms : List (String × String × Nat × String) := [
 
 /-- The slow run, only when `SEM_SCALE` is set. -/
 private meta def slowPrograms : List (String × String × Nat × String) := [
+  ("15 library operations that read all the entries of a dict of 1,000,000 keys", "d = {i: 0 for i in range(1000000)}\nr = (len(repr(d.keys())), len(repr(d.values())), \
+    len(repr(d.items())), len(str(d.values())))\nd = {i: i for i in range(1000000)}\ne = {}\ne.update(d)\n\
+    s = set()\ns.update(d)\nt = set()\nt.symmetric_difference_update(d)\nr = r + (len(dict(d)), len(set(d)), \
+    len(frozenset(d)), len(e), len(dict.fromkeys(d)), len(str.maketrans(d)), len(s), len(t), \
+    len(d.keys() - set()), len(d.items() ^ {}.items()), len({-1}.union(d)))\ndel d, e, s, t\n", 8192,
+    "r = (7888901, 3000013, 12888902, 3000013, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000000, 1000001)"),
   ("< of two tuples nested 8,999 deep", "a = 0\nb = 0\ni = 0\nwhile i < 8999:\n    a = (a,)\n    \
     b = (b, 1)\n    i = i + 1\nr = a < b\ndel a, b\n", 8192, "r = True")]
 

@@ -286,6 +286,12 @@ def clear (t : DictTable) : DictTable := { empty with keysVersion := t.keysVersi
 def live (t : DictTable) : Array (DictEntry × Value) :=
   (t.entries.zipIdx).filterMap fun (e?, i) => e?.map (·, t.value i)
 
+/-- The live entries of `t`, in insertion order, as their keys, values and hashes.  It takes no
+instance arguments, so Lean compiles its map to a loop; the same map inside the record's instance
+compiles to a generic map that uses native stack for each entry. -/
+def triples (t : DictTable) : Array (Value × Value × Hash) :=
+  t.live.map fun (e, v) => (e.key, v, e.hash)
+
 /-- A dict with the live entries of `t`, in the same order, and no holes.  It keeps the deletion
 flag of `t` and whether it is split; it is inexact if `t` is, or had holes, which CPython's copy
 may keep. -/

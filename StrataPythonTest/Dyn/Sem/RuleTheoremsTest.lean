@@ -1425,6 +1425,10 @@ public def stubImpls (unionNone : Bool) : Impls :=
             (.module "g" #[] false #[("__getattr__", PyPure.imm (m := m) (.builtin .len))])
       else none }
 
+-- This definition takes about 205,000 heartbeats, a little more than the default 200,000, mostly in
+-- Lean's compiler, which specializes the call machinery, fast paths included, for the `PyWrites`
+-- record that this definition builds from `stubImpls`.
+set_option maxHeartbeats 250000 in
 /-- The paths that run once a part gives a hook's body, with the bodies of `stubImpls`:
 `isinstance(1, u)` for an object `u` with opaque state, whose union arguments are `(str, int)` (`0`)
 or `None` (`1`); `int | str`, which both slots decline (`2`); `from q import a` (`3`) and `from q

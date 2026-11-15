@@ -10,6 +10,7 @@ public import StrataPython.Dyn.Sem.WorldProps
 public import StrataPython.Dyn.Sem.StoreProps
 public import StrataPython.Dyn.Sem.Basics
 public import StrataPython.Dyn.Sem.DictLookup
+public import StrataPython.Dyn.Sem.DictLookupFast
 
 set_option autoImplicit false
 
@@ -22,6 +23,12 @@ record at `PyM σ e` lift a primitive to every higher effect (`Level.AtLeast`).
 
 Key theorem: `same_depth`.  The lemmas on where the parts of the world hold refs are in
 `MonadProps.lean`; the primitives' properties are in `ConcreteProps.lean`.
+
+`dictLocate_eq_dictLocateFast` swaps in the direct path of a dict lookup (`DictLookupFast.lean`).
+It must come before `dictLocate`'s callers in this file, which it changes, so it and the two lemmas
+on `DictTable.plainKeys` that its proof uses are here, not in `ConcreteProps.lean`.
+`dictOf_eq_dictOfFast` swaps in a read of a dict's table that matches the object's own payload,
+and comes before `dictOf`'s callers for the same reason.
 
 `immHash_of_fast` and `immHashFast_eq` prove that `immHashFast?` gives only what `immHash` gives.
 The `PyPure` instance below proves its law on `immHashFast?` with them, and `ConcreteProps.lean`
@@ -79,7 +86,7 @@ def allocWith (cls : Value) (f : ObjId → ObjData) : PyM σ .pure true Value :=
       by intro _; unfold StartFree; intros; rfl⟩
 
 /-- The object `id`, if it exists and is not a function object, whose closure no rule may see. -/
-def objGet (id : ObjId) : PyM σ .reads true (Option ObjData) :=
+@[inline] def objGet (id : ObjId) : PyM σ .reads true (Option ObjData) :=
   ⟨fun _ _ _ k _ => do
     let st ← getThe (ObjStore σ)
     k ((st.get? id).bind fun o => o.payload.data?.map fun p => { o with payload := p }), by
@@ -736,11 +743,79 @@ def dictOf (id : ObjId) : PyM σ .reads true DictTable := do
   | some { payload := .dict t, .. } => pure t
   | _ => PyM.failure s!"object {id} is not a dict"
 
+/-- `dictOf` as one read of the store whose continuation matches the payload of the object `id`
+itself, without the copy of the object that `objGet` makes. -/
+@[inline] def dictOfFast (id : ObjId) : PyM σ .reads true DictTable :=
+  ⟨fun _ _ _ k _ => do
+    let st ← getThe (ObjStore σ)
+    match st.get? id with
+    | some { payload := .dict t, .. } => k t
+    | _ => modelInvariant s!"object {id} is not a dict", by
+    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
+    refine ContOK.getThe (fun st => ?_) (fun h => absurd h (Level.ne_pure_up he (by decide)))
+    split
+    · exact hk _
+    · exact ⟨fun _ => Spec.sat_fault, fun _ => trivial⟩,
+    by intro _; unfold StartFree; intros; rfl⟩
+
+/-- **`dictOf` is `dictOfFast`**: both read the store once, and `objGet` gives the object with a
+dict's payload exactly when the object's own payload is that dict; a function object's payload,
+which `objGet` hides, is not a dict either. -/
+-- It comes before `dictOf`'s callers, since a `@[csimp]` lemma changes only the code compiled
+-- after it.
+@[csimp] theorem dictOf_eq_dictOfFast : @dictOf = @dictOfFast := by
+  funext σ _ _ id
+  apply Subtype.ext
+  funext ε E _ hs s β k ke
+  show Sem.bind _ _ = Sem.bind _ _
+  congr 1; funext st
+  rcases st.get? id with _ | ⟨cls, dict, slots, payload⟩
+  · rfl
+  · cases payload <;> rfl
+
 /-- Whether the dict table `t` holds no key of class `user` or `symHash`, from its group counts:
 then a read of a `str` key compares no key that can run user code, and draws no choice. -/
 def _root_.StrataPython.Dyn.Sem.DictTable.plainKeys (t : DictTable) : Bool :=
   [HashKind.exact, .addr, .otherSymbolic].all fun k =>
     t.rareGroupCount k .user == 0 && t.rareGroupCount k .symHash == 0
+
+/-- **A table whose map of groups by hash kind and rare class is empty has `plainKeys`**: every
+count of a rare class is 0, since the map holds the hash kind and class of every live entry of a
+rare class. -/
+private theorem _root_.StrataPython.Dyn.Sem.DictTable.plainKeys_of_groups_isEmpty (t : DictTable)
+    (hg : t.groups.map.isEmpty = true) : t.plainKeys = true := by
+  simp [DictTable.plainKeys, DictTable.rareGroupCount, Groups.count,
+    t.groups.keys_eq_nil_of_isEmpty hg]
+
+/-- **Every live entry of a table whose keys are `plainKeys` is of class `builtin`**: a live entry
+of class `symHash` or `user` is counted in the groups of its hash kind and class, so that count is
+at least 1. -/
+private theorem _root_.StrataPython.Dyn.Sem.DictTable.cls_of_plainKeys (t : DictTable)
+    (hp : t.plainKeys = true) {i : Nat} {en : DictEntry} (hi : t.entry? i = some en) :
+    en.cls = .builtin := by
+  have hzero : ∀ k r, t.rareGroupCount k r = 0 := by
+    intro k r
+    simp only [DictTable.plainKeys, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true,
+      beq_iff_eq] at hp
+    cases k <;> cases r <;> simp [hp]
+  have hmem : some en ∈ t.entries.toList := by
+    simp only [DictTable.entry?, Option.bind_eq_some_iff, id_eq] at hi
+    obtain ⟨x, hx, rfl⟩ := hi
+    exact Array.mem_toList_iff.mpr (Array.mem_of_getElem? hx)
+  have hpos : ∀ r : RareClass, en.cls = ↑r → False := by
+    intro r hr
+    obtain ⟨l, _, hl, hlen⟩ := t.rareGroupCount_spec en.hash.kind r
+    have hkey : DictEntry.groupKey (some en) = some ((en.hash.kind, r), en.hash) :=
+      (DictEntry.groupKey_eq_some_iff _ _ _ _).mpr ⟨en, rfl, rfl, hr, rfl⟩
+    have hcount : 0 < countBy DictEntry.groupKey t.entries ((en.hash.kind, r), en.hash) :=
+      List.countP_pos_iff.mpr ⟨some en, hmem, by simp [hkey]⟩
+    have hin := (hl en.hash).mpr hcount
+    rw [hzero] at hlen
+    exact List.not_mem_nil (List.eq_nil_of_length_eq_zero hlen.symm ▸ hin)
+  cases hc : en.cls with
+  | builtin => rfl
+  | symHash => exact (hpos .symHash hc).elim
+  | user => exact (hpos .user hc).elim
 
 /-- The value of the `str` key `name` in the dict table `t`, for a table whose keys are
 `plainKeys`: only an exact `str` equals it, and the other keys of its hash compare without code. -/
@@ -937,6 +1012,43 @@ def dictLocate (read : PyM σ e fr DictTable) (choose? : Option (Nat → PyM σ 
   let (kc, h) ← (probeOf k h?).relax.lift Level.AtLeast.le
   let ops : LookupOps (PyM σ e fr) := ⟨PyM.gap, choose?, eq, (·.keysVersion) <$> read, structural⟩
   pure (← dictLookup ops t k kc h, kc, h)
+
+/-- `dictLocate`, with the direct path for a built-in probe in a table that holds no key of class
+`symHash` or `user` (`DictTable.directPath`): the keys' version, then `directLoop` over the
+entries of the probe's hash. -/
+def dictLocateFast (read : PyM σ e fr DictTable) (choose? : Option (Nat → PyM σ e fr Nat))
+    (k : Value) (h? : Option Hash) (eq : Value → PyM σ e fr Bool)
+    (structural : Value → List Value → PyM σ e fr Bool := fun _ _ => pure false) :
+    PyM σ e fr (Option Nat × KeyClass × Hash) := do
+  let t ← read
+  let (kc, h) ← (probeOf k h?).relax.lift Level.AtLeast.le
+  if t.directPath kc then
+    let v0 := (← read).keysVersion
+    pure (← directLoop read t k v0 (t.positions h).toList, kc, h)
+  else
+    let ops : LookupOps (PyM σ e fr) :=
+      ⟨PyM.gap, choose?, eq, (·.keysVersion) <$> read, structural⟩
+    pure (← dictLookup ops t k kc h, kc, h)
+
+/-- **`dictLocate` is `dictLocateFast`**, so that compiled code takes the direct path: on it, the
+table has no live entry of class `symHash` or `user`, and then the general lookup is a read of the
+keys' version followed by the direct loop. -/
+-- It comes before `dictLocate`'s callers, since a `@[csimp]` lemma changes only the code compiled
+-- after it.
+@[csimp] theorem dictLocate_eq_dictLocateFast : @dictLocate = @dictLocateFast := by
+  funext σ _ _ e fr read choose? k h? eq structural
+  unfold dictLocate dictLocateFast
+  congr 1; funext t; congr 1; funext p
+  obtain ⟨kc, h⟩ := p
+  dsimp only
+  split
+  · rename_i hd
+    simp only [DictTable.directPath, Bool.and_eq_true, beq_iff_eq] at hd
+    obtain ⟨rfl, hg⟩ := hd
+    rw [dictLookup_eq_directLoop read choose? eq structural t k h hg
+      fun _ _ hi => t.cls_of_plainKeys (t.plainKeys_of_groups_isEmpty hg) hi]
+    rfl
+  · rfl
 
 /-- The value of the entry `k` of the dict `d`, as `dictLookup` finds it, read after the lookup,
 whose comparisons may change it. -/
@@ -1569,7 +1681,7 @@ def viewOfObj (o : Obj σ) : ObjView Value :=
   | p => (p.data?.map viewOf).getD .inst
 
 /-- What the object `v` is, other than a container. -/
-def objView (v : Value) : PyM σ .reads true (Option (ObjView Value)) :=
+@[inline] def objView (v : Value) : PyM σ .reads true (Option (ObjView Value)) :=
   match v with
   | .obj id =>
     ⟨fun _ _ _ k _ => do
@@ -2066,8 +2178,7 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
     | .int i => some (.int i)
     | .float f => some (.float f)
     | _ => none
-  dictEntries d := (fun t => t.live.map fun (en, v) => (en.key, v, en.hash)) <$>
-    (Prim.dictTable d).relax.lift Level.AtLeast.le
+  dictEntries d := DictTable.triples <$> (Prim.dictTable d).relax.lift Level.AtLeast.le
   dictEntryAt d i := (Prim.dictEntryAt d i).relax.lift Level.AtLeast.le
   dictEntriesSize d := (·.entries.size) <$> (Prim.dictTable d).relax.lift Level.AtLeast.le
   dictLen d := (·.used) <$> (Prim.dictTable d).relax.lift Level.AtLeast.le

@@ -5,6 +5,7 @@ c4_continue_finally | admit
 c5_body_finally_vs_loop_exit | admit
 c6_body_raise | admit
 c7_with_return | admit
+dict_direct_path | admit
 dom | admit
 e01_nonlocal_unbound | reject | global-nonlocal, syntax-error
 e02_global_param | reject | global-nonlocal, syntax-error

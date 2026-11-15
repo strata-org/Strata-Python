@@ -22,6 +22,8 @@ Key theorems:
 * `Groups.count_spec`: `Groups.count c` is the number of distinct keys of class `c`;
 * `Groups.size_eq`, `Groups.contains_eq` and `Groups.fold_eq`: the map of a class gives the
   scan's number of keys, membership and counts;
+* `Groups.keys_eq_nil_of_isEmpty`: when the map is empty, no element of the array has a key of any
+  class;
 * `Groups.count_eq_countFast`: compiled code counts through the map.
 -/
 
@@ -106,6 +108,14 @@ private theorem keys_perm (g : Groups α C K f es) (c : C) :
 the array. -/
 theorem size_eq (g : Groups α C K f es) (c : C) : (g.map.getD c ∅).size = (g.keys c).length := by
   rw [← Std.HashMap.length_keys]; exact (g.keys_perm c).length_eq
+
+/-- When the map of a `Groups` is empty, no element of its array has a key of any class: the map
+holds every class that an element has. -/
+theorem keys_eq_nil_of_isEmpty (g : Groups α C K f es) (hg : g.map.isEmpty = true) (c : C) :
+    g.keys c = [] := by
+  have hs := g.size_eq c
+  rw [Std.HashMap.getD_of_isEmpty hg, Std.HashMap.size_empty] at hs
+  exact List.eq_nil_of_length_eq_zero hs.symm
 
 /-- The map of groups for class `c` contains a key exactly when it is a key of that class in the
 array. -/

@@ -852,3 +852,4 @@ loop_fast_paths | yes |
 type_call_planned | yes |
 type_call_planned_raise | yes |
 type_call_planned_gap | yes |
+dict_direct_path | yes |

@@ -5,6 +5,7 @@ c4_continue_finally | agree
 c5_body_finally_vs_loop_exit | agree
 c6_body_raise | agree
 c7_with_return | agree
+dict_direct_path | agree
 dom | agree
 e01_nonlocal_unbound | syntax
 e02_global_param | syntax

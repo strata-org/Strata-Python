@@ -1,0 +1,16 @@
+--- stdout 124
+a b True True False
+2 B [(1, 'a'), (2305843009213693952, 'B')]
+False B none
+zero True
+[(0.0, 'neg')]
+[('y', 2), ('x', 3)] 2
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+d = {2305843009213693952: 'B'}
+s = {'y': 2, 'x': 3}
+z = {0.0: 'neg'}

@@ -4208,6 +4208,11 @@ its parts 19 levels deep, with 8 MB, the repr of the tuple and a sort of 20,000 
 the 8,999-deep comparison only when `SEM_SCALE` is set, since it takes about a minute. The corpus
 program `lib_sizes` runs library rules over values of up to 400,000 members.
 
+A library rule that reads all of a dict's entries, such as the `repr` of `d.keys()`, `dict(d)`,
+`set(d)` or `dict.fromkeys(d)`, gets them from `DictTable.triples`, which compiles to a loop, so it
+runs within 8 MB of native stack. SemScaleTest runs 16 such operations on a dict of 100,000 keys
+with 8 MB, and 15 of them on a dict of 1,000,000 keys when `SEM_SCALE` is set.
+
 A symbolic hash's source is hashed, and its code (the list of numbers that orders and prints it) is
 built, with a loop over its parts. The loops over a tuple's members in its hash and in the search
 for the first members of two tuples that differ skip a member with a loop of their own when the

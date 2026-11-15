@@ -1,0 +1,7 @@
+module
+  d: local (assigned, referenced)
+  print: global implicit (referenced)
+  len: global implicit (referenced)
+  list: global implicit (referenced)
+  z: local (assigned, referenced)
+  s: local (assigned, referenced)
