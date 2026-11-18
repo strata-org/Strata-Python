@@ -1,0 +1,10 @@
+a unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+a unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+a unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+a unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+a unchecked kind-change: PyLate v0 doesn't analyse the module: import
+b unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs

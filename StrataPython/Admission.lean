@@ -6,9 +6,11 @@
 module
 
 public import StrataPython.Admission.Names
+public import StrataPython.Admission.Nesting
 public import StrataPython.Admission.Classes
 public import StrataPython.Admission.Syntax
 public import StrataPython.Admission.SyntaxProps
+public import StrataPython.Admission.Analysis
 public import StrataPython.Dyn.Scope
 
 /-! # The admission pass
@@ -19,8 +21,11 @@ or a dunder is admitted only if an allowlist admits it (`Admission/Lists.lean`).
 says whether PyHard leaves the construct out by design or doesn't support it yet. pydyn, the
 translator, stays faithful to CPython.
 
-Some by-design restrictions need facts that only an analysis finds, e.g. `is` on two ints. The
-verdict lists them, per module, as unchecked: a later stage must check them.
+Some by-design restrictions need facts that only an analysis finds, e.g. a dict changed while it is
+iterated. For a program that passes the syntactic rules, the pass runs PyLate v0 on each module
+(`Admission/Analysis.lean`). A violation that PyLate v0 finds for certain rejects the program.
+Otherwise the verdict lists each such rule as unchecked, with the reason, and a later stage must
+check it: nothing proves that PyLate v0's analysis covers CPython 3.12's runs.
 -/
 
 namespace StrataPython.Admission
@@ -30,15 +35,30 @@ open StrataPython (stmt)
 
 public section
 
-/-- A module of the program: its dotted name and its statements. The rules key the AST's nodes by
-their source positions, so the pass requires that no two names, import aliases, parameters or
-class statements start at one byte, as CPython's parser gives them; it rejects a module whose AST breaks this
-(`sharedStarts`). -/
+/-- A module of the program: its dotted name, its statements and its source text. The rules key the
+AST's nodes by their source positions, nest them by their ranges and compare positions for order,
+and the pass trusts nothing about those positions: it rejects source texts whose positions the
+exporter gets wrong, and checks that the ranges nest as the tree does. It rejects a module that
+comes without its text, or whose text has a carriage return that no line feed follows, or a coding
+declaration of an encoding that may decode the text otherwise than UTF-8 does
+(`sourceFormProblems`). Without these, the exporter's positions are the nodes' byte offsets in the
+text, except after a byte order mark, which puts every position of the first line three bytes before
+its text; that keeps every comparison of positions that the rules make. It rejects a module whose
+statements, expressions, parameters, import aliases, blocks of statements and `except` clauses don't
+nest, by their ranges, as the tree nests them, or don't lie in their order, or whose nodes start at
+or after the end of the node that holds them, beyond what CPython's parser and the verify command's
+call rewrite give (`nestingProblem?`). And it rejects a module where two names, import aliases,
+parameters, `def` or `class` statements, lambdas or comprehensions start at one byte, which
+CPython's parser never gives (`sharedStarts`). The verdict is about these statements: that they mean
+what `source` means is a trusted assumption of a caller that rewrites them, not of the pass. -/
 structure Module where
   name : String
   stmts : Array (stmt SourceRange)
   /-- Whether the module is a package's `__init__`, named by the package. -/
   isPackage : Bool := false
+  /-- The module's source text. The pass checks `stmts` against it (`Module`), and PyLate v0 needs
+  it for its line numbers. -/
+  source : String := ""
 
 /-- A by-design restriction that needs an analysis to decide. -/
 inductive AnalysisRule where
@@ -76,11 +96,30 @@ structure Unchecked where
   rule : AnalysisRule
   reason : String
 
+/-- An analysis-based rule that is checked for a module; no rule that only PyLate v0 decides is
+(`analysisVerdict`). -/
+structure Checked where
+  module : String
+  rule : AnalysisRule
+
+/-- Whether only PyLate v0's analysis decides the rule, apart from the violations that it finds
+for certain. -/
+def AnalysisRule.decidedByPyLate : AnalysisRule → Bool
+  | .firstWriteAfterInit | .mutationDuringIteration | .getitemIteration | .typedDictShape
+  | .kindChange => true
+
+/-- Why a rule that only PyLate v0 decides is unchecked: PyLate v0's results are hints, which a
+later stage must check before it relies on them. -/
+def hintReason : String :=
+  "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"
+
 /-- The admission pass's verdict on a program. -/
 structure Verdict where
   rejections : Array Rejection
   /-- The analysis-based rules still to be checked, per module of an admitted program. -/
   unchecked : Array Unchecked
+  /-- The analysis-based rules that are checked, per module of an admitted program. -/
+  checked : Array Checked := #[]
 
 /-- Whether the program is admitted: no rejection. -/
 def Verdict.admitted (v : Verdict) : Bool := v.rejections.isEmpty
@@ -173,11 +212,93 @@ def cyclicModules (graph : Std.HashMap String (List String)) : Std.HashSet Strin
     if (graph.getD m []).contains m || ((part[m]?).bind (sizes[·]?)).any (· > 1) then s.insert m
     else s) {}
 
+/-! ## The analysis-based rules -/
+
+/-- The kinds of PyLate v0's obligations that are findings: a construct that a rule rejects by
+design, with that rule. -/
+def findingRule : String → Option (AnalysisRule × Rule)
+  | "keys-changed" => some (.mutationDuringIteration, .mutationDuringIteration)
+  | "getitem-iteration" => some (.getitemIteration, .getitemIteration)
+  | "store-outside-layout" | "init-missing" => some (.firstWriteAfterInit, .rigidShapes)
+  | "shape-break" => some (.typedDictShape, .typedDictShape)
+  | _ => none
+
+/-- The kinds of PyLate v0's obligations under which it can't check any rule: the run skipped or
+summarized code the program runs there, e.g. a method of an unknown value, or the `__str__`
+that an f-string calls. -/
+def skippingKinds : List String :=
+  ["dispatch-any", "deferred-dispatch", "special-method", "skipped-user-code", "external-havoc"]
+
+/-- The kinds of PyLate v0's obligations under which it can't check `rule`: they assume what the
+rule is about, or the run skipped code. -/
+def uncheckingKinds : AnalysisRule → List String
+  | .mutationDuringIteration => ["iteration-keys", "keys-maybe-changed"] ++ skippingKinds
+  | .firstWriteAfterInit => ["init-conditional", "store-maybe-outside-layout"] ++ skippingKinds
+  | .typedDictShape => ["key-membership"] ++ skippingKinds
+  | _ => skippingKinds
+
+/-- Whether some rule can be checked under an obligation of `kind`: a later stage checks the
+obligation (`factsStandUnder`), or it leaves only some rules unchecked (`uncheckingKinds`). Any
+other kind, e.g. `stub-contract` or `param-exact-class`, is an assumption that nothing checks. -/
+def checkableUnder (kind : String) : Bool :=
+  factsStandUnder kind || AnalysisRule.all.any fun rule => (uncheckingKinds rule).contains kind
+
+/-- The rejections, the unchecked rules and the checked rules of module `m`, from PyLate v0's run on
+it. A violation that the run finds for certain rejects the module, also when the run spends its
+budget, if the run found it while it analysed the module's statements or a root function, and
+finished that part before the budget ran out (`PyLateRun.outOfBudget`). Otherwise every rule is unchecked.
+When PyLate v0 doesn't analyse the module or spends its budget, every rule is unchecked for that
+reason. Otherwise a rule that only PyLate v0 decides is unchecked for `hintReason`, since
+nothing proves that PyLate v0's analysis covers CPython 3.12's runs, and any other rule for the
+reason why the run gives no results, e.g. that it has an obligation of a kind
+that neither `checkableUnder` nor `isRootParameterKind` accepts; when the run gives results, it is
+unchecked for `hintReason` too. -/
+def analysisVerdict (m : String) (run : PyLateRun) :
+    Array Rejection × Array Unchecked × Array Checked :=
+  -- Every rule unchecked: after a run that gave results, one that only PyLate v0 decides for
+  -- `hintReason` and any other for `reason`; without a run's results, every rule for `reason`.
+  let unchecked (reason : String) (ran : Bool := true) :
+      Array Rejection × Array Unchecked × Array Checked :=
+    (#[], AnalysisRule.all.toArray.map fun rule =>
+      { module := m, rule, reason := if ran && rule.decidedByPyLate then hintReason else reason }, #[])
+  -- The rejections of the findings among `obligations`.
+  let findingRejections (obligations : List PyLateObligation) : Array Rejection :=
+    obligations.toArray.filterMap fun o =>
+      (findingRule o.kind).map fun (_, rule) =>
+        ({ rule, module := m, message := o.detail, range := o.range } : Rejection)
+  match run with
+  | .refused rules =>
+    unchecked s!"PyLate v0 doesn't analyse the module: {", ".intercalate (rules.take 3)}" (ran := false)
+  | .outOfBudget finished =>
+    -- A finding of a part of the run that it finished before the budget ran out, the module's
+    -- statements or a root function, rejects; nothing of the part in which it ran out counts.
+    let rejections := findingRejections finished
+    if !rejections.isEmpty then (rejections, #[], #[])
+    else unchecked "PyLate v0's run spent its budget" (ran := false)
+  | .ran obligations guaranteed unreached stateless =>
+    -- A finding rejects, whatever else the run left out.
+    let rejections := findingRejections obligations
+    if !rejections.isEmpty then (rejections, #[], #[])
+    else if !guaranteed.isEmpty then
+      unchecked "PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation"
+    else if !unreached.isEmpty then
+      unchecked s!"PyLate v0 didn't analyse {", ".intercalate (unreached.take 3)}"
+    else
+      let kinds := (obligations.map (·.kind)).eraseDups.mergeSort (· ≤ ·)
+      match kinds.filter (fun k => !checkableUnder k && !isRootParameterKind k) with
+      | ks@(_ :: _) =>
+        unchecked s!"PyLate v0 assumes what no later stage checks: {", ".intercalate (ks.take 3)}"
+      | [] =>
+      if !stateless.isEmpty then
+        unchecked "PyLate v0's run has no state at a statement that CPython may run"
+      else unchecked hintReason
+
 /-! ## The pass -/
 
 /-- The verdict on a program. `specs` gives the modules that PySpec specs declare, with the
 names each spec declares. -/
-def check (modules : Array Module) (specs : List (String × List String) := []) : Verdict :=
+def check (modules : Array Module) (specs : List (String × List String) := [])
+    (keepStates : Bool := false) : Verdict :=
   -- Before any table is built from the specs, the spec of a CPython module without a list of
   -- admitted members is dropped (`readsModelOf`), and one with a list (`stdlibSpecMembers?`)
   -- keeps only those members.
@@ -193,13 +314,22 @@ def check (modules : Array Module) (specs : List (String × List String) := []) 
     (m.name, (bs.filter (!imported.contains ·.name)).map (·.name))
   -- The errors that CPython's compiler raises, which the scope pass reports, as CPython's symbol
   -- table and compiler do.
-  -- A module whose names, import aliases or parameters don't start at bytes of their own, which
-  -- CPython's parser gives them, is rejected before the rules key them by their starts
-  -- (`sharedStarts`).
+  -- A module whose names, import aliases, parameters, defs, classes, lambdas or comprehensions
+  -- don't start at bytes of their own, which CPython's parser gives them, is rejected before the
+  -- rules key them by their starts (`sharedStarts`).
+  -- A module whose source text the exporter's positions may not match is rejected too, and so is
+  -- one whose positions don't nest as its tree does: the rules compare the positions to tell
+  -- nodes apart and to nest them (`sourceFormProblems`, `nestingProblem?`).
   let sharedStartErrors := modules.flatMap fun m =>
-    (sharedStarts (AstWalk.nodes m.stmts)).map fun r =>
-      ({ rule := .unmodelledSyntax, module := m.name, range := r,
-         message := "the AST has two nodes at one source position, which the pass can't tell apart" } : Rejection)
+    let nodes := AstWalk.nodes m.stmts
+    let rej (r : SourceRange) (message : String) : Rejection :=
+      { rule := .unmodelledSyntax, module := m.name, range := r, message }
+    let form := (sourceFormProblems m.stmts m.source).map fun (r, why) =>
+      rej r s!"{why}, so the pass can't trust the AST's positions"
+    let nesting := ((nestingProblem? m.stmts nodes.size).map fun (r, why) =>
+      rej r s!"{why}, so the pass can't trust the AST's positions").toArray
+    form ++ nesting ++ (sharedStarts nodes).map fun r =>
+      rej r "the AST has two nodes at one source position, which the pass can't tell apart"
   let compileErrors := sharedStartErrors ++ modules.flatMap fun m =>
     (StrataPython.Dyn.PyScope.analyze m.stmts).syntaxErrors.map (fun d =>
       ({ rule := .syntaxError, module := m.name, message := d.message, range := d.range } : Rejection)) ++
@@ -231,10 +361,23 @@ def check (modules : Array Module) (specs : List (String × List String) := []) 
       else #[])
   let rejections := (perModule.toList.mergeSort fun a b =>
     a.module < b.module || (a.module == b.module && a.range.start.byteIdx ≤ b.range.start.byteIdx)).toArray
-  let unchecked := if !rejections.isEmpty then #[] else
-    modules.flatMap fun m => AnalysisRule.all.toArray.map fun rule =>
-      { module := m.name, rule, reason := "the pass runs no analysis yet" }
-  { rejections, unchecked }
+  if !rejections.isEmpty then { rejections, unchecked := #[] } else
+  -- The program passes the syntactic rules, so PyLate v0's analysis decides the violations that
+  -- reject it, and the hints.
+  -- PyLate v0 analyses each module alone, so it doesn't see the calls that other modules make. A
+  -- module that another program module imports gets every rule that would be checked as unchecked.
+  let imported : Std.HashSet String := modules.foldl (fun s m =>
+    (graph.getD m.name []).foldl (fun s t => if t == m.name then s else s.insert t) s) {}
+  let results := modules.map fun m =>
+    let (rs, us, cs) := analysisVerdict m.name (runPyLate m.source m.stmts keepStates)
+    if imported.contains m.name then
+      let reason := "another program module imports it"
+      (rs, us ++ cs.map (fun (c : Checked) => ({ module := c.module, rule := c.rule, reason } : Unchecked)),
+        (#[] : Array Checked))
+    else (rs, us, cs)
+  let found := results.flatMap (·.1)
+  if !found.isEmpty then { rejections := found, unchecked := #[] }
+  else { rejections := #[], unchecked := results.flatMap (·.2.1), checked := results.flatMap (·.2.2) }
 
 /-- `r` as `range reason rule: construct`, the range as `line:col-line:col` given `fileMap`. -/
 def Rejection.format (fileMap : Option Lean.FileMap) (r : Rejection) : String :=

@@ -1,0 +1,1 @@
+6:4-6:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates

@@ -1,5 +1,5 @@
-unchecked first-write-after-init: the pass runs no analysis yet
-unchecked mutation-during-iteration: the pass runs no analysis yet
-unchecked getitem-iteration: the pass runs no analysis yet
-unchecked typed-dict-shape: the pass runs no analysis yet
-unchecked kind-change: the pass runs no analysis yet
+unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs

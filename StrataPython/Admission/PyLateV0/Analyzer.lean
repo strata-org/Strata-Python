@@ -2292,6 +2292,9 @@ def runProgram (prog : Program) : M AMulti := do
     if !fd.params.all (·.ann.isSome) then continue
     -- A spent run analyses nothing more.
     if (← get).budgetSpent then break
+    -- The obligations so far come from the module's statements and the root functions before this
+    -- one, which the run finished within the budget.
+    modify fun c => { c with finishedObligations := c.obligationList.size }
     -- Each root function's parameters get a cap of their own.
     modify fun c => { c with materializeBudget := materializeCap }
     let mut rootSt : AState := AState.empty

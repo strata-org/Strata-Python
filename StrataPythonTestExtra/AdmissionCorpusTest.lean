@@ -60,7 +60,7 @@ private meta def verdictLine (pythonCmd tmpDir pyFile : System.FilePath) : IO St
     | .ok stmts => pure stmts
     | .error msg => throw <| .userError s!"Failed to read Ion: {msg}"
   let name := pyFile.fileStem.getD ""
-  let v := StrataPython.Admission.check #[{ name, stmts }]
+  let v := StrataPython.Admission.check #[{ name, stmts, source := ← IO.FS.readFile pyFile }]
   let syntaxError := v.rejections.any (·.rule == .syntaxError)
   if syntaxError == (← compiles pythonCmd pyFile) then
     throw <| IO.userError s!"AdmissionCorpusTest: {name}: the pass {if syntaxError then "reports" else "misses"} a syntax error, but CPython {if syntaxError then "compiles" else "refuses"} it"

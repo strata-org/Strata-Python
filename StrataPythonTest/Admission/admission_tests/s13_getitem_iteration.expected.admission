@@ -1,0 +1,1 @@
+11:4-11:4 by design getitem-iteration: iteration through Seq.__getitem__, without __iter__

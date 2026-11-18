@@ -1,15 +1,15 @@
-main unchecked first-write-after-init: the pass runs no analysis yet
-main unchecked mutation-during-iteration: the pass runs no analysis yet
-main unchecked getitem-iteration: the pass runs no analysis yet
-main unchecked typed-dict-shape: the pass runs no analysis yet
-main unchecked kind-change: the pass runs no analysis yet
-pkg unchecked first-write-after-init: the pass runs no analysis yet
-pkg unchecked mutation-during-iteration: the pass runs no analysis yet
-pkg unchecked getitem-iteration: the pass runs no analysis yet
-pkg unchecked typed-dict-shape: the pass runs no analysis yet
-pkg unchecked kind-change: the pass runs no analysis yet
-pkg.c unchecked first-write-after-init: the pass runs no analysis yet
-pkg.c unchecked mutation-during-iteration: the pass runs no analysis yet
-pkg.c unchecked getitem-iteration: the pass runs no analysis yet
-pkg.c unchecked typed-dict-shape: the pass runs no analysis yet
-pkg.c unchecked kind-change: the pass runs no analysis yet
+main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import, unsupported-node
+main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import, unsupported-node
+main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import, unsupported-node
+main unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import, unsupported-node
+main unchecked kind-change: PyLate v0 doesn't analyse the module: import, unsupported-node
+pkg unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.c unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.c unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.c unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.c unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.c unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs

@@ -1,0 +1,2 @@
+1:23 unmodelled-syntax: a carriage return that no line feed follows: CPython ends a line there, but the AST's positions count lines only at line feeds, so the pass can't trust the AST's positions
+4:0 unmodelled-syntax: an assignment lies, by its range, in the def statement f, but the tree puts it in the module, so the pass can't trust the AST's positions

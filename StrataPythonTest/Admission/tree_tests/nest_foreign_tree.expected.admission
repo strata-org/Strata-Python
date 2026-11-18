@@ -1,0 +1,1 @@
+5:1 unmodelled-syntax: an assignment lies, by its range, in the def statement f, but the tree puts it in the module, so the pass can't trust the AST's positions

@@ -27,16 +27,27 @@ copies the scopes' names at every node is quadratic on `assignments`, a scan of 
 statements at every read of a submodule is quadratic on `submodule_reads`, and a walk of each
 function's body for every scope that encloses it is quadratic on `nested_functions`, whose
 functions are nested `n` deep: with them, the larger program's heartbeats are about 16, 7 and 13
-times the smaller one's. A copy of a function's names for each comprehension or `lambda` in it is
-quadratic on `scope_bindings`, about 14 times. The first two programs and `scope_bindings` import
-a program module, which keeps any analysis of a module that another one imports out of the time.
+times the smaller one's. PyLate v0's reader, which runs on `nested_functions`, takes more than
+linear time in the depth of nested functions, which Python's limit of 100 indentation levels
+bounds, so that program's heartbeat bound is seven times. A copy of a function's names for each
+comprehension or `lambda` in it is quadratic on `scope_bindings`, about 14 times. The first two
+programs and `scope_bindings` import a program module, which keeps any analysis of a module that
+another one imports out of the time. `analysed_comprehension_bindings` pins a quadratic cost that
+stays: PyLate v0 analyses that program, one function that binds `n` names to dict comprehensions,
+and its loop and comprehension fixpoints join and compare the whole abstract state at each round,
+and each allocation rebuilds the state's maps. Its budget bounds that time, roughly
+(`PyLateV0.defaultBudget`). The program takes 12 to 16 times
+the heartbeats at `4 * n`, as a quadratic cost does, so its heartbeat bound is twenty times, which a
+cost worse than quadratic exceeds, and its time bound 32 times.
 
 When the machine's load changes between the small and the large runs, as it does in a build of the
 whole package, the time ratio of linear work can pass its bound. In one such build, a program whose
 heartbeats grow about six times took eleven times as long at `4 * n`. So the time bounds are checked
 only with `ADMISSION_SPEED_TIME=1`, e.g. on a quiet machine with
-`ADMISSION_SPEED_TIME=1 lake env lean StrataPythonTestExtra/AdmissionSpeedTest.lean`. The test
-always checks the heartbeat bounds, and that the fastest run of each size takes less than ten
+`ADMISSION_SPEED_TIME=1 lake env lean StrataPythonTestExtra/AdmissionSpeedTest.lean`, except for
+`module_statements`, `parameterless_defs` and `comment_lines`, whose quadratic work, e.g. a sort
+that swaps in place, counts no heartbeats: their time bound is twelve times, always checked. The
+test always checks the heartbeat bounds, and that the fastest run of each size takes less than ten
 minutes (`timeLimitMs`), so that a program that takes far too long fails in the build too.
 -/
 
@@ -55,6 +66,9 @@ private structure SpeedProgram where
   factor : Nat := 8
   /-- The most that the heartbeats for `4 * n` may be, as a multiple of the heartbeats for `n`. -/
   heartbeatFactor : Nat := 5
+  /-- Whether the time bound is checked on every run, for work that a heartbeat doesn't count, such
+  as a sort that swaps in place or a copy of a whole array. -/
+  alwaysTimed : Bool := false
 
 /-- The functions `f0` to `f{n-1}`, each defined in the one before it, each with 10 assignments,
 and a call of `f0`. -/
@@ -77,14 +91,34 @@ private meta def programs : List SpeedProgram := [
       ("main", "import pkg.b\n" ++ String.join ((List.range n).map fun i =>
         s!"x{i} = pkg.b.real\n"))] },
   -- `n` functions, each with 10 assignments, each but the first defined in the one before it.
-  { name := "nested_functions", n := 10, modules := fun n => [("main", nestedFunctions n)] },
+  { name := "nested_functions", n := 10, heartbeatFactor := 7
+    modules := fun n => [("main", nestedFunctions n)] },
   -- A function with `n` names, each bound once to a dict comprehension, and `n` names, each bound
   -- once to a `lambda` with a parameter.
   { name := "scope_bindings", n := 100
     modules := fun n => [("a", "y = 1\n"), ("main", "import a\n\n\ndef h() -> int:\n" ++
       String.join ((List.range n).map fun i =>
         s!"    x{i} = " ++ "{k: True for k in [\"a\"]}\n" ++ s!"    f{i} = lambda b: b\n") ++
-      "    return len(x0)\n\n\nh()\n")] }]
+      "    return len(x0)\n\n\nh()\n")] },
+  -- A function with `n` names, each bound once to a dict comprehension, which PyLate v0 analyses.
+  { name := "analysed_comprehension_bindings", n := 25, factor := 32, heartbeatFactor := 20
+    modules := fun n => [("main", "def h() -> int:\n" ++
+      String.join ((List.range n).map fun i => s!"    x{i} = " ++ "{k: True for k in [\"a\"]}\n") ++
+      "    return len(x0)\n\n\nh()\n")] },
+  -- An import, then `n` pairs of module-level statements: a quicksort of the nesting check's
+  -- regions, which come in the walk's order, takes quadratic time on them.
+  { name := "module_statements", n := 500, factor := 12, alwaysTimed := true
+    modules := fun n => [("lib", "def f(i):\n    return i\n"), ("main", "import lib\n" ++
+      String.join ((List.range n).map fun i => s!"r{i} = lib.f({i})\nprint(r{i})\n"))] },
+  -- `n` functions without parameters, which the same sort takes quadratic time on.
+  { name := "parameterless_defs", n := 750, factor := 12, alwaysTimed := true
+    modules := fun n => [("main", String.join ((List.range n).map fun i =>
+      s!"def f{i}():\n    return 0\n\n\n"))] },
+  -- A statement and `n` comment lines, which only the checks of the source text read: their work
+  -- grows with the text, not with the tree.
+  { name := "comment_lines", n := 1000, factor := 12, alwaysTimed := true
+    modules := fun n => [("main", "x = 1\n" ++
+      String.join ((List.range n).map fun i => s!"# comment line {i}\n"))] }]
 
 private meta def parse (pythonCmd tmpDir pyFile : System.FilePath) :
     IO (Array (StrataPython.stmt StrataDDM.SourceRange)) := do
@@ -105,7 +139,7 @@ private meta def load (pythonCmd tmpDir : System.FilePath) (prog : SpeedProgram)
     let file := dir / "m.py"
     IO.FS.writeFile file source
     let isPackage := mods.any fun (m, _) => m.startsWith (name ++ ".")
-    modules := modules.push { name, stmts := ← parse pythonCmd dir file, isPackage }
+    modules := modules.push { name, stmts := ← parse pythonCmd dir file, isPackage, source }
   return modules
 
 /-- One run of `Admission.check` on `modules`: its time in milliseconds, its heartbeats, and
@@ -146,7 +180,7 @@ private meta def timeLimitMs : Nat := 600000
     IO.println (s!"\n{prog.name}: {small} ms and {smallBeats} heartbeats for {prog.n}, " ++
       s!"{large} ms and {largeBeats} heartbeats for {4 * prog.n}")
     if !(a1 && a2) then failures := failures.push s!"{prog.name}: rejected, expected admitted"
-    if timed && large > prog.factor * small + 100 then
+    if (timed || prog.alwaysTimed) && large > prog.factor * small + 100 then
       failures := failures.push (s!"{prog.name}: {large} ms for {4 * prog.n}, " ++
         s!"more than {prog.factor} times {small} ms for {prog.n}")
     if max small large > timeLimitMs then

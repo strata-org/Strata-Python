@@ -1,0 +1,9 @@
+# The trees of AdmissionTreesTest: NAME | admit or reject | the rules that reject it.
+# An import alias that a rewrite added inside a comprehension's first iterable, and its control, whose alias
+# lies in a comment's place.
+nest_alias_in_first_iterable | reject | unmodelled-syntax
+nest_alias_in_first_iterable_control | reject | hashing
+# The tree of a text with bare carriage returns, beside the same program with line feeds; and the exporter's
+# own tree of the text with bare carriage returns.
+nest_foreign_tree | reject | unmodelled-syntax
+nest_bare_cr | reject | unmodelled-syntax

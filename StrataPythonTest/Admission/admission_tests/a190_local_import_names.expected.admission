@@ -1,10 +1,10 @@
-other_spelling unchecked first-write-after-init: the pass runs no analysis yet
-other_spelling unchecked mutation-during-iteration: the pass runs no analysis yet
-other_spelling unchecked getitem-iteration: the pass runs no analysis yet
-other_spelling unchecked typed-dict-shape: the pass runs no analysis yet
-other_spelling unchecked kind-change: the pass runs no analysis yet
-spelled_value unchecked first-write-after-init: the pass runs no analysis yet
-spelled_value unchecked mutation-during-iteration: the pass runs no analysis yet
-spelled_value unchecked getitem-iteration: the pass runs no analysis yet
-spelled_value unchecked typed-dict-shape: the pass runs no analysis yet
-spelled_value unchecked kind-change: the pass runs no analysis yet
+other_spelling unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import-alias
+other_spelling unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import-alias
+other_spelling unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import-alias
+other_spelling unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import-alias
+other_spelling unchecked kind-change: PyLate v0 doesn't analyse the module: import-alias
+spelled_value unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import-alias
+spelled_value unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import-alias
+spelled_value unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import-alias
+spelled_value unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import-alias
+spelled_value unchecked kind-change: PyLate v0 doesn't analyse the module: import-alias

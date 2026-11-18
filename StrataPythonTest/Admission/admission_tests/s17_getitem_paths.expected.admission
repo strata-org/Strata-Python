@@ -1,0 +1,2 @@
+in_getitem 10:11-10:11 by design getitem-iteration: iteration through Seq.__getitem__, without __iter__
+list_over_getitem 11:11-11:11 by design getitem-iteration: iteration through Seq.__getitem__, without __iter__

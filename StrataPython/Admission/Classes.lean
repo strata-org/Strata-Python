@@ -125,20 +125,15 @@ comprehension, whose targets it binds. CPython evaluates a comprehension's first
 enclosing scope. -/
 def localScope? : Node → Option LocalScope
   | .stmt (.FunctionDef _ _ args body ..) | .stmt (.AsyncFunctionDef _ _ args body ..) =>
-    match body.val[0]?, body.val.back? with
-    | some first, some last =>
+    (blockRange? body.val).map fun range =>
       let out := declaredOutside body.val
       let names := ((scopeBindings body.val (declaredLocal := true)).map (·.name) ++
         paramNames args).foldl
         (fun s n => if out.contains n then s else s.insert n) {}
-      some { range := ⟨first.ann.start, last.ann.stop⟩, names }
-    | _, _ => none
+      { range, names }
   | .stmt (.ClassDef _ _ _ _ body ..) =>
-    match body.val[0]?, body.val.back? with
-    | some first, some last =>
-      some { range := ⟨first.ann.start, last.ann.stop⟩,
-             names := (scopeBindings body.val).foldl (fun s b => s.insert b.name) {} }
-    | _, _ => none
+    (blockRange? body.val).map fun range =>
+      { range, names := (scopeBindings body.val).foldl (fun s b => s.insert b.name) {} }
   | .expr (.Lambda _ args body) =>
     some { range := body.ann, names := (paramNames args).foldl (·.insert ·) {} }
   | .expr (.ListComp r _ gens) | .expr (.SetComp r _ gens) | .expr (.DictComp r _ _ gens)

@@ -42,7 +42,9 @@ r148_model_denied_modules | reject | dynamic-import, finalization, introspection
 r149_module_computed_names | reject | computed-name, module-value, rigid-shapes, unmodelled-builtin
 r150_sys_members_unmodelled | reject | introspection, unmodelled-module
 a117_utf8_bom | admit |
-a118_coding_cp1252 | admit |
+a118_coding_cp1252 | reject | unmodelled-syntax
+a195_coding_not_declared | admit |
+r338_coding_declarations | reject | unmodelled-syntax
 r152_sys_setters_and_hooks | reject | introspection
 a119_sys_names_on_objects | admit |
 a122_sys_admitted_members | admit |
@@ -63,6 +65,22 @@ a21_one_init_paths | admit |
 a22_no_false_positives | admit |
 a23_package_imports | admit |
 a49_imported_submodule | admit |
+a24_pylate_checks | admit |
+a78_root_parameters | admit |
+a25_pylate_skips | admit |
+a26_pylate_no_states | admit |
+a27_imported_module | admit |
+a28_reader_refusals | admit |
+a29_pylate_budget | admit |
+a30_typeddict_annotations | admit |
+a31_possible_key_change | admit |
+a40_key_change_maybe_skipped | admit |
+a41_key_change_maybe_empty | admit |
+a50_unchecked_assumptions | admit |
+a55_assert | admit |
+a51_dead_code | admit |
+a52_possible_findings | admit |
+a53_typed_dict_dynamic_key | admit |
 s01_rigid_shapes | reject | dynamic-code, finalization, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s02_frozen_class_graph | reject | frozen-class-graph, unmodelled-builtin, unmodelled-dunder
 s03_mro_bypass | reject | mro-bypass, unmodelled-dunder
@@ -85,6 +103,37 @@ r327_class_body_receivers | reject | rigid-shapes, unmodelled-builtin
 s27_import_as | reject | unmodelled-member
 s28_comprehension_iterable | reject | hashing
 s29_spec_parent | reject | unmodelled-member
+s12_mutation_during_iteration | reject | mutation-during-iteration
+s13_getitem_iteration | reject | getitem-iteration
+s14_first_write_after_init | reject | rigid-shapes
+s15_typeddict_extra_key | reject | typed-dict-shape
+s16_store_outside_layout | reject | rigid-shapes
+a68_raise_that_may_not_happen | admit |
+a69_known_gap_nested_list_eq | admit |
+s17_getitem_paths | reject | getitem-iteration
+s18_typeddict_method_through_class | reject | typed-dict-shape
+s20_key_change_certain | reject | mutation-during-iteration
+s21_key_change_clear | reject | mutation-during-iteration
+s90_budget_after_module_finding | reject | mutation-during-iteration
+s91_budget_after_root_finding | reject | mutation-during-iteration
+s92_budget_before_root_finding | admit |
+s93_budget_in_finding_root | admit |
+s34_failed_init_escape | admit |
+s35_failed_init_escape_subclass | admit |
+s36_root_parameter_nesting | reject | mutation-during-iteration
+s37_unknown_key_nesting | reject | mutation-during-iteration
+s38_literal_negative_key | admit |
+s39_length_hint_raises | admit |
+s40_length_hint_mutation | admit |
+s41_any_operations | admit |
+s42_shadowed_class | admit |
+s43_length_hint_order | admit |
+s44_consumed_iterator | admit |
+s45_iterator_elements | admit |
+s46_iterator_elements_filter | admit |
+a48_key_change_then_break | admit |
+s30_pylate_model_fixes | reject | mutation-during-iteration
+s31_buffer_object_decoded | reject | unmodelled-dunder
 s32_namespace_package | reject | unmodelled-member
 n03_class_writes_not_modelled | reject | unmodelled-dunder
 r179_percent_right_operand | reject | unmodelled-syntax
@@ -94,3 +143,5 @@ a126_json_admitted_members | admit |
 r223_cpython_module_spec | reject | unmodelled-member, unmodelled-module
 r224_typing_spec | reject | unmodelled-member
 r225_submodule_values | reject | module-value, unmodelled-builtin
+r333_budget_module_statements_included | admit |
+r334_budget_root_finding_kept | reject | mutation-during-iteration

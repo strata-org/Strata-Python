@@ -1,5 +1,2 @@
-unchecked first-write-after-init: the pass runs no analysis yet
-unchecked mutation-during-iteration: the pass runs no analysis yet
-unchecked getitem-iteration: the pass runs no analysis yet
-unchecked typed-dict-shape: the pass runs no analysis yet
-unchecked kind-change: the pass runs no analysis yet
+1:0-1:24 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions
+7:0-7:8 not yet unmodelled-syntax: an expression statement and a constant overlap, but neither holds the other, so the pass can't trust the AST's positions

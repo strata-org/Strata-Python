@@ -219,6 +219,11 @@ structure Actx where
   budget : Nat := defaultBudget
   /-- Whether the run ran out of budget. -/
   budgetSpent : Bool := false
+  /-- The number of obligations that the run had filed when it started its current root function
+      (`runProgram`), and 0 before it starts the first one. These obligations come from the parts
+      of the run that it finished: the module's statements, and the root functions before the
+      current one. -/
+  finishedObligations : Nat := 0
   /-- Whether the run keeps the states at its points (`states`, `Residual.atSts`), which the
       log renders. The admission pass reads only which points have a state, so it doesn't keep
       them: the states take memory and time that grow with the module. The analysis's results

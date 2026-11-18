@@ -1,0 +1,1 @@
+11:4-11:4 by design typed-dict-shape: setdefault of undeclared key year breaks the Movie shape

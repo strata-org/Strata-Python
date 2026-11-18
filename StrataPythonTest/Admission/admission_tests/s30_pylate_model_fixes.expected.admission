@@ -1,0 +1,9 @@
+deep_chain 4406:4-4406:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+dict_call 3:0-3:0 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+dict_store_unhashable_key 12:4-12:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+frozen_dataclass_dict_literal 15:4-15:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+frozen_dataclass_set_call 15:4-15:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+isinstance_object 8:0-8:0 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+overflow 7:4-7:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+pop 8:4-8:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates
+unhashable_key 6:4-6:4 by design mutation-during-iteration: PyLate v0 finds that the loop certainly changes the number of keys of the dict or set it iterates

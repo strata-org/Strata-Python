@@ -27,7 +27,7 @@ The columns are the test under `StrataPythonTest/Admission/admission_tests/`: a 
 without its extension, or a directory whose `.py` files are the program's modules; then `admit` or `reject`, and the IDs of the rules that reject it.  A test passes when its
 rule IDs are exactly the listed ones (none for `admit`), and its verdict equals
 `NAME.expected.admission` beside `NAME.py`: the rejections, one per line, then the
-analysis-based rules left unchecked.
+analysis-based rules left unchecked, then those that are checked.
 
 A test marked `refuse` instead holds modules that CPython 3.12's compiler refuses: the parser
 (`py_to_strata`) refuses each one with its SyntaxError, so no such module reaches the pass. Its
@@ -135,7 +135,7 @@ private meta def runRefusal (pythonCmd tmpDir : System.FilePath) (update : Bool)
       let bytes ← StrataDDM.Util.readBinInputSource astFile.toString
       match StrataPython.readPythonStrataBytes astFile.toString bytes with
       | .ok stmts =>
-        let v := StrataPython.Admission.check #[{ name := "m", stmts }]
+        let v := StrataPython.Admission.check #[{ name := "m", stmts, source := ← IO.FS.readFile f }]
         let rules := ((v.rejections.map (·.rule.id)).qsort (· < ·)).toList.eraseDups
         pure (if rules.isEmpty then "the pass admits it"
           else s!"the pass rejects it by {", ".intercalate rules}")
@@ -173,8 +173,9 @@ private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool) (e
     let isPackage := segs.getLast? == some "__init__"
     let name := if !isDir then e.name
       else ".".intercalate (if isPackage then segs.dropLast else segs)
-    modules := modules.push { name, stmts := ← parse pythonCmd fileTmp f, isPackage }
-    maps := maps.push (name, Lean.FileMap.ofString (← IO.FS.readFile f))
+    let source ← IO.FS.readFile f
+    modules := modules.push { name, stmts := ← parse pythonCmd fileTmp f, isPackage, source }
+    maps := maps.push (name, Lean.FileMap.ofString source)
   let specs ← readSpecs (testDir / s!"{e.path}.specs")
   let verdict := StrataPython.Admission.check modules specs
   let fileMap (m : String) := (maps.find? (·.1 == m)).map (·.2)
@@ -190,7 +191,9 @@ private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool) (e
   let dump := String.join (rejections.toList.map fun r =>
       modTag r.module ++ r.format (fileMap r.module) ++ "\n") ++
     String.join (verdict.unchecked.toList.map fun u =>
-      s!"{modTag u.module}unchecked {u.rule.id}: {u.reason}\n")
+      s!"{modTag u.module}unchecked {u.rule.id}: {u.reason}\n") ++
+    String.join (verdict.checked.toList.map fun c =>
+      s!"{modTag c.module}checked {c.rule.id}\n")
   let golden := testDir / s!"{e.path}{goldenSuffix}"
   if update then
     IO.FS.writeFile golden dump

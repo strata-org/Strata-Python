@@ -1,0 +1,6 @@
+blank_line1 2:0-2:16 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions
+empty_name_first 1:0-1:26 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions
+indented 1:0-1:19 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions
+quoted_in_comment 1:0-1:18 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions
+shebang_line2 2:0-2:16 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions
+vim 1:0-1:32 not yet unmodelled-syntax: the coding declaration cp1252: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8, so the pass can't trust the AST's positions

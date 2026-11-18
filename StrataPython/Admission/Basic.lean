@@ -106,6 +106,12 @@ inductive Rule where
   that doesn't come through it, e.g. a `.ion` file that `pydyn` or `pyAnalyze` reads. It misses
   the compiler's other errors, e.g. `x = *a`, which `unmodelled-syntax` rejects. -/
   | syntaxError
+  /-- A dict or set whose keys change while it is iterated, which PyLate v0 finds. -/
+  | mutationDuringIteration
+  /-- Iteration through `__getitem__` without `__iter__`, which PyLate v0 finds. -/
+  | getitemIteration
+  /-- A TypedDict operation that changes its declared shape, which PyLate v0 finds. -/
+  | typedDictShape
   deriving DecidableEq, Repr, Inhabited
 
 /-- The rule's ID in diagnostics and tests. -/
@@ -138,6 +144,9 @@ def Rule.id : Rule → String
   | .keysBinding => "keys-binding"
   | .unmodelledSyntax => "unmodelled-syntax"
   | .syntaxError => "syntax-error"
+  | .mutationDuringIteration => "mutation-during-iteration"
+  | .getitemIteration => "getitem-iteration"
+  | .typedDictShape => "typed-dict-shape"
 
 /-- Whether the rule rejects by design or not yet. -/
 def Rule.reason : Rule → Reason
@@ -145,7 +154,7 @@ def Rule.reason : Rule → Reason
   | .dynamicCode | .dynamicImport | .threadsSignals | .finalization | .rawMemory | .builtinsModule
   | .introspection | .identity | .hashing | .annotations | .moduleValue | .rigidShapes
   | .frozenClassGraph | .mroBypass | .classNamespace | .metaclass | .rebinding | .importCycle
-  | .syntaxError => .byDesign
+  | .syntaxError | .mutationDuringIteration | .getitemIteration | .typedDictShape => .byDesign
 
 /-- A rejected construct. -/
 structure Rejection where
@@ -197,11 +206,11 @@ def aliasText : alias SourceRange → String
 def isDunder (n : String) : Bool :=
   n.length > 4 && n.startsWith "__" && n.endsWith "__"
 
-/-- The names, import aliases, parameters and class statements among the nodes `ns`
-(`AstWalk.nodes`) that start at a byte where one of them before it starts. The rules key these
-nodes by their start offsets, e.g. a read of a name and the import that binds it, or a class by
-its statement's start, so they require what CPython's parser gives: each of them starts at a byte
-of its own. An AST from elsewhere, e.g. from a rewrite that gives an
+/-- The names, import aliases, parameters, `def` and `class` statements, lambdas and
+comprehensions among the nodes `ns` (`AstWalk.nodes`) that start at a byte where one of them before
+it starts. The rules key these nodes by their start offsets, e.g. a read of a name and the import
+that binds it, or a class by its statement's start, so they require what CPython's parser gives:
+each of them starts at a byte of its own. An AST from elsewhere, e.g. from a rewrite that gives an
 import alias a zero-width range at a later read of its name, may break this, and then a read could
 take another node's verdict; `check` rejects such a module. -/
 def sharedStarts (ns : Array (AstWalk.Node SourceRange)) : Array SourceRange := Id.run do
@@ -213,14 +222,116 @@ def sharedStarts (ns : Array (AstWalk.Node SourceRange)) : Array SourceRange := 
   let mut out : Array SourceRange := #[]
   for n in ns do
     let rs : Array SourceRange := match n with
-      | .expr (.Name r ..) | .stmt (.ClassDef r ..) => #[r]
+      | .expr (.Name r ..) | .stmt (.ClassDef r ..) | .expr (.ListComp r ..) | .expr (.SetComp r ..)
+      | .expr (.DictComp r ..) | .expr (.GeneratorExp r ..) => #[r]
       | .stmt (.Import _ as) | .stmt (.ImportFrom _ _ as _) => as.val.map fun | .mk_alias r .. => r
-      | .stmt (.FunctionDef _ _ args ..) | .stmt (.AsyncFunctionDef _ _ args ..)
-      | .expr (.Lambda _ args _) => argRanges args
+      | .stmt (.FunctionDef r _ args ..) | .stmt (.AsyncFunctionDef r _ args ..)
+      | .expr (.Lambda r args _) => #[r] ++ argRanges args
       | _ => #[]
     for r in rs do
       if seen.contains r.start.byteIdx then out := out.push r
       else seen := seen.insert r.start.byteIdx
+  return out
+
+/-! ## The module's source text and the AST's positions
+
+The AST's exporter gives each node the byte offset where its line starts, counting lines at line
+feeds, plus CPython's column, which counts the UTF-8 bytes of the decoded line. These are the
+node's byte offsets in the module's source text when the text has no carriage return that no line
+feed follows (CPython ends a line there) and is UTF-8 as CPython decodes it: no coding declaration
+names another encoding, unless the text is ASCII and the encoding is ASCII or Latin-1, which
+decode ASCII bytes as themselves. A byte order mark at the start, which CPython's columns don't
+count, puts every position of the first line three bytes before its text; the positions keep
+their order and their nesting. The nesting check (`nestingProblem?`) checks that the nodes nest as
+the tree does and lie in their order, so the pass trusts nothing about the AST's positions
+(`Module`). -/
+
+/-- The encoding that a coding declaration of `name` names (PEP 263), as CPython's tokenizer reads
+the name (`get_normal_name`): `some true` for UTF-8, `some false` for ASCII or Latin-1, which
+decode ASCII bytes as themselves, and `none` for any other. -/
+def declaredEncoding (name : String) : Option Bool :=
+  let n := String.ofList (name.toList.map fun ch => if ch == '_' then '-' else ch.toLower)
+  let family (base : String) : Bool := n == base || n.startsWith (base ++ "-")
+  if family "utf-8" || n == "utf8" then some true
+  else if family "latin-1" || family "iso-8859-1" || family "iso-latin-1" || n == "ascii" ||
+      n == "us-ascii" then some false
+  else none
+
+/-- Whether `c` may come before a coding declaration's `#` on its line (PEP 263): a space, a tab or
+a form feed. -/
+def codingBlank (c : Char) : Bool := c == ' ' || c == '\t' || c == '\x0c'
+
+/-- The encoding name of the coding declaration on the line `line`, as CPython 3.12's tokenizer
+reads it (PEP 263, `get_coding_spec`): the line's first character other than spaces, tabs and form
+feeds is `#`, and some text after it holds `coding:` or `coding=`, then spaces or tabs, then a
+non-empty run of ASCII letters, digits, `-`, `_` and `.`, the name. The first such name of the line
+counts, e.g. `utf-8` in `# coding: utf-8, not coding: cp1252`. -/
+def codingName? (line : String) : Option String :=
+  match line.toList.dropWhile codingBlank with
+  | '#' :: rest => go rest
+  | _ => none
+where
+  /-- The name after `coding:` or `coding=` at the start of `cs`, if any. -/
+  nameAt? (cs : List Char) : Option String :=
+    match cs with
+    | 'c' :: 'o' :: 'd' :: 'i' :: 'n' :: 'g' :: sep :: tail =>
+      let name := (tail.dropWhile fun ch => ch == ' ' || ch == '\t').takeWhile fun ch =>
+        (ch.isAlphanum && ch.toNat < 128) || ch == '-' || ch == '_' || ch == '.'
+      if (sep == ':' || sep == '=') && !name.isEmpty then some (String.ofList name) else none
+    | _ => none
+  /-- The first name after `coding:` or `coding=` in `cs`. -/
+  go : List Char → Option String
+    | [] => none
+    | c :: rest => match nameAt? (c :: rest) with
+      | some name => some name
+      | none => go rest
+
+/-- Whether CPython 3.12's tokenizer looks for a coding declaration on the line after `line`, the
+first line, which holds none: `line` is blank or a comment, i.e. after its spaces, tabs and form
+feeds comes `#`, a carriage return or the line's end. -/
+def blankOrComment (line : String) : Bool :=
+  match line.toList.dropWhile codingBlank with
+  | [] | '#' :: _ | '\r' :: _ => true
+  | _ => false
+
+/-- Why the AST's positions of a module whose statements are `stmts` and whose source text is
+`source` may not be the nodes' byte offsets in `source`, each with where: a text that is missing,
+the first carriage return that no line feed follows, and the coding declaration that CPython 3.12
+reads, if its encoding may decode the text otherwise than UTF-8 does (`declaredEncoding`). CPython
+reads the declaration of the first line, after a byte order mark, if it has one (`codingName?`), or
+else that of the second line, if the first line is blank or a comment (`blankOrComment`). -/
+def sourceFormProblems (stmts : Array (stmt SourceRange)) (source : String) :
+    Array (SourceRange × String) := Id.run do
+  if source.isEmpty then
+    return if stmts.isEmpty then #[] else
+      #[(SourceRange.none, "the module comes without its source text, so the pass can't check the AST's positions")]
+  let bytes := source.toUTF8
+  let at_ (i : Nat) : SourceRange := ⟨⟨i⟩, ⟨i⟩⟩
+  let mut out : Array (SourceRange × String) := #[]
+  -- The ends of the first two lines.
+  let mut lineEnds : Array Nat := #[]
+  for i in [0:bytes.size] do
+    let b := bytes[i]?
+    if b == some 10 && lineEnds.size < 2 then lineEnds := lineEnds.push i
+    if b == some 13 && bytes[i + 1]? != some 10 then
+      out := out.push (at_ i, "a carriage return that no line feed follows: CPython ends a line there, but the AST's positions count lines only at line feeds")
+      break
+  let ascii := bytes.data.all (· < 128)
+  let ends := if lineEnds.size < 2 then lineEnds.push bytes.size else lineEnds
+  let mut lineStart := 0
+  for lineEnd in ends.extract 0 2 do
+    let line := (String.fromUTF8? (bytes.extract lineStart lineEnd)).getD ""
+    let line := if lineStart == 0 then (line.dropPrefix "\uFEFF").toString else line
+    match codingName? line with
+    | some name =>
+      let ok := match declaredEncoding name with
+        | some utf8 => utf8 || ascii
+        | none => false
+      if !ok then
+        out := out.push (⟨⟨lineStart⟩, ⟨lineEnd⟩⟩, s!"the coding declaration {name}: CPython decodes the module with it, but the AST's columns count the bytes of its text as UTF-8")
+      break
+    | none => if !blankOrComment line then break
+    lineStart := lineEnd + 1
   return out
 
 /-- The places where the pattern `p` captures `__debug__`, which CPython 3.12's compiler refuses
@@ -276,13 +387,13 @@ def debugBindings (stmts : Array (stmt SourceRange)) : Array SourceRange :=
         if debug bound then some r else none
   let nodes := AstWalk.nodes stmts
   -- The attribute targets of augmented assignments, which the compiler doesn't check.
-  let augmented : Std.HashSet Nat := nodes.foldl (fun s n => match n with
-    | .stmt (.AugAssign _ (.Attribute r ..) _ _) => s.insert r.start.byteIdx
+  let augmented : Std.HashSet (Nat × Nat) := nodes.foldl (fun s n => match n with
+    | .stmt (.AugAssign _ (.Attribute r ..) _ _) => s.insert (r.start.byteIdx, r.stop.byteIdx)
     | _ => s) {}
   nodes.flatMap fun
     | .expr (.Name r x (.Store _)) | .expr (.Name r x (.Del _)) => if debug x.val then #[r] else #[]
     | .expr (.Attribute r _ x (.Store _)) =>
-      if debug x.val && !augmented.contains r.start.byteIdx then #[r] else #[]
+      if debug x.val && !augmented.contains (r.start.byteIdx, r.stop.byteIdx) then #[r] else #[]
     | .expr (.Lambda _ args _) => argRanges args
     | .expr (.Call _ _ _ kws) => keywordRanges kws
     | .stmt (.FunctionDef r n args _ _ _ _ tps) | .stmt (.AsyncFunctionDef r n args _ _ _ _ tps) =>
@@ -402,14 +513,28 @@ where
         else none
       | _ => none
 
+/-- The range of a statement list, from its first statement, or that statement's first decorator,
+to its last statement's end. A `def` or `class` statement's range starts after its decorators,
+which CPython evaluates in the scope around the statement. -/
+def blockRange? (body : Array (stmt SourceRange)) : Option SourceRange :=
+  match body[0]?, body.back? with
+  | some first, some last =>
+    let decorators := match first with
+      | .FunctionDef _ _ _ _ decos .. | .AsyncFunctionDef _ _ _ _ decos ..
+      | .ClassDef _ _ _ _ _ decos _ => decos.val
+      | _ => #[]
+    let start := match (decorators[0]? : Option (expr SourceRange)) with
+      | some d =>
+        if d.ann.start.byteIdx < first.ann.start.byteIdx then d.ann.start else first.ann.start
+      | none => first.ann.start
+    some ⟨start, last.ann.stop⟩
+  | _, _ => none
+
 /-- The range of a scope's body that a statement opens: a function's or class's body, a
 `lambda`'s body, or a comprehension. Names bound there are not bound in the enclosing scope. -/
 def innerScope? : Node → Option SourceRange
   | .stmt (.FunctionDef _ _ _ body ..) | .stmt (.AsyncFunctionDef _ _ _ body ..)
-  | .stmt (.ClassDef _ _ _ _ body ..) =>
-    match body.val[0]?, body.val.back? with
-    | some first, some last => some ⟨first.ann.start, last.ann.stop⟩
-    | _, _ => none
+  | .stmt (.ClassDef _ _ _ _ body ..) => blockRange? body.val
   | .expr (.Lambda _ _ e) => some e.ann
   | .expr (.ListComp r ..) | .expr (.SetComp r ..) | .expr (.DictComp r ..)
   | .expr (.GeneratorExp r ..) => some r
@@ -448,8 +573,8 @@ structure BindingFacts where
 /-- `f` with the facts that the node `n` gives. -/
 def BindingFacts.add (f : BindingFacts) : Node → BindingFacts
   | .expr (.NamedExpr _ t _) => { f with walrus := f.walrus.insert t.ann.start.byteIdx }
-  | .stmt (.AnnAssign _ t _ v _) =>
-    if v.val.isNone then { f with declared := f.declared.insert t.ann.start.byteIdx } else f
+  | .stmt (.AnnAssign _ (.Name r ..) _ v _) =>
+    if v.val.isNone then { f with declared := f.declared.insert r.start.byteIdx } else f
   | .stmt (.Assign _ ts v _) => match ts.val with
     | #[.Name r _ _] => { f with assigned := f.assigned.insert r.start.byteIdx v }
     | _ => f
@@ -519,11 +644,6 @@ def scopeBindings (body : Array (stmt SourceRange)) (declaredLocal : Bool := fal
     if f.walrus.contains b.range.start.byteIdx then !withinAny bodies b.range
     else !withinAny inner b.range
 
-/-- The range of a statement list, from its first statement to its last. -/
-def blockRange? (body : Array (stmt SourceRange)) : Option SourceRange :=
-  match body[0]?, body.back? with
-  | some first, some last => some ⟨first.ann.start, last.ann.stop⟩
-  | _, _ => none
 
 /-! ## The names of every scope -/
 
@@ -686,7 +806,8 @@ structure ImportFacts where
   /-- The names that each program module binds, and that each spec module declares. -/
   binds : Std.HashMap String (Std.HashSet String) := {}
   /-- For each program module, the modules that its top-level imports load (`importLoads`),
-  each with the end of the first import that loads it. -/
+  each with the end of the first import that loads it. A zero-width import, which a rewrite adds
+  (`nestingProblem?`), counts as loading no module: its range doesn't say where it runs. -/
   loadedBy : Std.HashMap String (Std.HashMap String Nat) := {}
 
 /-- The import facts of a program's modules, each given by its name and its statements, and of
@@ -697,7 +818,7 @@ def ImportFacts.ofModules (modules : Array (String × Array (stmt SourceRange)))
     m.insert name ((scopeBindings stmts).foldl (·.insert ·.name) {})) {}
   let loadedBy := modules.foldl (fun m (name, stmts) =>
     m.insert name (stmts.foldl (fun acc s =>
-      let (l, fl) := importLoads s
+      let (l, fl) := if s.ann.start.byteIdx == s.ann.stop.byteIdx then (#[], #[]) else importLoads s
       (l ++ fl).foldl (fun acc x =>
         if acc.contains x then acc else acc.insert x s.ann.stop.byteIdx) acc) {})) {}
   { binds := specs.foldl (fun m (name, names) =>

@@ -1,5 +1,5 @@
-unchecked first-write-after-init: the pass runs no analysis yet
-unchecked mutation-during-iteration: the pass runs no analysis yet
-unchecked getitem-iteration: the pass runs no analysis yet
-unchecked typed-dict-shape: the pass runs no analysis yet
-unchecked kind-change: the pass runs no analysis yet
+unchecked first-write-after-init: PyLate v0 doesn't analyse the module: class-body-stmt
+unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: class-body-stmt
+unchecked getitem-iteration: PyLate v0 doesn't analyse the module: class-body-stmt
+unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: class-body-stmt
+unchecked kind-change: PyLate v0 doesn't analyse the module: class-body-stmt

@@ -6,3 +6,6 @@ class Conn:
             self.buf = 1
         else:
             self.lines = 2
+
+
+c = Conn(True)

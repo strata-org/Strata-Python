@@ -1,0 +1,1 @@
+14:4-14:4 by design rigid-shapes: store to P.y: field is outside the declared layout; mypy, ty and pyright all reject it, and the composite has no slot for it

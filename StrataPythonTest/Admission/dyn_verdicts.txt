@@ -722,7 +722,7 @@ s363_seq_slot_subclass_alias | reject | unmodelled-dunder
 s364_module_frame_depth_runs | admit
 s365_module_frame_depth_stops | admit
 s366_utf8_bom | admit
-s367_coding_line | admit
+s367_coding_line | reject | unmodelled-syntax
 s368_sym_hash_member | reject | unmodelled-dunder
 s369_sym_hash_member_second | reject | unmodelled-dunder
 s36_rich_twice | reject | unmodelled-builtin, user-equality
@@ -757,7 +757,7 @@ s63_module_class | reject | builtins-module, module-value, unmodelled-builtin, u
 s64_contains_none | reject | unmodelled-dunder
 s65_meta_class_getitem | reject | metaclass, unmodelled-builtin, unmodelled-dunder
 s66_type_two_args | reject | dynamic-code, unmodelled-builtin
-s67_property_setter | admit
+s67_property_setter | reject | rigid-shapes
 s68_mro_override | reject | metaclass, unmodelled-builtin
 s69_del_unset_slot | reject | rigid-shapes
 s70_set_nonslot | admit
