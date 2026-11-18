@@ -265,6 +265,22 @@ def stmtPos : PyStmt → Pos
   | .FunctionDef p .. | .AsyncFunctionDef p .. | .ClassDef p .. | .Match p ..
   | .TypeAlias p .. => p
 
+/-- The dunder attributes a program may name explicitly. The analysis models the protocols that
+call the other dunders (`len(x)` calls `__len__`), but not the dunders themselves as methods or
+values: `d.__delitem__("a")` would change `d` unseen. -/
+def nameableDunders : List String := ["__class__", "__doc__", "__module__", "__name__", "__qualname__"]
+
+/-- Refuses an explicit dunder attribute other than `nameableDunders`. An attribute of `super()`
+is checked where its call is lowered. -/
+def dunderAttrCheck (p : Pos) (value : PyExpr) (attr : String) : Va Unit :=
+  let viaSuper := match value with
+    | .Call _ (.Name _ f _) _ _ => f.val == "super"
+    | _ => false
+  if attr.length > 4 && attr.startsWith "__" && attr.endsWith "__" && !viaSuper &&
+      !nameableDunders.contains attr then
+    violU p "dunder-attribute" s!"the dunder attribute {attr}, which the analysis doesn't model as a method or value"
+  else okU
+
 /-- Whether evaluating `e` twice gives the same value and runs no code: a name or a constant. -/
 def isRepeatable (e : PyExpr) : Bool :=
   match e with
@@ -531,7 +547,8 @@ partial def lowerExpr (cx : Cx) (e : PyExpr) : Va Expr :=
             (Va.traverse (fun ((pr, o), i) => lowerPair pr o i) (pairs.zip opList).zipIdx)
         else viol p "unsupported-node" "malformed Compare node")
   | .Attribute p value attr _ =>
-    Va.map (fun v => Expr.attr p v attr.val) (lowerExpr cx value)
+    Va.also (dunderAttrCheck p value attr.val) <|
+      Va.map (fun v => Expr.attr p v attr.val) (lowerExpr cx value)
   | .Subscript p value slice _ =>
     match slice with
     | .Slice .. =>
@@ -561,8 +578,12 @@ partial def lowerExpr (cx : Cx) (e : PyExpr) : Va Expr :=
     let superChk : Va Unit :=
       match superShape with
       | none => okU
-      | some (_, ip, zeroArg) =>
-        if !zeroArg then
+      | some (meth, ip, zeroArg) =>
+        if ["__setattr__", "__delattr__", "__getattribute__"].contains meth then
+          -- These would reach `object`'s attribute protocol, as `setattr` would.
+          violU ip "dunder-attribute"
+            s!"super().{meth}, which the analysis doesn't model"
+        else if !zeroArg then
           violU ip "super-form"
             "super(C, self) is outside the subset: the zero-argument form is the only one admitted, because it fixes the owner class lexically"
         else if cx.clsName.isNone then
@@ -697,7 +718,8 @@ partial def lowerTarget (cx : Cx) (e : PyExpr) : Va Target :=
       viol p "shadowed-builtin" s!"binding {n} shadows a name the analyzer gives builtin semantics"
     else pure (.tname p n)
   | .Attribute p value attr _ =>
-    Va.map (fun v => Target.tattr p v attr.val) (lowerExpr cx value)
+    Va.also (dunderAttrCheck p value attr.val) <|
+      Va.map (fun v => Target.tattr p v attr.val) (lowerExpr cx value)
   | .Subscript p value slice _ =>
     Va.map2 (Target.tsub p) (lowerExpr cx value) (lowerExpr cx slice)
   | .Tuple p elts _ =>

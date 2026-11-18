@@ -836,6 +836,27 @@
    "source": "a, b = [1, 2, 3]\n"
   },
   {
+   "name": "class_call_raises_user_error",
+   "rule": "transfer:attr-builtin-surface",
+   "source": "class MyError(Exception):\n    pass\n\n\nclass A:\n    def __init__(self, x: int) -> None:\n        if x < 0:\n            raise MyError()\n\n\na = A(1)\ntry:\n    a.__class__(-1)\n    r = 2\nexcept MyError:\n    r = \"caught\"\n"
+  },
+  {
+   "name": "stop_iteration_value",
+   "rule": "transfer:attr-builtin-surface",
+   "source": "try:\n    raise StopIteration(5)\nexcept StopIteration as e:\n    v = e.value\n"
+  },
+  {
+   "name": "object_str_runs_user_repr",
+   "rule": "transfer:attr-builtin-surface",
+   "source": "class MyError(Exception):\n    pass\n\n\nclass A:\n    def __repr__(self) -> str:\n        raise MyError()\n\n    def show(self) -> str:\n        return super().__str__()\n\n\ntry:\n    s = A().show()\n    r = 2\nexcept MyError:\n    r = \"caught\"\n"
+  },
+  {
+   "expect": "rejected",
+   "name": "super_setattr_rejected",
+   "rule": "transfer:attr-builtin-surface",
+   "source": "class A:\n    def put(self) -> None:\n        super().__setattr__(\"y\", 2)\n\n\nA().put()\n"
+  },
+  {
    "name": "instance_shadows_class",
    "rule": "transfer:attr-instance-then-mro",
    "source": "class B:\n    def m(self):\n        return 1\n\nclass D(B):\n    def m(self):\n        return 2\n\nv = D().m()\n"
@@ -1015,6 +1036,21 @@
    "name": "no_iter_uses_getitem",
    "rule": "transfer:iteration-getitem-fallback",
    "source": "class C:\n    def __getitem__(self, i):\n        if i > 2:\n            raise IndexError(i)\n        return i\n\nseen = []\nfor x in C():\n    seen.append(x)\n"
+  },
+  {
+   "name": "key_added_in_loop",
+   "rule": "transfer:iteration-keys-changed",
+   "source": "d = {\"a\": 1}\nfor k in d:\n    d[\"b\"] = 2\n"
+  },
+  {
+   "name": "element_removed_in_loop",
+   "rule": "transfer:iteration-keys-changed",
+   "source": "s = {1, 2}\nfor x in s:\n    s.discard(x)\n"
+  },
+  {
+   "name": "key_added_before_next",
+   "rule": "transfer:iteration-keys-changed",
+   "source": "d = {\"a\": 1}\nit = iter(d)\nd[\"z\"] = 1\nv = next(it)\n"
   },
   {
    "name": "generator_exhausts",

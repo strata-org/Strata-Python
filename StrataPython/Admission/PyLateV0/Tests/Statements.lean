@@ -404,12 +404,16 @@ def testAssertRouting : IO Unit := do
   | some state =>
     ensure (containsTag (state.envGet "assert_side") .tbool)
       "assert true side did not use refined state"
+    -- A false condition raises, so the normal state keeps only the true side's refinement.
+    ensure (!containsTag (state.envGet "assert_side") .tstr)
+      "assert continued on its false side"
   | none => throw (IO.userError "assert lost feasible true side")
   let failed <- findRaised result "AssertionError"
   ensure (containsTag (failed.state.envGet "assert_side") .tstr)
     "AssertionError did not retain the refined false state"
-  ensure (finalContext.obligations.any (·.kind == "assert"))
-    "assertion obligation was not recorded"
+  -- Both outcomes of a false condition are modelled, so the assert files no obligation.
+  ensure (!finalContext.obligations.any (·.kind == "assert"))
+    "the assert files an obligation"
 
   let evalFailure : Stmt :=
     .assertS (position 141) (boolExpr 900 true)

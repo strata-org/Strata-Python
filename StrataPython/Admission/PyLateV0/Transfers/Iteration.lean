@@ -227,6 +227,7 @@ partial def iter (services : Services) (position : Pos) (source : AbsVal)
     | _ =>
       if builtinIterable tag then
         record position "iter" "iter(..)" tag.render "builtin __iter__"
+        obligeKeysStable position selected
         let (iterator, postState) :=
           allocateIterator position iteratorSourceCell selected
             (elemOf state selected) state
@@ -264,6 +265,19 @@ def abstractIteratorNext (position : Pos) (iterator : AbsVal)
   if emptiness.mayBeEmpty then
     output := addExhaustion position output state
   pure output
+
+/-- The RuntimeError a builtin iterator's next step raises when the dict or set it walks may
+have changed its keys since the iterator was made (`AState.markKeysChanged`).
+
+CLAIM iteration-keys-changed: a dict or set whose keys change during iteration over it raises
+RuntimeError at the next step. -/
+def keysChangedRaise (position : Pos) (iterator : AbsVal) (state : AState) : M Flow := do
+  if iterator.locs.any fun l => !(state.heapGet l .keysChanged).isBot then
+    -- The step may also go on normally: the keys may not have changed.
+    record position "next" "iteration step" "iterator" "step"
+    record position "next" "iteration step" "iterator" "!RuntimeError"
+    machineRaise position "RuntimeError" state
+  else pure {}
 
 partial def sequenceNext (services : Services) (position : Pos)
     (source : AbsVal) (state : AState) : M Flow := do
@@ -316,6 +330,7 @@ partial def generatorNext (services : Services) (position : Pos)
   if !builtinSource.isBot then
     output := output.join
       (← abstractIteratorNext position iterator location state)
+    output := output.join (← keysChangedRaise position iterator state)
   if sequenceSource.isBot && builtinSource.isBot then
     output := output.join
       (← abstractIteratorNext position iterator location state)

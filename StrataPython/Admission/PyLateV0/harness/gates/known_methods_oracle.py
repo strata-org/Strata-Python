@@ -12,6 +12,9 @@ because a property is an attribute read and not a method. A name CPython has and
 table lacks is a gap that reports as nothing; a name the table has and CPython
 lacks is a rule for a method that does not exist.
 
+It also checks `builtinDunders` against every underscore name `dir` gives: a dunder
+missing there would be claimed a guaranteed AttributeError.
+
 Run: python3.13 tests/known_methods_oracle.py
 """
 from __future__ import annotations
@@ -31,6 +34,10 @@ TABLES = paths.METHOD_INVENTORY
 #: method surface `knownMethods` claims to enumerate are listed; `tobj` and the
 #: view tags are program-defined or synthesised and have no CPython counterpart.
 TAGS = {
+    "tbool": bool,
+    "tint": int,
+    "tfloat": float,
+    "tcomplex": complex,
     "tstr": str,
     "tbytes": bytes,
     "tlist": list,
@@ -49,6 +56,30 @@ def table_methods(source: str, tag: str) -> list[str] | None:
     start = source.index(marker)
     end = source.index("]", start)
     return sorted(set(re.findall(r'"([a-z_0-9]+)"', source[start:end])))
+
+
+#: The tags `builtinDunders` covers, beyond `TAGS`.
+DUNDER_TAGS = {**TAGS, "tnone": type(None), "tnotimpl": type(NotImplemented),
+               "tgen": type(x for x in [])}
+
+
+def lean_list(text: str) -> list[str]:
+    """The string literals of the first `[...]` in `text`."""
+    start = text.index("[")
+    return sorted(set(re.findall(r'"([A-Za-z_0-9]+)"', text[start:text.index("]", start)])))
+
+
+def table_dunders(source: str) -> dict[str, list[str]]:
+    """`objectDunders` plus each arm of `builtinDunders`, per tag."""
+    base = lean_list(source[source.index("def objectDunders"):])
+    body = source[source.index("def builtinDunders"):]
+    body = body[:body.index("| _ =>")]
+    out: dict[str, list[str]] = {}
+    for arm in re.finditer(r"\| ((?:\.t[a-z]+ \| )*\.t[a-z]+) =>", body):
+        names = lean_list(body[arm.end():])
+        for tag in re.findall(r"\.(t[a-z]+)", arm.group(1)):
+            out[tag] = sorted(set(base) | set(names))
+    return out
 
 
 def main() -> int:
@@ -79,6 +110,47 @@ def main() -> int:
         if extra:
             failures.append(
                 f"{tag}: the table lists {extra} which CPython does not have")
+
+    # The dunder surface: every underscore name `dir` gives, callable or not. A name
+    # CPython has and the table lacks would be claimed a guaranteed AttributeError.
+    dunders = table_dunders(source)
+    for tag, builtin in sorted(DUNDER_TAGS.items()):
+        listed = dunders.get(tag, sorted(lean_list(source[source.index("def objectDunders"):])))
+        actual = sorted(n for n in dir(builtin) if n.startswith("_"))
+        missing = [n for n in actual if n not in listed]
+        extra = [n for n in listed if n not in actual]
+        print(f"  {tag:8} dunders {len(listed):3}  CPython {len(actual):3}  "
+              f"{'ok' if not missing and not extra else 'DRIFT'}")
+        if missing:
+            failures.append(f"{tag}: CPython has dunders {missing} which builtinDunders lacks")
+        if extra:
+            failures.append(f"{tag}: builtinDunders lists {extra} which CPython does not have")
+
+    # The attributes an instance of each builtin exception class has, besides dunders and
+    # object's: the common ones plus the class's own arm of `exceptionAttrsOf`.
+    import builtins
+    body = source[source.index("def exceptionAttrsOf"):]
+    body = body[:body.index("| _ =>")]
+    common = lean_list(body)
+    arms: dict[str, list[str]] = {}
+    for arm in re.finditer(r'\| ((?:"[A-Za-z]+" \| )*"[A-Za-z]+") =>', body):
+        names = lean_list(body[arm.end():])
+        for cls in re.findall(r'"([A-Za-z]+)"', arm.group(1)):
+            arms[cls] = names
+    exc_source = open(os.path.join(os.path.dirname(TABLES), "..", "Syntax", "ClassTable.lean")).read()
+    exc_names = ["BaseException"] + re.findall(r'\("([A-Za-z]+)", "[A-Za-z]+"\)', exc_source)
+    bad = 0
+    import dataclasses
+    for cls in exc_names:
+        # The analysis takes the union over the class's MRO, as here.
+        klass = getattr(builtins, cls, None) or getattr(dataclasses, cls)
+        listed = sorted(set(common).union(*(arms.get(k.__name__, []) for k in klass.__mro__)))
+        actual = sorted(n for n in dir(klass)
+                        if n not in dir(object) and not (n.startswith("__") and n.endswith("__")))
+        if listed != actual:
+            bad += 1
+            failures.append(f"exceptionAttrsOf {cls} lists {listed}, CPython has {actual}")
+    print(f"  exception classes {len(exc_names):3}  {'ok' if bad == 0 else 'DRIFT'}")
 
     if failures:
         print()

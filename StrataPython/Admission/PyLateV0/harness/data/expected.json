@@ -518,6 +518,13 @@
   ],
   "status": "rejected"
  },
+ "admission/reject_dunder_attribute.py": {
+  "rules": [
+   "dunder-attribute",
+   "dunder-attribute"
+  ],
+  "status": "rejected"
+ },
  "admission/reject_duplicate_class.py": {
   "rules": [
    "duplicate-class",
@@ -603,6 +610,7 @@
  },
  "admission/reject_hook_override.py": {
   "rules": [
+   "dunder-attribute",
    "hook-override",
    "hook-override",
    "hook-override",
@@ -887,7 +895,7 @@
  },
  "admission/reject_shape_store_dict.py": {
   "rules": [
-   "shape-store"
+   "dunder-attribute"
   ],
   "status": "rejected"
  },
@@ -2622,6 +2630,32 @@
    "status": "accepted"
   }
  },
+ "semantics/assert_narrowing.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 2,
+   "policy": "audit",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 2,
+   "policy": "eafp",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 2,
+   "policy": "strict",
+   "sites": 3,
+   "status": "accepted"
+  }
+ },
  "semantics/binary_dispatch_soundness.py": {
   "audit": {
    "aborts": 0,
@@ -2671,6 +2705,32 @@
    "devirt": 16,
    "policy": "strict",
    "sites": 20,
+   "status": "accepted"
+  }
+ },
+ "semantics/builtin_attribute_surface.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 6,
+   "policy": "audit",
+   "sites": 8,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 10,
+   "deferred": 1,
+   "devirt": 6,
+   "policy": "eafp",
+   "sites": 8,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 13,
+   "deferred": 1,
+   "devirt": 6,
+   "policy": "strict",
+   "sites": 8,
    "status": "accepted"
   }
  },
@@ -2804,6 +2864,32 @@
    "status": "accepted"
   }
  },
+ "semantics/exception_attributes.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "audit",
+   "sites": 1,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "eafp",
+   "sites": 1,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 1,
+   "policy": "strict",
+   "sites": 1,
+   "status": "accepted"
+  }
+ },
  "semantics/generator_close_cleanup.py": {
   "audit": {
    "aborts": 0,
@@ -2908,6 +2994,32 @@
    "status": "accepted"
   }
  },
+ "semantics/iteration_keys_obligation.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 2,
+   "policy": "audit",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 2,
+   "policy": "eafp",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 2,
+   "policy": "strict",
+   "sites": 3,
+   "status": "accepted"
+  }
+ },
  "semantics/key_presence_precision.py": {
   "audit": {
    "aborts": 0,
@@ -2931,6 +3043,110 @@
    "devirt": 11,
    "policy": "strict",
    "sites": 14,
+   "status": "accepted"
+  }
+ },
+ "semantics/mutation_during_iteration.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 2,
+   "devirt": 0,
+   "policy": "audit",
+   "sites": 10,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 1,
+   "deferred": 2,
+   "devirt": 0,
+   "policy": "eafp",
+   "sites": 10,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 2,
+   "deferred": 2,
+   "devirt": 0,
+   "policy": "strict",
+   "sites": 10,
+   "status": "accepted"
+  }
+ },
+ "semantics/opaque_calls_raise.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 1,
+   "devirt": 1,
+   "policy": "audit",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 10,
+   "deferred": 1,
+   "devirt": 1,
+   "policy": "eafp",
+   "sites": 3,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 13,
+   "deferred": 1,
+   "devirt": 1,
+   "policy": "strict",
+   "sites": 3,
+   "status": "accepted"
+  }
+ },
+ "semantics/param_alias.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 2,
+   "devirt": 5,
+   "policy": "audit",
+   "sites": 7,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 2,
+   "devirt": 5,
+   "policy": "eafp",
+   "sites": 7,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 2,
+   "devirt": 5,
+   "policy": "strict",
+   "sites": 7,
+   "status": "accepted"
+  }
+ },
+ "semantics/param_exact_class.py": {
+  "audit": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 5,
+   "policy": "audit",
+   "sites": 5,
+   "status": "accepted"
+  },
+  "eafp": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 5,
+   "policy": "eafp",
+   "sites": 5,
+   "status": "accepted"
+  },
+  "strict": {
+   "aborts": 0,
+   "deferred": 0,
+   "devirt": 5,
+   "policy": "strict",
+   "sites": 5,
    "status": "accepted"
   }
  },

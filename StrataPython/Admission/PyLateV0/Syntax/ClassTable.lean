@@ -311,4 +311,10 @@ def excMro (t : ClassTable) (e : String) : List String :=
 def excCaught (t : ClassTable) (raised handler : String) : Bool :=
   (excMro t raised).contains handler
 
+/-- Every exception class a call of unknown code may raise: the builtin ones and the program's.
+Each is its own arm, so a handler catches exactly the arms its class covers. -/
+def anyRaisableClasses (t : ClassTable) : List String :=
+  builtinExcs ++ t.filterMap fun (n, _) =>
+    if !builtinExcs.contains n && excCaught t n "BaseException" then some n else none
+
 end StrataPython.Admission.PyLateV0

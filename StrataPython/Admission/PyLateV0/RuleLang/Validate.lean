@@ -54,7 +54,7 @@ def internalRaises : Plan -> List String
     candidates.flatMap internalRaises ++ internalRaises fallback
   | .evalChild _ next | .evalChildren _ next => internalRaises next
   | .returnWith _ | .breakLoop | .continueLoop => []
-  | .obligate _ _ next => internalRaises next
+  | .obligate _ _ next | .report _ _ next => internalRaises next
   | .evalBody _ next => internalRaises next
   | .bindTarget _ _ next => internalRaises next
   | .deleteTarget _ next => internalRaises next
@@ -80,7 +80,7 @@ def raiseClasses : Plan -> List String
     candidates.flatMap raiseClasses ++ raiseClasses fallback
   | .evalChild _ next | .evalChildren _ next => raiseClasses next
   | .returnWith _ | .breakLoop | .continueLoop => []
-  | .obligate _ _ next => raiseClasses next
+  | .obligate _ _ next | .report _ _ next => raiseClasses next
   | .evalBody _ next => raiseClasses next
   | .bindTarget _ _ next => raiseClasses next
   | .deleteTarget _ next => raiseClasses next
@@ -105,7 +105,7 @@ def mutations : Plan -> List Mutation
     candidates.flatMap mutations ++ mutations fallback
   | .evalChild _ next | .evalChildren _ next => mutations next
   | .returnWith _ | .breakLoop | .continueLoop => []
-  | .obligate _ _ next => mutations next
+  | .obligate _ _ next | .report _ _ next => mutations next
   | .evalBody _ next => mutations next
   | .bindTarget _ _ next => mutations next
   | .deleteTarget _ next => mutations next

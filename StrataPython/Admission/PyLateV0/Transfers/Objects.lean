@@ -151,6 +151,9 @@ def indexMayBeOther (index : AbsVal) : Bool :=
 
     CLAIM attr-instance-then-mro: attribute lookup reads the instance, then the
     MRO in linearization order.
+    CLAIM attr-builtin-surface: a real attribute of a builtin value or an exception, such as
+    `x.__class__` or `e.value`, reads as a value, and a call through one may raise what the
+    code it runs raises.
     CLAIM attr-miss-is-attributeerror: a name in neither the instance nor the
     MRO is an `AttributeError`. There is no `__getattr__` hook to consult: a
     class defining one is rejected by `Syntax/Check.lean` rather than modeled
@@ -221,6 +224,17 @@ partial def attributeRead (services : Services) (p : Pos)
               oblige p "attr-missing"
                 s!"read of {className}.{name}: field not in the class layout"
               result := result.join (normal present state)
+            else if name == "__class__" then
+              resCase p "getattr" s!".{name}" tag.render s!"class {className}"
+              result := result.join (normal (V [.ttype] (classes := [className])) state)
+            else if userObjectDunders.contains name ||
+                (excMro context.classes className).any (exceptionAttrsOf · |>.contains name) then
+              resCase p "getattr" s!".{name}" tag.render "unmodelled"
+              oblige p "dispatch-any" s!"attribute {className}.{name} is real but not modelled"
+              result := result.join (normal anyV state)
+              if name == "characters_written" then
+                result ← addMachineRaise p result "AttributeError"
+                  (narrowReceiver receiverExpr (receiver.restrictTags [tag]) state)
             else
               resCase p "getattr" s!".{name}" tag.render "!AttributeError"
               result ← addMachineRaise p result "AttributeError"
@@ -234,10 +248,6 @@ partial def attributeRead (services : Services) (p : Pos)
       oblige p "dispatch-any"
         s!"attribute .{name} on a dictionary view is not specialized"
       result := result.join (normal anyV state)
-    | .tnone =>
-      resCase p "getattr" s!".{name}" "none" "!AttributeError"
-      result ← addMachineRaise p result "AttributeError"
-        (narrowReceiver receiverExpr (receiver.restrictTags [tag]) state)
     | _ =>
       -- A builtin is not attributeless. It has properties, which are reads with a
       -- value, and methods, which read as bound methods. Falling through to
@@ -269,6 +279,13 @@ partial def attributeRead (services : Services) (p : Pos)
         -- resolver knows a FuncDef by that name, so a `tfunc` would be a
         -- callable target that resolves to nothing. `any` calls back as
         -- deferred dispatch, which is the conservative answer.
+        result := result.join (normal anyV state)
+      else if name == "__class__" && builtinTypeNames.contains tag.render then
+        resCase p "getattr" s!".{name}" tag.render s!"class {tag.render}"
+        result := result.join (normal (V [.ttype] (classes := [tag.render])) state)
+      else if (builtinDunders tag).contains name then
+        resCase p "getattr" s!".{name}" tag.render "unmodelled"
+        oblige p "dispatch-any" s!"attribute .{name} on {tag.render} is real but not modelled"
         result := result.join (normal anyV state)
       else
         -- Reported unconditionally. The suppression this replaces fired exactly

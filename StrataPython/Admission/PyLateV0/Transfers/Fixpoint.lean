@@ -14,6 +14,7 @@ backedge is below the current invariant.
 module
 
 public import StrataPython.Admission.PyLateV0.Transfers.Statements
+public import StrataPython.Admission.PyLateV0.Transfers.Iteration
 
 @[expose] public section
 
@@ -374,6 +375,21 @@ def whileFixpoint (services : Services) (spec : WhileSpec)
     snapJoin .loopExit spec.position exitState
   pure result
 
+/-- A loop over a builtin value walks the value itself, with no iterator object to mark when
+its keys change. So the loop gets a probe iterator over its source, at its own position, for
+the time the loop runs. Its site is synthetic, so it is distinct from every allocation. -/
+def probeLoc (position : Pos) : Loc := ⟨position.id.synth 0, .gen, true⟩
+
+def addProbe (position : Pos) (source : AbsVal) (state : AState) : AState :=
+  (state.heapDel (probeLoc position) .keysChanged).heapSet (probeLoc position) .iteratorSource source
+
+def dropProbe (position : Pos) (state : AState) : AState :=
+  (state.heapDel (probeLoc position) .keysChanged).heapDel (probeLoc position) .iteratorSource
+
+/-- The loop's iterator together with its probe. -/
+def withProbe (position : Pos) (iterator : AbsVal) : AbsVal :=
+  { iterator with locs := probeLoc position :: iterator.locs }
+
 /-- Python `for`: iterable evaluation precedes target binding, binding
     failures retain their exact state, and generator-body summaries surface
     at the stabilized iteration state. -/
@@ -393,6 +409,7 @@ def forFixpoint (services : Services) (spec : ForSpec)
         definitelyNonempty iteratorValue iteratorState
       let iterState := exhaustGenerators iteratorValue iteratorState
       let element := iterationElement iterState iteratorValue
+      let iterState := addProbe spec.position iteratorValue iterState
       let generatorClasses <-
         services.generatorExceptions iteratorValue
       if element.isBot && !(Tag.tany ∈ iteratorValue.tags) then
@@ -401,20 +418,23 @@ def forFixpoint (services : Services) (spec : ForSpec)
             (generatorRaisedAt spec.position generatorClasses iterState))
         result := result.join
           (← executeElse services spec.elseBody iterState)
-        pure result
+        pure (mapStates result (dropProbe spec.position))
       else
         let iteration :=
           IterationSpec.forBody spec.target element spec.body
         let fixed <-
           close services spec.position iteration iterState
         result := result.join fixed.escaped
+        result := result.join (completionOfRaised
+          (← Iteration.keysChangedRaise spec.position (withProbe spec.position iteratorValue)
+            fixed.invariant).raised)
         result := result.join
           (completionOfRaised
             (generatorRaisedAt spec.position generatorClasses fixed.invariant))
         if !definitelyHasElement || fixed.progressed then
           result := result.join
             (← executeElse services spec.elseBody fixed.invariant)
-        pure result
+        pure (mapStates result (dropProbe spec.position))
 
 /-- One-generator list/set/dict/generator comprehension.  The result object
     is allocated before iteration, so repeated allocations in element
@@ -440,6 +460,7 @@ def comprehension (services : Services) (spec : ComprehensionSpec)
       let cls := compClass spec.form
       let (resultValue, allocated) :=
         allocate iteratorState spec.position.id cls []
+      let allocated := addProbe spec.position iteratorValue allocated
       let location : Loc := ⟨spec.position.id, cls, true⟩
       let iteration := IterationSpec.comprehensionBody
         spec.position spec.form spec.target iteratorValue spec.filters
@@ -450,7 +471,11 @@ def comprehension (services : Services) (spec : ComprehensionSpec)
         services.generatorExceptions iteratorValue
       let iterationRaised := fixed.escaped.raised.join
         (generatorRaisedAt spec.position generatorClasses fixed.invariant)
-      let mut finalState := fixed.invariant.envSet spec.target saved
+      let iterationRaised := iterationRaised.join
+        (← Iteration.keysChangedRaise spec.position (withProbe spec.position iteratorValue)
+          fixed.invariant).raised
+      let iterationRaised := mapRaisedStates iterationRaised (dropProbe spec.position)
+      let mut finalState := (dropProbe spec.position fixed.invariant).envSet spec.target saved
       if spec.filters.isEmpty && fixed.produced &&
           definitelyHasElement &&
           (spec.form.kind != .cgen || iterationRaised.cases.isEmpty) then
@@ -458,6 +483,7 @@ def comprehension (services : Services) (spec : ComprehensionSpec)
       finalState := exhaustGenerators iteratorValue finalState
       match spec.form with
       | .generator _ =>
+        obligeKeysStable spec.position iteratorValue
         recordGeneratorExceptions spec.position.id iterationRaised
         oblige spec.position "special-method"
           "generator expression analyzed eagerly: suspension interleaving asserted away"

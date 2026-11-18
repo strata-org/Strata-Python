@@ -558,5 +558,12 @@
    "property-accessor",
    "without its property"
   ]
+ ],
+ "obligation_kinds": [
+  "dispatch-any",
+  "external-havoc",
+  "iteration-keys",
+  "param-alias",
+  "param-exact-class"
  ]
 }

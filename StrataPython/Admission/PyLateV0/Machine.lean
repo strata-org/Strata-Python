@@ -149,11 +149,110 @@ def addrAt (c : Actx) (pp : PP) : Addr :=
     frames := c.ctxFrames.map (·.1) }
 
 
+/-- File an obligation. Two obligations of one kind at one node are distinct when their
+details differ, e.g. two fields of a class that `__init__` leaves unset. -/
 def oblige (p : Pos) (kind detail : String) : M Unit :=
   modify fun c =>
-    if c.obligations.any (fun o => o.node == p.id && o.kind == kind) then c
+    if c.obligations.any (fun o => o.node == p.id && o.kind == kind && o.detail == detail) then c
     else { c with obligations :=
       c.obligations ++ [⟨p.line, p.col, p.id, kind, detail⟩] }
+
+/-- Whether one object may have both location classes: the same class, two dicts (a TypedDict is
+a dict), or a user class with anything, since a class may derive from it and from the other.
+Two different builtin classes can't share an object: CPython refuses `class X(dict, set)`. -/
+def mayBeSameObject (a b : LocCls) : Bool :=
+  let dictish := fun (c : LocCls) => match c with
+    | .dict | .td _ => true
+    | _ => false
+  let isObj := fun (c : LocCls) => match c with
+    | .obj _ => true
+    | _ => false
+  a == b || isObj a || isObj b || (dictish a && dictish b)
+
+/-- The cells of `st`, grouped by their location, each group in order of the cells' names with an
+`elem` summary last. -/
+def cellsByLoc (st : AState) : Std.HashMap Loc (Array (CellSelector × AbsVal)) :=
+  let key := fun (f : CellSelector) => (f == .elem, f.render)
+  let grouped := st.heap.fold (init := ({} : Std.HashMap Loc (Array (CellSelector × AbsVal))))
+    fun m (l, f) v => m.insert l ((m.getD l #[]).push (f, v))
+  grouped.map fun _ cells => cells.qsort fun a b =>
+    let (x, y) := (key a.1, key b.1)
+    (!x.1 && y.1) || (x.1 == y.1 && x.2 < y.2)
+
+/-- The pairs of access paths, from the named `roots`, to two different locations of `st` that
+may be the same object (`mayBeSameObject`): the first `keep` of them, and whether there are more.
+Each location is named by the first path found, breadth first, with each location's cells in
+order of their names and an `elem` summary last, so that a tuple's objects are named by their
+slots. -/
+def aliasPairs (st : AState) (roots : List (String × AbsVal)) (keep : Nat := 3) :
+    Array (String × String) × Bool := Id.run do
+  let cells := cellsByLoc st
+  let mut seen : Std.HashSet Loc := {}
+  let mut found : Array (String × Loc) := #[]
+  let mut frontier : Array (String × Loc) := (roots.flatMap fun (n, v) => v.locs.map (n, ·)).toArray
+  -- Each round adds at least one location or ends, so these rounds are enough.
+  for _ in [0:st.heap.size + roots.length + 1] do
+    if frontier.isEmpty then break
+    let mut next : Array (String × Loc) := #[]
+    for (path, l) in frontier do
+      if seen.contains l then continue
+      seen := seen.insert l
+      found := found.push (path, l)
+      for (f, v) in cells.getD l #[] do
+        for child in v.locs do
+          next := next.push (s!"{path}.{f.render}", child)
+    frontier := next
+  -- Out of rounds: no pair is ruled out.
+  if !frontier.isEmpty then return (#[("the parameters", "every object they reach")], false)
+  let mut shown : Array (String × String) := #[]
+  for i in [0:found.size] do
+    for j in [i + 1:found.size] do
+      if let (some (p, a), some (q, b)) := (found[i]?, found[j]?) then
+        if mayBeSameObject a.cls b.cls then
+          if shown.size == keep then return (shown, true)
+          shown := shown.push (p, q)
+  return (shown, false)
+
+/-- The class a value of this tag has, if CPython lets a program subclass it. A subclass may
+override any method, so a value of one is not modelled by its base's rules. `bool`, `None`,
+`range`, generators, functions and `NotImplemented` can't be subclassed. -/
+def subclassableClass : Tag → Option String
+  | .tobj c => some c
+  | .tint => some "int" | .tfloat => some "float" | .tcomplex => some "complex"
+  | .tstr => some "str" | .tbytes => some "bytes" | .tlist => some "list"
+  | .tdict => some "dict" | .tset => some "set" | .ttuple => some "tuple"
+  | _ => none
+
+/-- The subclassable classes of the `roots` and of every value they reach in `st`. Each round
+adds at least one location or ends; if the rounds ran out, the answer is `["any class"]`. -/
+def exactClassesReached (st : AState) (roots : List AbsVal) : List String := Id.run do
+  let mut seen : Std.HashSet Loc := {}
+  let mut out : List String := []
+  for v in roots do
+    out := out ++ v.tags.filterMap subclassableClass
+  let cells := cellsByLoc st
+  let mut frontier : Array Loc := (roots.flatMap (·.locs)).toArray
+  for _ in [0:st.heap.size + roots.length + 1] do
+    if frontier.isEmpty then break
+    let mut next : Array Loc := #[]
+    for l in frontier do
+      if seen.contains l then continue
+      seen := seen.insert l
+      for (_, v) in cells.getD l #[] do
+        out := out ++ v.tags.filterMap subclassableClass
+        next := next ++ v.locs.toArray
+    frontier := next
+  if !frontier.isEmpty then return ["any class"]
+  return out.eraseDups.mergeSort (· ≤ ·)
+
+/-- The obligation of an iterator over a dict or set made outside a `for` loop or a
+comprehension, e.g. by `iter(d)` or a generator expression. Only those loops check that the keys
+don't change while they run, so here the keys must not change while the iterator is live. -/
+def obligeKeysStable (p : Pos) (source : AbsVal) : M Unit := do
+  let keyed : List Tag := [.tdict, .tset, .tdictkeys, .tdictitems, .tdictvalues]
+  if source.tags.any keyed.contains then
+    oblige p "iteration-keys"
+      "an iterator over a dict or set: its keys must not change while the iterator is live"
 
 def joinOutcome (old new : String) : String :=
   let parts := old.splitOn " | "
@@ -318,8 +417,9 @@ def resResult (p : Pos) (v : AbsVal) : M Unit :=
             then r.perCtx.map (fun (l, s) =>
               if l == lbl then (l, slice') else (l, s))
             else r.perCtx ++ [(lbl, slice')]
+          -- The site's result is the join of each context's result.
           (i, { r with
-                result := v
+                result := r.result.join v
                 perCtx := perCtx })
         else (i, r)) }
 
@@ -682,7 +782,14 @@ def havocReachable (p : Pos) (args : List AbsVal) (st : AState) :
             | none => anyV
           | _, _ => anyV
         | _ => anyV
+      -- External code may also remove a literal key.
+      let contract := match f with
+        | .literalKey _ => contract.join (V [.tmissing])
+        | _ => contract
       st := st.heapJoin l f contract
+  -- External code may add to or empty any collection it can reach.
+  for l in locs do
+    if l.cls.tracksEmptiness then st := st.emptinessSet l .top
   return st
 
 def excsAfterGen (ts : Fset String) : Fset String :=

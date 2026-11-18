@@ -232,6 +232,13 @@ def narrowReceiverExpr (recvExpr : Option Expr) (narrowed : AbsVal)
   | some (.name _ x) => if (st.envGet x).isBot then st else st.envSet x narrowed
   | _ => st
 
+/-- The raises of an opaque call: every class in `classes`, each reported at the site. -/
+def opaqueRaises (p : Pos) (desc tag : String) (exc : Exc) (st : AState)
+    (classes : List String) : M Exc := do
+  for cls in classes do
+    resCase p "call" desc tag s!"!{cls}"
+  mraise p exc st classes
+
 mutual
 
 partial def v2CallServices : RuleDriven.Calls.Services :=
@@ -998,15 +1005,26 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
           if r.hasNormal then outSt := joinOpt outSt (some (r.stateOr st))
           exc := exc.joinE r.exc
         | none =>
-          resCase p "call" desc (Tag.render t) "!AttributeError"
-          -- Only this tag can reach the handler, so the edge carries the state
-          -- narrowed to it. The success edge already restricts the receiver the
-          -- same way when it inlines; this is the failure edge catching up.
-          exc ← mraise p exc
-            (narrowReceiverExpr recvExpr (recv.restrictTags [t]) st)
-            ["AttributeError"]
+          if userObjectDunders.contains m ||
+              (excMro c.classes cn).any (exceptionAttrsOf · |>.contains m) then
+            resCase p "call" desc (Tag.render t) s!"object.{m} (opaque)"
+            oblige p "external-havoc"
+              s!"{cn}.{m} is inherited from object and not modeled: result widened, receiver havocked"
+            let st' ← havocReachable p (recv :: avs) st
+            out := out.join anyV
+            outSt := joinOpt outSt (some st')
+            -- It may run the program's own methods, e.g. `__ne__` calls `__eq__`.
+            exc ← opaqueRaises p desc (Tag.render t) exc st' (anyRaisableClasses c.classes)
+          else
+            resCase p "call" desc (Tag.render t) "!AttributeError"
+            -- Only this tag can reach the handler, so the edge carries the state
+            -- narrowed to it. The success edge already restricts the receiver the
+            -- same way when it inlines; this is the failure edge catching up.
+            exc ← mraise p exc
+              (narrowReceiverExpr recvExpr (recv.restrictTags [t]) st)
+              ["AttributeError"]
     | .tlist | .tdict | .tset | .tstr | .tbytes | .ttuple | .trange
-    | .tgen =>
+    | .tgen | .tnone | .tbool | .tint | .tfloat | .tcomplex | .tnotimpl =>
       let r ← builtinMethod p t recv m avs kvs litKey st
       match r with
       | some r =>
@@ -1015,13 +1033,14 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
         if r.hasNormal then outSt := joinOpt outSt (some (r.stateOr st))
         exc := exc.joinE r.exc
       | none =>
-        if (knownMethods t).contains m then
+        if (knownMethods t).contains m || (builtinDunders t).contains m then
           resCase p "call" desc (Tag.render t) s!"builtin {Tag.render t}.{m} (opaque)"
           oblige p "external-havoc"
             s!"builtin {Tag.render t}.{m} is real but not modeled: result widened, receiver havocked"
           let st' ← havocReachable p (recv :: avs) st
           out := out.join anyV
           outSt := joinOpt outSt (some st')
+          exc ← opaqueRaises p desc (Tag.render t) exc st' builtinExcs
         else
           resCase p "call" desc (Tag.render t) "!AttributeError"
           exc ← mraise p exc st ["AttributeError"]
@@ -1030,9 +1049,6 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
       oblige p "dispatch-any" s!"method .{m} on an unknown value"
       out := out.join anyV
       outSt := joinOpt outSt (some st)
-    | .tnone =>
-      resCase p "call" desc "none" "!AttributeError"
-      exc ← mraise p exc st ["AttributeError"]
     | .tunbound | .tuninit => pure ()
     | _ =>
       resCase p "call" desc (Tag.render t) "!AttributeError"
@@ -1046,9 +1062,9 @@ partial def fallbackMethodCall (p : Pos) (recv : AbsVal) (m : String)
     arm CPython would take rather than `owner`'s own base. One arm per candidate
     class, like every other dispatch site.
 
-    Falling off the end of the chain means `object` is next. `object.__init__` is
-    a no-op accepting no arguments, which is the one case that completes
-    normally; anything else there is an `AttributeError`. -/
+    Falling off the end of the chain means `object` is next. `object.__init__`
+    with no arguments is a no-op; another method `object` has is an opaque call;
+    anything else there is an `AttributeError`. -/
 partial def superCall (p : Pos) (owner m : String) (args : List Expr)
     (kws : List (String × Expr)) (st : AState) : M Flow := do
   let recv := st.envGet "self"
@@ -1080,6 +1096,19 @@ partial def superCall (p : Pos) (owner m : String) (args : List Expr)
           resCase p "call" desc (Tag.render t) "object.__init__ (inert)"
           out := out.join (V [.tnone])
           outSt := joinOpt outSt (some st2)
+        else if m == "__init__" then
+          -- `object.__init__` takes no arguments when the class defines `__init__`.
+          resCase p "call" desc (Tag.render t) "!TypeError"
+          exc ← mraise p exc st2 ["TypeError"]
+        else if userObjectDunders.contains m then
+          resCase p "call" desc (Tag.render t) s!"object.{m} (opaque)"
+          oblige p "external-havoc"
+            s!"object.{m} is not modeled: result widened, receiver havocked"
+          let st' ← havocReachable p (recv :: avs) st2
+          out := out.join anyV
+          outSt := joinOpt outSt (some st')
+          -- It may run the program's own methods, e.g. `__str__` calls `__repr__`.
+          exc ← opaqueRaises p desc (Tag.render t) exc st' (anyRaisableClasses (← get).classes)
         else
           resCase p "call" desc (Tag.render t) "!AttributeError"
           exc ← mraise p exc st2 ["AttributeError"]
@@ -1093,6 +1122,17 @@ partial def superCall (p : Pos) (owner m : String) (args : List Expr)
   pure (Flow.of (out.reduce) (outSt.getD st2) exc)
 
 partial def methodCall (p : Pos) (recv : AbsVal) (m : String)
+    (avs : List AbsVal) (kvs : List (String × AbsVal)) (st : AState)
+    (exc0 : Exc) (litKey : Option String := none)
+    (recvExpr : Option Expr := none) : M Flow := do
+  let flow ← methodCallUnmarked p recv m avs kvs st exc0 litKey recvExpr
+  let removed := recv.locs.filter fun l => AState.keyedCollection l && removesKeys l.cls.tag m
+  if removed.isEmpty then return flow
+  let mark (s : AState) := removed.foldl AState.markKeysChanged s
+  pure { normal := flow.normal.map fun (v, s) => (v, mark s)
+         raised := { cases := flow.raised.cases.map fun c => { c with state := mark c.state } } }
+
+partial def methodCallUnmarked (p : Pos) (recv : AbsVal) (m : String)
     (avs : List AbsVal) (kvs : List (String × AbsVal)) (st : AState)
     (exc0 : Exc) (litKey : Option String := none)
     (recvExpr : Option Expr := none) : M Flow := do
@@ -1205,7 +1245,7 @@ partial def builtinMethod (p : Pos) (t : Tag) (recv : AbsVal) (m : String)
     pure (some (Flow.of (V [.tint]) (st) ({})))
   | .tlist, "index" | .ttuple, "index" | .trange, "index" =>
     pure (some (Flow.of (V [.tint]) (st) ((← mraise p {} st ["ValueError"]))))
-  | .tlist, "sort" | .tlist, "reverse" =>
+  | .tlist, "reverse" =>
     pure (some (Flow.of (V [.tnone]) (st) ({})))
   | .tset, "add" =>
     checkHashable p arg0
@@ -1629,11 +1669,14 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
       | .tlist | .ttuple | .tdict | .tset | .tstr | .trange
       | .tdictkeys | .tdictitems | .tdictvalues =>
         resCase p "call" "iter(..)" (Tag.render tag) "builtin __iter__"
+        obligeKeysStable p (arg0.restrictTags [tag])
         let (generator, nextSt) := allocate st p.id .gen []
         let location : Loc := ⟨p.id, .gen, true⟩
         out := out.join generator
         let nextSt := nextSt.heapSet location .elem
           (elemOf st (arg0.restrictTags [tag]))
+        -- Records the source, so a change of its keys marks this iterator.
+        let nextSt := nextSt.heapSet location .iteratorSource (arg0.restrictTags [tag])
         let nextSt := if definitelyNonempty
             (arg0.restrictTags [tag]) st then
           strongEmptinessUpdate nextSt location .nonempty
@@ -1695,6 +1738,9 @@ partial def fallbackBuiltinCall (p : Pos) (n : String) (avs : List AbsVal)
       | .tgen =>
         resCase p "call" "next(..)" "gen" "builtin __next__"
         let generator := arg0.restrictTags [tag]
+        if generator.locs.any fun l => !(st.heapGet l .keysChanged).isBot then
+          resCase p "call" "next(..)" "gen" "!RuntimeError"
+          exc ← mraise p exc st ["RuntimeError"]
         let mustYield := definitelyNonempty generator st
         let ge ← genExcOf generator
         let bodyTags := excsAfterGen ge
@@ -2071,6 +2117,21 @@ def runProgram (prog : Program) : M AMulti := do
     -- contract row first, so an exception escaping the body attaches to that
     -- instead of manufacturing a `call` residual that reads, on the definition
     -- line, as though calling the function always raises.
+    -- Each parameter, and each object inside one, gets a location of its own, so the analysis
+    -- assumes that no two of them are the same object.
+    let (pairs, more) :=
+      aliasPairs rootSt ((fd.params.zip args).map fun (param, v) => (param.name, v))
+    if !pairs.isEmpty then
+      let shown := pairs.toList.map fun (a, b) => s!"{a} and {b}"
+      let more := if more then ", and more pairs" else ""
+      oblige fd.p "param-alias"
+        s!"{fd.name}: assumed not to be the same object: {", ".intercalate shown}{more}"
+    -- Each parameter, and each value inside one, is materialized as exactly its declared class;
+    -- a caller may pass a subclass instead.
+    let exact := exactClassesReached rootSt args
+    if !exact.isEmpty then
+      oblige fd.p "param-exact-class"
+        s!"{fd.name}: its parameters, and the values they hold, are assumed to be exactly of these classes, not of subclasses: {", ".intercalate exact}"
     resSite fd.p "contract" s!"{fd.name} entry"
     let _ ← inlineFunc fd.p fd.name fd args [] rootSt
   pure moduleResult

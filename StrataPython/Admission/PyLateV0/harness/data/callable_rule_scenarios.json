@@ -1875,7 +1875,9 @@
       "dimension": "invalid",
       "rule_key": "list.sort",
       "scenarios": [
-        "list_sort_key_callback_raises"
+        "list_sort_incomparable_elements",
+        "list_sort_key_callback_raises",
+        "list_sort_lt_raises"
       ],
       "status": "covered"
     },
@@ -1890,7 +1892,8 @@
       "dimension": "hook_effect",
       "rule_key": "list.sort",
       "scenarios": [
-        "list_sort_key_callback_raises"
+        "list_sort_key_callback_raises",
+        "list_sort_lt_raises"
       ],
       "status": "covered"
     },
@@ -1913,7 +1916,9 @@
       "dimension": "cpython_evidence",
       "rule_key": "list.sort",
       "scenarios": [
+        "list_sort_incomparable_elements",
         "list_sort_key_callback_raises",
+        "list_sort_lt_raises",
         "list_sort_normal"
       ],
       "status": "covered"
@@ -9839,6 +9844,65 @@
       ],
       "rule_key": "list.sort",
       "scenario": "normal"
+    },
+    {
+      "categories": [
+        "cpython_evidence",
+        "invalid"
+      ],
+      "execution": {
+        "call": "receiver.sort()",
+        "roots": [
+          "receiver"
+        ],
+        "setup": "receiver = [1, 'a']"
+      },
+      "expect": {
+        "alias_groups_after": [],
+        "changed_roots": [],
+        "events": [],
+        "outcome": {
+          "kind": "raise",
+          "type": "builtins.TypeError"
+        },
+        "unchanged_roots": []
+      },
+      "id": "list_sort_incomparable_elements",
+      "obligations": [
+        "raised-class"
+      ],
+      "rule_key": "list.sort",
+      "scenario": "incomparable_elements"
+    },
+    {
+      "categories": [
+        "cpython_evidence",
+        "hook_effect",
+        "invalid"
+      ],
+      "execution": {
+        "call": "receiver.sort()",
+        "roots": [
+          "receiver"
+        ],
+        "setup": "class P:\n    def __init__(self, v):\n        self.v = v\n    def __lt__(self, other):\n        raise ValueError('no order')\nreceiver = [P(1), P(2)]"
+      },
+      "expect": {
+        "alias_groups_after": [],
+        "changed_roots": [],
+        "events": [],
+        "outcome": {
+          "kind": "raise",
+          "type": "builtins.ValueError"
+        },
+        "unchanged_roots": []
+      },
+      "id": "list_sort_lt_raises",
+      "obligations": [
+        "raised-class"
+      ],
+      "rule_key": "list.sort",
+      "scenario": "lt_raises"
     },
     {
       "categories": [

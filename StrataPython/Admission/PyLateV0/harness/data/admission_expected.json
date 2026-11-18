@@ -520,6 +520,12 @@
     "unbound-annotation"
    ]
   },
+  "admission/reject_dunder_attribute.py": {
+   "admission": "rejected",
+   "violations": [
+    "dunder-attribute"
+   ]
+  },
   "admission/reject_duplicate_class.py": {
    "admission": "rejected",
    "violations": [
@@ -603,6 +609,7 @@
   "admission/reject_hook_override.py": {
    "admission": "rejected",
    "violations": [
+    "dunder-attribute",
     "hook-override"
    ]
   },
@@ -862,7 +869,7 @@
   "admission/reject_shape_store_dict.py": {
    "admission": "rejected",
    "violations": [
-    "shape-store"
+    "dunder-attribute"
    ]
   },
   "admission/reject_shape_store_primitive.py": {
@@ -1230,10 +1237,16 @@
   "semantics/annotation_entailment.py": {
    "admission": "accepted"
   },
+  "semantics/assert_narrowing.py": {
+   "admission": "accepted"
+  },
   "semantics/binary_dispatch_soundness.py": {
    "admission": "accepted"
   },
   "semantics/binary_protocol_effect_state.py": {
+   "admission": "accepted"
+  },
+  "semantics/builtin_attribute_surface.py": {
    "admission": "accepted"
   },
   "semantics/builtin_surface_holes.py": {
@@ -1251,6 +1264,9 @@
   "semantics/dict_update_keywords.py": {
    "admission": "accepted"
   },
+  "semantics/exception_attributes.py": {
+   "admission": "accepted"
+  },
   "semantics/generator_close_cleanup.py": {
    "admission": "accepted"
   },
@@ -1263,7 +1279,22 @@
   "semantics/interface_contracts.py": {
    "admission": "accepted"
   },
+  "semantics/iteration_keys_obligation.py": {
+   "admission": "accepted"
+  },
   "semantics/key_presence_precision.py": {
+   "admission": "accepted"
+  },
+  "semantics/mutation_during_iteration.py": {
+   "admission": "accepted"
+  },
+  "semantics/opaque_calls_raise.py": {
+   "admission": "accepted"
+  },
+  "semantics/param_alias.py": {
+   "admission": "accepted"
+  },
+  "semantics/param_exact_class.py": {
    "admission": "accepted"
   },
   "semantics/policy_eafp.py": {

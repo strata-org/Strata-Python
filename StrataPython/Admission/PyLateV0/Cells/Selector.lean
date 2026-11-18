@@ -40,6 +40,9 @@ inductive CellSelector
       sequence being walked. -/
   | iteratorSource
   | sequenceSource
+  /-- On a builtin iterator: the dict or set it walks may have changed its keys since the
+      iterator was made, so the next step may raise RuntimeError. -/
+  | keysChanged
 deriving Repr, Inhabited, BEq, DecidableEq, Hashable
 
 /-- The spelling. `$` and `@` cannot begin a Python identifier, so the three
@@ -57,13 +60,14 @@ def CellSelector.render : CellSelector -> String
   | .dictViewSource => "$dict-view-source"
   | .iteratorSource => "@iteration.source"
   | .sequenceSource => "@iteration.sequence"
+  | .keysChanged => "@iteration.keys-changed"
 
 /-- Cells the analysis uses to relate objects to each other, rather than cells
     the program can observe. They take part in reachability but are not part of
     the emitted log's contract. This is now a case analysis rather than a test
     on the rendered prefix. -/
 def CellSelector.internal : CellSelector -> Bool
-  | .dictViewSource | .iteratorSource | .sequenceSource => true
+  | .dictViewSource | .iteratorSource | .sequenceSource | .keysChanged => true
   | _ => false
 
 /-- Which location classes a selector is meaningful for. A rule that stores
@@ -86,6 +90,7 @@ def CellSelector.validFor (selector : CellSelector) (cls : LocCls) : Bool :=
   | .dictViewSource, .dictkeys | .dictViewSource, .dictitems
   | .dictViewSource, .dictvalues | .dictViewSource, .tuple => true
   | .iteratorSource, _ | .sequenceSource, _ => true
+  | .keysChanged, .gen => true
   | _, _ => false
 
 /-- The selectors that carry no payload, which is every case whose rendering
@@ -93,7 +98,7 @@ def CellSelector.validFor (selector : CellSelector) (cls : LocCls) : Bool :=
     below, because their payloads range over infinitely many values. -/
 def cellSelectorAtoms : List CellSelector :=
   [.elem, .nonempty, .dictKeys, .dictValues,
-   .dictViewSource, .iteratorSource, .sequenceSource]
+   .dictViewSource, .iteratorSource, .sequenceSource, .keysChanged]
 
 /-- No two fixed-word selectors render alike, and none of those renderings is
     a prefix-ambiguous spelling of a payload case. Decided at build time, so a

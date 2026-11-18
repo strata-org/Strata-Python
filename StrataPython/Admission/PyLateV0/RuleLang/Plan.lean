@@ -360,6 +360,9 @@ inductive Condition
   | supplied (name : String)
   /-- A proof that the collection has no elements. -/
   | definitelyEmpty (value : ValueExpr)
+  /-- Whether every element of the list compares with every other by a builtin `<`: all are
+      numbers other than complex, or all are strings. -/
+  | orderableElements (value : ValueExpr)
   /-- Whether the node had any children to evaluate. A variadic literal needs it
       and no value-level condition can give it: `[]` allocates Empty and `[x]`
       NonEmpty, and the child count is a property of the node. -/
@@ -470,6 +473,14 @@ def Condition.split (condition : Condition) (classes : ClassTable)
       ⟨some frame, none⟩
     else
       ⟨none, some frame⟩
+  | .orderableElements expression =>
+    let value := expression.eval frame state
+    let numbers : List Tag := [.tbool, .tint, .tfloat]
+    let orderable := !value.locs.isEmpty && value.locs.all fun location =>
+      location.cls == .list &&
+        let tags := (state.heapGet location .elem).tags
+        tags.all numbers.contains || tags.all (· == .tstr)
+    if orderable then ⟨some frame, none⟩ else ⟨none, some frame⟩
   | .definitelyEmpty expression =>
     let value := expression.eval frame state
     if !value.locs.isEmpty &&
@@ -565,6 +576,9 @@ structure RaiseSpec where
   value   : Option ValueExpr := none
   /-- Raise the classes this value denotes, as `generator.throw(exc)` does. -/
   classesOf : Option ValueRef := none
+  /-- Also raise every class unknown code may raise (`anyRaisableClasses`), as a call of a
+      user function the rule doesn't follow may. -/
+  anyClass : Bool := false
 deriving Repr, Inhabited
 
 def RaiseSpec.machine (cls : String) : RaiseSpec :=
@@ -796,6 +810,11 @@ inductive Plan
   | refineBranch (index : Nat) (truthy falsy : Plan)
   /-- Record an obligation, then continue. -/
   | obligate (kind detail : String) (next : Plan)
+  /-- Report one outcome of the node at its site, e.g. `!AssertionError` for a raise or `holds`
+      for a normal completion, then continue. A node whose plan raises reports its raises this
+      way, and its normal outcome too, so that a raise that may not happen doesn't read as
+      certain. -/
+  | report (kind outcome : String) (next : Plan)
   /-- Run body child `index`. Its four abnormal completions become the plan's;
       only its normal state threads into `next`. -/
   | evalBody (index : Nat) (next : Plan)
@@ -1010,7 +1029,9 @@ def executeRaise (p : Pos) (spec : RaiseSpec) (frame : Frame)
     | .machine => .machine
     | .user => .user
     | .internal => .internal
-  for cls in Fset.union spec.classes operandClasses do
+  let classes := (← get).classes
+  let anyClasses := if spec.anyClass then anyRaisableClasses classes else []
+  for cls in Fset.union (Fset.union spec.classes operandClasses) anyClasses do
     if spec.kind == .machine then
       let modeled <- mraise p {} state [cls]
       if cls ∈ modeled.tags then
@@ -1193,6 +1214,9 @@ partial def executePlan (services : Services) (p : Pos) (plan : Plan)
   | .continueLoop => pure { continued := some state }
   | .obligate kind detail next => do
     services.recordObligation p kind detail
+    executePlan services p next frame state
+  | .report kind outcome next => do
+    resCase p kind kind "condition" outcome
     executePlan services p next frame state
   | .evalBody index next =>
     match frame.subterms[index]? with

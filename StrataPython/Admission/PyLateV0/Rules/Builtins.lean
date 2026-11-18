@@ -62,6 +62,10 @@ def normalOrRaise (value : ValueExpr) (cls : String) : Plan :=
     .raise (RaiseSpec.machine cls)
   ]
 
+/-- A normal completion, or a raise of any exception class (`anyRaisableClasses`). -/
+def normalOrRaiseAny (value : ValueExpr) : Plan :=
+  .alternatives [.normal value, .raise { kind := .machine, classes := [], anyClass := true }]
+
 def fresh (cls : LocCls)
     (initializers : List (CellSelector × ValueExpr) := []) : Plan :=
   .allocate cls initializers (.normal (.read (.local 0)))
@@ -167,7 +171,12 @@ def listSortRule : Rule :=
   methodRule .tlist "sort" [
       keywordOnly "key" false,
       keywordOnly "reverse" false
-    ] (.normal .none)
+    ] (.branch (.supplied "key")
+        -- A key function may raise any exception class.
+        (normalOrRaiseAny .none)
+        -- Elements that don't compare raise TypeError, and a user `__lt__` may raise any
+        -- exception class.
+        (.branch (.orderableElements receiver) (.normal .none) (normalOrRaiseAny .none)))
     [("key", .optional .callableOrNone), ("reverse", .truthValue)]
 
 def listReverseRule : Rule :=

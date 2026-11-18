@@ -133,7 +133,7 @@ def conditionErrors (signature : Signature) (hasReceiver : Bool)
   | .hasTag source _ =>
     refErrors signature hasReceiver depth evaluated source
   | .hashable value | .definitelyNonempty value
-  | .definitelyEmpty value =>
+  | .definitelyEmpty value | .orderableElements value =>
     valueErrors signature hasReceiver depth evaluated value
   | .supplied name =>
     if signature.parameters.any (·.name == name) then []
@@ -149,7 +149,7 @@ def conditionErrors (signature : Signature) (hasReceiver : Bool)
 
 def raiseErrors (signature : Signature) (hasReceiver : Bool)
     (depth : Nat) (evaluated : Nat) (spec : RaiseSpec) : List String :=
-  (if spec.classes.isEmpty && spec.classesOf.isNone then
+  (if spec.classes.isEmpty && spec.classesOf.isNone && !spec.anyClass then
     ["raise has no exception class"] else []) ++
   (match spec.classesOf with
    | none => []
@@ -236,7 +236,7 @@ partial def planErrors (signature : Signature) (hasReceiver : Bool)
   | .engine _ => []
   | .returnWith value => valueErrors signature hasReceiver depth evaluated value
   | .breakLoop | .continueLoop => []
-  | .obligate _ _ next => planErrors signature hasReceiver depth evaluated next
+  | .obligate _ _ next | .report _ _ next => planErrors signature hasReceiver depth evaluated next
   | .evalBody _ next =>
     -- A body produces completions, not a value, so nothing is evaluated.
     planErrors signature hasReceiver depth evaluated next

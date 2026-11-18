@@ -126,7 +126,7 @@ def allBuiltinOps : List BuiltinOp :=
     reported as `AttributeError`. `none` has none at all, and that is a row rather
     than a fall-through. -/
 def attributeOutcome : Tag -> Outcome
-  | .tnone => { value := .never, raises := ["AttributeError"] }
+  | .tnone | .tnotimpl
   | .tbool | .tint | .tfloat | .tcomplex | .tstr | .tbytes
   | .tlist | .tdict | .tset | .ttuple | .trange =>
     { value := .byName, raises := ["AttributeError"] }
@@ -135,7 +135,6 @@ def attributeOutcome : Tag -> Outcome
   | .tdictkeys | .tdictitems | .tdictvalues => deferredOutcome
   | .tgen => deferredOutcome
   | .ttype | .tunion | .tfunc => deferredOutcome
-  | .tnotimpl => { value := .never, raises := ["AttributeError"] }
   | .tany => deferredOutcome
   | .tobj _ => deferredOutcome
   | .tunbound | .tuninit | .tmissing =>
@@ -285,7 +284,7 @@ def builtinProperty (tag : Tag) (name : String) : Option AbsVal :=
   | .tint | .tbool =>
     if name == "real" || name == "imag" || name == "numerator" ||
         name == "denominator" then some (V [.tint]) else none
-  | .tfloat =>
+  | .tfloat | .tcomplex =>
     if name == "real" || name == "imag" then some (V [.tfloat]) else none
   | .trange =>
     if name == "start" || name == "stop" || name == "step"

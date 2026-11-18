@@ -266,9 +266,14 @@ def iter (services : Services) (p : Pos) (arguments : List AbsVal)
       if builtinIterable tag then
         record p "iter" tag.render "builtin __iter__"
         let source := receiver.restrictTags [tag]
-        result := result.join <|
-          allocateIterator p state (elemOf state source)
-            (definitelyNonempty source state)
+        obligeKeysStable p source
+        let iterated := allocateIterator p state (elemOf state source)
+          (definitelyNonempty source state)
+        -- Records the source, so a change of its keys marks this iterator.
+        let iterated := { iterated with
+          normal := iterated.normal.map fun (v, s) =>
+            (v, v.locs.foldl (fun s l => s.heapSet l .iteratorSource source) s) }
+        result := result.join iterated
       else if !inertTag tag then
         record p "iter" tag.render "!TypeError"
         result ← withMachineRaise p result "TypeError" state
@@ -298,6 +303,9 @@ def next (services : Services) (p : Pos) (arguments : List AbsVal)
     | .tgen =>
       record p "next" "gen" "builtin __next__"
       let generator := receiver.restrictTags [tag]
+      if generator.locs.any fun l => !(state.heapGet l .keysChanged).isBot then
+        record p "next" "gen" "!RuntimeError"
+        result ← withMachineRaise p result "RuntimeError" state
       let mustYield := definitelyNonempty generator state
       let recorded ← services.generatorExceptions generator
       let leaked := Fset.diff (generatorBodyExceptions recorded)

@@ -26,6 +26,7 @@ public import StrataPython.Admission.PyLateV0.Tests.SyntaxPlans
 public import StrataPython.Admission.PyLateV0.Tests.Validate
 public import StrataPython.Admission.PyLateV0.Tests.StructuralExpressions
 public import StrataPython.Admission.PyLateV0.Tests.ShapePolicy
+public import StrataPython.Admission.PyLateV0.Tests.Bookkeeping
 
 @[expose] public section
 
@@ -47,3 +48,4 @@ def main : IO Unit := do
   StrataPython.Admission.PyLateV0.Tests.SyntaxPlans.runAll
   StrataPython.Admission.PyLateV0.Tests.Validate.runAll
   StrataPython.Admission.PyLateV0.Tests.StructuralExpressions.runAll
+  StrataPython.Admission.PyLateV0.Tests.Bookkeeping.runAll

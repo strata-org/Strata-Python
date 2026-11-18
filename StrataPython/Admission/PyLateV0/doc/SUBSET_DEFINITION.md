@@ -387,13 +387,14 @@ lowering refuses the forms it would evaluate differently.
 | `relative-import` | `from . import x` | the module it names depends on the package |
 | `import-alias` | `from typing import Optional as Opt` | the lowering knows typing names by their own names only |
 | `private-name` | a private name such as `__x` in a class body: a name, an attribute, a method or parameter name, or a `__slots__` entry | CPython renames it to `_C__x` in the class body and its methods; the analysis keeps the name as written |
+| `dunder-attribute` | an attribute such as `x.__len__` or `super().__setattr__`, outside the dunders that the analysis models | the analysis has no value for it, and CPython finds it on the object's class |
 
 ## Coverage
 
 | | |
 | --- | --- |
-| rules emitted by the checker | 57 |
-| pinned by a corpus program | 57 |
+| rules emitted by the checker | 58 |
+| pinned by a corpus program | 58 |
 | unpinned | none |
 
 `harness/data/admission_expected.json` states, per program, the verdict and the

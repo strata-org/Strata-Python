@@ -143,12 +143,13 @@ def expressionStatementPlan : Plan :=
 def ifPlan : Plan :=
   .refineBranch 0 (.evalBody 1 (.normal .none)) (.evalBody 2 (.normal .none))
 
-/-- `assert` -- the same refinement, the falsy side raising, and the obligation
-    the hand-written transfer recorded stated as an effect. -/
+/-- `assert` -- the same refinement: a true condition continues on its refined state, and a false
+    one raises AssertionError. This assumes that the program runs without `python -O` or
+    `PYTHONOPTIMIZE`, which skip the whole statement, as the translator also assumes. The node
+    reports both outcomes, so the assert files no obligation. -/
 def assertPlan : Plan :=
-  .obligate "assert" "asserted condition holds" <|
-    .refineBranch 0 (.normal .none)
-      (.raise (RaiseSpec.machine "AssertionError"))
+  .refineBranch 0 (.report "assert" "holds" (.normal .none))
+    (.report "assert" "!AssertionError" (.raise (RaiseSpec.machine "AssertionError")))
 
 /-- `assign` -- the value first, then the binding. A failing right-hand side
     performs no binding, which `evalChild` gives without the rule saying so. -/

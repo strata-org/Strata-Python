@@ -27,14 +27,6 @@ def execute (p : Pos) (method : OpaqueBuiltinMethod) (receiver : AbsVal)
     oblige p "external-havoc"
       s!"builtin {method.receiver.render}.{method.name} is real but not modeled: result widened, receiver havocked"
     let outputState ← havocReachable p (receiver :: arguments) state
-    -- External code may add to or empty any collection it can reach.
-    let outputState := (reachableLocs outputState
-      ((receiver :: arguments).foldl
-        (fun roots value => Fset.union value.locs roots) [])).foldl
-      (fun current location =>
-        if location.cls.tracksEmptiness then
-          current.emptinessSet location .top
-        else current) outputState
     let mut flow := Flow.ofNormal anyV outputState
     -- `generator.throw(exc)` re-raises exactly what it was given.
     if method == .genThrow then

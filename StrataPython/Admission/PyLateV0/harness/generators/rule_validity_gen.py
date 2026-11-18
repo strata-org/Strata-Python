@@ -597,6 +597,71 @@ TRANSFERS: dict[str, list[tuple[str, str]]] = {
          "def g():\n    yield 1\n    raise ValueError(2)\n\n"
          "seen = []\nfor x in g():\n    seen.append(x)\n"),
     ],
+    "transfer:iteration-keys-changed": [
+        ("key_added_in_loop",
+         "d = {\"a\": 1}\n"
+         "for k in d:\n"
+         "    d[\"b\"] = 2\n"),
+        ("element_removed_in_loop",
+         "s = {1, 2}\n"
+         "for x in s:\n"
+         "    s.discard(x)\n"),
+        ("key_added_before_next",
+         "d = {\"a\": 1}\n"
+         "it = iter(d)\n"
+         "d[\"z\"] = 1\n"
+         "v = next(it)\n"),
+    ],
+    "transfer:attr-builtin-surface": [
+        ("class_call_raises_user_error",
+         "class MyError(Exception):\n"
+         "    pass\n"
+         "\n"
+         "\n"
+         "class A:\n"
+         "    def __init__(self, x: int) -> None:\n"
+         "        if x < 0:\n"
+         "            raise MyError()\n"
+         "\n"
+         "\n"
+         "a = A(1)\n"
+         "try:\n"
+         "    a.__class__(-1)\n"
+         "    r = 2\n"
+         "except MyError:\n"
+         "    r = \"caught\"\n"),
+        ("stop_iteration_value",
+         "try:\n"
+         "    raise StopIteration(5)\n"
+         "except StopIteration as e:\n"
+         "    v = e.value\n"),
+        ("object_str_runs_user_repr",
+         "class MyError(Exception):\n"
+         "    pass\n"
+         "\n"
+         "\n"
+         "class A:\n"
+         "    def __repr__(self) -> str:\n"
+         "        raise MyError()\n"
+         "\n"
+         "    def show(self) -> str:\n"
+         "        return super().__str__()\n"
+         "\n"
+         "\n"
+         "try:\n"
+         "    s = A().show()\n"
+         "    r = 2\n"
+         "except MyError:\n"
+         "    r = \"caught\"\n"),
+        ("super_setattr_rejected",
+         "class A:\n"
+         "    def put(self) -> None:\n"
+         "        super().__setattr__(\"y\", 2)\n"
+         "\n"
+         "\n"
+         "A().put()\n",
+         "rejected"),
+    ],
 }
 
 

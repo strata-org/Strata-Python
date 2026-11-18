@@ -22,11 +22,15 @@ tree both have 45 mechanisms, while `SUCCESS_CRITERIA.md` still says 30.
 
 ## Headline
 
-**No unsoundness was found** — no mechanism produced a Pylate claim that a live
-CPython run contradicts. But one **functional gap** was found by probing beyond the
-published boundary programs: a function cannot read a module-level name (§6). It
-aborts rather than answering wrongly, so it is sound, and no corpus program
-exercises it.
+**No mechanism below produced a Pylate claim that a live CPython run contradicts.**
+Probing beyond the published boundary programs found one gap: a function cannot
+read a module-level name (§6). The analysis claims a guaranteed `NameError` there,
+which CPython contradicts, so the reader now refuses such a function ("global-read").
+Later probes found more claims that CPython contradicts: `list.sort` never raising, a
+builtin value's real attributes claimed missing, and a dict or set changed during
+iteration over it not raising. The analysis now models the first two. It checks the
+third in `for` loops, comprehensions and `next()`, and files an obligation for any
+other iterator over a dict or set.
 
 The rest of the work is of three kinds: six mechanisms are **untested** because
 their probes are blocked, two have a **precision gap**, and three rest on a

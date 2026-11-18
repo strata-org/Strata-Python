@@ -98,7 +98,39 @@ def heapGet (st : AState) (l : Loc) (f : CellSelector) : AbsVal :=
 def heapHas (st : AState) (l : Loc) (f : CellSelector) : Bool :=
   st.heap.contains (l, f)
 
+/-- Mark every builtin iterator over the dict or set `l`, or over a view of it: its keys may
+have changed, so the iterator's next step may raise RuntimeError. -/
+def markKeysChanged (st : AState) (l : Loc) : AState :=
+  let sources := st.heap.fold (init := [l]) fun acc key v =>
+    if key.2 == .dictViewSource && v.locs.contains l then key.1 :: acc else acc
+  let iterators := st.heap.fold (init := ([] : List Loc)) fun acc key v =>
+    if key.2 == .iteratorSource && v.locs.any sources.contains then key.1 :: acc else acc
+  iterators.foldl (fun st i =>
+    { st with heap := st.heap.insert (i, .keysChanged) (V [.tbool]) }) st
+
+/-- Whether `l` is a dict or a set, whose iterators raise when its keys change. -/
+def keyedCollection (l : Loc) : Bool :=
+  match l.cls with
+  | .dict | .td _ | .set => true
+  | _ => false
+
+/-- Whether writing `v` into cell `f` of `l` may change `l`'s keys. Any write to the key or
+element summary may add a key: the summary can't say whether the key was already there, e.g.
+`d[k] = 0` with `k` from `for k in d`. A literal key changes when its presence does. -/
+def changesKeys (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : Bool :=
+  keyedCollection l &&
+    match f with
+    | .dictKeys | .elem => true
+    | .literalKey _ =>
+      let old := st.heapGet l f
+      let oldMayBeAbsent := !st.heapHas l f || Tag.tmissing ∈ old.tags
+      let oldMayBePresent := st.heapHas l f && !(old.withoutTags [.tmissing]).isBot
+      (!(v.withoutTags [.tmissing]).isBot && oldMayBeAbsent) ||
+        (Tag.tmissing ∈ v.tags && oldMayBePresent)
+    | _ => false
+
 def heapSet (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
+  let st := if changesKeys st l f v then markKeysChanged st l else st
   { st with heap := st.heap.insert (l, f) v.reduce }
 
 def heapJoin (st : AState) (l : Loc) (f : CellSelector) (v : AbsVal) : AState :=
@@ -125,6 +157,10 @@ def tupleSlotCount (st : AState) (l : Loc) : Nat :=
     else count
 
 def heapDel (st : AState) (l : Loc) (f : CellSelector) : AState :=
+  let keyCell := match f with
+    | .dictKeys | .elem | .literalKey _ => true
+    | _ => false
+  let st := if keyedCollection l && keyCell && st.heapHas l f then markKeysChanged st l else st
   { st with heap := st.heap.erase (l, f) }
 
 /-- An untracked location is unknown, not unreachable: `bottom` would let a

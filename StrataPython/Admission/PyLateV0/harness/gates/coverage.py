@@ -78,6 +78,9 @@ def coverage():
     for k in man["dispatch_kinds"]:
         if k not in kinds:
             missing.append(f"dispatch target kind: {k}")
+    for k in man.get("obligation_kinds", []):
+        if k not in obligs:
+            missing.append(f"obligation kind: {k}")
     for n in man["builtin_calls"]:
         if not any(o == f"builtin {n}" for _, _, _, o in cases):
             missing.append(f"builtin call: {n}")
