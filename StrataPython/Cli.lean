@@ -109,6 +109,19 @@ private def printPyAnalyzeResult (category : String) (detail : String) : IO Unit
   IO.println s!"DETAIL: {detail}"
   IO.println s!"RESULT: {category}"
 
+/-- The note `pyAnalyzeLaurel` prints to stderr under `--cel-mode gating`. It changes no
+    verdict. -/
+def pyAnalyzeGatingNote : String :=
+  "note: --cel-mode gating reports every Python failure as unknown: the Python front end \
+  over-approximates, so no counterexample can be confirmed"
+
+/-- The user-error message for a flag combination `pyAnalyzeLaurel` refuses, or `none` when it
+    runs. It refuses `--cel-mode gating` with `--vcgen symexec`, `usp` or `uwp`
+    (`Core.VerifyOptions.celGatingUnsupported`), as `strata verify` does: those VC generators
+    have no proved counterexample back-link, so gating could report no failure. -/
+def pyAnalyzeFlagIssue? (options : VerifyOptions) : Option String :=
+  if options.celGatingUnsupported then some Core.celModeGatingNoBackLinkMessage else none
+
 def exitPyAnalyzeUserError {α} (message : String) : IO α := do
   printPyAnalyzeResult "User error" message
   IO.Process.exit ExitCode.userError
@@ -287,6 +300,10 @@ def pyAnalyzeLaurelCommand
         verbose := .quiet, removeIrrelevantAxioms := .Precise,
         vcDirectory := baseVcDir }
     let options ← parseVerifyOptions pflags pyAnalyzeBase (inputFile := some filePath)
+    if let some issue := pyAnalyzeFlagIssue? options then
+      exitPyAnalyzeUserError issue
+    if options.effectiveCELMode == .gating then
+      IO.eprintln pyAnalyzeGatingNote
     let isBugFinding := options.checkMode == .bugFinding
                       || options.checkMode == .bugFindingAssumingCompleteSpec
 

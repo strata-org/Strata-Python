@@ -7,8 +7,10 @@ module
 
 meta import StrataPythonTest.Util.Python -- shake: keep
 meta import StrataPython
+meta import StrataPython.Cli
 meta import StrataPython.Pipeline.PyAnalyzeLaurel
 meta import Strata.Languages.Core.SarifOutput
+meta import Strata.Cli.VerifyOptions
 
 import Strata.Languages.Core.Verifier
 
@@ -19,9 +21,12 @@ file named in `sarifTests` the test:
 
 1. Spawns `strata_python.gen py_to_strata` to compile the Python source to Ion.
 2. Runs `StrataPython.Pipeline.runPyAnalyzePipeline` in-process — the same
-   pipeline `pyAnalyzeLaurel --sarif` drives — and builds the SARIF document
+   pipeline `pyAnalyzeLaurel --sarif --cel-mode advisory` drives, with the options
+   `parseVerifyOptions` resolves for those flags — and builds the SARIF document
    via `Core.Sarif.vcResultsToSarif`.
-3. Asserts the SARIF document is well-formed.
+3. Asserts the SARIF document is well-formed. For `test_precondition_verification`
+   it also runs the options of `--sarif` alone and asserts that its error results
+   carry no counterexample properties.
 
 Unlike the Python version this runs entirely in-process: it inspects the typed
 `Strata.Sarif.SarifDocument` directly rather than serializing to JSON and
@@ -99,19 +104,23 @@ def compilePython (pythonCmd dialectFile pyFile outDir : System.FilePath)
     throw <| .userError s!"py_to_strata failed for {pyFile} (exit {exitCode}): {stderr}"
   return ionPath
 
-/-- Run the analysis pipeline on a compiled Ion file and return the SARIF
-    document, mirroring the `pyAnalyzeLaurel --sarif` path: deductive mode,
-    `entryPoint = .all`, quiet output. `pyFile` is the original Python source,
+/-- The options `pyAnalyzeLaurel` runs under for the flags `flags` (each with its argument):
+    `parseVerifyOptions` on the CLI's base options, in deductive mode. -/
+def cliOptions (flags : List (String × String)) : IO Core.VerifyOptions := do
+  let pflags := flags.foldl (fun acc (k, v) => ParsedFlags.insert acc k (some v)) {}
+  let base := { Core.VerifyOptions.default with
+    verbose := .quiet, removeIrrelevantAxioms := .Precise, checkMode := .deductive }
+  parseVerifyOptions pflags base
+
+/-- Run the analysis pipeline on a compiled Ion file under `options` and return the
+    SARIF document, mirroring the `pyAnalyzeLaurel --sarif` path: `entryPoint = .all`,
+    quiet output. `pyFile` is the original Python source,
     used (as the CLI does) both as the pipeline `sourcePath` and to build the
     `files` map so SARIF locations resolve. Returns `none` if the pipeline did
     not reach verification (e.g. aborted), matching the Python script's "no
     SARIF file created" failure. -/
-def analyzeToSarif (ionFile pyFile specDir : System.FilePath)
+def analyzeToSarif (ionFile pyFile specDir : System.FilePath) (options : Core.VerifyOptions)
     : IO (Option Strata.Sarif.SarifDocument) := do
-  let options : Core.VerifyOptions :=
-    { Core.VerifyOptions.default with
-      verbose := .quiet, removeIrrelevantAxioms := .Precise,
-      checkMode := .deductive }
   let (outcome, _stats, _pctx) ← StrataPython.Pipeline.runPyAnalyzePipeline {
     filePath := ionFile.toString
     specDir
@@ -150,6 +159,12 @@ def validate (doc : Strata.Sarif.SarifDocument) (baseName : String) : Option Str
   if baseName == "test_precondition_verification" then
     if errorResults.size < 1 then
       return some s!"expected error-level results, got {errorResults.size}"
+    -- Under `--cel-mode advisory` each of the two failing preconditions records the lift's
+    -- status, `unknown` (not confirmed).
+    let statuses := errorResults.toList.map (·.properties.counterexampleStatus)
+    unless errorResults.size == 2 &&
+        errorResults.all (·.properties.counterexampleStatus == some "unknown") do
+      return some s!"expected counterexample status unknown on both error results, got {statuses}"
 
   if baseName == "test_arithmetic" then
     if errorResults.size != 0 then
@@ -181,7 +196,8 @@ def main : IO Unit := do
           continue
         IO.println s!"Testing SARIF output for {stem}..."
         let ionFile ← compilePython pythonCmd dialectFile pyFile tmpDir
-        match ← analyzeToSarif ionFile pyFile tmpDir with
+        match ← analyzeToSarif ionFile pyFile tmpDir
+            (← cliOptions [("sarif", ""), ("cel-mode", "advisory")]) with
         | none =>
           IO.println s!"ERROR: pipeline produced no SARIF output for {stem}"
           failures := failures + 1
@@ -192,9 +208,67 @@ def main : IO Unit := do
             failures := failures + 1
           | none =>
             IO.println s!"Test passed: {stem}"
+        -- `--sarif` alone lifts nothing (`Core.CELMode.sarifDefault`): the failing
+        -- preconditions are reported with no counterexample properties.
+        if stem == "test_precondition_verification" then
+          match ← analyzeToSarif ionFile pyFile tmpDir (← cliOptions [("sarif", "")]) with
+          | some doc =>
+            let errs := doc.runs[0]!.results.filter (·.level == .error)
+            unless errs.size == 2 && errs.all (·.properties.counterexampleStatus == none) do
+              IO.println s!"ERROR: {stem} under --sarif alone: expected 2 error results with \
+                no counterexample status, got {errs.toList.map (·.properties.counterexampleStatus)}"
+              failures := failures + 1
+          | none =>
+            IO.println s!"ERROR: pipeline produced no SARIF output for {stem} under --sarif"
+            failures := failures + 1
 
       if failures > 0 then
         throw <| .userError s!"{failures} SARIF test failure(s)."
+
+/-- The CEL mode `pyAnalyzeLaurel` runs under for the flags `flags`. -/
+def celModeOf (flags : List (String × String)) : IO Core.CELMode :=
+  return (← cliOptions flags).effectiveCELMode
+
+-- The CEL mode of `--sarif`, alone and with each `--cel-mode` that requests the lift.
+/--
+info: Core.CELMode.off
+Core.CELMode.advisory
+Core.CELMode.gating
+-/
+#guard_msgs in
+#eval do
+  IO.println (repr (← celModeOf [("sarif", "")]))
+  IO.println (repr (← celModeOf [("sarif", ""), ("cel-mode", "advisory")]))
+  IO.println (repr (← celModeOf [("sarif", ""), ("cel-mode", "gating")]))
+
+-- `pyAnalyzeLaurel` refuses `--cel-mode gating` with `--vcgen symexec`, `usp` or `uwp` as a
+-- user error
+-- (`pyAnalyzeFlagIssue?`), and runs every other combination, such as `--path-cap` with
+-- `--vcgen wp` or `--vcgen symexec`.
+/--
+info: gating symexec: refused
+gating usp: refused
+gating uwp: refused
+advisory usp: runs
+path-cap wp: runs
+path-cap symexec: runs
+gating wp: runs
+advisory symexec: runs
+-/
+#guard_msgs in
+#eval do
+  for (name, flags) in [
+      ("gating symexec", [("cel-mode", "gating"), ("vcgen", "symexec")]),
+      ("gating usp", [("cel-mode", "gating"), ("vcgen", "usp")]),
+      ("gating uwp", [("cel-mode", "gating"), ("vcgen", "uwp")]),
+      ("advisory usp", [("cel-mode", "advisory"), ("vcgen", "usp")]),
+      ("path-cap wp", [("path-cap", "4"), ("vcgen", "wp")]),
+      ("path-cap symexec", [("path-cap", "4"), ("vcgen", "symexec")]),
+      ("gating wp", [("cel-mode", "gating"), ("vcgen", "wp")]),
+      ("advisory symexec", [("cel-mode", "advisory"), ("vcgen", "symexec")])] do
+    let issue := StrataPython.Cli.pyAnalyzeFlagIssue? (← cliOptions flags)
+    IO.println s!"{name}: {if issue == some Core.celModeGatingNoBackLinkMessage then "refused"
+      else if issue.isNone then "runs" else "other"}"
 
 end
 

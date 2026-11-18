@@ -340,8 +340,10 @@ datatype PyAnyType () {
 
 #end
 
+/-- The Python Core prelude, its axioms marked `generatedFact`: fixed text independent of the
+    user's program. The counterexample lift counts a marked fact like a user fact. -/
 def Core.prelude : Core.Program :=
-   Core.getProgram corePrelude |>.fst
+   (Core.getProgram corePrelude |>.fst).markGeneratedFacts
 
 end -- public section
 end StrataPython

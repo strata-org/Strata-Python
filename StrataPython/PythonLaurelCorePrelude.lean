@@ -137,10 +137,12 @@ public section
 Get the Core-only prelude declarations for the Laurel pipeline.
 These are declarations that cannot be expressed in Laurel grammar.
 The returned program includes forward declarations of types from the
-Laurel prelude; callers should filter out duplicates when merging.
+Laurel prelude; callers should filter out duplicates when merging. Its axioms and
+`distinct` declarations are marked `generatedFact`: fixed text independent of the
+user's program. The counterexample lift counts a marked fact like a user fact.
 -/
 def PythonLaurelCorePrelude : Core.Program :=
-  Core.getProgram PythonLaurelCorePreludeDDM |>.fst
+  (Core.getProgram PythonLaurelCorePreludeDDM |>.fst).markGeneratedFacts
 
 /--
 Get only the Core-only declarations, dropping the forward declarations
