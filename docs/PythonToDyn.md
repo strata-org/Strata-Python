@@ -2480,6 +2480,7 @@ will call it next to `Admission.check`):
 | `aws-sdk-import` | an import that names `boto3` or `botocore`, also when a model of it is given |
 | `script-shape` | a module body other than imports, then top-level defs with distinct names, then the bare call `main()`; a def of `main` other than `def main():` with no parameters, defaults, decorators, type parameters or return annotation, and the identifier `main` anywhere else; a helper (any other def) with parameters other than plain positional ones, a default, a decorator, a type parameter, an annotation, a name that starts and ends with `__`, or a def, class, lambda, generator expression, type alias, annotated assignment or loop inside it; a helper's name anywhere but at its def and as the callee of one call in `main`, with exactly its positional arguments, none starred, and no keywords, outside any def, lambda, generator expression, class, type alias or annotated assignment inside `main`; and `yield`, `yield from` or `await` |
 | `literal-attribute-name` | `getattr`, `hasattr` or `setattr` other than as a callee with a str constant as the attribute's name, and `delattr` |
+| `output-channel` | a name of a builtin that writes output or exits with a message: `print`, `input`, `open`, `breakpoint`, `SystemExit`, and `site`'s `help`, `exit`, `quit`, `copyright`, `credits` and `license` |
 
 So, in an admitted script, no code reads, calls or rebinds `call_boto3`, the script reaches AWS
 only through the rewritten calls, `main` is bound once by its def and called once, by the module's
@@ -2501,6 +2502,22 @@ is named `_pyhard_aws`, and the rewrite refuses an original script with any iden
 with `_pyhard_`, import paths and aliases included. It inserts its own import only when it rewrites
 a call. A caller that checks a module that another tool rewrote must establish the same fact
 itself.
+
+The script also writes output only through the functions of its task model, on four conditions:
+- verification proves that no exception escapes `main`;
+- the admission pass rejects the other ways to write output, e.g. `sys.stdout`, `sys.stderr`,
+  `logging` and `warnings`; the corpus pins each one, so a change of the admission pass that admits
+  one fails the test;
+- the program that runs the script ignores warnings (CPython writes some warnings to stderr, e.g.
+  for `~` on a bool or an invalid escape in a string);
+- the only models are the task model and the AWS models, because a model of another module may
+  stand for code that writes output.
+
+Neither check can establish the last two conditions. In PyHard, the program that runs the script
+ignores every warning while it compiles and runs the script. The verify command will give the checks
+only the models that the runtime lists: its task models and the module of AWS models that the call
+rewrite imports. The runtime is a folder of files that PyHard pins by their sha256: the task models,
+the AWS data from which PyHard generates the AWS models, and a manifest that lists them.
 
 The `script-shape` rule guarantees one call of each helper in the source, but not that this call is
 still in the IR. The inlining stage (`StrataPython/Dyn/Inline.lean`) inlines each helper at that

@@ -30,7 +30,20 @@ scripts:
   are plain functions;
 - `literal-attribute-name`: `getattr`, `hasattr` and `setattr` appear only as callees, with a str
   constant as the attribute's name, and `delattr` doesn't appear, so that no attribute is read or
-  written by a name that the script computes.
+  written by a name that the script computes;
+- `output-channel`: no name is a builtin that writes output or exits with a message (`print`,
+  `SystemExit` and the others of `outputNames`), so that the script writes output only through the
+  functions of its task model. This holds on four conditions. First, verification proves that no
+  exception escapes `main`. Second, `Admission.check` rejects the other ways to write output (e.g.
+  `sys.stdout`, `sys.stderr`, `logging` and `warnings`). Third, the program that runs the script
+  ignores warnings (CPython writes a warning to stderr, e.g. for `~` on a bool). Fourth, the only
+  models are the task model and the AWS models, because a model of another module may stand for
+  code that writes output. Neither check can establish the third and the fourth condition. In
+  PyHard, the program that runs the script ignores every warning while it compiles and runs the
+  script. The verify command will give the checks only the models that the runtime lists: its task
+  models and the module of AWS models that the call rewrite imports. The runtime is a folder of
+  files that PyHard pins by their sha256: the task models, the AWS data from which PyHard generates
+  the AWS models, and a manifest that lists them.
 
 Each rule reads only the AST. The rules rest on `Admission.check` for the other ways to reach a
 module's names, e.g. `globals()`, `vars()`, `__globals__` or `sys.modules`, which it rejects.
@@ -66,6 +79,8 @@ inductive Rule where
   /-- `getattr`, `hasattr` or `setattr` other than as a callee with a str constant name, or
   `delattr`. -/
   | literalAttributeName
+  /-- A name of a builtin that writes output or exits with a message. -/
+  | outputChannel
   deriving DecidableEq, Repr, Inhabited
 
 /-- The rule's ID in diagnostics and tests. -/
@@ -74,6 +89,7 @@ def Rule.id : Rule → String
   | .awsSdkImport => "aws-sdk-import"
   | .scriptShape => "script-shape"
   | .literalAttributeName => "literal-attribute-name"
+  | .outputChannel => "output-channel"
 
 /-- A rejected construct of a script. -/
 structure Rejection where
@@ -500,6 +516,25 @@ def attrNameRejections (ns : Array Node) : Array Rejection :=
   ns.zipIdx.filterMap fun (n, i) => (attrProblem ns i n).map fun message =>
     { rule := .literalAttributeName, message, range := nodeRange n }
 
+/-! ## `output-channel` -/
+
+/-- The builtins that write output, or exit with a message: `print`, `input` (its prompt), `open`,
+`breakpoint` and `SystemExit`; also those that the `site` module adds (`help`, `exit`, `quit`,
+`copyright`, `credits`, `license`). -/
+def outputNames : List String :=
+  ["print", "input", "open", "breakpoint", "SystemExit", "help", "exit", "quit", "copyright",
+   "credits", "license"]
+
+/-- The rejections of the names among `ns` that are `outputNames`, in any context. -/
+def outputRejections (ns : Array Node) : Array Rejection :=
+  ns.filterMap fun
+    | .expr (.Name r x _) =>
+      if x.val ∈ outputNames then
+        some { rule := .outputChannel, range := r,
+               message := s!"{x.val}: a script writes output only through its task's report functions" }
+      else none
+    | _ => none
+
 /-! ## The check -/
 
 /-- The rejections of a script's rewritten module body `stmts` by the rules for scripts that call
@@ -511,7 +546,7 @@ def check (stmts : Array (stmt SourceRange)) : Array Rejection :=
   let all := runtimeNameRejections (identifiers stmts) ++ sdkImportRejections ns ++
     shapeRejections stmts ++ defNameRejections stmts ++ mainUseRejections stmts ++
     suspendRejections ns ++ helperBodyRejections stmts ++ outsideMainRejections stmts hs ++
-    mainCallRejections stmts hs ++ attrNameRejections ns
+    mainCallRejections stmts hs ++ attrNameRejections ns ++ outputRejections ns
   (all.toList.mergeSort fun a b => a.range.start.byteIdx ≤ b.range.start.byteIdx).toArray
 
 end

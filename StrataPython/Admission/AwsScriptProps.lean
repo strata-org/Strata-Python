@@ -31,7 +31,9 @@ What a script that `AwsScript.check` admits looks like, and which later stage wi
 - `attr_names_literal` (`literal-attribute-name`): no name is `delattr`, and the node right before
   each name `getattr`, `hasattr` or `setattr` in the walk is a call, of a name with the same
   identifier, that `literalAttrCall` admits. The verify command will rely on it: no attribute is read
-  or written by a name that the script computes.
+  or written by a name that the script computes;
+- `no_output_name` (`output-channel`): no name is one of `outputNames`. The program that runs the
+  script will rely on it: the script writes output only through its task's report functions.
 
 The rejection of `yield`, `yield from` and `await` has no theorem: the translator refuses them too,
 so no later stage needs it. The rules of `AwsScript.lean`'s Helpers section have no theorem either:
@@ -67,14 +69,14 @@ theorem check_eq_empty {stmts : Array (stmt SourceRange)} (h : check stmts = #[]
       suspendRejections (AstWalk.nodes stmts) = #[] ∧ helperBodyRejections stmts = #[] ∧
       outsideMainRejections stmts (helperArity stmts) = #[] ∧
       mainCallRejections stmts (helperArity stmts) = #[] ∧
-      attrNameRejections (AstWalk.nodes stmts) = #[] := by
+      attrNameRejections (AstWalk.nodes stmts) = #[] ∧ outputRejections (AstWalk.nodes stmts) = #[] := by
   unfold check at h
   simp only at h
   generalize hall : runtimeNameRejections (identifiers stmts) ++ sdkImportRejections (AstWalk.nodes stmts) ++
     shapeRejections stmts ++ defNameRejections stmts ++ mainUseRejections stmts ++
     suspendRejections (AstWalk.nodes stmts) ++ helperBodyRejections stmts ++
     outsideMainRejections stmts (helperArity stmts) ++ mainCallRejections stmts (helperArity stmts) ++
-    attrNameRejections (AstWalk.nodes stmts) = all at h
+    attrNameRejections (AstWalk.nodes stmts) ++ outputRejections (AstWalk.nodes stmts) = all at h
   have hl : all.toList.mergeSort (fun a b => a.range.start.byteIdx ≤ b.range.start.byteIdx) = [] := by
     simpa using congrArg Array.toList h
   have hperm := List.mergeSort_perm all.toList
@@ -84,8 +86,8 @@ theorem check_eq_empty {stmts : Array (stmt SourceRange)} (h : check stmts = #[]
   have hempty : all = #[] := by simpa using congrArg List.toArray hnil
   subst hempty
   simp only [Array.append_eq_empty_iff] at hall
-  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩ := hall
-  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩ := hall
+  exact ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩
 
 /-- A script that `check` admits holds no identifier `call_boto3`, at any position
 (`AstWalk.identifiers`). -/
@@ -314,7 +316,7 @@ theorem attr_names_literal {stmts : Array (stmt SourceRange)} (h : check stmts =
   intro i r x c hi
   have hmem : (AstWalk.Node.expr (.Name r x c), i) ∈ (AstWalk.nodes stmts).zipIdx :=
     Array.mem_zipIdx_iff_getElem?.mpr hi
-  have hn := Array.filterMap_eq_empty_iff.mp (check_eq_empty h).2.2.2.2.2.2.2.2.2 _ hmem
+  have hn := Array.filterMap_eq_empty_iff.mp (check_eq_empty h).2.2.2.2.2.2.2.2.2.1 _ hmem
   simp only [Option.map_eq_none_iff] at hn
   by_cases hd : x.val = "delattr"
   · simp [attrProblem, hd] at hn
@@ -326,6 +328,15 @@ theorem attr_names_literal {stmts : Array (stmt SourceRange)} (h : check stmts =
     · exact ⟨hok.1, a, r', y, c', args, kws, hcall, hok.2.1, hok.2.2⟩
     · simp [hok] at hn
   · simp at hn
+
+/-- In a script that `check` admits, no name, in any context, is a builtin that writes output or
+exits with a message (`outputNames`). -/
+theorem no_output_name {stmts : Array (stmt SourceRange)} (h : check stmts = #[]) :
+    ∀ r (x : StrataDDM.Ann String SourceRange) c,
+      AstWalk.Node.expr (.Name r x c) ∈ AstWalk.nodes stmts → x.val ∉ outputNames := by
+  intro r x c hn hx
+  have := Array.filterMap_eq_empty_iff.mp (check_eq_empty h).2.2.2.2.2.2.2.2.2.2 _ hn
+  simp [hx] at this
 
 end
 
