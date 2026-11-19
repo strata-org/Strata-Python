@@ -11,8 +11,9 @@ public import StrataPython.PythonDialect
 
 `nodes` lists every statement and expression of a module, each before the nodes inside it, by a
 total walk that enters every field that holds a statement or an expression.
-`StrataPythonTestExtra/AdmissionWalkTest.lean` checks it against CPython's `ast.walk`. The walk is
-generic in the AST's annotation type, so that other readers of the AST can share it.
+`identifiers` lists every identifier of a module, at every position that holds one.
+`StrataPythonTestExtra/AdmissionWalkTest.lean` checks both against CPython's AST. They are generic
+in the AST's annotation type, so that other readers of the AST can share them.
 -/
 
 namespace StrataPython.AstWalk
@@ -239,6 +240,108 @@ end
 /-- Every statement and expression of `stmts`, each before the nodes inside it. -/
 def nodes (stmts : Array (stmt α)) : Array (Node α) :=
   stmts.foldl walkStmt #[]
+
+/-! ## Identifiers -/
+
+/-- The names that pattern `p` captures, at any depth, each with the annotation of its pattern. -/
+def patternCaptures (p : pattern α) : Array (String × α) :=
+  match p with
+  | .MatchValue .. | .MatchSingleton .. => #[]
+  | .MatchSequence _ ps | .MatchOr _ ps =>
+    ps.val.attach.flatMap fun ⟨q, _⟩ => patternCaptures q
+  | .MatchMapping r _ ps rest =>
+    ps.val.attach.flatMap (fun ⟨q, _⟩ => patternCaptures q) ++
+      (rest.val.map fun n => (n.val, r)).toArray
+  | .MatchClass _ _ ps _ kps =>
+    ps.val.attach.flatMap (fun ⟨q, _⟩ => patternCaptures q) ++
+      kps.val.attach.flatMap (fun ⟨q, _⟩ => patternCaptures q)
+  | .MatchStar r n => (n.val.map fun n => (n.val, r)).toArray
+  | .MatchAs r inner n =>
+    (match _h : inner.val with
+      | some q => patternCaptures q
+      | none => #[]) ++ (n.val.map fun n => (n.val, r)).toArray
+termination_by sizeOf p
+decreasing_by all_goals walk_decreasing
+
+/-- The attributes that the class patterns in `p` read from the subject: the names of their
+keyword patterns, as `x` in `case P(x=1)`, each with its class pattern's annotation. -/
+def classPatternAttrs (p : pattern α) : Array (String × α) :=
+  match p with
+  | .MatchValue .. | .MatchSingleton .. | .MatchStar .. => #[]
+  | .MatchSequence _ ps | .MatchOr _ ps =>
+    ps.val.attach.flatMap fun ⟨q, _⟩ => classPatternAttrs q
+  | .MatchMapping _ _ ps _ => ps.val.attach.flatMap fun ⟨q, _⟩ => classPatternAttrs q
+  | .MatchClass r _ ps names kps =>
+    names.val.map (fun n => (n.val, r)) ++
+      ps.val.attach.flatMap (fun ⟨q, _⟩ => classPatternAttrs q) ++
+      kps.val.attach.flatMap (fun ⟨q, _⟩ => classPatternAttrs q)
+  | .MatchAs _ inner _ =>
+    match _h : inner.val with
+    | some q => classPatternAttrs q
+    | none => #[]
+termination_by sizeOf p
+decreasing_by all_goals walk_decreasing
+
+/-- The identifiers that pattern `p` holds, at any depth: its captures and its class patterns'
+keyword names. -/
+def patternIdentifiers (p : pattern α) : Array (String × α) :=
+  patternCaptures p ++ classPatternAttrs p
+
+/-- The names of the parameters of `args`, of every kind, each with its parameter's annotation. -/
+def argumentsIdentifiers (args : arguments α) : Array (String × α) :=
+  let one : arg α → String × α
+    | .mk_arg a n _ _ => (n.val, a)
+  match args with
+  | .mk_arguments _ posonly plain vararg kwonly _ kwarg _ =>
+    posonly.val.map one ++ plain.val.map one ++ (vararg.val.map one).toArray ++
+      kwonly.val.map one ++ (kwarg.val.map one).toArray
+
+/-- The names of the keyword arguments `kws` (none for `**x`), each with its keyword's annotation. -/
+def keywordsIdentifiers (kws : Ann (Array (keyword α)) α) : Array (String × α) :=
+  kws.val.filterMap fun
+    | .mk_keyword a n _ => n.val.map (·.val, a)
+
+/-- The names of the type parameters `tps`, each with its parameter's annotation. -/
+def typeParamsIdentifiers (tps : Ann (Array (type_param α)) α) : Array (String × α) :=
+  tps.val.map fun
+    | .TypeVar a n .. | .ParamSpec a n _ | .TypeVarTuple a n _ => (n.val, a)
+
+/-- The names that the aliases `as` of an import hold: the imported name and the `as` name,
+each with its alias's annotation. -/
+def aliasesIdentifiers (as : Ann (Array (alias α)) α) : Array (String × α) :=
+  as.val.flatMap fun
+    | .mk_alias a n asName => #[(n.val, a)] ++ (asName.val.map (·.val, a)).toArray
+
+/-- The identifiers in a node's own fields, not in the statements and expressions inside it: a
+`Name`'s identifier, an `Attribute`'s attribute name, a def's or class's name, and the names in its
+parameters, keywords, type parameters, import aliases and module, `global` and `nonlocal` lists,
+exception handlers and match patterns. Each comes with the annotation of the parameter, keyword,
+type parameter, alias, handler or pattern that holds it, else of the node. -/
+def nodeIdentifiers : Node α → Array (String × α)
+  | .expr (.Name a n _) | .expr (.Attribute a _ n _) => #[(n.val, a)]
+  | .expr (.Call _ _ _ kws) => keywordsIdentifiers kws
+  | .expr (.Lambda _ args _) => argumentsIdentifiers args
+  | .stmt (.FunctionDef a n args _ _ _ _ tps) | .stmt (.AsyncFunctionDef a n args _ _ _ _ tps) =>
+    #[(n.val, a)] ++ argumentsIdentifiers args ++ typeParamsIdentifiers tps
+  | .stmt (.ClassDef a n _ kws _ _ tps) =>
+    #[(n.val, a)] ++ keywordsIdentifiers kws ++ typeParamsIdentifiers tps
+  | .stmt (.TypeAlias _ _ tps _) => typeParamsIdentifiers tps
+  | .stmt (.Import _ as) => aliasesIdentifiers as
+  | .stmt (.ImportFrom a m as _) => (m.val.map (·.val, a)).toArray ++ aliasesIdentifiers as
+  | .stmt (.Global a xs) | .stmt (.Nonlocal a xs) => xs.val.map (·.val, a)
+  | .stmt (.Try _ _ hs _ _) | .stmt (.TryStar _ _ hs _ _) =>
+    hs.val.filterMap fun
+      | .ExceptHandler a _ n _ => n.val.map (·.val, a)
+  | .stmt (.Match _ _ cases) => cases.val.flatMap fun
+    | .mk_match_case _ p _ _ => patternIdentifiers p
+  | _ => #[]
+
+/-- Every identifier of `stmts`, at every position that holds one, each with the annotation of
+its holder (`nodeIdentifiers`), in the walk's order. Dotted names occur only in imports; each gives
+one entry per segment: `import a.b` gives `a` and `b`. -/
+def identifiers (stmts : Array (stmt α)) : Array (String × α) :=
+  (nodes stmts).flatMap fun n =>
+    (nodeIdentifiers n).flatMap fun (x, a) => (x.splitOn ".").toArray.map (·, a)
 
 
 end

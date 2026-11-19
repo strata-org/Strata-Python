@@ -459,7 +459,8 @@ def Rejection.reason (r : Rejection) : Reason := r.rule.reason
 /-- A statement or an expression of the module. -/
 abbrev Node := StrataPython.AstWalk.Node SourceRange
 
-export StrataPython.AstWalk (walkStmts walkStmt walkExpr ann_mem_sizeOf)
+export StrataPython.AstWalk (walkStmts walkStmt walkExpr ann_mem_sizeOf patternCaptures
+  classPatternAttrs)
 
 open scoped StrataPython.AstWalk
 
@@ -969,45 +970,6 @@ def innerScope? : Node → Option SourceRange
   | .expr (.ListComp r ..) | .expr (.SetComp r ..) | .expr (.DictComp r ..)
   | .expr (.GeneratorExp r ..) => some r
   | _ => none
-
-/-- The names a pattern captures, with their ranges. -/
-def patternCaptures (p : pattern SourceRange) : Array (String × SourceRange) :=
-  match p with
-  | .MatchValue .. | .MatchSingleton .. => #[]
-  | .MatchSequence _ ps | .MatchOr _ ps =>
-    ps.val.attach.flatMap fun ⟨q, _⟩ => patternCaptures q
-  | .MatchMapping r _ ps rest =>
-    ps.val.attach.flatMap (fun ⟨q, _⟩ => patternCaptures q) ++
-      (rest.val.map fun n => (n.val, r)).toArray
-  | .MatchClass _ _ ps _ kps =>
-    ps.val.attach.flatMap (fun ⟨q, _⟩ => patternCaptures q) ++
-      kps.val.attach.flatMap (fun ⟨q, _⟩ => patternCaptures q)
-  | .MatchStar r n => (n.val.map fun n => (n.val, r)).toArray
-  | .MatchAs r inner n =>
-    (match _h : inner.val with
-      | some q => patternCaptures q
-      | none => #[]) ++ (n.val.map fun n => (n.val, r)).toArray
-termination_by sizeOf p
-decreasing_by all_goals walk_decreasing
-
-/-- The attributes that the class patterns in `p` read from the subject: the names of their
-keyword patterns, as `x` in `case P(x=1)`, each with its class pattern's range. -/
-def classPatternAttrs (p : pattern SourceRange) : Array (String × SourceRange) :=
-  match p with
-  | .MatchValue .. | .MatchSingleton .. | .MatchStar .. => #[]
-  | .MatchSequence _ ps | .MatchOr _ ps =>
-    ps.val.attach.flatMap fun ⟨q, _⟩ => classPatternAttrs q
-  | .MatchMapping _ _ ps _ => ps.val.attach.flatMap fun ⟨q, _⟩ => classPatternAttrs q
-  | .MatchClass r _ ps names kps =>
-    names.val.map (fun n => (n.val, r)) ++
-      ps.val.attach.flatMap (fun ⟨q, _⟩ => classPatternAttrs q) ++
-      kps.val.attach.flatMap (fun ⟨q, _⟩ => classPatternAttrs q)
-  | .MatchAs _ inner _ =>
-    match _h : inner.val with
-    | some q => classPatternAttrs q
-    | none => #[]
-termination_by sizeOf p
-decreasing_by all_goals walk_decreasing
 
 /-- The name that statement `s` assigns alone, and its value: `x` and `v` in `x = v` and in
 `x: T = v`. -/

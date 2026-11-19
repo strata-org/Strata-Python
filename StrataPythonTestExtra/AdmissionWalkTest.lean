@@ -21,12 +21,24 @@ multiplicity (`StrataPythonTest/Admission/ast_nodes.py` prints them). The walk o
 relabelled copy of the AST must also match it node by node (`Admission.nodeMap`).
 
 On the same files, the admission pass's one-pass views of the scopes must agree with the
-definitions for one scope (`scopesDiff?`).
+definitions for one scope (`scopesDiff?`), and the identifiers that `AstWalk.identifiers` lists
+must be exactly the str values that CPython's AST holds in its fields, other than a constant's
+value and kind, type comments and type-ignore tags, with dotted names split at the dots, counted
+with multiplicity
+(`StrataPythonTest/Admission/ast_identifiers.py` prints them). The fields that hold an identifier
+somewhere in the files must be all those of `identifierFields`, so a corpus that stops using one
+fails the test. `StrataPythonTest/Admission/identifier_tests/positions.py` holds every identifier
+position.
+
+A file that CPython's parser refuses has no AST. The test counts such files, and fails unless there
+are exactly `refusedFiles` of them.
+
+The expected values are CPython 3.12's: other versions parse other files and have other AST fields.
+So the test runs with CPython 3.12 and fails without it; `SKIP_PYTHON_TESTS=1` skips it.
 -/
 
 namespace StrataPython.AdmissionWalkTest
 
-open StrataPython (withPython)
 open StrataPython.Dyn.TestUtil (compilePython firstDiff)
 open StrataDDM (SourceRange)
 open StrataPython.AstWalk (Node nodes)
@@ -126,15 +138,32 @@ private meta def scopesDiff? (stmts : Array (StrataPython.stmt SourceRange)) : O
 
 private meta def corpora : List System.FilePath :=
   ["StrataPythonTest" / "Admission" / "admission_tests",
+   "StrataPythonTest" / "Admission" / "identifier_tests",
    "StrataPythonTest" / "Dyn" / "dyn_tests"]
 
-/-- Compare the walk with `ast.walk` on one file: `none` if they agree. -/
-private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) : IO (Option String) := do
+/-- The fields of CPython 3.12's AST that hold identifiers, as `ast_identifiers.py` names them. -/
+private meta def identifierFields : List String :=
+  ["Attribute.attr", "ClassDef.name", "ExceptHandler.name", "FunctionDef.name",
+   "AsyncFunctionDef.name", "Global.names", "ImportFrom.module", "MatchAs.name",
+   "MatchClass.kwd_attrs", "MatchMapping.rest", "MatchStar.name", "Name.id", "Nonlocal.names",
+   "ParamSpec.name", "TypeVar.name", "TypeVarTuple.name", "alias.asname", "alias.name", "arg.arg",
+   "keyword.arg"].mergeSort (· ≤ ·)
+
+/-- The number of corpus files that CPython 3.12's parser refuses: `template_string.py`, a 3.14 t-string. -/
+private meta def refusedFiles : Nat := 1
+
+/-- What one file gives: `none` if CPython refuses it, else a difference, if any, and the fields
+that held an identifier. -/
+private abbrev CaseResult := Option (Option String × List String)
+
+/-- Compare the walk with `ast.walk`, and the identifiers with CPython's AST, on one file. -/
+private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) : IO CaseResult := do
   -- A file that CPython's parser refuses has no AST to walk (a `refuse` admission test).
   let parses ← IO.Process.output {
     cmd := toString pythonCmd
     args := #["-c", "import ast, sys; ast.parse(open(sys.argv[1], 'rb').read())", pyFile.toString] }
   if parses.exitCode ≠ 0 then return none
+  let fail (m : String) : IO CaseResult := pure (some (some s!"{pyFile}: {m}", []))
   -- The walk is checked on every AST, also of the corpus programs that CPython's compiler refuses.
   let ionPath ← compilePython pythonCmd pyFile tmpDir (compileCheck := false)
   let bytes ← StrataDDM.Util.readBinInputSource ionPath.toString
@@ -149,34 +178,60 @@ private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) : IO (Optio
   if out.exitCode ≠ 0 then
     throw <| .userError s!"ast_nodes.py failed for {pyFile}: {out.stderr}"
   if let some d := firstDiff walked out.stdout then
-    return some s!"{pyFile}: the walk differs from ast.walk at {d}"
+    return ← fail s!"the walk differs from ast.walk at {d}"
   -- The admission pass maps PyLate v0's nodes to the AST through the same walk.
   let src := Admission.PyLateV0.Label.Src.of (← IO.FS.readFile pyFile)
   if (StrataPython.Admission.nodeMap src stmts).isNone then
-    return some s!"{pyFile}: the walks of the AST and of PyLate v0's copy disagree"
-  return (scopesDiff? stmts).map (s!"{pyFile}: " ++ ·)
+    return ← fail "the walks of the AST and of PyLate v0's copy disagree"
+  if let some d := scopesDiff? stmts then return ← fail d
+  let listed := "\n".intercalate
+    ((AstWalk.identifiers stmts).toList.map (·.1) |>.mergeSort (· ≤ ·))
+  let ids ← IO.Process.output {
+    cmd := toString pythonCmd
+    args := #[((("StrataPythonTest" : System.FilePath) / "Admission" / "ast_identifiers.py")).toString,
+      pyFile.toString] }
+  if ids.exitCode ≠ 0 then
+    throw <| .userError s!"ast_identifiers.py failed for {pyFile}: {ids.stderr}"
+  let (expected, fields) := match ids.stdout.splitOn "--\n" with
+    | [e, f] => (e, (f.splitOn "\n").filter (!·.isEmpty))
+    | _ => (ids.stdout, [])
+  if let some d := firstDiff listed expected then
+    return ← fail s!"the identifiers differ from CPython's AST at {d}"
+  return some (none, fields)
 
-#eval withPython fun pythonCmd => do
+#eval StrataPython.withPythonVersions 12 12 fun pythonCmd => do
   let mut files : Array System.FilePath := #[]
   for dir in corpora do
     -- Package-directory tests hold their modules in subdirectories.
     for f in ← dir.walkDir do
       if f.extension == some "py" then files := files.push f
   files := files.qsort (·.toString < ·.toString)
-  let failures ← IO.FS.withTempDir fun tmpDir => do
+  let (failures, refused, fields) ← IO.FS.withTempDir fun tmpDir => do
     -- One directory per file: two corpora may hold files with the same stem.
     let tasks ← files.zipIdx.mapM fun (f, i) => do
       let dir := tmpDir / toString i
       IO.FS.createDirAll dir
       IO.asTask (runCase pythonCmd dir f)
     let mut failures : Array String := #[]
+    let mut refused : Array System.FilePath := #[]
+    let mut fields : Std.HashSet String := {}
     for (f, t) in files.zip tasks do
       match ← IO.wait t with
-      | .ok none => pure ()
-      | .ok (some m) => failures := failures.push m
+      | .ok none => refused := refused.push f
+      | .ok (some (none, fs)) => fields := fs.foldl (·.insert ·) fields
+      | .ok (some (some m, _)) => failures := failures.push m
       | .error err => failures := failures.push s!"{f}: {err}"
-    return failures
-  IO.println s!"AdmissionWalkTest: {files.size - failures.size}/{files.size} files agree"
+    return (failures, refused, fields)
+  let compared := files.size - refused.size
+  IO.println s!"AdmissionWalkTest: {compared - failures.size}/{compared} files agree; \
+    {refused.size} refused by CPython's parser: {refused.toList}"
+  if refused.size != refusedFiles then
+    throw <| IO.userError s!"AdmissionWalkTest: {refused.size} files refused by the parser, \
+      expected {refusedFiles}"
+  let seen := fields.toList.mergeSort (· ≤ ·)
+  if failures.isEmpty && seen != identifierFields then
+    throw <| IO.userError s!"AdmissionWalkTest: the corpora's identifier fields are {seen}, \
+      expected {identifierFields}"
   if !failures.isEmpty then
     for f in failures do IO.println f
     throw <| IO.userError s!"AdmissionWalkTest: {failures.size} failure(s)"
