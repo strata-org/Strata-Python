@@ -139,6 +139,7 @@ private meta def scopesDiff? (stmts : Array (StrataPython.stmt SourceRange)) : O
 private meta def corpora : List System.FilePath :=
   ["StrataPythonTest" / "Admission" / "admission_tests",
    "StrataPythonTest" / "Admission" / "identifier_tests",
+   "StrataPythonTest" / "Admission" / "aws_scripts",
    "StrataPythonTest" / "Dyn" / "dyn_tests"]
 
 /-- The fields of CPython 3.12's AST that hold identifiers, as `ast_identifiers.py` names them. -/

@@ -1,0 +1,13 @@
+from _pyhard_aws import _pyhard_call_ec2_DescribeRegions
+from demo_task import report, report_unavailable
+
+def h(x):
+    if x > 0:
+        return h(x - 1)
+    return x
+
+def main():
+    y = h(1)
+    report({}, {}, {})
+
+main()

@@ -1,0 +1,511 @@
+attr_delattr_literal.py | admission: L6 unmodelled-builtin, L6 rigid-shapes | aws: L6 literal-attribute-name
+attr_getattr_argument.py | admission: L4 unmodelled-member, L4 computed-name | aws: L4 literal-attribute-name
+attr_getattr_computed.py | admission: L5 model-names | aws: L5 literal-attribute-name
+attr_getattr_default.py | admission: L4 model-names | aws: admit
+attr_getattr_four_arguments.py | admission: L4 unmodelled-builtin, L4 model-names | aws: L4 literal-attribute-name
+attr_getattr_keyword.py | admission: L4 unmodelled-builtin, L4 model-names | aws: L4 literal-attribute-name
+attr_getattr_literal.py | admission: L6 unmodelled-dunder | aws: admit
+attr_getattr_literal_plain.py | admission: L4 model-names | aws: admit
+attr_getattr_nested.py | admission: L4 unmodelled-member, L4 model-names | aws: admit
+attr_getattr_starred.py | admission: L4 model-names, L5 unmodelled-builtin | aws: L5 literal-attribute-name
+attr_getattr_value.py | admission: L4 computed-name | aws: L4 literal-attribute-name
+attr_hasattr_literal.py | admission: L4 model-names | aws: admit
+attr_hasattr_three.py | admission: L4 unmodelled-builtin, L4 model-names | aws: L4 literal-attribute-name
+attr_name_only.py | admission: L4 computed-name | aws: L4 literal-attribute-name
+attr_setattr_literal.py | admission: admit | aws: admit
+attr_setattr_two.py | admission: L6 unmodelled-builtin | aws: L6 literal-attribute-name
+boto_alias.py | admission: admit | aws: L5 call-boto3-reference | rewritten: same
+boto_at_annotation.py | admission: L4 annotations | aws: L4 call-boto3-reference
+boto_at_attribute.py | admission: L4 model-names | aws: L4 call-boto3-reference
+boto_at_call_argument.py | admission: L4 model-callbacks | aws: L4 call-boto3-reference
+boto_at_class_keyword.py | admission: L4 nested-class, L4 metaclass | aws: L4 call-boto3-reference
+boto_at_class_name.py | admission: L4 nested-class | aws: L4 call-boto3-reference
+boto_at_comprehension_target.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_decorator.py | admission: L4 function-decorator | aws: L4 call-boto3-reference
+boto_at_def_name.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_default.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_except_name.py | admission: admit | aws: L6 call-boto3-reference
+boto_at_for_target.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_from_asname.py | admission: L4 unmodelled-module | aws: L4 call-boto3-reference
+boto_at_from_module.py | admission: L4 unmodelled-module | aws: L4 call-boto3-reference
+boto_at_from_name.py | admission: L4 unmodelled-module | aws: L4 call-boto3-reference
+boto_at_fstring.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_fstring_spec.py | admission: L4 unmodelled-syntax | aws: L4 call-boto3-reference
+boto_at_global.py | admission: L4 global-nonlocal | aws: L4 call-boto3-reference
+boto_at_import_asname.py | admission: L4 unmodelled-module | aws: L4 call-boto3-reference
+boto_at_import_dotted.py | admission: L4 unmodelled-module | aws: L4 call-boto3-reference
+boto_at_import_name.py | admission: L4 unmodelled-module | aws: L4 call-boto3-reference
+boto_at_keyword.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_lambda_body.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_lambda_param.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_match_as.py | admission: L4 match | aws: L5 call-boto3-reference
+boto_at_match_class_keyword.py | admission: L4 match, L5 unmodelled-builtin | aws: L5 call-boto3-reference
+boto_at_match_rest.py | admission: L4 match | aws: L5 call-boto3-reference
+boto_at_match_star.py | admission: L4 match | aws: L5 call-boto3-reference
+boto_at_module_import.py | admission: L1 unmodelled-module | aws: L1 call-boto3-reference
+boto_at_name_del.py | admission: admit | aws: L4 call-boto3-reference, L5 call-boto3-reference
+boto_at_name_load.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_name_store.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_nonlocal.py | admission: L7 global-nonlocal | aws: L5 call-boto3-reference, L7 call-boto3-reference, L8 call-boto3-reference
+boto_at_param_kwarg.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_param_kwonly.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_param_plain.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_param_posonly.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_param_spec.py | admission: L4 type-parameters | aws: L4 call-boto3-reference
+boto_at_param_vararg.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_return_annotation.py | admission: L4 annotations | aws: L4 call-boto3-reference
+boto_at_string_annotation.py | admission: L4 annotations | aws: admit
+boto_at_subscript.py | admission: admit | aws: L4 call-boto3-reference
+boto_at_type_alias.py | admission: L4 type-parameters, L4 unmodelled-builtin | aws: L4 call-boto3-reference
+boto_at_type_var.py | admission: L4 type-parameters | aws: L4 call-boto3-reference
+boto_at_type_var_tuple.py | admission: L4 type-parameters | aws: L4 call-boto3-reference
+boto_at_walrus.py | admission: L4 walrus | aws: L4 call-boto3-reference
+boto_at_with_target.py | admission: L4 model-names | aws: L4 call-boto3-reference
+boto_attribute.py | admission: L5 model-names | aws: L5 call-boto3-reference | rewritten: same
+boto_default.py | admission: L7 model-callbacks | aws: L5 call-boto3-reference | rewritten: same
+boto_del.py | admission: admit | aws: L5 call-boto3-reference | rewritten: same
+boto_except_name.py | admission: admit | aws: L7 call-boto3-reference | rewritten: same
+boto_fstring.py | admission: admit | aws: L5 call-boto3-reference | rewritten: same
+boto_full_width.py | admission: admit | aws: L4 call-boto3-reference
+boto_global.py | admission: L5 global-nonlocal | aws: L5 call-boto3-reference | rewritten: same
+boto_import_alias.py | admission: L1 unmodelled-module | aws: L1 call-boto3-reference | rewritten: same
+boto_keyword.py | admission: admit | aws: L6 call-boto3-reference | rewritten: same
+boto_lambda.py | admission: admit | aws: L5 call-boto3-reference | rewritten: same
+boto_leftover_call.py | admission: admit | aws: L5 call-boto3-reference | rewritten: same
+boto_match_rest.py | admission: L5 match, L9 match | aws: L6 call-boto3-reference, L10 script-shape
+boto_param.py | admission: L7 model-callbacks | aws: L5 call-boto3-reference | rewritten: same
+boto_string_annotation_return.py | admission: L4 annotations | aws: admit
+computed_attrgetter.py | admission: L7 unmodelled-module, L8 unmodelled-member | aws: admit
+computed_builtins_print.py | admission: admit | aws: L6 literal-attribute-name
+computed_class_dict.py | admission: L7 rigid-shapes, L7 dynamic-code | aws: admit
+computed_delattr_dunder.py | admission: L7 unmodelled-dunder, L7 rigid-shapes | aws: admit
+computed_dir_fn.py | admission: L7 unmodelled-builtin | aws: admit
+computed_fn_dict_key.py | admission: L7 rigid-shapes | aws: admit
+computed_format_computed.py | admission: L7 computed-name | aws: admit
+computed_format_map.py | admission: admit | aws: admit
+computed_format_map_attribute.py | admission: L8 computed-name | aws: admit | rewritten: same
+computed_format_map_call_boto3.py | admission: L8 computed-name | aws: admit | rewritten: same
+computed_format_map_computed.py | admission: L8 computed-name | aws: admit | rewritten: same
+computed_fstring_attr.py | admission: L7 dynamic-code | aws: admit
+computed_functools_reduce.py | admission: L7 unmodelled-module, L8 unmodelled-member, L8 computed-name | aws: L8 literal-attribute-name
+computed_getattr_builtin_call.py | admission: admit | aws: L7 literal-attribute-name
+computed_getattr_dunder_method.py | admission: L7 unmodelled-dunder | aws: admit
+computed_globals_call_boto3.py | admission: admit | aws: L7 literal-attribute-name
+computed_globals_main.py | admission: admit | aws: L7 literal-attribute-name
+computed_globals_write_model_name.py | admission: admit | aws: L13 literal-attribute-name | rewritten: same, params moved: 1
+computed_hasattr.py | admission: admit | aws: L7 literal-attribute-name
+computed_hasattr_computed.py | admission: admit | aws: L7 literal-attribute-name
+computed_inspect_getattr_static.py | admission: L7 introspection, L8 unmodelled-member | aws: admit
+computed_module_constant.py | admission: admit | aws: L3 script-shape, L8 literal-attribute-name
+computed_object_getattribute.py | admission: L7 unmodelled-dunder, L7 unmodelled-builtin | aws: admit
+computed_setattr.py | admission: L8 rigid-shapes | aws: L3 script-shape, L8 literal-attribute-name
+computed_setattr_defaults.py | admission: L7 model-callbacks | aws: L6 literal-attribute-name
+computed_setattr_dunder.py | admission: L7 unmodelled-dunder, L7 rigid-shapes | aws: admit
+computed_str_format_attr_literal.py | admission: L7 computed-name | aws: admit
+computed_super_getattribute.py | admission: L7 unmodelled-dunder, L7 unmodelled-builtin, L7 dynamic-code | aws: admit
+computed_traceback_frame.py | admission: admit | aws: L7 literal-attribute-name, L8 literal-attribute-name, L9 literal-attribute-name
+computed_type_dict_get.py | admission: L7 rigid-shapes, L7 dynamic-code | aws: admit
+computed_type_getattribute.py | admission: L7 unmodelled-dunder, L7 dynamic-code | aws: admit
+computed_vars_fn.py | admission: L7 dynamic-code | aws: admit
+demo_first_draft.py | admission: admit | aws: admit | rewritten: same, params moved: 1
+demo_first_draft_not_rewritten.py | admission: admit | aws: L5 call-boto3-reference, L13 call-boto3-reference, L20 call-boto3-reference, L27 call-boto3-reference
+demo_repaired.py | admission: admit | aws: admit | rewritten: same, params moved: 1
+demo_repaired_not_rewritten.py | admission: admit | aws: L5 call-boto3-reference, L17 call-boto3-reference, L28 call-boto3-reference
+helper_at_annotation.py | admission: L7 annotations | aws: L7 script-shape
+helper_at_annotation_in_helper.py | admission: L7 annotations | aws: L7 script-shape
+helper_at_attribute.py | admission: L4 model-names, L7 model-names | aws: L7 script-shape
+helper_at_attribute_in_helper.py | admission: L4 model-names, L7 model-names | aws: L7 script-shape
+helper_at_call_argument.py | admission: L7 model-callbacks | aws: L7 script-shape
+helper_at_call_argument_in_helper.py | admission: L7 model-callbacks | aws: L7 script-shape
+helper_at_class_keyword.py | admission: L7 nested-class, L7 metaclass | aws: L7 script-shape
+helper_at_class_keyword_in_helper.py | admission: L7 nested-class, L7 metaclass | aws: L7 script-shape
+helper_at_class_name.py | admission: L7 nested-class | aws: L7 script-shape
+helper_at_class_name_in_helper.py | admission: L7 nested-class | aws: L7 script-shape
+helper_at_comprehension_target.py | admission: admit | aws: L7 script-shape
+helper_at_comprehension_target_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_decorator.py | admission: L7 function-decorator | aws: L7 script-shape
+helper_at_decorator_in_helper.py | admission: L7 function-decorator | aws: L7 script-shape, L8 script-shape
+helper_at_def_name.py | admission: admit | aws: L7 script-shape
+helper_at_def_name_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_default.py | admission: admit | aws: L7 script-shape
+helper_at_default_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_except_name.py | admission: admit | aws: L9 script-shape
+helper_at_except_name_in_helper.py | admission: admit | aws: L9 script-shape
+helper_at_for_target.py | admission: admit | aws: L7 script-shape
+helper_at_for_target_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_from_asname.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_from_asname_in_helper.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_from_module.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_from_module_in_helper.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_from_name.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_from_name_in_helper.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_fstring.py | admission: admit | aws: L7 script-shape
+helper_at_fstring_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_fstring_spec.py | admission: L7 unmodelled-syntax | aws: L7 script-shape
+helper_at_fstring_spec_in_helper.py | admission: L7 unmodelled-syntax | aws: L7 script-shape
+helper_at_global.py | admission: L7 global-nonlocal | aws: L7 script-shape
+helper_at_global_in_helper.py | admission: L7 global-nonlocal | aws: L7 script-shape
+helper_at_import_asname.py | admission: L7 unmodelled-module, L9 module-value | aws: L7 script-shape
+helper_at_import_asname_in_helper.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_import_dotted.py | admission: L7 unmodelled-module, L9 module-value | aws: L7 script-shape
+helper_at_import_dotted_in_helper.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_import_name.py | admission: L7 unmodelled-module, L9 module-value | aws: L7 script-shape
+helper_at_import_name_in_helper.py | admission: L7 unmodelled-module | aws: L7 script-shape
+helper_at_keyword.py | admission: admit | aws: L7 script-shape
+helper_at_keyword_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_lambda_body.py | admission: admit | aws: L7 script-shape
+helper_at_lambda_body_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_lambda_param.py | admission: admit | aws: L7 script-shape
+helper_at_lambda_param_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_match_as.py | admission: L7 match | aws: L8 script-shape
+helper_at_match_as_in_helper.py | admission: L7 match | aws: L8 script-shape
+helper_at_match_class_keyword.py | admission: L7 match, L8 unmodelled-builtin | aws: L8 script-shape
+helper_at_match_class_keyword_in_helper.py | admission: L7 match, L8 unmodelled-builtin | aws: L8 script-shape
+helper_at_match_rest.py | admission: L7 match | aws: L8 script-shape
+helper_at_match_rest_in_helper.py | admission: L7 match | aws: L8 script-shape
+helper_at_match_star.py | admission: L7 match | aws: L8 script-shape
+helper_at_match_star_in_helper.py | admission: L7 match | aws: L8 script-shape
+helper_at_name_del.py | admission: admit | aws: L7 script-shape, L8 script-shape
+helper_at_name_del_in_helper.py | admission: admit | aws: L7 script-shape, L8 script-shape
+helper_at_name_load.py | admission: admit | aws: L7 script-shape
+helper_at_name_load_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_name_store.py | admission: admit | aws: L7 script-shape
+helper_at_name_store_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_nonlocal.py | admission: L10 global-nonlocal | aws: L8 script-shape, L10 script-shape, L11 script-shape
+helper_at_nonlocal_in_helper.py | admission: L10 global-nonlocal | aws: L7 script-shape, L8 script-shape, L9 script-shape, L10 script-shape, L11 script-shape
+helper_at_param_kwarg.py | admission: admit | aws: L7 script-shape
+helper_at_param_kwarg_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_param_kwonly.py | admission: admit | aws: L7 script-shape
+helper_at_param_kwonly_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_param_plain.py | admission: admit | aws: L7 script-shape
+helper_at_param_plain_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_param_posonly.py | admission: admit | aws: L7 script-shape
+helper_at_param_posonly_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_param_spec.py | admission: L7 type-parameters | aws: L7 script-shape
+helper_at_param_spec_in_helper.py | admission: L7 type-parameters | aws: L7 script-shape
+helper_at_param_vararg.py | admission: admit | aws: L7 script-shape
+helper_at_param_vararg_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_return_annotation.py | admission: L7 annotations | aws: L7 script-shape
+helper_at_return_annotation_in_helper.py | admission: L7 annotations | aws: L7 script-shape
+helper_at_string_annotation.py | admission: L7 annotations | aws: admit
+helper_at_string_annotation_in_helper.py | admission: L7 annotations | aws: L7 script-shape
+helper_at_subscript.py | admission: admit | aws: L7 script-shape
+helper_at_subscript_in_helper.py | admission: admit | aws: L7 script-shape
+helper_at_type_alias.py | admission: L7 type-parameters, L7 unmodelled-builtin | aws: L7 script-shape
+helper_at_type_alias_in_helper.py | admission: L7 type-parameters, L7 unmodelled-builtin | aws: L7 script-shape
+helper_at_type_var.py | admission: L7 type-parameters | aws: L7 script-shape
+helper_at_type_var_in_helper.py | admission: L7 type-parameters | aws: L7 script-shape
+helper_at_type_var_tuple.py | admission: L7 type-parameters | aws: L7 script-shape
+helper_at_type_var_tuple_in_helper.py | admission: L7 type-parameters | aws: L7 script-shape
+helper_at_walrus.py | admission: L7 walrus | aws: L7 script-shape
+helper_at_walrus_in_helper.py | admission: L7 walrus | aws: L7 script-shape
+helper_at_with_target.py | admission: L7 model-names | aws: L7 script-shape
+helper_at_with_target_in_helper.py | admission: L7 model-names | aws: L7 script-shape
+import_boto3.py | admission: L1 unmodelled-module | aws: L1 aws-sdk-import | rewritten: same
+import_botocore.py | admission: L1 unmodelled-module | aws: L1 aws-sdk-import | rewritten: same
+import_from_boto3.py | admission: L1 unmodelled-module | aws: L1 aws-sdk-import | rewritten: same
+import_future.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+import_future_annotations.py | admission: L1 unmodelled-module | aws: admit
+import_json.py | admission: L1 unmodelled-module, L6 unmodelled-member | aws: admit | rewritten: same
+import_json_module.py | admission: L1 unmodelled-module, L4 unmodelled-member | aws: admit
+import_os.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+import_socket.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+import_star.py | admission: L1 dynamic-import | aws: admit
+import_subprocess.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+import_sys.py | admission: L1 unmodelled-module, L6 unmodelled-member | aws: admit | rewritten: same
+import_urllib.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+main_at_annotation.py | admission: L4 annotations | aws: L4 script-shape
+main_at_attribute.py | admission: L4 model-names | aws: L4 script-shape
+main_at_call_argument.py | admission: L4 model-callbacks | aws: L4 script-shape
+main_at_class_keyword.py | admission: L4 nested-class, L4 metaclass | aws: L4 script-shape
+main_at_class_name.py | admission: L4 nested-class | aws: L4 script-shape
+main_at_comprehension_target.py | admission: admit | aws: L4 script-shape
+main_at_decorator.py | admission: L4 function-decorator | aws: L4 script-shape
+main_at_def_name.py | admission: admit | aws: L4 script-shape
+main_at_default.py | admission: admit | aws: L4 script-shape
+main_at_except_name.py | admission: admit | aws: L6 script-shape
+main_at_for_target.py | admission: admit | aws: L4 script-shape
+main_at_from_asname.py | admission: L4 unmodelled-module | aws: L4 script-shape
+main_at_from_module.py | admission: L4 unmodelled-module | aws: L4 script-shape
+main_at_from_name.py | admission: L4 unmodelled-module | aws: L4 script-shape
+main_at_fstring.py | admission: admit | aws: L4 script-shape
+main_at_fstring_spec.py | admission: L4 unmodelled-syntax | aws: L4 script-shape
+main_at_global.py | admission: L4 global-nonlocal | aws: L4 script-shape
+main_at_import_asname.py | admission: L4 unmodelled-module | aws: L4 script-shape
+main_at_import_dotted.py | admission: L4 unmodelled-module | aws: L4 script-shape
+main_at_import_name.py | admission: L4 unmodelled-module | aws: L4 script-shape
+main_at_keyword.py | admission: admit | aws: L4 script-shape
+main_at_lambda_body.py | admission: admit | aws: L4 script-shape
+main_at_lambda_param.py | admission: admit | aws: L4 script-shape
+main_at_match_as.py | admission: L4 match | aws: L5 script-shape
+main_at_match_class_keyword.py | admission: L4 match, L5 unmodelled-builtin | aws: L5 script-shape
+main_at_match_rest.py | admission: L4 match | aws: L5 script-shape
+main_at_match_star.py | admission: L4 match | aws: L5 script-shape
+main_at_module_alias.py | admission: L6 model-names | aws: L1 script-shape
+main_at_name_del.py | admission: admit | aws: L4 script-shape, L5 script-shape
+main_at_name_load.py | admission: admit | aws: L4 script-shape
+main_at_name_store.py | admission: admit | aws: L4 script-shape
+main_at_nonlocal.py | admission: L7 global-nonlocal | aws: L5 script-shape, L7 script-shape, L8 script-shape
+main_at_own_return_annotation.py | admission: L3 annotations | aws: L3 script-shape
+main_at_param_kwarg.py | admission: admit | aws: L4 script-shape
+main_at_param_kwonly.py | admission: admit | aws: L4 script-shape
+main_at_param_plain.py | admission: admit | aws: L4 script-shape
+main_at_param_posonly.py | admission: admit | aws: L4 script-shape
+main_at_param_spec.py | admission: L4 type-parameters | aws: L4 script-shape
+main_at_param_vararg.py | admission: admit | aws: L4 script-shape
+main_at_return_annotation.py | admission: L4 annotations | aws: L4 script-shape
+main_at_string_annotation.py | admission: L4 annotations | aws: admit
+main_at_subscript.py | admission: admit | aws: L4 script-shape
+main_at_type_alias.py | admission: L4 type-parameters, L4 unmodelled-builtin | aws: L4 script-shape
+main_at_type_var.py | admission: L4 type-parameters | aws: L4 script-shape
+main_at_type_var_tuple.py | admission: L4 type-parameters | aws: L4 script-shape
+main_at_walrus.py | admission: L4 walrus | aws: L4 script-shape
+main_at_with_target.py | admission: L4 model-names | aws: L4 script-shape
+main_full_width.py | admission: admit | aws: L4 script-shape
+ok_baseline.py | admission: admit | aws: admit | rewritten: same, params moved: 1
+output_assert_message.py | admission: admit | aws: admit | rewritten: same
+output_base_exception.py | admission: admit | aws: admit | rewritten: same
+output_breakpoint.py | admission: L5 dynamic-code | aws: admit | rewritten: same
+output_coroutine_never_awaited.py | admission: L1 coroutine | aws: L1 script-shape
+output_dataclass_str.py | admission: admit | aws: L5 script-shape
+output_del_raises.py | admission: L2 finalization | aws: L1 script-shape
+output_exit.py | admission: L5 unmodelled-builtin | aws: admit | rewritten: same
+output_help.py | admission: L5 unmodelled-builtin, L5 model-names | aws: admit | rewritten: same
+output_input.py | admission: L5 unmodelled-builtin | aws: admit | rewritten: same
+output_keyboard_interrupt.py | admission: admit | aws: admit | rewritten: same
+output_logging.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+output_open.py | admission: L5 unmodelled-builtin | aws: admit | rewritten: same
+output_print.py | admission: admit | aws: admit | rewritten: same
+output_print_file.py | admission: L1 unmodelled-module, L6 unmodelled-builtin, L6 introspection | aws: admit | rewritten: same
+output_print_value.py | admission: L5 unmodelled-builtin | aws: admit | rewritten: same
+output_quit.py | admission: L5 unmodelled-builtin | aws: admit | rewritten: same
+output_raise_data.py | admission: admit | aws: admit | rewritten: same
+output_report_twice.py | admission: admit | aws: admit | rewritten: same
+output_reveal_type.py | admission: L1 unmodelled-member, L5 unmodelled-member | aws: admit
+output_runtime_warning.py | admission: admit | aws: admit
+output_site_copyright.py | admission: L4 unmodelled-builtin | aws: admit
+output_site_credits.py | admission: L4 unmodelled-builtin | aws: admit
+output_site_license.py | admission: L4 unmodelled-builtin | aws: admit
+output_stderr.py | admission: L1 unmodelled-module, L6 introspection | aws: admit | rewritten: same
+output_stdout.py | admission: L1 unmodelled-module, L6 introspection, L6 unmodelled-member | aws: admit | rewritten: same
+output_syntax_warning.py | admission: admit | aws: admit
+output_sys_exit.py | admission: L1 unmodelled-module, L6 introspection | aws: admit | rewritten: same
+output_sys_exit_message.py | admission: L1 unmodelled-module, L4 introspection | aws: admit
+output_sys_stdout_write.py | admission: L1 unmodelled-module, L4 introspection | aws: admit
+output_system_exit.py | admission: admit | aws: admit | rewritten: same
+output_warnings.py | admission: L1 unmodelled-module | aws: admit | rewritten: same
+route_annotations.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_build_class.py | admission: L5 dynamic-code | aws: admit | rewritten: same
+route_builtins_alias.py | admission: L1 builtins-module | aws: admit
+route_builtins_module.py | admission: L1 builtins-module | aws: admit | rewritten: same
+route_cached.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_code_closure.py | admission: L5 dynamic-code, L6 dynamic-code | aws: admit
+route_debug.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_delattr_module.py | admission: L4 rigid-shapes, L4 unmodelled-builtin, L5 rigid-shapes | aws: L4 literal-attribute-name
+route_dir.py | admission: L5 dynamic-code, L5 unmodelled-builtin | aws: admit | rewritten: same
+route_doc.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_dunder_import.py | admission: L5 dynamic-import | aws: admit | rewritten: same
+route_eval.py | admission: L5 dynamic-code | aws: admit | rewritten: same
+route_exec_compile.py | admission: L4 dynamic-code, L5 dynamic-code | aws: admit
+route_format_attribute.py | admission: L5 computed-name, L5 model-names | aws: admit | rewritten: same
+route_frame_chain.py | admission: L7 introspection, L8 introspection, L9 introspection, L10 introspection, L11 introspection | aws: admit
+route_frame_fields.py | admission: L8 introspection | aws: admit | rewritten: same
+route_frame_names.py | admission: L4 introspection, L4 model-names, L5 introspection, L5 model-names | aws: admit
+route_function_builtins.py | admission: L5 builtins-module | aws: admit
+route_function_globals.py | admission: L5 dynamic-code, L5 model-names | aws: admit | rewritten: same
+route_generator_frame.py | admission: L4 generator-expression, L5 introspection | aws: admit
+route_getattr_builtins.py | admission: L1 builtins-module, L4 unmodelled-member, L4 module-value | aws: admit
+route_getattr_literal_globals.py | admission: L5 dynamic-code, L5 model-names | aws: admit | rewritten: same
+route_getframe.py | admission: L1 unmodelled-module, L6 introspection | aws: admit | rewritten: same
+route_globals.py | admission: L5 dynamic-code | aws: admit | rewritten: same
+route_globals_write.py | admission: L5 dynamic-code, L5 unmodelled-builtin | aws: admit
+route_import_builtins.py | admission: L1 builtins-module, L4 unmodelled-member | aws: admit
+route_import_main.py | admission: L1 import-cycle, L1 unmodelled-dunder | aws: admit | rewritten: same
+route_importlib.py | admission: L1 dynamic-import | aws: admit | rewritten: same
+route_inspect.py | admission: L1 introspection | aws: admit | rewritten: same
+route_lambda_globals.py | admission: L5 dynamic-code | aws: admit | rewritten: same
+route_loader.py | admission: L5 dynamic-import | aws: admit | rewritten: same
+route_module_dict.py | admission: L6 rigid-shapes | aws: admit | rewritten: same
+route_name_file.py | admission: L5 unmodelled-dunder, L6 unmodelled-dunder | aws: admit | rewritten: same
+route_package.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_path.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_qualname.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_setattr_module.py | admission: L6 rigid-shapes | aws: admit | rewritten: same
+route_spec.py | admission: L5 dynamic-import | aws: admit | rewritten: same
+route_subclasses.py | admission: L5 unmodelled-dunder, L5 unmodelled-builtin | aws: admit | rewritten: same
+route_sys_modules.py | admission: L1 unmodelled-module, L6 introspection | aws: admit | rewritten: same
+route_traceback.py | admission: L8 introspection | aws: admit | rewritten: same
+route_vars_locals.py | admission: L5 dynamic-code, L6 dynamic-code | aws: admit | rewritten: same
+route_vars_module.py | admission: L4 dynamic-code, L4 module-value | aws: admit
+route_warningregistry.py | admission: L5 unmodelled-dunder | aws: admit | rewritten: same
+route_with_traceback.py | admission: L8 unmodelled-member | aws: admit | rewritten: same
+shape_annotation_raises.py | admission: L4 annotations | aws: L4 script-shape
+shape_assigned_call.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_async_main.py | admission: L4 coroutine | aws: L4 script-shape, L7 script-shape | rewritten: same
+shape_await.py | admission: L4 coroutine, L5 coroutine | aws: L5 script-shape
+shape_call_argument.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_call_before_def.py | admission: admit | aws: L3 script-shape, L5 script-shape
+shape_call_dunder.py | admission: L7 unmodelled-dunder | aws: L7 script-shape | rewritten: same
+shape_call_in_try.py | admission: admit | aws: L7 script-shape, L8 script-shape | rewritten: same
+shape_call_keyword.py | admission: admit | aws: L6 script-shape
+shape_call_twice_chained.py | admission: admit | aws: L6 script-shape
+shape_class_main.py | admission: admit | aws: L4 script-shape, L7 script-shape | rewritten: same
+shape_class_prepare_in_main.py | admission: L5 nested-class, L5 metaclass, L5 dynamic-code, L5 computed-base, L7 metaclass, L8 lambda-parameters, L9 nested-class, L9 metaclass, L10 class-body | aws: admit | rewritten: same
+shape_class_prepare_metaclass.py | admission: L4 metaclass, L4 dynamic-code, L4 computed-base, L6 metaclass, L7 lambda-parameters, L9 metaclass, L10 class-body | aws: L4 script-shape, L9 script-shape | rewritten: same
+shape_class_prepare_type_call.py | admission: L4 dynamic-code, L4 unmodelled-builtin, L7 computed-base, L8 class-body | aws: L4 script-shape, L5 script-shape, L7 script-shape | rewritten: same
+shape_class_prepare_type_call_in_main.py | admission: L5 dynamic-code, L5 unmodelled-builtin, L5 model-names, L7 nested-class, L7 computed-base, L8 class-body | aws: admit | rewritten: same
+shape_decorator.py | admission: L4 function-decorator | aws: L5 script-shape | rewritten: same
+shape_del_main.py | admission: L8 rigid-shapes | aws: L7 script-shape, L8 script-shape | rewritten: same
+shape_docstring.py | admission: admit | aws: L1 script-shape
+shape_docstring_and_statement.py | admission: admit | aws: L1 script-shape, L5 script-shape
+shape_empty_module.py | admission: admit | aws: L1 script-shape
+shape_generator_main.py | admission: L6 generator | aws: L6 script-shape | rewritten: same
+shape_global_main.py | admission: L5 global-nonlocal | aws: L5 script-shape, L6 script-shape | rewritten: same
+shape_helper_annassign_body.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_annassign_complex.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_as_value.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_async.py | admission: L4 coroutine | aws: L4 script-shape | rewritten: same
+shape_helper_async_def_in_helper.py | admission: L5 coroutine | aws: L5 script-shape | rewritten: same
+shape_helper_builtin_names.py | admission: L3 rebinding, L6 rebinding, L9 rebinding, L12 rebinding, L15 rebinding, L18 rebinding, L21 rebinding, L24 rebinding, L27 rebinding, L30 rebinding, L33 rebinding, L36 rebinding, L39 rebinding, L42 rebinding, L45 rebinding, L48 rebinding, L51 rebinding, L54 rebinding, L57 rebinding, L60 rebinding, L63 rebinding, L66 rebinding, L69 rebinding, L72 rebinding, L75 rebinding, L78 rebinding, L81 rebinding, L84 rebinding, L87 rebinding, L90 rebinding, L93 rebinding, L96 rebinding, L99 rebinding, L102 rebinding, L105 rebinding, L108 rebinding, L111 rebinding, L114 rebinding, L117 rebinding, L120 rebinding, L123 rebinding, L126 rebinding, L129 rebinding, L132 rebinding, L135 rebinding, L138 rebinding, L141 rebinding, L144 rebinding, L147 rebinding, L150 rebinding, L153 rebinding, L156 rebinding, L159 rebinding, L162 rebinding, L165 rebinding, L168 rebinding, L171 rebinding, L174 rebinding, L177 rebinding, L180 rebinding, L183 rebinding, L186 rebinding, L189 rebinding, L192 rebinding, L195 rebinding, L198 rebinding, L201 rebinding, L204 rebinding, L207 rebinding, L210 rebinding, L213 rebinding, L216 rebinding, L219 rebinding, L222 rebinding, L225 rebinding, L228 rebinding, L231 rebinding, L234 rebinding, L237 rebinding, L240 rebinding, L243 rebinding, L246 rebinding, L249 rebinding, L252 rebinding, L255 rebinding, L258 rebinding, L261 rebinding, L264 rebinding, L267 rebinding, L270 rebinding, L273 rebinding, L276 rebinding, L279 rebinding, L282 rebinding, L285 rebinding, L288 rebinding, L291 rebinding, L294 rebinding, L297 rebinding, L300 rebinding, L303 rebinding, L306 rebinding, L309 rebinding, L312 rebinding, L315 rebinding, L318 rebinding, L321 rebinding, L324 rebinding, L327 rebinding, L330 rebinding, L333 rebinding, L336 rebinding, L339 rebinding, L342 rebinding, L345 rebinding, L348 rebinding, L351 rebinding, L354 rebinding, L357 rebinding, L360 rebinding, L363 rebinding, L366 rebinding, L369 rebinding, L372 rebinding, L375 rebinding, L378 rebinding, L381 rebinding, L384 rebinding, L387 rebinding, L390 rebinding, L393 rebinding, L396 rebinding, L399 rebinding, L402 rebinding, L405 rebinding, L408 rebinding, L411 rebinding, L414 rebinding, L417 rebinding, L420 rebinding, L423 rebinding, L426 rebinding, L429 rebinding, L432 rebinding, L435 rebinding, L438 rebinding, L446 unmodelled-builtin, L447 unmodelled-builtin, L448 unmodelled-builtin, L449 unmodelled-builtin, L450 unmodelled-builtin, L451 unmodelled-builtin, L452 unmodelled-builtin, L453 unmodelled-builtin, L454 unmodelled-builtin, L455 unmodelled-builtin, L456 unmodelled-builtin, L458 unmodelled-builtin, L459 unmodelled-builtin, L460 unmodelled-builtin, L462 unmodelled-builtin, L463 unmodelled-builtin, L466 unmodelled-builtin, L468 unmodelled-builtin, L469 unmodelled-builtin, L470 unmodelled-builtin, L471 unmodelled-builtin, L473 unmodelled-builtin, L474 unmodelled-builtin, L479 unmodelled-builtin, L481 unmodelled-builtin, L482 unmodelled-builtin, L486 unmodelled-builtin, L487 unmodelled-builtin, L488 unmodelled-builtin, L490 unmodelled-builtin, L491 unmodelled-builtin, L493 unmodelled-builtin, L496 unmodelled-builtin, L497 unmodelled-builtin, L500 unmodelled-builtin, L501 unmodelled-builtin, L504 unmodelled-builtin, L505 unmodelled-builtin, L506 unmodelled-builtin, L507 unmodelled-builtin, L508 unmodelled-builtin, L509 unmodelled-builtin, L511 unmodelled-builtin, L513 unmodelled-builtin, L514 unmodelled-builtin, L515 unmodelled-builtin, L516 unmodelled-builtin, L517 unmodelled-builtin, L518 unmodelled-builtin, L519 unmodelled-builtin, L520 unmodelled-builtin, L521 dynamic-code, L522 raw-memory, L523 unmodelled-builtin, L524 unmodelled-builtin, L525 unmodelled-builtin, L526 unmodelled-builtin, L527 dynamic-code, L528 unmodelled-builtin, L529 unmodelled-builtin, L530 unmodelled-builtin, L531 rigid-shapes, L531 unmodelled-builtin, L533 dynamic-code, L533 unmodelled-builtin, L534 unmodelled-builtin, L535 unmodelled-builtin, L535 generator-expression, L536 dynamic-code, L537 dynamic-code, L538 unmodelled-builtin, L539 unmodelled-builtin, L539 generator-expression, L540 unmodelled-builtin, L541 unmodelled-builtin, L543 unmodelled-builtin, L544 dynamic-code, L545 unmodelled-builtin, L546 unmodelled-builtin, L547 unmodelled-builtin, L548 unmodelled-builtin, L549 identity, L549 unmodelled-builtin, L550 unmodelled-builtin, L551 unmodelled-builtin, L552 unmodelled-builtin, L553 unmodelled-builtin, L554 unmodelled-builtin, L555 unmodelled-builtin, L556 unmodelled-builtin, L558 dynamic-code, L559 unmodelled-builtin, L559 generator-expression, L560 unmodelled-builtin, L561 raw-memory, L562 unmodelled-builtin, L563 unmodelled-builtin, L564 unmodelled-builtin, L565 unmodelled-builtin, L566 unmodelled-builtin, L567 unmodelled-builtin, L568 unmodelled-builtin, L570 unmodelled-builtin, L571 unmodelled-builtin, L572 unmodelled-builtin, L573 unmodelled-builtin, L574 unmodelled-builtin, L574 generator-expression, L575 unmodelled-builtin, L577 unmodelled-builtin, L578 unmodelled-builtin, L579 unmodelled-builtin, L580 unmodelled-builtin, L582 unmodelled-builtin, L583 unmodelled-builtin, L585 dynamic-code, L586 dynamic-code, L587 generator-expression | aws: L531 literal-attribute-name, L543 literal-attribute-name, L545 literal-attribute-name, L577 literal-attribute-name
+shape_helper_call_at_module.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_helper_call_in_annassign_value.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_annotation.py | admission: L8 annotations | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_async_def.py | admission: L7 coroutine | aws: L3 script-shape, L8 script-shape
+shape_helper_call_in_class_body.py | admission: L7 nested-class, L8 class-body | aws: L3 script-shape, L8 script-shape
+shape_helper_call_in_dictcomp_filter.py | admission: admit | aws: admit | rewritten: same
+shape_helper_call_in_except_handler.py | admission: admit | aws: admit | rewritten: same
+shape_helper_call_in_fstring_spec.py | admission: L8 unmodelled-syntax | aws: admit | rewritten: same
+shape_helper_call_in_genexp.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_genexp_first_iter.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_lambda.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_lambda_default.py | admission: L8 lambda-parameters | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_lambda_end.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_lambda_in_comp.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_match_guard.py | admission: L8 match | aws: admit | rewritten: same
+shape_helper_call_in_nested_def.py | admission: admit | aws: L4 script-shape, L9 script-shape | rewritten: same
+shape_helper_call_in_nested_def_default.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_call_in_nested_def_end.py | admission: admit | aws: L4 script-shape, L9 script-shape | rewritten: same
+shape_helper_call_in_type_alias.py | admission: L7 type-parameters | aws: L3 script-shape, L7 script-shape
+shape_helper_call_result_called.py | admission: L8 model-names | aws: admit | rewritten: same
+shape_helper_call_walrus_arg.py | admission: L8 walrus | aws: admit | rewritten: same
+shape_helper_calls_helper.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_calls_main.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_cause.py | admission: L11 unmodelled-dunder | aws: admit | rewritten: same
+shape_helper_class_module.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_context_helper.py | admission: L8 unmodelled-dunder | aws: admit | rewritten: same
+shape_helper_context_main.py | admission: L11 unmodelled-dunder | aws: admit | rewritten: same
+shape_helper_decorator.py | admission: L7 function-decorator | aws: L4 script-shape, L7 script-shape, L8 script-shape | rewritten: same
+shape_helper_decorator_of_nested_def.py | admission: L8 function-decorator | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_default.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_defs_dup_second_called.py | admission: admit | aws: L11 script-shape | rewritten: same
+shape_helper_docstring.py | admission: admit | aws: admit | rewritten: same
+shape_helper_dunder_builtins.py | admission: L4 builtins-module, L8 builtins-module | aws: L4 script-shape | rewritten: same
+shape_helper_dunder_name.py | admission: L4 dynamic-import, L8 unmodelled-dunder | aws: L4 script-shape | rewritten: same
+shape_helper_dunder_three_underscores.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_dunder_two_underscores.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_function.py | admission: L8 model-callbacks | aws: admit | rewritten: same
+shape_helper_generator.py | admission: L5 generator | aws: L5 script-shape | rewritten: same
+shape_helper_genexp_any_in_main.py | admission: admit | aws: admit | rewritten: same
+shape_helper_genexp_argument_in_helper.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_genexp_in_helper.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_genexp_stored_in_main.py | admission: L5 generator-expression | aws: admit | rewritten: same
+shape_helper_global_in_helper.py | admission: L5 global-nonlocal | aws: admit | rewritten: same
+shape_helper_global_in_main.py | admission: L8 global-nonlocal | aws: admit | rewritten: same
+shape_helper_helper_attr_name.py | admission: L10 unmodelled-member | aws: L10 script-shape | rewritten: same
+shape_helper_ifexp_two_calls.py | admission: admit | aws: L8 script-shape | rewritten: same
+shape_helper_in_list.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_keyword_call.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_kwarg.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_kwonly.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_kwstar_call.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_lambda.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_loop_for.py | admission: admit | aws: L6 script-shape | rewritten: same
+shape_helper_loop_for_else.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_loop_while.py | admission: admit | aws: L6 script-shape | rewritten: same
+shape_helper_loop_while_else.py | admission: admit | aws: L6 script-shape | rewritten: same
+shape_helper_main_def_before_imports_helper.py | admission: admit | aws: L11 script-shape, L12 script-shape | rewritten: same
+shape_helper_main_def_twice_with_helper.py | admission: admit | aws: L11 script-shape, L12 script-shape | rewritten: same
+shape_helper_main_none_annotation.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_helper_match_class_pattern.py | admission: L9 match | aws: L10 script-shape | rewritten: same
+shape_helper_name_is_import.py | admission: L8 model-names | aws: L2 script-shape | rewritten: same
+shape_helper_named_type.py | admission: L4 rebinding, L8 dynamic-code | aws: admit | rewritten: same
+shape_helper_nested_class.py | admission: L5 nested-class | aws: L5 script-shape | rewritten: same
+shape_helper_nested_def.py | admission: admit | aws: L5 script-shape | rewritten: same
+shape_helper_no_call.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_ok_after_main.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_after_annassign.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_after_genexp.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_after_lambda.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_in_comp_iter.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_in_list_comp.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_in_set_and_dict_comp.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_in_try_finally.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_call_in_while_loop.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_comprehension_in_helper.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_dict_argument.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_loop_in_main.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_name_in_string.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_named_underscore.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_nested_arg_call.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_one.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_report_in_helper.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_try_in_helper.py | admission: admit | aws: admit | rewritten: same, params moved: 1
+shape_helper_ok_two_params_in_comp.py | admission: admit | aws: admit | rewritten: same
+shape_helper_ok_zero_params.py | admission: admit | aws: admit | rewritten: same
+shape_helper_param_annotation.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_param_shadows_helper.py | admission: admit | aws: L7 script-shape, L8 script-shape | rewritten: same
+shape_helper_posonly.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_rebind_in_main.py | admission: L8 global-nonlocal | aws: L8 script-shape, L10 script-shape | rewritten: same
+shape_helper_redefine.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_helper_return_annotation.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_returns_shadowed_import.py | admission: L5 model-names | aws: admit | rewritten: same
+shape_helper_self_call.py | admission: admit | aws: L6 script-shape | rewritten: same
+shape_helper_shadow_builtin.py | admission: L4 rebinding | aws: admit | rewritten: same
+shape_helper_star_call.py | admission: admit | aws: L4 script-shape, L9 script-shape | rewritten: same
+shape_helper_super.py | admission: L5 unmodelled-builtin | aws: admit | rewritten: same
+shape_helper_suppress_context.py | admission: L11 unmodelled-dunder | aws: admit | rewritten: same
+shape_helper_too_few_args.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_too_many_args.py | admission: admit | aws: L4 script-shape, L8 script-shape | rewritten: same
+shape_helper_traceback.py | admission: L11 introspection | aws: admit | rewritten: same
+shape_helper_two_calls.py | admission: admit | aws: L9 script-shape | rewritten: same
+shape_helper_type_alias.py | admission: L5 type-parameters, L5 unmodelled-builtin | aws: L5 script-shape | rewritten: same
+shape_helper_type_param.py | admission: L4 type-parameters | aws: L4 script-shape | rewritten: same
+shape_helper_unbound_local.py | admission: admit | aws: admit | rewritten: same
+shape_helper_vararg.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_helper_via_computed_globals.py | admission: admit | aws: L9 literal-attribute-name | rewritten: same
+shape_helper_with_traceback.py | admission: L11 unmodelled-member | aws: admit | rewritten: same
+shape_if_name_main.py | admission: L7 unmodelled-dunder | aws: L7 script-shape, L8 script-shape | rewritten: same
+shape_import_after_def.py | admission: admit | aws: L4 script-shape
+shape_import_as_main.py | admission: L8 model-names | aws: L4 script-shape | rewritten: same
+shape_kwonly_parameter.py | admission: admit | aws: L3 script-shape
+shape_lambda_yield.py | admission: L4 generator | aws: L4 script-shape
+shape_main_as_value.py | admission: admit | aws: L7 script-shape, L8 script-shape | rewritten: same
+shape_main_in_list.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_module_code.py | admission: L6 model-callbacks | aws: L4 script-shape | rewritten: same
+shape_nested_class_del.py | admission: L4 nested-class, L5 finalization | aws: admit
+shape_nested_class_int.py | admission: L4 nested-class, L10 unmodelled-builtin, L10 model-callbacks | aws: admit
+shape_nested_main.py | admission: L7 model-callbacks | aws: L5 script-shape, L7 script-shape | rewritten: same
+shape_no_call.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_none_annotation.py | admission: admit | aws: L3 script-shape
+shape_only_call.py | admission: admit | aws: L1 script-shape
+shape_only_def.py | admission: admit | aws: L3 script-shape
+shape_parameter.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_pass_at_end.py | admission: admit | aws: L6 script-shape, L7 script-shape
+shape_pep695_generic_class.py | admission: L4 type-parameters | aws: L4 script-shape | rewritten: same
+shape_pep695_generic_class_in_helper.py | admission: L5 nested-class, L5 type-parameters | aws: L5 script-shape | rewritten: same
+shape_pep695_generic_class_in_main.py | admission: L5 nested-class, L5 type-parameters | aws: admit | rewritten: same
+shape_pep695_generic_def.py | admission: L4 type-parameters, L4 annotations | aws: L4 script-shape | rewritten: same
+shape_pep695_generic_def_in_helper.py | admission: L5 type-parameters, L5 annotations | aws: L5 script-shape | rewritten: same
+shape_pep695_generic_def_in_main.py | admission: L5 type-parameters, L5 annotations | aws: admit | rewritten: same
+shape_pep695_type_alias.py | admission: L4 type-parameters | aws: L4 script-shape | rewritten: same
+shape_pep695_type_alias_in_helper.py | admission: L5 type-parameters | aws: L5 script-shape | rewritten: same
+shape_pep695_type_alias_in_main.py | admission: L5 type-parameters | aws: admit | rewritten: same
+shape_rebind_main.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_recursion.py | admission: admit | aws: L6 script-shape | rewritten: same
+shape_redefine_main.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_return_annotation.py | admission: admit | aws: L4 script-shape | rewritten: same
+shape_two_calls.py | admission: admit | aws: L7 script-shape | rewritten: same
+shape_type_parameter.py | admission: L3 type-parameters | aws: L3 script-shape
+shape_vararg_parameter.py | admission: admit | aws: L3 script-shape
+shape_yield_from.py | admission: L4 generator | aws: L4 script-shape
+shape_yield_in_nested.py | admission: L5 generator | aws: L5 script-shape

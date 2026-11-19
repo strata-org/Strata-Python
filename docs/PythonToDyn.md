@@ -2465,6 +2465,65 @@ The rules are:
     dict whose model type is a TypedDict, e.g. `lib.get()["Count"]`, which may raise KeyError, and
     every operation on such a dict that may see a key that the TypedDict doesn't declare.
 
+#### The admission rules for scripts that call AWS through `call_boto3`
+
+A script that calls AWS only through `call_boto3`, a function that the program running the script
+provides, reaches the pipeline after a call rewrite: each `call_boto3(service_name="…", operation_name="…", …)` becomes a
+call of a function of a PySpec model of that operation, which the rewrite imports at the start of
+the module, after any module docstring and `from __future__` imports. `StrataPython/Admission/AwsScript.lean` checks the rewritten module next to the admission
+pass, with these rules, each on the AST alone (so far only the tests call it; the verify command
+will call it next to `Admission.check`):
+
+| Rule | Rejects |
+|---|---|
+| `call-boto3-reference` | the identifier `call_boto3` anywhere (`AstWalk.identifiers`): a reference that the rewrite left, so the script would reach the function that the program running the script provides |
+| `aws-sdk-import` | an import that names `boto3` or `botocore`, also when a model of it is given |
+| `script-shape` | a module body other than imports, then top-level defs with distinct names, then the bare call `main()`; a def of `main` other than `def main():` with no parameters, defaults, decorators, type parameters or return annotation, and the identifier `main` anywhere else; a helper (any other def) with parameters other than plain positional ones, a default, a decorator, a type parameter, an annotation, a name that starts and ends with `__`, or a def, class, lambda, generator expression, type alias, annotated assignment or loop inside it; a helper's name anywhere but at its def and as the callee of one call in `main`, with exactly its positional arguments, none starred, and no keywords, outside any def, lambda, generator expression, class, type alias or annotated assignment inside `main`; and `yield`, `yield from` or `await` |
+| `literal-attribute-name` | `getattr`, `hasattr` or `setattr` other than as a callee with a str constant as the attribute's name, and `delattr` |
+
+So, in an admitted script, no code reads, calls or rebinds `call_boto3`, the script reaches AWS
+only through the rewritten calls, `main` is bound once by its def and called once, by the module's
+last statement, and each helper is bound once by its def and used in the source only by its one
+call in `main`.
+These claims also rest on rules of the admission pass, which reject the other ways to reach a
+module's names: e.g. `globals()`, `vars()`, `__globals__`, `__dict__`, frames, `sys.modules`,
+`__import__`, the `builtins` module, attribute names spelled with a dunder, `global` and
+`nonlocal`, and a def that rebinds a builtin. `StrataPythonTestExtra/AdmissionAwsScriptTest.lean`
+pins both checks' verdicts on each such construct (`StrataPythonTest/Admission/aws_scripts/`), so a
+change of the admission pass that admits one fails the test.
+
+PyHard's verdict also rests on the call rewrite for one fact: the script itself doesn't import the
+AWS models, so every import of them in the module is the rewrite's own. The AWS models exist only
+for verification. If the script imported them itself, the import would fail when the script runs,
+but PyHard would verify the script as if the import worked. Neither check can tell the rewrite's
+import from one that the script wrote. PyHard's call rewrite gives the fact: the AWS models' module
+is named `_pyhard_aws`, and the rewrite refuses an original script with any identifier that starts
+with `_pyhard_`, import paths and aliases included. It inserts its own import only when it rewrites
+a call. A caller that checks a module that another tool rewrote must establish the same fact
+itself.
+
+The `script-shape` rule guarantees one call of each helper in the source, but not that this call is
+still in the IR. The inlining stage (`StrataPython/Dyn/Inline.lean`) inlines each helper at that
+call. It checks its own conditions on the IR and refuses a script that breaks one, e.g. a script
+whose only call of a helper is in a handler that the translator drops as unreachable, or whose
+`main` holds a lambda or a nested def, which become functions of their own.
+
+A comprehension can't hold a `try`, so a script that handles each element's error separately does
+it in a helper:
+
+```python
+def table_names(region):
+    try:
+        page = _pyhard_call_dynamodb_ListTables(region_name=region, params={"Limit": 10})
+    except Exception:
+        return []
+    return [name for name in page.get("TableNames", [])]
+
+def main():
+    ...
+    listings = [(region, table_names(region)) for region in regions]
+```
+
 ## 12. Contracts and PySpec models
 
 PySpec (`StrataPython/Specs/`) describes a library without its code. A PySpec model is a Python

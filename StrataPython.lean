@@ -31,6 +31,7 @@ public import StrataPython.Dyn.PySpec.CheckProps
 public import StrataPython.Dyn.PySpec.ClauseProps
 public import StrataPython.Dyn.PySpec.Load
 public import StrataPython.Admission
+public import StrataPython.Admission.AwsScriptProps
 public import StrataPython.AdmissionProps
 
 open StrataDDM (SourceRange)
