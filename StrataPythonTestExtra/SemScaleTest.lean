@@ -19,11 +19,15 @@ dict of 100,000 members, `<` of two tuples nested 800 deep, and `==` of two tupl
 parts 16 levels deep (sizes that currently run within the native stack, and costs that
 docs/PythonToDyn.md §13.6 states).  Each run takes a few seconds of CPU time, and the test fails if
 one takes more than 30 seconds of it; a store or a container that copied itself on each write would
-take about a minute.  It also checks how one cost grows: `<` of two tuples that differ only
+take about a minute.  It measures the CPU time of `pydyn`, not the time on the clock, so that a
+busy build host doesn't make it fail.
+
+With `SEM_SCALE_TIME=1` it also checks how one cost grows: `<` of two tuples that differ only
 innermost, nested 1,000 deep, may take at most 4.5 times its time at 500 deep, as a cost in the
 square of the depth does (CPython's), where one in its cube took 6.5 to 8.5 times in our runs.
-It measures the CPU time of `pydyn`, not the time on the clock, so that a busy build host doesn't
-make it fail.
+Without it, the test still runs both comparisons and checks their answers, but does not compare
+their times: under load that comes and goes, the ratio of even their CPU times has reached 5, so
+the comparison is not reliable enough for a build.
 -/
 
 namespace StrataPython.SemScaleTest
@@ -77,7 +81,8 @@ private meta def sameShape (d : Nat) : String :=
     r = a < b\ndel a, b\n"
 
 /-- The CPU time in ms of `pydyn run` on `program`, which it writes to a file in `dir`.  The run
-must exit with 0, and its output must hold the line `expected`. -/
+must exit with 0, its output must hold the line `expected`, and it must take at most 30 seconds of
+CPU time. -/
 private meta def measure (python : System.FilePath) (dir : System.FilePath)
     (name program expected : String) : IO Nat := do
   let file := dir / s!"{name.replace " " "_"}.py"
@@ -93,18 +98,20 @@ private meta def measure (python : System.FilePath) (dir : System.FilePath)
   unless code == 0 && (lines.drop 1).contains expected do
     throw <| .userError s!"SemScaleTest: the {name} run failed:\n{r.stderr}"
   IO.println s!"SemScaleTest: {name} {ms} ms of CPU time"
+  if ms > 30000 then
+    throw <| .userError s!"SemScaleTest: the {name} run took {ms} ms of CPU time, more than 30000"
   return ms
 
 -- `pydyn run` parses the program with Python, so the test needs it, as the other tests do.
 #eval StrataPython.withPython fun python => do
   IO.FS.withTempDir fun dir => do
     for (name, program, expected) in programs do
-      let ms ← measure python dir name program expected
-      if ms > 30000 then
-        throw <| .userError s!"SemScaleTest: the {name} run took {ms} ms of CPU time, more than 30000"
+      discard <| measure python dir name program expected
     let half ← measure python dir "same-shape tuples 500 deep" (sameShape 500) "r = True"
     let full ← measure python dir "same-shape tuples 1000 deep" (sameShape 1000) "r = True"
-    if full * 2 > half * 9 then
+    if (← IO.getEnv "SEM_SCALE_TIME") != some "1" then
+      IO.println "SemScaleTest: SEM_SCALE_TIME not set; the growth of `<` is not checked."
+    else if full * 2 > half * 9 then
       throw <| .userError s!"SemScaleTest: `<` of same-shape tuples took {full} ms at 1,000 deep and \
         {half} ms at 500 deep, more than 4.5 times"
 

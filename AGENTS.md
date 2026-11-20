@@ -152,6 +152,9 @@ elaborate a module again when only the environment changes, so run it as
 linear time in the branches of a function. Run it as
 `DYN_SCALE_TIME=1 lake env lean StrataPythonTestExtra/DynTranslateScaleTest.lean`, after
 `lake build pydyn StrataPythonTest`.
+`StrataPythonTestExtra/SemScaleTest.lean` limits the CPU time of `pydyn run` on long loops and large
+containers; only with `SEM_SCALE_TIME=1` does it also check how the cost of `<` on nested tuples
+grows with their depth: `SEM_SCALE_TIME=1 lake test -- SemScaleTest`.
 `lake exe pydyn read FILE` reads one golden.
 A new program in `StrataPythonTest/Dyn/dyn_tests/` or in `StrataPythonTest/tests/` also needs
 its CPython trace and its verdict for the Python semantics' differential test: run
