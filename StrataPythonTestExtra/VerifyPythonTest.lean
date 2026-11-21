@@ -719,4 +719,29 @@ def main() -> None:
   unless failures.isEmpty do
     throw <| .userError s!"Field method resolution test: expected all checks to pass but got: {failures.map (·.message)}"
 
+-- A string literal with a code point at or above U+30000 (here U+E0067, a tag character of
+-- subdivision-flag emoji) has no SMT-LIB string, so the translation to Core refuses the
+-- program, as a known limitation rather than an error in the user's code: the refusal is the
+-- only diagnostic, and the failing assertion of `unrelated` gets
+-- no verdict. Python's string constants reach Laurel without a source location, so the
+-- refusal has none either; converting it to a diagnostic logs that, with the path of the
+-- temporary file, which `drop info` leaves out of the comparison.
+#guard_msgs (drop info) in
+#eval withPython fun pythonCmd => do
+  let program :=
+"def tag() -> None:
+    s: str = \"a\\U000E0067b\"
+    assert s != \"ab\"
+
+def unrelated() -> None:
+    assert 1 == 2
+"
+  let diags ← processPythonFile pythonCmd (stringInputContext "test.py" program)
+  let msgs := diags.map (·.message)
+  unless msgs == #["string literals with a code point at or above U+30000 are not supported: \
+      Core's strings are SMT-LIB strings"] do
+    throw <| .userError s!"Expected only the refusal of the literal, got: {msgs}"
+  unless diags.all (·.type == Strata.Pipeline.MessageKind.notYetImplemented) do
+    throw <| .userError s!"Expected the refusal to be a known limitation, got: {diags.map (·.type)}"
+
 end

@@ -1,0 +1,1 @@
+Laurel to Core translation failed: \[string literals with a code point at or above U\+30000 are not supported: Core's strings are SMT-LIB strings\]

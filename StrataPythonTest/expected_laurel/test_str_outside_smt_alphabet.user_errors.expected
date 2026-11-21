@@ -1,0 +1,4 @@
+(set-info :file "tests/test_str_outside_smt_alphabet.py")
+(set-info :start 271)
+(set-info :stop 272)
+(set-info :error-message "expected 'Any', got 'string'")

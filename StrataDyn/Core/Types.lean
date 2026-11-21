@@ -188,6 +188,11 @@ theorem le_length_typeName (n : Name) : 9 ≤ (typeName n).length := by
   rw [typeName, String.length_append]
   exact Nat.le_add_right 9 _
 
+/-- A nominal Core name starts with `$`, which none of Core's built-in names does. -/
+theorem head_typeName (n : Name) : (typeName n).toList.head? = some '$' := by
+  rw [typeName, String.toList_append]
+  rfl
+
 def constructorName (n : Name) : String := "$dyn.ctor" ++ n.escaped
 
 def testerName (n : Name) : String := "$dyn.test" ++ n.escaped

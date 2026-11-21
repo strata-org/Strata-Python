@@ -1376,6 +1376,7 @@ test_str_empty | agree
 test_str_eq | agree
 test_str_falsy | agree
 test_str_neq | agree
+test_str_outside_smt_alphabet | agree
 test_str_slice | agree
 test_str_truthy | agree
 test_strings | agree

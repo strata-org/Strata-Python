@@ -47,6 +47,10 @@ def app (custom : Constructors) : String → List Type → Type
   | "int", [] => Int
   | "real", [] => Strata.Util.Real
   | "string", [] => Strata.SmtStr
+  | "cpString", [] => Strata.Str.StrOf .codePoints
+  | "u16String", [] => Strata.Str.StrOf .units
+  | "u8String", [] => Strata.Str.StrOf .bytes
+  | "u32String", [] => Strata.Str.StrOf .units32
   | "arrow", [a, b] => a → b
   | "Map", [k, v] => k → v
   | "Sequence", [a] => List a
@@ -113,12 +117,13 @@ private theorem splice_map (custom : Constructors) (vars : TyIdentifier → Type
   · rw [Value.splice_list]
     rfl
 
-/-- Dyn's generated nominal names cannot select a built-in Core carrier. -/
+/-- Dyn's generated nominal names cannot select a built-in Core carrier: each starts with `$`,
+    which no built-in carrier's name does. -/
 private theorem app_typeName (custom : Constructors) (n : Name) (ts : List Type) :
     app custom (typeName n) ts = custom (typeName n) ts := by
-  have hlen := le_length_typeName n
+  have hhead := head_typeName n
   unfold app
-  split <;> (try rfl) <;> (rename_i h; rw [h] at hlen; exfalso; revert hlen; decide)
+  split <;> (try rfl) <;> (rename_i h; rw [h] at hhead; exfalso; revert hhead; decide)
 
 /-- The nominal generator law: only agreement of constructor meanings after name translation
 is required. The arguments are already interpreted; no source expression is translated here. -/

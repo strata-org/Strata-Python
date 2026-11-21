@@ -133,6 +133,9 @@ private def runPipeline (config : PyAnalyzeConfig)
           match coreOpt with
           | some core => pure (core, stats)
           | none =>
+            -- As in the V2 branch: a known-limitation diagnostic explains the missing Core
+            -- program, so abort without adding an internal error on top of it.
+            if diags.any (·.kind.impact == .knownLimitation) then throw ()
             emitMessageAndAbort (file := uri) .laurelToCoreError s!"Laurel to Core translation failed: {diags}"
         | .error e =>
           emitMessageAndAbort (file := uri) .laurelToCoreError s!"Laurel translation error: {e}"
