@@ -48,7 +48,7 @@ test_builtin.BuiltinTest.test___ne__ | gap | import of module platform is not mo
 test_builtin.BuiltinTest.test_abs | gap | import of module platform is not modelled yet
 test_builtin.BuiltinTest.test_all | gap | the translator does not support generator expression
 test_builtin.BuiltinTest.test_any | gap | the translator does not support generator expression
-test_builtin.BuiltinTest.test_ascii | gap | import of module platform is not modelled yet
+test_builtin.BuiltinTest.test_ascii | gap | the translator does not support a str literal with a lone surrogate
 test_builtin.BuiltinTest.test_bin | gap | import of module platform is not modelled yet
 test_builtin.BuiltinTest.test_bug_27936 | gap | import of module decimal is not modelled yet
 test_builtin.BuiltinTest.test_bytearray_extend_error | gap | import of module platform is not modelled yet
@@ -64,7 +64,7 @@ test_builtin.BuiltinTest.test_filter | gap | import of module platform is not mo
 test_builtin.BuiltinTest.test_filter_dealloc | gap | import of module gc is not modelled yet
 test_builtin.BuiltinTest.test_filter_pickle | gap | import of module pickle is not modelled yet
 test_builtin.BuiltinTest.test_format | gap | import of module platform is not modelled yet
-test_builtin.BuiltinTest.test_getattr | gap | import of module platform is not modelled yet
+test_builtin.BuiltinTest.test_getattr | gap | the translator does not support a str literal with a lone surrogate
 test_builtin.BuiltinTest.test_hasattr | gap | import of module platform is not modelled yet
 test_builtin.BuiltinTest.test_hash | gap | import of module platform is not modelled yet
 test_builtin.BuiltinTest.test_hex | gap | import of module platform is not modelled yet
@@ -104,8 +104,8 @@ test_builtin.TestType.test_bad_args | gap | import of module types is not modell
 test_builtin.TestType.test_bad_slots | gap | a class made without __module__ in its namespace is not modelled yet
 test_builtin.TestType.test_namespace_order | gap | import of module collections is not modelled yet
 test_builtin.TestType.test_new_type | gap | a class made without __module__ in its namespace is not modelled yet
-test_builtin.TestType.test_type_doc | gap | a class made without __module__ in its namespace is not modelled yet
-test_builtin.TestType.test_type_name | gap | a class made without __module__ in its namespace is not modelled yet
+test_builtin.TestType.test_type_doc | gap | the translator does not support a str literal with a lone surrogate
+test_builtin.TestType.test_type_name | gap | the translator does not support a str literal with a lone surrogate
 test_builtin.TestType.test_type_nokwargs | gap | a class made without __module__ in its namespace is not modelled yet
 test_builtin.TestType.test_type_qualname | gap | a class made without __module__ in its namespace is not modelled yet
 test_builtin.TestType.test_type_typeparams | gap | the translator does not support type parameters
@@ -590,7 +590,7 @@ test_float.FormatFunctionsTestCase.test_getformat | gap | built-in method float.
 test_float.FormatTestCase.test_format | gap | built-in format is not modelled yet
 test_float.FormatTestCase.test_issue35560 | gap | built-in format is not modelled yet
 test_float.FormatTestCase.test_issue5864 | gap | built-in format is not modelled yet
-test_float.GeneralFloatCases.test_float | gap | import of module re is not modelled yet
+test_float.GeneralFloatCases.test_float | gap | the translator does not support a str literal with a lone surrogate
 test_float.GeneralFloatCases.test_float_ceil | gap | built-in method float.__ceil__ is not modelled yet
 test_float.GeneralFloatCases.test_float_containment | gap | comparing values whose identity is unknown and that are not equal (a NaN)
 test_float.GeneralFloatCases.test_float_floor | gap | built-in method float.__floor__ is not modelled yet

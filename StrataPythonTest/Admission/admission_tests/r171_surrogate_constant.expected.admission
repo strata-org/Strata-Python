@@ -1,1 +1,1 @@
-4:4-4:12 not yet unmodelled-syntax: a str constant that may hold a lone surrogate code point, U+D800 to U+DFFF, which the AST export spells as \udXXX, as it spells a backslash followed by udXXX
+4:4-4:12 not yet unmodelled-syntax: a str constant holding a lone surrogate code point, U+D800 to U+DFFF, which the semantics' strings (Lean strings) cannot hold

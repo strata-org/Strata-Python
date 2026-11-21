@@ -54,7 +54,7 @@ def constOf : PyConst → Option Const
   | .ConNeg _ v => some (.cint (-(v.val : Int)))
   | .ConString _ v => some (.cstr v.val)
   | .ConFloat _ v => some (.cfloat v.val)
-  | .ConEllipsis _ | .ConBytes _ _ | .ConComplex _ _ _ => none
+  | .ConEllipsis _ | .ConBytes _ _ | .ConComplex _ _ _ | .ConStringCp _ _ => none
 
 /-- How a constant reads in a diagnostic, standing in for the old
     `Json.compress` of the value. -/
@@ -68,6 +68,7 @@ def constText : PyConst → String
   | .ConFloat _ v => v.val
   | .ConEllipsis _ => "Ellipsis"
   | .ConBytes _ _ => "bytes"
+  | .ConStringCp _ v => v.val.format
   | .ConComplex _ r i => s!"complex({r.val}, {i.val})"
 
 /-- Is this constant the `...` that marks a stub body? -/

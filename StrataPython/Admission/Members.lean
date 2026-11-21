@@ -103,7 +103,7 @@ inductive ValueType where
 def constantType : StrataPython.constant SourceRange → String
   | .ConTrue .. | .ConFalse .. => "bool"
   | .ConPos .. | .ConNeg .. => "int"
-  | .ConString .. => "str"
+  | .ConString .. | .ConStringCp .. => "str"
   | .ConFloat .. => "float"
   | .ConComplex .. => "complex"
   | .ConNone .. => "NoneType"

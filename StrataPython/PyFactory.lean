@@ -88,7 +88,9 @@ private def mkModeBoolFunc (name : String) (mode : MatchMode) :
       concreteEval := some
         (fun md _ args => match args with
           | [LExpr.strConst _ pattern, sExpr] => do
-            -- A pattern with a surrogate has no Lean string, so it is left unevaluated.
+            -- The regex compiler parses a Lean string (its `RegexAST` holds `Char`s), and a pattern
+            -- with a lone surrogate, which an SMT-LIB string can hold, has none: the call is left
+            -- unevaluated, so it stays uninterpreted.
             let pattern ← pattern.toString?
             let (regexExpr, maybe_err) := pythonRegexToCore pattern mode
             match maybe_err with

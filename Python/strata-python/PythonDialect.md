@@ -28,7 +28,10 @@ The dialect defines:
   `If`, etc.) targeting the appropriate category.
 - **Constant operators** for Python literals: `ConTrue`, `ConFalse`, `ConPos`,
   `ConNeg`, `ConString`, `ConFloat`, `ConComplex`, `ConNone`, `ConEllipsis`,
-  `ConBytes`.
+  `ConBytes`, `ConStringCp`. A `str` constant is a `ConString` (an `Init.Str`
+  literal, a Lean `String`) unless it holds a lone surrogate, which a Lean
+  `String` can't: it is then a `ConStringCp`, whose `Init.UStr` literal of kind
+  `cp` holds its exact code points.
 - **Integer operators**: `IntPos` and `IntNeg` for signed integers.
 
 Operator arguments correspond to the `_fields` of the Python AST node, with

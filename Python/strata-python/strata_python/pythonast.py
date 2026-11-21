@@ -46,6 +46,13 @@ op_renamings = {
     'type': 'mk_type'
 }
 
+# The category of the `Init.UStr` literals: a carrier kind and its elements
+# (`StrataDDM/Util/UStr.lean`).
+UStrCat = SyntaxCat(strata.QualifiedIdent('Init', 'UStr'))
+
+def has_surrogate(v : str) -> bool:
+    return any(strata.is_surrogate(c) for c in v)
+
 # The ast package includes a few classes that are deprecated
 # and no longer generated in AST parse trees.  We ignore these classes
 # in the DDM dialect.
@@ -76,6 +83,9 @@ def gen_dialect() -> strata.Dialect:
     PythonAST.add_op("ConNone", PythonAST.constant())
     PythonAST.add_op("ConEllipsis", PythonAST.constant())
     PythonAST.add_op("ConBytes", ArgDecl("v", Init.ByteArray()), PythonAST.constant())
+    # A `str` constant with a lone surrogate, which an `Init.Str` literal (a Lean `String`)
+    # can't hold: its exact code points, as an `Init.UStr` literal of kind `cp`.
+    PythonAST.add_op("ConStringCp", ArgDecl("v", UStrCat), PythonAST.constant())
 
     # Map python AST types to the syntax cat
     Python_catmap : dict[type, SyntaxCat] = {}
@@ -296,6 +306,11 @@ class Parser:
                     return self.PythonAST.IntNeg(strata.NumLit(-v))
             case Init.Str.ident:
                 assert isinstance(v, str)
+                # An `Init.Str` literal is a Lean `String`, which holds no lone surrogate. Only a
+                # constant can hold one (an identifier can't), and constants are exported with
+                # `ConStringCp`, so refuse rather than change the value.
+                if has_surrogate(v):
+                    raise ValueError(f"Unsupported lone surrogate in {v!r}")
                 return strata.StrLit(v)
             case self.PythonAST.constant.ident:
                 if isinstance(v, bool):
@@ -309,6 +324,10 @@ class Parser:
                     else:
                         return self.PythonAST.ConNeg(strata.NumLit(-v))
                 elif isinstance(v, str):
+                    # A lone surrogate has no Lean `String`: such a `str` is exported with its
+                    # exact code points.
+                    if has_surrogate(v):
+                        return self.PythonAST.ConStringCp(strata.UStrLit.of_str(v))
                     return self.PythonAST.ConString(strata.StrLit(v))
                 elif v is None:
                     return self.PythonAST.ConNone()

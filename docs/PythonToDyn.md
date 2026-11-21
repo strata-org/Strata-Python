@@ -703,7 +703,7 @@ false, as in CPython.
 |---|---|
 | `1`, `1.5`, `"s"`, `b"s"`, `True`, `None` | `PyBuild.intLit` etc.: a `const` and its boxing operation |
 | `...` | `py.ellipsisLit`, as CPython's `LOAD_CONST` |
-| complex literal, t-string | **rejected** |
+| complex literal, t-string, a `str` literal with a lone surrogate (a `ConStringCp`, which a Lean `String` can't hold) | **rejected** |
 | name | §5.1 |
 | `a op b` | evaluate `a`, then `b`, then `py.add`/`sub`/`mult`/`matMult`/`div`/`floorDiv`/`mod`/`pow`/`lShift`/`rShift`/`bitAnd`/`bitOr`/`bitXor` |
 | `-a`, `+a`, `~a`, `not a` | `py.uSub`, `py.uAdd`, `py.invert`, `py.not` |
@@ -1900,7 +1900,7 @@ doesn't support it yet.
 | attribute, subscript, slice (inside a tuple too) | §6.3 | specified; implemented |  |
 | f-strings | §6.3 | specified; implemented |  |
 | walrus | §6.3 | specified; implemented |  |
-| complex literal, t-string | §6.3 | unsupported | complex literal: not yet; t-string: as CPython 3.12, a syntax error |
+| complex literal, t-string, `str` literal with a lone surrogate | §6.3 | unsupported | complex literal and lone surrogate: not yet; t-string: as CPython 3.12, a syntax error |
 | `while` / `else`, `break`, `continue` | §6.4–§6.5 | specified; implemented |  |
 | `for` / `else` | §6.4 | specified; implemented |  |
 | closures | §6.6 | specified; implemented |  |
@@ -4137,9 +4137,10 @@ The semantics knows of no difference from CPython that isn't a gap or a bug (§1
 These give a wrong result. Each is pinned by a corpus program, with a `known` verdict whose reason
 names this section, until it is fixed.
 
-- A lone surrogate in a `str` literal, such as `"\udc80"`, reaches the translator as its escape
-  text, the six characters `\udc80`. So `"\udc80" == "\\udc80"` is `True`, where CPython gives
-  `False`.
+None is known. (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
+translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was
+`True`. The exporter now writes such a literal with its code points, as a `ConStringCp`, which
+the translator rejects: the model's `str` is a Lean `String`, which holds no lone surrogate.)
 
 ### 13.6 Cost
 

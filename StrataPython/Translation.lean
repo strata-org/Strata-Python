@@ -415,6 +415,8 @@ partial def translateExpr (e : StrataPython.expr ResolvedAnn) : TransM StmtExprM
   | .Constant _ (.ConPos _ n) _ => mkExpr sr (.LiteralInt n.val)
   | .Constant _ (.ConNeg _ n) _ => mkExpr sr (.LiteralInt (-n.val))
   | .Constant _ (.ConString _ s) _ => mkExpr sr (.LiteralString s.val)
+  | .Constant _ (.ConStringCp _ _) _ =>
+    throw (.unsupportedConstruct "a string literal with a lone surrogate: Laurel's string literals are Lean strings, which hold no lone surrogate")
   | .Constant _ (.ConTrue _) _ => mkExpr sr (.LiteralBool true)
   | .Constant _ (.ConFalse _) _ => mkExpr sr (.LiteralBool false)
   | .Constant _ (.ConNone _) _ => mkExpr sr (.Call none rtFromNone [] [])
@@ -738,7 +740,7 @@ partial def translateStmt (s : StrataPython.stmt ResolvedAnn) : TransM Unit := d
       | none => tell [← mkExpr sr (.Goto bodyLabel .blockEnd)]
 
   | .Assert _ test _ => tell [← mkExpr sr (.Assert (← translateExpr test) none)]
-  | .Expr _ (.Constant _ (.ConString _ _) _) => pure ()
+  | .Expr _ (.Constant _ (.ConString _ _) _) | .Expr _ (.Constant _ (.ConStringCp _ _) _) => pure ()
   | .Expr _ value => do
       let v ← translateExpr value
       -- Any effects (factory allocations, init calls) were told during translation. A

@@ -564,7 +564,7 @@ s216_del_next_for | gap | an iterator whose class lost __next__ while it is in u
 s217_del_next_unpack | gap | an iterator whose class lost __next__ while it is in use is not modelled yet
 s218_del_next_merge | gap | an iterator whose class lost __next__ while it is in use is not modelled yet
 s219_del_getitem_iter | gap | an iteration whose object's class lost __getitem__ is not modelled yet
-s21_lone_surrogate | known | bug: a lone surrogate in a str literal reaches the translator as its escape text (docs/PythonToDyn.md §13.5)
+s21_lone_surrogate | gap | the translator does not support a str literal with a lone surrogate
 s220_none_in_arg_messages | agree
 s221_set_name_note | agree
 s222_build_class_attr_lookups | agree

@@ -257,7 +257,7 @@ s17_kwargs_duplicate_int | yes |
 s18_star_set | yes |
 s19_recursion_depth | yes |
 s20_exception_chain | yes |
-s21_lone_surrogate | yes |
+s21_lone_surrogate | yes | a str literal with a lone surrogate
 s159_truth_of_notimplemented | yes |
 s22_print_flush | yes |
 s23_print_bad_before_flush | yes |

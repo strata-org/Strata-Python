@@ -102,6 +102,7 @@ private def ofConstant : constant SourceRange → constant Pos
   | .ConFloat _ v => .ConFloat noPos (wrap v.val)
   | .ConEllipsis _ => .ConEllipsis noPos
   | .ConBytes _ v => .ConBytes noPos (wrap v.val)
+  | .ConStringCp _ v => .ConStringCp noPos (wrap v.val)
   | .ConComplex _ r i => .ConComplex noPos (wrap r.val) (wrap i.val)
 
 mutual

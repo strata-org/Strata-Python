@@ -103,6 +103,7 @@ def ofConstant : constant SourceRange → constant Pos
   | .ConPos _ v => .ConPos noPos (wrap v.val)
   | .ConNeg _ v => .ConNeg noPos (wrap v.val)
   | .ConString _ v => .ConString noPos (wrap v.val)
+  | .ConStringCp _ v => .ConStringCp noPos (wrap v.val)
   | .ConFloat _ v => .ConFloat noPos (wrap v.val)
   | .ConEllipsis _ => .ConEllipsis noPos
   | .ConBytes _ v => .ConBytes noPos (wrap v.val)

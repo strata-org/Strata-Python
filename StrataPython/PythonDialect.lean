@@ -43,6 +43,7 @@ def constant.ann {α} : constant α → α
 | ConNone ann .. => ann
 | ConEllipsis ann .. => ann
 | ConBytes ann .. => ann
+| ConStringCp ann .. => ann
 
 def keyword.ann {α} : keyword α → α
 | .mk_keyword ann _ _ => ann

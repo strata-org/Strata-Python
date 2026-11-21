@@ -682,6 +682,8 @@ partial def translateExpr (ctx : TranslationContext) (e : expr SourceRange)
   | .Constant _ (.ConNeg _ n) _ => return intToAny (-n.val)
   -- String literals
   | .Constant _ (.ConString _ s) _ => return strToAny s.val
+  | .Constant _ (.ConStringCp _ _) _ =>
+    throw (.unsupportedConstruct "a string literal with a lone surrogate: Laurel's string literals are Lean strings, which hold no lone surrogate" (toString (repr e)))
   -- Boolean literals
   | .Constant _ (.ConTrue _) _ => return boolToAny true
   | .Constant _ (.ConFalse _) _ => return boolToAny false
@@ -2234,6 +2236,7 @@ partial def translateStmt (ctx : TranslationContext) (s : stmt SourceRange)
 
   --Ignore comments in source code
   | .Expr _ (.Constant _ (.ConString _ _) _) => return (ctx, [])
+  | .Expr _ (.Constant _ (.ConStringCp _ _) _) => return (ctx, [])
 
   -- Expression statement (e.g., function call)
   | .Expr _ value => do

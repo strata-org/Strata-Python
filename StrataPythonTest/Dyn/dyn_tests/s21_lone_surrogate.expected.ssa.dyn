@@ -9,9 +9,10 @@ module s21_lone_surrogate {
       %none.0 : py.Value = py.noneLit
       %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s21_lone_surrogate", "__doc__")
       %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
-      %str.1 : py.Value = py.strLit("\\udc80")
+      %str.1 : py.Value = py.strLit("a str literal with a lone surrogate")
+      %unsupported.0 : py.Value = py.unsupported(%str.1)
       %str.2 : py.Value = py.strLit("\\udc80")
-      %eq.0 : py.Value = py.eq(%str.1, %str.2) ^propagate.0()
+      %eq.0 : py.Value = py.eq(%unsupported.0, %str.2) ^propagate.0()
       %x.cell.0 : base.Ref(py.Value) = py.globalCell("s21_lone_surrogate", "x")
       %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %eq.0)
       %none.1 : py.Value = py.noneLit

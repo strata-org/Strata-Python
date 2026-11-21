@@ -38,8 +38,9 @@ abbrev PyHandler := StrataPython.excepthandler Pos
     **structural**: `-1` arrives as `ConNeg 1` rather than a negation applied to
     `1`.
 
-    `none` is the fail-closed answer for the three outside the subset -- bytes,
-    complex and `Ellipsis` -- which the caller reports as `unsupported-node`. -/
+    `none` is the fail-closed answer for those outside the subset -- bytes, complex,
+    `Ellipsis` and a `str` with a lone surrogate (which `Const.cstr`, a Lean `String`, can't
+    hold) -- which the caller reports as `unsupported-node`. -/
 def constOf : PyConst → Option Const
   | .ConNone _ => some .cnone
   | .ConTrue _ => some (.cbool true)
@@ -48,7 +49,7 @@ def constOf : PyConst → Option Const
   | .ConNeg _ v => some (.cint (-(v.val : Int)))
   | .ConString _ v => some (.cstr v.val)
   | .ConFloat _ v => some (.cfloat v.val)
-  | .ConEllipsis _ | .ConBytes _ _ | .ConComplex _ _ _ => none
+  | .ConEllipsis _ | .ConBytes _ _ | .ConComplex _ _ _ | .ConStringCp _ _ => none
 
 /-- How a constant reads in a diagnostic, standing in for the old
     `Json.compress` of the value. -/
@@ -62,6 +63,7 @@ def constText : PyConst → String
   | .ConFloat _ v => v.val
   | .ConEllipsis _ => "Ellipsis"
   | .ConBytes _ _ => "bytes"
+  | .ConStringCp _ v => v.val.format
   | .ConComplex _ r i => s!"complex({r.val}, {i.val})"
 
 /-- Is this constant the `...` that marks a stub body? -/

@@ -702,6 +702,8 @@ def literal (c : constant SourceRange) (range : SourceRange) : TransM ValId :=
   | .ConBytes _ ⟨_, b⟩ => build (bytesLit (bytesText b))
   | .ConEllipsis _ => build ellipsisLit
   | .ConComplex .. => unsupportedValue "complex literal" range
+  -- The model's `str` is a Lean `String`, which holds no lone surrogate.
+  | .ConStringCp .. => unsupportedValue "a str literal with a lone surrogate" range
 
 /-- A default that `isConstantDefault` admits, evaluated in place. -/
 def constantDefault (d : expr SourceRange) : TransM ValId := withRange d.ann do

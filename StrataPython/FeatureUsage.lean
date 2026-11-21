@@ -236,6 +236,7 @@ def visitConstant (c : constant SourceRange) : FeatureM Unit :=
   | .ConNone ..    => bumpConstant "ConNone"
   | .ConEllipsis ..=> bumpConstant "ConEllipsis"
   | .ConBytes ..   => bumpConstant "ConBytes"
+  | .ConStringCp .. => bumpConstant "ConStringCp"
 
 def visitOperator (op : operator SourceRange) : FeatureM Unit :=
   match op with

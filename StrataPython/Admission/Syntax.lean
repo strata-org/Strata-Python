@@ -69,15 +69,18 @@ where
     | _ :: rest => go hex high rest
     | [] => false
 
-/-- Why the classifier rejects a constant. A str constant that may hold a lone surrogate code point
-(`hasSurrogateEscape`) is rejected: CPython counts the code point as one character, while the AST
-export gives six. `value-constant` rejects bytes, complex constants and `...` outside an
+/-- Why the classifier rejects a constant. A str constant with a lone surrogate code point, which the
+AST export writes as its exact code points (`ConStringCp`), is rejected: the semantics' strings are
+Lean strings, which cannot hold one. A plain str constant that spells `\udXXX` with a backslash
+(`hasSurrogateEscape`) is rejected too, conservatively. `value-constant` rejects bytes, complex constants and `...` outside an
 annotation or a stub, since it needs their position. -/
 @[expose] def classifyConstant : constant SourceRange → Option String
   | .ConString _ s =>
     if hasSurrogateEscape s.val then
       some "a str constant that may hold a lone surrogate code point, U+D800 to U+DFFF, which the AST export spells as \\udXXX, as it spells a backslash followed by udXXX"
     else none
+  | .ConStringCp .. =>
+    some "a str constant holding a lone surrogate code point, U+D800 to U+DFFF, which the semantics' strings (Lean strings) cannot hold"
   | .ConTrue .. | .ConFalse .. | .ConPos .. | .ConNeg .. | .ConFloat .. | .ConNone ..
   | .ConEllipsis .. | .ConBytes .. | .ConComplex .. => none
 

@@ -140,6 +140,17 @@ def PyIntToInt (i : StrataPython.int SourceRange) : Int :=
 def PyConstToCore (loc : ExprSourceLoc) (c: constant SourceRange) : Core.Expression.Expr :=
   match c with
   | .ConString _ s => pyStrLit loc s.val
+  -- The exporter writes a `str` with a lone surrogate as its exact code points. An SMT-LIB string
+  -- holds a lone surrogate, so it is the SMT-LIB string of those code points; one at or above
+  -- U+30000 has none, as for `pyStrLit`.
+  | .ConStringCp _ s =>
+    match Strata.Str.StrOf.ofList? .smt s.val.elems.toList with
+    | some v => .strConstOf loc .smt v
+    | none =>
+      haveI : Inhabited Core.Expression.Expr :=
+        ⟨.op loc ⟨"$unsupported string literal (code point at or above U+30000)", ()⟩ none⟩
+      panic! s!"Unsupported string literal {s.val.format}: it has a code point at or above \
+        U+30000, and Core's strings are SMT-LIB strings"
   | .ConPos _ i => .intConst loc i.val
   | .ConNeg _ i => .intConst loc (-i.val)
   | .ConBytes _ _b => pyStrLit loc "" -- TODO: fix
@@ -655,7 +666,7 @@ partial def PyExprToCore (translation_ctx : TranslationContext) (e : expr Source
     | .List _ elmts _ =>
       match elmts.val[0]! with
       | .Constant _ expr _ => match expr with
-        | .ConString _ s => handleList elmts.val (.tcons "ListStr" [])
+        | .ConString .. | .ConStringCp .. => handleList elmts.val (.tcons "ListStr" [])
         | _ => panic! s!"Expr: {repr expr}"
       | .Dict _ _ _ => handleList elmts.val (.tcons "ListDictStrAny" [])
       | _ => panic! s!"Unexpected element: {repr elmts.val[0]!}"
@@ -779,7 +790,7 @@ partial def PyStmtToCore (jmp_targets: List String) (translation_ctx : Translati
         (handleFunctionCall ["maybe_except"] fname args kwords jmp_targets translation_ctx s, none)
       else
         (handleFunctionCall [] fname args kwords jmp_targets translation_ctx s, none)
-    | .Expr _ (.Constant _ (.ConString _ _) _) =>
+    | .Expr _ (.Constant _ (.ConString _ _) _) | .Expr _ (.Constant _ (.ConStringCp _ _) _) =>
       -- TODO: Check that it's a doc string
       ([], none) -- Doc string
     | .Expr _ _ =>

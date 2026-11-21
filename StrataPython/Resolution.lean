@@ -1413,6 +1413,7 @@ partial def resolveConstant (f : SourceRange → ResolvedAnn) : StrataPython.con
   | .ConComplex a r i => .ConComplex (f a) (mapAnnVal f r) (mapAnnVal f i)
   | .ConNone a => .ConNone (f a) | .ConEllipsis a => .ConEllipsis (f a)
   | .ConBytes a b => .ConBytes (f a) (mapAnnVal f b)
+  | .ConStringCp a s => .ConStringCp (f a) (mapAnnVal f s)
 
 partial def resolveInt (f : SourceRange → ResolvedAnn) : StrataPython.int SourceRange → StrataPython.int ResolvedAnn
   | .IntPos a n => .IntPos (f a) (mapAnnVal f n) | .IntNeg a n => .IntNeg (f a) (mapAnnVal f n)

@@ -574,18 +574,18 @@ private meta def checkInventoryGate (pythonCmd : System.FilePath) : IO (Option S
   return some s!"inventory_coverage.py doesn't report the canaries as it must: exit \
     {out.exitCode}, {out.stdout}{out.stderr}"
 
-/-- What the pass sees of `r171_surrogate_constant`'s string `"\ud800"`: the AST export spells the
-lone surrogate as the 6 code points of `\ud800`, where CPython has 1, and the rule that rejects such
-a constant (`unmodelled-syntax`) looks for that spelling. This changes when the export,
-`Python/strata-python`'s `pythonast.py`, keeps the code point. -/
+/-- What the pass sees of `r171_surrogate_constant`'s string `"\ud800"`: the AST export writes a
+`str` constant holding a lone surrogate as its exact code points, a `ConStringCp` of the one code
+point U+D800, as CPython has it, and the rule that rejects such a constant (`unmodelled-syntax`)
+looks for that constructor. -/
 private meta def checkSurrogateExport (pythonCmd tmpDir : System.FilePath) : IO (Option String) := do
   let stmts ← parse pythonCmd tmpDir (testDir / "r171_surrogate_constant.py")
   let codePoints := stmts.findSome? fun
-    | .Assign _ _ (.Constant _ (.ConString _ t) _) _ => some (t.val.toList.map Char.toNat)
+    | .Assign _ _ (.Constant _ (.ConStringCp _ t) _) _ => some t.val.elems.toList
     | _ => none
-  if codePoints == some [92, 117, 100, 56, 48, 48] then return none
+  if codePoints == some [0xD800] then return none
   return some s!"r171_surrogate_constant: the parsed \"\\ud800\" has the code points {codePoints}, not \
-    [92, 117, 100, 56, 48, 48]"
+    [55296] (U+D800) in a ConStringCp"
 
 #eval withPython fun pythonCmd => do
   let update := (← IO.getEnv "ADMISSION_UPDATE").isSome
