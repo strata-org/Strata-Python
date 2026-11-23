@@ -57,13 +57,13 @@ private def verifyPrelude (runtime : Laurel.LaurelProgram) : IO (Array Message) 
   StrataPython.combinePySpecLaurel
     pythonRuntimeLaurelPart pySpecRuntimeLaurelPart
 
+/-- Whether the Laurel procedure `p` is opaque and has a body. -/
 private def isOpaqueWithBody (p : Laurel.Procedure) : Bool :=
   match p.body with
   | .Opaque _ (some _) _ => true
   | _ => false
 
-/-- An `.Opaque` procedure without an implementation, an `.Abstract` one and an `.External` one
-    have no body to verify. -/
+/-- Whether the Laurel procedure `p` has a body to verify. -/
 private def hasBody (p : Laurel.Procedure) : Bool :=
   match p.body with
   | .Opaque _ (some _) _ => true

@@ -1,7 +1,7 @@
 test_multi_function.py(4, 44): ✅ pass - (create_config ensures) Return type constraint
 test_multi_function.py(9, 7): ✅ pass - precondition
-test_multi_function.py(8, 47): ✅ pass - (validate_config ensures) Return type constraint
 test_multi_function.py(11, 7): ✅ pass - precondition
+test_multi_function.py(8, 47): ✅ pass - (validate_config ensures) Return type constraint
 test_multi_function.py(16, 29): ✅ pass - (create_config requires) Type constraint of name
 test_multi_function.py(16, 29): ✅ pass - (create_config requires) Type constraint of value
 test_multi_function.py(17, 18): ✅ pass - (validate_config requires) Type constraint of config
