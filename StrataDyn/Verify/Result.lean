@@ -88,6 +88,9 @@ inductive Incomplete.Why where
   | budget
   /-- The stage failed, with its message. -/
   | failed (message : String)
+  /-- The stage refused an input that the run's setup pins, not the program, e.g. a model that the
+  setup supplies; with the check's message. -/
+  | invalidSetup (message : String)
   deriving DecidableEq, Repr, Inhabited
 
 /-- A stage that didn't finish. -/

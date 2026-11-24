@@ -30,10 +30,12 @@ public import StrataPython.Dyn.TranslateProps
 public import StrataPython.Dyn.PySpec.CheckProps
 public import StrataPython.Dyn.PySpec.ClauseProps
 public import StrataPython.Dyn.PySpec.Load
+public import StrataPython.Dyn.Verify.ReportProps
 public import StrataPython.Admission
 public import StrataPython.Admission.AwsScriptProps
 public import StrataPython.AdmissionProps
 public import StrataPython.Dyn.PyCoreEnv.Typed
+public import StrataPython.Dyn.Verify.Report
 
 open StrataDDM (SourceRange)
 open StrataPython (ModuleName)

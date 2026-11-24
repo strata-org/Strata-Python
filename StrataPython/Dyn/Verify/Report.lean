@@ -1,0 +1,271 @@
+/-
+  Copyright Strata Contributors
+
+  SPDX-License-Identifier: Apache-2.0 OR MIT
+-/
+module
+public import StrataPython.Dyn.Verify.ClaimRules
+public import StrataDyn.Verify.SolverSettings
+public import Lean.Data.Json
+
+set_option autoImplicit false
+
+/-!
+# The verification report
+
+`report` writes what a verify run gave as one JSON object, with the schema "pyhard-report/1" and the
+keys of each object in alphabetical order:
+- `decision`, and `reason`, one code of a fixed list; `stage`, the stage that is missing or failed,
+  for a run without a verdict;
+- `source` (the script's file name and the sha256 of its bytes), `runtime` (its name and the sha256
+  of its manifest.json), `pyhard` (the hash of PyHard's build) and `solver`;
+- `counts` of the obligations of the script and its models by verdict, and of PyHard's own checks;
+- `claims`, each with `holds`, and `trusted`, the trusted entries: both empty unless the decision is
+  "proved"; a runtime's entry that the runtime derives from others lists them as `derivedFrom`;
+- `findings`, one per obligation that wasn't proved, by range and kind; `uncheckedAdmissionRules`,
+  each with its module and rule, `approximations` and `refusals`, so that a run with several causes
+  lists each one.
+
+The report holds data only, and no sentence: its only texts are the fixed texts of the trusted
+entries and the stages' own messages. The decision, the claims and the trusted entries come from
+`Summary.of` (`StrataDyn/Verify/Claims.lean`), which takes the run, the profile, PyHard's own
+trusted entries and those of the stages that ran (`Context.stageTrusted`), and nothing else; nothing
+that this file computes for the reader goes back into it. The entries that a runtime's trusted entry
+is derived from (`Context.derivedFrom`) aren't part of the profile, so `Summary.of` can't read them;
+only `trustedJson` prints them.
+-/
+
+namespace StrataPython.Dyn.Verify
+
+open Lean Strata.Dyn.Verify
+
+public section
+
+@[expose] section
+
+/-- A range of the script's source, as the reader sees it: 1-based lines, and 1-based columns
+counted in Unicode characters. -/
+structure Position where
+  line : Nat
+  col : Nat
+  endLine : Nat
+  endCol : Nat
+  deriving DecidableEq, Repr, Inhabited
+
+/-- Whether position `p` comes before `q` or is `q`: by line, then column, then end. -/
+def Position.le (p q : Position) : Bool :=
+  p.line < q.line || (p.line == q.line && (p.col < q.col || (p.col == q.col &&
+    (p.endLine < q.endLine || (p.endLine == q.endLine && p.endCol ≤ q.endCol)))))
+
+/-- What a report needs besides the run's result. Only `profile` reaches the decision (a profile
+that `Profile.problem` refuses gives a proved run no verdict) and the claims, and only `profile` and
+`stageTrusted` reach the trusted entries; the rest is for the reader. -/
+structure Context where
+  profile : Profile
+  filename : String
+  sourceSha256 : String
+  runtimeName : String
+  /-- The sha256 of the runtime's manifest.json. -/
+  runtimeSha256 : String
+  /-- The hash of PyHard's build as the run used it. -/
+  pyhard : String
+  /-- The solver and its settings (`StrataDyn/Verify/SolverSettings.lean`). -/
+  solver : Solver
+  /-- The trusted entries of the stages that ran, besides PyHard's own and the runtime's, e.g. the
+  trust kinds of an admission pass. -/
+  stageTrusted : List TrustedEntry := []
+  /-- For some of the runtime's trusted entries, by id, the other entries that the runtime derives
+  each one from (`ClaimRules.derivedFrom`), which the report prints with the entry. -/
+  derivedFrom : List (String × List String) := []
+  /-- The position of a site in the script's source. -/
+  locate : Site → Option Position := fun _ => none
+  /-- Whether an obligation is one of PyHard's own checks, not one of the script and its models. -/
+  ownCheck : Obligation → Bool := (·.kind == .fault)
+  /-- The id of an obligation's finding: by default, the verifier's label. -/
+  findingId : Obligation → String := (·.id)
+  /-- The fields that describe an obligation's finding beyond its id, verdict, property, range and
+  clause, e.g. its check's kind, the operation or function, the key and the hint. None by default. -/
+  findingFields : Obligation → List (String × Json) := fun _ => []
+
+/-- The schema that a report names. -/
+def reportSchema : String := "pyhard-report/1"
+
+/-- A report's `reason`: the code of the first step of `Outcome.of` that applies. A failed clause
+check is "runtime-invalid" when the clause is in a model of the task, which the runtime supplies, and
+"internal" when it is in a module that the runtime's command generated.
+The reason "cannot-verify" says that an obligation isn't proved, whatever its verdict
+("cannot-verify" or "unknown"). -/
+def reasonOf : Outcome → String
+  | .refused => "refused"
+  | .shapeInvalid ⟨_, .task, _⟩ => "runtime-invalid"
+  | .shapeInvalid ⟨_, .generated, _⟩ => "internal"
+  | .incomplete ⟨_, .missing⟩ => "stage-missing"
+  | .incomplete ⟨_, .budget⟩ => "budget"
+  | .incomplete ⟨_, .failed _⟩ => "stage-failed"
+  | .incomplete ⟨_, .invalidSetup _⟩ => "runtime-invalid"
+  | .noObligation => "no-obligation"
+  | .notProved => "cannot-verify"
+  | .approximated => "approximation"
+  | .uncheckedRule => "unchecked-admission-rule"
+  | .proved => "proved"
+
+/-- A report's `stage`: the stage that didn't finish, or "runtime" for a failed clause check, since
+the clauses are the runtime's; none otherwise. -/
+def stageOf : Outcome → Option String
+  | .incomplete i => some i.stage
+  | .shapeInvalid _ => some "runtime"
+  | _ => none
+
+/-- The counts of the obligations of the script and its models. A gap counts as a gap, whatever its
+verdict; every other obligation counts by its verdict. `failed` counts the failures that a replay
+confirmed, which this report never has. -/
+structure ScriptCounts where
+  proved : Nat := 0
+  cannotVerify : Nat := 0
+  unknown : Nat := 0
+  failed : Nat := 0
+  gaps : Nat := 0
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The counts of PyHard's own checks. -/
+structure OwnCounts where
+  proved : Nat := 0
+  notProved : Nat := 0
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The counts of the obligations of `os` that aren't PyHard's own checks, by verdict. -/
+def scriptCounts (ownCheck : Obligation → Bool) (os : Array Obligation) : ScriptCounts :=
+  os.foldl (fun c o =>
+    if ownCheck o then c
+    else if o.kind == .gap then { c with gaps := c.gaps + 1 }
+    else match o.verdict with
+      | .proved => { c with proved := c.proved + 1 }
+      | .cannotVerify => { c with cannotVerify := c.cannotVerify + 1 }
+      | .unknown => { c with unknown := c.unknown + 1 }) {}
+
+/-- The counts of the obligations of `os` that are PyHard's own checks. -/
+def ownCounts (ownCheck : Obligation → Bool) (os : Array Obligation) : OwnCounts :=
+  os.foldl (fun c o =>
+    if !ownCheck o then c
+    else if o.verdict == .proved then { c with proved := c.proved + 1 }
+    else { c with notProved := c.notProved + 1 }) {}
+
+/-- The report id of the property of obligation `o`: the property of its tag, or the escape property
+for an escape goal without one. -/
+def Context.findingProperty (ctx : Context) (o : Obligation) : Option String :=
+  match o.property with
+  | some t => ctx.profile.reportId? t
+  | none => if o.kind == .escape then ctx.profile.escape?.map (·.id) else none
+
+/-- `s`, or JSON null. -/
+def optStr : Option String → Json
+  | some s => .str s
+  | none => .null
+
+/-- `n`, or JSON null. -/
+def optNat : Option Nat → Json
+  | some n => toJson n
+  | none => .null
+
+/-- The range fields of a report entry, null without a position. -/
+def rangeFields (pos : Option Position) : List (String × Json) :=
+  [("line", optNat (pos.map (·.line))), ("col", optNat (pos.map (·.col))),
+   ("endLine", optNat (pos.map (·.endLine))), ("endCol", optNat (pos.map (·.endCol)))]
+
+/-- The position of `site`, if it has one. -/
+def Context.position (ctx : Context) (site : Option Site) : Option Position :=
+  site.bind ctx.locate
+
+/-- The rank of an obligation's kind in the order of a report's findings at one range: gaps, then
+escapes, then `requires`, then `ensures`, then PyHard's own checks. -/
+def findingRank : Kind → Nat
+  | .gap => 0
+  | .escape => 1
+  | .precondition => 2
+  | .postcondition => 3
+  | .fault => 4
+
+/-- Whether the finding `x`, an obligation with its position, may come before the finding `y`: by
+range, then by the rank of the kind (`findingRank`). Those without a position come last. -/
+def findingLe (x y : Obligation × Option Position) : Bool :=
+  match x.2, y.2 with
+  | some p, some q => if p == q then findingRank x.1.kind ≤ findingRank y.1.kind else p.le q
+  | some _, none => true
+  | none, some _ => false
+  | none, none => findingRank x.1.kind ≤ findingRank y.1.kind
+
+/-- The obligations of `r` that weren't proved, by range, then by kind (`findingRank`); those
+without a position come last, and obligations with equal ranges and kinds keep their order in `r`. -/
+def Context.notProved (ctx : Context) (r : RunResult) : List (Obligation × Option Position) :=
+  let os := (r.obligations.filter (·.verdict != .proved)).toList.map fun o => (o, ctx.position o.site)
+  os.mergeSort findingLe
+
+/-- The finding of obligation `o` at `pos`. The fields of `ctx.findingFields` come first, so that a
+key that they share with the finding's own fields (its id, verdict, property, range and clause) has
+the finding's own value. -/
+def Context.finding (ctx : Context) (o : Obligation) (pos : Option Position) : Json :=
+  Json.mkObj (ctx.findingFields o ++ [("id", .str (ctx.findingId o)),
+      ("verdict", .str o.verdict.text),
+      ("property", optStr (ctx.findingProperty o))] ++ rangeFields pos ++
+    (match o.clause with | some c => [("clause", .str c)] | none => []))
+
+/-- A trusted entry as a report lists it, with the entries that `derivedFrom` says it is derived
+from, if it says. -/
+def trustedJson (derivedFrom : List (String × List String)) : TrustedEntry → Json
+  | .text id text => match derivedFrom.lookup id with
+    | some ds => Json.mkObj [("id", .str id), ("text", .str text),
+        ("derivedFrom", .arr (ds.map Json.str).toArray)]
+    | none => Json.mkObj [("id", .str id), ("text", .str text)]
+  | .fromStage id stage => Json.mkObj [("id", .str id), ("from", .str stage)]
+
+/-- A claim as a report lists it: the property's report id, and the runs on which it holds. -/
+def claimJson (q : Property) : Json :=
+  Json.mkObj [("property", .str q.id), ("holds", .str q.shape.holds)]
+
+/-- The settings of the solver as a report lists them. -/
+def solverJson (s : Solver) : Json :=
+  Json.mkObj [("name", .str s.name), ("version", .str s.version),
+    ("timeoutSeconds", toJson s.timeoutSeconds), ("incremental", .bool s.incremental)]
+
+/-- The report of run `r`. Its decision, claims and trusted entries are those of `Summary.of`: the
+runtime's trusted entries, then PyHard's own, then those of the stages that ran. -/
+def report (ctx : Context) (r : RunResult) : Json :=
+  let own := pyhardTrusted
+  let s := Summary.of ctx.profile (own ++ ctx.stageTrusted) r
+  let sc := scriptCounts ctx.ownCheck r.obligations
+  let oc := ownCounts ctx.ownCheck r.obligations
+  Json.mkObj [
+    ("schema", .str reportSchema),
+    ("decision", .str s.decision.text),
+    ("reason", .str (reasonOf s.outcome)),
+    ("stage", optStr (stageOf s.outcome)),
+    ("source", Json.mkObj [("filename", .str ctx.filename), ("sha256", .str ctx.sourceSha256)]),
+    ("runtime", Json.mkObj [("name", .str ctx.runtimeName), ("sha256", .str ctx.runtimeSha256)]),
+    ("pyhard", .str ctx.pyhard),
+    ("solver", solverJson ctx.solver),
+    ("counts", Json.mkObj [
+      ("script", Json.mkObj [("proved", toJson sc.proved), ("cannotVerify", toJson sc.cannotVerify),
+        ("unknown", toJson sc.unknown), ("failed", toJson sc.failed), ("gaps", toJson sc.gaps)]),
+      ("pyhard", Json.mkObj [("proved", toJson oc.proved), ("notProved", toJson oc.notProved)])]),
+    ("claims", .arr (s.claims.map claimJson).toArray),
+    ("trusted", .arr (s.trusted.map (trustedJson ctx.derivedFrom)).toArray),
+    ("findings", .arr ((ctx.notProved r).map fun (o, pos) => ctx.finding o pos).toArray),
+    ("uncheckedAdmissionRules", .arr (r.uncoveredRules.map fun u =>
+      Json.mkObj [("module", .str u.module), ("rule", .str u.rule),
+        ("reason", .str "unchecked-admission-rule")])),
+    ("approximations", .arr (r.approximations.map fun a =>
+      Json.mkObj ([("description", .str a.description)] ++ rangeFields (ctx.position a.site)))),
+    ("refusals", .arr (r.refusals.map fun f =>
+      Json.mkObj ([("stage", .str f.stage), ("rule", optStr f.rule)] ++
+        rangeFields (ctx.position f.site) ++ [("message", .str f.message)])))]
+
+/-- The report of run `r` as one line of JSON text, with the keys of each object in alphabetical
+order. -/
+def reportText (ctx : Context) (r : RunResult) : String :=
+  (report ctx r).compress
+
+end
+
+end -- public section
+
+end StrataPython.Dyn.Verify
