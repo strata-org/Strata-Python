@@ -35,7 +35,8 @@ public import StrataPython.Admission
 public import StrataPython.Admission.AwsScriptProps
 public import StrataPython.AdmissionProps
 public import StrataPython.Dyn.PyCoreEnv.Typed
-public import StrataPython.Dyn.Verify.Report
+public import StrataPython.Dyn.Verify.Input
+public import StrataPython.Dyn.Verify.RequestProps
 
 open StrataDDM (SourceRange)
 open StrataPython (ModuleName)

@@ -11,6 +11,7 @@ import all StrataDyn.DDMRead
 import StrataDyn.Env.WF
 import StrataDyn.DSL
 -- The checker and the reader run as compiled code below.
+meta import StrataDynTest.ScaleTiming
 meta import StrataDyn.WF
 meta import StrataDyn.Build
 meta import all StrataDyn.DDMRead
@@ -28,7 +29,7 @@ quadratic part of its time dominates.  The sizes are chosen so that it would dom
 timed tests do not depend on how fast the machine is.  They time each check by the CPU time of its
 thread, which does not count the time the thread waits for a CPU on a busy machine.  The bound 8 is
 twice the linear ratio and half the quadratic one.  The answers are pinned too, a large one by a
-count.
+count.  The timing is `scalesLinearly`, in `StrataDynTest/ScaleTiming.lean`.
 
 The CPU time still counts the slowdown from sharing a core's caches and the memory with other jobs,
 and load that starts or stops between the small runs and the large ones changes the ratio, so
@@ -58,84 +59,7 @@ measure time instead.
 
 namespace Strata.Dyn.ScaleTest
 
-/-- The time in nanoseconds that the current thread has run on a CPU, which Linux gives as the
-first field of the file `stat`, `/proc/thread-self/schedstat`, if the file is there and that field
-is positive: it stays 0 when the kernel does not account it. -/
-private def threadCpuNanos? (stat : System.FilePath := "/proc/thread-self/schedstat") :
-    IO (Option Nat) := do
-  try
-    let s ← IO.FS.readFile stat
-    return (s.splitOn " ").head?.bind String.toNat? |>.filter (· > 0)
-  catch _ => return none
-
-/-- The clock that times the checks: the CPU time of the current thread (`threadCpuNanos?`), or the
-monotonic clock where that is not available.  On a busy machine the thread waits for a CPU, and the
-monotonic clock counts that wait while the CPU time does not, so the CPU time of a check grows with
-its input alone.  It counts the current thread only, so a timed check must do all its work on that
-thread: the checks timed below are pure functions that start no task.  The bound of
-`scalesLinearly` is set for these CPU times.  Where they are not available, as on macOS, the times
-are wall-clock times, which a busy machine can still distort.  The clock is chosen once, so the two
-ends of a timing come from the same one. -/
-private def clock : IO (IO Nat) := do
-  if (← threadCpuNanos?).isSome then
-    return do return (← threadCpuNanos?).getD 0
-  else
-    return IO.monoNanosNow
-
--- Without the file, or with a first field of 0, `threadCpuNanos?` gives no CPU time, so `clock`
--- uses the monotonic clock.
-#guard_msgs in
-#eval do
-  let dir ← IO.FS.createTempDir
-  let zero := dir / "schedstat"
-  IO.FS.writeFile zero "0 0 0\n"
-  let missing ← threadCpuNanos? (dir / "missing")
-  let unaccounted ← threadCpuNanos? zero
-  IO.FS.removeDirAll dir
-  unless missing.isNone && unaccounted.isNone do
-    throw <| IO.userError "a CPU time without the kernel's accounting"
-
-/-- Fail unless `check` gives `true` on both inputs that `inputs m` gives, one of size `m` and one
-of size `4 * m`.  Without `DYN_SCALE_TIME=1`, check the inputs for `m = n` once each and time
-nothing.  With it, also fail if checking the larger one takes 8 times as long as checking the
-smaller one, or longer.  `clock` gives the times.  It compares the shortest of three times of each
-input, so one run that the machine slows down does not change the result.  It times the smaller
-input three times first.  It then times the larger one up to three times, and stops as soon as the
-shortest time so far is less than 8 times the smaller one's.  Run `k` builds the inputs with
-`m = n + k`.  A computation that uses no variable is a closed term, and compiled code computes it
-only once.  The run number makes each run build and check its inputs again. -/
-private def scalesLinearly {α : Type} (what : String) (n : Nat) (inputs : Nat → α × α)
-    (check : α → Bool) : IO Unit := do
-  let wrong := IO.userError s!"{what}: the check gives false"
-  unless (← IO.getEnv "DYN_SCALE_TIME") == some "1" do
-    let (s, l) := inputs n
-    unless check s && check l do throw wrong
-    return
-  let now ← clock
-  let mut small : Nat := 0
-  let mut larges : Array α := #[]
-  for k in [0:3] do
-    let (s, l) ← IO.lazyPure fun _ => inputs (n + k)
-    let t0 ← now
-    let ok ← IO.lazyPure fun _ => check s
-    let t1 ← now
-    unless ok do throw wrong
-    small := if k = 0 then t1 - t0 else min small (t1 - t0)
-    larges := larges.push l
-  let mut large : Option Nat := none
-  for l in larges do
-    let t0 ← now
-    let ok ← IO.lazyPure fun _ => check l
-    let t1 ← now
-    unless ok do throw wrong
-    let t := (large.map (min (t1 - t0))).getD (t1 - t0)
-    if t < 8 * small then return
-    large := some t
-  throw <| IO.userError s!"{what}: the larger input took \
-    {(large.getD 0).toFloat / small.toFloat} times as long as the smaller one"
-
-/-- The inputs of sizes `m` and `4 * m` that `f` builds. -/
-private def fourfold {α : Type} (f : Nat → α) (m : Nat) : α × α := (f m, f (4 * m))
+open Strata.Dyn.ScaleTiming
 
 private def nm (s : String) : Name := .str .base s
 

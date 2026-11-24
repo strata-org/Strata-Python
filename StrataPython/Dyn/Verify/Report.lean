@@ -17,8 +17,9 @@ set_option autoImplicit false
 keys of each object in alphabetical order:
 - `decision`, and `reason`, one code of a fixed list; `stage`, the stage that is missing or failed,
   for a run without a verdict;
-- `source` (the script's file name and the sha256 of its bytes), `runtime` (its name and the sha256
-  of its manifest.json), `pyhard` (the hash of PyHard's build) and `solver`;
+- `source` (the script's file name, and the sha256 of its bytes or null when it has none),
+  `runtime` (its name and the sha256 of its manifest.json), `pyhard` (the hash of PyHard's build)
+  and `solver`;
 - `counts` of the obligations of the script and its models by verdict, and of PyHard's own checks;
 - `claims`, each with `holds`, and `trusted`, the trusted entries: both empty unless the decision is
   "proved"; a runtime's entry that the runtime derives from others lists them as `derivedFrom`;
@@ -63,7 +64,9 @@ that `Profile.problem` refuses gives a proved run no verdict) and the claims, an
 structure Context where
   profile : Profile
   filename : String
-  sourceSha256 : String
+  /-- The sha256 of the script's bytes; none when the script has no UTF-8 bytes (its text holds a
+  lone surrogate), and the report then gives null. -/
+  sourceSha256 : Option String
   runtimeName : String
   /-- The sha256 of the runtime's manifest.json. -/
   runtimeSha256 : String
@@ -239,7 +242,7 @@ def report (ctx : Context) (r : RunResult) : Json :=
     ("decision", .str s.decision.text),
     ("reason", .str (reasonOf s.outcome)),
     ("stage", optStr (stageOf s.outcome)),
-    ("source", Json.mkObj [("filename", .str ctx.filename), ("sha256", .str ctx.sourceSha256)]),
+    ("source", Json.mkObj [("filename", .str ctx.filename), ("sha256", optStr ctx.sourceSha256)]),
     ("runtime", Json.mkObj [("name", .str ctx.runtimeName), ("sha256", .str ctx.runtimeSha256)]),
     ("pyhard", .str ctx.pyhard),
     ("solver", solverJson ctx.solver),
