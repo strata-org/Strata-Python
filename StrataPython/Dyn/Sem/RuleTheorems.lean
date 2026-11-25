@@ -381,18 +381,29 @@ hide in one.  Theorems and the definitions of other packages are not walked: the
 world.  With `(below := [b₁, …])`, it also lists the definitions that it reaches outside the core
 (`StrataDyn`), the trusted names, the table's own wrappers and the rules that `#py_rule_shapes`
 accepts, that name one of the `bᵢ` or a constant whose type does, with abbreviations unfolded: the
-code below the rule monad, which this walk alone checks. -/
+code below the rule monad, which this walk alone checks. With `(allowed := [a₁, …])`, each `aᵢ` is
+a structure instance: under its own arguments (if it takes any), its body is a constructor applied
+to its fields, not a `let` or a structure update, and the structure declares at least one
+forbidden field itself (a parent's field doesn't count). The values of those forbidden fields may
+name a forbidden constant, every other argument of the constructor is checked, and the walk still
+enters what the instance names. A `where` helper is a definition of its own, so the walk checks it
+in full, even when a forbidden field names it. The command fails on an `aᵢ` of another shape. Use it for a record of many primitives of which one field is the forbidden one. The
+walk never enters a forbidden constant itself. -/
 syntax (name := pyPartWriters) "#py_part_writers " ident " (" &"lang" " := " ident ")"
   " (" &"forbidden" " := " "[" ident,* "]" ")" " (" &"trusted" " := " "[" ident,* "]" ")"
-  (" (" &"below" " := " "[" ident,* "]" ")")? : command
+  (atomic(" (" &"allowed") " := " "[" ident,* "]" ")")?
+  (atomic(" (" &"below") " := " "[" ident,* "]" ")")? : command
 
 elab_rules : command
   | `(#py_part_writers $tbl (lang := $lang) (forbidden := [$fs,*]) (trusted := [$ts,*])
-      $[(below := [$bs?,*])]?) => do
+      $[(allowed := [$as?,*])]? $[(below := [$bs?,*])]?) => do
     let res (i : Ident) : CommandElabM Lean.Name := liftCoreM <| realizeGlobalConstNoOverload i
     let mk := (← res lang) ++ `mk
     let mut forbidden ← fs.getElems.mapM res
     let trusted ← ts.getElems.mapM res
+    let allowed ← match as? with
+      | some as => as.getElems.mapM res
+      | none => pure #[]
     let ops ← res (mkIdentFrom tbl (tbl.getId.eraseMacroScopes ++ `ops))
     let env ← getEnv
     -- A forbidden field: its structure's eliminators, and its raw projection.
@@ -422,14 +433,31 @@ elab_rules : command
       todo := todo.pop
       if seen.contains n then continue
       seen := seen.insert n
-      if trusted.contains n then continue
+      -- A trusted or forbidden name is not entered; a forbidden one is reported where it is named,
+      -- unless it is an operand of `L.mk` or in an allowed record's forbidden field.
+      if trusted.contains n || forbidden.contains n then continue
       if (Lean.Compiler.getImplementedBy? env n).isSome || Lean.isExtern env n ||
           Lean.isNoncomputable env n then
         throwError m!"#py_part_writers: {.ofConstName ops} reaches {.ofConstName n} ({pathTo parent n}), \
           whose compiled code is other code than its definition, or which has none"
       match env.find? n with
       | some (.defnInfo d) =>
-        if let some c := findForbidden mk forbidden projs d.value then
+        let named ← if allowed.contains n then do
+            -- An allowed record: only the values of its forbidden fields may name a forbidden
+            -- constant.
+            let mut b := d.value.consumeMData
+            while b.isLambda do b := b.bindingBody!.consumeMData
+            let some (.ctorInfo ci) := b.getAppFn.constName?.bind env.find?
+              | throwError m!"#py_part_writers: the allowed {.ofConstName n} is not a structure \
+                  instance"
+            let free := projs.filterMap fun (s, i) =>
+              if s == ci.induct then some (ci.numParams + i) else none
+            if free.isEmpty then
+              throwError m!"#py_part_writers: the allowed {.ofConstName n} has no forbidden field"
+            pure <| b.getAppArgs.zipIdx.findSome? fun (a, j) =>
+              if free.contains j then none else findForbidden mk forbidden projs a
+          else pure (findForbidden mk forbidden projs d.value)
+        if let some c := named then
           throwError m!"#py_part_writers: {.ofConstName ops} reaches {.ofConstName n} ({pathTo parent n}), \
             which names {.ofConstName c} outside the trusted primitives"
         for c in d.value.getUsedConstants do

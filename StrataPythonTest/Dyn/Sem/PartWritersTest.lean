@@ -30,8 +30,11 @@ projection; a language instance whose depth part is the rule's own, hidden in th
 forbidden operand; and an axiom named only in a type.  The axiom is the case under test: the check
 must reject a definition that nothing shows.  Then reads of the marker: through `depthGet` with its
 field, `Depth`'s derived equality or `sizeOf`, the bracket's own test, and the trusted statement of
-the effects; and a call of a closure that doesn't lower the marker for the callee.  Last, the list
-of the definitions below the rule monad that the check reaches.
+the effects; and a call of a closure that doesn't lower the marker for the callee.  Then the list
+of the definitions below the rule monad that the check reaches.  Last, the records whose forbidden
+field may name a forbidden constant (`allowed`): their other fields are checked, the walk still
+enters what they name, their forbidden fields included, and a record without a forbidden field or a
+name that is no record is rejected.
 -/
 
 namespace StrataPython.Dyn.Sem.PartWritersTest
@@ -206,6 +209,61 @@ def Report.ops {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Dec
     List (Strata.Dyn.Exec.Sem ε E Value) :=
   [writeBelow (σ := σ) *> pure (plain .none), writeTrusted (σ := σ) *> pure .none]
 
+/-- A definition that writes the marker. -/
+def raiseMarker {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ]
+    [PyLang σ ε] : Strata.Dyn.Exec.Sem ε E Unit :=
+  modifyThe Depth raise
+
+/-- Two computations, of which only `marked` may write the marker in an allowed record. -/
+structure Pair (ε : Strata.Dyn.Exec.Eff) (E : Type) where
+  marked : Strata.Dyn.Exec.Sem ε E Unit
+  other : Strata.Dyn.Exec.Sem ε E Unit
+
+/-- A record whose `marked` field writes the marker, and whose other field doesn't. -/
+def pairOk {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    Pair ε E :=
+  { marked := modifyThe Depth raise, other := pure () }
+
+/-- A record whose other field writes the marker too. -/
+def pairBad {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    Pair ε E :=
+  { marked := modifyThe Depth raise, other := modifyThe Depth raise }
+
+/-- A record whose other field runs a definition that writes the marker. -/
+def pairCall {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    Pair ε E :=
+  { marked := modifyThe Depth raise, other := raiseMarker (σ := σ) }
+
+/-- A record whose `marked` field runs a definition that writes the marker. -/
+def pairInner {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    Pair ε E :=
+  { marked := raiseMarker (σ := σ), other := pure () }
+
+/-- A definition that writes the marker and is no record. -/
+def bundle {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ]
+    [PyLang σ ε] : Strata.Dyn.Exec.Sem ε E Unit :=
+  modifyThe Depth raise
+
+def PairOk.ops {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    List (Strata.Dyn.Exec.Sem ε E Unit) :=
+  [(pairOk (σ := σ)).other]
+
+def PairBad.ops {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    List (Strata.Dyn.Exec.Sem ε E Unit) :=
+  [(pairBad (σ := σ)).other]
+
+def PairCall.ops {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ]
+    [PyLang σ ε] : List (Strata.Dyn.Exec.Sem ε E Unit) :=
+  [(pairCall (σ := σ)).other]
+
+def PairInner.ops {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ]
+    [PyLang σ ε] : List (Strata.Dyn.Exec.Sem ε E Unit) :=
+  [(pairInner (σ := σ)).other]
+
+def Bundle.ops {ε : Strata.Dyn.Exec.Eff} {E : Type} {σ : Type} [Store σ] [Decode σ] [PyLang σ ε] :
+    List (Strata.Dyn.Exec.Sem ε E Unit) :=
+  [bundle (σ := σ)]
+
 end StrataPython.Dyn.Sem.PartWritersTest
 
 open StrataPython.Dyn.Sem StrataPython.Dyn.Sem.PartWritersTest
@@ -374,3 +432,51 @@ StrataPython.Dyn.Sem.treeOf
     World.instHasPart_modules, World.instHasPart_handled, World.instHasPart_guard,
     World.instHasPart_out])
   (below := [PyLang, World, Strata.Dyn.Exec.Sem])
+
+/-! `allowed`: in an allowed record, only the forbidden field may name the forbidden constant. -/
+#py_part_writers PairOk (lang := PyLang)
+  (forbidden := [PyLang.depth, Pair.marked]) (trusted := [PartWritersTest.raise])
+  (allowed := [pairOk])
+
+/-! Its other fields are checked. -/
+/--
+error: #py_part_writers: PairBad.ops reaches pairBad (_private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.PairBad.ops → _private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.pairBad), which names PyLang.depth outside the trusted primitives
+-/
+#guard_msgs in
+#py_part_writers PairBad (lang := PyLang)
+  (forbidden := [PyLang.depth, Pair.marked]) (trusted := [PartWritersTest.raise])
+  (allowed := [pairBad])
+
+/-! The walk still enters what the record names. -/
+/--
+error: #py_part_writers: PairCall.ops reaches raiseMarker (_private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.PairCall.ops → _private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.pairCall → _private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.raiseMarker), which names PyLang.depth outside the trusted primitives
+-/
+#guard_msgs in
+#py_part_writers PairCall (lang := PyLang)
+  (forbidden := [PyLang.depth, Pair.marked]) (trusted := [PartWritersTest.raise])
+  (allowed := [pairCall])
+
+/-! The walk enters what the forbidden field itself names. -/
+/--
+error: #py_part_writers: PairInner.ops reaches raiseMarker (_private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.PairInner.ops → _private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.pairInner → _private.StrataPythonTest.Dyn.Sem.PartWritersTest.0.StrataPython.Dyn.Sem.PartWritersTest.raiseMarker), which names PyLang.depth outside the trusted primitives
+-/
+#guard_msgs in
+#py_part_writers PairInner (lang := PyLang)
+  (forbidden := [PyLang.depth, Pair.marked]) (trusted := [PartWritersTest.raise])
+  (allowed := [pairInner])
+
+/-! A record whose structure has no forbidden field isn't allowed. -/
+/--
+error: #py_part_writers: the allowed pairOk has no forbidden field
+-/
+#guard_msgs in
+#py_part_writers PairOk (lang := PyLang)
+  (forbidden := [PyLang.depth]) (trusted := [PartWritersTest.raise]) (allowed := [pairOk])
+
+/-! A name that is no record isn't allowed. -/
+/--
+error: #py_part_writers: the allowed bundle is not a structure instance
+-/
+#guard_msgs in
+#py_part_writers Bundle (lang := PyLang)
+  (forbidden := [PyLang.depth]) (trusted := [PartWritersTest.raise]) (allowed := [bundle])

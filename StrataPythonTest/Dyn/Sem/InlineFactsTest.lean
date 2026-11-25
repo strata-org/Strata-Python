@@ -1,0 +1,246 @@
+/-
+  Copyright Strata Contributors
+
+  SPDX-License-Identifier: Apache-2.0 OR MIT
+-/
+module
+import StrataPython.Dyn.Sem.Table
+meta import StrataPython.Dyn.Sem.Table
+
+set_option autoImplicit false
+
+/-!
+# What changes the handled exception and the module globals
+
+Inlining a helper function into its caller removes a call and a frame, and keeps every other
+instruction. Two facts about the Python rules make that keep every run, and these checks pin them:
+
+* **F1.** Only `py.pushExcInfo`, `py.pushPending` and `py.popExcept` change the exception being
+  handled. Every definition that the rules reach reads and writes the `Handled` part only through
+  `Prim.handledGet` and `Prim.setHandled`, never through the world's constructor. `writesRecord`
+  builds the record of the primitives that a rule may write with, and its field `setHandled` is
+  `Prim.setHandled`; no other definition names `Prim.setHandled`, and only the rules of the three
+  operations take that field. So a call changes the exception being handled only through the push
+  and pop instructions of the body it runs.
+* **F2.** A module global changes only through its global cell. Only `Prim.moduleAdd` and
+  `Rules.globalCell` change the module table, and neither removes or replaces an entry or a cell:
+  `Prim.moduleAdd` adds a module that the table lacks, with no cells, and `Rules.globalCell` adds a
+  cell that the module lacks. Only `Rules.globalCell`, `Prim.globalGetT` and `Rules.moduleName` take
+  a cell out of a module's entry, and of those only `Rules.globalCell` gives the cell to the program;
+  the other two read its value. `Rules.globalCell` itself is reached only as the rule of
+  `py.globalCell`. So a program writes a global only by `base.refSet` on a cell that `py.globalCell`
+  gave it.
+* Both rest on no rule saving the whole world and putting it back: only the core's own tree
+  functions write the whole world, and only the world's own instances give a part of it.
+
+Each check walks every definition that an operation of the table reaches, outside the trusted
+names (`#py_part_writers`), so that one of them that reaches the part, the setter, the field or the
+cell outside the trusted names fails it. Each check also rejects a list of operations that gets
+around it.
+-/
+
+namespace StrataPython.Dyn.Sem.InlineFactsTest
+
+open StrataPython.Dyn.Sem Strata.Dyn.Exec
+
+/-! ## Operations that the checks must reject
+
+Each is a way around one check, in its own list of operations. -/
+
+section
+variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
+
+/-- A write of the handled exception outside the two primitives. -/
+def handledWrite : Sem ε E Unit := modifyThe Handled fun _ => ⟨.none⟩
+def HandledWrite.ops : List (Sem ε E Unit) := [handledWrite (σ := σ)]
+
+/-- A direct call of the setter, not through `writesRecord`. -/
+def setterCall : Sem ε E Unit := runTotalFree "x" #[] (Prim.setHandled (σ := σ) .none)
+def SetterCall.ops : List (Sem ε E Unit) := [setterCall (σ := σ)]
+
+/-- The setter's field taken by another rule. -/
+def fieldCall : Sem ε E Unit :=
+  runTotalFree "x" #[] (PyWrites.setHandled Value.none : PyM σ .writes true Unit)
+def FieldCall.ops : List (Sem ε E Unit) := [fieldCall (σ := σ)]
+
+/-- A global's cell taken by another rule. -/
+def cellTake : Sem ε E Unit := Rules.globalCell (σ := σ) "m" "g" *> pure ()
+def CellTake.ops : List (Sem ε E Unit) := [cellTake (σ := σ)]
+
+/-- A module's entry removed from the table, so that the next `py.globalCell` makes a new cell. -/
+def tableErase : Sem ε E Unit := modifyThe (Modules σ) fun m => ⟨m.map.erase "m"⟩
+def TableErase.ops : List (Sem ε E Unit) := [tableErase (σ := σ)]
+
+/-- The whole world as a part of itself, through an instance written by hand, saved and put back. -/
+def wholeWorld : Sem ε E Unit := do
+  let i : Strata.Dyn.Exec.HasPart ε.W ε.W := { get := fun w => w, set := fun _ p => p }
+  let w ← (@MonadStateOf.get ε.W _ (@Sem.instMonadStateOf _ _ _ i))
+  @MonadStateOf.set ε.W _ (@Sem.instMonadStateOf _ _ _ i) w
+def WholeWorld.ops : List (Sem ε E Unit) := [wholeWorld]
+
+/-- The whole world saved and put back, which would restore the handled exception and the module
+table. -/
+def restore (body : Sem ε E Unit) : Sem ε E Unit := do
+  let w ← (Sem.update fun w => (w, .ret w) : Sem ε E ε.W)
+  body
+  Sem.update fun _ => (w, .ret ())
+def Restore.ops : List (Sem ε E Unit) := [restore (pure ())]
+
+end
+
+section
+variable {σ : Type} [Store σ] [Decode σ] {E : Type}
+
+/-- The handled exception written through the part's instance, at the concrete world. -/
+def instanceWrite : Sem (BEff σ []) E Unit :=
+  @modifyThe Handled _ (@Sem.instMonadStateOf _ _ _ World.instHasPart_handled) fun _ => ⟨.none⟩
+def InstanceWrite.ops : List (Sem (BEff σ []) E Unit) := [instanceWrite (σ := σ)]
+
+/-- The handled exception written through the world's constructor, at the concrete world. -/
+def worldWrite : Sem (BEff σ []) E Unit :=
+  .update fun (w : World σ) => ({ w with handled := ⟨.none⟩ }, .ret ())
+def WorldWrite.ops : List (Sem (BEff σ []) E Unit) := [worldWrite (σ := σ)]
+
+/-- A global's cell read through the world's field, at the concrete world. -/
+def worldCell : Sem (BEff σ []) E (Option (Ref σ Value)) :=
+  .update fun (w : World σ) => (w, .ret ((w.modules.map["m"]?).bind fun e => e.cells["g"]?))
+def WorldCell.ops : List (Sem (BEff σ []) E Unit) := [worldCell (σ := σ) *> pure ()]
+
+end
+
+end StrataPython.Dyn.Sem.InlineFactsTest
+
+open StrataPython.Dyn.Sem StrataPython.Dyn.Sem.InlineFactsTest
+
+/-! ## The checks
+
+Each check is a macro, so that the table's operations and each list of operations above get exactly
+the same check. -/
+
+/-- F1: the `Handled` part is read and written only by the two primitives, and the world's
+constructor is named only by the parts' instances. -/
+macro "#check_handled_part " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [World.instHasPart_handled, PyLang.handled, World.mk])
+    (trusted := [Prim.setHandled, Prim.handledGet,
+      World.instHasPart_depth, World.instHasPart_store, World.instHasPart_modules,
+      World.instHasPart_handled, World.instHasPart_guard, World.instHasPart_out]))
+
+/-- F1: only `writesRecord` names the setter, and the walk still checks every other primitive that
+it names; only the rules of the three operations take the setter's field. -/
+macro "#check_handled_setter " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Prim.setHandled, PyWrites.setHandled])
+    (trusted := [PySem.impl.py.pushExcInfo, PySem.impl.py.pushPending, PySem.impl.py.popExcept])
+    (allowed := [writesRecord]))
+
+/-- F2: the module table is changed only by `Prim.moduleAdd` and `Rules.globalCell`, and read only
+by these primitives and rules: `Prim.globalGetT` and `Rules.moduleName` read a global's value, and
+`Prim.modulesGet` reads the table. -/
+macro "#check_module_table " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [World.instHasPart_modules, PyLang.modules])
+    (trusted := [Prim.moduleAdd, Prim.globalGetT, Prim.modulesGet, Rules.moduleName,
+      Rules.globalCell]))
+
+/-- F2: only these three take a cell out of a module's entry, whatever route gave them the table:
+`Rules.globalCell` gives the cell, and `Prim.globalGetT` and `Rules.moduleName` read its value. -/
+macro "#check_cell_field " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [ModuleEntry.cells])
+    (trusted := [Prim.globalGetT, Rules.globalCell, Rules.moduleName, spec]))
+
+/-- F2: a global's cell is handed out only by the rule of `py.globalCell`. -/
+macro "#check_cells " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Rules.globalCell])
+    (trusted := [PySem.impl.py.globalCell]))
+
+/-- F1 and F2: only the core's tree functions write the whole world, so no rule saves the world and
+puts it back that way. -/
+macro "#check_world_writes " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Strata.Dyn.Exec.Sem.update])
+    (trusted := [Strata.Dyn.Exec.Sem.bind, Strata.Dyn.Exec.Sem.instMonadStateOf,
+      Strata.Dyn.Exec.callBracket, Strata.Dyn.Exec.Effects.Within, Strata.Dyn.Exec.Spec.Sat,
+      Strata.Dyn.Exec.Sem.casesOn, Strata.Dyn.Exec.Sem.brecOn]))
+
+/-- F1 and F2: only the world's own instances give a part of the world, so no rule takes the whole
+world as a part through an instance of its own. -/
+macro "#check_part_instances " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Strata.Dyn.Exec.HasPart.mk])
+    (trusted := [World.instHasPart_depth, World.instHasPart_store, World.instHasPart_modules,
+      World.instHasPart_handled, World.instHasPart_guard, World.instHasPart_out]))
+
+/-! ### The Python rules pass every check -/
+
+#check_handled_part PySem
+#check_handled_setter PySem
+#check_module_table PySem
+#check_cell_field PySem
+#check_cells PySem
+#check_world_writes PySem
+#check_part_instances PySem
+
+/-! ### Each way around a check is rejected -/
+
+/--
+error: #py_part_writers: HandledWrite.ops reaches handledWrite (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.HandledWrite.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.handledWrite), which names PyLang.handled outside the trusted primitives
+-/
+#guard_msgs in
+#check_handled_part HandledWrite
+
+/--
+error: #py_part_writers: InstanceWrite.ops reaches instanceWrite (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.InstanceWrite.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.instanceWrite), which names World.instHasPart_handled outside the trusted primitives
+-/
+#guard_msgs in
+#check_handled_part InstanceWrite
+
+/--
+error: #py_part_writers: WorldWrite.ops reaches worldWrite (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.WorldWrite.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.worldWrite), which names World.mk outside the trusted primitives
+-/
+#guard_msgs in
+#check_handled_part WorldWrite
+
+/--
+error: #py_part_writers: SetterCall.ops reaches setterCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.SetterCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.setterCall), which names Prim.setHandled outside the trusted primitives
+-/
+#guard_msgs in
+#check_handled_setter SetterCall
+
+/--
+error: #py_part_writers: FieldCall.ops reaches fieldCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.FieldCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.fieldCall), which names PyWrites.setHandled outside the trusted primitives
+-/
+#guard_msgs in
+#check_handled_setter FieldCall
+
+/--
+error: #py_part_writers: WorldCell.ops reaches worldCell (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.WorldCell.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.worldCell), which names ModuleEntry.cells outside the trusted primitives
+-/
+#guard_msgs in
+#check_cell_field WorldCell
+
+/--
+error: #py_part_writers: CellTake.ops reaches cellTake (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.CellTake.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.cellTake), which names Rules.globalCell outside the trusted primitives
+-/
+#guard_msgs in
+#check_cells CellTake
+
+/--
+error: #py_part_writers: Restore.ops reaches restore (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.Restore.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.restore), which names Strata.Dyn.Exec.Sem.update outside the trusted primitives
+-/
+#guard_msgs in
+#check_world_writes Restore
+
+/--
+error: #py_part_writers: TableErase.ops reaches tableErase (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.TableErase.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.tableErase), which names PyLang.modules outside the trusted primitives
+-/
+#guard_msgs in
+#check_module_table TableErase
+
+/--
+error: #py_part_writers: WholeWorld.ops reaches wholeWorld (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.WholeWorld.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.wholeWorld), which names Strata.Dyn.Exec.HasPart.mk outside the trusted primitives
+-/
+#guard_msgs in
+#check_part_instances WholeWorld
