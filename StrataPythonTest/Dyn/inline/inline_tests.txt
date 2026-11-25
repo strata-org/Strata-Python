@@ -1,0 +1,51 @@
+# One line per program in this directory: its name, then the outcome of the comprehension-effects check
+# (StrataPythonTestExtra/DynInlineTest.lean).
+e01_len_get | effects accepted 2
+e02_append | effects refused: a call in a comprehension or as its source of something other than a model function of the AWS calls, len or a get method
+e03_is_tuple | effects refused: is or is not inside a comprehension, with no operand None
+e04_main_read | effects refused: a read of the function main inside a comprehension
+e05_lambda | effects refused: a function other than the module body and main is left: __main__.main.<lambda>
+e06_nested | effects accepted 4
+e07_import_other | effects refused: an import of os, which is not a model module
+e08_write_call | effects accepted 1
+e09_outer_choice_write | effects refused: a call in a comprehension or as its source of something other than a model function of the AWS calls, len or a get method
+e10_del_attr | effects refused: an attribute write or deletion
+e11_setattr | effects refused: a read of the built-in setattr, which writes attributes
+e12_setattr_late | effects refused: a read of the built-in setattr, which writes attributes
+e13_annotated_main | effects refused: an annotated def: the translator stores its annotations with an attribute write
+e14_explicit_annotations | effects refused: an attribute write or deletion
+q01_builtins_attr | translation: module attribute __builtins__ is not supported
+q02_dunder_import | effects refused: an attribute write or deletion
+q03_model_attr_before_import | effects refused: an attribute write or deletion
+q04_globals_write | effects accepted 1
+q05_module_comp_before_import | effects refused: a comprehension in the module body
+q06_get_arg_hash | effects accepted 1
+q07_tuple_eq_element | effects accepted 1
+q08_attr_getattr | effects accepted 1
+q09_getitem_key_index | effects accepted 1
+q10_len_shadow | effects refused: a call of len in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+q11_global_in_main | effects refused: a call of _pyhard_call_dynamodb_ListTables in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+q12_del_model | effects refused: a call of next in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+q14_len_two_args | effects refused: a call of len in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+q15_get_kw | effects refused: a call in a comprehension or as its source of something other than a model function of the AWS calls, len or a get method
+r10_source_phi | effects accepted 1
+r10b_source_expr | effects accepted 2
+r2b_exc_get_pop | effects refused: an attribute write or deletion
+r3_iter | effects refused: a call of iter in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+r3b_iter_keyerror | effects refused: a call of iter in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+r4b_func_get_pop | effects refused: an attribute write or deletion
+r5_task_model_in_comp | effects refused: a call of report in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+r7_late_import | effects refused: a call of next in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+r8_guarded_import | effects refused: a call of next in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+r9_source_call | effects refused: a call of iter in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+e15_walrus_local | effects refused: base.refSet inside a comprehension
+e16_walrus_global | effects refused: py.globalCell inside a comprehension
+q16_caught_exception_element | effects accepted 1
+q17_caught_exception_in_list | effects accepted 1
+q18_caught_exception_dict_key | effects accepted 1
+q19_model_result_element | effects accepted 1
+q20_model_class_element | effects accepted 1
+q21_unhashable_element_key | effects accepted 1
+q22_unhashable_lookup | effects accepted 2
+q23_exception_dict_value | effects accepted 1
+q24_model_call_in_comprehension | effects accepted 1

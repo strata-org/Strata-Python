@@ -98,6 +98,13 @@ with the marker module `Python/pyhard/pyhard.py`, and rewrite
 `lake exe pydyn dyn FILE.py` prints the diagnostics and the module for one file, and
 `lake exe pydyn canonical FILE.py` prints it with every function in canonical form.
 
+The comprehension-effects check (`StrataPython/Dyn/CompEffects.lean`) has its own programs: put
+`NAME.py` in `StrataPythonTest/Dyn/inline/` and add the line `NAME | OUTCOME` to
+`StrataPythonTest/Dyn/inline/inline_tests.txt`, where `OUTCOME` is what
+`StrataPythonTestExtra/DynInlineTest.lean` prints for it, e.g. `effects accepted 2` (the number of
+comprehension operations) or `effects refused: ` and the check's message. The test fails on any `.py`
+there that is not listed.
+
 A PySpec model translates to IR modules (`docs/PythonToDyn.md` §12.13). To add a test, put the
 model under a search path such as `StrataPythonTestExtra/Specs/`, add the line `SEARCH_PATH |
 MODULE | ok` (or the rule IDs of its rejections) to `StrataPythonTest/Dyn/pyspec_models.txt`,
