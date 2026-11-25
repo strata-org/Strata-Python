@@ -1,0 +1,1 @@
+5:15-5:24 not yet unmodelled-member: self.copy: a value of the program may have copy at frozenset.copy, which the list doesn't hold

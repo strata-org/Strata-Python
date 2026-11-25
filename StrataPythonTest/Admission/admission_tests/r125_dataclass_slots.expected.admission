@@ -1,0 +1,2 @@
+6:24-6:34 by design class-decorator: dataclass(slots=True) on class P, which returns a new class
+11:24-11:41 by design class-decorator: dataclass(weakref_slot=True) on class Q, which needs slots=True

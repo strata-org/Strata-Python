@@ -1,3 +1,4 @@
 5:4-5:10 by design module-value: the module typing used as a value
 6:6-6:12 by design module-value: the module typing used as a value
 7:0-7:10 by design rigid-shapes: typing.Any written from outside its module
+7:13-7:16 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

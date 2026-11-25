@@ -1,13 +1,15 @@
 4:0-4:4 by design dynamic-code: eval
 5:0-5:4 by design dynamic-code: exec
+6:4-6:23 not yet lambda-parameters: a lambda with parameters other than plain ones
 6:13-6:20 by design dynamic-code: compile
 7:4-7:11 by design dynamic-code: globals
 8:4-8:10 by design dynamic-code: locals
+9:4-9:10 by design dynamic-code: vars without an argument
 9:4-9:8 by design dynamic-code: vars
 10:0-10:10 by design dynamic-code: breakpoint
+14:4-14:35 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
 14:10-14:16 by design dynamic-code: locals
 16:18-16:25 by design dynamic-code: globals
 17:18-17:22 by design dynamic-code: eval
-20:0-21:12 by design rebinding: the builtin eval bound where a class statement can see it
+20:0-21:12 by design rebinding: the builtin eval bound
 24:4-24:21 by design dynamic-code: type with other than one argument
-24:4-24:8 not yet unmodelled-builtin: type

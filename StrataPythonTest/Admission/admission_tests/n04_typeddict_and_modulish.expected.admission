@@ -1,5 +1,7 @@
 7:4-7:20 not yet unmodelled-member: typing.TypedDict other than as a class base
+7:30-7:33 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 8:5-8:14 not yet unmodelled-member: TypedDict other than as a class base
+9:4-9:6 not yet unmodelled-member: typing.TypedDict used as a value
+9:16-9:19 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 18:0-18:9 not yet unmodelled-member: c.inspect
-19:0-19:24 not yet unmodelled-member: setattr(…, "inspect")
-19:0-19:7 not yet unmodelled-builtin: setattr
+19:0-19:24 not yet unmodelled-member: c.inspect

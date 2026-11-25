@@ -58,8 +58,8 @@ private meta def Node.text : Node SourceRange → String
 
 /-- Where the admission pass's one-pass views of a module's scopes differ from the definitions for
 one scope, if anywhere. For each function's and class's body, `scopeTable` must give what
-`scopeBindings`, `declaredOutside` and `scopeClasses` give on the body, the names that `global`
-declares in its own statements, and whether a class statement lies anywhere in it. For each node,
+`scopeBindings`, `declaredOutside` and `scopeClasses` give on the body, and the names that
+`global` and those that `nonlocal` declare in its own statements. For each node,
 `enclosingLocals` must give the names that `localScope?` gives the scopes that enclose it and that
 a node before it opens, a class's only when it is the innermost of them, and that class's names
 as its `classNames`. -/
@@ -75,7 +75,6 @@ private meta def scopesDiff? (stmts : Array (StrataPython.stmt SourceRange)) : O
   let text (b : Admission.Binding) := s!"{b.name} {key b.range} {b.isDef} {b.fromImport} " ++
     s!"{b.decorators.map (key ·.ann)} {source b.source}"
   let stmtKey (s : StrataPython.stmt SourceRange) := key s.ann
-  let isClass : Node SourceRange → Bool := fun | .stmt (.ClassDef ..) => true | _ => false
   let bodies := ns.findSome? fun n =>
     let body? := match n with
       | .stmt (.FunctionDef _ _ _ body ..) | .stmt (.AsyncFunctionDef _ _ _ body ..) =>
@@ -89,6 +88,10 @@ private meta def scopesDiff? (stmts : Array (StrataPython.stmt SourceRange)) : O
         | .stmt (.Global gr xs) =>
           if Admission.withinAny inner gr then s else xs.val.foldl (·.insert ·.val) s
         | _ => s) {}
+      let nonlocals : Std.HashSet String := bns.foldl (fun s n => match n with
+        | .stmt (.Nonlocal nr xs) =>
+          if Admission.withinAny inner nr then s else xs.val.foldl (·.insert ·.val) s
+        | _ => s) {}
       let differs := match table.get? (key r) with
         | none => some "no entry"
         | some t =>
@@ -96,9 +99,9 @@ private meta def scopesDiff? (stmts : Array (StrataPython.stmt SourceRange)) : O
           then some "bindings"
           else if sorted t.outside != sorted (Admission.declaredOutside body) then some "outside"
           else if sorted t.globals != sorted globals then some "globals"
+          else if sorted t.nonlocals != sorted nonlocals then some "nonlocals"
           else if t.classes.map stmtKey != (Admission.scopeClasses body).map stmtKey then
             some "classes"
-          else if t.hasClass != bns.any isClass then some "hasClass"
           else none
       differs.map (s!"scopeTable: the body at bytes {key r}: " ++ ·)
   -- Each scope with the index of the node that opens it, and whether it is a class's body.

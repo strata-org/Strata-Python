@@ -1,3 +1,7 @@
 7:1-7:21 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+8:0-9:8 by design hashing: dataclass A without frozen=True
 12:1-12:37 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+12:23-12:36 by design class-decorator: dataclass(unsafe_hash=…) with a computed value on class B
+13:0-14:8 by design hashing: dataclass B without frozen=True
 17:1-17:47 by design hashing: dataclass with ** arguments
+18:0-19:8 by design hashing: dataclass D without frozen=True

@@ -1,9 +1,10 @@
 5:16-5:28 by design introspection: from sys import addaudithook, a member of sys that the pass doesn't admit
 5:30-5:38 by design introspection: from sys import settrace, a member of sys that the pass doesn't admit
 12:0-12:14 by design introspection: sys.monitoring, a member of sys that the pass doesn't admit
+12:0-12:26 not yet unmodelled-member: ….use_tool_id: no type, no program class and no spec has use_tool_id, and the annotation of a root function's parameter admits a builtin type that the set lacks
 13:0-13:16 by design introspection: sys.addaudithook, a member of sys that the pass doesn't admit
 14:4-14:18 by design introspection: sys.excepthook, a member of sys that the pass doesn't admit
 15:0-15:18 by design rigid-shapes: sys.unraisablehook written from outside its module
-16:0-16:7 not yet unmodelled-builtin: getattr
+16:0-16:26 by design introspection: sys.excepthook, a member of sys that the pass doesn't admit
 16:8-16:11 by design module-value: the module sys used as a value
 17:0-17:14 by design introspection: sys.setprofile, a member of sys that the pass doesn't admit

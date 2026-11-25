@@ -1,0 +1,7 @@
+base_method_field 14:4-14:10 by design class-creation: the field x of dataclass B, whose name a base or the metaclass type binds: @dataclass takes that attribute as the field's default
+base_method_field 19:4-19:10 by design class-creation: the field x of dataclass C, whose name a base or the metaclass type binds: @dataclass takes that attribute as the field's default
+eq_false_order 6:0-7:10 by design class-creation: dataclass A with order=True and eq=False: CPython 3.12 raises ValueError
+exception_field 8:4-8:13 by design class-creation: the field args of dataclass E, whose name a base or the metaclass type binds: @dataclass takes that attribute as the field's default
+metaclass_field 7:4-7:12 by design class-creation: the field mro of dataclass A, whose name a base or the metaclass type binds: @dataclass takes that attribute as the field's default
+order_own_lt 9:4-10:19 by design class-creation: __lt__ of dataclass A with order=True: CPython 3.12 raises TypeError
+order_own_lt 17:4-18:19 by design class-creation: __ge__ of dataclass B with order=True: CPython 3.12 raises TypeError

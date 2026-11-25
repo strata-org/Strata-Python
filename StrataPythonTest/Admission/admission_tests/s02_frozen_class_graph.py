@@ -1,5 +1,5 @@
-# The class graph is fixed after module initialization: no __class__ or __bases__ write in a
-# function or a generator expression. At module level such a write is not modelled yet.
+# The class graph is fixed: no __class__, __bases__ or __mro__ write, at module level, in a
+# function or in a generator expression (SHAPE-3).
 class A:
     pass
 
@@ -10,6 +10,7 @@ class B:
 
 a = A()
 a.__class__ = B
+setattr(A, "__mro__", ())
 
 
 def promote(o):

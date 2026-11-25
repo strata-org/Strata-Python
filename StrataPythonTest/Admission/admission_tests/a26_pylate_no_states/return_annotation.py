@@ -3,7 +3,7 @@ def f(x: int) -> int:
     return "s"
 
 
-def run(d: dict) -> int:
+def run(d: dict[str, int]) -> int:
     y = f(1)
     for k in d:
         d["z"] = 1

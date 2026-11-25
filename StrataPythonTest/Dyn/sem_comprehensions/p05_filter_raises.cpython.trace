@@ -1,0 +1,12 @@
+--- stdout 24
+KeyError 'y' ['x', 'y']
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+check = <function object>
+note = <function object>
+ps = [('a', ['x', 'y']), ('b', ['z'])]
+seen = ['x', 'y']

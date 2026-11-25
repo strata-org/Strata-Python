@@ -1,6 +1,6 @@
-12:0-12:11 not yet unmodelled-dunder: a.__class__ written
-16:4-16:15 by design frozen-class-graph: o.__class__ written in a function
-17:4-17:11 not yet unmodelled-builtin: setattr
-17:4-17:33 by design frozen-class-graph: o.__bases__ written in a function
-20:9-20:16 not yet unmodelled-builtin: setattr
-20:9-20:35 by design frozen-class-graph: o.__class__ written in a function
+12:0-12:11 by design frozen-class-graph: a.__class__ written
+13:0-13:25 by design frozen-class-graph: A.__mro__ written
+17:4-17:15 by design frozen-class-graph: o.__class__ written
+18:4-18:33 by design frozen-class-graph: o.__bases__ written
+21:8-21:49 not yet generator-expression: a generator expression other than the sole argument of an eager builtin
+21:9-21:35 by design frozen-class-graph: o.__class__ written

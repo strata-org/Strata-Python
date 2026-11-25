@@ -1,0 +1,13 @@
+11:8-11:13 by design dynamic-code: dir without an argument
+11:8-11:11 not yet unmodelled-builtin: dir
+12:4-12:18 by design dynamic-code: f.__defaults__
+13:0-13:16 by design dynamic-code: h.__kwdefaults__
+14:4-14:18 by design dynamic-code: f.__defaults__ written
+14:4-14:18 by design rigid-shapes: del f.__defaults__
+15:0-15:32 by design dynamic-code: f.__defaults__ written
+15:0-15:32 by design rigid-shapes: f.__defaults__ written after the def
+16:0-16:10 by design dynamic-code: f.__code__ written
+16:0-16:10 by design rigid-shapes: f.__code__ written after the def
+16:13-16:23 by design dynamic-code: h.__code__
+17:8-17:17 by design dynamic-code: dir with * or ** arguments
+17:8-17:11 not yet unmodelled-builtin: dir

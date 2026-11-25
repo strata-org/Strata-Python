@@ -1,13 +1,35 @@
+6:4-11:27 not yet class-body: a statement of class Conn's body other than a method, a field declaration, a literal __slots__ or a docstring
 6:4-11:27 by design class-namespace: an if statement in class Conn
+8:23-8:26 not yet value-constant: a bytes constant
+15:4-16:12 not yet class-body: a statement of class Many's body other than a method, a field declaration, a literal __slots__ or a docstring
 15:4-16:12 by design class-namespace: a for statement in class Many
+18:4-19:12 not yet class-body: a statement of class Many's body other than a method, a field declaration, a literal __slots__ or a docstring
 18:4-19:12 by design class-namespace: a while statement in class Many
+21:4-23:16 not yet class-body: a statement of class Many's body other than a method, a field declaration, a literal __slots__ or a docstring
+21:4-23:16 not yet match: a match statement
 21:4-23:16 by design class-namespace: a match statement in class Many
+27:0-29:11 by design hashing: dataclass P without frozen=True
+28:4-28:14 not yet class-body: a statement of class P's body other than a method, a field declaration, a literal __slots__ or a docstring
+29:4-29:11 not yet class-body: a statement of class P's body other than a method, a field declaration, a literal __slots__ or a docstring
 29:4-29:5 by design class-namespace: x bound twice in class P
+33:4-33:9 not yet class-body: a statement of class U's body other than a method, a field declaration, a literal __slots__ or a docstring
+34:4-34:9 not yet class-body: a statement of class U's body other than a method, a field declaration, a literal __slots__ or a docstring
 34:8-34:9 by design class-namespace: x bound twice in class U
 41:4-42:12 by design class-namespace: m bound twice in class V
+44:4-44:9 not yet class-body: a statement of class V's body other than a method, a field declaration, a literal __slots__ or a docstring
+45:4-45:10 not yet class-body: a statement of class V's body other than a method, a field declaration, a literal __slots__ or a docstring
 45:4-45:5 by design class-namespace: n bound twice in class V
+46:4-46:11 not yet class-body: a statement of class V's body other than a method, a field declaration, a literal __slots__ or a docstring
+47:4-47:13 not yet class-body: a statement of class V's body other than a method, a field declaration, a literal __slots__ or a docstring
 47:4-47:9 by design class-namespace: _V__p bound twice in class V
+51:19-51:25 not yet walrus: an assignment expression
+54:4-54:9 not yet class-body: a statement of class W's body other than a method, a field declaration, a literal __slots__ or a docstring
 54:4-54:5 by design class-namespace: y bound twice in class W
+58:4-58:12 not yet class-body: a statement of class X's body other than a method, a field declaration, a literal __slots__ or a docstring
+60:5-60:16 by design function-decorator: a decorator of size
 61:4-62:12 by design class-namespace: size bound twice in class X
+66:4-66:21 not yet class-body: a statement of class Y's body other than a method, a field declaration, a literal __slots__ or a docstring
+66:14-66:20 not yet walrus: an assignment expression
 66:14-66:20 by design class-namespace: a walrus under a condition in class Y
+74:5-74:13 by design function-decorator: a decorator of f
 78:4-79:12 by design class-namespace: f bound twice in class Z

@@ -1,0 +1,40 @@
+alias unchecked first-write-after-init: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked getitem-iteration: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked class-member-write: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked instance-kind-change: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked nan-key: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked comprehension-effects: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+alias unchecked starred-source: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor
+analysed unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+analysed unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+analysed unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+analysed unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+analysed unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+analysed unchecked instance-kind-change: PyLate v0 doesn't check it
+analysed unchecked nan-key: PyLate v0 doesn't check it
+analysed unchecked comprehension-effects: PyLate v0 doesn't check it
+analysed unchecked computed-attribute-name: PyLate v0 doesn't check it
+analysed unchecked starred-source: PyLate v0 doesn't check it
+keyword_only unchecked first-write-after-init: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked getitem-iteration: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked class-member-write: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked instance-kind-change: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked nan-key: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked comprehension-effects: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: unsupported-node
+keyword_only unchecked starred-source: PyLate v0 doesn't analyse the module: unsupported-node
+nested unchecked first-write-after-init: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked getitem-iteration: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked class-member-write: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked instance-kind-change: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked nan-key: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked starred-source: PyLate v0 doesn't analyse the module: nested-function

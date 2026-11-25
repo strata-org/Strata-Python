@@ -1,0 +1,8 @@
+4:4-4:39 by design comprehension-shape: a list comprehension with more than one for clause
+5:4-5:39 by design comprehension-shape: a set comprehension with more than one for clause
+6:7-6:42 by design comprehension-shape: a generator expression with more than one for clause
+7:4-7:22 by design comprehension-shape: a comprehension target that isn't a name
+8:4-8:22 by design comprehension-shape: a comprehension target that isn't a name
+9:7-9:25 by design comprehension-shape: a comprehension target that isn't a name
+12:0-13:48 not yet coroutine: async def g
+13:8-13:48 not yet coroutine: an async comprehension

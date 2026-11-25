@@ -2,29 +2,59 @@ extend unchecked first-write-after-init: it rests on PyLate v0's analysis, which
 extend unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 extend unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 extend unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-extend unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+extend unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+extend unchecked instance-kind-change: PyLate v0 doesn't check it
+extend unchecked nan-key: PyLate v0 doesn't check it
+extend unchecked comprehension-effects: PyLate v0 doesn't check it
+extend unchecked computed-attribute-name: PyLate v0 doesn't check it
+extend unchecked starred-source: PyLate v0 doesn't check it
 join_hint unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 join_hint unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 join_hint unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 join_hint unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-join_hint unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+join_hint unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+join_hint unchecked instance-kind-change: PyLate v0 doesn't check it
+join_hint unchecked nan-key: PyLate v0 doesn't check it
+join_hint unchecked comprehension-effects: PyLate v0 doesn't check it
+join_hint unchecked computed-attribute-name: PyLate v0 doesn't check it
+join_hint unchecked starred-source: PyLate v0 doesn't check it
 list unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 list unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 list unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 list unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-list unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+list unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+list unchecked instance-kind-change: PyLate v0 doesn't check it
+list unchecked nan-key: PyLate v0 doesn't check it
+list unchecked comprehension-effects: PyLate v0 doesn't check it
+list unchecked computed-attribute-name: PyLate v0 doesn't check it
+list unchecked starred-source: PyLate v0 doesn't check it
 set unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 set unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 set unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 set unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-set unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+set unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+set unchecked instance-kind-change: PyLate v0 doesn't check it
+set unchecked nan-key: PyLate v0 doesn't check it
+set unchecked comprehension-effects: PyLate v0 doesn't check it
+set unchecked computed-attribute-name: PyLate v0 doesn't check it
+set unchecked starred-source: PyLate v0 doesn't check it
 set_plain unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 set_plain unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 set_plain unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 set_plain unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-set_plain unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+set_plain unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+set_plain unchecked instance-kind-change: PyLate v0 doesn't check it
+set_plain unchecked nan-key: PyLate v0 doesn't check it
+set_plain unchecked comprehension-effects: PyLate v0 doesn't check it
+set_plain unchecked computed-attribute-name: PyLate v0 doesn't check it
+set_plain unchecked starred-source: PyLate v0 doesn't check it
 tuple unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 tuple unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 tuple unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 tuple unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-tuple unchecked kind-change: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+tuple unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+tuple unchecked instance-kind-change: PyLate v0 doesn't check it
+tuple unchecked nan-key: PyLate v0 doesn't check it
+tuple unchecked comprehension-effects: PyLate v0 doesn't check it
+tuple unchecked computed-attribute-name: PyLate v0 doesn't check it
+tuple unchecked starred-source: PyLate v0 doesn't check it

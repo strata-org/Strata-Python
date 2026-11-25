@@ -1,0 +1,10 @@
+unchecked first-write-after-init: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked getitem-iteration: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked class-member-write: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked nan-key: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format
+unchecked starred-source: PyLate v0 doesn't analyse the module: non-static-base, starred-arg, fstring-format

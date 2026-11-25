@@ -1,0 +1,7 @@
+8:1-8:5 by design function-decorator: a decorator of f
+13:1-13:9 by design function-decorator: a decorator of g
+26:5-26:16 not yet unmodelled-member: size.getter: a value of the program may have getter at property.getter, which the list doesn't hold
+26:5-26:16 by design function-decorator: a decorator of size
+30:5-30:17 not yet unmodelled-member: size.deleter: a value of the program may have deleter at property.deleter, which the list doesn't hold
+30:5-30:17 by design function-decorator: a decorator of size
+34:5-34:16 by design function-decorator: a decorator of other

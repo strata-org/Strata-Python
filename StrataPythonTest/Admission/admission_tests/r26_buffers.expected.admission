@@ -1,0 +1,8 @@
+2:7-2:12 by design raw-memory: import array
+3:7-3:13 by design raw-memory: import shelve
+4:7-4:14 by design raw-memory: import copyreg
+6:4-6:13 by design raw-memory: bytearray
+10:4-11:30 by design raw-memory: __buffer__ defined
+10:40-10:50 by design raw-memory: memoryview
+11:15-11:25 by design raw-memory: memoryview
+11:26-11:29 not yet value-constant: a bytes constant

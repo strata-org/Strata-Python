@@ -1,0 +1,8 @@
+5:8-5:19 not yet computed-base: a subscripted base of class K: Union[…], a subscripted typing member other than List, Set or Dict
+5:8-5:13 not yet unmodelled-member: typing.Union used as a value
+6:4-7:16 by design mro-bypass: __getitem__ in class K, which K inherits from a builtin collection
+10:0-11:8 by design metaclass: class M derives from type
+10:8-10:31 not yet computed-base: a subscripted base of class M: Annotated[…], a subscripted typing member other than List, Set or Dict
+10:8-10:31 not yet computed-base: the base type of class M, whose layout and class creation the rules don't model
+10:8-10:17 not yet unmodelled-member: typing.Annotated used as a value
+10:18-10:22 by design dynamic-code: type other than type(x) as an operand of == or !=

@@ -6,69 +6,69 @@ c5_body_finally_vs_loop_exit | admit
 c6_body_raise | admit
 c7_with_return | admit
 dom | admit
-e01_nonlocal_unbound | reject | syntax-error
-e02_global_param | reject | syntax-error
-e03_nonlocal_module | reject | syntax-error
-e04_assign_before_global | reject | syntax-error
-e05_use_before_global | reject | syntax-error
-e06_nonlocal_and_global | reject | syntax-error
-e07_walrus_class_comprehension | reject | syntax-error
-e08_walrus_rebinds_iteration | reject | syntax-error
+e01_nonlocal_unbound | reject | global-nonlocal, syntax-error
+e02_global_param | reject | global-nonlocal, syntax-error
+e03_nonlocal_module | reject | global-nonlocal, syntax-error
+e04_assign_before_global | reject | global-nonlocal, syntax-error
+e05_use_before_global | reject | global-nonlocal, syntax-error
+e06_nonlocal_and_global | reject | global-nonlocal, syntax-error
+e07_walrus_class_comprehension | reject | class-body, syntax-error, walrus
+e08_walrus_rebinds_iteration | reject | syntax-error, walrus
 e09_duplicate_argument | reject | syntax-error
 e10_import_star_in_function | reject | dynamic-import, syntax-error
-e11_nonlocal_param | reject | syntax-error
-e12_nonlocal_top_function | reject | syntax-error
-e13_walrus_comprehension_iterable | reject | syntax-error
-e14_nonlocal_class_scope | reject | syntax-error
-e15_comprehension_inner_rebind | reject | syntax-error
-e16_yield_in_comprehension | reject | syntax-error
-e17_yield_in_genexpr | reject | syntax-error
-e18_walrus_lambda_in_iterable | reject | syntax-error
-e19_walrus_rebinds_outer_iteration | reject | syntax-error
-e20_yield_in_dictcomp | reject | syntax-error
+e11_nonlocal_param | reject | global-nonlocal, syntax-error
+e12_nonlocal_top_function | reject | global-nonlocal, syntax-error
+e13_walrus_comprehension_iterable | reject | syntax-error, walrus
+e14_nonlocal_class_scope | reject | class-body, global-nonlocal, syntax-error
+e15_comprehension_inner_rebind | reject | comprehension-shape, syntax-error, walrus
+e16_yield_in_comprehension | reject | generator, syntax-error
+e17_yield_in_genexpr | reject | generator, syntax-error
+e18_walrus_lambda_in_iterable | reject | syntax-error, walrus
+e19_walrus_rebinds_outer_iteration | reject | syntax-error, walrus
+e20_yield_in_dictcomp | reject | generator, syntax-error
 e21_repeated_keyword | reject | syntax-error
-e22_starred_target | reject | syntax-error, unmodelled-syntax
+e22_starred_target | reject | comprehension-shape, syntax-error, unmodelled-syntax
 e23_multiple_starred | reject | syntax-error
 e24_default_except_not_last | reject | syntax-error
 e25_break_outside_loop | reject | syntax-error
-e26_outside_loop | reject | syntax-error
-e27_yield_outside_function | reject | annotations, syntax-error
-e28_symtable_error_first | reject | syntax-error
-fw01_with_exit_result | reject | unmodelled-dunder
-fw02_with_exit_raises | reject | unmodelled-dunder
-fw03_with_in_except | reject | introspection, unmodelled-dunder, unmodelled-module
-fw04_with_two_items | reject | unmodelled-dunder
-fw05_with_lookup_once | reject | unmodelled-dunder
-fw06_with_in_loop | reject | unmodelled-dunder
-fw07_with_in_finally | reject | introspection, unmodelled-dunder, unmodelled-module
-fw08_try_in_with | reject | introspection, unmodelled-dunder, unmodelled-module
+e26_outside_loop | reject | class-body, nested-class, rebinding, syntax-error
+e27_yield_outside_function | reject | annotations, class-body, generator, nested-class, syntax-error
+e28_symtable_error_first | reject | global-nonlocal, syntax-error
+fw01_with_exit_result | admit
+fw02_with_exit_raises | admit
+fw03_with_in_except | reject | introspection, unmodelled-module
+fw04_with_two_items | admit
+fw05_with_lookup_once | reject | nested-class, unmodelled-dunder
+fw06_with_in_loop | admit
+fw07_with_in_finally | reject | introspection, unmodelled-module
+fw08_try_in_with | reject | introspection, unmodelled-module
 fw09_try_else_finally | reject | introspection, unmodelled-module
-fw10_return_value_timing | reject | unmodelled-dunder
+fw10_return_value_timing | admit
 g01_loop_in_try | admit
 g02_while_else_continue_finally | admit
-g03_compound_guard | admit
+g03_compound_guard | reject | walrus
 g04_return_through_with | admit
 g05_tail_not_in_loop | admit
 g06_function_contract | admit
 i01_call_forms | admit
 i02_param_kinds | admit
 i03_defaults | admit
-i04_dict_unpack | admit
+i04_dict_unpack | reject | dict-unpacking
 i05_kwargs_mutation | admit
 i06_call_errors | admit
 i07_methods | admit
 i08_binding_errors | admit
 i09_assigned_defaults | reject | dynamic-code, rigid-shapes
-i10_keyword_subclass | reject | mro-bypass, unmodelled-dunder, user-equality
-i11_constant_default | admit
+i10_keyword_subclass | reject | class-body, mro-bypass, unmodelled-dunder, user-equality
+i11_constant_default | reject | identity
 li_break_continue | reject | unmodelled-module
 li_closure_cell | reject | unmodelled-module
 li_docstring_future | reject | unmodelled-module
 li_e_bool_once | reject | unmodelled-module
 li_e_false_entries | reject | unmodelled-module
-li_e_head_shapes | reject | unmodelled-module
+li_e_head_shapes | reject | global-nonlocal, unmodelled-module
 li_e_isinstance | reject | unmodelled-module
-li_e_old_state | reject | unmodelled-module
+li_e_old_state | reject | global-nonlocal, unmodelled-module
 li_e_raising_bool | reject | unmodelled-module
 li_except_in_body | reject | unmodelled-module
 li_finally_continue | reject | unmodelled-module
@@ -83,12 +83,12 @@ li_for_str | reject | unmodelled-module
 li_for_target_before | reject | unmodelled-module
 li_for_target_current | reject | unmodelled-module
 li_for_target_unbound | reject | unmodelled-module
-li_in_if_try_with | reject | unmodelled-dunder, unmodelled-module
+li_in_if_try_with | reject | unmodelled-module
 li_inner_first | reject | unmodelled-module
 li_m_after_loop | reject | unmodelled-module
 li_m_bare_read | reject | unmodelled-module
 li_m_between | reject | unmodelled-module
-li_m_class_body | reject | class-namespace, unmodelled-module
+li_m_class_body | reject | class-body, class-namespace, unmodelled-module
 li_m_end_of_block | reject | unmodelled-module
 li_m_globals_write | reject | dynamic-code, unmodelled-module
 li_m_import_as | reject | unmodelled-module
@@ -111,27 +111,27 @@ li_m_rebind_annotation | reject | unmodelled-module
 li_m_rebind_assign | reject | unmodelled-builtin, unmodelled-module
 li_m_rebind_augassign | reject | unmodelled-module
 li_m_rebind_class | reject | rebinding, unmodelled-module
-li_m_rebind_class_attr | reject | unmodelled-module
+li_m_rebind_class_attr | reject | class-body, unmodelled-module
 li_m_rebind_comprehension | reject | unmodelled-module
 li_m_rebind_def | reject | unmodelled-module
-li_m_rebind_del | reject | unmodelled-module
+li_m_rebind_del | reject | rigid-shapes, unmodelled-module
 li_m_rebind_except | reject | unmodelled-module
 li_m_rebind_for | reject | unmodelled-module
-li_m_rebind_global | reject | unmodelled-builtin, unmodelled-module
+li_m_rebind_global | reject | global-nonlocal, unmodelled-builtin, unmodelled-module
 li_m_rebind_import | reject | unmodelled-module
-li_m_rebind_nonlocal | reject | unmodelled-module
+li_m_rebind_nonlocal | reject | global-nonlocal, unmodelled-module
 li_m_rebind_old | reject | unmodelled-module
 li_m_rebind_param | reject | unmodelled-module
-li_m_rebind_walrus | reject | unmodelled-module
+li_m_rebind_walrus | reject | unmodelled-module, walrus
 li_m_rebind_with | reject | unmodelled-module
-li_m_shape_default | reject | unmodelled-module
+li_m_shape_default | reject | lambda-parameters, unmodelled-module
 li_m_shape_keyword | reject | unmodelled-module
 li_m_shape_no_arg | reject | unmodelled-module
 li_m_shape_not_lambda | reject | unmodelled-module
 li_m_shape_param | reject | unmodelled-module
 li_m_shape_starred | reject | unmodelled-module
 li_m_shape_two_args | reject | unmodelled-module
-li_m_shape_varargs | reject | unmodelled-module
+li_m_shape_varargs | reject | lambda-parameters, unmodelled-module
 li_method | reject | unmodelled-module
 li_module_comprehension | reject | unmodelled-module
 li_module_level | reject | unmodelled-module
@@ -139,68 +139,68 @@ li_nested_both | reject | unmodelled-module
 li_nested_function | reject | unmodelled-module
 li_nested_outer | reject | unmodelled-module
 li_no_import | admit
-li_o_binder | reject | unmodelled-builtin, unmodelled-module
-li_o_callee_split | reject | unmodelled-builtin, unmodelled-module
-li_o_forms | reject | unmodelled-module
+li_o_binder | reject | comprehension-shape, unmodelled-module
+li_o_callee_split | reject | slice, unmodelled-module
+li_o_forms | reject | identity, slice, unmodelled-module
 li_o_global_free | reject | unmodelled-module
 li_o_mutable | reject | unmodelled-module
 li_o_params | reject | unmodelled-module
 li_o_pyspec_examples | reject | unmodelled-module
-li_o_quant_whole | reject | unmodelled-builtin, unmodelled-module
-li_o_quantifier_in_old | reject | unmodelled-builtin, unmodelled-module
-li_o_split | reject | unmodelled-module
+li_o_quant_whole | reject | comprehension-shape, unmodelled-module
+li_o_quantifier_in_old | reject | unmodelled-module
+li_o_split | reject | slice, unmodelled-module
 li_only_loop_invariant | reject | unmodelled-module
 li_other_module | reject | unmodelled-module
 li_other_module_helper | admit
-li_p_attr_item_slice | reject | unmodelled-module
+li_p_attr_item_slice | reject | slice, unmodelled-module
 li_p_bool_values | reject | unmodelled-module
-li_p_comparisons | reject | unmodelled-module
+li_p_comparisons | reject | identity, unmodelled-module
 li_p_isinstance | reject | unmodelled-module
-li_p_items_mangled_pair | reject | unmodelled-builtin, unmodelled-module
-li_p_iterable_scope | reject | unmodelled-builtin, unmodelled-module
-li_p_mangled_binder | reject | unmodelled-builtin, unmodelled-module
-li_p_mangled_mixed | reject | unmodelled-builtin, unmodelled-module
+li_p_items_mangled_pair | reject | comprehension-shape, unmodelled-module
+li_p_iterable_scope | reject | unmodelled-module
+li_p_mangled_binder | reject | unmodelled-module
+li_p_mangled_mixed | reject | unmodelled-module
 li_p_names | reject | unmodelled-module
 li_p_operators | reject | unmodelled-module
-li_p_quantifiers | reject | unmodelled-builtin, unmodelled-module
-li_p_shadow | reject | unmodelled-builtin, unmodelled-module
+li_p_quantifiers | reject | comprehension-shape, unmodelled-module
+li_p_shadow | reject | unmodelled-module
 li_p_unbound | reject | unmodelled-module
-li_q_kinds | reject | mro-bypass, unmodelled-builtin, unmodelled-module
-li_r_all_not_generator | reject | unmodelled-builtin, unmodelled-module
-li_r_async_quantifier | reject | unmodelled-builtin, unmodelled-module
+li_q_kinds | reject | comprehension-shape, mro-bypass, unmodelled-module
+li_r_all_not_generator | reject | unmodelled-module
+li_r_async_quantifier | reject | coroutine, unmodelled-module
 li_r_call | reject | unmodelled-builtin, unmodelled-module
 li_r_comp_binds_name | reject | unmodelled-module
-li_r_comp_nested | reject | unmodelled-builtin, unmodelled-module
-li_r_complex | reject | unmodelled-module
+li_r_comp_nested | reject | unmodelled-module
+li_r_complex | reject | unmodelled-module, value-constant
 li_r_comprehension | reject | unmodelled-module
 li_r_display | reject | unmodelled-module
 li_r_dunder | reject | unmodelled-dunder, unmodelled-module
 li_r_fstring | reject | unmodelled-module
-li_r_generator | reject | unmodelled-builtin, unmodelled-module
-li_r_isinstance_one | reject | unmodelled-module
-li_r_items_mangled_same | reject | unmodelled-builtin, unmodelled-module
-li_r_items_not_pair | reject | unmodelled-builtin, unmodelled-module
-li_r_items_same_name | reject | unmodelled-builtin, unmodelled-module
-li_r_iterable_call | reject | unmodelled-builtin, unmodelled-module
-li_r_keyword | reject | unmodelled-builtin, unmodelled-module
+li_r_generator | reject | unmodelled-module
+li_r_isinstance_one | reject | unmodelled-builtin, unmodelled-module
+li_r_items_mangled_same | reject | comprehension-shape, unmodelled-module
+li_r_items_not_pair | reject | unmodelled-module
+li_r_items_same_name | reject | comprehension-shape, unmodelled-module
+li_r_iterable_call | reject | unmodelled-module
+li_r_keyword | reject | generator-expression, unmodelled-builtin, unmodelled-module
 li_r_lambda | reject | unmodelled-module
-li_r_len_rebound | reject | unmodelled-module
-li_r_len_two | reject | unmodelled-module
+li_r_len_rebound | reject | rebinding, unmodelled-module
+li_r_len_two | reject | unmodelled-builtin, unmodelled-module
 li_r_marker_inside | reject | unmodelled-module
 li_r_method_call | reject | unmodelled-module
 li_r_old | reject | unmodelled-module
-li_r_old_is | reject | unmodelled-module
-li_r_old_is_view | reject | unmodelled-builtin, unmodelled-module
+li_r_old_is | reject | identity, unmodelled-module
+li_r_old_is_view | reject | comprehension-shape, unmodelled-module
 li_r_old_module | reject | unmodelled-module
 li_r_old_nested | reject | unmodelled-module
 li_r_old_not_imported | reject | unmodelled-module
 li_r_old_two_args | reject | unmodelled-module
-li_r_starred | reject | unmodelled-module
-li_r_tuple_target | reject | unmodelled-builtin, unmodelled-module
-li_r_two_fors | reject | unmodelled-builtin, unmodelled-module
-li_r_view_argument | reject | unmodelled-builtin, unmodelled-module
-li_r_walrus | reject | unmodelled-module
-li_r_yield | reject | unmodelled-module
+li_r_starred | reject | unmodelled-builtin, unmodelled-module
+li_r_tuple_target | reject | comprehension-shape, unmodelled-module
+li_r_two_fors | reject | comprehension-shape, unmodelled-module
+li_r_view_argument | reject | unmodelled-module
+li_r_walrus | reject | unmodelled-module, walrus
+li_r_yield | reject | generator, unmodelled-module
 li_raise_out | reject | unmodelled-module
 li_return_in_loop | reject | unmodelled-module
 li_several_exits | reject | unmodelled-module
@@ -209,132 +209,132 @@ li_while | reject | unmodelled-module
 li_while_else | reject | unmodelled-module
 li_while_guard_raises | reject | unmodelled-module
 li_while_true_break | reject | unmodelled-module
-li_with_break | reject | unmodelled-dunder, unmodelled-module
+li_with_break | reject | unmodelled-module
 lib_any_all | reject | unmodelled-builtin
-lib_bytes | reject | unmodelled-builtin, unmodelled-dunder
-lib_collections | reject | keys-binding, mro-bypass, unmodelled-builtin, unmodelled-dunder
-lib_constructors_more | reject | keys-binding, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder
-lib_ctor_errors | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
-lib_dict_copy_subclass | reject | keys-binding, mro-bypass, unmodelled-builtin, unmodelled-dunder
-lib_dict_methods | reject | keys-binding, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
-lib_dict_views | reject | unmodelled-builtin, unmodelled-dunder, user-equality
-lib_functions | reject | metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
-lib_gap_attr_strsub | reject | computed-name, unmodelled-builtin
-lib_gap_bytes_buffer | reject | raw-memory, unmodelled-builtin, unmodelled-dunder
-lib_gap_ctor_midstep | reject | unmodelled-builtin
-lib_gap_decode_after_handler | admit
-lib_gap_dictrev_keys | reject | unmodelled-builtin
-lib_gap_dictrev_keys_inst | reject | rigid-shapes, unmodelled-builtin
+lib_bytes | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder, value-constant
+lib_collections | reject | dynamic-code, identity, keys-binding, mro-bypass, unmodelled-builtin, unmodelled-dunder
+lib_constructors_more | reject | class-body, computed-base, dynamic-code, keys-binding, metaclass, mro-bypass, slice, unmodelled-builtin, unmodelled-dunder, unmodelled-member, value-constant
+lib_ctor_errors | reject | dynamic-code, mro-bypass, slice, unmodelled-builtin, unmodelled-dunder, value-constant
+lib_dict_copy_subclass | reject | dynamic-code, keys-binding, mro-bypass, unmodelled-builtin, unmodelled-dunder
+lib_dict_methods | reject | dynamic-code, hashing, identity, keys-binding, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
+lib_dict_views | reject | dynamic-code, generator-expression, unmodelled-builtin, unmodelled-dunder, unmodelled-member, user-equality
+lib_functions | reject | class-body, computed-base, computed-name, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+lib_gap_attr_strsub | admit
+lib_gap_bytes_buffer | reject | raw-memory, unmodelled-builtin, value-constant
+lib_gap_ctor_midstep | reject | class-body, unmodelled-builtin
+lib_gap_decode_after_handler | reject | slice, value-constant
+lib_gap_dictrev_keys | reject | generator-expression
+lib_gap_dictrev_keys_inst | reject | generator-expression, rigid-shapes
 lib_gap_difference_dict_user | reject | user-equality
-lib_gap_difference_user_hash | reject | user-equality
-lib_gap_enumerate_kw | reject | unmodelled-builtin
-lib_gap_enumerate_noarg | reject | unmodelled-builtin
-lib_gap_enumerate_sub | reject | unmodelled-builtin, unmodelled-dunder
+lib_gap_difference_user_hash | reject | hashing, user-equality
+lib_gap_enumerate_kw | reject | generator-expression, unmodelled-builtin
+lib_gap_enumerate_noarg | reject | generator-expression, unmodelled-builtin
+lib_gap_enumerate_sub | reject | computed-base, dynamic-code, generator-expression, unmodelled-dunder
 lib_gap_expandtabs_large | admit
-lib_gap_float_buffer | reject | raw-memory, unmodelled-dunder
+lib_gap_float_buffer | reject | raw-memory, unmodelled-builtin, value-constant
 lib_gap_float_symhash | reject | unmodelled-builtin
 lib_gap_fromkeys_inexact | admit
-lib_gap_int_buffer | reject | raw-memory, unmodelled-dunder
-lib_gap_int_sub_symhash | reject | unmodelled-builtin
-lib_gap_issubclass_bases | reject | unmodelled-builtin, unmodelled-dunder
+lib_gap_int_buffer | reject | raw-memory, unmodelled-builtin, value-constant
+lib_gap_int_sub_symhash | reject | computed-base, unmodelled-builtin
+lib_gap_issubclass_bases | reject | frozen-class-graph, unmodelled-builtin
 lib_gap_issubclass_deep | reject | unmodelled-builtin
-lib_gap_items_xor_resize | reject | user-equality
-lib_gap_maketrans_intsub | admit
+lib_gap_items_xor_resize | reject | unmodelled-dunder, user-equality
+lib_gap_maketrans_intsub | reject | computed-base
 lib_gap_method_form | admit
 lib_gap_pad_large | admit
 lib_gap_posonly_kw | admit
 lib_gap_replace_large | admit
-lib_gap_reversed_lost | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
-lib_gap_reversed_sub | reject | unmodelled-builtin, unmodelled-dunder
-lib_gap_self_extend_iter | reject | mro-bypass
+lib_gap_reversed_lost | reject | generator-expression, rigid-shapes, unmodelled-dunder
+lib_gap_reversed_sub | reject | computed-base, dynamic-code, generator-expression, unmodelled-dunder
+lib_gap_self_extend_iter | reject | mro-bypass, unmodelled-dunder
 lib_gap_setdefault_collision | reject | user-equality
-lib_gap_sorted_residual | reject | unmodelled-builtin, unmodelled-dunder
-lib_gap_str_buffer | reject | raw-memory, unmodelled-dunder
-lib_gap_str_subclass_format | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
+lib_gap_sorted_residual | reject | class-body, unmodelled-builtin, unmodelled-dunder
+lib_gap_str_buffer | reject | raw-memory, value-constant
+lib_gap_str_subclass_format | reject | dynamic-code, mro-bypass, unmodelled-dunder
 lib_gap_translate_surrogate | admit
-lib_gap_type_zip_sub | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
-lib_gap_udecode_buffer | reject | raw-memory, unmodelled-dunder
-lib_gap_varargs_kw | admit
-lib_gap_warn_float_sub | admit
-lib_gap_warn_int_bool | admit
-lib_gap_warn_int_sub | admit
-lib_gap_warn_trunc | reject | unmodelled-dunder
+lib_gap_type_zip_sub | reject | dynamic-code, generator-expression, unmodelled-dunder
+lib_gap_udecode_buffer | reject | raw-memory, value-constant
+lib_gap_varargs_kw | reject | unmodelled-member
+lib_gap_warn_float_sub | reject | computed-base, unmodelled-builtin
+lib_gap_warn_int_bool | reject | unmodelled-builtin
+lib_gap_warn_int_sub | reject | computed-base, unmodelled-builtin
+lib_gap_warn_trunc | reject | unmodelled-builtin, unmodelled-dunder
 lib_gap_wrong_call_bool | reject | unmodelled-dunder
 lib_gap_zfill_large | admit
-lib_gap_zip_new_sub | reject | unmodelled-builtin, unmodelled-dunder
-lib_gap_zip_sub | reject | unmodelled-builtin, unmodelled-dunder
-lib_hash_int_subclass | reject | unmodelled-builtin, user-equality
-lib_iter_mutate | reject | unmodelled-builtin
-lib_iter_property | reject | unmodelled-builtin, unmodelled-dunder
-lib_iter_reentrant | reject | unmodelled-builtin, unmodelled-dunder
-lib_list_methods | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
-lib_max_min | reject | unmodelled-builtin, unmodelled-dunder
-lib_max_min_key | reject | unmodelled-builtin, unmodelled-dunder
+lib_gap_zip_new_sub | reject | computed-base, dynamic-code, generator-expression, unmodelled-dunder
+lib_gap_zip_sub | reject | computed-base, dynamic-code, generator-expression, unmodelled-dunder
+lib_hash_int_subclass | reject | computed-base, unmodelled-builtin, user-equality
+lib_iter_mutate | reject | identity, slice
+lib_iter_property | reject | class-body, unmodelled-builtin, unmodelled-dunder
+lib_iter_reentrant | reject | generator-expression, unmodelled-dunder, unmodelled-member
+lib_list_methods | reject | dynamic-code, generator-expression, mro-bypass, slice, unmodelled-builtin, unmodelled-dunder, user-equality
+lib_max_min | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+lib_max_min_key | reject | class-body, unmodelled-builtin, unmodelled-dunder
 lib_order_free | reject | unmodelled-builtin
-lib_partition_sep_subclass | reject | unmodelled-builtin, unmodelled-dunder
-lib_residual_grow | reject | unmodelled-builtin, unmodelled-dunder
-lib_reversed | reject | unmodelled-builtin, unmodelled-dunder
-lib_scalars | reject | unmodelled-builtin, unmodelled-dunder
-lib_set_methods | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
+lib_partition_sep_subclass | reject | dynamic-code, identity, unmodelled-dunder
+lib_residual_grow | reject | class-body, slice, unmodelled-builtin, unmodelled-dunder
+lib_reversed | reject | class-body, dynamic-code, generator-expression, slice, unmodelled-builtin, unmodelled-dunder
+lib_scalars | reject | computed-base, dynamic-code, unmodelled-builtin, unmodelled-dunder, value-constant
+lib_set_methods | reject | dynamic-code, hashing, identity, mro-bypass, unmodelled-dunder, unmodelled-member, user-equality
 lib_set_order | admit
-lib_set_subclass_in_set | reject | unmodelled-builtin
-lib_signatures | reject | rigid-shapes, unmodelled-builtin
+lib_set_subclass_in_set | admit
+lib_signatures | reject | computed-name, rigid-shapes, unmodelled-builtin, unmodelled-member
 lib_sizes | reject | unmodelled-builtin
-lib_sort | reject | mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
-lib_str_encode_args | reject | unmodelled-builtin, unmodelled-dunder
-lib_str_format | reject | unmodelled-builtin, unmodelled-dunder
-lib_str_join | reject | unmodelled-builtin, unmodelled-dunder
-lib_str_maketrans | reject | unmodelled-builtin, unmodelled-dunder
-lib_str_methods | reject | computed-name, unmodelled-builtin, unmodelled-dunder
-lib_str_subclass_results | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
-lib_str_translate | reject | unmodelled-builtin, unmodelled-dunder
-lib_sum | reject | unmodelled-builtin
-lib_sum_residual | reject | unmodelled-builtin, unmodelled-dunder
-lib_unicode_error_members | reject | rebinding, unmodelled-builtin, unmodelled-dunder
-lib_unicode_errors | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
-lib_view_dispatch | reject | unmodelled-builtin
-lib_view_mapping | admit
-lib_wrong_calls | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
-lib_zip_enumerate | reject | unmodelled-builtin, unmodelled-dunder
-m_annotations | reject | annotations, class-namespace, unmodelled-dunder
-m_annotations_nested | reject | class-namespace, unmodelled-builtin, unmodelled-syntax
-m_assert | admit
+lib_sort | reject | class-body, dynamic-code, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member, user-equality
+lib_str_encode_args | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+lib_str_format | reject | computed-name, dynamic-code, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
+lib_str_join | reject | class-body, dynamic-code, unmodelled-builtin, unmodelled-dunder
+lib_str_maketrans | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+lib_str_methods | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+lib_str_subclass_results | reject | computed-name, dynamic-code, mro-bypass, unmodelled-dunder
+lib_str_translate | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+lib_sum | reject | computed-base, identity, unmodelled-builtin, value-constant
+lib_sum_residual | reject | class-body, unmodelled-builtin, unmodelled-dunder
+lib_unicode_error_members | reject | rebinding, unmodelled-builtin, unmodelled-dunder, unmodelled-member, value-constant
+lib_unicode_errors | reject | dynamic-code, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member, value-constant
+lib_view_dispatch | reject | unmodelled-builtin, unmodelled-member
+lib_view_mapping | reject | unmodelled-member
+lib_wrong_calls | reject | computed-name, generator-expression, rigid-shapes, unmodelled-builtin, unmodelled-dunder, value-constant
+lib_zip_enumerate | reject | dynamic-code, generator-expression, identity, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+m_annotations | reject | annotations, class-body, class-namespace, generator, hashing, nested-class, unmodelled-dunder
+m_annotations_nested | reject | class-body, class-namespace, match, unmodelled-builtin, unmodelled-syntax
+m_assert | reject | rebinding
 m_attr_mangle | reject | unmodelled-dunder
-m_builtins | reject | unmodelled-builtin
+m_builtins | reject | rebinding
 m_calls | admit
-m_class_namespace | reject | class-namespace, metaclass, mro-bypass, unmodelled-builtin
-m_class_return | reject | syntax-error
-m_classes | reject | class-namespace, computed-base, metaclass, module-value, unmodelled-builtin, unmodelled-dunder, unmodelled-module, unmodelled-syntax
-m_closures | admit
-m_complex | admit
-m_comprehensions | admit
+m_class_namespace | reject | class-body, class-namespace, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
+m_class_return | reject | class-body, syntax-error
+m_classes | reject | class-body, class-decorator, class-namespace, computed-base, dynamic-code, global-nonlocal, lambda-parameters, metaclass, module-value, nested-class, unmodelled-dunder, unmodelled-module, unmodelled-syntax
+m_closures | reject | global-nonlocal
+m_complex | reject | value-constant
+m_comprehensions | reject | class-body, comprehension-shape, nested-class
 m_cond | admit
-m_decorators | admit
-m_del | reject | rigid-shapes
-m_displays | admit
-m_expressions | admit
-m_finally | reject | class-namespace, introspection, unmodelled-module
+m_decorators | reject | function-decorator
+m_del | reject | global-nonlocal, rebinding, rigid-shapes, slice
+m_displays | reject | dict-unpacking
+m_expressions | reject | value-constant
+m_finally | reject | class-body, class-namespace, introspection, unmodelled-module
 m_finally_returns | admit
 m_for | admit
 m_fstring | reject | unmodelled-syntax
-m_func_annotations | reject | annotations, unmodelled-dunder
-m_future_annotations | reject | unmodelled-module
-m_generator_yields | reject | annotations, computed-base
-m_global_decl | admit
+m_func_annotations | reject | annotations, class-body, function-decorator, unmodelled-builtin, unmodelled-dunder
+m_future_annotations | reject | annotations, unmodelled-module
+m_generator_yields | reject | annotations, class-decorator, computed-base, coroutine, generator, generator-expression, nested-class
+m_global_decl | reject | global-nonlocal
 m_if | admit
 m_imports | reject | module-value, unmodelled-module
-m_lambda | admit
+m_lambda | reject | generator, lambda-parameters
 m_local_vs_global | admit
-m_loop_dead_after | admit
+m_loop_dead_after | reject | value-constant
 m_loop_dropped | admit
 m_loop_exits_run | reject | unmodelled-dunder
 m_loop_in_except | admit
 m_loop_records | admit
-m_module_bytes_doc | reject | unmodelled-dunder
-m_module_dunders | reject | builtins-module, class-namespace, dynamic-import, unmodelled-dunder
+m_module_bytes_doc | reject | unmodelled-dunder, value-constant
+m_module_dunders | reject | builtins-module, class-body, class-namespace, dynamic-import, rigid-shapes, unmodelled-dunder
 m_operators | reject | unmodelled-syntax
 m_params | admit
-m_raise | admit
+m_raise | reject | generator
 m_rejected | reject | dynamic-import, unmodelled-module
 m_runtime_globals | reject | builtins-module, rigid-shapes, unmodelled-builtin
 m_scope_boolop | admit
@@ -342,35 +342,35 @@ m_scope_chain | admit
 m_scope_ifexp | admit
 m_scope_nested | admit
 m_set_constants | admit
-m_set_constants_comp_rejected | admit
+m_set_constants_comp_rejected | reject | comprehension-shape
 m_set_constants_rejected | admit
-m_shape_bindings | reject | annotations, class-namespace, computed-base, metaclass, module-value, raw-memory, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, unmodelled-syntax
-m_shape_cases | reject | annotations, class-namespace, computed-base, metaclass, rebinding, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module
-m_shape_class | reject | class-namespace, unmodelled-builtin, unmodelled-member
-m_shape_dataclass | reject | unmodelled-member
+m_shape_bindings | reject | annotations, class-body, class-namespace, computed-base, dict-unpacking, dynamic-code, except-clause, function-decorator, global-nonlocal, lambda-parameters, match, metaclass, module-value, nested-class, raw-memory, slice, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, unmodelled-syntax, walrus
+m_shape_cases | reject | annotations, class-body, class-decorator, class-namespace, computed-base, dynamic-code, function-decorator, generator, global-nonlocal, metaclass, nested-class, rebinding, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, value-constant, walrus
+m_shape_class | reject | class-body, class-namespace, generator, unmodelled-builtin, unmodelled-member, value-constant
+m_shape_dataclass | reject | class-body, hashing, unmodelled-member
 m_shape_rigid | reject | unmodelled-member, unmodelled-module
-m_shape_typeddict | reject | unmodelled-member, unmodelled-module
-m_subscripts | admit
-m_super | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
-m_super_global | admit
-m_super_hook | reject | unmodelled-builtin, unmodelled-dunder
+m_shape_typeddict | reject | typing-name-binding, unmodelled-member, unmodelled-module
+m_subscripts | reject | slice, value-constant
+m_super | reject | class-body, class-decorator, nested-class, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+m_super_global | reject | global-nonlocal
+m_super_hook | reject | unmodelled-dunder
 m_super_named | reject | unmodelled-builtin
 m_super_rebound | reject | rebinding, unmodelled-builtin
-m_targets | admit
-m_try | reject | class-namespace, unmodelled-syntax
+m_targets | reject | slice
+m_try | reject | class-body, class-namespace, nested-class, unmodelled-syntax
 m_unbound_local | admit
 m_unpack | admit
-m_walrus | admit
+m_walrus | reject | global-nonlocal, walrus
 m_while | admit
-m_with | reject | class-namespace, introspection, unmodelled-dunder, unmodelled-module
-n01_async | reject | unmodelled-member, unmodelled-module
-n02_listcomp | reject | unmodelled-builtin
+m_with | reject | class-body, class-namespace, introspection, unmodelled-dunder, unmodelled-module
+n01_async | reject | coroutine, unmodelled-member
+n02_listcomp | admit
 n03_dictcomp | admit
-n04_generator | reject | unmodelled-builtin
+n04_generator | admit
 n05_lambda | admit
-n06_yield | admit
-n07_walrus | admit
-n08_mixed | reject | unmodelled-member, unmodelled-module
+n06_yield | reject | generator
+n07_walrus | reject | walrus
+n08_mixed | reject | coroutine, unmodelled-member
 p01_import_dotted | reject | unmodelled-member, unmodelled-module
 p02_import_as | reject | unmodelled-member, unmodelled-module
 p03_from_import | reject | unmodelled-module
@@ -381,47 +381,47 @@ p07_import_star | reject | dynamic-import
 p08_import_rebound | reject | rebinding, unmodelled-module
 p09_read_before_assign | admit
 p10_conditional_local | admit
-p11_shadow_under_control | admit
-p12_del | admit
+p11_shadow_under_control | reject | rebinding, slice
+p12_del | reject | rigid-shapes
 p13_except_as | admit
-p14_class_body | admit
-p15_global | admit
-p16_closures | admit
+p14_class_body | reject | class-body, nested-class
+p15_global | reject | global-nonlocal
+p16_closures | reject | global-nonlocal
 p17_conditional_def | reject | unmodelled-member, unmodelled-module
-p18_builtins | reject | dynamic-code, raw-memory, unmodelled-builtin
-p19_builtin_shadowed | reject | unmodelled-member, unmodelled-module
+p18_builtins | reject | dynamic-code, raw-memory, unmodelled-builtin, value-constant
+p19_builtin_shadowed | reject | rebinding, unmodelled-member, unmodelled-module
 p20_global_mutated | admit
 p21_closure_three_levels | admit
-p22_comprehensions | admit
-p23_walrus | reject | unmodelled-builtin
-p24_lambda | admit
-p25_shadow_builtin | reject | unmodelled-builtin
+p22_comprehensions | reject | generator-expression
+p23_walrus | reject | walrus
+p24_lambda | reject | lambda-parameters
+p25_shadow_builtin | reject | rebinding
 p26_params | admit
-p27_nonlocal_chain | admit
-p28_global_nested | admit
-p29_mangling | reject | unmodelled-dunder
+p27_nonlocal_chain | reject | class-body, global-nonlocal, nested-class
+p28_global_nested | reject | global-nonlocal
+p29_mangling | reject | class-body, nested-class, unmodelled-dunder
 p30_super | reject | unmodelled-dunder
-p31_free_class | admit
-p32_class_comprehension | admit
+p31_free_class | reject | class-body, nested-class
+p32_class_comprehension | reject | class-body
 p33_with_for_targets | reject | unmodelled-builtin
-p34_match | admit
-p35_async | admit
-p36_decorators | reject | computed-base, metaclass, unmodelled-builtin
-p37_global_import | reject | module-value, unmodelled-module
-p38_type_alias | admit
-p39_nested_sample | reject | unmodelled-member, unmodelled-module
+p34_match | reject | match
+p35_async | reject | coroutine
+p36_decorators | reject | computed-base, dynamic-code, function-decorator, metaclass, nested-class
+p37_global_import | reject | global-nonlocal, module-value, unmodelled-module
+p38_type_alias | reject | class-body, type-parameters, unmodelled-builtin
+p39_nested_sample | reject | class-body, global-nonlocal, nested-class, unmodelled-member, unmodelled-module
 p40_comp_shadow | admit
-p41_comp_nested | admit
-p42_comp_reads_outer | admit
-p43_comp_class_body | reject | unmodelled-dunder
-p44_comp_and_genexpr | admit
-p45_comp_walrus | admit
-p46_comp_lambda | admit
-p47_scope_visit_order | reject | annotations
-p48_walrus_targets | admit
-p49_super_nested_comp | admit
+p41_comp_nested | reject | comprehension-shape, generator-expression
+p42_comp_reads_outer | reject | generator-expression
+p43_comp_class_body | reject | class-body, nested-class, unmodelled-builtin, unmodelled-dunder
+p44_comp_and_genexpr | reject | generator-expression
+p45_comp_walrus | reject | global-nonlocal, walrus
+p46_comp_lambda | reject | comprehension-shape, lambda-parameters
+p47_scope_visit_order | reject | annotations, match, unmodelled-member
+p48_walrus_targets | reject | global-nonlocal, walrus
+p49_super_nested_comp | reject | unmodelled-builtin
 p50_free_nested_comp | admit
-p51_comp_clauses | reject | unmodelled-builtin, unmodelled-dunder
+p51_comp_clauses | reject | comprehension-shape, dynamic-code, unmodelled-dunder, walrus
 rr01_handler_param | admit
 rr02_merges | admit
 rr03_frame_lambda | reject | dynamic-code
@@ -435,362 +435,362 @@ s07_kwargs_duplicate | reject | unmodelled-builtin
 s08_import_builtins | reject | builtins-module
 s09_import_missing | reject | builtins-module
 s100_iadd_user_radd | admit
-s101_meta_annotations_property | reject | metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s101_meta_annotations_property | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder
 s102_type_annotations_write | reject | rigid-shapes, unmodelled-dunder
-s103_property_subclass | reject | unmodelled-builtin, unmodelled-dunder
-s104_property_slots | reject | unmodelled-builtin, unmodelled-dunder
-s105_classmethod_wraps | reject | unmodelled-builtin, unmodelled-dunder
-s106_readonly_attr | admit
-s107_readonly_attr_del | reject | rigid-shapes
-s108_staticmethod_doc | reject | unmodelled-builtin, unmodelled-dunder
-s109_try_except | reject | unmodelled-builtin, unmodelled-dunder
+s103_property_subclass | reject | class-body, computed-base, unmodelled-builtin, unmodelled-dunder
+s104_property_slots | reject | computed-base, unmodelled-builtin, unmodelled-dunder
+s105_classmethod_wraps | reject | class-body, computed-base, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s106_readonly_attr | reject | class-body
+s107_readonly_attr_del | reject | class-body, rigid-shapes
+s108_staticmethod_doc | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s109_try_except | reject | dynamic-code, identity, unmodelled-dunder
 s10_missing_arguments | admit
-s110_exception_classes | reject | introspection, unmodelled-builtin, unmodelled-dunder
-s111_exception_errors | reject | unmodelled-builtin, unmodelled-dunder
-s112_exception_attrs | reject | introspection, rigid-shapes, unmodelled-builtin, unmodelled-dunder
-s113_oserror_fields | reject | rebinding, unmodelled-builtin, unmodelled-dunder
-s114_exception_inits | reject | builtins-module, rigid-shapes, unmodelled-builtin, unmodelled-dunder
-s115_exception_new_checks | reject | unmodelled-builtin, unmodelled-dunder
-s116_context_cycles | reject | unmodelled-dunder
-s117_raise_from_class | reject | unmodelled-builtin, unmodelled-dunder
-s118_exception_normalize | reject | unmodelled-builtin, unmodelled-dunder
-s119_attribute_error_fields | reject | unmodelled-dunder
+s110_exception_classes | reject | dynamic-code, identity, introspection, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s111_exception_errors | reject | dynamic-code, except-clause, mro-bypass, nested-class, unmodelled-dunder
+s112_exception_attrs | reject | dynamic-code, identity, introspection, rigid-shapes, unmodelled-dunder
+s113_oserror_fields | reject | dynamic-code, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s114_exception_inits | reject | builtins-module, class-body, computed-base, dynamic-code, mro-bypass, nested-class, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s115_exception_new_checks | reject | dynamic-code, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s116_context_cycles | reject | identity, rigid-shapes, unmodelled-dunder
+s117_raise_from_class | reject | dynamic-code, unmodelled-dunder
+s118_exception_normalize | reject | dynamic-code, mro-bypass, unmodelled-dunder
+s119_attribute_error_fields | reject | identity, mro-bypass
 s11_missing_keyword_only | admit
 s120_import_error_outcome | reject | unmodelled-builtin
-s121_exception_str_repr | admit
-s122_exception_errors_more | reject | unmodelled-builtin, unmodelled-dunder
+s121_exception_str_repr | reject | unmodelled-dunder
+s122_exception_errors_more | reject | dynamic-code, identity, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s123_exception_user_str_outcome | reject | rigid-shapes, unmodelled-dunder
-s124_new_static_base | reject | rebinding, unmodelled-builtin, unmodelled-dunder
-s125_new_other_base | reject | unmodelled-builtin, unmodelled-dunder
-s126_super_metaclass | reject | metaclass, unmodelled-builtin
-s127_super_class_attr_error | reject | unmodelled-builtin, unmodelled-dunder
-s128_class_doc_descriptor | reject | unmodelled-builtin, unmodelled-dunder
-s129_iter_builtins | reject | unmodelled-builtin, unmodelled-dunder
+s124_new_static_base | reject | mro-bypass, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s125_new_other_base | reject | dynamic-code, unmodelled-dunder
+s126_super_metaclass | reject | computed-base, dynamic-code, identity, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s127_super_class_attr_error | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
+s128_class_doc_descriptor | reject | class-body, function-decorator, unmodelled-dunder
+s129_iter_builtins | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
 s12_positional_only_keyword | admit
 s130_iter_loops | reject | unmodelled-dunder
-s131_dict_merge | reject | keys-binding, unmodelled-builtin, unmodelled-dunder
-s132_iter_states | reject | unmodelled-builtin, unmodelled-dunder
+s131_dict_merge | reject | dict-unpacking, keys-binding, unmodelled-builtin, unmodelled-dunder
+s132_iter_states | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
 s133_set_subclass_update | reject | mro-bypass
-s134_loop_inside_gap | admit
+s134_loop_inside_gap | reject | slice
 s135_printf_gap | reject | unmodelled-syntax
-s136_iter_protocol | reject | rebinding, unmodelled-builtin, unmodelled-dunder
-s137_unpack_iter | reject | dynamic-code, keys-binding, metaclass, rebinding, unmodelled-builtin, unmodelled-dunder, user-equality
-s138_range_more | reject | unmodelled-builtin, unmodelled-dunder, user-equality
-s139_iter_misc | reject | rebinding, unmodelled-dunder, user-equality
+s136_iter_protocol | reject | class-body, dynamic-code, rebinding, slice, unmodelled-dunder
+s137_unpack_iter | reject | class-body, computed-base, dict-unpacking, dynamic-code, hashing, identity, keys-binding, metaclass, mro-bypass, rebinding, unmodelled-builtin, unmodelled-dunder, user-equality
+s138_range_more | reject | dynamic-code, rigid-shapes, slice, unmodelled-builtin, unmodelled-dunder, user-equality
+s139_iter_misc | reject | class-body, rebinding, rigid-shapes, unmodelled-dunder, user-equality
 s13_keyword_error_order | admit
-s140_iter_arg_errors | reject | unmodelled-builtin, unmodelled-dunder
-s141_call_depth_gap | admit
+s140_iter_arg_errors | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+s141_call_depth_gap | reject | rigid-shapes
 s142_dict_keys_changed | admit
 s143_hint_too_large | reject | unmodelled-dunder
-s144_args_iter_gap | admit
+s144_args_iter_gap | reject | rigid-shapes
 s145_range_len_overflow | reject | unmodelled-dunder
-s146_hint_range_errors | reject | unmodelled-builtin, unmodelled-dunder
+s146_hint_range_errors | reject | dynamic-code, unmodelled-dunder
 s147_hint_list_display | reject | unmodelled-dunder
 s148_hint_star_args | reject | unmodelled-dunder
-s149_hint_dict_merge | reject | keys-binding, unmodelled-dunder
-s14_print_bad_keyword | admit
-s150_list_index_after_index | admit
-s151_list_slice_after_index | admit
-s152_slice_zero_step_first | admit
-s153_slice_assign_items_resize | admit
-s155_method_attrs | reject | introspection, unmodelled-builtin, unmodelled-dunder
+s149_hint_dict_merge | reject | dict-unpacking, keys-binding, unmodelled-dunder
+s14_print_bad_keyword | reject | unmodelled-builtin
+s150_list_index_after_index | reject | slice
+s151_list_slice_after_index | reject | slice
+s152_slice_zero_step_first | reject | slice
+s153_slice_assign_items_resize | reject | slice
+s155_method_attrs | reject | identity, introspection, unmodelled-dunder
 s156_weakref_attr | reject | unmodelled-dunder
-s157_super_dict | reject | rigid-shapes
+s157_super_dict | reject | rigid-shapes, unmodelled-builtin
 s158_index_returns_bool | reject | dynamic-code
 s159_truth_of_notimplemented | reject | dynamic-code, unmodelled-builtin
 s15_print_sep_before_end | admit
-s160_raise_metaclass_subclasscheck | reject | metaclass, mro-bypass, unmodelled-builtin
-s161_exception_group_isinstance | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
-s162_oserror_new_use_init | reject | unmodelled-builtin, unmodelled-dunder
-s163_range_bool_huge | admit
-s164_length_hint_descriptor_error | reject | unmodelled-dunder
-s165_list_imul_index_grows | admit
-s166_list_imul_index_shrinks | admit
-s167_extended_slice_write_index | admit
+s160_raise_metaclass_subclasscheck | reject | computed-base, dynamic-code, identity, metaclass, mro-bypass
+s161_exception_group_isinstance | reject | dynamic-code, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s162_oserror_new_use_init | reject | dynamic-code, unmodelled-dunder
+s163_range_bool_huge | reject | unmodelled-dunder
+s164_length_hint_descriptor_error | reject | class-body, unmodelled-dunder
+s165_list_imul_index_grows | reject | slice
+s166_list_imul_index_shrinks | reject | slice
+s167_extended_slice_write_index | reject | slice
 s168_set_display_order | reject | user-equality
 s169_dict_iterator_hint | admit
 s16_kwargs_not_mapping | reject | unmodelled-builtin
-s170_unbound_call_checks | reject | unmodelled-builtin, unmodelled-dunder
-s171_set_lookup_revisit | reject | user-equality
-s172_set_subset_revisit | reject | user-equality
+s170_unbound_call_checks | reject | generator-expression, unmodelled-dunder
+s171_set_lookup_revisit | reject | global-nonlocal, user-equality
+s172_set_subset_revisit | reject | global-nonlocal, user-equality
 s173_set_lookup_two_candidates | reject | user-equality
 s174_missing_arguments_message | admit
-s175_lookup_attr_swallows | reject | unmodelled-dunder
+s175_lookup_attr_swallows | reject | mro-bypass, unmodelled-dunder
 s176_set_lookup_two_members | reject | user-equality
 s177_global_render_gap | admit
-s178_render_line_break | reject | dynamic-code, unmodelled-builtin
+s178_render_line_break | reject | dynamic-code
 s179_weakref_write | reject | unmodelled-dunder
 s17_kwargs_duplicate_int | reject | unmodelled-builtin
 s180_weakref_dict_entry | reject | rigid-shapes, unmodelled-dunder
 s181_weakref_delete_slots | reject | rigid-shapes, unmodelled-dunder
-s182_str_iter_chars | reject | unmodelled-builtin, unmodelled-dunder
-s183_object_new_assigned | reject | unmodelled-dunder
-s184_new_assigned_over_own | reject | unmodelled-dunder
+s182_str_iter_chars | reject | dynamic-code, unmodelled-dunder
+s183_object_new_assigned | reject | mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s184_new_assigned_over_own | reject | mro-bypass, rigid-shapes, unmodelled-dunder
 s185_new_assigned_builtin | reject | rigid-shapes, unmodelled-dunder
-s186_oserror_del_new | reject | rigid-shapes, unmodelled-dunder
-s187_object_new_slot_base | reject | unmodelled-dunder
-s188_object_init_tp_new | reject | unmodelled-dunder
-s189_object_new_over_slot_base | reject | unmodelled-dunder
+s186_oserror_del_new | reject | mro-bypass, rigid-shapes, unmodelled-dunder
+s187_object_new_slot_base | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s188_object_init_tp_new | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s189_object_new_over_slot_base | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
 s18_star_set | admit
-s190_object_init_python_builtin | reject | unmodelled-builtin
-s191_object_new_exception | reject | unmodelled-dunder
-s192_property_new_not_subtype | reject | unmodelled-builtin, unmodelled-dunder
-s193_type_new_not_subtype | reject | unmodelled-builtin, unmodelled-dunder
-s194_object_init_no_instances | admit
-s195_metaclass_wraps_class | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s196_metaclass_sees_classcell | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s197_metaclass_skips_type_new | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s198_metaclass_drops_classcell | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s199_metaclass_without_cell | reject | metaclass, unmodelled-builtin, unmodelled-dunder
+s190_object_init_python_builtin | reject | unmodelled-builtin, unmodelled-dunder
+s191_object_new_exception | reject | unmodelled-builtin, unmodelled-dunder
+s192_property_new_not_subtype | reject | dynamic-code, identity, unmodelled-builtin, unmodelled-dunder
+s193_type_new_not_subtype | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+s194_object_init_no_instances | reject | unmodelled-builtin, unmodelled-dunder
+s195_metaclass_wraps_class | reject | computed-base, dynamic-code, identity, metaclass, mro-bypass, unmodelled-dunder
+s196_metaclass_sees_classcell | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-dunder
+s197_metaclass_skips_type_new | reject | computed-base, dynamic-code, global-nonlocal, metaclass, mro-bypass, unmodelled-dunder
+s198_metaclass_drops_classcell | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-dunder
+s199_metaclass_without_cell | reject | computed-base, dynamic-code, identity, metaclass, mro-bypass, unmodelled-dunder
 s19_recursion_depth | admit
-s200_class_cell_after_failed_creation | reject | unmodelled-dunder
-s201_delitem_missing | admit
+s200_class_cell_after_failed_creation | reject | nested-class, unmodelled-dunder
+s201_delitem_missing | reject | slice
 s202_setitem_missing | reject | unmodelled-dunder
-s203_metaclass_setitem_only | reject | metaclass, unmodelled-builtin
+s203_metaclass_setitem_only | reject | computed-base, dynamic-code, metaclass
 s204_hash_returns_seed_hash | reject | unmodelled-dunder, user-equality
 s205_index_returns_seed_hash | reject | unmodelled-dunder
-s206_dunder_seed_hash | reject | unmodelled-builtin, unmodelled-dunder
-s207_length_hint_seed_hash | reject | unmodelled-builtin, unmodelled-dunder
-s208_none_dunders | reject | unmodelled-builtin, unmodelled-dunder
-s209_unset_wrappers | reject | unmodelled-builtin, unmodelled-dunder
+s206_dunder_seed_hash | reject | identity, unmodelled-builtin, unmodelled-dunder
+s207_length_hint_seed_hash | reject | dynamic-code, unmodelled-dunder
+s208_none_dunders | reject | dynamic-code, identity, unmodelled-dunder
+s209_unset_wrappers | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s20_exception_chain | admit
-s210_set_lookup_member_replaced | reject | user-equality
-s211_set_add_member_replaced | reject | user-equality
+s210_set_lookup_member_replaced | reject | global-nonlocal, user-equality
+s211_set_add_member_replaced | reject | global-nonlocal, user-equality
 s212_imatmul | reject | unmodelled-builtin, unmodelled-dunder
-s213_item_index_key_errors | reject | unmodelled-builtin, unmodelled-dunder
+s213_item_index_key_errors | reject | dynamic-code, unmodelled-dunder
 s214_inplace_repeat_slots | admit
-s215_type_new_check_order | reject | unmodelled-builtin, unmodelled-dunder
+s215_type_new_check_order | reject | class-body, class-creation, class-namespace, computed-base, dynamic-code, nested-class, rigid-shapes, unmodelled-dunder
 s216_del_next_for | reject | rigid-shapes, unmodelled-dunder
 s217_del_next_unpack | reject | rigid-shapes, unmodelled-dunder
-s218_del_next_merge | reject | keys-binding, rigid-shapes, unmodelled-dunder
+s218_del_next_merge | reject | dict-unpacking, keys-binding, rigid-shapes, unmodelled-dunder
 s219_del_getitem_iter | reject | rigid-shapes, unmodelled-dunder
 s21_lone_surrogate | reject | unmodelled-syntax
 s220_none_in_arg_messages | reject | dynamic-code, unmodelled-builtin
-s221_set_name_note | reject | unmodelled-dunder
-s222_build_class_attr_lookups | reject | computed-base, metaclass, rebinding, unmodelled-builtin, unmodelled-dunder
-s223_super_type_keywords | reject | unmodelled-builtin
-s224_object_setattr_messages | reject | metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
-s225_set_replace_during_lookup | reject | unmodelled-dunder, user-equality
-s226_type_one_arg_keywords | reject | unmodelled-builtin
+s221_set_name_note | reject | class-body, nested-class, unmodelled-dunder
+s222_build_class_attr_lookups | reject | computed-base, dynamic-code, metaclass, mro-bypass, nested-class, rebinding, unmodelled-dunder
+s223_super_type_keywords | reject | dynamic-code, unmodelled-builtin
+s224_object_setattr_messages | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s225_set_replace_during_lookup | reject | global-nonlocal, unmodelled-dunder, user-equality
+s226_type_one_arg_keywords | reject | dynamic-code, unmodelled-builtin
 s227_list_index_changes_list | admit
-s228_list_setitem_index_shrinks | admit
+s228_list_setitem_index_shrinks | reject | slice
 s22_print_flush | admit
 s230_setitem_index_key_converted | admit
 s231_delitem_message | admit
-s232_super_on_its_start_type | reject | unmodelled-builtin
-s233_metaclass_get | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s234_int_bitwise_on_bools | admit
-s235_set_member_is_set | reject | unmodelled-builtin, unmodelled-dunder, user-equality
+s232_super_on_its_start_type | reject | unmodelled-builtin, unmodelled-dunder
+s233_metaclass_get | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder
+s234_int_bitwise_on_bools | reject | unmodelled-builtin, unmodelled-dunder
+s235_set_member_is_set | reject | dynamic-code, global-nonlocal, unmodelled-dunder, user-equality
 s236_eq_bind_error_swallowed | reject | user-equality
 s237_hash_bind_error | reject | user-equality
-s238_object_eq_keywords | reject | unmodelled-dunder
-s239_class_getitem_none | reject | unmodelled-dunder
-s23_print_bad_before_flush | admit
-s240_unset_staticmethod | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
-s241_type_name_with_null | reject | dynamic-code, unmodelled-builtin
+s238_object_eq_keywords | reject | unmodelled-builtin, unmodelled-dunder
+s239_class_getitem_none | reject | class-body, unmodelled-dunder
+s23_print_bad_before_flush | reject | unmodelled-builtin
+s240_unset_staticmethod | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s241_type_name_with_null | reject | dynamic-code
 s242_type_mro_entries | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
 s243_init_subclass_args | reject | unmodelled-dunder
-s244_object_setattr_keywords | reject | rigid-shapes, unmodelled-dunder
+s244_object_setattr_keywords | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s245_func_annotations_none | reject | rigid-shapes, unmodelled-dunder
-s246_type_new_argument_types | reject | unmodelled-builtin, unmodelled-dunder
-s247_type_new_none_bases | reject | unmodelled-builtin, unmodelled-dunder
-s248_prepare_of_metaclass_metaclass | reject | metaclass, unmodelled-builtin
+s246_type_new_argument_types | reject | dynamic-code, unmodelled-dunder
+s247_type_new_none_bases | reject | dynamic-code, unmodelled-dunder
+s248_prepare_of_metaclass_metaclass | reject | computed-base, dynamic-code, metaclass
 s249_super_keywords | reject | unmodelled-builtin
-s24_slots | reject | rigid-shapes, user-equality
-s250_object_setattr_on_class | reject | rigid-shapes, unmodelled-dunder
+s24_slots | reject | class-body, rigid-shapes, user-equality
+s250_object_setattr_on_class | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s251_setitem_only_delitem | reject | unmodelled-dunder
 s252_index_too_big_names_type | admit
-s253_list_inplace_repeat | admit
+s253_list_inplace_repeat | reject | identity
 s254_long_tuple_compare | admit
 s255_unicode_error_member_write | reject | unmodelled-dunder
-s256_oserror_errno_classes | reject | unmodelled-builtin, unmodelled-dunder
-s257_object_ne_builtin_self | reject | unmodelled-dunder
-s258_call_of_class_with_meta_get | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s259_super_subclass_get | reject | unmodelled-builtin, unmodelled-dunder
+s256_oserror_errno_classes | reject | dynamic-code, unmodelled-dunder
+s257_object_ne_builtin_self | reject | unmodelled-builtin, unmodelled-dunder
+s258_call_of_class_with_meta_get | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder
+s259_super_subclass_get | reject | class-body, computed-base, unmodelled-builtin, unmodelled-dunder
 s260_build_class_renamed_function | reject | dynamic-code, rigid-shapes, unmodelled-dunder
-s261_dict_slot_below_exception | admit
-s262_dict_slot_on_exception | admit
-s263_type_null_name_after_slots | reject | dynamic-code, unmodelled-builtin
-s264_class_getitem_object_getattribute | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s265_hash_get_none | reject | unmodelled-dunder, user-equality
-s266_contains_get_none | reject | unmodelled-dunder
-s267_class_getitem_get_none | reject | unmodelled-dunder
-s268_meta_getattribute_class_call | reject | metaclass, unmodelled-builtin, unmodelled-dunder
+s261_dict_slot_below_exception | reject | rigid-shapes
+s262_dict_slot_on_exception | reject | rigid-shapes
+s263_type_null_name_after_slots | reject | dynamic-code
+s264_class_getitem_object_getattribute | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s265_hash_get_none | reject | class-body, unmodelled-dunder, user-equality
+s266_contains_get_none | reject | class-body, unmodelled-dunder
+s267_class_getitem_get_none | reject | class-body, unmodelled-dunder
+s268_meta_getattribute_class_call | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder
 s269_delitem_index_key | admit
 s26_depth_nested_eq | reject | user-equality
-s272_type_init_keywords | reject | metaclass, unmodelled-builtin, unmodelled-dunder
+s272_type_init_keywords | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-dunder
 s273_object_hash_args | reject | unmodelled-dunder
-s274_object_lt_args | admit
+s274_object_lt_args | reject | unmodelled-dunder
 s275_object_ne_args | reject | unmodelled-dunder
-s276_init_subclass_qualname | admit
+s276_init_subclass_qualname | reject | metaclass, nested-class
 s277_del_class_annotations | reject | rigid-shapes, unmodelled-dunder
 s278_object_getattribute_super | reject | unmodelled-builtin, unmodelled-dunder
-s279_super_none | reject | unmodelled-builtin, unmodelled-dunder
+s279_super_none | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
 s27_depth_dict_keys | reject | user-equality
-s280_super_init_args | reject | unmodelled-builtin
+s280_super_init_args | reject | unmodelled-builtin, unmodelled-dunder
 s281_long_class_name | reject | rigid-shapes
-s282_type_classcell | reject | dynamic-code, unmodelled-builtin
-s283_class_getitem_meta | reject | metaclass, unmodelled-builtin, unmodelled-dunder
+s282_type_classcell | reject | dynamic-code
+s283_class_getitem_meta | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
 s284_int_times_list_inplace | admit
-s285_bytes_concat_buffer | reject | raw-memory, unmodelled-dunder
-s286_meta_object_getattribute_class_call | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s287_dict_slot_below_helper | reject | computed-base, unmodelled-builtin
-s288_class_getitem_get_attribute_error | reject | unmodelled-dunder
-s289_class_getitem_get_other_error | reject | unmodelled-dunder
+s285_bytes_concat_buffer | reject | raw-memory, value-constant
+s286_meta_object_getattribute_class_call | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s287_dict_slot_below_helper | reject | computed-base, dynamic-code, rigid-shapes, unmodelled-builtin
+s288_class_getitem_get_attribute_error | reject | class-body, unmodelled-dunder
+s289_class_getitem_get_other_error | reject | class-body, unmodelled-dunder
 s28_dict_eq_mutation | reject | user-equality
 s290_delitem_only_setitem | admit
 s291_none_inplace_times_list | admit
 s292_dict_inplace_times_int | admit
-s293_exception_class_get | reject | unmodelled-dunder
-s294_set_name_note_long_class_name | reject | unmodelled-dunder
+s293_exception_class_get | reject | class-body, unmodelled-dunder
+s294_set_name_note_long_class_name | reject | class-body, unmodelled-dunder
 s295_nonascii_class_name_in_message | reject | rigid-shapes
-s296_repr_builtin_values | reject | unmodelled-builtin
-s297_repr_str_format_dunders | reject | unmodelled-builtin, unmodelled-syntax
+s296_repr_builtin_values | reject | dynamic-code, slice, unmodelled-builtin, value-constant
+s297_repr_str_format_dunders | reject | unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
 s298_repr_tuple_cycles | reject | unmodelled-builtin
-s299_printf_str | reject | unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
+s299_printf_str | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
 s29_set_user_objects | admit
-s300_printf_bytes | reject | unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
-s301_printf_more | reject | unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
+s300_printf_bytes | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax, value-constant
+s301_printf_more | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
 s302_printf_literal_order | reject | unmodelled-syntax
 s303_printf_int_returns_bool | admit
 s304_percent_order_with_raises | admit
-s305_repr_tuple_met_again | reject | unmodelled-builtin
+s305_repr_tuple_met_again | reject | class-body, rigid-shapes, unmodelled-builtin
 s306_repr_dict_resized | admit
-s307_format_borrowed | reject | unmodelled-dunder
-s308_printf_bytes_high_byte | admit
-s309_printf_bytes_literal | admit
-s30_dict_merge_user_keys | reject | user-equality
+s307_format_borrowed | reject | class-body, unmodelled-dunder
+s308_printf_bytes_high_byte | reject | value-constant
+s309_printf_bytes_literal | reject | value-constant
+s30_dict_merge_user_keys | reject | identity, user-equality
 s310_repr_one_member_set | admit
-s311_borrowed_getattribute | reject | unmodelled-dunder
-s312_meta_object_getattribute | reject | metaclass, rebinding, unmodelled-builtin, unmodelled-dunder
-s313_type_getattribute_on_instance | reject | unmodelled-builtin, unmodelled-dunder
-s314_new_init_same_keyword | reject | unmodelled-dunder
-s315_init_subclass_metaclass_keyword | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s316_comprehension_order | reject | user-equality
-s317_callable_iter_exhausted | reject | rigid-shapes, user-equality
-s318_getitem_iter_reentrant | reject | rigid-shapes, unmodelled-dunder
-s319_length_hint_len_ends | reject | rigid-shapes, unmodelled-dunder
-s31_function_attrs | reject | rigid-shapes, unmodelled-dunder
-s320_bound_method_arity | admit
-s321_kwargs_not_str | admit
-s322_dunder_arity_messages | reject | unmodelled-builtin, unmodelled-dunder
-s323_slot_wrapper_depth | reject | unmodelled-builtin, unmodelled-dunder
+s311_borrowed_getattribute | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s312_meta_object_getattribute | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s313_type_getattribute_on_instance | reject | class-body, dynamic-code, mro-bypass, unmodelled-dunder
+s314_new_init_same_keyword | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
+s315_init_subclass_metaclass_keyword | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
+s316_comprehension_order | reject | comprehension-shape, global-nonlocal, hashing, user-equality
+s317_callable_iter_exhausted | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-member, user-equality
+s318_getitem_iter_reentrant | reject | class-body, rigid-shapes, unmodelled-dunder, unmodelled-member
+s319_length_hint_len_ends | reject | rigid-shapes, unmodelled-dunder, unmodelled-member
+s31_function_attrs | reject | rigid-shapes, unmodelled-dunder, unmodelled-member
+s320_bound_method_arity | reject | unmodelled-member
+s321_kwargs_not_str | reject | unmodelled-builtin
+s322_dunder_arity_messages | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+s323_slot_wrapper_depth | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s324_builtin_call_depth | reject | unmodelled-builtin
 s325_exception_repr_depth | reject | unmodelled-builtin
-s326_mutable_builtin_write | reject | rigid-shapes, unmodelled-builtin
+s326_mutable_builtin_write | reject | dynamic-code, rigid-shapes, unmodelled-builtin, unmodelled-member
 s327_shared_slot_depth | reject | unmodelled-builtin, user-equality
-s328_setattr_slot_depth | reject | unmodelled-builtin, unmodelled-dunder
-s329_builtin_instance_attrs | reject | unmodelled-builtin, unmodelled-dunder
-s32_number_dunders | reject | unmodelled-builtin, unmodelled-dunder
-s330_builtin_instance_write | reject | unmodelled-builtin
-s331_getattr_hook_depth | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s332_method_wrapper_depth | reject | unmodelled-builtin, unmodelled-dunder
-s333_class_annotations | reject | rigid-shapes, unmodelled-dunder
-s334_comp_clauses_calls | reject | unmodelled-builtin, unmodelled-dunder
-s335_comp_functions_calls | reject | unmodelled-builtin, unmodelled-dunder
+s328_setattr_slot_depth | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
+s329_builtin_instance_attrs | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s32_number_dunders | reject | identity, unmodelled-builtin, unmodelled-dunder
+s330_builtin_instance_write | reject | rigid-shapes, unmodelled-builtin, unmodelled-member
+s331_getattr_hook_depth | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-builtin
+s332_method_wrapper_depth | reject | class-body, nested-class, rebinding, unmodelled-builtin, unmodelled-dunder
+s333_class_annotations | reject | class-body, identity, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s334_comp_clauses_calls | reject | comprehension-shape, dynamic-code, unmodelled-dunder, walrus
+s335_comp_functions_calls | reject | class-body, comprehension-shape, dynamic-code, global-nonlocal, lambda-parameters, nested-class, unmodelled-builtin, unmodelled-dunder, walrus
 s336_int_mod_tuple | admit
 s337_dict_eq_compaction | reject | user-equality
-s338_mappingproxy_compare | reject | rigid-shapes, unmodelled-builtin, user-equality
-s339_modulespec_compare | reject | builtins-module, dynamic-import, unmodelled-builtin, unmodelled-dunder
-s33_repeat_index | admit
+s338_mappingproxy_compare | reject | dynamic-code, identity, rigid-shapes, user-equality
+s339_modulespec_compare | reject | builtins-module, class-body, dynamic-code, dynamic-import, unmodelled-dunder
+s33_repeat_index | reject | slice
 s340_str_fold_format | admit
 s341_dict_eq_copy | reject | user-equality
 s342_instance_dict_eq | reject | rigid-shapes, user-equality
 s343_dict_copy_repr | reject | unmodelled-builtin
 s344_dict_str_table_convert | reject | unmodelled-dunder, user-equality
-s345_modulespec_ne | reject | builtins-module, dynamic-import
+s345_modulespec_ne | reject | builtins-module, class-body, dynamic-import
 s346_dict_failed_write | reject | unmodelled-dunder, user-equality
 s347_dict_iter_convert | reject | unmodelled-dunder, user-equality
 s348_dict_int_keys_update | admit
-s349_property_dict_eq | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
-s34_container_dunders | reject | unmodelled-builtin, unmodelled-dunder
+s349_property_dict_eq | reject | computed-base, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+s34_container_dunders | reject | identity, unmodelled-builtin, unmodelled-dunder, value-constant
 s350_str_fold_subscript | admit
-s351_str_leaf_mod_tuple | reject | unmodelled-dunder
+s351_str_leaf_mod_tuple | reject | unmodelled-dunder, value-constant
 s352_str_fold_subscript_forms | reject | unmodelled-dunder
-s353_str_fold_overreject | reject | unmodelled-builtin, unmodelled-dunder
-s354_iter_property | reject | unmodelled-builtin, unmodelled-dunder
+s353_str_fold_overreject | reject | dynamic-code, slice, unmodelled-dunder
+s354_iter_property | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s355_iter_property_getitem | reject | unmodelled-dunder
-s356_method_descriptor_dunders | reject | unmodelled-dunder, user-equality
+s356_method_descriptor_dunders | reject | class-body, unmodelled-builtin, unmodelled-dunder, unmodelled-member, user-equality
 s357_repr_property_raises | reject | unmodelled-builtin, unmodelled-dunder
-s358_seq_slot_other_type | reject | unmodelled-dunder
-s359_seq_slot_binary_other_type | reject | unmodelled-dunder
-s35_live_set_walks | reject | user-equality
-s360_seq_slot_compare | reject | user-equality
-s361_seq_slot_reflected | admit
+s358_seq_slot_other_type | reject | class-body, unmodelled-dunder
+s359_seq_slot_binary_other_type | reject | class-body, unmodelled-dunder
+s35_live_set_walks | reject | global-nonlocal, hashing, user-equality
+s360_seq_slot_compare | reject | class-body, unmodelled-dunder, user-equality
+s361_seq_slot_reflected | reject | value-constant
 s362_seq_slot_subclass_radd | admit
-s363_seq_slot_subclass_alias | reject | unmodelled-dunder
+s363_seq_slot_subclass_alias | reject | class-body, unmodelled-dunder
 s364_module_frame_depth_runs | admit
 s365_module_frame_depth_stops | admit
 s366_utf8_bom | admit
 s367_coding_line | reject | unmodelled-syntax
 s368_sym_hash_member | reject | unmodelled-dunder
 s369_sym_hash_member_second | reject | unmodelled-dunder
-s36_rich_twice | reject | unmodelled-builtin, user-equality
+s36_rich_twice | reject | global-nonlocal, unmodelled-builtin, user-equality
 s370_long_class_name_write | admit
-s37_rich_once | reject | unmodelled-builtin, user-equality
+s37_rich_once | reject | global-nonlocal, unmodelled-builtin, user-equality
 s38_seq_order_raw | admit
 s39_len_overflow | admit
 s40_len_index | admit
-s41_list_in_mutation | reject | user-equality
-s42_list_eq_mutation | reject | user-equality
+s41_list_in_mutation | reject | slice, user-equality
+s42_list_eq_mutation | reject | slice, user-equality
 s43_iadd_iterable | admit
-s44_call_instance | reject | unmodelled-dunder
-s45_getattr_instance | reject | unmodelled-dunder
-s46_super_class | reject | unmodelled-builtin, unmodelled-dunder
-s47_set_only_descr | reject | rigid-shapes, unmodelled-dunder
+s44_call_instance | reject | class-body, unmodelled-dunder
+s45_getattr_instance | reject | class-body, mro-bypass
+s46_super_class | reject | identity, unmodelled-builtin, unmodelled-dunder
+s47_set_only_descr | reject | class-body, rigid-shapes, unmodelled-dunder
 s48_dict_assign | reject | rigid-shapes
-s49_meta_property_set | reject | metaclass, rigid-shapes, unmodelled-builtin
-s50_meta_data_descr | reject | metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
-s51_meta_prepare | reject | metaclass, unmodelled-builtin
-s52_type_ns_copy | reject | dynamic-code, unmodelled-builtin
-s53_type_module | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+s49_meta_property_set | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-member
+s50_meta_data_descr | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s51_meta_prepare | reject | computed-base, dynamic-code, metaclass
+s52_type_ns_copy | reject | dynamic-code
+s53_type_module | reject | dynamic-code, unmodelled-dunder
 s54_init_subclass_chain | reject | unmodelled-dunder
-s55_new_static | reject | unmodelled-builtin, unmodelled-dunder
-s56_bool_base | admit
+s55_new_static | reject | dynamic-code, identity, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s56_bool_base | reject | computed-base
 s57_isinstance_class | reject | mro-bypass
-s58_isinstance_class | reject | mro-bypass, unmodelled-dunder
-s59_classmethod_property | reject | unmodelled-builtin
-s60_pow_ternary | admit
-s61_object_setattr_type | reject | rigid-shapes, unmodelled-dunder
-s62_setattr_other_descr | reject | unmodelled-dunder
-s63_module_class | reject | builtins-module, module-value, unmodelled-builtin, unmodelled-member
-s64_contains_none | reject | unmodelled-dunder
-s65_meta_class_getitem | reject | metaclass, unmodelled-builtin, unmodelled-dunder
-s66_type_two_args | reject | dynamic-code, unmodelled-builtin
+s58_isinstance_class | reject | class-body, mro-bypass, unmodelled-dunder
+s59_classmethod_property | reject | function-decorator
+s60_pow_ternary | reject | unmodelled-dunder
+s61_object_setattr_type | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s62_setattr_other_descr | reject | class-body, mro-bypass, unmodelled-dunder
+s63_module_class | reject | builtins-module, dynamic-code, identity, module-value, unmodelled-member
+s64_contains_none | reject | class-body, unmodelled-dunder
+s65_meta_class_getitem | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
+s66_type_two_args | reject | dynamic-code
 s67_property_setter | reject | rigid-shapes
-s68_mro_override | reject | metaclass, unmodelled-builtin
+s68_mro_override | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin
 s69_del_unset_slot | reject | rigid-shapes
 s70_set_nonslot | admit
 s71_hash_eq_none | reject | user-equality
-s72_ne_once | reject | user-equality
-s73_lt_count | reject | unmodelled-builtin
-s74_getattr_side | reject | unmodelled-dunder
+s72_ne_once | reject | global-nonlocal, user-equality
+s73_lt_count | reject | global-nonlocal, unmodelled-builtin
+s74_getattr_side | reject | global-nonlocal, mro-bypass
 s75_init_subclass_explicit | reject | unmodelled-dunder
-s76_eq_list_member_user | reject | unmodelled-builtin, user-equality
-s77_depth_margin_600 | admit
-s78_depth_margin_850 | admit
-s79_nokeys_850 | admit
-s80_keysonly | admit
+s76_eq_list_member_user | reject | global-nonlocal, unmodelled-builtin, user-equality
+s77_depth_margin_600 | reject | rigid-shapes
+s78_depth_margin_850 | reject | rigid-shapes
+s79_nokeys_850 | reject | rigid-shapes
+s80_keysonly | reject | rigid-shapes
 s81_plain_property | admit
-s82_classmethod_static | reject | unmodelled-builtin
-s83_descr_check | reject | unmodelled-dunder
-s84_member_other_class | reject | rigid-shapes
-s85_getattribute_side_isinstance | reject | unmodelled-dunder
-s86_get_callable_instance | reject | unmodelled-dunder
-s87_list_eq_shrink_both | reject | user-equality
+s82_classmethod_static | reject | identity
+s83_descr_check | reject | class-body, unmodelled-dunder
+s84_member_other_class | reject | rigid-shapes, unmodelled-member
+s85_getattribute_side_isinstance | reject | global-nonlocal, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s86_get_callable_instance | reject | class-body, unmodelled-dunder
+s87_list_eq_shrink_both | reject | slice, user-equality
 s88_init_subclass_assigned | reject | rigid-shapes, unmodelled-dunder
 s89_type_readonly_member | reject | rigid-shapes, unmodelled-dunder
-s90_isinstance_tuple_meta | reject | metaclass, mro-bypass, unmodelled-builtin
-s91_pow_messages | admit
-s92_set_name_order | reject | unmodelled-dunder
-s93_super_class_getattr | admit
-s94_new_wrapped_call | reject | rigid-shapes, unmodelled-dunder
-s95_prepare_inherited | reject | metaclass, unmodelled-builtin
-s96_set_callable_instance | reject | unmodelled-dunder
-s97_getattr_static | reject | unmodelled-builtin, unmodelled-dunder
-s98_type_with_module | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
-s99_new_via_instance | reject | unmodelled-builtin, unmodelled-dunder
-t01_assign | reject | unmodelled-builtin
+s90_isinstance_tuple_meta | reject | computed-base, dynamic-code, metaclass, mro-bypass
+s91_pow_messages | reject | unmodelled-dunder
+s92_set_name_order | reject | class-body, unmodelled-dunder
+s93_super_class_getattr | reject | unmodelled-builtin
+s94_new_wrapped_call | reject | identity, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s95_prepare_inherited | reject | computed-base, dynamic-code, metaclass
+s96_set_callable_instance | reject | class-body, unmodelled-dunder
+s97_getattr_static | reject | mro-bypass
+s98_type_with_module | reject | dynamic-code, unmodelled-dunder
+s99_new_via_instance | reject | dynamic-code, identity, mro-bypass, unmodelled-builtin, unmodelled-dunder
+t01_assign | reject | unmodelled-builtin, value-constant
 t02_operators | reject | unmodelled-syntax
 t03_if_else | admit
 t04_while | admit
@@ -800,27 +800,27 @@ t07_try_except | admit
 t08_try_finally | admit
 t09_nested_try | admit
 t10_except_type | admit
-t11_with | reject | unmodelled-dunder
-t12_class | admit
+t11_with | admit
+t12_class | reject | class-body
 t13_fstring | admit
 t14_bool_short | admit
 t15_ifexp | admit
 t16_chained_cmp | admit
 t17_import | reject | unmodelled-member, unmodelled-module
-t18_data_struct | admit
+t18_data_struct | reject | slice
 t19_attribute | admit
 t20_raise | admit
 t21_combined | reject | unmodelled-module
 t22_star_args | admit
 t23_kwargs_boto3 | reject | unmodelled-member, unmodelled-module
 t24_assert | admit
-t25_tuple_unpack | reject | unmodelled-builtin
-t26_with_as_use | reject | unmodelled-dunder
+t25_tuple_unpack | admit
+t26_with_as_use | admit
 t27_module_vars | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
 t28_try_else | admit
-t29_dict_unpack | admit
+t29_dict_unpack | reject | dict-unpacking
 t30_loop_try_nested | admit
-tc01_literals | admit
+tc01_literals | reject | value-constant
 tc02_arithmetic | admit
 tc03_string_ops | admit
 tc04_comparisons | admit

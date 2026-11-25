@@ -1,0 +1,9 @@
+--- stdout 54
+RuntimeError dictionary changed size during iteration
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

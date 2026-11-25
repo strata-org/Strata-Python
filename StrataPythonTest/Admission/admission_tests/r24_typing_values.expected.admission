@@ -1,0 +1,15 @@
+9:8-9:12 not yet unmodelled-member: typing.List used as a value
+9:28-9:32 not yet unmodelled-member: typing.List used as a value
+9:37-9:40 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+12:8-12:11 not yet computed-base: the base typing.Any of class C, whose layout and class creation the rules don't model
+12:8-12:11 not yet unmodelled-member: typing.Any used as a value
+16:8-16:41 not yet computed-base: a subscripted base of class L: List[…] with an argument that isn't a program class, a builtin, None or a subscripted builtin generic
+16:8-16:12 not yet unmodelled-member: typing.List used as a value
+16:28-16:32 not yet unmodelled-member: typing.List used as a value
+20:11-20:23 not yet typing-name-binding: List, which PyLate v0 reads by its spelling in an annotation, bound to something else
+24:19-24:23 not yet unmodelled-member: typing.List used as a value
+25:18-25:23 not yet unmodelled-member: typing.Union used as a value
+25:24-25:27 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+26:6-26:9 not yet unmodelled-member: typing.List used as a value
+27:19-27:30 not yet unmodelled-member: typing.List used as a value
+28:21-28:24 not yet unmodelled-member: typing.List used as a value

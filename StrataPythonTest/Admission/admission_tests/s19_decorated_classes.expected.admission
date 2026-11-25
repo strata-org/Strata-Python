@@ -1,2 +1,6 @@
+17:1-17:5 by design class-decorator: a decorator of class C other than @dataclass
+23:0-24:10 by design hashing: dataclass P without frozen=True
+27:1-27:12 by design class-decorator: a decorator of class R other than @dataclass
+29:4-29:9 not yet class-body: a statement of class R's body other than a method, a field declaration, a literal __slots__ or a docstring
 32:8-32:9 not yet computed-base: a base of class D that the pass can't resolve
-43:0-43:3 by design rigid-shapes: P.y written outside the class statement
+43:0-43:3 by design rigid-shapes: P.y written after the class statement

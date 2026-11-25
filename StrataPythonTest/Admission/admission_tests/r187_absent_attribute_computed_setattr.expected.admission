@@ -1,0 +1,1 @@
+10:6-10:11 not yet unmodelled-member: a.foo: no type and no program class has foo, and the program writes attributes by computed names, which may give an object foo

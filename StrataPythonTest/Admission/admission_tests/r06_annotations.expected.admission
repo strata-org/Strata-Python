@@ -1,3 +1,4 @@
 2:9-2:26 by design annotations: an annotation of f
+2:9-2:24 by design annotations: the annotation name next_annotation: nothing binds it
 2:32-2:43 by design annotations: an annotation of f
 6:3-6:22 not yet unmodelled-member: the annotation of x with a string that isn't a dotted name or with Annotated metadata that isn't a constant, which the rules don't read yet

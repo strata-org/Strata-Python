@@ -1,0 +1,4 @@
+5:4-7:34 by design mro-bypass: __new__ defined
+6:14-6:21 not yet unmodelled-member: cls.mro: a value of the program may have mro at type.mro, which the list doesn't hold
+7:15-7:29 not yet unmodelled-dunder: object.__new__
+7:15-7:21 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

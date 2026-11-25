@@ -1,0 +1,1 @@
+9:18-9:30 not yet unmodelled-member: tb.tb_lineno: a value of the program may have tb_lineno at traceback.tb_lineno, which the list doesn't hold

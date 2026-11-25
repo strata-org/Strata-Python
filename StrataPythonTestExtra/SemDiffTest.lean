@@ -11,12 +11,15 @@ meta import StrataPythonTest.Util.SemDiff
 
 /-! # The Python semantics against CPython
 
-Runs every program of three suites with the Python semantics and compares its trace with CPython
+Runs every program of four suites with the Python semantics and compares its trace with CPython
 3.12's (`StrataPythonTest.Util.SemDiff`): the corpus `StrataPythonTest/Dyn/dyn_tests/`, whose
 verdicts are pinned in `StrataPythonTest/Dyn/sem_expected.txt`, the test programs
 `StrataPythonTest/tests/`, whose verdicts are pinned in `StrataPythonTest/Dyn/sem_tests_expected.txt`,
-and the programs of the library modules' models `StrataPythonTest/Dyn/sem_modules/`, whose
-verdicts are pinned in `StrataPythonTest/Dyn/sem_modules_expected.txt` (`Strata.Dyn.Exec.Diff`).  The test fails on any change of verdict:
+the programs of the library modules' models `StrataPythonTest/Dyn/sem_modules/`, whose
+verdicts are pinned in `StrataPythonTest/Dyn/sem_modules_expected.txt`, and the dict
+comprehensions with several `for` clauses and tuple targets that the admission pass admits
+(CMPR-1), `StrataPythonTest/Dyn/sem_comprehensions/`, whose verdicts are pinned in
+`StrataPythonTest/Dyn/sem_comprehensions_expected.txt` (`Strata.Dyn.Exec.Diff`).  The test fails on any change of verdict:
 
 * `agree`: the two traces are equal;
 * `gap`: the run stops with a gap, after agreeing with CPython up to it, or the translator does
@@ -51,14 +54,17 @@ private structure Suite where
   verdicts : System.FilePath
   keepRejected : Bool
 
-/-- The corpus, with its goldens beside its programs, and the test programs. -/
+/-- The suites: the corpus, the test programs, the models' programs and the comprehensions. -/
 private meta def suites : List Suite := [
   ⟨"corpus", "StrataPythonTest" / "Dyn" / "dyn_tests", "StrataPythonTest" / "Dyn" / "dyn_tests",
     "StrataPythonTest" / "Dyn" / "sem_expected.txt", true⟩,
   ⟨"tests", "StrataPythonTest" / "tests", "StrataPythonTest" / "Dyn" / "test_traces",
     "StrataPythonTest" / "Dyn" / "sem_tests_expected.txt", false⟩,
   ⟨"modules", "StrataPythonTest" / "Dyn" / "sem_modules", "StrataPythonTest" / "Dyn" / "sem_modules",
-    "StrataPythonTest" / "Dyn" / "sem_modules_expected.txt", true⟩]
+    "StrataPythonTest" / "Dyn" / "sem_modules_expected.txt", true⟩,
+  ⟨"comprehensions", "StrataPythonTest" / "Dyn" / "sem_comprehensions",
+    "StrataPythonTest" / "Dyn" / "sem_comprehensions",
+    "StrataPythonTest" / "Dyn" / "sem_comprehensions_expected.txt", true⟩]
 
 /-- The golden of a program that the translator rejects, in a suite that doesn't keep its trace. -/
 private meta def rejectedTrace : String := "--- not kept: the translator rejects the program\n"

@@ -1,0 +1,3 @@
+9:15-9:20 not yet unmodelled-builtin: super, other than as super().name(…) directly in a method
+12:12-12:17 not yet unmodelled-builtin: super, other than as super().name(…) directly in a method
+17:19-17:24 not yet unmodelled-builtin: super, other than as super().name(…) directly in a method

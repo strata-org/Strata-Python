@@ -2,5 +2,5 @@
 7:16-7:40 by design introspection: from sys import setrecursionlimit as srl, a member of sys that the pass doesn't admit
 9:0-9:21 by design introspection: sys.setrecursionlimit, a member of sys that the pass doesn't admit
 10:0-10:19 by design introspection: sys.setrecursionlimit, a member of sys that the pass doesn't admit
-11:0-11:7 not yet unmodelled-builtin: getattr
+11:0-11:33 by design introspection: sys.setrecursionlimit, a member of sys that the pass doesn't admit
 11:8-11:11 by design module-value: the module sys used as a value

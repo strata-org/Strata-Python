@@ -1,0 +1,4 @@
+5:4-6:12 not yet nested-class: class K not at the module's top level
+5:4-6:12 by design rebinding: class K defined in a loop, which binds it on each pass
+10:4-11:12 not yet nested-class: class W not at the module's top level
+10:4-11:12 by design rebinding: class W defined in a loop, which binds it on each pass

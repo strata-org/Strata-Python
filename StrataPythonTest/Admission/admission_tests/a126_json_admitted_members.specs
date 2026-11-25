@@ -1,1 +1,1 @@
-json: loads, dumps, JSONDecodeError
+json: loads, dumps, JSONDecodeError(ValueError)

@@ -1,2 +1,2 @@
-3:6-3:16 by design identity: is with a literal
-3:18-3:25 by design identity: is with a literal
+3:6-3:16 by design identity: is other than against None, True or False
+3:18-3:25 by design identity: is other than against None, True or False

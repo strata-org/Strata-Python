@@ -1,0 +1,18 @@
+22:8-22:18 not yet computed-base: a subscripted base of class K: tuple[…], a subscripted builtin other than dict, list or set
+26:8-26:22 not yet computed-base: a subscripted base of class F: frozenset[…], a subscripted builtin other than dict, list or set
+30:8-30:23 not yet computed-base: a subscripted base of class T: Tuple[…], a subscripted typing member other than List, Set or Dict
+34:8-34:14 not yet computed-base: a subscripted base of class A: a subscript of something other than dict, list, set, List, Set or Dict
+38:8-38:14 not yet computed-base: a subscripted base of class B: a subscript of something other than dict, list, set, List, Set or Dict
+42:8-42:32 not yet computed-base: a subscripted base of class E: a subscript of something other than dict, list, set, List, Set or Dict
+46:8-46:23 not yet computed-base: a subscripted base of class C: a subscript of a value that may be subscripted already, e.g. B[str] after B = List[int]
+50:8-50:27 not yet computed-base: a subscripted base of class D: a subscript of a value that may be subscripted already, e.g. B[str] after B = List[int]
+54:8-54:22 not yet computed-base: a subscripted base of class G: a subscript of a value that may be subscripted already, e.g. B[str] after B = List[int]
+58:8-58:17 not yet computed-base: a subscripted base of class H: Dict[…] with 1 argument, where Dict takes 2
+62:8-62:27 not yet computed-base: a subscripted base of class I: Dict[…] with 3 arguments, where Dict takes 2
+66:8-66:22 not yet computed-base: a subscripted base of class J: List[…] with 2 arguments, where List takes 1
+70:8-70:17 not yet computed-base: a subscripted base of class L: Set[…] with 2 arguments, where Set takes 1
+74:8-74:19 not yet computed-base: a subscripted base of class M: List[…] with an argument that isn't a program class, a builtin, None or a subscripted builtin generic
+78:8-78:15 not yet computed-base: a subscripted base of class N: a subscript of a value that may be subscripted already, e.g. B[str] after B = List[int]
+82:8-82:15 not yet computed-base: a subscripted base of class O: a subscript of a value that may be subscripted already, e.g. B[str] after B = List[int]
+86:8-86:15 not yet computed-base: a subscripted base of class R: a subscript of a value that may be subscripted already, e.g. B[str] after B = List[int]
+90:8-90:21 not yet computed-base: a subscripted base of class U: List[…] with an argument that isn't a program class, a builtin, None or a subscripted builtin generic

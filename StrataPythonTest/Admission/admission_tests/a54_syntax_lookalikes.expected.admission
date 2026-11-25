@@ -1,0 +1,10 @@
+unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+unchecked instance-kind-change: PyLate v0 didn't analyse Q.__init__
+unchecked nan-key: PyLate v0 didn't analyse Q.__init__
+unchecked comprehension-effects: PyLate v0 didn't analyse Q.__init__
+unchecked computed-attribute-name: PyLate v0 didn't analyse Q.__init__
+unchecked starred-source: PyLate v0 didn't analyse Q.__init__

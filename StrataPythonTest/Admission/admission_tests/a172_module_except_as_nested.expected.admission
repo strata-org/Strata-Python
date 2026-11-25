@@ -1,0 +1,10 @@
+unchecked first-write-after-init: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked getitem-iteration: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked class-member-write: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked nan-key: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: handler-name-collision
+unchecked starred-source: PyLate v0 doesn't analyse the module: handler-name-collision

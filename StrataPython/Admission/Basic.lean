@@ -32,7 +32,8 @@ inductive Reason where
 /-- A rule of the admission pass. -/
 inductive Rule where
   /-- Code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`,
-  `breakpoint`, `types.FunctionType`, `type` with other than one argument. -/
+  `dir()`, `breakpoint`, `types.FunctionType`, `type` other than one-argument `type(x)` as an
+  operand of `==` or `!=`, a function's `__code__` or `__defaults__`. -/
   | dynamicCode
   /-- A module imported by a computed name (`__import__`, `importlib`), `from m import *`, or a module-level `__getattr__`. -/
   | dynamicImport
@@ -49,29 +50,39 @@ inductive Rule where
   (`sysAdmittedMembers`), e.g. `sys.setrecursionlimit` or `sys.excepthook`
   (`moduleMemberDenied`). -/
   | introspection
-  /-- `id`, and `is` on values whose identity CPython leaves undefined. -/
+  /-- `id` other than as a positional argument of `print` or as an operand of `==` or `!=` against
+  another `id(...)`, and `is` or `is not` other than against the literal `None`, `True` or
+  `False`. -/
   | identity
-  /-- A hash that disagrees with equality: `unsafe_hash=True` without `frozen=True`, `field(hash=True, compare=False)`. -/
+  /-- A hash that disagrees with equality: a dataclass without `frozen=True`, `field(hash=True,
+  compare=False)`, a `__hash__` computed from fields without `frozen=True`. -/
   | hashing
-  /-- An annotation that is not a type: Python 3.12 evaluates it. -/
+  /-- An annotation that is not a type: Python 3.12 evaluates it. The value of a module-level type
+  alias, a name bound once at the module's top level to a value that names a typing member or
+  subscripts a builtin generic, gets the same rules, since CPython evaluates it at once
+  (`checkTypeAliasValues`). -/
   | annotations
   /-- A module used as a value, by a name or by an attribute chain, e.g. `[p.q]` after
   `import p.q`, anywhere but as the base of an attribute access. -/
   | moduleValue
-  /-- A write that changes an object's set of attributes or replaces its namespace, or any use of
-  an object's `__dict__`. -/
+  /-- A write that changes an object's set of attributes or replaces its namespace, a write of a
+  class's attribute after its class statement, or any use of an object's `__dict__`. -/
   | rigidShapes
-  /-- A write to `__class__` or `__bases__` in a function, a lambda or a generator expression. -/
+  /-- A write to `__class__`, `__bases__` or `__mro__`, or a `__class__` field, which a dataclass's
+  constructor writes. -/
   | frozenClassGraph
-  /-- An override that bypasses the class hierarchy or a builtin collection's own lookup. -/
+  /-- An override that bypasses the class hierarchy or a builtin collection's own lookup, or an
+  attribute hook (`__getattr__`, `__getattribute__`, `__setattr__`, `__delattr__`) or `__new__`. -/
   | mroBypass
   /-- A class body whose names depend on run-time values, or that binds a name twice. -/
   | classNamespace
   /-- A metaclass: a class that derives from `type`, the `metaclass=` keyword, or a hook that
   only a metaclass uses, such as `__prepare__`. -/
   | metaclass
-  /-- A second binding of a name that class declarations rely on, or a binding of a builtin's
-  name where a class statement can see it. -/
+  /-- A second binding of a name that class declarations rely on (a class statement in a loop binds
+  its name on each pass), a binding of a builtin's name (in a class body, only one that the class
+  body reads outside its methods' bodies, e.g. in a decorator or a default), or a program module
+  that shadows a module the pass models. -/
   | rebinding
   /-- Modules of the program that import each other in a cycle. -/
   | importCycle
@@ -84,17 +95,34 @@ inductive Rule where
   | unmodelledBuiltin
   /-- A dunder attribute or method that has no model yet. -/
   | unmodelledDunder
-  /-- `getattr` or `hasattr` with a computed attribute name. -/
+  /-- A name of `getattr`, `hasattr`, `setattr` or `delattr` that attribute syntax can't spell: a
+  literal that isn't an identifier, e.g. `"a-b"`, or a private name `"__x"` inside a class, which
+  CPython doesn't rename as it renames `o.__x`; `getattr` or `hasattr` used other than as a
+  callee; or `str.format` and `format_map` on a format string that isn't a literal or whose
+  fields read attributes or items. -/
   | computedName
-  /-- A class base the pass can't resolve, e.g. `class C(*bases)` or `class C(make())`. -/
+  /-- A class base the pass can't resolve, e.g. `class C(*bases)` or `class C(make())`, a base that
+  may be a class outside the program, a base whose layout and class creation the rules don't model
+  (`BaseRef.unmodelledClasses`), e.g. `int`, a subscripted base other than `dict[…]`, `list[…]`,
+  `set[…]`, `List[T]`, `Set[T]` or `Dict[K, V]` (`subscriptedBaseProblem?`), or bases with more
+  than 4 possible MROs (SHAPE-7). -/
   | computedBase
+  /-- A class statement that CPython 3.12 fails to create in a world that its bases allow: two
+  bases that are the same class, bases with no consistent MRO, bases whose instance layouts
+  conflict, a nonempty `__slots__` on a subclass of `tuple` or `bytes`, a TypedDict with a base
+  that is neither a TypedDict nor `Generic`, a `__slots__` entry that isn't an identifier, or a
+  `__slots__` entry that the class body also binds; and a `@dataclass` that CPython 3.12 refuses
+  or reads differently. The rule models the layouts of every class that `computed-base` admits as
+  a base. -/
+  | classCreation
   /-- A user `__eq__`, `__ne__` or `__hash__`, until their verified form exists. -/
   | userEquality
   /-- A binding of the attribute `keys` on a program object: a method, a class attribute, a
   `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`,
   `dict(o)` and `d.update(o)`, which the rules don't model. -/
   | keysBinding
-  /-- A construct of the Python syntax that no rule admits yet (`checkSyntax`). -/
+  /-- A construct of the Python syntax that no rule admits yet (`checkSyntax`), also in the
+  literal format string of a call of `str.format` or `str.format_map` (`formatFieldProblem?`). -/
   | unmodelledSyntax
   /-- A module that CPython 3.12's compiler refuses for a reason that the translator's scope
   pass finds (`Dyn.PyScope.analyze`): a `global` or `nonlocal` declaration that conflicts with a
@@ -106,6 +134,68 @@ inductive Rule where
   that doesn't come through it, e.g. a `.ion` file that `pydyn` or `pyAnalyze` reads. It misses
   the compiler's other errors, e.g. `x = *a`, which `unmodelled-syntax` rejects. -/
   | syntaxError
+  /-- An `except` type that may not name an exception class, or a tuple of them, when its clause
+  is tested: evaluating it then could raise. -/
+  | exceptClause
+  /-- A `class` statement that isn't a statement of the module body itself, e.g. one in a function, a loop or an `if`. -/
+  | nestedClass
+  /-- A function decorator other than `@property`, a property's `@N.setter`, `@classmethod` and `@staticmethod` in a class body. -/
+  | functionDecorator
+  /-- A generator function: `yield` or `yield from`. Before generators are admitted, the list of
+  builtins needs a way to mark a method that admits fewer forms than CPython's: `generator.throw`
+  admits no traceback argument (`admission_signatures.py`'s `UNFLAGGED_NARROWER`). -/
+  | generator
+  /-- A coroutine: `async def`, `await`, `async for`, `async with`, or an async comprehension; and
+  the `asyncio` package, whose `gather` CMPR-5 restricts. -/
+  | coroutine
+  /-- A class decorator other than `@dataclass` with literal known arguments, or `dataclass` used
+  other than as a class decorator. `slots=True` is no known argument: `@dataclass` then returns a
+  new class. -/
+  | classDecorator
+  /-- A function without a body (a stub) whose return type is open: its return annotation is
+  missing, or something that the returned value can hold (through generic arguments, unions, and
+  the bases and fields of classes) is `typing.Any`, `object`, a generic without type arguments, a
+  field without an annotation, or a name that the pass doesn't follow. A parameter's annotation
+  has no `Any`, and no name that the pass doesn't follow. -/
+  | stubContract
+  /-- A stub whose return type has a string, a forward reference that the pass doesn't resolve
+  yet. A field's string that is a plain name, and `Literal`'s strings, are no such reference. -/
+  | stubForwardReference
+  /-- A `global` or `nonlocal` statement. -/
+  | globalNonlocal
+  /-- An assignment expression, `x := e`. -/
+  | walrus
+  /-- A `lambda` with parameters other than plain positional ones: defaults, `*args`, `**kwargs`, keyword-only or positional-only parameters. -/
+  | lambdaParameters
+  /-- A class body statement other than a method, an annotated field without a default whose name has no parentheses, `__slots__` bound to a literal tuple or list of strings, a docstring, `pass` and `...`. -/
+  | classBody
+  /-- A list or set comprehension or a generator expression with more than one `for` clause or a
+  target that isn't a name, or a dict comprehension whose target isn't a name or a flat tuple of two
+  or more names, or that binds a name twice. -/
+  | comprehensionShape
+  /-- A generator expression other than the sole argument of an eager builtin (`list`, `tuple`,
+  `set`, `dict`, `sum`, `min`, `max`, `sorted`, `any`, `all`, `str.join`), or a lazy builtin
+  (`zip`, `enumerate`, `map`, `filter`, `reversed`) other than called where something consumes
+  its iterator once: as the iterable of a `for` statement or of a comprehension, or as the first
+  positional argument of an eager builtin (the sole one for `min` and `max`). -/
+  | generatorExpression
+  /-- A slice, `a[i:j]`. -/
+  | slice
+  /-- `**mapping` in a dict display. -/
+  | dictUnpacking
+  /-- A `match` statement. -/
+  | matchStatement
+  /-- PEP 695 type parameters (`def f[T]`, `class C[T]`) and the `type` statement. -/
+  | typeParameters
+  /-- A `bytes` or complex constant, or `...` other than inside an annotation, as a stub's body
+  (`isStubBody`) or as a class's whole body. -/
+  | valueConstant
+  /-- A parameter's constant default that isn't a value that PyLate v0 builds for the parameter's
+  annotation, as it reads the annotation, e.g. `def f(x: bool = "a")`. -/
+  | defaultAnnotation
+  /-- A binding of a name that PyLate v0 reads by its spelling in an annotation, e.g. `List = str`,
+  to something other than the member of `typing` of that name. -/
+  | typingNameBinding
   /-- A loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes
   another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise,
   so this may also reject a program that raises before the loop. -/
@@ -142,23 +232,48 @@ def Rule.id : Rule → String
   | .unmodelledDunder => "unmodelled-dunder"
   | .computedName => "computed-name"
   | .computedBase => "computed-base"
+  | .classCreation => "class-creation"
   | .userEquality => "user-equality"
   | .keysBinding => "keys-binding"
   | .unmodelledSyntax => "unmodelled-syntax"
   | .syntaxError => "syntax-error"
+  | .exceptClause => "except-clause"
+  | .nestedClass => "nested-class"
+  | .functionDecorator => "function-decorator"
+  | .generator => "generator"
+  | .coroutine => "coroutine"
+  | .classDecorator => "class-decorator"
+  | .stubContract => "stub-contract"
+  | .stubForwardReference => "stub-forward-reference"
+  | .globalNonlocal => "global-nonlocal"
+  | .walrus => "walrus"
+  | .lambdaParameters => "lambda-parameters"
+  | .classBody => "class-body"
+  | .comprehensionShape => "comprehension-shape"
+  | .generatorExpression => "generator-expression"
+  | .slice => "slice"
+  | .dictUnpacking => "dict-unpacking"
+  | .matchStatement => "match"
+  | .typeParameters => "type-parameters"
+  | .valueConstant => "value-constant"
+  | .defaultAnnotation => "default-annotation"
+  | .typingNameBinding => "typing-name-binding"
   | .mutationDuringIteration => "mutation-during-iteration"
   | .getitemIteration => "getitem-iteration"
   | .typedDictShape => "typed-dict-shape"
 
 /-- Every rule (`Rule.mem_all`). -/
 def Rule.all : List Rule :=
-  [.dynamicCode, .dynamicImport, .threadsSignals, .finalization, .rawMemory, .builtinsModule,
-   .introspection, .identity, .hashing, .annotations, .moduleValue, .rigidShapes,
+  [.dynamicCode, .dynamicImport, .threadsSignals, .finalization, .rawMemory,
+   .builtinsModule, .introspection, .identity, .hashing, .annotations, .moduleValue, .rigidShapes,
    .frozenClassGraph, .mroBypass, .classNamespace, .metaclass, .rebinding, .importCycle,
    .unmodelledModule, .unmodelledMember, .unmodelledBuiltin, .unmodelledDunder, .computedName,
-   .computedBase, .userEquality, .keysBinding, .unmodelledSyntax, .syntaxError,
-   .mutationDuringIteration, .getitemIteration,
-   .typedDictShape]
+   .computedBase, .classCreation, .userEquality, .keysBinding, .syntaxError, .exceptClause, .nestedClass, .functionDecorator,
+   .generator, .coroutine, .classDecorator, .stubContract, .stubForwardReference, .globalNonlocal,
+   .walrus, .lambdaParameters, .classBody, .comprehensionShape, .generatorExpression, .slice,
+   .dictUnpacking, .matchStatement, .typeParameters, .valueConstant, .unmodelledSyntax,
+   .defaultAnnotation, .typingNameBinding,
+   .mutationDuringIteration, .getitemIteration, .typedDictShape]
 
 /-- `Rule.all` lists every rule. -/
 theorem Rule.mem_all (r : Rule) : r ∈ Rule.all := by
@@ -166,7 +281,7 @@ theorem Rule.mem_all (r : Rule) : r ∈ Rule.all := by
 
 /-- What the rule rejects, in a few words, for the docs. -/
 def Rule.summary : Rule → String
-  | .dynamicCode => "code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`, `breakpoint`, `types.FunctionType`, `type` with other than one argument"
+  | .dynamicCode => "code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`, `dir()`, `breakpoint`, `types.FunctionType`, `type` other than one-argument `type(x)` as an operand of `==` or `!=` (e.g. `print(type(x))` or `t = type`), a function's `__code__` or `__defaults__`"
   | .dynamicImport => "a module imported by a computed name, `from m import *`, or a module-level `__getattr__`"
   | .threadsSignals => "threads and signals"
   | .finalization => "finalization and weak references"
@@ -174,27 +289,49 @@ def Rule.summary : Rule → String
   | .builtinsModule => "the builtins module"
   | .introspection =>
     "frames, tracebacks, code objects, `__self__`, every member of `sys` but those that only read a fact about the interpreter (`sysAdmittedMembers`), e.g. `sys.version_info` and `sys.getrecursionlimit`, also one that a model of `sys` declares, and every member of a module below `sys`, e.g. `sys.monitoring.register_callback`. So `sys.modules`, `sys.setrecursionlimit`, `sys.settrace`, `sys.excepthook` and an unknown member such as `sys.foo` are rejected. On a program object, such a name is an ordinary attribute"
-  | .identity => "`id`, and `is` on values whose identity CPython leaves undefined"
-  | .hashing => "a hash that disagrees with equality"
-  | .annotations => "an annotation that is not a type"
+  | .identity => "`id` other than as a positional argument of `print` or as an operand of `==` or `!=` against another `id(...)`, and `is` other than against `None`, `True` or `False`"
+  | .hashing => "a hash that disagrees with equality, or a dataclass without `frozen=True`"
+  | .annotations => "an annotation that is not a type, that reads a name not bound once before it or a member of another program module not bound once at that module's top level, or that CPython 3.12 can't evaluate, e.g. `int | \"K\"`, `List[Optional]`, `Optional[int, str]`, `List[\"class\"]` or `K[int]` for a plain class `K`. A module-level type alias is a name bound once at the module's top level to a value that names a typing member or subscripts a builtin generic. CPython evaluates its value at once, so the value gets the same check, e.g. `B = Dict[int]` is rejected. A form that CPython evaluates but the rules don't model yet, e.g. `Callable[...]` or a string forward reference that isn't a dotted name, is `unmodelled-member`"
   | .moduleValue => "a module used as a value"
-  | .rigidShapes => "a write that adds or deletes an attribute, any use of an object's `__dict__` (a read too), or a write to another module's attribute"
-  | .frozenClassGraph => "a write to `__class__` or `__bases__` in a function"
-  | .mroBypass => "an override that bypasses the class hierarchy, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass"
+  | .rigidShapes => "a write that adds or deletes an attribute or a module's global, e.g. `del x` at the module level, or a module-level `except E as e` when the module reads `e` outside the handlers that bind it, a write of a class's attribute after its class statement, a write of an attribute of a builtin value that the syntax shows, e.g. `[1].x = 2`, or `xs.append = 5` after `xs = [1]`, any use of an object's `__dict__` (a read too), or a write to another module's attribute"
+  | .frozenClassGraph => "a write to `__class__`, `__bases__` or `__mro__`, or a `__class__` field declared in a class body"
+  | .mroBypass => "an override that bypasses the class hierarchy, an attribute hook, or `__new__`, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass"
   | .classNamespace => "a class body whose names depend on run-time values, or that binds a name twice"
-  | .metaclass => "a metaclass"
-  | .rebinding => "a second binding of a name that class declarations rely on, or of a builtin's name where a class statement can see it"
+  | .metaclass => "a metaclass, a class keyword other than `metaclass=`, or a TypedDict's `total=` other than a literal `True` or `False`"
+  | .rebinding => "a second binding of a name that class declarations rely on, a class statement in a loop, a binding of a builtin's name (in a class body, one that the class body reads outside its methods), a program module that hides one of CPython's own modules or a module that the pass models, a name that one scope binds both to a module and to another value, or, in a package `p` with a program submodule `p.q`, a binding of `q` other than the import of that submodule, a read of `q` that no scope binds, or a read of `q` in a class body that also binds `q`, which may still get the module's `q`: importing `p.q` binds `q` in `p`"
   | .importCycle => "modules of the program that import each other in a cycle"
   | .unmodelledModule => "a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have"
-  | .unmodelledMember => "a member of an admitted module that has no model yet"
-  | .unmodelledBuiltin => "a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=`"
-  | .unmodelledDunder => "a dunder attribute or method that has no model yet, and `__mro__` other than on a program class"
-  | .computedName => "`getattr` or `hasattr` with a computed attribute name"
-  | .computedBase => "a class base that the pass can't resolve"
+  | .unmodelledMember => "a member of an admitted module that has no model yet, or a member of another program module that the module doesn't bind once at its top level, outside compound statements; a read of an attribute that the list of builtins (`Admission/Builtins.lean`) doesn't hold where the receiver may have it, e.g. `x.hex()`, which may read `float.hex`, or that a builtin value, function or class that the syntax shows doesn't have, where another type has it, e.g. `\"a\".append`; a read `K.n` of a program class `K` that no class of its MRO binds, `K.mro`, and an attribute of a program function; a plain read or a `getattr` without a default of a name that no type, no program class and no spec has, which raises AttributeError, in a program that writes or reads attributes by computed names, or in a program that imports a module of the specs or has a root function whose parameter's annotation admits a builtin type that the set lacks; a call of a data attribute, e.g. `(1).real()`, and a call of a method of a builtin value or class that the syntax shows, with arguments that its signature doesn't take; and a member of `sys` or `json` called with arguments that none of its admitted forms takes, or, if its admitted forms are only some of CPython's, used other than as a callee, e.g. `f = json.loads`"
+  | .unmodelledBuiltin => "a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=`; `int`, `float`, `bool`, `complex` or `object` other than as a type; a call of a builtin with arguments that none of its admitted forms takes, e.g. `iter(f, sentinel)`; and a builtin whose admitted forms are only some of CPython's, e.g. `min` or `iter`, other than as a callee, where a call that the rules don't see may use another form"
+  | .unmodelledDunder => "a dunder attribute or method that has no model yet, a dunder read on a builtin value, function or class that the syntax shows, e.g. `[].__len__()` or `iter.__call__`, or on a receiver that may be one, e.g. `(K if c else list).__len__`, a dunder read on a program class or on an instance of one that no class body of its MRO binds before a class outside the program, e.g. `D.__len__` or `D().__len__()` for `class D(list)`, a dataclass's generated `__init__`, or `K().__repr__()` for a class `K` whose body doesn't bind `__repr__`, a dunder read on a value whose type the syntax doesn't show, e.g. `x.__len__()` on a parameter `x` or `self.__len__()` on a method's first parameter, which a call through the class may pass any value, other than on `super()` in a method, and `__mro__` other than on a program class"
+  | .computedName => "a name of `getattr`, `hasattr`, `setattr` or `delattr` that attribute syntax can't spell, e.g. `\"a-b\"`, or `\"__x\"` inside a class, which CPython doesn't rename; `getattr` or `hasattr` used other than as a callee; or a format string that may read attributes or items"
+  | .computedBase => "a class base that the pass can't resolve, e.g. `class C(make())`, a base that may be a class outside the program, bases with more than 4 possible MROs, or a base whose layout and class creation the rules don't model, e.g. `int`, `bool` or `enum.Enum`. The rules model `object`, the program's classes, the builtin exceptions, the builtin collections, the typing aliases of `list`, `dict`, `set` and `tuple`, `TypedDict` and `FrozenInstanceError`. A subscripted base is admitted only as `dict[…]`, `list[…]` or `set[…]`, or as `List[T]`, `Set[T]` or `Dict[K, V]` whose arguments are builtin names other than those that start with `_`, `None`, program classes, and subscripted `list`, `dict`, `set`, `frozenset`, `tuple` or `type` (such as `type[int]`), for both forms of a head that isn't subscripted already. CPython 3.12 fails to create a class with a base such as `P[int]`, `List[int][str]`, `B[str]` after `B = List[int]`, or `Dict[int]`, and the rules don't admit the type arguments of other bases yet, e.g. of `tuple[int]` or `Tuple[int, int]`"
+  | .classCreation => "a class statement that CPython 3.12 fails to create in a world that its bases allow: a duplicate base, bases with no consistent MRO, bases whose instance layouts conflict, e.g. `class E(StopIteration, SystemExit)` or `class X(dict, list)`, a nonempty `__slots__` on a subclass of `tuple` or `bytes`, a TypedDict with a base that is neither a TypedDict nor `Generic`, a `__slots__` entry that isn't an identifier, or a `__slots__` entry that the class body also binds, `__slots__` itself included; and a `@dataclass` that CPython 3.12 refuses or reads differently: `order=True` with `eq=False`, `order=True` with the class's own `__lt__`, `__le__`, `__gt__` or `__ge__`, or a field whose name a base or the metaclass `type` binds, which `@dataclass` takes as the field's default. The rule checks the MRO over the classes' names, where a typing alias such as `List[int]` stands for the classes that CPython's `__mro_entries__` gives, `list` and `Generic`. It models the layouts of every class that `computed-base` admits as a base, and `computed-base` admits a subscripted base only in the forms that CPython creates as their head, so the rule decides the creation of every class of an admitted program, with one gap. A read of a name that nothing has bound yet when the class statement runs, e.g. `class C(P)` before `class P`, where CPython raises NameError, is not covered yet"
   | .userEquality => "a user `__eq__`, `__ne__` or `__hash__`"
   | .keysBinding => "a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name`"
-  | .unmodelledSyntax => "a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, a format spec with a nested replacement field, e.g. `f\"{x:>{w}}\"`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order"
+  | .unmodelledSyntax => "a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, or of a field of a literal format string of `str.format` or `str.format_map`, a format spec with a nested replacement field in either, e.g. `f\"{x:>{w}}\"` or `\"{:{}}\".format(x, w)`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order"
   | .syntaxError => "a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, or a bare `except:` that isn't last; or a binding of `__debug__`, which the pass finds itself. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input"
+  | .exceptClause => "an `except` type that may not name an exception class, or a tuple of them, when its clause is tested"
+  | .nestedClass => "a `class` statement that isn't a statement of the module body itself"
+  | .functionDecorator => "a function decorator other than `@property`, its setter, `@classmethod` and `@staticmethod` in a class body"
+  | .generator => "a generator function"
+  | .coroutine => "a coroutine: `async def`, `await`, `async for`, `async with`, an async comprehension, or the `asyncio` package"
+  | .classDecorator => "a class decorator other than `@dataclass` with literal known arguments, or `dataclass` used other than as one; `slots=True` is no known argument, since `@dataclass` then returns a new class"
+  | .stubContract => "a function without a body whose return type is open: no return annotation, or something the returned value can hold is `Any`, `object`, a generic without type arguments, a field without an annotation, or a name that the pass doesn't follow"
+  | .stubForwardReference => "a function without a body whose return type has a string that isn't a field's plain name or a `Literal` value"
+  | .globalNonlocal => "a `global` or `nonlocal` statement"
+  | .walrus => "an assignment expression (`:=`)"
+  | .lambdaParameters => "a `lambda` with defaults, `*args`, `**kwargs`, keyword-only or positional-only parameters"
+  | .classBody => "a class body statement other than a method, an annotated field without a default whose name has no parentheses (`(x): int` declares no field), a literal `__slots__`, a docstring, `pass` or `...`"
+  | .comprehensionShape => "a list or set comprehension or a generator expression with more than one `for` clause or a target that isn't a name, or a dict comprehension whose target isn't a name or a flat tuple of two or more names, or that binds a name twice"
+  | .generatorExpression => "a generator expression other than the sole argument of an eager builtin, or a lazy builtin (`zip`, `enumerate`, `map`, `filter`, `reversed`) other than called as the iterable of a `for` or a comprehension, or as the first positional argument of an eager builtin (the sole one for `min` and `max`)"
+  | .slice => "a slice (`a[i:j]`)"
+  | .dictUnpacking => "`**mapping` in a dict display"
+  | .matchStatement => "a `match` statement"
+  | .typeParameters => "PEP 695 type parameters and the `type` statement"
+  | .valueConstant => "a `bytes` or complex constant, or `...` other than in an annotation, as a stub's body (`...`, then optionally an `if False:` block without `else` or `elif` that states a contract) or as a class's whole body"
+  | .defaultAnnotation => "a parameter's constant default that isn't a value that PyLate v0 builds for the parameter's annotation, as PyLate v0 reads the annotation, e.g. `def f(x: bool = \"a\")` or `def f(x: Literal[\"red\"] = \"blue\")`. PyLate v0 builds a root function's parameters from their annotations and ignores their defaults, so a call that takes such a default would get wrong facts: with `def f(x: bool = \"a\")`, `f()` would get the fact that `x * 2` is an int, where CPython gives the str `\"aa\"`"
+  | .typingNameBinding => "a binding of a name that PyLate v0 reads by its spelling in an annotation, `Any`, `Optional`, `Union`, `Required`, `NotRequired`, `ReadOnly`, `Annotated`, `Literal`, `List`, `Dict`, `Set`, `Tuple`, `TypedDict`, `NoneType`, `NotImplementedType` or `typing`, to something other than the member of `typing` of that name, e.g. `List = str` or `from typing import Dict as List`: PyLate v0 would read `x: List` as a list"
   | .mutationDuringIteration => "a loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise, so this may also reject a program that raises before the loop"
   | .getitemIteration => "iteration through `__getitem__` without `__iter__`"
   | .typedDictShape => "a TypedDict operation that changes its declared shape"
@@ -209,7 +346,7 @@ def Rule.source : Rule → String
   | .hashing | .userEquality => "EQHS-1"
   | .annotations => "ANNO-1"
   | .rigidShapes => "POMAD §4.9; SHAPE-1"
-  | .classNamespace => "POMAD §5.2"
+  | .classNamespace | .exceptClause => "POMAD §5.2"
   | .frozenClassGraph => "POMAD §5.2; SHAPE-3"
   | .mroBypass => "POMAD §5.2; SHAPE-4"
   | .builtinsModule | .rebinding => "REFL-3"
@@ -220,19 +357,41 @@ def Rule.source : Rule → String
   | .threadsSignals | .finalization | .rawMemory | .importCycle | .getitemIteration => "POMAD §5.5"
   | .computedName => "POMAD §4.7; REFL-1"
   | .computedBase => "SHAPE-7"
-  | .unmodelledModule | .unmodelledMember => "CGEN-9, CMPR-5"
+  | .unmodelledModule | .unmodelledMember => "CGEN-9"
+  | .classCreation => "CPython 3.12's class creation"
   | .syntaxError => "CPython 3.12's compiler"
+  | .nestedClass => "CGEN-2"
+  | .functionDecorator => "CGEN-5"
+  | .generator => "CGEN-6"
+  | .coroutine => "CGEN-7, CMPR-5"
+  | .classDecorator => "CGEN-8"
+  | .stubContract | .stubForwardReference => "CGEN-10"
+  | .globalNonlocal => "BIND-1"
+  | .walrus => "BIND-2"
+  | .lambdaParameters => "BIND-3"
+  | .classBody => "SHAPE-2"
+  | .comprehensionShape => "CMPR-1"
+  | .generatorExpression => "CMPR-4"
+  | .slice => "COLL-1"
+  | .dictUnpacking => "COLL-2"
+  | .matchStatement => "PATMAT-1"
+  | .typeParameters => "ANNO-2"
+  | .valueConstant => "VALS-1"
+  | .defaultAnnotation | .typingNameBinding => "docs/PythonToDyn.md §11"
   | .mutationDuringIteration => "CMPR-3"
   | .typedDictShape => "POMAD §4.9"
   | .moduleValue | .keysBinding | .unmodelledSyntax => "docs/PythonToDyn.md §11"
 
 /-- Whether the rule rejects by design or not yet. -/
 def Rule.reason : Rule → Reason
-  | .unmodelledModule | .unmodelledMember | .unmodelledBuiltin | .unmodelledDunder | .computedName | .computedBase | .userEquality | .keysBinding | .unmodelledSyntax => .notYet
+  | .unmodelledModule | .unmodelledMember | .unmodelledBuiltin | .unmodelledDunder | .computedName | .computedBase | .userEquality | .keysBinding => .notYet
+  | .defaultAnnotation | .typingNameBinding | .stubForwardReference | .nestedClass | .generator | .coroutine | .globalNonlocal | .walrus | .lambdaParameters | .classBody | .generatorExpression | .slice | .dictUnpacking | .matchStatement | .typeParameters | .valueConstant | .unmodelledSyntax => .notYet
   | .dynamicCode | .dynamicImport | .threadsSignals | .finalization | .rawMemory | .builtinsModule
   | .introspection | .identity | .hashing | .annotations | .moduleValue | .rigidShapes
   | .frozenClassGraph | .mroBypass | .classNamespace | .metaclass | .rebinding | .importCycle
-  | .syntaxError | .mutationDuringIteration | .getitemIteration | .typedDictShape => .byDesign
+  | .classCreation | .syntaxError | .exceptClause | .functionDecorator | .classDecorator
+  | .stubContract | .comprehensionShape | .mutationDuringIteration | .getitemIteration
+  | .typedDictShape => .byDesign
 
 /-- A rejected construct. -/
 structure Rejection where
@@ -250,7 +409,7 @@ def Rejection.reason (r : Rejection) : Reason := r.rule.reason
 /-- A statement or an expression of the module. -/
 abbrev Node := StrataPython.AstWalk.Node SourceRange
 
-export StrataPython.AstWalk (walkStmts walkStmt walkExpr nodes ann_mem_sizeOf)
+export StrataPython.AstWalk (walkStmts walkStmt walkExpr ann_mem_sizeOf)
 
 open scoped StrataPython.AstWalk
 
@@ -488,6 +647,11 @@ def debugBindings (stmts : Array (stmt SourceRange)) : Array SourceRange :=
         | .ExceptHandler r _ n _ => if (n.val.map (debug ·.val)).getD false then some r else none
     | _ => #[]
 
+/-- Whether a name is private, `__x` but no dunder: inside a class, CPython 3.12 renames it,
+e.g. to `_C__x`. -/
+def isPrivateName (n : String) : Bool :=
+  n.startsWith "__" && !isDunder n
+
 /-- `xs` sorted by the strict order `lt`, stably, by a merge sort, which takes O(n log n) steps on
 every input; `Array.qsort` takes O(n²) on some, e.g. on many equal keys. -/
 def sortArray {α : Type} (xs : Array α) (lt : α → α → Bool) : Array α :=
@@ -519,6 +683,137 @@ where
   termination_by hi - lo
   decreasing_by all_goals omega
 
+/-- Python 3.12's keywords that are no expression on their own: `"class"` is no forward
+reference, but `"None"` is. -/
+def pythonKeywords : List String :=
+  ["and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif",
+   "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
+   "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"]
+
+/-! ## Attribute access through `getattr`, `hasattr`, `setattr` and `delattr` (REFL-1)
+
+The rules read a call of one of these builtins whose name is a literal as the attribute access
+that it makes: `getattr(o, "a")`, `getattr(o, "a", d)` and `hasattr(o, "a")` as the read `o.a`,
+`setattr(o, "a", v)` as the write `o.a = v`, and `delattr(o, "a")` as `del o.a`. The pass's nodes
+(`nodes`) hold each such access as an attribute node right after its call, so every rule that
+looks at attribute nodes checks it as it checks `o.a`. The translator lowers these calls as calls,
+in their own order of evaluation. -/
+
+/-- Whether a string is a plain identifier, of ASCII letters, digits and `_`. -/
+def isIdentifier (s : String) : Bool :=
+  !s.isEmpty && s.all (fun ch => ch.isAlphanum || ch == '_') && !(s.front.isDigit)
+
+/-- Whether attribute syntax can spell the name `s`: a plain identifier (`isIdentifier`) that is no
+keyword, so that `o.s` is the attribute named `s`. -/
+def isAttributeName (s : String) : Bool :=
+  isIdentifier s && !(pythonKeywords ++ ["False", "None", "True"]).contains s
+
+/-- What a call of `getattr`, `hasattr`, `setattr` or `delattr` does to an attribute. -/
+inductive AttrCallKind where
+  /-- `getattr(o, n)` or `hasattr(o, n)`, and `getattr(o, n, …)` whose number of arguments isn't
+  known, e.g. `getattr(o, n, *xs)`: such a call may raise AttributeError as `getattr(o, n)`
+  does. -/
+  | read
+  /-- `getattr(o, n, d)`: a read that gives `d` instead of raising AttributeError. -/
+  | readOrDefault
+  /-- `setattr(o, n, v)`. -/
+  | write
+  /-- `delattr(o, n)`. -/
+  | delete
+  deriving DecidableEq, Repr
+
+/-- The builtins that access an attribute by a name that they take as a value. -/
+def attrBuiltins : List String := ["getattr", "hasattr", "setattr", "delattr"]
+
+/-- A call of `getattr`, `hasattr`, `setattr` or `delattr`, as the attribute access that it
+makes. -/
+structure AttrCall where
+  /-- The builtin that the call calls. -/
+  builtin : String
+  kind : AttrCallKind
+  /-- The receiver, if the call passes it as a plain first argument. -/
+  receiver : Option (expr SourceRange)
+  /-- The name, if the call passes it as a plain second argument. -/
+  nameArg : Option (expr SourceRange)
+  /-- The attribute's name, if the call passes the receiver as a plain first argument and the
+  name as a string literal, as a plain second argument, whatever its later arguments:
+  `getattr(o, "a", *xs)` and `setattr(o, "a", 1, **{})` name `a`. Any other call's name counts as
+  computed: `getattr(o, *["a"])` too. -/
+  name : Option String
+  /-- The number of the call's arguments, if no argument is starred and none is passed by
+  keyword. -/
+  arity : Option Nat
+
+/-- The attribute access that `e` makes, if it is a call of `getattr`, `hasattr`, `setattr` or
+`delattr` by name. A call of `getattr` whose number of arguments isn't known (`AttrCall.arity`)
+is a `read`, which the rules check as strictly as `getattr(o, n)`. -/
+def attrCall? : expr SourceRange → Option AttrCall
+  | .Call _ (.Name _ f _) args kws =>
+    let plain (e : expr SourceRange) : Bool := match e with
+      | .Starred .. => false
+      | _ => true
+    let arity := if kws.val.isEmpty && args.val.all plain then some args.val.size else none
+    let kind? : Option AttrCallKind := match f.val with
+      | "getattr" => some (if arity == some 3 then .readOrDefault else .read)
+      | "hasattr" => some .read
+      | "setattr" => some .write
+      | "delattr" => some .delete
+      | _ => none
+    kind?.map fun kind =>
+      let receiver := (args.val[0]?).filter plain
+      let nameArg := if (args.val.take 2).all plain then args.val[1]? else none
+      { builtin := f.val, kind, receiver, nameArg, arity
+        name := nameArg.bind strLit? }
+  | _ => none
+
+/-- The attribute node that stands for the access of `call` (`attrCall?`), when its name is a
+literal that attribute syntax spells (`isAttributeName`): `o.a`, with the call's range, as a read,
+a write or a delete. -/
+def attrAccessNode? (call : expr SourceRange) : Option Node :=
+  match attrCall? call with
+  | some { kind, receiver := some o, name := some a, .. } =>
+    if isAttributeName a then
+      let r := call.ann
+      let ctx : StrataPython.expr_context SourceRange := match kind with
+        | .read | .readOrDefault => .Load r
+        | .write => .Store r
+        | .delete => .Del r
+      some (.expr (.Attribute r o ⟨r, a⟩ ctx))
+    else none
+  | _ => none
+
+/-- The objects of the calls of `getattr` and `hasattr` with a literal name (`attrAccessNode?`), by
+their ranges as `(start, stop)`. The rules read such a call as the read `o.a`, but `o` is an
+argument of the call, not the base of an attribute read: a module there is a module used as a
+value, e.g. `lib` in `getattr(lib, "sub")`. -/
+def attrReadObjects (ns : Array Node) : Std.HashSet (Nat × Nat) :=
+  ns.foldl (fun s n => match n with
+    | .expr e@(.Call ..) => match attrAccessNode? e with
+      | some (.expr (.Attribute _ o _ (.Load _))) => s.insert (o.ann.start.byteIdx, o.ann.stop.byteIdx)
+      | _ => s
+    | _ => s) {}
+
+/-- The callee `f` as the rules read it: for a call of `getattr` with a literal name, the attribute
+that it reads (`attrAccessNode?`), e.g. `str.format` for `getattr(str, "format")`; `f` itself
+otherwise. -/
+def calleeView (f : expr SourceRange) : expr SourceRange :=
+  match attrAccessNode? f with
+  | some (.expr a@(.Attribute _ _ _ (.Load _))) => a
+  | _ => f
+
+/-- The nodes of `stmts` (`AstWalk.nodes`), with the attribute access of each call of `getattr`,
+`hasattr`, `setattr` or `delattr` whose name is a literal (`attrAccessNode?`) right after the
+call, and the read of each augmented assignment's target that is a name or an attribute right
+after the assignment: `x += 1` and `o.a += 1` read `x` and `o.a` before they write them. -/
+def nodes (stmts : Array (stmt SourceRange)) : Array Node :=
+  (AstWalk.nodes stmts).flatMap fun n => match n with
+    | .expr e@(.Call ..) => match attrAccessNode? e with
+      | some a => #[n, a]
+      | none => #[n]
+    | .stmt (.AugAssign _ (.Name r x _) _ _) => #[n, .expr (.Name r x (.Load r))]
+    | .stmt (.AugAssign _ (.Attribute r o a _) _ _) => #[n, .expr (.Attribute r o a (.Load r))]
+    | n => #[n]
+
 /-- What bound a name. -/
 inductive BindingSource where
   /-- A `class` statement. -/
@@ -529,7 +824,7 @@ inductive BindingSource where
   | importModule (path : String)
   /-- `from m import x`, or `import m.x as y`: the module and the member. -/
   | importMember (module name : String)
-  /-- `x = e` with a single name target. -/
+  /-- `x = e` or `x: T = e`, with a single name target. -/
   | assign (value : expr SourceRange)
   /-- Any other binding: a parameter, a `for` target, `with … as`, `except … as`, a walrus,
   `del`, a match capture. -/
@@ -638,6 +933,34 @@ def patternCaptures (p : pattern SourceRange) : Array (String × SourceRange) :=
 termination_by sizeOf p
 decreasing_by all_goals walk_decreasing
 
+/-- The attributes that the class patterns in `p` read from the subject: the names of their
+keyword patterns, as `x` in `case P(x=1)`, each with its class pattern's range. -/
+def classPatternAttrs (p : pattern SourceRange) : Array (String × SourceRange) :=
+  match p with
+  | .MatchValue .. | .MatchSingleton .. | .MatchStar .. => #[]
+  | .MatchSequence _ ps | .MatchOr _ ps =>
+    ps.val.attach.flatMap fun ⟨q, _⟩ => classPatternAttrs q
+  | .MatchMapping _ _ ps _ => ps.val.attach.flatMap fun ⟨q, _⟩ => classPatternAttrs q
+  | .MatchClass r _ ps names kps =>
+    names.val.map (fun n => (n.val, r)) ++
+      ps.val.attach.flatMap (fun ⟨q, _⟩ => classPatternAttrs q) ++
+      kps.val.attach.flatMap (fun ⟨q, _⟩ => classPatternAttrs q)
+  | .MatchAs _ inner _ =>
+    match _h : inner.val with
+    | some q => classPatternAttrs q
+    | none => #[]
+termination_by sizeOf p
+decreasing_by all_goals walk_decreasing
+
+/-- The name that statement `s` assigns alone, and its value: `x` and `v` in `x = v` and in
+`x: T = v`. -/
+def singleAssignment? : stmt SourceRange → Option (SourceRange × expr SourceRange)
+  | .Assign _ ts v _ => match ts.val with
+    | #[.Name r _ _] => some (r, v)
+    | _ => none
+  | .AnnAssign _ (.Name r _ _) _ v _ => v.val.map (r, ·)
+  | _ => none
+
 /-- What the bindings of some nodes depend on, each fact by a name's start. -/
 structure BindingFacts where
   /-- The targets of walruses (`:=`). -/
@@ -645,17 +968,20 @@ structure BindingFacts where
   /-- The names of `x: int` with no value, which bind nothing, but make the name a local of a
   function (`nodeBindings`). -/
   declared : Std.HashSet Nat := {}
-  /-- The value of each assignment to a single name. -/
+  /-- The value of each assignment to a single name: `x = v` or `x: T = v`. -/
   assigned : Std.HashMap Nat (expr SourceRange) := {}
 
 /-- `f` with the facts that the node `n` gives. -/
 def BindingFacts.add (f : BindingFacts) : Node → BindingFacts
   | .expr (.NamedExpr _ t _) => { f with walrus := f.walrus.insert t.ann.start.byteIdx }
-  | .stmt (.AnnAssign _ (.Name r ..) _ v _) =>
-    if v.val.isNone then { f with declared := f.declared.insert r.start.byteIdx } else f
-  | .stmt (.Assign _ ts v _) => match ts.val with
-    | #[.Name r _ _] => { f with assigned := f.assigned.insert r.start.byteIdx v }
-    | _ => f
+  | .stmt s =>
+    let f := match s with
+      | .AnnAssign _ (.Name r ..) _ v _ =>
+        if v.val.isNone then { f with declared := f.declared.insert r.start.byteIdx } else f
+      | _ => f
+    match singleAssignment? s with
+    | some (r, v) => { f with assigned := f.assigned.insert r.start.byteIdx v }
+    | none => f
   | _ => f
 
 /-- The binding facts of the nodes `ns`. -/
@@ -722,6 +1048,25 @@ def scopeBindings (body : Array (stmt SourceRange)) (declaredLocal : Bool := fal
     if f.walrus.contains b.range.start.byteIdx then !withinAny bodies b.range
     else !withinAny inner b.range
 
+/-- The starts of the names `N` in the decorators `@N.setter`, `@N.getter` and `@N.deleter` of a
+def `N`, where an earlier def `N` of the same class body is a property. Such a read gets the
+property, the class body's own binding. -/
+def propertyAccessorReads (body : Array (stmt SourceRange)) : Std.HashSet Nat := Id.run do
+  let mut props : Std.HashSet String := {}
+  let mut out : Std.HashSet Nat := {}
+  for st in body do
+    match st with
+    | .FunctionDef _ n _ _ decos .. =>
+      for d in decos.val do
+        match d with
+        | .Attribute _ (.Name r p _) a _ =>
+          if p.val == n.val && props.contains n.val && ["setter", "getter", "deleter"].contains a.val then
+            out := out.insert r.start.byteIdx
+        | _ => pure ()
+      if decos.val.any (fun | .Name _ x _ => x.val == "property" | _ => false) then
+        props := props.insert n.val
+    | _ => pure ()
+  return out
 
 /-! ## The names of every scope -/
 
@@ -732,12 +1077,12 @@ structure ScopeNames where
   bindings : Array Binding := #[]
   /-- The names that `global` declares. -/
   globals : Std.HashSet String := {}
+  /-- The names that `nonlocal` declares. -/
+  nonlocals : Std.HashSet String := {}
   /-- The names that `global` or `nonlocal` declare. -/
   outside : Std.HashSet String := {}
   /-- The class statements. -/
   classes : Array (stmt SourceRange) := #[]
-  /-- Whether a class statement lies anywhere in the body, also in a nested scope. -/
-  hasClass : Bool := false
 
 /-- The `ScopeNames` of every function's and class's body of a module, by the body's range
 (`innerScope?`) as `(start, stop)`. -/
@@ -768,7 +1113,7 @@ private def OpenScope.owner? (stack : Array OpenScope) (r : SourceRange) (walrus
   return none
 
 /-- `stack` without its innermost scope, with that scope's names in `out` if it is a function's or
-class's body. A class statement in it also lies in the scope around it. -/
+class's body. -/
 private def OpenScope.close (stack : Array OpenScope) (out : ScopeTable) :
     Array OpenScope × ScopeTable :=
   match stack.back? with
@@ -776,10 +1121,7 @@ private def OpenScope.close (stack : Array OpenScope) (out : ScopeTable) :
   | some s =>
     let out := if s.kept then out.insert (s.range.start.byteIdx, s.range.stop.byteIdx) s.names
       else out
-    let stack := if s.names.hasClass then
-        stack.pop.modify (stack.size - 2) fun t => { t with names.hasClass := true }
-      else stack.pop
-    (stack, out)
+    (stack.pop, out)
 
 /-- The `ScopeTable` of a module whose nodes are `ns`, by one pass with a stack of the open
 scopes. Each binding goes to the innermost open scope whose range holds it (for a walrus target,
@@ -824,12 +1166,13 @@ def scopeTable (ns : Array Node) : ScopeTable := Id.run do
           names.outside := xs.val.foldl (·.insert ·.val) s.names.outside }
     | .stmt (.Nonlocal nr xs) =>
       if let some i := OpenScope.owner? stack nr false then
-        stack := stack.modify i fun s =>
-          { s with names.outside := xs.val.foldl (·.insert ·.val) s.names.outside }
+        stack := stack.modify i fun s => { s with
+          names.nonlocals := xs.val.foldl (·.insert ·.val) s.names.nonlocals
+          names.outside := xs.val.foldl (·.insert ·.val) s.names.outside }
     | .stmt c@(.ClassDef cr ..) =>
       if let some i := OpenScope.owner? stack cr false then
         stack := stack.modify i fun s =>
-          { s with names.classes := s.names.classes.push c, names.hasClass := true }
+          { s with names.classes := s.names.classes.push c }
     | _ => pure ()
     if let some range := innerScope? n then
       let comprehension := match n with

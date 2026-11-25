@@ -1,0 +1,7 @@
+7:0-8:21 by design hashing: dataclass K without frozen=True
+8:4-8:13 by design frozen-class-graph: __class__ declared in a class body
+12:0-13:18 by design hashing: dataclass D without frozen=True
+13:4-13:12 by design rigid-shapes: __dict__ declared in a class body
+17:0-18:17 by design hashing: dataclass N without frozen=True
+18:4-18:12 not yet unmodelled-dunder: __name__ declared in a class body
+22:4-22:11 not yet unmodelled-dunder: __doc__ declared in a class body

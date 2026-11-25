@@ -2,4 +2,9 @@ unchecked first-write-after-init: PyLate v0 doesn't analyse the module: nonliter
 unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: nonliteral-default
 unchecked getitem-iteration: PyLate v0 doesn't analyse the module: nonliteral-default
 unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: nonliteral-default
-unchecked kind-change: PyLate v0 doesn't analyse the module: nonliteral-default
+unchecked class-member-write: PyLate v0 doesn't analyse the module: nonliteral-default
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: nonliteral-default
+unchecked nan-key: PyLate v0 doesn't analyse the module: nonliteral-default
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nonliteral-default
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nonliteral-default
+unchecked starred-source: PyLate v0 doesn't analyse the module: nonliteral-default

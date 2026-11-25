@@ -16,7 +16,8 @@ meta import StrataPythonTest.Dyn.TestUtil
 Each test parses a small module with the AST exporter, changes the tree as a rewrite could, and
 runs the pass on the changed tree with the module's text. The nesting check (`nestingProblem?`)
 rejects a tree whose positions don't nest as the tree does:
-- a `...` constant that lies, by its range, in an annotation but isn't in it;
+- a `...` constant that lies, by its range, in an annotation but isn't in it, which the
+  value-constant rule also rejects, since it finds the annotations' constants in their trees;
 - statements, or `except` clauses, out of their order;
 - a node with the range of the node around it, and two ranges that overlap;
 - a zero-width `{}` display at a byte where another node starts, and one with entries;
@@ -142,11 +143,11 @@ private meta def nth (ss : Array (stmt SourceRange)) (i : Nat) : Option (stmt So
 
 private meta def cases : List Case := [
   { name := "ellipsis_in_annotation", source := annotated, change := ellipsisAt 10,
-    rules := ["unmodelled-syntax"],
+    rules := ["unmodelled-syntax", "value-constant"],
     nesting := some
       "a constant lies, by its range, in the name int, but the tree puts it in an assignment" },
   { name := "ellipsis_in_place", source := annotated, change := ellipsisAt 38,
-    rules := [] },
+    rules := ["value-constant"] },
   { name := "statements_swapped", source := "x = 1\nprint(x)\n",
     change := fun ss => some ss.reverse,
     rules := ["unmodelled-syntax"],
@@ -203,7 +204,7 @@ private meta def cases : List Case := [
     change := zeroImport 2 true, rules := [] },
   { name := "zero_width_alias_after_read", source := lateImport, others := moduleM,
     change := zeroImport 64 true,
-    rules := ["unmodelled-syntax"],
+    rules := ["except-clause", "unmodelled-syntax"],
     nesting := some
       "the name E is read at or before the start of the zero-width import alias that binds it" },
   { name := "zero_width_import_nested", source := lateImport, others := moduleM,

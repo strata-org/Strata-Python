@@ -1,15 +1,15 @@
+5:4-5:22 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
 5:11-5:22 by design module-value: t imported in a class body
-13:0-13:26 by design finalization: setattr(…, "__del__")
-13:0-13:7 not yet unmodelled-builtin: setattr
-13:0-13:26 by design rigid-shapes: C.__del__ written outside the class statement
-14:0-14:31 by design mro-bypass: delattr(…, "__instancecheck__")
+13:0-13:26 by design finalization: C.__del__ written
+13:0-13:26 by design rigid-shapes: C.__del__ written after the class statement
+14:0-14:31 by design mro-bypass: C.__instancecheck__ written
 14:0-14:7 not yet unmodelled-builtin: delattr
 14:0-14:31 by design rigid-shapes: del C.__instancecheck__
-15:0-15:19 by design rigid-shapes: setattr with a computed name
-15:0-15:7 not yet unmodelled-builtin: setattr
+15:0-15:19 by design rigid-shapes: C.… (setattr with a computed name) written after the class statement
 16:4-16:24 by design dynamic-code: type with other than one argument
-16:4-16:8 not yet unmodelled-builtin: type
+16:4-16:24 not yet unmodelled-builtin: type(…) with arguments that none of its admitted forms takes
+20:4-20:42 not yet class-body: a statement of class K2's body other than a method, a field declaration, a literal __slots__ or a docstring
 20:28-20:42 by design module-value: d imported in a class body
-29:0-29:11 not yet unmodelled-dunder: a.__class__ written
-30:0-30:7 not yet unmodelled-builtin: setattr
-30:0-30:29 not yet unmodelled-dunder: a.__bases__ written
+23:1-23:23 by design class-decorator: a decorator of class P other than @dataclass
+29:0-29:11 by design frozen-class-graph: a.__class__ written
+30:0-30:29 by design frozen-class-graph: a.__bases__ written

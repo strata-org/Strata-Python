@@ -1,0 +1,1 @@
+pkg 7:18-7:21 by design rebinding: sub, read in a class body that also binds it, which may still get what importing the submodule pkg.sub binds in pkg

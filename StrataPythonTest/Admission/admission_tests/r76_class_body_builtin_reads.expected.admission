@@ -1,0 +1,6 @@
+5:4-6:16 by design rebinding: the builtin property bound
+14:4-15:16 by design rebinding: the builtin len bound
+22:4-23:16 by design rebinding: the builtin len bound
+30:4-31:18 by design rebinding: the builtin range bound
+38:4-39:16 by design rebinding: the builtin len bound
+41:4-41:16 not yet class-body: a statement of class Statement's body other than a method, a field declaration, a literal __slots__ or a docstring

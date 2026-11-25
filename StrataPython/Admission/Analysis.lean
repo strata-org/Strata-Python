@@ -20,7 +20,7 @@ is read from a message string.
 namespace StrataPython.Admission
 
 open StrataDDM (SourceRange)
-open StrataPython (stmt)
+open StrataPython (stmt expr arguments)
 
 public section
 
@@ -205,6 +205,104 @@ def runPyLate (source : String) (stmts : Array (stmt SourceRange))
       let stateless := (programStatements program).filterMap fun p =>
         if reached.contains p.id then none else some (rangeOf src p.line p.col)
       .ran obligations (guaranteed ++ unbound) (PyLateV0.unreached ctx) stateless details
+
+
+/-! ## Parameter defaults
+
+PyLate v0 builds a root function's parameters from their annotations, as it reads them, and
+ignores their defaults. So a call that takes a default that isn't one of those values gets wrong
+facts: with `def f(x: bool = "a")`, `f()` gets the fact that `x * 2` is an int, where CPython
+gives the str `"aa"`. -/
+
+/-- The constant that PyLate v0's reader makes of a default: a constant, or a negative int or
+float (`lowerParams`); `none` for anything else, also for a constant that it has no constant for,
+e.g. `...`. Whether the default is a constant at all is `isConstantDefault`. -/
+def defaultConst? : PyLateV0.PyExpr → Option PyLateV0.Const
+  | .Constant _ v _ => PyLateV0.constOf v
+  | .UnaryOp _ (.USub _) (.Constant _ (.ConPos _ n) _) => some (.cint (-(n.val : Int)))
+  | .UnaryOp _ (.USub _) (.Constant _ (.ConFloat _ f) _) => some (.cfloat s!"-{f.val}")
+  | _ => none
+
+/-- Whether a default is one that PyLate v0's reader admits: a constant, or `-` applied to a
+positive int or a float. Every other default makes the reader refuse the module
+(`nonliteral-default`), so that no analysis-based rule is checked and no hint is given. -/
+def isConstantDefault : expr SourceRange → Bool
+  | .Constant .. => true
+  | .UnaryOp _ (.USub _) (.Constant _ (.ConPos ..) _) => true
+  | .UnaryOp _ (.USub _) (.Constant _ (.ConFloat ..) _) => true
+  | _ => false
+
+/-- The tag of the value of the constant `c`. -/
+def constTag : PyLateV0.Const → PyLateV0.Tag
+  | .cint _ => .tint
+  | .cbool _ => .tbool
+  | .cfloat _ => .tfloat
+  | .cstr _ => .tstr
+  | .cnone => .tnone
+
+/-- Whether PyLate v0 builds a value that may be the constant `c` for a parameter whose
+annotation it reads as `a` (`materializeAnn`): any value for `Any` or a name that it doesn't
+know; a value of the annotation's tags (`annAtomTags`) for a builtin's name; `c` among a
+`Literal`'s values; a member of a union. A class of the module (`classes`), a container, and a
+generic hold no constant. `fuel` bounds the nesting; running out gives `false`. -/
+def defaultFits (classes : Std.HashSet String) (c : PyLateV0.Const) : Nat → PyLateV0.Ann → Bool
+  | 0, _ => false
+  | _ + 1, .any => true
+  | fuel + 1, .required a | fuel + 1, .notRequired a | fuel + 1, .readOnly a =>
+    defaultFits classes c fuel a
+  | fuel + 1, .union members => members.any (defaultFits classes c fuel)
+  | _ + 1, .literal values => values.contains c
+  | _ + 1, .generic .. => false
+  | _ + 1, .atom n =>
+    -- A container's tags are those that `annAtomTags` gives it.
+    let containers : List PyLateV0.Tag := [.tlist, .tdict, .tset, .ttuple]
+    if classes.contains n then false
+    else match PyLateV0.annAtomTags {} n with
+      | some tags => !tags.any containers.contains && tags.contains (constTag c)
+      | none => true
+
+/-- The rejections of a parameter's constant default that isn't a value that PyLate v0 builds
+for the parameter's annotation, as it reads the annotation (`defaultFits`), in the module of
+statements `stmts` and nodes `ns`. A default that the reader refuses (`isConstantDefault`) is
+left alone: the reader then refuses the module, which leaves every analysis-based rule
+unchecked. A parameter without an annotation gets any value. -/
+def checkDefaults (m : String) (stmts : Array (stmt SourceRange)) (ns : Array Node) :
+    Array Rejection :=
+  let classes : Std.HashSet String := stmts.foldl (fun s st => match st with
+    | .ClassDef _ n .. => s.insert n.val
+    | _ => s) {}
+  let src := PyLateV0.Label.Src.of ""
+  ns.flatMap fun n =>
+    let args? : Option (arguments SourceRange) := match n with
+      | .stmt (.FunctionDef _ _ args ..) | .stmt (.AsyncFunctionDef _ _ args ..) => some args
+      | _ => none
+    match args? with
+    | none => #[]
+    | some (.mk_arguments _ posonly pos _ kwonly kwDefaults _ defaults) =>
+      let params := posonly.val ++ pos.val
+      let paired := (params.extract (params.size - defaults.val.size) params.size).zip defaults.val ++
+        (kwonly.val.zip kwDefaults.val).filterMap fun
+          | (a, .some_expr _ d) => some (a, d)
+          | (_, .missing_expr _) => none
+      paired.filterMap fun (.mk_arg _ x ann _, d) =>
+        match ann.val with
+        | some a =>
+          if !isConstantDefault d then none
+          else
+            let read := PyLateV0.parseAnn (PyLateV0.Label.ofExpr src PyLateV0.NodeId.root a)
+            -- A constant that the reader has no constant for, e.g. `...`, is left to other rules:
+            -- `value-constant` rejects `bytes` and complex constants.
+            match defaultConst? (PyLateV0.Label.ofExpr src PyLateV0.NodeId.root d) with
+            | none => none
+            | some c =>
+            if defaultFits classes c 64 read then none
+            else
+              let why := match read with
+                | .literal _ => "isn't one of the values of its Literal"
+                | _ => "isn't a value that PyLate v0 builds for its annotation"
+              let message := s!"the default of {x.val}, which {why}"
+              some ({ rule := .defaultAnnotation, module := m, range := d.ann, message } : Rejection)
+        | none => none
 
 end
 

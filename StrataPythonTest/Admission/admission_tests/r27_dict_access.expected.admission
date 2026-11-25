@@ -1,0 +1,12 @@
+9:4-9:14 by design rigid-shapes: p.__dict__
+10:4-10:8 by design dynamic-code: vars
+11:0-11:15 by design rigid-shapes: __dict__ written through a subscript
+11:0-11:10 by design rigid-shapes: p.__dict__
+12:0-12:12 by design rigid-shapes: vars(…) written through a subscript
+12:0-12:4 by design dynamic-code: vars
+13:0-13:27 by design rigid-shapes: __dict__ written through update
+13:0-13:10 by design rigid-shapes: p.__dict__
+14:0-14:26 by design rigid-shapes: vars(…) written through setdefault
+14:0-14:4 by design dynamic-code: vars
+16:4-16:15 by design dynamic-code: vars with * or ** arguments
+16:4-16:8 by design dynamic-code: vars

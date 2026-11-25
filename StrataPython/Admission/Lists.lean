@@ -12,9 +12,11 @@ public import Std.Data.HashSet
 /-! # The admission pass's allowlists and denylists
 
 The pass rejects by default: a module, a member of a module, a builtin or a dunder is admitted
-only if a list below admits it. The allowlists hold what PyLate v0 models; PySpec
-specs admit more. The by-design lists are checked first and win over the allowlists and the
-specs.
+only if a list admits it: a list below, or the list of builtins and of CPython's modules
+(`Admission/Builtins.lean`), whose functions and classes are `admittedBuiltins` and whose modules
+are `admittedModules`. The allowlists hold what PyLate v0 models, and what
+docs/PyHardInputRestrictions.md admits; PySpec specs admit more. The by-design lists are checked
+first and win over the allowlists and the specs.
 -/
 
 namespace StrataPython.Admission
@@ -28,11 +30,14 @@ def moduleDenied : String → Option Rule
   | "threading" | "_thread" | "multiprocessing" | "_multiprocessing" | "concurrent"
   | "signal" | "_signal" | "_xxsubinterpreters" => some .threadsSignals
   | "weakref" | "_weakref" | "_weakrefset" | "gc" | "atexit" => some .finalization
-  | "ctypes" | "_ctypes" | "pickle" | "_pickle" | "marshal" | "mmap" => some .rawMemory
+  | "ctypes" | "_ctypes" | "pickle" | "_pickle" | "marshal" | "mmap" | "shelve" | "copyreg"
+  | "array" => some .rawMemory
   | "importlib" | "_frozen_importlib" | "_frozen_importlib_external" | "_imp" | "runpy"
   | "pkgutil" | "zipimport" => some .dynamicImport
   | "builtins" => some .builtinsModule
   | "inspect" | "traceback" => some .introspection
+  -- CGEN-7 and CMPR-5: a model of `asyncio.gather` would need CMPR-5's analysis.
+  | "asyncio" => some .coroutine
   | _ => none
 
 /-- The members of `sys` that the pass admits, if a model of `sys` declares them. Each one reads a
@@ -109,20 +114,21 @@ def builtinDenied : String → Option Rule
   | "eval" | "exec" | "compile" | "globals" | "locals" | "vars" | "breakpoint"
   | "__build_class__" => some .dynamicCode
   | "__import__" => some .dynamicImport
-  | "memoryview" => some .rawMemory
+  | "memoryview" | "bytearray" => some .rawMemory
   | "__builtins__" => some .builtinsModule
   | "__loader__" | "__spec__" => some .dynamicImport
-  | "id" => some .identity
   | _ => none
 
 /-- The by-design rule for a dunder attribute, on any receiver. -/
 def dunderAttrDenied : String → Option Rule
-  | "__dict__" => some .rigidShapes
   | "__code__" | "__defaults__" | "__kwdefaults__" | "__closure__" | "__globals__" =>
     some .dynamicCode
   | "__builtins__" => some .builtinsModule
   | "__loader__" | "__spec__" => some .dynamicImport
   | "__traceback__" | "__self__" => some .introspection
+  -- REFL-2: an object's namespace as a value.
+  | "__dict__" => some .rigidShapes
+  | "__buffer__" | "__release_buffer__" => some .rawMemory
   | _ => none
 
 /-- Frame, traceback and code attributes, rejected by design on any receiver: they reach the
@@ -132,18 +138,6 @@ def frameAttrs : List String :=
    "f_back", "f_globals", "f_locals", "f_builtins", "f_code"]
 
 /-! ## Allowlists -/
-
-/-- The modules the pass admits, with their members: those that PyLate v0 models.
-PySpec specs admit more (`check`'s `specs`). A submodule is its own entry. -/
-def admittedModules : List (String × List String) := [
-  ("typing", ["TypedDict", "Optional", "List", "Dict", "Set", "Tuple", "Union", "Literal",
-    "Annotated", "Required", "NotRequired", "ReadOnly", "Any", "Never", "NoReturn"]),
-  ("dataclasses", ["dataclass"])
-]
-
-/-- The members `module` admits, if the pass admits the module. -/
-def admittedMembers? (module : String) : Option (List String) :=
-  (admittedModules.find? (·.1 == module)).map (·.2)
 
 /-- The builtin exception classes that PyLate v0 models
 (`StrataPython/Admission/PyLateV0/Syntax/ClassTable.lean`). -/
@@ -155,6 +149,38 @@ def builtinExceptions : List String :=
    "StopIteration", "StopAsyncIteration", "TypeError", "ValueError", "UnicodeError",
    "UnicodeEncodeError", "UnicodeDecodeError", "OSError", "FileNotFoundError", "EOFError",
    "MemoryError", "SystemError"]
+
+/-- The base of each exception class of `builtinExceptions` other than `BaseException`, and of
+`FrozenInstanceError` (`dataclasses.FrozenInstanceError`), in CPython 3.12. -/
+def exceptionParent : String → Option String
+  | "Exception" | "SystemExit" | "KeyboardInterrupt" | "GeneratorExit" => some "BaseException"
+  | "ZeroDivisionError" | "OverflowError" | "FloatingPointError" => some "ArithmeticError"
+  | "IndexError" | "KeyError" => some "LookupError"
+  | "UnboundLocalError" => some "NameError"
+  | "NotImplementedError" | "RecursionError" => some "RuntimeError"
+  | "UnicodeError" => some "ValueError"
+  | "UnicodeEncodeError" | "UnicodeDecodeError" => some "UnicodeError"
+  | "FileNotFoundError" => some "OSError"
+  | "FrozenInstanceError" => some "AttributeError"
+  | "ArithmeticError" | "AssertionError" | "AttributeError" | "LookupError" | "NameError"
+  | "RuntimeError" | "StopIteration" | "StopAsyncIteration" | "TypeError" | "ValueError"
+  | "OSError" | "EOFError" | "MemoryError" | "SystemError" => some "Exception"
+  | _ => none
+
+/-- The solid base of each exception class of `exceptionParent` and of `BaseException`: the
+class whose instance layout its own is, as CPython 3.12's `solid_base` gives it. These classes
+add fields to their base's layout: `SystemExit`, `AttributeError`, `NameError`, `StopIteration`,
+`UnicodeEncodeError`, `UnicodeDecodeError` and `OSError`. Every other one has its base's layout,
+so `BaseException`'s, but `UnboundLocalError` has `NameError`'s, `FileNotFoundError` `OSError`'s,
+and `FrozenInstanceError` `AttributeError`'s. -/
+def exceptionSolidBase (e : String) : String :=
+  if ["SystemExit", "AttributeError", "NameError", "StopIteration", "UnicodeEncodeError",
+      "UnicodeDecodeError", "OSError"].contains e then e
+  else match e with
+    | "UnboundLocalError" => "NameError"
+    | "FileNotFoundError" => "OSError"
+    | "FrozenInstanceError" => "AttributeError"
+    | _ => "BaseException"
 
 /-- `StrataPython.cpythonBuiltins` as a set. A load of one of these is checked as a reference to
 the builtin, whatever the module binds. -/
@@ -217,16 +243,34 @@ checks, e.g. `timeit.timeit`, which runs the code in a string. -/
 def readsModelOf (m : String) : Bool :=
   (stdlibSpecMembers? m).isSome || !cpythonModulesSet.contains (topModule m)
 
-/-- The builtins the pass admits: the names that PyLate v0's reader gives builtin semantics
-(`reservedNames` in `StrataPython/Admission/PyLateV0/Syntax/Check.lean`), and `property` and
-`super`. PyLate v0 models `int`, `float`, `bool`, `complex` and `object` only in annotations and
-as the second argument of `isinstance`: its reader refuses any other use of them
-(`unmodeled-scalar-constructor`), so a module that uses one at run time gets no checked
-analysis-based rule. `property` and `super` are admitted
-in one form each, which the rules check: `@property` on a method, and zero-argument `super()`. -/
-def admittedBuiltins : List String :=
+/-- The lazy builtins of §5's D1.5 in docs/PyHardInputRestrictions.md, whose iterators CMPR-4
+lets only a `for`, a comprehension or an eager builtin consume, once. -/
+def lazyBuiltins : List String := ["zip", "enumerate", "map", "filter", "reversed"]
+
+/-- CMPR-4's eager builtins, whose sole argument may be a generator expression. -/
+def eagerBuiltins : List String :=
+  ["list", "tuple", "set", "dict", "sum", "min", "max", "sorted", "any", "all"]
+
+/-- The builtins that docs/PyHardInputRestrictions.md admits, each with the row that names it:
+the lazy builtins and `frozenset` of §5's D1.5 (and `bytearray`, which `raw-memory` rejects by
+design), CMPR-4's eager builtins, CGEN-1's one-argument `type`, CGEN-5's decorators, SHAPE-8's
+`super`, REFL-1's attribute builtins, and EQHS-2's `id` and `print`.
+`StrataPythonTestExtra/AdmissionDocsTest.lean` checks that each row names its builtins. -/
+def restrictionBuiltins : List (String × String) :=
+  ((["frozenset", "bytearray"] ++ lazyBuiltins).map (·, "D1.5")) ++
+  (eagerBuiltins.map (·, "CMPR-4")) ++
+  [("type", "CGEN-1"), ("property", "CGEN-5"), ("classmethod", "CGEN-5"),
+   ("staticmethod", "CGEN-5"), ("super", "SHAPE-8")] ++
+  (attrBuiltins.map (·, "REFL-1")) ++ [("id", "EQHS-2"), ("print", "EQHS-2")]
+
+/-- The builtins that PyLate v0's reader gives builtin semantics (`reservedNames` in
+`StrataPython/Admission/PyLateV0/Syntax/Check.lean`). PyLate v0 models `int`, `float`, `bool`,
+`complex` and `object` only in annotations and as the second argument of `isinstance`: its
+reader refuses any other use of them (`unmodeled-scalar-constructor`), so PyLate v0 gives a
+module that uses one at run time no hints. -/
+def pyLateBuiltins : List String :=
   ["len", "range", "print", "isinstance", "next", "iter", "list", "dict", "set", "tuple", "str",
-   "int", "bool", "float", "complex", "object", "property", "super"] ++ builtinExceptions
+   "int", "bool", "float", "complex", "object"] ++ builtinExceptions
 
 /-! ## Dunders -/
 
@@ -235,6 +279,7 @@ def admittedBuiltins : List String :=
 `__instancecheck__` and `__subclasscheck__` are rejected by design. -/
 def admittedDunderMethods : List String :=
   ["__init__", "__repr__", "__str__", "__format__", "__bool__", "__len__", "__iter__",
+   "__enter__", "__exit__",
    "__next__", "__contains__", "__getitem__", "__setitem__", "__call__", "__index__", "__int__",
    "__float__", "__neg__", "__pos__", "__invert__", "__lt__", "__le__", "__gt__", "__ge__"] ++
   (["add", "sub", "mul", "truediv", "floordiv", "mod", "pow", "lshift", "rshift", "and", "xor",

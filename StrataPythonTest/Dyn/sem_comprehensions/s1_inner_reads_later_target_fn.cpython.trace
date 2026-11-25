@@ -1,0 +1,9 @@
+--- stdout 91
+UnboundLocalError cannot access local variable 'y' where it is not associated with a value
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

@@ -1,0 +1,13 @@
+14:0-14:3 by design rigid-shapes: K.m written after the class statement
+16:0-16:3 by design rigid-shapes: A.m written after the class statement
+20:4-20:13 not yet class-body: a statement of class Counts's body other than a method, a field declaration, a literal __slots__ or a docstring
+21:4-21:14 not yet class-body: a statement of class Counts's body other than a method, a field declaration, a literal __slots__ or a docstring
+22:4-22:19 not yet class-body: a statement of class Counts's body other than a method, a field declaration, a literal __slots__ or a docstring
+22:16-22:19 by design class-creation: the __slots__ entry "x" of class Counts, which its body binds too: CPython 3.12 raises ValueError
+30:0-30:11 by design frozen-class-graph: k.__class__ written
+31:0-31:11 by design frozen-class-graph: L.__bases__ written
+35:4-36:16 by design mro-bypass: __getattr__ defined
+38:4-39:12 by design mro-bypass: __setattr__ defined
+41:4-42:18 by design mro-bypass: __new__ defined
+48:4-49:16 not yet class-body: the field x of class Clash also bound in its body
+52:0-52:5 by design rigid-shapes: len.x written on a library or builtin object

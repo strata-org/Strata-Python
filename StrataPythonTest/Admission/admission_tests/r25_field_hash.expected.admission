@@ -1,0 +1,4 @@
+11:4-12:21 by design hashing: __hash__ computed from fields, without frozen=True
+19:4-19:12 by design hashing: __hash__ computed from fields, without frozen=True
+19:4-19:34 not yet class-body: a statement of class Q's body other than a method, a field declaration, a literal __slots__ or a docstring
+26:4-27:21 not yet user-equality: __hash__ defined

@@ -1,16 +1,14 @@
-8:4-8:11 not yet unmodelled-builtin: getattr
-10:4-10:10 by design rebinding: the builtin sorted bound where a class statement can see it
-11:5-11:11 not yet unmodelled-builtin: sorted
-12:4-12:12 not yet unmodelled-dunder: __name__
-13:4-13:12 not yet unmodelled-builtin: property, other than as a decorator
-17:5-17:17 not yet unmodelled-builtin: staticmethod
-21:5-21:16 not yet unmodelled-builtin: classmethod
-25:4-26:19 not yet unmodelled-dunder: __enter__ defined
-28:4-29:41 not yet unmodelled-dunder: __new__ defined
-29:15-29:36 not yet unmodelled-dunder: ….__new__
-29:15-29:20 not yet unmodelled-builtin: super, other than as super()
-31:4-32:12 not yet unmodelled-dunder: __init_subclass__ defined
-34:4-35:19 not yet unmodelled-dunder: __iadd__ defined
-37:4-38:16 not yet unmodelled-dunder: __get__ defined
-40:4-40:11 not yet unmodelled-dunder: __len__ defined
-44:4-44:15 not yet unmodelled-dunder: c.__class__
+5:11-5:18 by design rebinding: the builtin getattr bound
+9:4-9:11 not yet computed-name: getattr other than as a callee
+11:4-11:10 by design rebinding: the builtin sorted bound
+13:4-13:12 not yet unmodelled-dunder: __name__
+14:4-14:12 not yet unmodelled-builtin: property, other than as a decorator
+29:4-30:41 by design mro-bypass: __new__ defined
+30:15-30:36 not yet unmodelled-dunder: ….__new__
+30:15-30:20 not yet unmodelled-builtin: super, other than as super().name(…) directly in a method
+32:4-33:12 not yet unmodelled-dunder: __init_subclass__ defined
+35:4-36:19 not yet unmodelled-dunder: __iadd__ defined
+38:4-39:16 not yet unmodelled-dunder: __get__ defined
+41:4-41:11 not yet unmodelled-dunder: __len__ defined
+41:4-41:28 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
+45:4-45:15 not yet unmodelled-dunder: c.__class__

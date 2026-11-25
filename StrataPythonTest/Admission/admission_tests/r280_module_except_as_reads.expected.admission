@@ -1,0 +1,3 @@
+8:0-9:8 by design rigid-shapes: global e deleted when its except clause ends, and read outside the handlers that bind it
+19:0-20:8 by design rigid-shapes: global t deleted when its except clause ends, and read outside the handlers that bind it
+29:0-30:8 by design rigid-shapes: global c deleted when its except clause ends, and read outside the handlers that bind it

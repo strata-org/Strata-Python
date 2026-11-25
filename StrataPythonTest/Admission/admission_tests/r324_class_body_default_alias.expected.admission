@@ -1,2 +1,4 @@
 control 13:18-13:53 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+control 13:18-13:53 by design class-decorator: dataclass called other than as a class decorator
 shadowed 16:18-16:53 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+shadowed 16:18-16:53 by design class-decorator: dataclass called other than as a class decorator

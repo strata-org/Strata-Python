@@ -1,0 +1,2 @@
+11:8-11:16 by design stub-contract: the stub get returning a value whose field _D__x has no annotation (in class D)
+11:19-11:25 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

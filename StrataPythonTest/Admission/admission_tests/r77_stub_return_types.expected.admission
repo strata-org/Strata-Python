@@ -1,0 +1,11 @@
+main 4:40-4:49 not yet unmodelled-member: from typing import TypeAlias
+main 14:7-14:10 by design stub-contract: the stub field_any returning Any (in class R)
+main 14:7-14:10 by design stub-contract: the stub nested_field returning Any (in class R)
+main 19:8-19:14 by design stub-contract: the stub unannotated_field returning a value whose field x has no annotation (in class U)
+main 22:13-22:17 by design stub-contract: the stub list_subclass returning a generic without type arguments (in class MyList)
+main 30:19-30:20 by design stub-contract: the stub alias_any returning Any
+main 33:20-33:21 by design stub-contract: the stub alias_list returning a generic without type arguments
+main 36:23-36:24 by design stub-contract: the stub annotated_any returning Any
+main 39:22-39:26 by design stub-contract: the stub imported_any returning Any
+main 42:23-42:24 by design stub-contract: the stub imported_list returning a generic without type arguments
+main 45:20-45:32 by design stub-contract: the stub module_any returning Any

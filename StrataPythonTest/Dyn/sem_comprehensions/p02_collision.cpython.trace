@@ -1,0 +1,11 @@
+--- stdout 28
+{'a': 4, 'b': 3}
+['a', 'b']
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+d = {'a': 4, 'b': 3}
+ps = [('a', [1, 2]), ('b', [3]), ('a', [4])]

@@ -4,6 +4,10 @@
 6:0-6:12 by design builtins-module: __builtins__ bound
 8:4-9:19 by design dynamic-import: a module-level __getattr__
 13:4-13:18 by design dynamic-import: a module-level __dir__
+13:4-13:18 not yet global-nonlocal: a global statement
 17:7-17:18 by design dynamic-import: a module-level __getattr__
+17:7-17:35 not yet walrus: an assignment expression
+21:4-23:16 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
+21:4-23:16 not yet match: a match statement
 21:4-23:16 by design class-namespace: a match statement in class C
 22:13-22:20 by design finalization: __del__ defined

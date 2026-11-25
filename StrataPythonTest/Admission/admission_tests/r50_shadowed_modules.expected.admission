@@ -1,0 +1,5 @@
+dataclasses 3:0-6:15 by design rebinding: the program module dataclasses hides CPython's module dataclasses
+dataclasses 5:15-5:18 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+typing 1:0-1:18 by design rebinding: the program module typing hides CPython's module typing
+typing 1:0-1:9 not yet typing-name-binding: TypedDict, which PyLate v0 reads by its spelling in an annotation, bound to something else
+typing 1:12-1:18 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

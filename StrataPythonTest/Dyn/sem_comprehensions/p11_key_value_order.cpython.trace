@@ -1,0 +1,12 @@
+--- stdout 86
+{'k1x': 'v1x', 'k2y': 'v2y', 'k2z': 'v2z'}
+['k1x', 'v1x', 'k2y', 'v2y', 'k2z', 'v2z']
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+d = {'k1x': 'v1x', 'k2y': 'v2y', 'k2z': 'v2z'}
+f = <function object>
+log = ['k1x', 'v1x', 'k2y', 'v2y', 'k2z', 'v2z']

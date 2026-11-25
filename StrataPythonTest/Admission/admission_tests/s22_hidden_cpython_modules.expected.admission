@@ -1,0 +1,5 @@
+__hello__ 1:0-1:5 by design rebinding: the program module __hello__ hides CPython's module __hello__
+abc 1:0-2:12 by design rebinding: the program module abc hides CPython's module abc
+keyword 1:0-1:5 by design rebinding: the program module keyword hides CPython's module keyword
+main 7:7-7:16 not yet unmodelled-dunder: __hello__ bound in the module
+main 16:4-16:13 not yet unmodelled-dunder: __hello__

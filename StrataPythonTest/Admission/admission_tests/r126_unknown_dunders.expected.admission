@@ -1,0 +1,4 @@
+length_hint 12:4-14:16 not yet unmodelled-dunder: __length_hint__ defined
+length_hint 19:15-19:38 not yet unmodelled-dunder: ….__length_hint__
+post_init 6:4-7:36 not yet unmodelled-dunder: __post_init__ defined
+post_init 15:8-15:29 not yet unmodelled-dunder: ….__post_init__

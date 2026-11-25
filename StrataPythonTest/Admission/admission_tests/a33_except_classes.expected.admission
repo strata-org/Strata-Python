@@ -1,0 +1,30 @@
+a unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+a unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+a unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+a unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+a unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+a unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+a unchecked nan-key: PyLate v0 doesn't analyse the module: import
+a unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+a unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+a unchecked starred-source: PyLate v0 doesn't analyse the module: import
+b unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+b unchecked instance-kind-change: PyLate v0 doesn't check it
+b unchecked nan-key: PyLate v0 doesn't check it
+b unchecked comprehension-effects: PyLate v0 doesn't check it
+b unchecked computed-attribute-name: PyLate v0 doesn't check it
+b unchecked starred-source: PyLate v0 doesn't check it
+main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked class-member-write: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked nan-key: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked starred-source: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node

@@ -1,1 +1,9 @@
+2:1-2:5 by design function-decorator: a decorator of f
+3:0-7:14 not yet type-parameters: type parameters of f
+3:0-7:14 not yet coroutine: async def f
+4:4-7:14 not yet coroutine: async for
+10:0-11:8 not yet type-parameters: type parameters of class Box
+10:13-10:16 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+14:0-14:26 not yet type-parameters: a type statement
+16:0-18:12 not yet match: a match statement
 20:0-27:7 not yet unmodelled-syntax: try with except*

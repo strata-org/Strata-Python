@@ -1,12 +1,12 @@
 bare_except_not_last.py: default 'except:' must be last (bare_except_not_last.py, line 3); on its AST, the pass rejects it by syntax-error
 break_outside.py: 'break' outside loop (break_outside.py, line 1); on its AST, the pass rejects it by syntax-error
-debug_async_function.py: cannot assign to __debug__ (debug_async_function.py, line 1); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
+debug_async_function.py: cannot assign to __debug__ (debug_async_function.py, line 1); on its AST, the pass rejects it by coroutine, syntax-error, unmodelled-dunder
 debug_attribute.py: cannot assign to __debug__ (debug_attribute.py, line 6); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
 debug_class.py: cannot assign to __debug__ (debug_class.py, line 1); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
-debug_class_keyword.py: cannot assign to __debug__ (debug_class_keyword.py, line 1); on its AST, the pass rejects it by syntax-error
-debug_class_type_param.py: cannot assign to __debug__ (debug_class_type_param.py, line 1); on its AST, the pass rejects it by syntax-error
+debug_class_keyword.py: cannot assign to __debug__ (debug_class_keyword.py, line 1); on its AST, the pass rejects it by metaclass, syntax-error
+debug_class_type_param.py: cannot assign to __debug__ (debug_class_type_param.py, line 1); on its AST, the pass rejects it by syntax-error, type-parameters
 debug_comprehension.py: cannot assign to __debug__ (debug_comprehension.py, line 1); on its AST, the pass rejects it by syntax-error
-debug_delete.py: cannot delete __debug__ (debug_delete.py, line 1); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
+debug_delete.py: cannot delete __debug__ (debug_delete.py, line 1); on its AST, the pass rejects it by rigid-shapes, syntax-error, unmodelled-dunder
 debug_except.py: cannot assign to __debug__ (debug_except.py, line 3); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
 debug_except_star.py: cannot assign to __debug__ (debug_except_star.py, line 3); on its AST, the pass rejects it by syntax-error, unmodelled-dunder, unmodelled-syntax
 debug_for.py: cannot assign to __debug__ (debug_for.py, line 1); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
@@ -17,19 +17,19 @@ debug_keyword.py: cannot assign to __debug__ (debug_keyword.py, line 5); on its 
 debug_keyword_only.py: cannot assign to __debug__ (debug_keyword_only.py, line 1); on its AST, the pass rejects it by syntax-error
 debug_lambda.py: cannot assign to __debug__ (debug_lambda.py, line 1); on its AST, the pass rejects it by syntax-error
 debug_local.py: cannot assign to __debug__ (debug_local.py, line 2); on its AST, the pass rejects it by syntax-error
-debug_match.py: cannot assign to __debug__ (debug_match.py, line 3); on its AST, the pass rejects it by syntax-error, unmodelled-dunder
-debug_match_as.py: cannot assign to __debug__ (debug_match_as.py, line 3); on its AST, the pass rejects it by syntax-error
-debug_match_class.py: cannot assign to __debug__ (debug_match_class.py, line 3); on its AST, the pass rejects it by syntax-error
-debug_match_function.py: cannot assign to __debug__ (debug_match_function.py, line 3); on its AST, the pass rejects it by syntax-error
-debug_match_keyword.py: cannot assign to __debug__ (debug_match_keyword.py, line 3); on its AST, the pass rejects it by syntax-error
-debug_match_or.py: cannot assign to __debug__ (debug_match_or.py, line 3); on its AST, the pass rejects it by syntax-error
-debug_match_rest.py: cannot assign to __debug__ (debug_match_rest.py, line 3); on its AST, the pass rejects it by syntax-error
-debug_match_star.py: cannot assign to __debug__ (debug_match_star.py, line 3); on its AST, the pass rejects it by syntax-error
+debug_match.py: cannot assign to __debug__ (debug_match.py, line 3); on its AST, the pass rejects it by match, syntax-error, unmodelled-dunder
+debug_match_as.py: cannot assign to __debug__ (debug_match_as.py, line 3); on its AST, the pass rejects it by match, syntax-error, unmodelled-builtin
+debug_match_class.py: cannot assign to __debug__ (debug_match_class.py, line 3); on its AST, the pass rejects it by match, syntax-error, unmodelled-builtin
+debug_match_function.py: cannot assign to __debug__ (debug_match_function.py, line 3); on its AST, the pass rejects it by match, syntax-error
+debug_match_keyword.py: cannot assign to __debug__ (debug_match_keyword.py, line 3); on its AST, the pass rejects it by match, syntax-error, unmodelled-builtin, unmodelled-dunder
+debug_match_or.py: cannot assign to __debug__ (debug_match_or.py, line 3); on its AST, the pass rejects it by match, syntax-error
+debug_match_rest.py: cannot assign to __debug__ (debug_match_rest.py, line 3); on its AST, the pass rejects it by match, syntax-error
+debug_match_star.py: cannot assign to __debug__ (debug_match_star.py, line 3); on its AST, the pass rejects it by match, syntax-error
 debug_parameter.py: cannot assign to __debug__ (debug_parameter.py, line 1); on its AST, the pass rejects it by syntax-error
-debug_type_alias_param.py: cannot assign to __debug__ (debug_type_alias_param.py, line 1); on its AST, the pass rejects it by syntax-error
-debug_type_param.py: cannot assign to __debug__ (debug_type_param.py, line 1); on its AST, the pass rejects it by syntax-error
+debug_type_alias_param.py: cannot assign to __debug__ (debug_type_alias_param.py, line 1); on its AST, the pass rejects it by syntax-error, type-parameters, unmodelled-builtin
+debug_type_param.py: cannot assign to __debug__ (debug_type_param.py, line 1); on its AST, the pass rejects it by syntax-error, type-parameters
 duplicate_parameter.py: duplicate argument 'a' in function definition (duplicate_parameter.py, line 1); on its AST, the pass rejects it by syntax-error
-nonlocal_unbound.py: no binding for nonlocal 'y' found (nonlocal_unbound.py, line 2); on its AST, the pass rejects it by syntax-error
+nonlocal_unbound.py: no binding for nonlocal 'y' found (nonlocal_unbound.py, line 2); on its AST, the pass rejects it by global-nonlocal, syntax-error
 repeated_keyword.py: keyword argument repeated: a (repeated_keyword.py, line 5); on its AST, the pass rejects it by syntax-error
 return_outside.py: 'return' outside function (return_outside.py, line 1); on its AST, the pass rejects it by syntax-error
 star_value.py: can't use starred expression here (star_value.py, line 2); on its AST, the pass rejects it by unmodelled-syntax

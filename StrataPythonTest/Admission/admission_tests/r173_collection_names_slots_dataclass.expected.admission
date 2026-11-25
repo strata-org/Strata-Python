@@ -1,5 +1,7 @@
 8:17-8:25 by design mro-bypass: append in class Z, which Z inherits from a builtin collection
+12:4-12:24 not yet class-body: a statement of class Y's body other than a method, a field declaration, a literal __slots__ or a docstring
 12:16-12:24 by design mro-bypass: append in class Y, which Y inherits from a builtin collection
+16:4-16:34 not yet class-body: a statement of class Q's body other than a method, a field declaration, a literal __slots__ or a docstring
 16:24-16:32 by design mro-bypass: append in class Q, which Q inherits from a builtin collection
 19:1-19:23 by design mro-bypass: __init__ in class L, which L inherits from a builtin collection
 19:1-19:23 by design mro-bypass: __repr__ in class L, which L inherits from a builtin collection

@@ -1,0 +1,3 @@
+8:6-8:15 not yet unmodelled-dunder: D.__len__: no class body of the MRO binds __len__ before list
+8:28-8:42 not yet unmodelled-dunder: ….__len__: no class body of the MRO binds __len__ before list
+8:46-8:56 not yet unmodelled-dunder: D.__init__: no class body of the MRO binds __init__ before list

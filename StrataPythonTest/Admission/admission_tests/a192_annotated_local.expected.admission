@@ -1,0 +1,30 @@
+dataclass_name unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked class-member-write: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked nan-key: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import-alias
+dataclass_name unchecked starred-source: PyLate v0 doesn't analyse the module: import-alias
+with_global unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+with_global unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+with_global unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+with_global unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+with_global unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+with_global unchecked instance-kind-change: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+with_global unchecked nan-key: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+with_global unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+with_global unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+with_global unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+without_global unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+without_global unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+without_global unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+without_global unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+without_global unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+without_global unchecked instance-kind-change: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+without_global unchecked nan-key: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+without_global unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+without_global unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+without_global unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation

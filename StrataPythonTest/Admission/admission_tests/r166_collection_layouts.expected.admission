@@ -1,0 +1,6 @@
+5:0-6:8 by design class-creation: class X, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+9:0-10:8 by design class-creation: class Y, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+21:0-22:8 by design class-creation: class V, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+25:0-26:22 by design class-creation: class T, which CPython 3.12 fails to create in some world: it has a nonempty __slots__, which a subclass of tuple may not have
+29:0-30:19 by design class-creation: class S, which CPython 3.12 fails to create in some world: it has a nonempty __slots__, which a subclass of tuple may not have
+30:4-30:19 not yet class-body: a statement of class S's body other than a method, a field declaration, a literal __slots__ or a docstring

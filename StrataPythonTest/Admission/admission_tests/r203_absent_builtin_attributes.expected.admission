@@ -1,0 +1,3 @@
+3:6-3:16 not yet unmodelled-member: str.append: str has no attribute append
+3:18-3:27 not yet unmodelled-member: len.upper: the builtin len has no attribute that the rules admit
+3:29-3:39 not yet unmodelled-member: ….append: a str value has no attribute append

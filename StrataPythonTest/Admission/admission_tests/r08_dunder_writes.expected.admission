@@ -1,6 +1,6 @@
 11:0-11:9 by design finalization: C.__del__ written
-11:0-11:9 by design rigid-shapes: C.__del__ written outside the class statement
+11:0-11:9 by design rigid-shapes: C.__del__ written after the class statement
 12:0-12:19 by design mro-bypass: C.__instancecheck__ written
-12:0-12:19 by design rigid-shapes: C.__instancecheck__ written outside the class statement
+12:0-12:19 by design rigid-shapes: C.__instancecheck__ written after the class statement
 13:0-13:12 not yet unmodelled-dunder: fin.__name__ written
 13:0-13:12 by design rigid-shapes: fin.__name__ written after the def

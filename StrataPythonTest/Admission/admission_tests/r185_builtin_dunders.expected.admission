@@ -1,0 +1,4 @@
+4:6-4:16 not yet unmodelled-dunder: ….__len__, a dunder of a builtin list value
+4:20-4:31 not yet unmodelled-dunder: str.__len__, a dunder of the builtin str
+4:38-4:49 not yet unmodelled-dunder: ….__add__, a dunder of a builtin str value
+4:56-4:66 not yet unmodelled-dunder: xs.__len__, a dunder of a builtin list value

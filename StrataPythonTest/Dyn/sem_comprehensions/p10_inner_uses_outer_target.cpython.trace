@@ -1,0 +1,10 @@
+--- stdout 28
+{'a0': 0, 'a1': 1, 'c0': 0}
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+d = {'a0': 0, 'a1': 1, 'c0': 0}
+ps = [('a', 2), ('b', 0), ('c', 1)]

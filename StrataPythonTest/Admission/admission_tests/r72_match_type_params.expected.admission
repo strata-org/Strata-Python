@@ -1,0 +1,9 @@
+3:0-7:13 not yet match: a match statement
+10:0-11:16 not yet type-parameters: type parameters of first
+10:22-10:23 by design annotations: the annotation name T: nothing binds it
+10:29-10:30 by design annotations: the annotation name T: nothing binds it
+14:0-15:8 not yet type-parameters: type parameters of class Box
+18:0-18:27 not yet type-parameters: a type statement
+18:18-18:21 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+18:23-18:26 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+25:0-27:13 not yet match: a match statement

@@ -1,0 +1,6 @@
+18:4-19:21 by design function-decorator: 2 decorators stacked on p
+22:11-22:20 by design metaclass: the class keyword flag of class K, which __init_subclass__ receives
+29:19-29:29 by design metaclass: total= of TypedDict T other than a literal True or False
+34:6-34:7 not yet unmodelled-member: dict[…] used as a value
+35:5-35:14 not yet unmodelled-member: list[…] used as a value
+35:10-35:13 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

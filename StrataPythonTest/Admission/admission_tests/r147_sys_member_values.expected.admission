@@ -1,6 +1,6 @@
 3:7-3:16 not yet unmodelled-module: import functools
 6:4-6:25 by design introspection: sys.setrecursionlimit, a member of sys that the pass doesn't admit
-8:5-8:8 not yet unmodelled-builtin: map
+8:5-8:8 not yet unmodelled-builtin: map other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 8:9-8:30 by design introspection: sys.setrecursionlimit, a member of sys that the pass doesn't admit
 9:4-9:21 not yet unmodelled-member: functools.partial
 9:22-9:48 by design introspection: sys.set_int_max_str_digits, a member of sys that the pass doesn't admit

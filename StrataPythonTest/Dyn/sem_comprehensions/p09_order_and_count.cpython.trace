@@ -1,0 +1,12 @@
+--- stdout 41
+{(1, 2): 3, (2, 4): 6, (2, 6): 8}
+[1, 2]
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+calls = [1, 2]
+d = {(1, 2): 3, (2, 4): 6, (2, 6): 8}
+src = <function object>

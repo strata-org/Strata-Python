@@ -1,0 +1,43 @@
+23:6-23:10 not yet unmodelled-member: typing.List used as a value
+24:3-24:10 not yet unmodelled-member: an annotation form that the rules don't model yet: a subscript of something that the rules don't follow
+24:5-24:9 not yet unmodelled-member: typing.List used as a value
+25:3-25:11 not yet unmodelled-member: an annotation form that the rules don't model yet: an operand of | that the rules don't follow
+25:7-25:11 not yet unmodelled-member: typing.List used as a value
+28:9-28:16 not yet unmodelled-member: an annotation form that the rules don't model yet: a subscript of something that the rules don't follow
+28:11-28:15 not yet unmodelled-member: typing.List used as a value
+31:26-31:30 not yet unmodelled-member: typing.Dict used as a value
+31:50-31:60 not yet unmodelled-member: typing.Set used as a value
+35:4-35:12 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
+35:4-35:8 not yet typing-name-binding: List, which PyLate v0 reads by its spelling in an annotation, bound to something else
+38:30-38:34 not yet unmodelled-member: typing.List used as a value
+42:4-42:15 not yet global-nonlocal: a global statement
+46:19-46:25 not yet unmodelled-member: typing.List used as a value
+47:19-47:23 not yet unmodelled-member: typing.Tuple used as a value
+55:4-55:13 not yet class-body: a statement of class D's body other than a method, a field declaration, a literal __slots__ or a docstring
+56:4-56:13 not yet class-body: a statement of class D's body other than a method, a field declaration, a literal __slots__ or a docstring
+56:4-56:7 by design rebinding: the builtin int bound
+57:4-57:20 not yet class-body: a statement of class D's body other than a method, a field declaration, a literal __slots__ or a docstring
+57:7-57:10 by design annotations: the annotation name Box: an enclosing function or class scope binds it
+57:7-57:16 by design annotations: an annotation that CPython 3.12 can't evaluate: a subscript of a class that isn't generic
+57:11-57:15 not yet unmodelled-member: typing.List used as a value
+59:19-59:22 by design annotations: the annotation name int: an enclosing function or class scope binds it
+59:19-59:28 by design annotations: an annotation that CPython 3.12 can't evaluate: a subscript of int, which isn't generic
+59:23-59:27 not yet unmodelled-member: typing.List used as a value
+59:33-59:36 by design annotations: the annotation name Box: an enclosing function or class scope binds it
+59:33-59:42 by design annotations: an annotation that CPython 3.12 can't evaluate: a subscript of a class that isn't generic
+59:37-59:41 not yet unmodelled-member: typing.List used as a value
+67:8-67:20 not yet global-nonlocal: a nonlocal statement
+72:4-73:24 not yet nested-class: class E not at the module's top level
+73:8-73:24 not yet class-body: a statement of class E's body other than a method, a field declaration, a literal __slots__ or a docstring
+73:15-73:19 not yet unmodelled-member: typing.List used as a value
+79:4-81:17 not yet nested-class: class Spoil not at the module's top level
+80:8-80:20 not yet class-body: a statement of class Spoil's body other than a method, a field declaration, a literal __slots__ or a docstring
+80:8-80:20 not yet global-nonlocal: a nonlocal statement
+81:8-81:17 not yet class-body: a statement of class Spoil's body other than a method, a field declaration, a literal __slots__ or a docstring
+83:4-84:24 not yet nested-class: class E not at the module's top level
+84:8-84:24 not yet class-body: a statement of class E's body other than a method, a field declaration, a literal __slots__ or a docstring
+84:15-84:19 not yet unmodelled-member: typing.List used as a value
+91:1-91:5 by design class-decorator: a decorator of class Replaced other than @dataclass
+96:3-96:17 not yet unmodelled-member: an annotation form that the rules don't model yet: a subscript of a class that the rules don't model yet
+96:12-96:16 not yet unmodelled-member: typing.List used as a value
+97:17-97:21 not yet unmodelled-member: typing.List used as a value

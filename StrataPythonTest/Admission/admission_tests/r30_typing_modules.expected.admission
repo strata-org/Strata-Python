@@ -1,0 +1,7 @@
+main 9:19-9:26 not yet unmodelled-member: typing.List used as a value
+main 10:19-10:20 not yet unmodelled-member: typing.List used as a value
+main 11:19-11:22 not yet unmodelled-member: typing.List used as a value
+main 24:4-26:16 not yet nested-class: class C not at the module's top level
+main 25:23-25:26 by design annotations: the annotation name Box: an enclosing function or class scope binds it
+main 25:23-25:36 not yet unmodelled-member: an annotation form that the rules don't model yet: a subscript of something that the rules don't follow
+main 25:27-25:35 not yet unmodelled-member: typing.Optional used as a value

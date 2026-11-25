@@ -1,0 +1,30 @@
+main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+main unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+main unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+main unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+main unchecked nan-key: PyLate v0 doesn't analyse the module: import
+main unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+main unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+main unchecked starred-source: PyLate v0 doesn't analyse the module: import
+pkg unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg unchecked instance-kind-change: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+pkg unchecked nan-key: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+pkg unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+pkg unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+pkg unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+pkg.sub unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.sub unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.sub unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.sub unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.sub unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+pkg.sub unchecked instance-kind-change: PyLate v0 doesn't check it
+pkg.sub unchecked nan-key: PyLate v0 doesn't check it
+pkg.sub unchecked comprehension-effects: PyLate v0 doesn't check it
+pkg.sub unchecked computed-attribute-name: PyLate v0 doesn't check it
+pkg.sub unchecked starred-source: PyLate v0 doesn't check it

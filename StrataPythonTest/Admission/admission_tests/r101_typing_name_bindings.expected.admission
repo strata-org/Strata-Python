@@ -1,0 +1,5 @@
+3:19-3:31 not yet typing-name-binding: List, which PyLate v0 reads by its spelling in an annotation, bound to something else
+5:0-5:5 not yet typing-name-binding: Tuple, which PyLate v0 reads by its spelling in an annotation, bound to something else
+6:0-6:8 not yet typing-name-binding: Optional, which PyLate v0 reads by its spelling in an annotation, bound to something else
+9:17-9:20 not yet default-annotation: the default of x, which isn't a value that PyLate v0 builds for its annotation
+14:6-14:16 not yet typing-name-binding: Union, which PyLate v0 reads by its spelling in an annotation, bound to something else

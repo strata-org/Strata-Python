@@ -1,0 +1,18 @@
+8:4-8:23 not yet class-body: a statement of class P's body other than a method, a field declaration, a literal __slots__ or a docstring
+8:4-8:13 by design class-namespace: __slots__ of class P that isn't literal strings
+16:4-16:29 not yet class-body: a statement of class R's body other than a method, a field declaration, a literal __slots__ or a docstring
+16:4-16:13 by design class-namespace: __slots__ of class R that isn't literal strings
+20:4-20:30 not yet class-body: a statement of class S's body other than a method, a field declaration, a literal __slots__ or a docstring
+20:9-20:29 not yet walrus: an assignment expression
+20:9-20:18 by design class-namespace: __slots__ of class S that isn't literal strings
+24:4-25:12 by design class-namespace: __slots__ of class T that isn't literal strings
+29:4-29:30 not yet class-body: a statement of class U's body other than a method, a field declaration, a literal __slots__ or a docstring
+29:4-29:13 by design class-namespace: __slots__ of class U that isn't literal strings
+33:4-33:13 not yet unmodelled-dunder: __slots__
+33:4-33:23 not yet class-body: a statement of class V's body other than a method, a field declaration, a literal __slots__ or a docstring
+33:4-33:13 by design class-namespace: __slots__ of class V that isn't literal strings
+37:4-37:27 not yet class-body: a statement of class W's body other than a method, a field declaration, a literal __slots__ or a docstring
+37:4-37:13 by design class-namespace: __slots__ of class W that isn't literal strings
+45:4-45:19 not yet class-body: a statement of class Y's body other than a method, a field declaration, a literal __slots__ or a docstring
+49:4-49:29 not yet class-body: a statement of class Z's body other than a method, a field declaration, a literal __slots__ or a docstring
+53:4-53:33 by design rigid-shapes: __slots__ of class D that names __dict__

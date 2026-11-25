@@ -1,0 +1,14 @@
+7:11-7:15 by design dynamic-code: type other than type(x) as an operand of == or !=
+11:6-11:10 by design dynamic-code: type other than type(x) as an operand of == or !=
+12:4-12:8 by design dynamic-code: type other than type(x) as an operand of == or !=
+13:4-13:8 by design dynamic-code: type other than type(x) as an operand of == or !=
+14:22-14:24 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+15:10-15:14 by design dynamic-code: type other than type(x) as an operand of == or !=
+16:11-16:13 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+16:21-16:23 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+16:43-16:45 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+17:7-17:17 not yet walrus: an assignment expression
+17:12-17:14 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+17:22-17:24 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+17:30-17:42 not yet walrus: an assignment expression
+17:35-17:39 by design dynamic-code: type other than type(x) as an operand of == or !=

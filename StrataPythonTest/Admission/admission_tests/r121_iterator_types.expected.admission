@@ -1,0 +1,4 @@
+3:11-3:14 by design stub-contract: the stub held returning a type that the rule doesn't follow: map, whose instances hold values of any type (in class Holder)
+6:15-6:18 by design stub-contract: the stub pairs returning a type that the rule doesn't follow: zip, whose instances hold values of any type
+9:18-9:32 by design stub-contract: the stub numbered returning a type that the rule doesn't follow: enumerate[...], whose instances hold values of any type
+15:11-15:19 by design annotations: an annotation that CPython 3.12 can't evaluate: a subscript of zip, which isn't generic

@@ -1,0 +1,4 @@
+6:4-6:13 by design annotations: the type alias A, whose value CPython 3.12 can't evaluate: Dict with 1 type arguments
+8:4-8:10 by design annotations: the type alias C, whose value CPython 3.12 can't evaluate: a subscript of a type that is already subscripted
+9:4-9:23 by design annotations: the type alias D, whose value CPython 3.12 can't evaluate: Dict with 3 type arguments
+10:9-10:14 by design annotations: the type alias E, whose value CPython 3.12 can't evaluate: the special form Union as an argument of a typing generic

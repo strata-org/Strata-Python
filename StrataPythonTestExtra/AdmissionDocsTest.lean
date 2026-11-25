@@ -16,7 +16,8 @@ block must equal `Admission.rulesTable`, which is generated from `Rule.all` and
 restriction, in a block that must equal `Admission.restrictionsTable`. The restriction IDs of that
 doc's §3 must be exactly `Admission.restrictionIds`, each with a status in `restrictionStatus`.
 Every ID that a rule enforces must be one of them, and a rule enforces every ID that its source
-names. Set `ADMISSION_UPDATE=1` to rewrite both blocks.
+names. Each builtin of `Admission.restrictionBuiltins` must be named in the doc's row that it
+gives. Set `ADMISSION_UPDATE=1` to rewrite both blocks.
 -/
 
 namespace StrataPython.AdmissionDocsTest
@@ -85,6 +86,14 @@ private meta def rowIds (text : String) : List String :=
     for id in sourceIds r.source do
       unless r.enforces.contains id do
         throw <| IO.userError s!"the source of {r.id} names {id}, which its enforces list lacks"
+  -- Each builtin that `restrictionBuiltins` takes from docs/PyHardInputRestrictions.md is named in
+  -- the row it gives, as `b`, `b(…)` or `@b`.
+  let lines := outside.splitOn "\n"
+  for (b, row) in restrictionBuiltins do
+    let some line := lines.find? (·.startsWith s!"| {row} |")
+      | throw <| IO.userError s!"docs/PyHardInputRestrictions.md has no row {row}, which restrictionBuiltins gives {b}"
+    unless [s!"`{b}`", s!"`{b}(", s!"`@{b}`"].any fun n => (line.splitOn n).length > 1 do
+      throw <| IO.userError s!"the row {row} of docs/PyHardInputRestrictions.md doesn't name {b}, which restrictionBuiltins takes from it"
   IO.println "AdmissionDocsTest: the docs list every admission rule and every restriction"
 
 end StrataPython.AdmissionDocsTest

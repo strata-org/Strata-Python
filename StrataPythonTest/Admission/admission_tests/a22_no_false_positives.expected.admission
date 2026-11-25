@@ -1,5 +1,10 @@
-unchecked first-write-after-init: PyLate v0 doesn't analyse the module: class-body-stmt
-unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: class-body-stmt
-unchecked getitem-iteration: PyLate v0 doesn't analyse the module: class-body-stmt
-unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: class-body-stmt
-unchecked kind-change: PyLate v0 doesn't analyse the module: class-body-stmt
+unchecked first-write-after-init: PyLate v0 doesn't analyse the module: shape-store
+unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: shape-store
+unchecked getitem-iteration: PyLate v0 doesn't analyse the module: shape-store
+unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: shape-store
+unchecked class-member-write: PyLate v0 doesn't analyse the module: shape-store
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: shape-store
+unchecked nan-key: PyLate v0 doesn't analyse the module: shape-store
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: shape-store
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: shape-store
+unchecked starred-source: PyLate v0 doesn't analyse the module: shape-store

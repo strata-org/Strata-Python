@@ -1,0 +1,10 @@
+--- stdout 28
+{'ax': 1, 'ay': 1, 'bz': 2}
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+d = {'ax': 1, 'ay': 1, 'bz': 2}
+ps = [(('a', 1), ['x', 'y']), (('b', 2), ['z'])]

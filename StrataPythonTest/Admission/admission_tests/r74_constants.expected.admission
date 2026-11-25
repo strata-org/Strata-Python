@@ -1,0 +1,5 @@
+3:4-3:8 not yet value-constant: a bytes constant
+4:4-4:6 not yet value-constant: a complex constant
+5:4-5:7 not yet value-constant: ... other than in an annotation, as a stub's body or as a class's whole body
+9:4-9:7 not yet value-constant: ... other than in an annotation, as a stub's body or as a class's whole body
+14:4-14:7 not yet value-constant: ... other than in an annotation, as a stub's body or as a class's whole body

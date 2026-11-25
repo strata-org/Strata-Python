@@ -1175,6 +1175,13 @@ CPython 3.12.15, the runtime the package tests against. That semantics must also
 from the program's start; CPython's recursion limit of 1,000 counts the caller's frames too, which
 the bounds above cover.
 
+An admitted verdict also trusts the later stages about `id`. The pass admits `id(x)` only as a
+positional argument of `print`, and as an operand of `==` or `!=` whose other side is another
+`id(...)` (EQHS-2). The IR gives `id` no semantics of its own: its value is opaque. So no later
+stage folds `id(a) == id(b)` to True or to False from object identity or lifetimes. It doesn't
+read the comparison as `a is b`, and it doesn't assume distinct ids for objects whose lifetimes
+don't overlap: `id([]) == id([])` is True in CPython 3.12.
+
 Every admitted verdict also rests on a trusted assumption
 about outside code, which no stage checks. Outside code is everything that runs outside the
 program's own calls: the code that calls a root function, whatever else that code calls, and code
@@ -1191,11 +1198,18 @@ of a program class in a way that runs the class's methods, such as an operator, 
 property read, a truth test, `len()`, `str()`, `repr()`, hashing it as a dict key or a set member,
 iteration or a `with` statement. It may pass such an instance back to a root function, and it may
 read the other values that a root function returns, such as an int or a list. The values that it
-passes are the program's own objects and values of builtin classes whose use runs no outside code:
-no generator, iterator or wrapper of an outside function, such as `map`, `filter`, `zip`,
-`functools.partial` or a bound method. So the trust doesn't cover a callback, or an object of an
-outside class with special methods, also inside a container, e.g. one that outside code passes to a
-parameter annotated `Callable` or `object`. Outside code gets instances of a program class, or of a
+passes are the program's own objects and values whose class is exactly one of the builtin classes in
+the pass's table of types (`Admission.baseTypeSet`) and whose use runs no outside code: no
+generator, iterator or wrapper of an outside function, such as `map`, `filter`, `zip`,
+`functools.partial` or a bound method. Such a builtin value has no instance attributes but those
+that the table lists for its class, and every value that it holds, at any depth (a container's
+elements, a view's dict, an exception's args and attributes), is again one of these two kinds of
+value. A value whose class is `type` is one of the builtin classes in the table or a class of the
+program. So the trust doesn't cover a value of another builtin class, e.g. a `slice` or a
+`memoryview`, an instance of a subclass that outside code defines, a class that outside code
+defines, an exception with an attribute of its own, a callback, or an object of an outside class
+with special methods, also inside a container, e.g. one that outside code passes to a parameter
+annotated `Callable` or `object`. Outside code gets instances of a program class, or of a
 subclass of one, only from the program. Finally, it changes nothing that the program reads. It
 writes into no object that the program's modules, classes or functions still reach, through any
 reference: it makes no attribute or item store or delete, and no call of a mutating method, such as
@@ -1752,34 +1766,56 @@ The rules that reject a program:
 
 | Rule | What it rejects | Reason | Decided by | Enforces | Source |
 |---|---|---|---|---|---|
-| `dynamic-code` | code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`, `breakpoint`, `types.FunctionType`, `type` with other than one argument | by design | the syntactic rules | CGEN-1, CGEN-4, REFL-2 | CGEN-1, CGEN-4 |
+| `dynamic-code` | code or a namespace used at run time: `eval`, `exec`, `compile`, `globals`, `locals`, `vars`, `dir()`, `breakpoint`, `types.FunctionType`, `type` other than one-argument `type(x)` as an operand of `==` or `!=` (e.g. `print(type(x))` or `t = type`), a function's `__code__` or `__defaults__` | by design | the syntactic rules | CGEN-1, CGEN-4, REFL-2 | CGEN-1, CGEN-4 |
 | `dynamic-import` | a module imported by a computed name, `from m import *`, or a module-level `__getattr__` | by design | the syntactic rules | CGEN-9 | POMAD §5.5; CGEN-9 |
 | `threads-signals` | threads and signals | by design | the syntactic rules | none | POMAD §5.5 |
 | `finalization` | finalization and weak references | by design | the syntactic rules | none | POMAD §5.5 |
 | `raw-memory` | memory outside the object model, and objects rebuilt from bytes | by design | the syntactic rules | none | POMAD §5.5 |
 | `builtins-module` | the builtins module | by design | the syntactic rules | REFL-3 | REFL-3 |
 | `introspection` | frames, tracebacks, code objects, `__self__`, every member of `sys` but those that only read a fact about the interpreter (`sysAdmittedMembers`), e.g. `sys.version_info` and `sys.getrecursionlimit`, also one that a model of `sys` declares, and every member of a module below `sys`, e.g. `sys.monitoring.register_callback`. So `sys.modules`, `sys.setrecursionlimit`, `sys.settrace`, `sys.excepthook` and an unknown member such as `sys.foo` are rejected. On a program object, such a name is an ordinary attribute | by design | the syntactic rules | REFL-2 | REFL-2 |
-| `identity` | `id`, and `is` on values whose identity CPython leaves undefined | by design | the syntactic rules | EQHS-2, EQHS-3 | EQHS-2, EQHS-3 |
-| `hashing` | a hash that disagrees with equality | by design | the syntactic rules | EQHS-1 | EQHS-1 |
-| `annotations` | an annotation that is not a type | by design | the syntactic rules | ANNO-1 | ANNO-1 |
+| `identity` | `id` other than as a positional argument of `print` or as an operand of `==` or `!=` against another `id(...)`, and `is` other than against `None`, `True` or `False` | by design | the syntactic rules | EQHS-2, EQHS-3 | EQHS-2, EQHS-3 |
+| `hashing` | a hash that disagrees with equality, or a dataclass without `frozen=True` | by design | the syntactic rules | EQHS-1 | EQHS-1 |
+| `annotations` | an annotation that is not a type, that reads a name not bound once before it or a member of another program module not bound once at that module's top level, or that CPython 3.12 can't evaluate, e.g. `int | "K"`, `List[Optional]`, `Optional[int, str]`, `List["class"]` or `K[int]` for a plain class `K`. A module-level type alias is a name bound once at the module's top level to a value that names a typing member or subscripts a builtin generic. CPython evaluates its value at once, so the value gets the same check, e.g. `B = Dict[int]` is rejected. A form that CPython evaluates but the rules don't model yet, e.g. `Callable[...]` or a string forward reference that isn't a dotted name, is `unmodelled-member` | by design | the syntactic rules | ANNO-1 | ANNO-1 |
 | `module-value` | a module used as a value | by design | the syntactic rules | none | docs/PythonToDyn.md §11 |
-| `rigid-shapes` | a write that adds or deletes an attribute, any use of an object's `__dict__` (a read too), or a write to another module's attribute | by design | the syntactic rules, and PyLate v0's analysis | SHAPE-1, CGEN-4, REFL-2 | POMAD §4.9; SHAPE-1 |
-| `frozen-class-graph` | a write to `__class__` or `__bases__` in a function | by design | the syntactic rules | SHAPE-3 | POMAD §5.2; SHAPE-3 |
-| `mro-bypass` | an override that bypasses the class hierarchy, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass | by design | the syntactic rules | SHAPE-4 | POMAD §5.2; SHAPE-4 |
+| `rigid-shapes` | a write that adds or deletes an attribute or a module's global, e.g. `del x` at the module level, or a module-level `except E as e` when the module reads `e` outside the handlers that bind it, a write of a class's attribute after its class statement, a write of an attribute of a builtin value that the syntax shows, e.g. `[1].x = 2`, or `xs.append = 5` after `xs = [1]`, any use of an object's `__dict__` (a read too), or a write to another module's attribute | by design | the syntactic rules, and PyLate v0's analysis | SHAPE-1, CGEN-4, REFL-2 | POMAD §4.9; SHAPE-1 |
+| `frozen-class-graph` | a write to `__class__`, `__bases__` or `__mro__`, or a `__class__` field declared in a class body | by design | the syntactic rules | SHAPE-3 | POMAD §5.2; SHAPE-3 |
+| `mro-bypass` | an override that bypasses the class hierarchy, an attribute hook, or `__new__`, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass | by design | the syntactic rules | SHAPE-4 | POMAD §5.2; SHAPE-4 |
 | `class-namespace` | a class body whose names depend on run-time values, or that binds a name twice | by design | the syntactic rules | none | POMAD §5.2 |
-| `metaclass` | a metaclass | by design | the syntactic rules | CGEN-1, CGEN-3, SHAPE-5 | CGEN-3, SHAPE-5 |
-| `rebinding` | a second binding of a name that class declarations rely on, or of a builtin's name where a class statement can see it | by design | the syntactic rules | REFL-3 | REFL-3 |
+| `metaclass` | a metaclass, a class keyword other than `metaclass=`, or a TypedDict's `total=` other than a literal `True` or `False` | by design | the syntactic rules | CGEN-1, CGEN-3, SHAPE-5 | CGEN-3, SHAPE-5 |
+| `rebinding` | a second binding of a name that class declarations rely on, a class statement in a loop, a binding of a builtin's name (in a class body, one that the class body reads outside its methods), a program module that hides one of CPython's own modules or a module that the pass models, a name that one scope binds both to a module and to another value, or, in a package `p` with a program submodule `p.q`, a binding of `q` other than the import of that submodule, a read of `q` that no scope binds, or a read of `q` in a class body that also binds `q`, which may still get the module's `q`: importing `p.q` binds `q` in `p` | by design | the syntactic rules | REFL-3 | REFL-3 |
 | `import-cycle` | modules of the program that import each other in a cycle | by design | the syntactic rules | none | POMAD §5.5 |
-| `unmodelled-module` | a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have | not yet | the syntactic rules | CGEN-9, CMPR-5 | CGEN-9, CMPR-5 |
-| `unmodelled-member` | a member of an admitted module that has no model yet | not yet | the syntactic rules | CGEN-9, CMPR-5 | CGEN-9, CMPR-5 |
-| `unmodelled-builtin` | a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=` | not yet | the syntactic rules | REFL-1, SHAPE-8 | SHAPE-8 |
-| `unmodelled-dunder` | a dunder attribute or method that has no model yet, and `__mro__` other than on a program class | not yet | the syntactic rules | SHAPE-3, SHAPE-4, SHAPE-6, REFL-2 | SHAPE-6 |
-| `computed-name` | `getattr` or `hasattr` with a computed attribute name | not yet | the syntactic rules | REFL-1 | POMAD §4.7; REFL-1 |
-| `computed-base` | a class base that the pass can't resolve | not yet | the syntactic rules | SHAPE-7 | SHAPE-7 |
+| `unmodelled-module` | a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have | not yet | the syntactic rules | CGEN-9 | CGEN-9 |
+| `unmodelled-member` | a member of an admitted module that has no model yet, or a member of another program module that the module doesn't bind once at its top level, outside compound statements; a read of an attribute that the list of builtins (`Admission/Builtins.lean`) doesn't hold where the receiver may have it, e.g. `x.hex()`, which may read `float.hex`, or that a builtin value, function or class that the syntax shows doesn't have, where another type has it, e.g. `"a".append`; a read `K.n` of a program class `K` that no class of its MRO binds, `K.mro`, and an attribute of a program function; a plain read or a `getattr` without a default of a name that no type, no program class and no spec has, which raises AttributeError, in a program that writes or reads attributes by computed names, or in a program that imports a module of the specs or has a root function whose parameter's annotation admits a builtin type that the set lacks; a call of a data attribute, e.g. `(1).real()`, and a call of a method of a builtin value or class that the syntax shows, with arguments that its signature doesn't take; and a member of `sys` or `json` called with arguments that none of its admitted forms takes, or, if its admitted forms are only some of CPython's, used other than as a callee, e.g. `f = json.loads` | not yet | the syntactic rules | CGEN-9 | CGEN-9 |
+| `unmodelled-builtin` | a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=`; `int`, `float`, `bool`, `complex` or `object` other than as a type; a call of a builtin with arguments that none of its admitted forms takes, e.g. `iter(f, sentinel)`; and a builtin whose admitted forms are only some of CPython's, e.g. `min` or `iter`, other than as a callee, where a call that the rules don't see may use another form | not yet | the syntactic rules | REFL-2, CGEN-5, SHAPE-8 | SHAPE-8 |
+| `unmodelled-dunder` | a dunder attribute or method that has no model yet, a dunder read on a builtin value, function or class that the syntax shows, e.g. `[].__len__()` or `iter.__call__`, or on a receiver that may be one, e.g. `(K if c else list).__len__`, a dunder read on a program class or on an instance of one that no class body of its MRO binds before a class outside the program, e.g. `D.__len__` or `D().__len__()` for `class D(list)`, a dataclass's generated `__init__`, or `K().__repr__()` for a class `K` whose body doesn't bind `__repr__`, a dunder read on a value whose type the syntax doesn't show, e.g. `x.__len__()` on a parameter `x` or `self.__len__()` on a method's first parameter, which a call through the class may pass any value, other than on `super()` in a method, and `__mro__` other than on a program class | not yet | the syntactic rules | SHAPE-6, REFL-2 | SHAPE-6 |
+| `computed-name` | a name of `getattr`, `hasattr`, `setattr` or `delattr` that attribute syntax can't spell, e.g. `"a-b"`, or `"__x"` inside a class, which CPython doesn't rename; `getattr` or `hasattr` used other than as a callee; or a format string that may read attributes or items | not yet | the syntactic rules | REFL-1 | POMAD §4.7; REFL-1 |
+| `computed-base` | a class base that the pass can't resolve, e.g. `class C(make())`, a base that may be a class outside the program, bases with more than 4 possible MROs, or a base whose layout and class creation the rules don't model, e.g. `int`, `bool` or `enum.Enum`. The rules model `object`, the program's classes, the builtin exceptions, the builtin collections, the typing aliases of `list`, `dict`, `set` and `tuple`, `TypedDict` and `FrozenInstanceError`. A subscripted base is admitted only as `dict[…]`, `list[…]` or `set[…]`, or as `List[T]`, `Set[T]` or `Dict[K, V]` whose arguments are builtin names other than those that start with `_`, `None`, program classes, and subscripted `list`, `dict`, `set`, `frozenset`, `tuple` or `type` (such as `type[int]`), for both forms of a head that isn't subscripted already. CPython 3.12 fails to create a class with a base such as `P[int]`, `List[int][str]`, `B[str]` after `B = List[int]`, or `Dict[int]`, and the rules don't admit the type arguments of other bases yet, e.g. of `tuple[int]` or `Tuple[int, int]` | not yet | the syntactic rules | SHAPE-7 | SHAPE-7 |
+| `class-creation` | a class statement that CPython 3.12 fails to create in a world that its bases allow: a duplicate base, bases with no consistent MRO, bases whose instance layouts conflict, e.g. `class E(StopIteration, SystemExit)` or `class X(dict, list)`, a nonempty `__slots__` on a subclass of `tuple` or `bytes`, a TypedDict with a base that is neither a TypedDict nor `Generic`, a `__slots__` entry that isn't an identifier, or a `__slots__` entry that the class body also binds, `__slots__` itself included; and a `@dataclass` that CPython 3.12 refuses or reads differently: `order=True` with `eq=False`, `order=True` with the class's own `__lt__`, `__le__`, `__gt__` or `__ge__`, or a field whose name a base or the metaclass `type` binds, which `@dataclass` takes as the field's default. The rule checks the MRO over the classes' names, where a typing alias such as `List[int]` stands for the classes that CPython's `__mro_entries__` gives, `list` and `Generic`. It models the layouts of every class that `computed-base` admits as a base, and `computed-base` admits a subscripted base only in the forms that CPython creates as their head, so the rule decides the creation of every class of an admitted program, with one gap. A read of a name that nothing has bound yet when the class statement runs, e.g. `class C(P)` before `class P`, where CPython raises NameError, is not covered yet | by design | the syntactic rules | none | CPython 3.12's class creation |
 | `user-equality` | a user `__eq__`, `__ne__` or `__hash__` | not yet | the syntactic rules | EQHS-1 | EQHS-1 |
 | `keys-binding` | a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
-| `unmodelled-syntax` | a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, a format spec with a nested replacement field, e.g. `f"{x:>{w}}"`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
 | `syntax-error` | a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, or a bare `except:` that isn't last; or a binding of `__debug__`, which the pass finds itself. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input | by design | the syntactic rules | none | CPython 3.12's compiler |
+| `except-clause` | an `except` type that may not name an exception class, or a tuple of them, when its clause is tested | by design | the syntactic rules | none | POMAD §5.2 |
+| `nested-class` | a `class` statement that isn't a statement of the module body itself | not yet | the syntactic rules | CGEN-2 | CGEN-2 |
+| `function-decorator` | a function decorator other than `@property`, its setter, `@classmethod` and `@staticmethod` in a class body | by design | the syntactic rules | CGEN-5 | CGEN-5 |
+| `generator` | a generator function | not yet | the syntactic rules | CGEN-6 | CGEN-6 |
+| `coroutine` | a coroutine: `async def`, `await`, `async for`, `async with`, an async comprehension, or the `asyncio` package | not yet | the syntactic rules | CGEN-7, CMPR-5 | CGEN-7, CMPR-5 |
+| `class-decorator` | a class decorator other than `@dataclass` with literal known arguments, or `dataclass` used other than as one; `slots=True` is no known argument, since `@dataclass` then returns a new class | by design | the syntactic rules | CGEN-8 | CGEN-8 |
+| `stub-contract` | a function without a body whose return type is open: no return annotation, or something the returned value can hold is `Any`, `object`, a generic without type arguments, a field without an annotation, or a name that the pass doesn't follow | by design | the syntactic rules | CGEN-10 | CGEN-10 |
+| `stub-forward-reference` | a function without a body whose return type has a string that isn't a field's plain name or a `Literal` value | not yet | the syntactic rules | CGEN-10 | CGEN-10 |
+| `global-nonlocal` | a `global` or `nonlocal` statement | not yet | the syntactic rules | BIND-1 | BIND-1 |
+| `walrus` | an assignment expression (`:=`) | not yet | the syntactic rules | BIND-2, CMPR-2 | BIND-2 |
+| `lambda-parameters` | a `lambda` with defaults, `*args`, `**kwargs`, keyword-only or positional-only parameters | not yet | the syntactic rules | BIND-3 | BIND-3 |
+| `class-body` | a class body statement other than a method, an annotated field without a default whose name has no parentheses (`(x): int` declares no field), a literal `__slots__`, a docstring, `pass` or `...` | not yet | the syntactic rules | SHAPE-2 | SHAPE-2 |
+| `comprehension-shape` | a list or set comprehension or a generator expression with more than one `for` clause or a target that isn't a name, or a dict comprehension whose target isn't a name or a flat tuple of two or more names, or that binds a name twice | by design | the syntactic rules | CMPR-1 | CMPR-1 |
+| `generator-expression` | a generator expression other than the sole argument of an eager builtin, or a lazy builtin (`zip`, `enumerate`, `map`, `filter`, `reversed`) other than called as the iterable of a `for` or a comprehension, or as the first positional argument of an eager builtin (the sole one for `min` and `max`) | not yet | the syntactic rules | CMPR-4 | CMPR-4 |
+| `slice` | a slice (`a[i:j]`) | not yet | the syntactic rules | COLL-1 | COLL-1 |
+| `dict-unpacking` | `**mapping` in a dict display | not yet | the syntactic rules | COLL-2 | COLL-2 |
+| `match` | a `match` statement | not yet | the syntactic rules | PATMAT-1 | PATMAT-1 |
+| `type-parameters` | PEP 695 type parameters and the `type` statement | not yet | the syntactic rules | ANNO-2 | ANNO-2 |
+| `value-constant` | a `bytes` or complex constant, or `...` other than in an annotation, as a stub's body (`...`, then optionally an `if False:` block without `else` or `elif` that states a contract) or as a class's whole body | not yet | the syntactic rules | VALS-1 | VALS-1 |
+| `unmodelled-syntax` | a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, or of a field of a literal format string of `str.format` or `str.format_map`, a format spec with a nested replacement field in either, e.g. `f"{x:>{w}}"` or `"{:{}}".format(x, w)`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `default-annotation` | a parameter's constant default that isn't a value that PyLate v0 builds for the parameter's annotation, as PyLate v0 reads the annotation, e.g. `def f(x: bool = "a")` or `def f(x: Literal["red"] = "blue")`. PyLate v0 builds a root function's parameters from their annotations and ignores their defaults, so a call that takes such a default would get wrong facts: with `def f(x: bool = "a")`, `f()` would get the fact that `x * 2` is an int, where CPython gives the str `"aa"` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `typing-name-binding` | a binding of a name that PyLate v0 reads by its spelling in an annotation, `Any`, `Optional`, `Union`, `Required`, `NotRequired`, `ReadOnly`, `Annotated`, `Literal`, `List`, `Dict`, `Set`, `Tuple`, `TypedDict`, `NoneType`, `NotImplementedType` or `typing`, to something other than the member of `typing` of that name, e.g. `List = str` or `from typing import Dict as List`: PyLate v0 would read `x: List` as a list | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
 | `mutation-during-iteration` | a loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise, so this may also reject a program that raises before the loop | by design | PyLate v0's analysis | CMPR-3 | CMPR-3 |
 | `getitem-iteration` | iteration through `__getitem__` without `__iter__` | by design | PyLate v0's analysis | none | POMAD §5.5 |
 | `typed-dict-shape` | a TypedDict operation that changes its declared shape | by design | PyLate v0's analysis | none | POMAD §4.9 |
@@ -1788,11 +1824,16 @@ The analysis-based rules, which are by design; the verdict lists each that only 
 
 | Rule | What it is about | Checked by | A finding rejects as | Enforces | Source |
 |---|---|---|---|---|---|
-| `first-write-after-init` | a first write of an attribute after the object is built, through a receiver that the syntactic rules don't decide, e.g. `self`, `cls` or an alias of a class | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `rigid-shapes` | SHAPE-1 | POMAD §4.9 |
+| `first-write-after-init` | a first write of an attribute after the object is built, through a receiver that the syntactic rules don't decide, e.g. `self`, `cls` or an alias of a class, also of a builtin exception or a function object | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `rigid-shapes` | SHAPE-1, CGEN-10 | POMAD §4.9 |
 | `mutation-during-iteration` | a change to the keys of a dict or set inside a loop over it that the loop then takes another step after, where CPython raises RuntimeError; a change right before a `break` keeps the rule | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `mutation-during-iteration` | CMPR-3 | CMPR-3 |
 | `getitem-iteration` | iteration through `__getitem__` without `__iter__` | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `getitem-iteration` | none | POMAD §5.5 |
 | `typed-dict-shape` | a TypedDict operation that changes the declared shape | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | `typed-dict-shape` | none | POMAD §4.9 |
-| `kind-change` | a write to a class attribute that changes its kind | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | none | SHAPE-1 | POMAD §4.9 |
+| `class-member-write` | a write or delete of a class object's attribute after its class statement, through a receiver that the syntactic rules don't resolve | never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects | none | SHAPE-1 | SHAPE-1 |
+| `instance-kind-change` | a write to an instance attribute that changes its kind | never checked: the verdict always lists it as unchecked, and a later stage must check it | none | SHAPE-1 | POMAD §4.9 |
+| `nan-key` | a float NaN as a dict key or a set element | never checked: the verdict always lists it as unchecked, and a later stage must check it | none | EQHS-4 | EQHS-4 |
+| `comprehension-effects` | a comprehension whose iteratee or filters have side effects, or that changes its source | never checked: the verdict always lists it as unchecked, and a later stage must check it | none | CMPR-2, CMPR-3 | CMPR-2; CMPR-3 |
+| `computed-attribute-name` | a name of `getattr`, `hasattr` or `setattr` that the program computes, which must be one of finitely many literals, each of which the rules admit as a literal name on that receiver | never checked: the verdict always lists it as unchecked, and a later stage must check it | none | REFL-1, REFL-2, CGEN-4, SHAPE-3, SHAPE-4, SHAPE-6, EQHS-1 | REFL-1 |
+| `starred-source` | a starred assignment target whose source isn't a builtin container: a tuple, list, dict, set, str or range | never checked: the verdict always lists it as unchecked, and a later stage must check it | none | UNPK-1 | UNPK-1 |
 <!-- end of admission rules -->
 
 A finding of PyLate v0 rejects only when PyLate v0 finds it certain. For
@@ -1804,71 +1845,73 @@ program that raises before it reaches the loop. A change on some paths only, e.g
 change that may keep the number of keys, or a loop over a dict that may be empty, is only possible,
 and doesn't reject the program.
 
-#### The admission rule for PySpec models
+The pass's list of builtins (`StrataPython/Admission/Builtins.lean`) is the one list of the
+pipeline: it holds the builtin functions, classes, methods and data attributes, and the members of
+CPython's modules, that a program may name, each with its source and, for a callable, the forms of
+a call that it admits. Later stages must hold implementations keyed by it, not lists of their own,
+and each must check that it covers the list. The list covers the names that a program reads;
+operators, protocols, class creation and annotations are covered by assumption (L) only. An
+admitted verdict rests on two trusted assumptions, each an obligation of the later stages that
+own it:
 
-A PySpec model stands for a library, so a program must not depend on what the model doesn't
-define. The pass checks this with a table of what each model class defines
-(`StrataPython/Admission/ModelTable.lean`), built from the PySpec declarations of the models:
-- `C.extra`, where no model class of `C`'s MRO defines `extra` before a standard-library class,
-  is rejected (`model-names`). `type`'s data descriptors, such as `__name__`, count as not defined.
-- A model class may appear only as a callee (`C(...)`), as the base of an attribute read
-  (`C.name`), in an annotation, as an `except` type, as a class that `isinstance` or
-  `issubclass` tests against, or as a class base. Any other use, such as `k = C` or `f(C)`, is
-  rejected (`model-names`), because the pass could no longer see `k.extra`. `C[int]` and
-  `C().Inner` are rejected too. Importing a model class is not a use.
-- A model type alias may appear only in an annotation (`model-names`).
-- A model function or method may only be called (`model-names`). Any other use, e.g. `call(lib.f)`,
-  `[lib.f]` or `lib.f.cache`, would give code that the rules don't see a value that the model
-  doesn't describe.
-- `p.q`, where `p.q` is a model submodule, is that submodule only if a top-level statement before
-  it loads `p.q` (`import p.q`, `from p.q import x` or `from p import q`), and the model of `p`
-  doesn't bind `q`; otherwise it is rejected (`model-names`). A package's attribute names its
-  submodule only once something loads the submodule, and a package that binds `q` while it runs,
-  e.g. by `from .q import q`, keeps that binding.
-- A name whose bindings don't agree on whether it stands for a model module or class, e.g.
-  `from lib import C` and `C = 5`, is rejected (`model-names`). So is a name that some binding,
-  in any scope, ties to a model, if a function stores it through `global`, if it is a local, or
-  if the module doesn't bind it at module level.
-- A write to an attribute of a model class, such as `C.x = 1`, is rejected (`rigid-shapes`).
-- A stub that returns a model class, such as `def f() -> C: ...`, is rejected (`stub-contract`)
-  unless the types of the fields that `C` and its model bases declare are closed: no `Any`,
-  `object` or generic without type arguments, and no name that the table doesn't declare as a
-  class or a type alias. The classes that `C`'s class
-  variables name, its nested classes and its model subclasses must be closed too. A base other
-  than `object` or a model class, or a class variable bound to anything else, makes `C` open. A
-  model class in a stub's parameter annotation needn't be closed.
-- A value that a model gives the program must have a closed type too (`model-contract`, CGEN-10):
-  a call of a model function or method whose return type is open, e.g. `Any`, `object` or a
-  missing annotation, is rejected, and so is a call of a model class that a stub couldn't
-  return, e.g. `lib.A()` when `def f() -> lib.A: ...` is rejected. A model class is open when a
-  method's return type is, as well as for the reasons above. The string arguments of a call pick
-  among a function's overloads: `connect("storage")` needs only the overload that admits
-  `"storage"`, and a call that no literal decides needs all of them. A read of a field of a model
-  exception that `except ... as e` caught, e.g. `e.response`, is rejected when the field's type
-  is open.
-- A TypedDict in a model is closed when the types of its values are closed, e.g.
-  `TypedDict('R', {'Name': Required[str], 'Count': NotRequired[int]})`. This rests on one trusted
-  assumption, which nothing checks: a model function, method or field whose declared type is a
-  TypedDict gives a dict that has no keys besides its declared ones, has every required key, and
-  holds values of the declared types. A key that may be missing (`total=False` or `NotRequired`)
-  is allowed, so a read of it may raise KeyError: PyLate v0 lets `t["Count"]` raise KeyError for
-  a TypedDict parameter `t`, and for a dict that a model gives, a later stage must check its
-  reads. A TypedDict in
-  a program's stub stays open.
-- A program class whose base is a model class is rejected (`computed-base`, not yet), so no
-  program class shares an MRO with a model class.
-- An operation that CPython performs through a special method is rejected on a fresh instance,
-  such as `len(C())`, unless a model class of the instance's MRO defines the method that CPython
-  looks up first, before any standard-library class (`model-special-methods`). For example,
-  `bool(C())` needs `__bool__` even when `C`'s model defines `__len__`, and an overloaded method
-  or an implicit `__hash__ = None` counts as not defined. Every other operation on an instance
-  of a model class, e.g. on a variable that holds one, or `{**C()}` and `range(C())`, is the
-  analysis-based rule `model-special-methods`, which no analysis checks yet. The same rule covers
-  a read of a model class's name through an instance or another value that the syntax doesn't
-  resolve, e.g. `c.Inner.nope` after `c = lib.C()`. It also covers every value that the program
-  gets from an instance of a model class and that the syntactic rules don't check. For a model
-  exception `e` that a handler catches, these are `e.args`, the result of `e.get()`, and `e`
-  passed on, also when `except Exception as x` catches it.
+- (L), owned by the Dyn-to-Core lowering: Every IR operation, with the calls it makes implicitly,
+  must reach StrataCore either as an over-approximation of every CPython behaviour it can have, or
+  as an assertion that always fails. The behaviour covers its result with its aliasing, every
+  exception it can raise, and every change to the state that it, the code it runs, or code that it
+  leaves to run later can make, as StrataCore represents that state, lengths and contents
+  included.
+- (F), owned by every stage whose correctness is stated against the semantics (the analysis, the
+  residual, ref-to-reg's facts, and the lowering): No stage may treat a gap of the semantics as a
+  run that stops, or as an operation that may give any result, raise any exception or make any
+  write and then lets the run go on. The code at a gap may also install code that runs later, at
+  any point of the run: e.g. after `gc.callbacks.append(cb)`, CPython runs `cb` during a later
+  garbage collection. At a gap, a stage that reports checks reports a check that fails there (the
+  lowering: an assertion that always fails, as (L) allows). A stage that changes the program keeps
+  the gaps: every run of its input that reaches a gap reaches a gap in its output too. A fact that
+  a stage assumes or proves after a gap holds only for the runs that reach it without passing a
+  gap, as after any failing check, and no claim about a whole run holds unless every gap is proved
+  unreachable. (F) is about gaps of the semantics only. A point that the lowering can't represent
+  is (L)'s: an over-approximation of every CPython behaviour there, including code that the
+  operation leaves to run later, or an assertion that always fails. An admitted program leaves no
+  such code: admission rejects the ways to install it, e.g. `gc`, `atexit`, `weakref` and
+  `__del__`, and §6.10 trusts outside code and §12.9 the library.
+
+Some reads that the list doesn't cover are admitted because they raise, as PyLate v0 models it:
+
+- A read of a name that isn't bound when the read runs raises UnboundLocalError for a local of the
+  function that reads it, the reads of a comprehension that CPython inlines included, and NameError
+  for a free variable, a global or a module-level name. Such a name is one that no scope binds, one
+  that its scope binds only later or on other paths, or one that CPython deletes before the read,
+  e.g. an `except` clause's name after the clause. This doesn't cover a builtin that the list
+  doesn't hold (`unmodelled-builtin`), a dunder (`unmodelled-dunder`), a class body (`class-body`),
+  or, in a package's `__init__`, the name of one of its submodules, which importing that submodule
+  binds (`rebinding`).
+- A read of an attribute that no type of the program's type set, no program class and no PySpec spec
+  has raises AttributeError. A name that the program writes as an attribute anywhere, also by
+  `setattr(o, "n", v)`, a dataclass's annotated field, inherited ones included, and a name that a
+  spec declares count as names that an object may have. This covers a plain read and
+  `getattr(o, "n")`, but not a read in a program with a computed `getattr` or `setattr` (below), or
+  in a program that imports a module of the specs, whose values may have the name: the pass rejects
+  them. A builtin value that outside code passes to a root function has no instance attribute but
+  those that the table of types lists for its class (§6.10, the trusted assumption about outside
+  code), so this covers it too. A program with a root function whose parameter's annotation admits a
+  builtin type that the set lacks, e.g. `x: object`, gets the same rejection, as an extra one that
+  the claim doesn't rest on. `getattr(o, "n", d)` and `hasattr(o, "n")` raise no AttributeError:
+  they keep CPython's meaning, the default or the attribute's value, and False or True, and are
+  admitted, also when no type has `n`, and in each of these programs.
+- In a program that accesses an attribute by a computed name, i.e. with a `getattr`, `hasattr` or
+  `setattr` whose name isn't a string literal, what the member rules claim about each access by a
+  computed name, about the values that a computed read gives and the objects that a computed write
+  changes, and about the reads, calls and writes that follow, e.g. `c.replace()` on the code object
+  of `getattr(f, "__co" + "de__")` or `k.m()` after `setattr(k, "m" + "", g)`, rests on
+  `computed-attribute-name`, which the verdict lists as unchecked in every module. A program with
+  such a `getattr` or `setattr` also gets an extra rejection: a plain read, or a `getattr` with a
+  literal name and no default, of a name that no type of the program's type set and no program class
+  has. A computed `hasattr` doesn't add it, since it gives only a bool and writes no attribute.
+- A call of a method on a receiver whose type the syntax doesn't show may raise TypeError or
+  AttributeError, or run a fitting method of a program or model class, or any entry of the list of
+  that name whose signature binds the call. Under (L), the lowering must over-approximate the call
+  by all of these outcomes.
 
 ## 12. Contracts and PySpec models
 

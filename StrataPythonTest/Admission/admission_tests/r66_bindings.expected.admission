@@ -1,0 +1,8 @@
+7:4-7:12 not yet global-nonlocal: a global statement
+15:8-15:18 not yet global-nonlocal: a nonlocal statement
+22:4-22:10 not yet walrus: an assignment expression
+25:4-25:17 not yet lambda-parameters: a lambda with parameters other than plain ones
+26:4-26:18 not yet lambda-parameters: a lambda with parameters other than plain ones
+27:4-27:19 not yet lambda-parameters: a lambda with parameters other than plain ones
+28:4-28:21 not yet lambda-parameters: a lambda with parameters other than plain ones
+29:4-29:18 not yet lambda-parameters: a lambda with parameters other than plain ones

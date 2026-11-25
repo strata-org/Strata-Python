@@ -1,0 +1,20 @@
+inherited_lt unchecked first-write-after-init: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked getitem-iteration: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked class-member-write: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked instance-kind-change: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked nan-key: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked comprehension-effects: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: class-decorator
+inherited_lt unchecked starred-source: PyLate v0 doesn't analyse the module: class-decorator
+redeclared_field unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+redeclared_field unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+redeclared_field unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+redeclared_field unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+redeclared_field unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+redeclared_field unchecked instance-kind-change: PyLate v0 didn't analyse P.__init__
+redeclared_field unchecked nan-key: PyLate v0 didn't analyse P.__init__
+redeclared_field unchecked comprehension-effects: PyLate v0 didn't analyse P.__init__
+redeclared_field unchecked computed-attribute-name: PyLate v0 didn't analyse P.__init__
+redeclared_field unchecked starred-source: PyLate v0 didn't analyse P.__init__

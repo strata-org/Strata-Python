@@ -1,0 +1,4 @@
+20:6-20:9 not yet unmodelled-member: J.x: no class of its MRO binds x
+20:11-20:14 not yet unmodelled-member: K.s: no class of its MRO binds s
+20:16-20:21 not yet unmodelled-member: K.mro: the rules don't model a class's MRO as a value
+20:25-20:28 not yet unmodelled-member: f.x: a program function has no attribute that the rules admit

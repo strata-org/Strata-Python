@@ -1,14 +1,5 @@
-control 7:18-7:25 not yet unmodelled-builtin: setattr
-control 7:18-7:36 by design rigid-shapes: K.x written outside the class statement
-control 14:6-14:13 not yet unmodelled-builtin: hasattr
-getattr_default 7:18-7:25 not yet unmodelled-builtin: setattr
-getattr_default 7:18-7:36 by design rigid-shapes: K.x written outside the class statement
-getattr_default 14:6-14:13 not yet unmodelled-builtin: getattr
-method_setattr 8:8-8:15 not yet unmodelled-builtin: setattr
-method_setattr 8:8-8:26 by design rigid-shapes: K.x written outside the class statement
-method_setattr 15:6-15:13 not yet unmodelled-builtin: hasattr
-method_write 8:8-8:11 by design rigid-shapes: K.x written outside the class statement
-method_write 15:6-15:13 not yet unmodelled-builtin: hasattr
-setattr_default 10:18-10:25 not yet unmodelled-builtin: setattr
-setattr_default 10:18-10:36 by design rigid-shapes: K.x written outside the class statement
-setattr_default 17:6-17:13 not yet unmodelled-builtin: hasattr
+control 7:18-7:36 by design rigid-shapes: K.x written after the class statement
+getattr_default 7:18-7:36 by design rigid-shapes: K.x written after the class statement
+method_setattr 8:8-8:26 by design rigid-shapes: K.x written after the class statement
+method_write 8:8-8:11 by design rigid-shapes: K.x written after the class statement
+setattr_default 10:18-10:36 by design rigid-shapes: K.x written after the class statement

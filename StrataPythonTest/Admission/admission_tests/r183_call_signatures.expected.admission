@@ -1,0 +1,7 @@
+7:6-7:21 not yet unmodelled-builtin: sorted(…) with arguments that none of its admitted forms takes
+7:23-7:28 not yet unmodelled-builtin: len(…) with arguments that none of its admitted forms takes
+7:30-7:48 not yet unmodelled-builtin: min(…) with arguments that none of its admitted forms takes
+7:50-7:72 not yet unmodelled-member: str.split(…) with arguments that its signature doesn't take
+8:6-8:20 not yet unmodelled-member: str.join(…) with arguments that its signature doesn't take
+8:22-8:37 not yet unmodelled-member: dict.fromkeys(…) with arguments that its signature doesn't take
+9:6-9:43 not yet unmodelled-builtin: sorted(…) with arguments that none of its admitted forms takes

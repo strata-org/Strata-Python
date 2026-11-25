@@ -1,5 +1,7 @@
 7:4-8:19 by design mro-bypass: __instancecheck__ defined
 12:4-12:13 by design mro-bypass: __class__ defined
+12:4-12:19 not yet class-body: a statement of class Fake's body other than a method, a field declaration, a literal __slots__ or a docstring
+12:16-12:19 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 16:4-17:16 not yet unmodelled-dunder: __missing__ defined
 16:4-17:16 by design mro-bypass: __missing__ in class D1, which D1 inherits from a builtin collection
 16:4-17:16 by design mro-bypass: __missing__ in class D1, which D3 inherits from a builtin collection

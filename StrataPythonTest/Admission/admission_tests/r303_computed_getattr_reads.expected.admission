@@ -1,0 +1,2 @@
+19:6-19:15 not yet unmodelled-member: c.co_name: no type and no program class has co_name, and the program reads attributes by computed names, which may give a value of a type that has co_name
+21:6-21:25 not yet unmodelled-member: ….cell_contents: no type and no program class has cell_contents, and the program reads attributes by computed names, which may give a value of a type that has cell_contents

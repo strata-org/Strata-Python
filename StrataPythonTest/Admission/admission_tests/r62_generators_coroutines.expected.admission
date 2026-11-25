@@ -1,0 +1,8 @@
+4:4-4:11 not yet generator: yield
+8:4-8:21 not yet generator: yield
+11:0-16:12 not yet coroutine: async def coro
+12:4-12:18 not yet coroutine: await
+13:4-14:12 not yet coroutine: async for
+15:4-16:12 not yet coroutine: async with
+20:15-20:36 not yet coroutine: an async comprehension
+24:16-24:37 not yet coroutine: an async comprehension

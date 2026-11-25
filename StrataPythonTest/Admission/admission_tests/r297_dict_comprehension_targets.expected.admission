@@ -1,0 +1,9 @@
+13:4-13:26 by design comprehension-shape: a dict comprehension target that isn't a name or a flat tuple of two or more names
+14:4-14:30 by design comprehension-shape: a dict comprehension target that isn't a name or a flat tuple of two or more names
+15:4-15:27 by design comprehension-shape: a dict comprehension target that isn't a name or a flat tuple of two or more names
+16:4-16:25 by design comprehension-shape: a dict comprehension target that isn't a name or a flat tuple of two or more names
+17:4-17:26 by design comprehension-shape: a dict comprehension target that isn't a name or a flat tuple of two or more names
+18:4-18:29 by design comprehension-shape: a dict comprehension target that isn't a name or a flat tuple of two or more names
+19:4-19:25 by design comprehension-shape: a comprehension that binds the name x twice
+20:4-20:36 by design comprehension-shape: a comprehension that binds the name x twice
+21:4-21:46 by design comprehension-shape: a comprehension that binds the name y twice

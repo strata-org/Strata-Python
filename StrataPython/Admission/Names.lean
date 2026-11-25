@@ -5,14 +5,15 @@
 -/
 module
 
-public import StrataPython.Admission.Lists
+public import StrataPython.Admission.Builtins
 public import Std.Data.HashMap
 public import Std.Data.HashSet
 
 /-! # The admission pass's rules for names: modules, builtins, dunders and annotations
 
 Each rule looks at the nodes of one module. A construct is admitted only if an allowlist
-(`Admission/Lists.lean`) admits it; the by-design lists are checked first.
+(`Admission/Lists.lean`, `Admission/Builtins.lean`) admits it; the by-design lists are checked
+first.
 -/
 
 namespace StrataPython.Admission
@@ -33,7 +34,9 @@ inductive ImportedRead where
 /-- What each read of a name in a module may denote by imports (`ImportedRead`), by the read's
 start; a read that no import may bind has no entry. A rule reads it only by its polarity: a rule
 that rejects for a member reads `mayImport`, and a rule that admits or relaxes for one reads
-`mustImport?`. -/
+`mustImport?`. Both views hold only together with three other rules, which `nameReads` names: a
+binding of a builtin's name, an import in a class body, and a metaclass of a class's own are
+rejected. -/
 structure ImportedReads where
   private byStart : Std.HashMap Nat ImportedRead
 
@@ -67,7 +70,6 @@ structure NameContext where
   /-- The members of modules that each read of a name may denote by imports
   (`NameReads.members`). -/
   importedReads : ImportedReads := {}
-
   /-- The modules that PySpec specs declare and the program's own modules, with the names each
   one admits as members. They come before the allowlists. -/
   ownMembers : Std.HashMap String (Std.HashSet String) := {}
@@ -77,20 +79,45 @@ structure NameContext where
   a program module describes each one. -/
   modules : Std.HashSet String := {}
   /-- The ranges of the bases of every attribute access, names and attribute chains, as
-  `(start, stop)`. -/
+  `(start, stop)`, without the objects of the calls of `getattr` and `hasattr`
+  (`attrReadObjects`). -/
   attrBases : Std.HashSet (Nat × Nat) := {}
-  /-- The starts of the names `property` that decorate a function. -/
-  propertyDecorators : Std.HashSet Nat := {}
-  /-- The starts of the names `super` that are called with no argument. -/
+  /-- The starts of the names `property`, `classmethod` and `staticmethod` that decorate a
+  function. -/
+  methodDecorators : Std.HashSet Nat := {}
+  /-- The starts of the names that a property accessor reads (`propertyAccessorReads`): they get
+  the class body's property, not a builtin. -/
+  accessorReads : Std.HashSet Nat := {}
+  /-- The starts of the names `super` in `super().name(…)` directly in a method (`methodSupers`). -/
   zeroArgSupers : Std.HashSet Nat := {}
   /-- The ranges of every callee and every decorator, as `(start, stop)`. -/
   calleesAndDecorators : Std.HashSet (Nat × Nat) := {}
   /-- The ranges of every class base, as `(start, stop)`. -/
   classBases : Std.HashSet (Nat × Nat) := {}
+  /-- The outermost ranges of the annotations, sorted by start. -/
+  annotationRanges : Array SourceRange := #[]
+  /-- The outermost ranges of the class bodies, sorted by start: CPython's mangling scope. -/
+  classBodies : Array SourceRange := #[]
+  /-- The outermost ranges of the function, class, `lambda` and comprehension scopes, sorted by
+  start. -/
+  localScopes : Array SourceRange := #[]
+  /-- The starts of the callees `id` in the forms that EQHS-2 admits (`identityForms`). -/
+  idForms : Std.HashSet Nat := {}
+  /-- The starts of the callees `type` that the name rule leaves alone: those in the form that
+  CGEN-1 admits (`identityForms`), and those of calls with other than one argument, which the
+  call's own rule rejects. -/
+  typeOk : Std.HashSet Nat := {}
+  /-- The module-level names that the module binds once, by a statement of its top level that
+  isn't a compound statement, to a string literal, which no `global` statement declares: a read
+  of one at the module's top level gives that string. -/
+  constants : Std.HashMap String String := {}
   /-- What the program's imports load, to tell a submodule `p.q` from `p`'s attribute. -/
   imports : ImportFacts := {}
   /-- The module's top-level statements. -/
   topStmts : Array (stmt SourceRange) := #[]
+  /-- The starts of the reads of a class of `typeOnlyClasses` that are uses as a type
+  (`typeUses`). -/
+  typeUses : Std.HashSet Nat := {}
 
 /-- Every member `(m, x)` that the read of a name at `r` may denote by an import of a module's
 member (`ImportedReads.mayImport`). -/
@@ -164,14 +191,15 @@ def checkModule (c : NameContext) (path text : String) (r : SourceRange) (packag
     else some (rej c .unmodelledModule r text)
 
 /-- The rejection of member `name` of module `path`, if it isn't admitted. By-design names come
-first, whatever the module or its spec admits. -/
+first, whatever the module or its spec admits; a module's `__dict__` is its namespace. -/
 def checkMember (c : NameContext) (path name text : String) (r : SourceRange)
     (read : SubmoduleRead := .submodule) : Option Rejection :=
   let full := s!"{path}.{name}"
   match memberNameDenied path name with
   | some (rule, note) => some (rej c rule r (text ++ note))
   | none =>
-    if c.isModulePath full && read == .submodule then checkModule c full text r
+    if name == "__dict__" then some (rej c .rigidShapes r text)
+    else if c.isModulePath full && read == .submodule then checkModule c full text r
     else if c.isModulePath full then
       some (rej c .unmodelledMember r s!"{text}: {c.imports.unknownReason path name}")
     else if c.admitsMember path name then none
@@ -185,6 +213,7 @@ def isModuleish (a : String) : Bool :=
 /-- The by-design rule for writing the dunder `a` as an attribute. The class rules decide writes
 of `__class__` and `__bases__`. -/
 def dunderWriteDenied : String → Option Rule
+  | "__dict__" => some .rigidShapes
   | "__del__" => some .finalization
   | "__instancecheck__" | "__subclasscheck__" => some .mroBypass
   | a => dunderAttrDenied a
@@ -203,17 +232,13 @@ def checkAttrRead (c : NameContext) (a text : String) (r : SourceRange) : Option
 
 /-- The by-design rule for writing or defining the dunder `a`, besides `dunderAttrDenied`. -/
 def dunderDefinitionDenied : String → Option Rule
+  | "__dict__" => some .rigidShapes
   | "__del__" => some .finalization
   | "__instancecheck__" | "__subclasscheck__" | "__class__" => some .mroBypass
+  -- SHAPE-4: attribute syntax would stop meaning field access.
+  | "__getattr__" | "__getattribute__" | "__setattr__" | "__delattr__" | "__new__" => some .mroBypass
   | "__prepare__" => some .metaclass
   | a => dunderAttrDenied a
-
-/-- Python 3.12's keywords that are no expression on their own: `"class"` is no forward
-reference, but `"None"` is. -/
-def pythonKeywords : List String :=
-  ["and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif",
-   "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda",
-   "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"]
 
 /-- Whether a string is a dotted name, e.g. `"Node"` or `"pkg.Node"`. -/
 def isDottedName (s : String) : Bool :=
@@ -298,16 +323,9 @@ def annotations : Node → Array (expr SourceRange)
     fromParams ++ ret.val.toArray
   | _ => #[]
 
-/-- Whether an expression is a literal whose identity CPython leaves undefined: an int, float,
-complex, str or bytes constant (signed too), or a tuple display. -/
-def isValueLiteral : expr SourceRange → Bool
-  | .Constant _ c _ => match c with
-    | .ConNone _ | .ConTrue _ | .ConFalse _ | .ConEllipsis _ => false
-    | _ => true
-  | .UnaryOp _ _ (.Constant _ c _) => match c with
-    | .ConNone _ | .ConTrue _ | .ConFalse _ | .ConEllipsis _ => false
-    | _ => true
-  | .Tuple .. => true
+/-- Whether an expression is the literal `None`, `True` or `False`. -/
+def isSingletonLiteral : expr SourceRange → Bool
+  | .Constant _ (.ConNone _) _ | .Constant _ (.ConTrue _) _ | .Constant _ (.ConFalse _) _ => true
   | _ => false
 
 /-- A keyword argument's value, or `none` if the call doesn't pass it. -/
@@ -333,13 +351,138 @@ def hasDoubleStar (kws : Ann (Array (keyword SourceRange)) SourceRange) : Bool :
   kws.val.any fun kw => match kw with
     | .mk_keyword _ k _ => k.val.isNone
 
-/-- Every `dataclasses` member that a call's callee may denote, through aliases: for a name, each
-member that an import among the bindings that its read may get binds it to
-(`NameContext.mayImport`), and for an attribute of the module, its name. -/
-def dataclassesMayBe (c : NameContext) : expr SourceRange → Array String
+/-- The `dataclasses` member a call's callee denotes for certain, through aliases, and through
+`getattr` with a literal name (`calleeView`): a name whose read gets only imports of that member
+(`NameContext.mustImport?`), or an attribute of the module. -/
+def dataclassesMustBe? (c : NameContext) (f : expr SourceRange) : Option String :=
+  match calleeView f with
+  | .Name r _ _ => match c.mustImport? r with
+    | some ("dataclasses", x) => some x
+    | _ => none
+  | .Attribute _ v n _ => if modulePath? c v == some "dataclasses" then some n.val else none
+  | _ => none
+
+/-- Every `dataclasses` member that a call's callee may denote (`dataclassesMustBe?`): for a name,
+each member that an import among the bindings that its read may get binds it to
+(`NameContext.mayImport`). -/
+def dataclassesMayBe (c : NameContext) (f : expr SourceRange) : Array String :=
+  match calleeView f with
   | .Name r _ _ => (c.mayImport r).filterMap fun (m, x) => if m == "dataclasses" then some x else none
   | .Attribute _ v n _ => if modulePath? c v == some "dataclasses" then #[n.val] else #[]
   | _ => #[]
+
+/-- Whether a replacement field of the format string `s`, nested ones included, reads an
+attribute or an item: its field name holds "." or "[", as in "{0.real}" or "{k[0]}". "{{" is a
+literal brace, and the format spec after ":" or "!" is not part of the field name. -/
+def formatReadsFields (s : String) : Bool :=
+  go s.toList
+where
+  go : List Char → Bool
+    | [] => false
+    | '{' :: '{' :: rest => go rest
+    | '{' :: rest =>
+      (rest.takeWhile (fun ch => ch != '}' && ch != ':' && ch != '!')).any
+        (fun ch => ch == '.' || ch == '[') || go rest
+    | _ :: rest => go rest
+
+/-- Why the rules reject a replacement field of the format string `s` of `str.format` or
+`str.format_map`, as they reject the same field of an f-string (`classifyConversion`,
+`hasNestedField`): the `!a` conversion, as in "{!a}", or a format spec with a nested replacement
+field, as in "{:{}}". The format string syntax section of CPython's `string` documentation gives
+the fields: a field name, then optionally "!" and a conversion, then optionally ":" and a format
+spec. "{{" is a literal brace. -/
+def formatFieldProblem? (s : String) : Option String :=
+  go s.toList
+where
+  go : List Char → Option String
+    | '{' :: '{' :: rest => go rest
+    | '{' :: rest =>
+      let afterName := (rest.takeWhile (· != '}')).dropWhile (fun c => c != '!' && c != ':')
+      match afterName with
+      | '!' :: 'a' :: _ => some "the !a conversion of a format string field"
+      | _ =>
+        if (afterName.dropWhile (· != ':')).contains '{' then
+          some "a format spec with a nested replacement field"
+        else go rest
+    | _ :: rest => go rest
+    | [] => none
+
+/-- The dict methods that write. -/
+def dictWriters : List String :=
+  ["update", "setdefault", "pop", "popitem", "clear", "__setitem__", "__delitem__", "__ior__"]
+
+/-- The range of the callee of `e` when `e` calls the builtin `f` by name with one plain
+positional argument and no keyword, as `id(x)` or `type(x)`. -/
+def oneArgCallee? (f : String) : expr SourceRange → Option SourceRange
+  | .Call _ (.Name r n _) args kws =>
+    match args.val.toList with
+    | [a] => if n.val == f && kws.val.isEmpty && !(a matches .Starred ..) then some r else none
+    | _ => none
+  | _ => none
+
+/-- The starts of the callees `id` and `type` among `ns` in the forms that EQHS-2 and CGEN-1
+admit. `id(x)` is admitted as a positional argument of `print`, and as an operand of a comparison
+whose neighbouring operators are each `==` or `!=` with an `id(...)` on their other side, as in
+`id(a) == id(b) != id(c)`. `type(x)` is admitted as an operand of a comparison whose neighbouring
+operators are each `==` or `!=`, as in `C == type(x) != D`, but not in `C < type(x) == D`. -/
+def identityForms (ns : Array Node) : Std.HashSet Nat × Std.HashSet Nat :=
+  ns.foldl (fun (ids, types) n => match n with
+    | .expr (.Call _ (.Name _ p _) args _) =>
+      if p.val != "print" then (ids, types) else
+      (args.val.foldl (fun s a => match oneArgCallee? "id" a with
+        | some r => s.insert r.start.byteIdx
+        | none => s) ids, types)
+    | .expr (.Compare _ l ops rs) =>
+      let operands := #[l] ++ rs.val
+      let eqAt (j : Nat) : Bool := match ops.val[j]? with
+        | some (.Eq _) | some (.NotEq _) => true
+        | _ => false
+      operands.zipIdx.foldl (fun (ids, types) (e, i) =>
+        -- The operators beside operand `i`, `ops[i - 1]` and `ops[i]`, and their other operands.
+        let beside := (if i == 0 then [] else [(i - 1, i - 1)]) ++
+          (if i < ops.val.size then [(i, i + 1)] else [])
+        let allEq := beside.all (eqAt ·.1)
+        let ids := match oneArgCallee? "id" e with
+          | some r =>
+            if allEq && beside.all (fun (_, k) => (operands[k]?).any (oneArgCallee? "id" · |>.isSome))
+            then ids.insert r.start.byteIdx else ids
+          | none => ids
+        let types := match oneArgCallee? "type" e with
+          | some r => if allEq then types.insert r.start.byteIdx else types
+          | none => types
+        (ids, types)) (ids, types)
+    | _ => (ids, types)) ({}, {})
+
+/-- The rejections of a call `ac` of `getattr`, `hasattr`, `setattr` or `delattr` at `r`, besides
+those of the attribute access that it makes, which the rules check as an attribute node
+(`attrAccessNode?`): a literal name that attribute syntax can't spell; a private name inside a
+class, where CPython renames `o.__x` but not the string; a delete by a computed name; and a write
+by a computed name to a module's attribute. A computed name that a read at the module's top level
+gives as a module-level string constant (`NameContext.constants`) is checked as that string too.
+Any other computed name is the analysis-based rule `computed-attribute-name`. -/
+def checkAttrCall (c : NameContext) (r : SourceRange) (ac : AttrCall) : Array Rejection :=
+  let rej rule message : Rejection := { rule, module := c.module, message, range := r }
+  let text (a : String) := s!"{ac.builtin}(…, \"{a}\")"
+  let literal (a : String) : Array Rejection :=
+    if !isAttributeName a then
+      #[rej .computedName s!"{text a}, whose name attribute syntax can't spell"]
+    else if isPrivateName a && withinAny c.classBodies r then
+      #[rej .computedName s!"{text a} inside a class, where CPython renames a private name in code but not in a string"]
+    else #[]
+  match ac.name with
+  | some a => literal a
+  | none =>
+    if ac.kind == .delete then #[rej .rigidShapes "delattr with a computed name"]
+    else if ac.kind == .write && (ac.receiver.bind (modulePath? c)).isSome then
+      #[rej .rigidShapes "setattr with a computed name on a module"]
+    else match ac.nameArg with
+      | some (.Name _ x _) =>
+        match c.constants.get? x.val with
+        | some a =>
+          if withinAny c.localScopes r then #[]
+          else literal a ++ (if isAttributeName a then (checkAttrRead c a (text a) r).toArray else #[])
+        | none => #[]
+      | _ => #[]
 
 /-- The rejections of one node. -/
 def checkNameNode (c : NameContext) : Node → Array Rejection
@@ -400,22 +543,45 @@ def checkNameNode (c : NameContext) : Node → Array Rejection
     else match builtinDenied n.val with
       | some rule => #[rej c rule r n.val]
       | none =>
+        -- In an annotation, a builtin is a type or no type, as the annotation rules decide.
+        let inAnnotation := withinAny c.annotationRanges r
         if isDunder n.val then
           if admittedModuleDunders.contains n.val then #[]
           else #[rej c .unmodelledDunder r n.val]
-        else if n.val == "property" then
-          if c.propertyDecorators.contains r.start.byteIdx then #[]
-          else #[rej c .unmodelledBuiltin r "property, other than as a decorator"]
+        else if ["property", "classmethod", "staticmethod"].contains n.val then
+          if c.methodDecorators.contains r.start.byteIdx || inAnnotation then #[]
+          else #[rej c .unmodelledBuiltin r s!"{n.val}, other than as a decorator"]
         else if n.val == "super" then
-          if c.zeroArgSupers.contains r.start.byteIdx then #[]
-          else #[rej c .unmodelledBuiltin r "super, other than as super()"]
+          if c.zeroArgSupers.contains r.start.byteIdx || inAnnotation then #[]
+          else #[rej c .unmodelledBuiltin r "super, other than as super().name(…) directly in a method"]
+        else if n.val == "id" then
+          if c.idForms.contains r.start.byteIdx || inAnnotation then #[]
+          else #[rej c .identity r "id other than as a positional argument of print or as an operand of == or != against another id(…)"]
+        else if n.val == "type" then
+          if c.typeOk.contains r.start.byteIdx || inAnnotation then #[]
+          else #[rej c .dynamicCode r "type other than type(x) as an operand of == or !="]
+        else if n.val == "getattr" || n.val == "hasattr" then
+          if c.calleesAndDecorators.contains (r.start.byteIdx, r.stop.byteIdx) || inAnnotation then #[]
+          else #[rej c .computedName r s!"{n.val} other than as a callee"]
         else if n.val == "print" then
           -- A call through another name may pass `file=` (`print` with `file=` or `**`, below).
-          if c.calleesAndDecorators.contains (r.start.byteIdx, r.stop.byteIdx) then #[]
+          if c.calleesAndDecorators.contains (r.start.byteIdx, r.stop.byteIdx) || inAnnotation then #[]
           else #[rej c .unmodelledBuiltin r "print other than as a callee: a call that the rules don't see may pass it file="]
-        else if allBuiltinsSet.contains n.val && !admittedBuiltins.contains n.val then
+        else if (callableByName.get? n.val).any (·.narrower) then
+          -- A call through another name may use a form that the list doesn't admit.
+          if c.calleesAndDecorators.contains (r.start.byteIdx, r.stop.byteIdx) || inAnnotation then #[]
+          else #[rej c .unmodelledBuiltin r s!"{n.val} other than as a callee: a call that the rules don't see may use a form that the list of builtins doesn't admit"]
+        else if typeOnlyClassNames.contains n.val && !inAnnotation &&
+            !c.typeUses.contains r.start.byteIdx && !c.accessorReads.contains r.start.byteIdx then
+          #[rej c .unmodelledBuiltin r s!"{n.val} other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value"]
+        else if allBuiltinsSet.contains n.val && !admittedBuiltins.contains n.val &&
+            !c.accessorReads.contains r.start.byteIdx then
           #[rej c .unmodelledBuiltin r n.val]
         else #[]
+  | .expr (.Subscript r (.Attribute _ _ ⟨_, "__dict__"⟩ _) _ ctx) =>
+    if isWrite ctx then #[rej c .rigidShapes r "__dict__ written through a subscript"] else #[]
+  | .expr (.Subscript r (.Call _ (.Name _ ⟨_, "vars"⟩ _) _ _) _ ctx) =>
+    if isWrite ctx then #[rej c .rigidShapes r "vars(…) written through a subscript"] else #[]
   | .expr (.Attribute r v a ctx) =>
     match modulePath? c v with
     | some p =>
@@ -437,49 +603,80 @@ def checkNameNode (c : NameContext) : Node → Array Rejection
         | .Name _ m _ => m.val
         | _ => "…"
       let text := s!"{base}.{a.val}"
-      if isWrite ctx && isDunder a.val then
-        -- The class rules decide writes of `__class__` and `__bases__`.
-        if a.val == "__class__" || a.val == "__bases__" then #[]
+      let called := c.calleesAndDecorators.contains (r.start.byteIdx, r.stop.byteIdx)
+      if !isWrite ctx && (a.val == "format" || a.val == "format_map") then
+        -- A replacement field may read any attribute or item of the arguments.
+        match strLit? v, v with
+        | some lit, _ =>
+          (if formatReadsFields lit then
+            #[rej c .computedName r s!"a format string field that reads an attribute or an item, in {a.val}(…)"]
+          else #[]) ++ (formatFieldProblem? lit).toArray.map fun why =>
+            rej c .unmodelledSyntax r s!"{why}, in {a.val}(…)"
+        -- `str.format(s, …)`: the call's first argument is the format string.
+        | none, .Name _ ⟨_, "str"⟩ _ =>
+          if called then #[] else #[rej c .computedName r s!"str.{a.val} other than called"]
+        -- The rule can't tell whether the receiver is a `str`, so a property or a method named
+        -- `format` of a program class is rejected too.
+        | none, _ => #[rej c .computedName r s!"{text} on a format string that isn't a literal"]
+      else if isWrite ctx && isDunder a.val then
+        -- The class rules decide writes of `__class__`, `__bases__` and `__mro__`.
+        if a.val == "__class__" || a.val == "__bases__" || a.val == "__mro__" then #[]
         else match dunderWriteDenied a.val with
           | some rule => #[rej c rule r s!"{text} written"]
           | none => #[rej c .unmodelledDunder r s!"{text} written"]
       else (checkAttrRead c a.val text r).toArray
   | .expr (.Call r f args kws) =>
     let starred := args.val.any (fun | .Starred .. => true | _ => false) || hasDoubleStar kws
-    match f with
+    -- `getattr(str, "format")(…)` is `str.format(…)`.
+    match calleeView f with
     | .Name _ n _ =>
       if n.val == "type" && (args.val.size != 1 || starred) then
         #[rej c .dynamicCode r "type with other than one argument"]
-      else if n.val == "getattr" || n.val == "hasattr" then
-        match (args.val[1]?).bind strLit? with
-        | some a => (checkAttrRead c a s!"{n.val}(…, \"{a}\")" r).toArray
-        | none => #[rej c .computedName r s!"{n.val} with a computed name"]
-      else if n.val == "setattr" || n.val == "delattr" then
-        match (if starred then none else (args.val[1]?).bind strLit?) with
-        | some a =>
-          -- The same labels as the attribute write `o.a = v`; the class rules decide writes of
-          -- `__class__` and `__bases__`.
-          let text := s!"{n.val}(…, \"{a}\")"
-          if a == "__class__" || a == "__bases__" then #[]
-          else if isDunder a then
-            match dunderWriteDenied a with
-            | some rule => #[rej c rule r text]
-            | none => #[rej c .unmodelledDunder r text]
-          else (checkAttrRead c a text r).toArray
-        | none => #[rej c .rigidShapes r s!"{n.val} with a computed name"]
       -- `print(…, file=o)` calls `o.write`, which no rule models; `**` may pass `file`.
       else if n.val == "print" && kws.val.any (fun kw => match kw.arg.val with
           | some k => k.val == "file"
           | none => true) then
         #[rej c .unmodelledBuiltin r "print with file= or **, which calls the write method of the object that it gets"] ++
           checkHashing c r f kws
+      else if n.val == "vars" && (args.val.isEmpty || starred) then
+        -- `vars()` is `locals()`, and `vars(o)` is `o.__dict__`: both are rejected by design.
+        #[rej c .dynamicCode r (if starred then "vars with * or ** arguments" else "vars without an argument")]
+      else if n.val == "dir" && (args.val.isEmpty || starred) then
+        -- `dir()` lists the local names, as `locals()` does.
+        #[rej c .dynamicCode r (if starred then "dir with * or ** arguments" else "dir without an argument")]
+      else match attrCall? (.Call r f args kws) with
+        | some ac => checkAttrCall c r ac
+        | none => checkHashing c r f kws
+    | .Attribute _ (.Name _ ⟨_, "str"⟩ _) meth _ =>
+      if meth.val == "format" || meth.val == "format_map" then
+        match (args.val[0]?).bind strLit? with
+        | some lit =>
+          (if formatReadsFields lit then
+            #[rej c .computedName r s!"a format string field that reads an attribute or an item, in str.{meth.val}(…)"]
+          else #[]) ++ (formatFieldProblem? lit).toArray.map fun why =>
+            rej c .unmodelledSyntax r s!"{why}, in str.{meth.val}(…)"
+        | none => #[rej c .computedName r s!"str.{meth.val} on a format string that isn't a literal"]
       else checkHashing c r f kws
+    | .Attribute _ recv meth _ =>
+      -- A call of a dict method that writes, on `o.__dict__` or `vars(o)`, writes the namespace.
+      let target := match recv with
+        | .Attribute _ _ ⟨_, "__dict__"⟩ _ => some "__dict__"
+        | .Call _ (.Name _ ⟨_, "vars"⟩ _) (⟨_, #[_]⟩) _ => some "vars(…)"
+        | _ => none
+      match target with
+      | some t =>
+        if dictWriters.contains meth.val then #[rej c .rigidShapes r s!"{t} written through {meth.val}"]
+        else checkHashing c r f kws
+      | none => checkHashing c r f kws
     | _ => checkHashing c r f kws
   | .expr (.Compare r l ops rs) =>
-    if (ops.val.any fun | .Is _ | .IsNot _ => true | _ => false) &&
-        (isValueLiteral l || rs.val.any isValueLiteral) then
-      #[rej c .identity r "is with a literal"]
-    else #[]
+    -- EQHS-3: `is` and `is not` only against the literal None, True or False.
+    let operands := #[l] ++ rs.val
+    let bad := ops.val.zipIdx.any fun (op, i) => match op with
+      | .Is _ | .IsNot _ =>
+        !(isSingletonLiteral (operands.getD i l) || isSingletonLiteral (operands.getD (i + 1) l))
+      | _ => false
+    if bad then #[rej c .identity r "is other than against None, True or False"] else #[]
   | _ => #[]
 where
   /-- The hashing rejections of a call of `dataclass` or `field`, under any alias, for each of
@@ -509,7 +706,34 @@ def slotNames : expr SourceRange → Array Binding
 /-- The rejections for the names that a class body binds: dunders, and imports, whose objects
 would be attributes of the class that the name rules can't follow (`K.t` after
 `import typing as t` in `K`'s body). -/
-def checkClassDunders (c : NameContext) (body : Array (stmt SourceRange)) : Array Rejection :=
+def checkClassDunders (c : NameContext) (body : Array (stmt SourceRange)) (frozen : Bool) :
+    Array Rejection :=
+  -- A `__hash__` that reads its instance's fields, in a class with no frozen flag, disagrees
+  -- with equality once a field changes: rejected by design, as `hashing`.
+  let readsFields (args : arguments SourceRange) (ns : Array Node) : Bool :=
+    let .mk_arguments _ posOnly pos .. := args
+    match ((posOnly.val ++ pos.val)[0]? : Option (StrataPython.arg SourceRange)) with
+    | some (.mk_arg _ self _ _) => ns.any fun
+      | .expr (.Attribute _ (.Name _ v _) _ _) => v.val == self.val
+      | _ => false
+    | none => false
+  let hashReadsFields := body.any fun
+    | .FunctionDef _ n args hb .. => n.val == "__hash__" && readsFields args (nodes hb.val)
+    | .Assign _ targets (.Lambda _ args e) _ =>
+      targets.val.any (fun | .Name _ n _ => n.val == "__hash__" | _ => false) &&
+        readsFields args (walkExpr #[] e)
+    | _ => false
+  -- `__class__: object` binds nothing, but a dataclass makes it a field that its constructor
+  -- writes.
+  let declared := body.filterMap fun
+    | .AnnAssign _ (.Name r n _) _ v _ =>
+      if v.val.isNone && isDunder n.val then
+        some <| match n.val with
+          | "__class__" => rej c .frozenClassGraph r "__class__ declared in a class body"
+          | "__dict__" => rej c .rigidShapes r "__dict__ declared in a class body"
+          | x => rej c .unmodelledDunder r s!"{x} declared in a class body"
+      else none
+    | _ => none
   -- A name in `__slots__` makes a descriptor of that name in the class: `__slots__ = ("__bool__",)`
   -- defines `__bool__`, as a value that isn't a method. The class rules decide `__dict__`.
   let slotBindings : Array Binding := (body.flatMap fun
@@ -520,7 +744,7 @@ def checkClassDunders (c : NameContext) (body : Array (stmt SourceRange)) : Arra
       if n.val == "__slots__" then (v.val.map slotNames).getD #[] else #[]
     | _ => #[]).filter (·.name != "__dict__")
   let slotStarts : Std.HashSet Nat := slotBindings.foldl (·.insert ·.range.start.byteIdx) {}
-  (scopeBindings body ++ slotBindings).filterMap fun b =>
+  declared ++ (scopeBindings body ++ slotBindings).filterMap fun b =>
     let what := if slotStarts.contains b.range.start.byteIdx then s!"{b.name} in __slots__"
       else if !b.decorators.isEmpty then s!"{b.name} defined with a decorator"
       else s!"{b.name} defined"
@@ -530,7 +754,9 @@ def checkClassDunders (c : NameContext) (body : Array (stmt SourceRange)) : Arra
     else match dunderDefinitionDenied b.name with
       | some rule => some (rej c rule b.range what)
       | none =>
-        if ["__eq__", "__ne__", "__hash__"].contains b.name then
+        if b.name == "__hash__" && hashReadsFields && !frozen then
+          some (rej c .hashing b.range "__hash__ computed from fields, without frozen=True")
+        else if ["__eq__", "__ne__", "__hash__"].contains b.name then
           some (rej c .userEquality b.range what)
         -- A decorated def, e.g. `@property def __len__`, makes no plain method.
         else if b.isDef && b.decorators.isEmpty && admittedDunderMethods.contains b.name then none
@@ -554,6 +780,38 @@ def checkModuleDunders (c : NameContext) (stmts : Array (stmt SourceRange)) (ns 
         -- Binding these two in a module's globals has no effect on CPython's builtins.
         if admittedModuleDunders.contains n || n == "__import__" || n == "__build_class__" then none
         else some (rej c .unmodelledDunder r s!"{n} bound in the module")
+
+/-- The starts of the names `super` that SHAPE-8 admits: in
+`super().name(…)`, with no arguments to `super`, directly in a method's body (a `def` that is a
+statement of a class body), not in a nested function, `lambda` or comprehension. The method must
+have a positional parameter and not be a `@staticmethod`: `super()` takes the method's first
+argument, and raises RuntimeError without one, or TypeError for a static method's. -/
+def methodSupers (ns : Array Node) : Std.HashSet Nat :=
+  let methodBodies : Std.HashSet (Nat × Nat) := ns.foldl (fun s n => match n with
+    | .stmt (.ClassDef _ _ _ _ body ..) => body.val.foldl (fun s st => match st with
+      | .FunctionDef _ _ args fb decos .. | .AsyncFunctionDef _ _ args fb decos .. =>
+        let .mk_arguments _ posOnly pos .. := args
+        let static := decos.val.any fun | .Name _ x _ => x.val == "staticmethod" | _ => false
+        if static || (posOnly.val.isEmpty && pos.val.isEmpty) then s
+        else match blockRange? fb.val with
+        | some b => s.insert (b.start.byteIdx, b.stop.byteIdx)
+        | none => s
+      | _ => s) s
+    | _ => s) {}
+  let scopes := ns.filterMap innerScope?
+  -- The innermost scope around `r`: the one that starts last.
+  let innermost (r : SourceRange) : Option SourceRange :=
+    scopes.foldl (fun best sc =>
+      if within r sc then match best with
+        | some b => if b.start.byteIdx < sc.start.byteIdx then some sc else best
+        | none => some sc
+      else best) none
+  ns.foldl (fun s n => match n with
+    | .expr (.Call _ (.Attribute _ (.Call _ (.Name r ⟨_, "super"⟩ _) args kws) _ _) _ _) =>
+      if args.val.isEmpty && kws.val.isEmpty &&
+          (innermost r).any (fun sc => methodBodies.contains (sc.start.byteIdx, sc.stop.byteIdx))
+      then s.insert r.start.byteIdx else s
+    | _ => s) {}
 
 /-- A scope that a name read may resolve in: a function's, class's, `lambda`'s or
 comprehension's, with its range and the bindings it makes, by name. `global` or `nonlocal`
@@ -638,9 +896,12 @@ e.g. a method's default before a later `def` of the name. A scope's bindings of 
 own, and those that the scopes nested in it make after `global` (for the module scope) or
 `nonlocal` declarations of the name: `nonlocal x` binds `x` in the innermost enclosing function
 scope that binds `x` itself. A read that comes before every binding that it may get raises
-`NameError` or `UnboundLocalError`, or gets a builtin, or, in a class body, a name that the
-class's metaclass puts in its namespace before the body runs (`__prepare__`). The rules reject an
-import in a class body (`checkClassDunders`).
+`NameError` or `UnboundLocalError`, or gets a builtin, which no binding has. This rests on three
+other rules: they reject a binding of a builtin's name (`checkRebindingIn`), an import in a class
+body (`checkClassDunders`), and a metaclass of a class's own (the metaclass rule, `checkClasses`),
+whose `__prepare__` may put names in the class's namespace before its body runs. With the bases
+that `computed-base` admits, the metaclass of an admitted class is `type` or TypedDict's, whose
+`__prepare__` gives an empty namespace.
 `fromModule pm y` is the module that `from pm import y` binds, if any, and `table` is the module's
 `scopeTable`. One pass with a stack of the open scopes resolves each read; then the bindings of
 each name that each scope's reads may get are summed up once. -/
@@ -733,33 +994,155 @@ def nameReads (stmts : Array (stmt SourceRange)) (ns : Array Node)
       out := { out with members := { byStart := out.members.byStart.insert nr.start.byteIdx read } }
   return out
 
-/-- The rejections of one module by the name rules. `own` gives the modules that specs declare
-and the program's own modules, with the names each admits, and `scopes` is the module's
-`scopeTable`. -/
-def checkNames (module : String) (own : List (String × List String))
-    (stmts : Array (stmt SourceRange)) (ns : Array Node) (imports : ImportFacts := {})
-    (scopes : ScopeTable := scopeTable ns) : Array Rejection :=
+/-- The starts of the names that `e` is, or that are elements of tuple displays in `e`, nested
+ones included: `int` and `float` in `(int, (float,))`, but not `int` in `conv(int)`. -/
+def tupleNames : expr SourceRange → List Nat
+  | .Name r _ _ => [r.start.byteIdx]
+  | .Tuple _ es _ => es.val.attach.toList.flatMap fun ⟨e, _⟩ => tupleNames e
+  | _ => []
+termination_by e => sizeOf e
+decreasing_by
+  have := Array.sizeOf_lt_of_mem ‹e ∈ es.val›
+  cases es; simp_all; omega
+
+/-- The starts of the reads of a class of `typeOnlyClasses` among `ns` that use it as a type, where
+the class is admitted: as the second argument of `isinstance` or an element of a tuple display
+there (`tupleNames`), in a base, in an `except` clause's type, as an operand of a comparison whose
+neighbouring operators are each `==` or `!=` (CGEN-1's `type(x) == int`), in a type alias's value
+(`aliasValues`), and as the value of a module-level name that the module binds once, and that only
+such uses and annotations read (`annotationRanges`). A name that another module may import
+(`exported`) gets no such exemption: the rules don't follow its uses there. -/
+def typeUses (ns : Array Node) (topStmts : Array (stmt SourceRange))
+    (annotationRanges aliasValues : Array SourceRange) (exported : Bool) : Std.HashSet Nat :=
+  -- The second argument of `isinstance` or `issubclass` uses a class as a type when it is the
+  -- class's name, or an element of a tuple display there, nested ones included.
+  let tested : Std.HashSet Nat := ns.foldl (fun s n => match n with
+    | .expr (.Call _ (.Name _ f _) args _) =>
+      if f.val == "isinstance" || f.val == "issubclass" then
+        (((args.val[1]?).map tupleNames).getD []).foldl (·.insert ·) s
+      else s
+    | _ => s) {}
+  let ranges := outermost (aliasValues ++ ns.flatMap fun
+    | .stmt (.ClassDef _ _ bases ..) => bases.val.map (·.ann)
+    | .stmt (.Try _ _ hs _ _) | .stmt (.TryStar _ _ hs _ _) => hs.val.filterMap fun
+      | .ExceptHandler _ ty _ _ => ty.val.map (·.ann)
+    | _ => #[])
+  let compared : Std.HashSet Nat := ns.foldl (fun s n => match n with
+    | .expr (.Compare _ l ops rs) =>
+      let operands := #[l] ++ rs.val
+      let eqAt (j : Nat) : Bool := match ops.val[j]? with
+        | some (.Eq _) | some (.NotEq _) => true
+        | _ => false
+      operands.zipIdx.foldl (fun s (e, i) => match e with
+        | .Name r _ _ =>
+          if (i == 0 || eqAt (i - 1)) && (i ≥ ops.val.size || eqAt i) then s.insert r.start.byteIdx
+          else s
+        | _ => s) s
+    | _ => s) {}
+  let exempt (r : SourceRange) (uses : Std.HashSet Nat) : Bool :=
+    withinAny ranges r || withinAny annotationRanges r || compared.contains r.start.byteIdx ||
+      tested.contains r.start.byteIdx || uses.contains r.start.byteIdx
+  let reads : Array (String × SourceRange) := ns.filterMap fun
+    | .expr (.Name r x ctx) => if isWrite ctx then none else some (x.val, r)
+    | _ => none
+  let base : Std.HashSet Nat := reads.foldl (fun s (x, r) =>
+    if typeOnlyClassNames.contains x && exempt r {} then s.insert r.start.byteIdx else s) {}
+  if exported then base else
+  -- The module-level names bound once, by `X = Y`, with the read `Y`.
+  let aliases : Std.HashMap String SourceRange :=
+    ((scopeBindings topStmts).foldl (fun m b => m.alter b.name (·.getD #[] |>.push b))
+      ({} : Std.HashMap String (Array Binding))).fold (fun acc x bs => match bs with
+      | #[{ source := .assign (.Name r _ _), .. }] => acc.insert x r
+      | _ => acc) {}
+  -- A worklist: an alias whose reads are all exempt exempts its value, a read of another name,
+  -- which may in turn exempt that name's value. Each read is counted once and each alias is
+  -- taken once.
+  let pending : Std.HashMap String Nat := reads.foldl (fun m (x, r) =>
+    if aliases.contains x && !exempt r base then m.alter x (some <| ·.getD 0 + 1) else m) {}
+  let valueName : Std.HashMap Nat String := reads.foldl (fun m (x, r) => m.insert r.start.byteIdx x) {}
+  Id.run do
+    let mut uses := base
+    let mut pending := pending
+    let mut todo : Array String := aliases.fold (fun acc x _ =>
+      if pending.getD x 0 == 0 then acc.push x else acc) #[]
+    let mut done : Std.HashSet String := {}
+    -- An alias enters the list when it has no pending read, at most twice.
+    for _ in [0:2 * aliases.size + 1] do
+      let some x := todo.back? | break
+      todo := todo.pop
+      if done.contains x then continue
+      done := done.insert x
+      let some vr := aliases.get? x | continue
+      if uses.contains vr.start.byteIdx then continue
+      uses := uses.insert vr.start.byteIdx
+      -- The value's read was not exempt before, so its name has one fewer pending read.
+      if let some y := valueName.get? vr.start.byteIdx then
+        if aliases.contains y then
+          let n := pending.getD y 0 - 1
+          pending := pending.insert y n
+          if n == 0 then todo := todo.push y
+    return uses
+
+/-- The name rules' context for one module. `own` gives the modules that specs declare and the
+program's own modules, with the names each admits. `aliasValues` are the values of the module's
+type aliases, `exported` says whether another module may import the module's names
+(`typeUses`), and `scopes` is the module's `scopeTable`. -/
+def nameContext (module : String) (own : List (String × List String))
+    (topStmts : Array (stmt SourceRange)) (ns : Array Node) (imports : ImportFacts := {})
+    (aliasValues : Array SourceRange := #[]) (exported := true)
+    (scopes : ScopeTable := scopeTable ns) : NameContext :=
   let ownMembers : Std.HashMap String (Std.HashSet String) :=
     own.foldl (fun m (k, names) => m.insert k (names.foldl (·.insert ·) {})) {}
   let modules : Std.HashSet String := (admittedModules.map (·.1) ++ own.map (·.1)).foldl (·.insert ·) {}
   let modulePaths : Std.HashSet String :=
     modules.fold (fun s m => (modulePrefixes m).foldl (·.insert ·) s) {}
-  let c0 : NameContext := { module, ownMembers, modulePaths, modules, imports, topStmts := stmts }
+  let c0 : NameContext := { module, ownMembers, modulePaths, modules, imports, topStmts }
   -- The module that each read of a name denotes, by scope: `import a.b` binds `a`;
   -- `import a.b as c` binds `c` to `a.b`; `from p import m` binds `m` when `p.m` is a module.
-  let reads := nameReads stmts ns (table := scopes) fun pm y =>
+  let reads := nameReads topStmts ns (table := scopes) fun pm y =>
     let q := s!"{pm}.{y}"
     if c0.isModulePath q && imports.fromRead pm y == .submodule then some q else none
-  let c := { c0 with
+  let (idForms, typeForms) := identityForms ns
+  let declaredGlobal : Std.HashSet String := ns.foldl (fun s n => match n with
+    | .stmt (.Global _ xs) => xs.val.foldl (fun s x => s.insert x.val) s
+    | _ => s) {}
+  -- The names that statements of the top level assign alone, by their starts.
+  let topAssigned : Std.HashSet Nat := topStmts.foldl (fun s st => match singleAssignment? st with
+    | some (r, _) => s.insert r.start.byteIdx
+    | none => s) {}
+  let constants : Std.HashMap String String :=
+    ((scopeBindings topStmts).foldl (fun m b => m.alter b.name (·.getD #[] |>.push b))
+      ({} : Std.HashMap String (Array Binding))).fold (fun acc x bs => match bs with
+      | #[b] => match b.source with
+        | .assign v => match strLit? v with
+          | some lit =>
+            if !declaredGlobal.contains x && topAssigned.contains b.range.start.byteIdx then
+              acc.insert x lit
+            else acc
+          | none => acc
+        | _ => acc
+      | _ => acc) {}
+  let annotationRanges := outermost (ns.flatMap fun n => (annotations n).map (·.ann))
+  let c : NameContext := { c0 with
     moduleReads := reads.modules, mixedModuleReads := reads.mixed, importedReads := reads.members
-    attrBases := ns.foldl (fun s n => match n with
-      | .expr (.Attribute _ v _ _) => s.insert (v.ann.start.byteIdx, v.ann.stop.byteIdx)
-      | _ => s) {}
-    propertyDecorators := ns.foldl (fun s n => match n with
+    typeUses := typeUses ns topStmts annotationRanges aliasValues exported
+    attrBases :=
+      let objects := attrReadObjects ns
+      ns.foldl (fun s n => match n with
+        | .expr (.Attribute _ v _ _) =>
+          let k := (v.ann.start.byteIdx, v.ann.stop.byteIdx)
+          if objects.contains k then s else s.insert k
+        | _ => s) {}
+    methodDecorators := ns.foldl (fun s n => match n with
       | .stmt (.FunctionDef _ _ _ _ decos ..) | .stmt (.AsyncFunctionDef _ _ _ _ decos ..) =>
         decos.val.foldl (fun s d => match d with
-          | .Name r x _ => if x.val == "property" then s.insert r.start.byteIdx else s
+          | .Name r x _ =>
+            if ["property", "classmethod", "staticmethod"].contains x.val then s.insert r.start.byteIdx
+            else s
           | _ => s) s
+      | _ => s) {}
+    accessorReads := ns.foldl (fun s n => match n with
+      | .stmt (.ClassDef _ _ _ _ body ..) => (propertyAccessorReads body.val).fold (·.insert ·) s
       | _ => s) {}
     classBases := ns.foldl (fun s n => match n with
       | .stmt (.ClassDef _ _ bases ..) =>
@@ -771,18 +1154,51 @@ def checkNames (module : String) (own : List (String × List String))
       | .stmt (.ClassDef _ _ _ _ _ decos _) =>
         decos.val.foldl (fun s d => s.insert (d.ann.start.byteIdx, d.ann.stop.byteIdx)) s
       | _ => s) {}
-    zeroArgSupers := ns.foldl (fun s n => match n with
-      | .expr (.Call _ (.Name r x _) args kws) =>
-        if x.val == "super" && args.val.isEmpty && kws.val.isEmpty then s.insert r.start.byteIdx
+    zeroArgSupers := methodSupers ns
+    annotationRanges
+    classBodies := outermost (ns.filterMap fun
+      | .stmt (.ClassDef _ _ _ _ body ..) => blockRange? body.val
+      | _ => none)
+    localScopes := outermost (ns.filterMap innerScope?)
+    idForms := idForms
+    typeOk := ns.foldl (fun s n => match n with
+      | .expr (.Call _ (.Name r ⟨_, "type"⟩ _) args kws) =>
+        if args.val.size != 1 || hasDoubleStar kws || args.val.any (· matches .Starred ..) then
+          s.insert r.start.byteIdx
         else s
-      | _ => s) {} }
+      | _ => s) typeForms
+    constants }
+  c
+
+/-- The rejections of one module by the name rules, with the module's name context `c`
+(`nameContext`). -/
+def checkNamesWith (c : NameContext) (stmts : Array (stmt SourceRange)) (ns : Array Node) :
+    Array Rejection :=
   let classes := ns.flatMap fun
-    | .stmt (.ClassDef _ _ _ _ body ..) => checkClassDunders c body.val
+    | .stmt (.ClassDef _ _ _ _ body decos ..) =>
+      let frozen := decos.val.any fun
+        | .Call _ f _ kws => dataclassesMustBe? c f == some "dataclass" && keywordTrue kws "frozen"
+        | _ => false
+      checkClassDunders c body.val frozen
+    | _ => #[]
+  -- A class pattern's keyword `x=…` reads the subject's attribute `x`.
+  let patterns := ns.flatMap fun
+    | .stmt (.Match _ _ cases) => cases.val.flatMap fun
+      | .mk_match_case _ p _ _ => (classPatternAttrs p).filterMap fun (a, r) =>
+        checkAttrRead c a s!"case …({a}=…)" r
     | _ => #[]
   -- A name that is a module on some runs only: its module-level checks can't follow it.
   let mixed := c.mixedModuleReads.map fun (x, r) =>
     rej c .rebinding r s!"a read of {x}, which may get a module or another value"
-  ns.flatMap (checkNameNode c) ++ checkModuleDunders c stmts ns ++ classes ++ mixed
+  ns.flatMap (checkNameNode c) ++ checkModuleDunders c stmts ns ++ classes ++ patterns ++ mixed
+
+/-- The rejections of one module by the name rules. `own` gives the modules that specs declare
+and the program's own modules, with the names each admits, and `scopes` is the module's
+`scopeTable`. -/
+def checkNames (module : String) (own : List (String × List String))
+    (stmts : Array (stmt SourceRange)) (ns : Array Node) (imports : ImportFacts := {})
+    (scopes : ScopeTable := scopeTable ns) : Array Rejection :=
+  checkNamesWith (nameContext module own stmts ns imports (scopes := scopes)) stmts ns
 
 end
 

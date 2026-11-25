@@ -1,0 +1,6 @@
+4:3-4:12 by design annotations: the annotation name Undefined: nothing binds it
+5:4-5:7 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+8:9-8:10 by design annotations: the annotation name T: the module binds it more than once
+8:15-8:16 by design annotations: the annotation name T: the module binds it more than once
+18:9-18:10 by design annotations: the annotation name U: the module binds it after the annotation, or under a compound statement
+23:22-23:26 by design annotations: the annotation name Node: the module binds it after the annotation, or under a compound statement

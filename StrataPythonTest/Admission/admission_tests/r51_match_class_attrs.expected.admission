@@ -1,0 +1,14 @@
+9:0-11:19 not yet match: a match statement
+10:9-10:15 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+10:9-10:30 by design dynamic-code: case …(__globals__=…)
+13:0-15:12 not yet match: a match statement
+13:6-13:11 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+14:9-14:15 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+14:9-14:27 by design introspection: case …(__self__=…)
+19:4-19:11 not yet generator: yield
+22:0-24:12 not yet match: a match statement
+23:9-23:15 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+23:9-23:28 by design introspection: case …(gi_frame=…)
+32:0-34:12 not yet match: a match statement
+33:9-33:15 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+33:9-33:27 by design rigid-shapes: case …(__dict__=…)

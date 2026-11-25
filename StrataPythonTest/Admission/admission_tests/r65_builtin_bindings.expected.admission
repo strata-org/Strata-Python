@@ -1,0 +1,9 @@
+3:0-4:12 by design rebinding: the builtin len bound
+7:6-7:13 by design rebinding: the builtin id bound
+7:15-7:24 by design rebinding: the builtin type bound
+8:11-8:13 by design identity: id other than as a positional argument of print or as an operand of == or != against another id(…)
+11:11-11:15 by design rebinding: the builtin list bound
+12:14-12:17 by design rebinding: the builtin str bound
+16:4-16:13 not yet class-body: a statement of class K's body other than a method, a field declaration, a literal __slots__ or a docstring
+16:4-16:7 by design rebinding: the builtin int bound
+17:7-17:10 by design annotations: the annotation name int: an enclosing function or class scope binds it

@@ -1,0 +1,19 @@
+21:0-22:8 by design class-creation: class Dup, which CPython 3.12 fails to create in some world: two of its bases are the same class
+25:0-26:8 by design class-creation: class Order, which CPython 3.12 fails to create in some world: its bases have no consistent MRO
+29:0-30:8 by design class-creation: class Layout, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+33:0-34:8 by design class-creation: class Exc, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+37:0-38:8 by design class-creation: class Exc2, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+41:0-42:8 by design class-creation: class SlotsExc, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+53:0-54:8 by design class-creation: class SC, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict
+57:0-58:10 by design class-creation: class TD, which CPython 3.12 fails to create in some world: it is a TypedDict with a base that is neither a TypedDict nor Generic
+61:0-62:10 by design class-creation: class TE, which CPython 3.12 fails to create in some world: it is a TypedDict with a base that is neither a TypedDict nor Generic
+66:17-66:22 by design class-creation: the __slots__ entry "a-b" of class BadSlot, which isn't an identifier: CPython 3.12 raises TypeError
+70:17-70:20 by design class-creation: the __slots__ entry "x" of class SlotMethod, which its body binds too: CPython 3.12 raises ValueError
+77:17-77:22 by design class-creation: the __slots__ entry "__x" of class SlotMangled, which its body binds too: CPython 3.12 raises ValueError
+84:17-84:28 by design class-creation: the __slots__ entry "__slots__" of class SlotSelf, which its body binds too: CPython 3.12 raises ValueError
+87:17-87:20 not yet computed-base: the base int of class IntBase, whose layout and class creation the rules don't model
+91:0-92:8 by design class-creation: class IntOrder, which CPython 3.12 fails to create in some world: its bases have no consistent MRO
+99:0-100:8 by design class-creation: class ListDup, which CPython 3.12 fails to create in some world: two of its bases are the same class
+107:0-108:8 by design class-creation: class DictOrder, which CPython 3.12 fails to create in some world: its bases have no consistent MRO
+111:0-112:8 by design class-creation: class ListOrder, which CPython 3.12 fails to create in some world: its bases have no consistent MRO
+118:0-119:8 by design class-creation: class World, which CPython 3.12 fails to create in some world: its bases have no consistent MRO

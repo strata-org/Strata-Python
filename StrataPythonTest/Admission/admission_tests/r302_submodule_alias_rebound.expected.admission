@@ -1,0 +1,2 @@
+main 5:7-5:19 not yet unmodelled-member: import pkg.sub as s: pkg may bind sub to a value other than the module pkg.sub
+pkg 3:0-3:3 by design rebinding: sub, which importing the submodule pkg.sub also binds in pkg

@@ -1,5 +1,5 @@
 6:4-7:20 not yet keys-binding: keys bound in class M, which CPython calls for f(**o), dict(o) and d.update(o)
+14:4-14:22 not yet class-body: a statement of class S's body other than a method, a field declaration, a literal __slots__ or a docstring
 14:16-14:22 not yet keys-binding: keys bound in class S, which CPython calls for f(**o), dict(o) and d.update(o)
 19:8-19:17 not yet keys-binding: self.keys written: CPython calls keys for f(**o), dict(o) and d.update(o)
-23:0-23:7 not yet unmodelled-builtin: setattr
 23:0-23:21 not yet keys-binding: o.keys written: CPython calls keys for f(**o), dict(o) and d.update(o)

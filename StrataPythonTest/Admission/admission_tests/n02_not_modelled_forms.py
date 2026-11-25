@@ -1,6 +1,7 @@
 # Forms that PyLate v0 doesn't model, so they are not yet admitted: a builtin is checked by its
 # name whatever the module binds; module dunders; reading __class__; property and super other
-# than @property and super(); @classmethod and @staticmethod; dunders it doesn't dispatch.
+# than @property and super(); getattr as a value; dunders it doesn't dispatch. @classmethod and
+# @staticmethod on methods are admitted.
 def unused(getattr):
     return 0
 

@@ -1,0 +1,10 @@
+10:1-10:5 by design class-decorator: a decorator of class A other than @dataclass
+19:4-19:26 by design class-decorator: dataclass called other than as a class decorator
+23:24-23:31 by design class-decorator: dataclass(eq=…) with a computed value on class C
+28:24-28:34 by design class-decorator: dataclass(slots=True) on class E, which returns a new class
+33:24-33:37 by design class-decorator: dataclass(nonsense=…) on class F
+39:0-40:10 by design hashing: dataclass G without frozen=True
+44:0-45:10 by design hashing: dataclass H without frozen=True
+48:1-48:13 by design class-decorator: dataclass with positional arguments on class P
+49:0-50:10 by design hashing: dataclass P without frozen=True
+55:0-56:10 by design class-decorator: dataclass applied 2 times to class Twice

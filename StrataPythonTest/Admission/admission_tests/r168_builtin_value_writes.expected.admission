@@ -1,0 +1,5 @@
+5:0-5:9 by design rigid-shapes: xs.append written on a display
+7:0-7:6 by design rigid-shapes: e.args written on the result of ValueError(…)
+8:0-8:8 by design rigid-shapes: ….real written on a literal
+9:0-9:5 by design rigid-shapes: ….x written on a display
+10:0-10:8 by design rigid-shapes: ….y written on the result of dict(…)

@@ -1,6 +1,6 @@
-# Names that class declarations rely on have one binding: imported typing names, class names,
-# builtins where a class statement can see them, and the names in bases, decorators and field
-# annotations. Every binding form counts.
+# Names that class declarations rely on have one binding: imported typing names, class names, and
+# the names in bases, decorators and field annotations. No scope binds a builtin's name (REFL-3).
+# Every binding form counts.
 from typing import TypedDict, Optional
 from mylib import Base
 

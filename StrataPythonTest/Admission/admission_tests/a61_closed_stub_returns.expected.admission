@@ -1,0 +1,20 @@
+main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked class-member-write: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked nan-key: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+main unchecked starred-source: PyLate v0 doesn't analyse the module: import, non-static-base, shadowed-builtin
+shapes unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+shapes unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+shapes unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+shapes unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+shapes unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+shapes unchecked instance-kind-change: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+shapes unchecked nan-key: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+shapes unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+shapes unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+shapes unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation

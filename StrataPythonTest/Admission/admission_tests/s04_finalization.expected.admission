@@ -1,4 +1,5 @@
 2:0-2:33 not yet unmodelled-module: from helper import __del__ as fin
 6:4-7:20 by design finalization: __del__ defined
 11:4-11:30 not yet unmodelled-module: from helper import __del__
+11:4-11:30 not yet class-body: a statement of class D's body other than a method, a field declaration, a literal __slots__ or a docstring
 11:23-11:30 by design module-value: __del__ imported in a class body

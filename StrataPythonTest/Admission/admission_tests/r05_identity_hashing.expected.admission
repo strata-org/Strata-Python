@@ -1,6 +1,7 @@
 2:35-2:40 not yet unmodelled-member: from dataclasses import field
-5:6-5:14 by design identity: is with a literal
-5:16-5:27 by design identity: is with a literal
-5:29-5:31 by design identity: id
+5:6-5:14 by design identity: is other than against None, True or False
+5:16-5:27 by design identity: is other than against None, True or False
 8:1-8:28 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+9:0-10:44 by design hashing: dataclass P without frozen=True
+10:4-10:44 not yet class-body: a statement of class P's body other than a method, a field declaration, a literal __slots__ or a docstring
 10:13-10:44 by design hashing: field(hash=True, compare=False)

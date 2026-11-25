@@ -1,0 +1,13 @@
+--- stdout 37
+{'a1': 1, 'a2': 2, 'b3': 3}
+outer 99
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+d = {'a1': 1, 'a2': 2, 'b3': 3}
+n = 99
+ps = [('a', [1, 2]), ('b', [3])]
+r = 'outer'

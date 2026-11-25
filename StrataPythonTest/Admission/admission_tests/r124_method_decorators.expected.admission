@@ -1,0 +1,4 @@
+3:1-3:13 by design function-decorator: a decorator of f
+8:4-8:16 not yet unmodelled-builtin: staticmethod, other than as a decorator
+14:4-15:16 by design function-decorator: 2 decorators stacked on h
+19:4-20:16 by design rebinding: the builtin staticmethod bound

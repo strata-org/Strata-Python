@@ -1,0 +1,13 @@
+5:19-5:27 not yet unmodelled-member: from typing import Callable
+12:25-12:36 by design annotations: an annotation that CPython 3.12 can't evaluate: a string operand of | whose other operand isn't a typing alias
+16:23-16:29 by design annotations: an annotation that CPython 3.12 can't evaluate: a subscript of a class that isn't generic
+20:23-20:41 by design annotations: an annotation that CPython 3.12 can't evaluate: Optional with 2 type arguments, as a tuple
+24:19-24:33 by design annotations: an annotation that CPython 3.12 can't evaluate: List with 2 type arguments
+28:19-28:28 by design annotations: an annotation that CPython 3.12 can't evaluate: Dict with 1 type arguments
+39:22-39:36 by design annotations: an annotation that CPython 3.12 can't evaluate: Optional with 1 type arguments, as a tuple
+43:34-43:42 by design annotations: an annotation that CPython 3.12 can't evaluate: the special form Optional as an argument of a typing generic
+47:28-47:42 by design annotations: an annotation that CPython 3.12 can't evaluate: the special form Optional as an operand of |
+51:21-51:28 by design annotations: an annotation that CPython 3.12 can't evaluate: an operand of | that isn't a type
+55:31-55:46 by design annotations: an annotation that CPython 3.12 can't evaluate: a string operand of | whose other operand isn't a typing alias
+60:21-60:41 not yet unmodelled-member: an annotation form that the rules don't model yet: a subscript of Callable, which the rules don't model yet
+64:32-64:43 not yet unmodelled-member: an annotation of string_forward_reference with a string that isn't a dotted name or with Annotated metadata that isn't a constant, which the rules don't read yet

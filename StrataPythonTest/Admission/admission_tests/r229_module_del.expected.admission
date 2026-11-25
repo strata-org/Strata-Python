@@ -1,0 +1,4 @@
+7:4-7:5 by design rigid-shapes: global x deleted by the module's own statements
+8:5-8:6 by design rigid-shapes: global y deleted by the module's own statements
+9:5-9:6 by design rigid-shapes: global z deleted by the module's own statements
+26:4-26:5 by design rigid-shapes: global g deleted by the module's own statements

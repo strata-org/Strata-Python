@@ -1,0 +1,2 @@
+a 2:4-2:12 not yet global-nonlocal: a global statement
+a 3:4-3:5 by design rigid-shapes: global g bound in function setup but not by the module's own statements

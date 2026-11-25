@@ -1,9 +1,13 @@
 3:7-3:10 not yet unmodelled-module: import abc
-5:4-5:8 not yet unmodelled-builtin: type
+5:4-5:8 by design dynamic-code: type other than type(x) as an operand of == or !=
 8:0-9:8 by design metaclass: class M derives from type
-8:8-8:12 not yet unmodelled-builtin: type
+8:8-8:12 by design dynamic-code: type other than type(x) as an operand of == or !=
+8:8-8:12 not yet computed-base: the base type of class M, whose layout and class creation the rules don't model
 12:0-13:8 by design metaclass: class M2 derives from type
+12:9-12:10 not yet computed-base: the base type of class M2, whose layout and class creation the rules don't model
 16:0-17:8 by design metaclass: class M3 derives from type
 16:9-16:20 not yet unmodelled-member: abc.ABCMeta
+16:9-16:20 not yet computed-base: the base abc.ABCMeta of class M3, whose layout and class creation the rules don't model
 20:0-21:8 by design metaclass: metaclass= or ** on class C
 24:0-24:5 by design metaclass: M.mro written
+24:26-24:32 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

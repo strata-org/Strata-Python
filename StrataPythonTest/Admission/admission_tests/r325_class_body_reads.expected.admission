@@ -1,7 +1,10 @@
 comprehension_iterable 7:31-7:36 by design hashing: value used as a value
 default_call 13:18-13:53 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+default_call 13:18-13:53 by design class-decorator: dataclass called other than as a class decorator
 default_value 10:18-10:23 by design hashing: value used as a value
 keyword_only 10:21-10:56 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+keyword_only 10:21-10:56 by design class-decorator: dataclass called other than as a class decorator
 method_default 6:18-6:23 by design hashing: value used as a value
 module_alias 11:18-11:20 by design rebinding: a read of dc, which may get a module or another value
 plain_class 10:18-10:53 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+plain_class 10:18-10:53 by design class-decorator: dataclass called other than as a class decorator

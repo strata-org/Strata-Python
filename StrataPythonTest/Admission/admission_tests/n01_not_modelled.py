@@ -1,5 +1,5 @@
-# Constructs that PyHard doesn't support yet: unmodelled modules, members, builtins and
-# dunders, a computed getattr, and a user __eq__.
+# Constructs that PyHard doesn't support yet: unmodelled modules, members and dunders, and a
+# user __eq__. sorted, and a getattr whose name the module binds to a string, are admitted.
 import json
 from typing import overload
 from mylib import Client

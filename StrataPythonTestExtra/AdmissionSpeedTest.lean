@@ -21,21 +21,33 @@ pass that is linear in the program's size does about four times as much work on 
 quadratic one up to sixteen times. The heartbeat ratio is the deterministic check: the machine's
 load doesn't change it, so its bound is tight, five times (`heartbeatFactor`). The time ratio is a
 loose check for quadratic work that doesn't allocate, once that work dominates the run; at these
-sizes only the heartbeat check catches the known regression of `submodule_reads`. The time bound is
-eight times (`factor`), the geometric mean of four and sixteen, with 100 ms of slack. A walk that
-copies the scopes' names at every node is quadratic on `assignments`, a scan of the top-level
-statements at every read of a submodule is quadratic on `submodule_reads`, and a walk of each
-function's body for every scope that encloses it is quadratic on `nested_functions`, whose
-functions are nested `n` deep: with them, the larger program's heartbeats are about 16, 7 and 13
-times the smaller one's. PyLate v0's reader, which runs on `nested_functions`, takes more than
-linear time in the depth of nested functions, which Python's limit of 100 indentation levels
-bounds, so that program's heartbeat bound is seven times. A copy of a function's names for each
-comprehension or `lambda` in it is quadratic on `scope_bindings`, about 14 times. The first two
-programs and `scope_bindings` import a program module, which keeps any analysis of a module that
-another one imports out of the time. `analysed_comprehension_bindings` pins a quadratic cost that
-stays: PyLate v0 analyses that program, one function that binds `n` names to dict comprehensions,
-and its loop and comprehension fixpoints join and compare the whole abstract state at each round,
-and each allocation rebuilds the state's maps. Its budget bounds that time, roughly
+sizes only the heartbeat check catches the known regressions of `submodule_reads`,
+`string_constants` and `twice_bound_names`. The time bound is eight times (`factor`), the geometric
+mean of four and sixteen, with 100 ms of slack. A walk that copies the scopes' names at every node
+is quadratic on `assignments`, a scan of the top-level statements at every read of a submodule is
+quadratic on `submodule_reads`, and a walk of each function's body for every scope that encloses it
+is quadratic on `nested_functions`, whose functions are nested `n` deep: with them, the larger
+program's heartbeats are about 16, 7 and 13 times the smaller one's. PyLate v0's reader, which runs
+on `nested_functions`, takes more than linear time in the depth of nested functions, which Python's
+limit of 100 indentation levels bounds, so that program's heartbeat bound is seven times. A copy
+of a function's names for each comprehension or `lambda` in it is quadratic on `scope_bindings`,
+about 14 times. A walk of a type alias's value at each of its nodes is quadratic on `literal_keys`,
+and a cell that gets a new literal at each store through a name that may be any key is quadratic on
+`literal_key_stores`, whose larger program has 8000 keys and 100 stores. The keys take most of the
+work of its smaller program,
+so a linear pass takes about twice as long on the larger one, and a quadratic one about five times:
+its time bound is four times, and its heartbeat bound three times. A scan of the top-level
+statements at each name bound once to a string is quadratic on `string_constants`, and one at each
+name bound twice is quadratic on `twice_bound_names`. Resolving each method call's receiver through
+a chain of aliases anew is quadratic on `alias_chain_reads`. Resolving a conditional expression's
+two values separately is exponential on `conditional_base_chain`, and deciding separately for each
+branch of an `if` statement whether a name may be subscripted already is exponential on
+`if_branch_subscript_chain`, which the pass rejects. The first two programs and `scope_bindings`
+import a program module, which PyLate v0's reader refuses, so PyLate v0 doesn't analyse their main
+module and their time is that of the pass's own rules. `analysed_comprehension_bindings` pins a
+quadratic cost that stays: PyLate v0 analyses that program, one function that binds `n` names to
+dict comprehensions, and its loop and comprehension fixpoints join and compare the whole abstract
+state at each round, and each allocation rebuilds the state's maps. Its budget bounds that time, roughly
 (`PyLateV0.defaultBudget`). The program takes 12 to 16 times
 the heartbeats at `4 * n`, as a quadratic cost does, so its heartbeat bound is twenty times, which a
 cost worse than quadratic exceeds, and its time bound 32 times.
@@ -66,9 +78,19 @@ private structure SpeedProgram where
   factor : Nat := 8
   /-- The most that the heartbeats for `4 * n` may be, as a multiple of the heartbeats for `n`. -/
   heartbeatFactor : Nat := 5
+  /-- Whether the pass admits the program at both sizes. -/
+  admitted : Bool := true
   /-- Whether the time bound is checked on every run, for work that a heartbeat doesn't count, such
   as a sort that swaps in place or a copy of a whole array. -/
   alwaysTimed : Bool := false
+
+/-- A list `xs` and a dict `d` of the literal keys `"s0"` to `"s{n-1}"`, a name `x` that may be
+any of them, and `stores` stores `d[x] = i`. -/
+private meta def literalKeys (n stores : Nat) : String :=
+  let keys := ", ".intercalate ((List.range n).map fun i => s!"'s{i}'")
+  let entries := ", ".intercalate ((List.range n).map fun i => s!"'s{i}': {i}")
+  "xs = [" ++ keys ++ "]\nd = {" ++ entries ++ "}\nx = xs[0]\nfor s in xs:\n    x = s\n" ++
+    String.join ((List.range stores).map fun i => s!"d[x] = {i}\n")
 
 /-- The functions `f0` to `f{n-1}`, each defined in the one before it, each with 10 assignments,
 and a call of `f0`. -/
@@ -105,6 +127,44 @@ private meta def programs : List SpeedProgram := [
     modules := fun n => [("main", "def h() -> int:\n" ++
       String.join ((List.range n).map fun i => s!"    x{i} = " ++ "{k: True for k in [\"a\"]}\n") ++
       "    return len(x0)\n\n\nh()\n")] },
+  -- A list and a dict of `n` literal keys, and 20 stores through a name that may be any key.
+  { name := "literal_keys", n := 2000, modules := fun n => [("main", literalKeys n 20)] },
+  -- 8000 literal keys, and `n` stores: at `4 * n`, 100 stores.
+  { name := "literal_key_stores", n := 25, factor := 4, heartbeatFactor := 3
+    modules := fun n => [("main", literalKeys 8000 n)] },
+  -- `n` top-level names, each bound once to a string.
+  { name := "string_constants", n := 1000
+    modules := fun n => [("main", String.join ((List.range n).map fun i => s!"a{i} = 's{i}'\n") ++
+      "print(a0)\n")] },
+  -- `n` top-level names, each bound twice.
+  { name := "twice_bound_names", n := 1000
+    modules := fun n => [("main", String.join ((List.range n).map fun i =>
+      s!"a{i} = {i}\na{i} = {i + 1}\n") ++ "print(a0)\n")] },
+  -- A chain of `n` names, each bound to a conditional expression that reads the one before it
+  -- twice, as a class's base.
+  { name := "conditional_base_chain", n := 4
+    modules := fun n => [("main", "c = len('ab') == 2\n\n\nclass A0:\n    pass\n\n\n" ++
+      String.join ((List.range n).map fun i => s!"A{i + 1} = A{i} if c else A{i}\n") ++
+      s!"\n\nclass C(A{n}):\n    pass\n")] },
+  -- A chain of `n` names, each bound in both branches of one `if` statement to the one before it,
+  -- as the head of a subscripted base. The pass rejects a subscript of the program class `P`.
+  { name := "if_branch_subscript_chain", n := 5, admitted := false
+    modules := fun n => [("main", "class P(list):\n    pass\n\n\nc = True\n" ++
+      "if c:\n    A0 = P\nelse:\n    A0 = P\n" ++
+      String.join ((List.range n).map fun i =>
+        s!"if c:\n    A{i + 1} = A{i}\nelse:\n    A{i + 1} = A{i}\n") ++
+      s!"\n\nclass C(A{n}[int]):\n    pass\n")] },
+  -- `n` classes, each of whose methods reads a private attribute, which the member rules look up
+  -- under the class's mangled name, and a name bound once to a list, whose type they follow; and
+  -- `n` aliases of `int` in a chain, which only `isinstance` reads.
+  { name := "member_reads", n := 100
+    modules := fun n => [("main", String.join ((List.range n).map fun i =>
+      s!"class C{i}:\n    def __init__(self) -> None:\n        self.__x = [{i}]\n\n" ++
+      s!"    def m(self) -> int:\n        xs = [1]\n        return len(self.__x) + xs.count(1)\n\n\n") ++
+      "T0 = int\n" ++ String.join ((List.range n).map fun i => s!"T{i + 1} = T{i}\n") ++
+      s!"print(isinstance(1, T{n}), C0().m())\n")] },
+  -- A chain of `n` names, each bound once to the one before it, and `n` method calls on the last
+  -- one, whose receiver the member rules resolve through the chain.
   -- An import, then `n` pairs of module-level statements: a quicksort of the nesting check's
   -- regions, which come in the walk's order, takes quadratic time on them.
   { name := "module_statements", n := 500, factor := 12, alwaysTimed := true
@@ -118,7 +178,11 @@ private meta def programs : List SpeedProgram := [
   -- grows with the text, not with the tree.
   { name := "comment_lines", n := 1000, factor := 12, alwaysTimed := true
     modules := fun n => [("main", "x = 1\n" ++
-      String.join ((List.range n).map fun i => s!"# comment line {i}\n"))] }]
+      String.join ((List.range n).map fun i => s!"# comment line {i}\n"))] },
+  { name := "alias_chain_reads", n := 250
+    modules := fun n => [("main", "a0 = [1]\n" ++
+      String.join ((List.range (n - 1)).map fun i => s!"a{i + 1} = a{i}\n") ++
+      String.join ((List.range n).map fun i => s!"a{n - 1}.append({i})\n"))] }]
 
 private meta def parse (pythonCmd tmpDir pyFile : System.FilePath) :
     IO (Array (StrataPython.stmt StrataDDM.SourceRange)) := do
@@ -179,7 +243,10 @@ private meta def timeLimitMs : Nat := 600000
       measure (← load pythonCmd tmpDir prog prog.n) (← load pythonCmd tmpDir prog (4 * prog.n))
     IO.println (s!"\n{prog.name}: {small} ms and {smallBeats} heartbeats for {prog.n}, " ++
       s!"{large} ms and {largeBeats} heartbeats for {4 * prog.n}")
-    if !(a1 && a2) then failures := failures.push s!"{prog.name}: rejected, expected admitted"
+    if a1 != prog.admitted || a2 != prog.admitted then
+      let expected :=
+        if prog.admitted then "rejected, expected admitted" else "admitted, expected rejected"
+      failures := failures.push s!"{prog.name}: {expected}"
     if (timed || prog.alwaysTimed) && large > prog.factor * small + 100 then
       failures := failures.push (s!"{prog.name}: {large} ms for {4 * prog.n}, " ++
         s!"more than {prog.factor} times {small} ms for {prog.n}")

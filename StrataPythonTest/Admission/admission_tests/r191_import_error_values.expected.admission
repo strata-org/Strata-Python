@@ -1,0 +1,3 @@
+a 1:0-1:8 by design import-cycle: a imports in a cycle
+b 1:0-1:8 by design import-cycle: b imports in a cycle
+main 9:10-9:16 not yet unmodelled-member: e.name: a value of the program may have name at ImportError.name, which the list doesn't hold

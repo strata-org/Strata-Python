@@ -1,0 +1,2 @@
+pkg 3:0-3:3 by design rebinding: sub, which importing the submodule pkg.sub also binds in pkg
+pkg 11:11-11:14 by design rebinding: the builtin len, which importing the submodule pkg.len rebinds in pkg

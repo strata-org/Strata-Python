@@ -2,4 +2,9 @@ unchecked first-write-after-init: PyLate v0 doesn't analyse the module: shadowed
 unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: shadowed-builtin
 unchecked getitem-iteration: PyLate v0 doesn't analyse the module: shadowed-builtin
 unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: shadowed-builtin
-unchecked kind-change: PyLate v0 doesn't analyse the module: shadowed-builtin
+unchecked class-member-write: PyLate v0 doesn't analyse the module: shadowed-builtin
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: shadowed-builtin
+unchecked nan-key: PyLate v0 doesn't analyse the module: shadowed-builtin
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: shadowed-builtin
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: shadowed-builtin
+unchecked starred-source: PyLate v0 doesn't analyse the module: shadowed-builtin

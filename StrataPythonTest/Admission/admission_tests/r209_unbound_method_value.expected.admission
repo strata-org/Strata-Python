@@ -1,0 +1,2 @@
+6:15-6:27 not yet unmodelled-dunder: self.__len__, a dunder of a value whose type the syntax doesn't show
+10:25-10:28 not yet unmodelled-builtin: map other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

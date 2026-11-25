@@ -1,0 +1,19 @@
+6:24-6:31 not yet unmodelled-member: from typing import Generic
+6:39-6:46 not yet unmodelled-member: from typing import TypeVar
+8:4-8:11 not yet unmodelled-member: typing.TypeVar used as a value
+10:15-10:18 by design stub-contract: the stub alias_any returning Any
+13:0-13:26 by design stub-contract: the stub no_return without a return annotation
+16:27-16:30 by design stub-contract: the stub returns_any returning Any
+19:0-19:33 by design stub-contract: the stub param_any with Any in its parameters' annotations
+28:19-28:23 by design stub-contract: the stub bare_list returning a generic without type arguments
+34:20-34:24 by design stub-contract: the stub alias_bare returning a generic without type arguments
+37:11-37:21 not yet computed-base: a subscripted base of class Node: Generic[…], a subscripted typing member other than List, Set or Dict
+37:11-37:21 not yet computed-base: the base typing.Generic of class Node, whose layout and class creation the rules don't model
+37:11-37:18 not yet unmodelled-member: typing.Generic used as a value
+41:27-41:31 by design stub-contract: the stub bare_user_generic returning a generic without type arguments
+44:24-44:30 by design stub-contract: the stub returns_object returning object
+47:20-47:25 by design stub-contract: the stub string_any returning Any
+50:24-50:35 not yet unmodelled-member: an annotation of string_forward with a string that isn't a dotted name or with Annotated metadata that isn't a constant, which the rules don't read yet
+50:24-50:35 not yet stub-forward-reference: the stub string_forward with the string annotation "Node[int]"
+53:23-53:33 by design stub-contract: the stub attribute_any returning Any
+59:4-59:7 not yet value-constant: ... other than in an annotation, as a stub's body or as a class's whole body

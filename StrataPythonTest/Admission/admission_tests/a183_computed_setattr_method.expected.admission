@@ -1,0 +1,10 @@
+unchecked first-write-after-init: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked getitem-iteration: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked class-member-write: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked nan-key: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: banned-builtin, lambda
+unchecked starred-source: PyLate v0 doesn't analyse the module: banned-builtin, lambda

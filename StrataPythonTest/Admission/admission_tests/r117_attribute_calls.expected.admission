@@ -1,0 +1,19 @@
+11:8-11:31 not yet computed-name: setattr(…, "__p") inside a class, where CPython renames a private name in code but not in a string
+19:0-19:7 not yet unmodelled-builtin: delattr
+19:0-19:15 by design rigid-shapes: del c.x
+21:0-21:13 by design rigid-shapes: delattr with a computed name
+21:0-21:7 not yet unmodelled-builtin: delattr
+22:0-22:20 not yet computed-name: setattr(…, "a-b"), whose name attribute syntax can't spell
+23:6-23:25 not yet computed-name: getattr(…, "class"), whose name attribute syntax can't spell
+24:4-24:11 not yet computed-name: getattr other than as a callee
+25:22-25:29 not yet computed-name: getattr other than as a callee
+27:6-27:23 by design dynamic-code: getattr(…, "__globals__")
+28:6-28:29 not yet unmodelled-dunder: c.__class__
+29:6-29:42 not yet computed-name: a format string field that reads an attribute or an item, in format(…)
+30:0-30:18 by design rigid-shapes: C.x written after the class statement
+31:6-31:50 not yet computed-name: a format string field that reads an attribute or an item, in str.format(…)
+32:4-32:40 by design class-decorator: dataclass called other than as a class decorator
+32:12-32:23 by design module-value: the module dataclasses used as a value
+33:6-33:61 by design hashing: field(hash=True, compare=False)
+33:6-33:35 not yet unmodelled-member: dataclasses.field
+33:14-33:25 by design module-value: the module dataclasses used as a value

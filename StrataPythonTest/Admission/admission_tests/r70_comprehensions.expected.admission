@@ -1,0 +1,8 @@
+5:8-5:40 by design comprehension-shape: a list comprehension with more than one for clause
+6:7-6:37 by design comprehension-shape: a comprehension target that isn't a name
+7:4-7:19 not yet generator-expression: a generator expression other than the sole argument of an eager builtin
+8:11-8:26 not yet generator-expression: a generator expression other than the sole argument of an eager builtin
+8:32-8:35 not yet unmodelled-builtin: abs
+9:7-9:22 not yet generator-expression: a generator expression other than the sole argument of an eager builtin
+17:12-17:27 not yet generator-expression: a generator expression other than the sole argument of an eager builtin
+18:5-18:32 by design comprehension-shape: a set comprehension with more than one for clause

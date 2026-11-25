@@ -1,0 +1,2 @@
+5:4-6:24 not yet unmodelled-dunder: __init_subclass__ defined
+6:14-6:21 not yet unmodelled-member: cls.mro: a value of the program may have mro at type.mro, which the list doesn't hold

@@ -1,0 +1,9 @@
+--- stdout 50
+ValueError too many values to unpack (expected 2)
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+ps = [('a', ['x']), ('b', 'c', ['y'])]

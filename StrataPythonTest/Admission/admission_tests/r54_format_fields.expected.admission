@@ -1,0 +1,7 @@
+10:4-10:31 not yet computed-name: a format string field that reads an attribute or an item, in format(…)
+11:4-11:25 not yet computed-name: a format string field that reads an attribute or an item, in format(…)
+11:26-11:31 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+12:4-12:23 not yet computed-name: a format string field that reads an attribute or an item, in format_map(…)
+14:4-14:12 not yet computed-name: s.format on a format string that isn't a literal
+14:13-14:18 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+15:4-15:29 not yet computed-name: a format string field that reads an attribute or an item, in str.format(…)

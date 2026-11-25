@@ -6,7 +6,7 @@ class P:
 
 
 def h(v):
-    return v.copy()
+    return v * 2
 
 
 def inc(x) -> int:
@@ -23,6 +23,6 @@ e = a < b
 f = a in xs
 g = p is None
 j = h([1])
-k = h({"k": 1})
+k = h("s")
 fs = [inc]
 y = fs[0](1)

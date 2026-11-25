@@ -1,2 +1,5 @@
 main 5:16-5:17 not yet unmodelled-member: from pkg import b: pkg may bind b to a value other than the module pkg.b
+main 9:7-9:10 by design except-clause: an except type that may not name an exception class when its clause is tested
 main 11:7-11:12 not yet unmodelled-member: pkg.c: pkg may bind c to a value other than the module pkg.c
+main 11:7-11:14 by design except-clause: an except type that may not name an exception class when its clause is tested
+pkg 1:0-1:1 by design rebinding: b, which importing the submodule pkg.b also binds in pkg

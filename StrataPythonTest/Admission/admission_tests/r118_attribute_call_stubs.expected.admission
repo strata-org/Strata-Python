@@ -1,0 +1,3 @@
+6:8-6:36 by design stub-contract: the stub get returning a value whose field b has no annotation (in class K)
+6:27-6:33 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+12:8-12:27 by design stub-contract: the stub other returning a type that the rule doesn't follow: an attribute store by setattr with a computed name (in class L)

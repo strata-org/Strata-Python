@@ -1,0 +1,9 @@
+--- stdout 39
+TypeError 'int' object is not iterable
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+ps = [('a', ['x']), ('b', 5)]

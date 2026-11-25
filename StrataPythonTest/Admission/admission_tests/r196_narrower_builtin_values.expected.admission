@@ -1,0 +1,7 @@
+10:4-10:7 not yet unmodelled-builtin: min other than as a callee: a call that the rules don't see may use a form that the list of builtins doesn't admit
+12:4-12:8 not yet unmodelled-builtin: iter other than as a callee: a call that the rules don't see may use a form that the list of builtins doesn't admit
+14:11-14:15 not yet unmodelled-builtin: iter other than as a callee: a call that the rules don't see may use a form that the list of builtins doesn't admit
+14:11-14:24 not yet unmodelled-dunder: iter.__call__, a dunder of the builtin iter
+15:6-15:10 by design dynamic-code: type other than type(x) as an operand of == or !=
+15:12-15:17 not yet unmodelled-builtin: super, other than as super().name(…) directly in a method
+15:19-15:22 not yet unmodelled-builtin: max other than as a callee: a call that the rules don't see may use a form that the list of builtins doesn't admit

@@ -1,0 +1,3 @@
+3:7-3:14 not yet coroutine: import asyncio
+4:0-4:26 not yet coroutine: from asyncio import gather
+5:0-5:48 not yet coroutine: from asyncio.tasks import gather as gather_tasks

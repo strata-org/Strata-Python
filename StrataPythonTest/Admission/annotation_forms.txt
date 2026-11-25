@@ -1,0 +1,160 @@
+# Annotation forms for AdmissionAnnotationOracleTest, one per line: each is the annotation of a
+# parameter, after the module header in that test. CPython 3.12 decides which ones raise.
+Optional[int,]
+List[int,]
+Set[int,]
+Optional[(int, str)]
+List[Optional]
+Dict[str, Union]
+Optional[Literal]
+Optional | int
+int | Optional
+X | int
+K | int
+K | None
+None | K
+List[int] | "K"
+"K" | List[int]
+list[int] | "K"
+"K" | list[int]
+Optional[int] | "K"
+Union[int, str] | "K"
+int | "K"
+Literal["a"] | "K"
+Annotated[int, "m"] | "K"
+dict[str, int] | "K"
+List[int] | None
+type[K] | "K"
+Tuple[int, ...]
+List[List]
+List[Dict]
+List[list]
+Tuple[()]
+Union[()]
+Annotated[int]
+Callable[[int], str]
+ClassVar[int]
+L[int]
+L[int, str]
+List["K"]
+Optional["K"]
+"K"
+Dict[str, "K"]
+list[Optional]
+list[int, str]
+List | "K"
+Any | "K"
+(int | str) | "K"
+List[int] | list[int]
+Callable[[int], str] | "K"
+K | "K"
+Any | int
+"a" | "b"
+List | int
+ClassVar[int] | int
+Literal | int
+List[Union]
+Dict[str, Literal]
+Tuple[Optional, int]
+Union[int, Optional]
+Optional[Any]
+List[Any]
+List[ClassVar]
+Optional[int] | Optional[str]
+int | (str | "K")
+Union[int,]
+Tuple[int,]
+type | "K"
+None | "K"
+list | "K"
+K[int]
+int[str]
+X[int]
+Required[int,]
+NotRequired[int,]
+ClassVar[int,]
+Annotated[Optional, "m"]
+Annotated[Union, "m"]
+Annotated[int, 1] | "K"
+Annotated | int
+Annotated | "K"
+List[Annotated]
+Annotated
+List[int][str]
+Optional[int] | Optional
+Literal[1] | None
+Annotated[int,]
+Annotated[(int, "m")]
+Tuple[int, ...] | "K"
+Any | None
+int | Annotated
+g | int
+KA[int]
+XO
+XS
+XN | None
+NoReturn[int]
+Any[int]
+Never[int]
+List["class"]
+List["1abc"]
+Optional["def"]
+Union[int, "a.1"]
+"class" | List[int]
+List[int] | "lambda"
+Annotated["if", "m"]
+Dict[str, "for"]
+list["class"]
+"class"
+Literal["class"]
+Optional["None"]
+List["K.x"]
+Tuple["K", ...]
+Tuple["import", int]
+List["a.None"]
+List[""]
+List["a."]
+List["0x1f"]
+List["1e5"]
+List["match"]
+Union[int, "None.x"]
+KL[int]
+KD[str, int]
+KE[int]
+KK[int]
+KL | "K"
+KD[str, int] | None
+Annotated[ClassVar[int], "m"]
+Annotated[Final, "m"]
+Annotated[ClassVar, "m"]
+Annotated[Final[int], "m"]
+Annotated[Required, "m"]
+Annotated[Required[int], "m"]
+Annotated[NotRequired, "m"]
+Callable | "K"
+Sequence | "K"
+Sequence[int] | "K"
+TypeAlias | "K"
+NoReturn | "K"
+Never | None
+enumerate[int]
+ExceptionGroup[ValueError]
+Optional[Annotated]
+Union[int, Annotated]
+Tuple[...]
+... | int
+Optional[ClassVar[int]]
+List[Final]
+Optional[Final]
+Final[int]
+KL[int] | None
+List[int] | X
+X | List[int]
+Optional[X]
+List[g]
+List[int] | g
+abs | int
+List[int] | abs
+TypedDict | int
+List[int] | TypedDict
+TypedDict[int]

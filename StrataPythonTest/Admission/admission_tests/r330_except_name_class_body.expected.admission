@@ -1,0 +1,2 @@
+class_default 5:0-6:8 by design rigid-shapes: global x deleted when its except clause ends, and read outside the handlers that bind it
+control 4:0-5:8 by design rigid-shapes: global x deleted when its except clause ends, and read outside the handlers that bind it

@@ -1,3 +1,4 @@
 16:4-16:20 not yet unmodelled-dunder: wrapper.__name__ written
 16:23-16:33 not yet unmodelled-dunder: f.__name__
 20:0-20:10 not yet unmodelled-dunder: P.__init__ written
+20:0-20:10 by design rigid-shapes: P.__init__ written after the class statement

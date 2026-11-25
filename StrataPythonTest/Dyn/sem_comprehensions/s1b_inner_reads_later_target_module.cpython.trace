@@ -1,0 +1,10 @@
+--- stdout 98
+UnboundLocalError cannot access local variable 'y' where it is not associated with a value
+[1, 2]
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+y = [1, 2]

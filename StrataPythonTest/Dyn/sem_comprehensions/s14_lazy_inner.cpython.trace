@@ -1,0 +1,9 @@
+--- stdout 65
+{(1, 'x', 1): 1, (1, 'y', 1): 1, (2, 'x', 2): 1, (2, 'y', 2): 1}
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

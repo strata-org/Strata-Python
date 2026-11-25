@@ -1,0 +1,2 @@
+7:0-8:22 by design class-creation: class F, which CPython 3.12 fails to create in some world: it has a nonempty __slots__, which a subclass of tuple may not have
+11:0-12:8 by design class-creation: class H, which CPython 3.12 fails to create in some world: the instance layouts of its bases conflict

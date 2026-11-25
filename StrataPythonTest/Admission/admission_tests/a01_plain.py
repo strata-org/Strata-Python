@@ -22,9 +22,7 @@ def counter(start: Optional[int] = None) -> int:
     n = 0
 
     def inc() -> int:
-        nonlocal n
-        n += 1
-        return n
+        return n + 1
 
     return inc()
 

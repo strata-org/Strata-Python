@@ -1,17 +1,30 @@
 5:0-5:22 not yet unmodelled-module: from mylib import Base
 8:4-8:13 by design rebinding: TypedDict bound again
 11:12-11:21 not yet computed-base: a base of class Movie that the pass can't resolve
+12:11-12:19 by design annotations: the annotation name Optional: a global or nonlocal statement declares it
 15:0-16:13 by design rebinding: Movie bound again
 15:12-15:21 not yet computed-base: a base of class Movie that the pass can't resolve
-19:0-19:3 by design rebinding: the builtin int bound where a class statement can see it
+16:10-16:13 by design annotations: the annotation name int: the module binds it after the annotation, or under a compound statement
+19:0-19:3 by design rebinding: the builtin int bound
 20:0-20:4 by design rebinding: Base bound again
+20:7-20:13 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 23:10-23:14 not yet computed-base: a base of class Sub that the pass can't resolve
+28:4-28:19 not yet global-nonlocal: a global statement
 29:4-29:12 by design rebinding: Optional bound again
+32:0-34:12 not yet match: a match statement
 33:9-33:12 by design rebinding: Sub bound again
 38:7-38:18 not yet unmodelled-builtin: ImportError
 39:4-39:8 by design rebinding: Dict bound again
-43:4-43:7 by design rebinding: the builtin str bound where a class statement can see it
+43:4-43:13 not yet class-body: a statement of class Shape's body other than a method, a field declaration, a literal __slots__ or a docstring
+43:4-43:7 by design rebinding: the builtin str bound
+44:10-44:13 by design annotations: the annotation name str: an enclosing function or class scope binds it
+48:4-49:12 not yet nested-class: class Inner not at the module's top level
 48:16-48:20 not yet computed-base: a base of class Inner that the pass can't resolve
+52:8-53:16 not yet nested-class: class Inner2 not at the module's top level
 52:21-52:25 not yet computed-base: a base of class Inner2 that the pass can't resolve
+57:4-57:15 not yet class-body: a statement of class Patcher's body other than a method, a field declaration, a literal __slots__ or a docstring
+57:4-57:15 not yet global-nonlocal: a global statement
+58:4-58:15 not yet class-body: a statement of class Patcher's body other than a method, a field declaration, a literal __slots__ or a docstring
 58:4-58:8 by design rebinding: Base bound again
-61:9-61:13 by design rebinding: the builtin list bound where a class statement can see it
+61:9-61:13 by design rebinding: the builtin list bound
+62:4-63:12 not yet nested-class: class Inner3 not at the module's top level

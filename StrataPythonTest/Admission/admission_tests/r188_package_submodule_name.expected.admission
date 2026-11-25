@@ -1,0 +1,1 @@
+pkg 3:8-3:11 by design rebinding: sub, which no scope binds, but which importing the submodule pkg.sub binds in pkg

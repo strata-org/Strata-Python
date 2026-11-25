@@ -1,8 +1,11 @@
+2:9-2:15 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+6:11-6:17 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 9:8-9:14 not yet unmodelled-syntax: * other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, or an element of an assignment target
 9:8-9:14 not yet computed-base: a base of class A that the pass can't resolve
 13:8-13:14 not yet computed-base: a base of class B that the pass can't resolve
 17:0-18:8 by design metaclass: metaclass= or ** on class M
-17:24-17:28 not yet unmodelled-builtin: type
+17:24-17:28 by design dynamic-code: type other than type(x) as an operand of == or !=
+22:4-24:20 not yet nested-class: class D not at the module's top level
 22:12-22:13 not yet computed-base: a base of class D that the pass can't resolve
 32:8-32:12 not yet computed-base: a base of class E that the pass can't resolve
 36:8-36:24 not yet unmodelled-dunder: object.__class__

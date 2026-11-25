@@ -1,0 +1,3 @@
+5:0-5:16 not yet unmodelled-member: BaseException.add_note(…) with arguments that its signature doesn't take
+6:6-6:16 not yet unmodelled-member: a call of int.real, a data attribute
+8:6-8:15 not yet unmodelled-member: a call of range.start, a data attribute
