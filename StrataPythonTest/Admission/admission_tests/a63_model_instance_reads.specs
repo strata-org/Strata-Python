@@ -1,0 +1,1 @@
+lib: C{fetch->int}, C.Inner{ping->int}

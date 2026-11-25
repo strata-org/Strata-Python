@@ -1,8 +1,8 @@
-atexit: register
-gc: collect
-ctypes: c_int
-importlib: import_module
-signal: signal
-threading: get_ident
-weakref: finalize, ref
-sys: modules
+atexit: register(f:int)->None
+gc: collect->int
+ctypes: c_int->int
+importlib: import_module(name:str)->None
+signal: signal(n:int;h:int)->None
+threading: get_ident->int
+weakref: finalize->None, ref->None
+sys: modules->None

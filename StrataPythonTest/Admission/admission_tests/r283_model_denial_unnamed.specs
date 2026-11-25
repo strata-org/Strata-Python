@@ -1,0 +1,1 @@
+lib: sr=sys.setrecursionlimit, E(Exception){K=sr}, h->int

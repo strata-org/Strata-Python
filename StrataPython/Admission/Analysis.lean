@@ -225,7 +225,7 @@ def defaultConst? : PyLateV0.PyExpr → Option PyLateV0.Const
 
 /-- Whether a default is one that PyLate v0's reader admits: a constant, or `-` applied to a
 positive int or a float. Every other default makes the reader refuse the module
-(`nonliteral-default`), so that no analysis-based rule is checked and no hint is given. -/
+(`nonliteral-default`), so PyLate v0 gives the module no hints. -/
 def isConstantDefault : expr SourceRange → Bool
   | .Constant .. => true
   | .UnaryOp _ (.USub _) (.Constant _ (.ConPos ..) _) => true

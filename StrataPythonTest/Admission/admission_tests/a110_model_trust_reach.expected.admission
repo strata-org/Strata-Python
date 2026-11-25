@@ -1,0 +1,63 @@
+b unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+b unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+b unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+b unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+b unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+b unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+b unchecked nan-key: PyLate v0 doesn't analyse the module: import
+b unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+b unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+b unchecked starred-source: PyLate v0 doesn't analyse the module: import
+b unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+b unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+c unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+c unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+c unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+c unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+c unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+c unchecked instance-kind-change: PyLate v0 doesn't check it
+c unchecked nan-key: PyLate v0 doesn't check it
+c unchecked comprehension-effects: PyLate v0 doesn't check it
+c unchecked computed-attribute-name: PyLate v0 doesn't check it
+c unchecked starred-source: PyLate v0 doesn't check it
+c unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+c unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+d unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+d unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+d unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+d unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+d unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+d unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+d unchecked nan-key: PyLate v0 doesn't analyse the module: import
+d unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+d unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+d unchecked starred-source: PyLate v0 doesn't analyse the module: import
+e unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+e unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+e unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+e unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+e unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+e unchecked instance-kind-change: PyLate v0 doesn't check it
+e unchecked nan-key: PyLate v0 doesn't check it
+e unchecked comprehension-effects: PyLate v0 doesn't check it
+e unchecked computed-attribute-name: PyLate v0 doesn't check it
+e unchecked starred-source: PyLate v0 doesn't check it
+e unchecked model-special-methods: another program module imports it
+e unchecked model-callbacks: another program module imports it
+main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+main unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+main unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+main unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+main unchecked nan-key: PyLate v0 doesn't analyse the module: import
+main unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+main unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+main unchecked starred-source: PyLate v0 doesn't analyse the module: import
+main unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+main unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+d checked model-special-methods
+d checked model-callbacks
+b trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+c trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+main trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: dunder-attribute, use-b
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: dunder-attribute, use-before-def
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: dunder-attribute, use-before-def
 unchecked starred-source: PyLate v0 doesn't analyse the module: dunder-attribute, use-before-def
+checked model-special-methods
+checked model-callbacks

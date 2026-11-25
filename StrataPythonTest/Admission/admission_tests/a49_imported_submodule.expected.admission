@@ -18,6 +18,8 @@ pkg unchecked nan-key: PyLate v0 doesn't check it
 pkg unchecked comprehension-effects: PyLate v0 doesn't check it
 pkg unchecked computed-attribute-name: PyLate v0 doesn't check it
 pkg unchecked starred-source: PyLate v0 doesn't check it
+pkg unchecked model-special-methods: another program module imports it
+pkg unchecked model-callbacks: another program module imports it
 pkg.c unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 pkg.c unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 pkg.c unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
@@ -28,3 +30,7 @@ pkg.c unchecked nan-key: PyLate v0 doesn't check it
 pkg.c unchecked comprehension-effects: PyLate v0 doesn't check it
 pkg.c unchecked computed-attribute-name: PyLate v0 doesn't check it
 pkg.c unchecked starred-source: PyLate v0 doesn't check it
+pkg.c unchecked model-special-methods: another program module imports it
+pkg.c unchecked model-callbacks: another program module imports it
+main checked model-special-methods
+main checked model-callbacks

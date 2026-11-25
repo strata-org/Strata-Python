@@ -148,3 +148,33 @@ unmodelled_builtin unchecked nan-key: PyLate v0 doesn't analyse the module: unmo
 unmodelled_builtin unchecked comprehension-effects: PyLate v0 doesn't analyse the module: unmodelled-builtin
 unmodelled_builtin unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: unmodelled-builtin
 unmodelled_builtin unchecked starred-source: PyLate v0 doesn't analyse the module: unmodelled-builtin
+backstop_argument_failure checked model-special-methods
+backstop_argument_failure checked model-callbacks
+backstop_loop_failure checked model-special-methods
+backstop_loop_failure checked model-callbacks
+backstop_store_failure checked model-special-methods
+backstop_store_failure checked model-callbacks
+backstop_two_calls_one_line checked model-special-methods
+backstop_two_calls_one_line checked model-callbacks
+key_change_after_allocation checked model-special-methods
+key_change_after_allocation checked model-callbacks
+r2_masked_instance_write checked model-special-methods
+r2_masked_instance_write checked model-callbacks
+r2_mixed_self checked model-special-methods
+r2_mixed_self checked model-callbacks
+r2_mixed_store checked model-special-methods
+r2_mixed_store checked model-callbacks
+recursion checked model-special-methods
+recursion checked model-callbacks
+set_change_after_allocation checked model-special-methods
+set_change_after_allocation checked model-callbacks
+str_encoding checked model-special-methods
+str_encoding checked model-callbacks
+str_keyword checked model-special-methods
+str_keyword checked model-callbacks
+stub checked model-special-methods
+stub checked model-callbacks
+typed_dict_param_alias checked model-special-methods
+typed_dict_param_alias checked model-callbacks
+unmodelled_builtin checked model-special-methods
+unmodelled_builtin checked model-callbacks

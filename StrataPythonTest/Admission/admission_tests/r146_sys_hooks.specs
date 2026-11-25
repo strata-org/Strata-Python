@@ -1,1 +1,1 @@
-sys: monitoring, addaudithook, excepthook, unraisablehook, settrace, setprofile
+sys: monitoring->None, addaudithook(hook:int)->None, excepthook->None, unraisablehook->None, settrace->None, setprofile->None

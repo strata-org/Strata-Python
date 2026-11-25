@@ -1,0 +1,1 @@
+lib: X(Exception){}, W{}, Y(X W OSError){}, V(Exception){errno->int}, Z(Y V){}

@@ -1,0 +1,3 @@
+sys: setrecursionlimit(limit:int)->None
+lib: a=mid.b, c=mid.d, e=mid.f, g=mid.h
+mid: b=lib.c, d=lib.e, f=lib.g, h=sys.setrecursionlimit

@@ -1,0 +1,1 @@
+lib: type N=N, type A=B, type B=A, type C=D|None, type D=C, f->N, g->A, h->C

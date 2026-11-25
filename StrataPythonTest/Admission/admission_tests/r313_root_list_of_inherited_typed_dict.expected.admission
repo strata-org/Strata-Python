@@ -1,1 +1,1 @@
-16:12-16:21 not yet unmodelled-member: v.indices: no type, no program class and no spec has indices, and the annotation of a root function's parameter admits a builtin type that the set lacks
+16:12-16:21 not yet unmodelled-member: v.indices: no type, no program class and no model class has indices, and the annotation of a root function's parameter admits a builtin type that the set lacks

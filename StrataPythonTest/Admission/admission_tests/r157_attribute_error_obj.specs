@@ -1,1 +1,1 @@
-sys: settrace
+sys: settrace(f:Any)->None

@@ -1,0 +1,2 @@
+lib: C{fetch->int}
+lib.sub: f->int, sr=sys.setrecursionlimit

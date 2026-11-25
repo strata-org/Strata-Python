@@ -18,6 +18,8 @@ pkg.sub unchecked nan-key: PyLate v0 doesn't check it
 pkg.sub unchecked comprehension-effects: PyLate v0 doesn't check it
 pkg.sub unchecked computed-attribute-name: PyLate v0 doesn't check it
 pkg.sub unchecked starred-source: PyLate v0 doesn't check it
+pkg.sub unchecked model-special-methods: another program module imports it
+pkg.sub unchecked model-callbacks: another program module imports it
 pkg2 unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
 pkg2 unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
 pkg2 unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
@@ -38,6 +40,8 @@ pkg2.a unchecked nan-key: PyLate v0 doesn't analyse the module: import
 pkg2.a unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
 pkg2.a unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
 pkg2.a unchecked starred-source: PyLate v0 doesn't analyse the module: import
+pkg2.a unchecked model-special-methods: another program module imports it
+pkg2.a unchecked model-callbacks: another program module imports it
 pkg2.b unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 pkg2.b unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 pkg2.b unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
@@ -48,3 +52,9 @@ pkg2.b unchecked nan-key: PyLate v0 doesn't check it
 pkg2.b unchecked comprehension-effects: PyLate v0 doesn't check it
 pkg2.b unchecked computed-attribute-name: PyLate v0 doesn't check it
 pkg2.b unchecked starred-source: PyLate v0 doesn't check it
+pkg2.b unchecked model-special-methods: another program module imports it
+pkg2.b unchecked model-callbacks: another program module imports it
+pkg checked model-special-methods
+pkg checked model-callbacks
+pkg2 checked model-special-methods
+pkg2 checked model-callbacks

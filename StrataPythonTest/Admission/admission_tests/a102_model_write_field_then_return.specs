@@ -1,0 +1,1 @@
+lib: C{xs:typing.List[int] d:dict[str;int] get_xs->typing.List[int] get_d->dict[str;int]}, mk->lib.C, ident(a:typing.List[int])->typing.List[int]

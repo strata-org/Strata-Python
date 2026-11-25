@@ -1,0 +1,4 @@
+sys: setrecursionlimit(limit:int)->None, _getframe(depth:int)->None
+threading: get_ident->int
+lib: sr=sys.setrecursionlimit, gf=sys._getframe, gi=threading.get_ident, gn=threading.get_native_id
+lib2: s=lib.sr

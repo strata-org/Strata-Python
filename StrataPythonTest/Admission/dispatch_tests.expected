@@ -1,0 +1,150 @@
+test_admitted_assumptions.py | admit
+test_annassign_alias.py | reject | module-value, unmodelled-member
+test_annassign_dispatch.py | reject | model-contract
+test_annotation_dispatch.py | reject | model-contract
+test_annotation_fallback.py | reject | model-contract
+test_annotation_only_import.py | admit
+test_annotation_walrus_rebinds_model.py | reject | annotations, model-names, walrus
+test_bare_classnew_midblock.py | admit
+test_bare_import_then_assign.py | reject | model-names, rebinding
+test_class_any_as_composite.py | admit
+test_class_base_walrus_rebinds_model.py | reject | computed-base, model-names, walrus
+test_class_composite_as_any.py | reject | model-contract
+test_class_dispatch.py | reject | model-contract
+test_class_field_assign.py | admit
+test_class_in_if_rebinds_module.py | reject | model-names, nested-class, rebinding
+test_class_method_return.py | admit
+test_conditional_import.py | admit
+test_conditional_reassign.py | reject | model-names
+test_constructor_dispatch.py | admit
+test_contract_assumptions.py | admit
+test_ctor_contract_arg.py | reject | model-contract
+test_ctor_contract_method.py | reject | model-contract
+test_ctor_contract_raise.py | reject | model-contract
+test_def_between_import_and_reassign.py | reject | model-names
+test_def_in_if_rebinds_module.py | reject | model-names, rebinding
+test_def_rebinds_model.py | reject | model-names
+test_dict_equality_deep_pass.py | reject | model-contract
+test_dict_equality_deep_violation.py | reject | model-contract
+test_dict_equality_empty_pass.py | reject | model-contract
+test_dict_equality_pass.py | reject | model-contract
+test_dict_equality_violation.py | reject | model-contract
+test_dict_expand.py | reject | model-contract
+test_dict_expand_optional.py | reject | model-contract
+test_discard_nonvoid.py | reject | model-contract
+test_dispatch_arg_effects.py | reject | model-callbacks, model-contract
+test_dispatch_discard.py | reject | model-contract
+test_dispatch_in_conditional.py | reject | model-contract
+test_dispatch_in_loop.py | reject | model-contract
+test_dispatch_in_try.py | reject | model-contract
+test_dotted_modalias.py | admit
+test_dotted_ok.py | admit
+test_dotted_violation.py | admit
+test_dynamic_lookup_pass.py | reject | model-contract
+test_dynamic_lookup_violation.py | reject | model-contract
+test_equal_if_none.py | admit
+test_except_walrus_rebinds_model.py | reject | except-clause, model-names, walrus
+test_exists_dict_pass.py | reject | model-contract
+test_exists_dict_violation.py | reject | model-contract
+test_exists_pass.py | reject | model-contract
+test_exists_violation.py | reject | model-contract
+test_extra_kwarg.py | reject | model-contract
+test_for_in_if_rebinds_module.py | reject | model-names, rebinding
+test_forall_dict_pass.py | reject | model-contract
+test_forall_dict_violation.py | reject | model-contract
+test_forall_empty.py | reject | model-contract
+test_forall_guard_pass.py | reject | model-contract
+test_forall_guard_violation.py | reject | model-contract
+test_forall_keys_pass.py | reject | model-contract
+test_forall_keys_violation.py | reject | model-contract
+test_forall_nested_pass.py | reject | model-contract
+test_forall_nested_violation.py | reject | model-contract
+test_forall_pass.py | reject | model-contract
+test_forall_shadow_pass.py | reject | model-contract
+test_forall_shadow_violation.py | reject | model-contract
+test_forall_values_pass.py | reject | model-contract
+test_forall_values_violation.py | reject | model-contract
+test_forall_violation.py | reject | model-contract
+test_forloop_rebinds_module.py | reject | model-names, rebinding
+test_forloop_shadow.py | reject | model-names
+test_ghost_dict.py | admit
+test_ghost_old.py | admit
+test_ghost_old_no_frame.py | admit
+test_gradual_any_pass.py | reject | model-contract
+test_gradual_any_violation.py | reject | model-contract
+test_heap_return.py | reject | model-contract
+test_import_shadow_local.py | reject | model-names
+test_import_shadows_assign.py | reject | model-names
+test_import_then_reassign.py | reject | model-names
+test_instance_call_result.py | reject | model-contract
+test_invalid_args.py | reject | model-contract
+test_invalid_method.py | reject | model-contract, unmodelled-member
+test_invalid_service.py | reject | model-contract
+test_keyword_dispatch.py | reject | model-contract
+test_keyword_dispatch_variable.py | reject | model-contract
+test_kwargs_forwarding_pass.py | reject | model-contract
+test_list_str.py | admit
+test_lookup_equal_pass.py | reject | model-contract
+test_lookup_equal_violation.py | reject | model-contract
+test_mapping_schema_pass.py | reject | model-contract
+test_mapping_schema_violation.py | reject | model-contract
+test_match_pattern_rebinds_module.py | reject | match, model-names, rebinding
+test_method_dispatch.py | reject | model-contract
+test_methodless_class.py | admit
+test_missing_required.py | reject | model-contract
+test_model_admit.py | admit
+test_model_ok.py | admit
+test_model_violation.py | admit
+test_modeled_fn_rebound_in_if.py | reject | model-names
+test_module_ghost.py | admit
+test_module_rebound.py | reject | model-names, rebinding
+test_module_via_alias.py | reject | model-names, module-value
+test_multi_service.py | reject | model-contract
+test_nested_try.py | reject | model-contract
+test_no_args.py | reject | model-contract
+test_no_dispatch.py | admit
+test_not_equal_none.py | admit
+test_not_equal_violation.py | admit
+test_opaque_callee_body.py | admit
+test_optional_missing_required.py | reject | model-contract
+test_overload_requires.py | reject | unmodelled-member, unmodelled-module
+test_overloaded_init.py | reject | model-contract
+test_overloaded_init_call.py | reject | model-contract
+test_overloaded_method_call.py | admit
+test_param_type_ok.py | admit
+test_param_type_violation.py | admit
+test_positional_missing.py | reject | model-contract
+test_postcondition_caller.py | reject | model-contract
+test_precondition_violation.py | reject | model-contract
+test_precondition_with_alias.py | reject | model-contract
+test_procedure_as_annotation.py | reject | model-contract
+test_procedure_as_param_type.py | reject | annotations, model-contract
+test_pyspec_alias.py | admit
+test_pyspec_method_dotted.py | reject | model-names, unmodelled-member
+test_pyspec_method_kwargs.py | reject | model-contract
+test_pyspec_method_ok.py | reject | model-contract
+test_pyspec_method_positional.py | reject | model-contract
+test_pyspec_method_violation.py | reject | model-contract
+test_reassign_dispatch.py | reject | model-contract
+test_regex_eval_if_value.py | reject | model-contract
+test_reimport_revokes_dispatch.py | reject | model-names, unmodelled-module
+test_required_with_optional.py | reject | model-contract
+test_resolution_after_filter.py | reject | model-contract
+test_self_field_dispatch_precondition.py | reject | model-contract
+test_single_service.py | reject | model-contract
+test_subscript_walrus_rebinds_model.py | reject | model-names, walrus
+test_try_scope.py | reject | model-contract
+test_typed_dict_width_pass.py | reject | model-contract
+test_unimported_connect.py | admit
+test_unrelated_connect.py | admit
+test_unrelated_import_connect.py | reject | unmodelled-module
+test_user_class_construct.py | admit
+test_valid_then_unresolved.py | reject | model-names, unmodelled-module
+test_void_assign.py | reject | model-contract
+test_void_init.py | reject | model-contract
+test_walrus_rebinds_model.py | reject | model-names, walrus
+test_walrus_then_call_same_expr.py | reject | model-names, walrus
+test_with_rebinds_module.py | reject | model-names, rebinding, unmodelled-builtin
+test_with_walrus_rebinds_model.py | reject | model-names, unmodelled-builtin, walrus
+test_wrong_keyword_dispatch.py | reject | model-contract
+test_wrong_kwarg_dispatch_v2.py | reject | model-contract

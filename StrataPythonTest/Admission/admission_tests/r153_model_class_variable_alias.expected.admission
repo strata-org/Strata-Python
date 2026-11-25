@@ -1,0 +1,6 @@
+4:0-4:10 by design introspection: the PySpec model class lib.C, whose instances may read K, which the PySpec models bind to sys.setrecursionlimit: an instance may reach the module without its class named, e.g. in except Exception as e, since the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+6:0-6:7 by design introspection: C.K, which the PySpec models bind to sys.setrecursionlimit
+7:0-7:7 by design introspection: C.J, which the PySpec models bind to sys.setrecursionlimit
+8:0-8:7 by design introspection: C.G, which the PySpec models bind to sys._getframe
+9:0-9:13 by design introspection: C.Inner.H, which the PySpec models bind to sys.setrecursionlimit
+10:0-10:7 by design introspection: D.K, which the PySpec models bind to sys.setrecursionlimit

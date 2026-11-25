@@ -170,7 +170,8 @@ private meta def programs : List SpeedProgram := [
   { name := "module_statements", n := 500, factor := 12, alwaysTimed := true
     modules := fun n => [("lib", "def f(i):\n    return i\n"), ("main", "import lib\n" ++
       String.join ((List.range n).map fun i => s!"r{i} = lib.f({i})\nprint(r{i})\n"))] },
-  -- `n` functions without parameters, which the same sort takes quadratic time on.
+  -- `n` functions without parameters, which the same sort, and the sort of the bodies that a bare
+  -- `raise` may lie in, take quadratic time on.
   { name := "parameterless_defs", n := 750, factor := 12, alwaysTimed := true
     modules := fun n => [("main", String.join ((List.range n).map fun i =>
       s!"def f{i}():\n    return 0\n\n\n"))] },

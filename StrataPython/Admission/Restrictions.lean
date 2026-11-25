@@ -7,6 +7,7 @@ module
 
 public import StrataPython.Admission.Names
 public import StrataPython.Admission.Classes
+public import StrataPython.Admission.ModelResolve
 
 /-! # The admission pass's rules from "PyHard input restrictions, v2"
 
@@ -106,6 +107,8 @@ inductive TypeTarget where
   | alias (module : String) (value : expr SourceRange)
   /-- A module, by its dotted name. -/
   | module (path : String)
+  /-- A name that a PySpec model module binds to a model class. -/
+  | model (module name : String)
   /-- Anything that the rule doesn't follow, and why. -/
   | unfollowed (why : String)
 
@@ -127,8 +130,8 @@ def typeTarget (p : ProgramInfo) : Nat → String → String ⊕ expr SourceRang
           match p.imports.fromRead pm x with
           | .submodule => .module s!"{pm}.{x}"
           | .unknown => .unfollowed s!"{n}: {p.imports.unknownReason pm x}"
-        -- A class of a PySpec model stays open here: the model table decides it.
         else if p.modules.contains pm then typeTarget p fuel pm (.inl x)
+        else if p.modelClasses.contains (pm, x) then .model pm x
         else .unfollowed s!"{n}, imported from {pm}"
       | .importModule path => .module path
       | .fn | .other => .unfollowed s!"{n}, which isn't a class or an alias"
@@ -143,6 +146,15 @@ def typeTarget (p : ProgramInfo) : Nat → String → String ⊕ expr SourceRang
           | .submodule => .module s!"{q}.{a.val}"
           | .unknown => .unfollowed s!"{q}.{a.val}: {p.imports.unknownReason q a.val}"
         else if p.modules.contains q then typeTarget p fuel q (.inl a.val)
+        -- A model submodule, as for a program module. A package without a model may bind `a`, but
+        -- `unmodelled-member` rejects that read already, so the stub rule follows the submodule.
+        else if p.modelModules.contains s!"{q}.{a.val}" then
+          let read := if p.modelModules.contains q then p.imports.read m e.ann.start.byteIdx q a.val
+            else .submodule
+          match read with
+          | .submodule => .module s!"{q}.{a.val}"
+          | .unknown => .unfollowed s!"{q}.{a.val}: {p.imports.unknownReason q a.val}"
+        else if p.modelClasses.contains (q, a.val) then .model q a.val
         else .unfollowed s!"{q}.{a.val}"
       | _ => .unfollowed s!"the attribute {a.val} of something other than a module"
     | e => .alias m e
@@ -182,6 +194,9 @@ inductive OpenReason where
   | object
   | bareGeneric
   | unfollowed (why : String)
+  /-- A model class whose instances may hold a value of a type that the rule doesn't follow
+  (`modelClassTable`), with why. -/
+  | openModelClass (why : String)
   /-- A field that a method writes, with no annotation in the class or its bases. -/
   | unannotatedField (field : String)
   /-- A string that isn't a name that the rule follows. -/
@@ -319,6 +334,16 @@ def openBuiltins : List String :=
   ["property", "super", "classmethod", "staticmethod", "zip", "enumerate", "map", "filter",
    "reversed"]
 
+/-- The lazy types, by full name: iterators, generators, iterables, dict views, awaitables and
+coroutines, also the asynchronous iterators and generators. A value of such a type gives its
+elements later, so the trusted assumption `model-element-types` doesn't cover them, and a model
+type that may hold one is open. -/
+def lazyTypes : List String :=
+  (["Iterator", "Iterable", "Generator", "AsyncIterator", "AsyncIterable", "AsyncGenerator",
+    "Awaitable", "Coroutine", "KeysView", "ValuesView", "ItemsView", "MappingView"].flatMap
+    fun n => [s!"typing.{n}", s!"collections.abc.{n}"]) ++
+  ["builtins.dict_keys", "builtins.dict_values", "builtins.dict_items"]
+
 /-- Whether an argument of `Literal[...]` is a value that it admits: a `str`, `int`, `bool` or
 `None` constant, or a negative `int`. -/
 def isLiteralValue : expr SourceRange → Bool
@@ -351,6 +376,355 @@ def subclassesOf (p : ProgramInfo) (m k : String) (rounds? : Option Nat := none)
         out := out.push sub
         work := work.push sub
   return if work.isEmpty then some out else none
+
+/-- What a PySpec type refers to, for the stub rule: why it is open, or a name that the model
+table resolves. -/
+inductive ModelTypeRef where
+  | opens (why : String)
+  | named (id : PythonIdent)
+
+/-- The references of the PySpec type `ty`, found at `place`, e.g. "the field v of lib.A". `None`,
+a literal and a builtin scalar refer to nothing, and a generic refers to its arguments. A TypedDict
+refers to the types of its declared keys' values. Both rest on the trusted assumption
+`model-element-types` (see `Rule.modelContract`). `Any`, `object`, a lazy type
+(`lazyTypes`), a generic without type arguments, a builtin whose instances hold any value, and a
+type with no member at all are open. A name that the model table doesn't declare as a class or a
+type alias, such as a type variable, is a `named` reference that the table doesn't resolve, so
+the callers count it as open too. -/
+def modelTypeRefs (place : String) (ty : Specs.SpecType) : Array ModelTypeRef :=
+  (ty.idents.attach.flatMap fun ⟨si, _⟩ =>
+    let id := si.name
+    let mod := toString id.pythonModule
+    let generic? := if mod == "builtins" then builtinGeneric? id.name
+      else if mod == "typing" then typingGeneric? id.name else none
+    if toString id == "_types.NoneType" then #[]
+    else if mod == "typing" && id.name == "Any" then #[.opens s!"{place} is Any"]
+    else if lazyTypes.contains (toString id) then
+      #[.opens s!"{place} is {id}, a lazy type, which gives its elements later"]
+    -- A class object reaches code where the rules don't see which class it is.
+    else if toString id == "builtins.type" || toString id == "typing.Type" then
+      #[.opens s!"{place} is a class object, {id}[...]"]
+    else if toString id == "builtins.object" then #[.opens s!"{place} is object"]
+    else if mod == "builtins" && openBuiltins.contains id.name then
+      #[.opens s!"{place} is {id}, whose instances hold values of any type"]
+    else if generic? == some true then
+      if si.args.isEmpty then #[.opens s!"{place} is a generic without type arguments"]
+      else si.args.attach.flatMap fun ⟨a, _⟩ => modelTypeRefs place a
+    else if mod == "builtins" && generic? == some false && !openBuiltins.contains id.name &&
+        !builtinExceptions.contains id.name && !builtinFunctions.contains id.name then #[]
+    else #[.named id]) ++
+  (ty.typedDicts.attach.flatMap fun ⟨td, _⟩ =>
+    td.fieldTypes.attach.zipIdx.flatMap fun (⟨t, _⟩, i) =>
+      modelTypeRefs s!"{(place.dropEndWhile (· == ',')).toString}, at the key {td.fields[i]?.getD ""}," t) ++
+  (if ty.size == 0 then #[.opens s!"{place} is missing"] else #[])
+termination_by sizeOf ty
+decreasing_by
+  · have h1 := Specs.SpecType.sizeOf_idents_lt_of_mem ‹si ∈ ty.idents›
+    have h2 : sizeOf a < sizeOf si := by
+      cases si with
+      | mk n args =>
+        have := Array.sizeOf_lt_of_mem ‹a ∈ args›
+        simp only [Specs.SpecIdent.mk.sizeOf_spec]
+        omega
+    omega
+  · have h1 := Specs.SpecType.sizeOf_typedDicts_lt_of_mem ‹td ∈ ty.typedDicts›
+    have h2 : sizeOf t < sizeOf td := by
+      have hz := ‹t ∈ td.fieldTypes›
+      cases td with
+      | mk fs ts rs =>
+        have := Array.sizeOf_lt_of_mem hz
+        simp only [Specs.SpecTypedDict.mk.sizeOf_spec] at this ⊢
+        omega
+    omega
+
+/-- The node of the model table `t` that the name `name` of module `m` names: a class by its full
+name (`.inl`), or a type alias by `module.name` (`.inr`). It follows imports through at most
+`fuel` modules. -/
+def modelNodeAt (t : Model.Table) (m name : String) : Nat → Option (String ⊕ String)
+  | 0 => none
+  | fuel + 1 =>
+    match t.find? m name with
+    | some (.imported src) => modelNodeAt t (toString src.pythonModule) src.name fuel
+    | some (.cls c) => some (.inl c.fullName)
+    | some (.alias _) => some (.inr s!"{m}.{name}")
+    | some _ => none
+    | none => (t.nestedIndex[s!"{m}.{name}"]?).map (.inl ·.fullName)
+
+/-- The node of the model table `t` that `id` names, as `modelNodeAt` says. -/
+def modelNode (t : Model.Table) (id : PythonIdent) (fuel : Nat) : Option (String ⊕ String) :=
+  modelNodeAt t (toString id.pythonModule) id.name fuel
+
+/-- The definition of the type alias `key` (`module.name`) of the model table `t`, if there is one. -/
+def modelAliasDef? (t : Model.Table) (key : String) : Option Specs.SpecType :=
+  t.modules.findSome? fun (m, es) => es.findSome? fun
+    | (n, .alias d) => if s!"{m}.{n}" == key then some d else none
+    | _ => none
+
+/-- How many type aliases the IR follows from a type before it stops, as the PySpec lowering's
+`typeAtoms` (`StrataPython/Dyn/PySpec/Check.lean`) does: past that many, it states nothing. -/
+def irAliasFuel : Nat := 16
+
+/-- Whether resolving the PySpec type `ty` follows more than `fuel` type aliases of the model table
+`t`, through the aliases that stand for the whole type or for one of its alternatives, e.g.
+`A | int` with `A = B` follows two. A cycle of aliases, e.g. `A = B` and `B = A`, never ends,
+so it follows more than any `fuel`. -/
+def aliasesBeyond (t : Model.Table) : Nat → Specs.SpecType → Bool
+  | fuel, ty => ty.idents.any fun si =>
+    match modelNode t si.name (t.index.size + 1) with
+    | some (.inr key) => match fuel with
+      | 0 => true
+      | fuel + 1 => (modelAliasDef? t key).any (aliasesBeyond t fuel)
+    | _ => false
+
+/-- Whether the PySpec type `ty` is `None` alone once its aliases are resolved, e.g. `None`,
+`Optional[None]`, `None | None` or a type alias `N = None`. The IR states nothing about the value
+that a model function or method with that return type gives: the PySpec lowering's
+`returnTypeTest` (`StrataPython/Dyn/PySpec/Check.lean`) gives no test for it, as for `Any`, so
+the contract has no return clause, and the value is of no type that the pass follows. `fuel` bounds the
+types visited, `ty` and the aliases and arguments it leads to; running out, e.g. on a cycle of
+aliases, counts as `None` alone, which fails closed. -/
+def isNoneOnly (t : Model.Table) : Nat → Specs.SpecType → Bool
+  | 0, _ => true
+  | fuel + 1, ty =>
+    ty.size > 0 && ty.intLits.isEmpty && ty.stringLits.isEmpty && ty.typedDicts.isEmpty &&
+      ty.idents.attach.all fun ⟨si, _⟩ =>
+        let name := toString si.name
+        name == "_types.NoneType" ||
+        ((name == "typing.Optional" || name == "typing.Union") && !si.args.isEmpty &&
+          si.args.attach.all fun ⟨a, _⟩ => isNoneOnly t fuel a) ||
+        match modelNode t si.name (t.index.size + 1) with
+        | some (.inr key) => (modelAliasDef? t key).any (isNoneOnly t fuel)
+        | _ => false
+
+/-- What the IR's return test reads of a return type's atoms: whether one of them is `Any`,
+whether one has no test (and which), and whether one is a class, a string or an int. It mirrors
+`typeAtoms` and `identTest` in `StrataPython/Dyn/PySpec/Check.lean`, and also names the atom
+without a test; `StrataPythonTest/Admission/ModelMirrorTest.lean` checks that the two agree. -/
+structure IrAtoms where
+  any : Bool := false
+  untestable : Option String := none
+  tested : Bool := false
+
+/-- Both `a` and `b`, as `typeAtoms` joins the atoms of a union. -/
+def IrAtoms.join (a b : IrAtoms) : IrAtoms :=
+  { any := a.any || b.any, untestable := a.untestable <|> b.untestable, tested := a.tested || b.tested }
+
+/-- The modules whose names PySpec resolves without a model (`preludeModules` in
+`StrataPython/Dyn/PySpec/Resolve.lean`). -/
+def irPreludeModules : List String := ["builtins", "typing", "_types", "re"]
+
+/-- The classes that `identTest` tests, by full name. -/
+def irTestedNames : List String :=
+  ["builtins.int", "builtins.float", "builtins.complex", "builtins.bytes", "builtins.str",
+   "builtins.bool", "builtins.bytearray", "builtins.dict", "builtins.Exception", "typing.List",
+   "typing.Dict", "typing.Sequence", "typing.Mapping", "typing.MutableSequence",
+   "typing.MutableMapping", "typing.Generator"]
+
+/-- What the IR's return test reads of the atom `id`, as `identTest`: `Any`, `None`, a class of
+`irTestedNames` or a model class, or else no test. -/
+def irIdentTest (t : Model.Table) (id : PythonIdent) : IrAtoms :=
+  let s := toString id
+  if s == "typing.Any" then { any := true }
+  else if s == "_types.NoneType" then {}
+  else if irTestedNames.contains s then { tested := true }
+  else if irPreludeModules.contains (toString id.pythonModule) then { untestable := some s }
+  else match modelNode t id (t.index.size + 1) with
+    | some (.inl _) => { tested := true }
+    | _ => { untestable := some s }
+
+/-- What the IR's return test reads of `ty`, as `typeAtoms`: each atom, following at most `fuel`
+type aliases. A literal is a string or an int, and a TypedDict a dict. -/
+def irTypeAtoms (t : Model.Table) : Nat → Specs.SpecType → IrAtoms
+  | fuel, ty =>
+    let lits : IrAtoms := { tested := !ty.intLits.isEmpty || !ty.stringLits.isEmpty ||
+      !ty.typedDicts.isEmpty }
+    ty.idents.foldl (init := lits) fun acc si =>
+      acc.join <| match fuel, modelNode t si.name (t.index.size + 1) with
+        | fuel + 1, some (.inr key) => match modelAliasDef? t key with
+          | some d => irTypeAtoms t fuel d
+          | none => irIdentTest t si.name
+        | _, _ => irIdentTest t si.name
+
+/-- Why the IR states nothing about the value that a model function or method with the return
+type `ty` gives, found at `place`, or `none` when it states its type. The IR's `returnTypeTest`
+gives no test when an atom is `Any`, when an atom has no test (a standard-library name that it
+doesn't list, a name that is no model class, or an alias past `irAliasFuel` of them), or when no
+atom is a class, a string or an int, e.g. `None` alone. -/
+def irReturnOpen (t : Model.Table) (place : String) (ty : Specs.SpecType) : Option String :=
+  let a := irTypeAtoms t irAliasFuel ty
+  if a.any then some s!"{place} is Any, about which the IR states nothing"
+  else if let some n := a.untestable then
+    some s!"{place} has the atom {n}, which the IR has no test for, so it states nothing about the value"
+  else if !a.tested then some s!"{place} is None, about which the IR states nothing"
+  else none
+
+/-- How deep the IR states a field's type: `typeFact` records the type arguments nested deeper
+than this as `{expr = "Type"}`. -/
+def irFactFuel : Nat := 16
+
+/-- Why the IR's record of the declared type `ty` of a model field, found at `place`, stops short,
+or `none` when it doesn't. The IR records a field's type as a trusted fact, by `typeFact`, and
+records the type arguments nested deeper than `fuel` levels as `{expr = "Type"}`. Such a field is
+open: a conservative choice, which soundness doesn't need, since the trusted assumption
+`model-element-types` covers those levels. A field's value needs nothing else from the IR: `typeFact`
+records a TypedDict as `{expr = "TypedDict"}`, which states nothing, so a TypedDict field rests on
+that assumption alone. This mirrors `typeFact` in `StrataPython/Dyn/PySpec/Module.lean`;
+`StrataPythonTest/Admission/ModelMirrorTest.lean` checks that the two agree. -/
+def irFieldOpen (place : String) : Nat → Specs.SpecType → Option String
+  | 0, _ => some s!"{place} nests type arguments deeper than the {irFactFuel} levels that the IR states"
+  | fuel + 1, ty =>
+    ty.idents.attach.findSome? fun ⟨si, _⟩ =>
+      si.args.attach.findSome? fun ⟨a, _⟩ => irFieldOpen place fuel a
+
+/-- Why each class and each type alias of the PySpec model table `t` is open for the stub rule, by
+the class's full name or the alias's `module.name`: `some why` when an instance of the class may hold a value of a type that the rule doesn't
+follow, `none` when it can't. The values that an instance holds are those of the fields that the
+class and its model bases declare, the values that its methods return, the classes that its class
+variables and nested classes name, and those of its model subclasses, since a value of the class
+may be an instance of one. A subclass that the library has and the model doesn't declare holds what
+the class holds, by the trusted assumption `faithful-models`: it adds no member and keeps the
+declared type and contract of every member that it overrides (`Rule.modelContract`). A base
+other than `object` or a model class, a class variable bound to something other than a model
+class, and a name that the table doesn't declare as a class or an alias make the class open.
+
+The table is a graph whose nodes are the classes and the type aliases: each node has its own
+reason to be open, if any, and the nodes that it reaches. A node is open when it reaches an open
+node, so one walk backwards from the open nodes decides every node. Each node enters the walk at
+most once, so the number of nodes plus one rounds, the default of `rounds?`, suffice; if the
+walk doesn't finish within `rounds?` rounds, every node is open. -/
+def modelOpenness (t : Model.Table) (rounds? : Option Nat := none) :
+    Std.HashMap String (Option String) := Id.run do
+  let fuel := t.index.size + 1
+  let classes : Array Model.ModelClass :=
+    (t.modules.flatMap fun (_, es) => es.filterMap fun | (_, .cls c) => some c | _ => none) ++
+      t.nested.map (·.2)
+  let aliases : Array (String × Specs.SpecType) :=
+    t.modules.flatMap fun (m, es) => es.filterMap fun | (n, .alias d) => some (s!"{m}.{n}", d) | _ => none
+  let key : String ⊕ String → String := fun | .inl k | .inr k => k
+  -- Each node's own reason, and the nodes that it reaches.
+  let mut own : Std.HashMap String String := {}
+  let mut reaches : Std.HashMap String (Array String) := {}
+  let mut nodes : Array String := #[]
+  let refsOf (place : String) (ty : Specs.SpecType) : Option String × Array String :=
+    (modelTypeRefs place ty).foldl (fun (why, out) r => match r with
+      | .opens w => (why <|> some w, out)
+      | .named id => match modelNode t id fuel with
+        | some n => (why, out.push (key n))
+        | none => (why <|> some s!"{place} is {id}, which the stub rule doesn't follow", out)) (none, #[])
+  for c in classes do
+    let k := c.fullName
+    nodes := nodes.push k
+    let mut why : Option String := none
+    let mut out : Array String := #[]
+    for f in c.decl.fields do
+      let (w, o) := refsOf s!"the field {f.name} of {k}" f.type
+      why := why <|> w <|> irFieldOpen s!"the field {f.name} of {k}" irFactFuel f.type
+      out := out ++ o
+    for b in c.decl.bases do
+      match modelNode t b fuel with
+      | some (.inl bk) =>
+        out := out.push bk
+        reaches := reaches.alter bk (·.getD #[] |>.push k)
+      | _ => if toString b != "builtins.object" then why := why <|> some s!"{k} has the base {b}"
+    for v in c.decl.classVars do
+      let node := if v.value.contains '.' then
+          (PythonIdent.ofString v.value).bind (modelNode t · fuel)
+        else modelNodeAt t c.module v.value fuel
+      match node with
+      | some (.inl vk) => out := out.push vk
+      | _ => why := why <|> some s!"the class variable {v.name} of {k} is {v.value}, which isn't a model class"
+    for s in c.decl.subclasses do
+      out := out.push s!"{k}.{s.name}"
+    -- A method gives the value it returns; `__init__` gives none. The IR may state nothing about
+    -- that value, e.g. for `None` (`irReturnOpen`).
+    for f in c.decl.methods do
+      if f.name != "__init__" then
+        let (w, o) := refsOf s!"the return type of {k}.{f.name}" f.returnType
+        why := why <|> w
+        out := out ++ o
+        why := why <|> irReturnOpen t s!"the return type of {k}.{f.name}" f.returnType
+    if let some w := why then own := own.insert k w
+    reaches := reaches.alter k (·.getD #[] ++ out)
+  for (k, d) in aliases do
+    nodes := nodes.push k
+    let (w, o) := refsOf s!"the type alias {k}" d
+    -- The IR follows `irAliasFuel` aliases, `k` included, and states nothing past them.
+    let w := w <|> if aliasesBeyond t (irAliasFuel - 1) d then
+        some s!"the type alias {k} leads through more than {irAliasFuel} type aliases, e.g. by a cycle of aliases, and the IR follows only {irAliasFuel}"
+      else none
+    if let some w := w then own := own.insert k w
+    reaches := reaches.alter k (·.getD #[] ++ o)
+  -- Walk backwards from the open nodes. A node enters `work` when it becomes open.
+  let mut reachedBy : Std.HashMap String (Array String) := {}
+  for (u, vs) in reaches.toList do
+    for v in vs do
+      reachedBy := reachedBy.alter v (·.getD #[] |>.push u)
+  let mut why : Std.HashMap String String := own
+  let mut work : Array String := own.toArray.map (·.1)
+  for _ in [0:rounds?.getD (nodes.size + 1)] do
+    let some v := work.back? | break
+    work := work.pop
+    let w := why.getD v ""
+    for u in reachedBy.getD v #[] do
+      if !why.contains u then
+        why := why.insert u w
+        work := work.push u
+  if !work.isEmpty then
+    return nodes.foldl (fun acc k => acc.insert k (some (why.getD k "the walk of the model table didn't finish"))) {}
+  return nodes.foldl (fun acc k => acc.insert k why[k]?) {}
+
+/-- The dotted name of an attribute chain, e.g. `a.b.c`; `…` for any other expression. -/
+@[expose] def chainText : expr SourceRange → String
+  | .Name _ x _ => x.val
+  | .Attribute _ v y _ => s!"{chainText v}.{y.val}"
+  | _ => "…"
+
+/-- The attribute chain of the names `first :: rest`, e.g. `a.b.c`, each part with the range `r`. -/
+@[expose] def chainOf (r : SourceRange) : List String → Option (expr SourceRange)
+  | [] => none
+  | first :: rest =>
+    some (rest.foldl (fun acc y => .Attribute r acc ⟨r, y⟩ (.Load r)) (.Name r ⟨r, first⟩ (.Load r)))
+
+/-- The attribute chain that the string `s`, found at `r`, spells, if `s` is a dotted name, e.g.
+`"lib.C"`. Each part of the chain has the string's range. -/
+@[expose] def stringChain? (r : SourceRange) (s : String) : Option (expr SourceRange) :=
+  if !isDottedName s then none
+  else chainOf r ((s.toList.splitOn '.').map String.ofList)
+
+/-- Where a PySpec type stands: as the type of the value that a call returns, or as the type of
+a field. -/
+inductive TypePosition where
+  | returned
+  | field
+  deriving BEq
+
+/-- Why the PySpec type `ty` of a value that a model gives the program, found at `place`, is open,
+given the openness of the table's classes and aliases (`modelOpenness`), or `none` when it is
+closed. Below the top level, a value that a call returns and a field's value are decided the
+same way: the type is open when something that it can hold is open (`modelTypeRefs`), and the
+element types of a generic and the values of a TypedDict's declared keys count by the trusted
+assumption `model-element-types` (`Rule.modelContract`), which the IR doesn't state. At the top
+level, the two positions differ. A returned value needs a test in the IR's return clause
+(`irReturnOpen`), so `None` alone, `Any` and an atom without a test are open. A field's value
+rests on the trust alone, e.g. a TypedDict field, whose IR record states nothing; only a field
+whose type nests type arguments deeper than 16 levels is open, conservatively (`irFieldOpen`). -/
+def modelTypeOpen (t : Model.Table) (openness : Std.HashMap String (Option String)) (place : String)
+    (position : TypePosition) (ty : Specs.SpecType) : Option String :=
+  ((modelTypeRefs place ty).findSome? fun
+    | .opens w => some w
+    | .named id => match modelNode t id (t.index.size + 1) with
+      | some (.inl k) | some (.inr k) => openness.getD k none
+      | none => some s!"{place} is {id}, which the stub rule doesn't follow") <|>
+  if position == .returned then irReturnOpen t place ty else irFieldOpen place irFactFuel ty
+
+/-- The names of the model table `t` that stand for a model class, as `(module, name)`, each with
+why the class is open for the stub rule, as `openness` (`modelOpenness t`) says, or `none`. -/
+def modelClassTable (t : Model.Table) (openness : Std.HashMap String (Option String)) :
+    Std.HashMap (String × String) (Option String) :=
+  t.modules.foldl (fun acc (m, es) => es.foldl (fun acc (n, _) =>
+    match modelNodeAt t m n (t.index.size + 1) with
+    | some (.inl k) => acc.insert (m, n) ((openness.getD k none).map (s!"the model class {k}, because {·}"))
+    | _ => acc) acc) {}
 
 /-- The open parts of the annotation `a` of a stub in the program module `m`. With `deep`, the
 walk also enters the classes it reaches: their bases and fields. A string in a field annotation
@@ -422,6 +796,9 @@ def openParts (p : ProgramInfo) (m : String) (a : expr SourceRange) (deep : Bool
                 out := out ++ opens
       | .alias am v => work := work.push { module := am, e := v, cls := it.cls }
       | .module q => out := out.push (part (.unfollowed s!"the module {q}"))
+      | .model q k =>
+        if deep then
+          if let some (some why) := p.modelClasses[(q, k)]? then out := out.push (part (.openModelClass why))
       | .unfollowed why => out := out.push (part (.unfollowed why))
     | none =>
     match it.e with
@@ -789,7 +1166,7 @@ def checkRestrictions (p : ProgramInfo) (c : NameContext) (stmts : Array (stmt S
               | .object => rej .stubContract range s!"the stub {f} returning object{inCls}"
               | .bareGeneric =>
                 rej .stubContract range s!"the stub {f} returning a generic without type arguments{inCls}"
-              | .unfollowed why =>
+              | .unfollowed why | .openModelClass why =>
                 rej .stubContract range s!"the stub {f} returning a type that the rule doesn't follow: {why}{inCls}"
               | .unannotatedField fld =>
                 rej .stubContract range s!"the stub {f} returning a value whose field {fld} has no annotation{inCls}"
@@ -881,7 +1258,7 @@ inductive AnnKind where
   /-- A builtin class, by its name, e.g. `int` or `list`. -/
   | builtinClass (name : String)
   /-- A class, and what subscripting it gives: a class statement of the program, or a class that
-  the rules don't follow (`unknown`). -/
+  the rules don't follow (`unknown`), e.g. a PySpec model class. -/
   | cls (subscript : ClassSubscript)
   /-- Another class-like value that `|` joins with a class but not with a string, e.g. a
   `types.UnionType` such as `int | str`. -/
@@ -1073,7 +1450,8 @@ def annKind (p : ProgramInfo) (m : String) : Nat → expr SourceRange → AnnKin
     | .Attribute r v y _ => match annModule? p m v with
       | some "typing" => (typingKind y.val, #[])
       | some path =>
-        if !p.modules.contains path then (.unknown, #[])
+        if !p.modules.contains path then
+          if p.modelClasses.contains (path, y.val) then (.cls .unknown, #[]) else (.unknown, #[])
         else if boundOnceAtTopLevel p path y.val then nameKind p path fuel y.val r
         else (.unknown, #[])
       | Option.none => (.unknown, #[])
@@ -1196,7 +1574,9 @@ def nameKind (p : ProgramInfo) (m : String) : Nat → String → SourceRange →
     | #[b] => match b.source with
       | .importMember "typing" y => (typingKind y, #[])
       | .importMember pm y =>
-        if p.modules.contains pm then nameKind p pm fuel y r else (.unknown, #[])
+        if p.modules.contains pm then nameKind p pm fuel y r
+        else if p.modelClasses.contains (pm, y) then (.cls .unknown, #[])
+        else (.unknown, #[])
       | .importModule _ => (.notType, #[])
       | .assign v =>
         -- The alias's problems are reported where it is read.

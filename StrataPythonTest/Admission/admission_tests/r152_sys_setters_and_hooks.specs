@@ -1,1 +1,1 @@
-sys: _settraceallthreads, _setprofileallthreads, breakpointhook, set_asyncgen_hooks, setdlopenflags, setswitchinterval, activate_stack_trampoline
+sys: _settraceallthreads(f:int)->None, _setprofileallthreads(f:int)->None, breakpointhook->None, set_asyncgen_hooks(a:int;b:int)->None, setdlopenflags(n:int)->None, setswitchinterval(n:float)->None, activate_stack_trampoline(b:str)->None

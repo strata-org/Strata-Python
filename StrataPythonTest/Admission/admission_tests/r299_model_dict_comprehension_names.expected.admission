@@ -1,0 +1,13 @@
+13:13-13:14 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at names, which takes it only in the forms that model-callbacks admits: the library may call it
+20:13-20:14 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at names, which takes it only in the forms that model-callbacks admits: the library may call it
+27:17-27:18 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at names, which takes it only in the forms that model-callbacks admits: the library may call it
+33:13-33:14 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at names, which takes it only in the forms that model-callbacks admits: the library may call it
+38:13-38:14 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.call at params, which takes it only in the forms that model-callbacks admits: the library may call it
+43:15-43:16 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.nested at names, which takes it only in the forms that model-callbacks admits: the library may call it
+48:14-48:15 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.names at names, which takes it only in the forms that model-callbacks admits: the library may call it
+53:15-53:16 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.either at names, which takes it only in the forms that model-callbacks admits: the library may call it
+58:14-58:16 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.names at names, which takes it only in the forms that model-callbacks admits: the library may call it
+69:15-69:26 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at read_tables, which takes it only in the forms that model-callbacks admits: the library may call it
+76:28-76:34 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+83:15-83:26 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at read_tables, which takes it only in the forms that model-callbacks admits: the library may call it
+87:9-87:10 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at names, which takes it only in the forms that model-callbacks admits: the library may call it

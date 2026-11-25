@@ -1,0 +1,4 @@
+5:7-5:21 not yet unmodelled-module: import logging.config
+8:4-8:18 not yet unmodelled-member: logging.config
+10:8-10:33 not yet unmodelled-dunder: ….__context__
+10:8-10:21 not yet unmodelled-dunder: e.__context__

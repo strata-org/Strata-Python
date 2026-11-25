@@ -1,0 +1,3 @@
+13:17-13:19 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.send at items, which takes it only in the forms that model-callbacks admits: the library may call it
+20:17-20:19 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.send at items, which takes it only in the forms that model-callbacks admits: the library may call it
+28:11-28:21 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call

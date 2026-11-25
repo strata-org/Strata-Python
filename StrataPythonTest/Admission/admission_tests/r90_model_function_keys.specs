@@ -1,0 +1,3 @@
+lib: C{f->Any}, D{K=C}
+lib.C: f->int
+lib2: R=lib.C

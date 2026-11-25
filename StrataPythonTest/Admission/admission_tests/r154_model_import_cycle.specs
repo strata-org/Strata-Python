@@ -1,0 +1,2 @@
+lib: a=mid.b
+mid: b=lib.a

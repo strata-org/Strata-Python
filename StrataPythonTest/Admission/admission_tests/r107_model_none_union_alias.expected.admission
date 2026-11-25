@@ -1,0 +1,1 @@
+4:4-4:9 by design model-contract: the PySpec model callable lib.f called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.f is None, about which the IR states nothing

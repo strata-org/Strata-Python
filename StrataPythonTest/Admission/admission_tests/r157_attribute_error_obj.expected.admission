@@ -1,1 +1,3 @@
 m 19:10-19:13 not yet unmodelled-member: a.y
+m 21:4-21:22 not yet unmodelled-member: ….settrace: no type, no program class and no model class has settrace, and a value that a PySpec model gives may reach the module, whose library object may have settrace
+m 21:4-21:13 not yet unmodelled-member: ….sys: no type, no program class and no model class has sys, and a value that a PySpec model gives may reach the module, whose library object may have sys

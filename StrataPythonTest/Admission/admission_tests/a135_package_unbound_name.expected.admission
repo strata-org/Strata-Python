@@ -18,6 +18,8 @@ pkg unchecked nan-key: PyLate v0's run has no states after a guaranteed error, a
 pkg unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 pkg unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 pkg unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+pkg unchecked model-special-methods: another program module imports it
+pkg unchecked model-callbacks: another program module imports it
 pkg.sub unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 pkg.sub unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 pkg.sub unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
@@ -28,3 +30,7 @@ pkg.sub unchecked nan-key: PyLate v0 doesn't check it
 pkg.sub unchecked comprehension-effects: PyLate v0 doesn't check it
 pkg.sub unchecked computed-attribute-name: PyLate v0 doesn't check it
 pkg.sub unchecked starred-source: PyLate v0 doesn't check it
+pkg.sub unchecked model-special-methods: another program module imports it
+pkg.sub unchecked model-callbacks: another program module imports it
+main checked model-special-methods
+main checked model-callbacks

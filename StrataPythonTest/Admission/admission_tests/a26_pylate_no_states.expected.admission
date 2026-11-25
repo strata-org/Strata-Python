@@ -48,3 +48,13 @@ return_annotation unchecked nan-key: PyLate v0's run has no states after a guara
 return_annotation unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 return_annotation unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 return_annotation unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+conditional_init checked model-special-methods
+conditional_init checked model-callbacks
+guaranteed_error checked model-special-methods
+guaranteed_error checked model-callbacks
+iterator_outside_loop checked model-special-methods
+iterator_outside_loop checked model-callbacks
+param_annotation checked model-special-methods
+param_annotation checked model-callbacks
+return_annotation checked model-special-methods
+return_annotation checked model-callbacks

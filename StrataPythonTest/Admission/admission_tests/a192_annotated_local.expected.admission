@@ -28,3 +28,9 @@ without_global unchecked nan-key: PyLate v0's run has no states after a guarante
 without_global unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 without_global unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 without_global unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+dataclass_name checked model-special-methods
+dataclass_name checked model-callbacks
+with_global checked model-special-methods
+with_global checked model-callbacks
+without_global checked model-special-methods
+without_global checked model-callbacks

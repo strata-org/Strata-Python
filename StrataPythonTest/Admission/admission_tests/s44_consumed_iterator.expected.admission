@@ -58,3 +58,15 @@ tuple unchecked nan-key: PyLate v0 doesn't check it
 tuple unchecked comprehension-effects: PyLate v0 doesn't check it
 tuple unchecked computed-attribute-name: PyLate v0 doesn't check it
 tuple unchecked starred-source: PyLate v0 doesn't check it
+extend checked model-special-methods
+extend checked model-callbacks
+join_hint checked model-special-methods
+join_hint checked model-callbacks
+list checked model-special-methods
+list checked model-callbacks
+set checked model-special-methods
+set checked model-callbacks
+set_plain checked model-special-methods
+set_plain checked model-callbacks
+tuple checked model-special-methods
+tuple checked model-callbacks

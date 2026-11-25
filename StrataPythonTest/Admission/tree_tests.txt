@@ -1,9 +1,30 @@
-# The trees of AdmissionTreesTest: NAME | admit or reject | the rules that reject it.
+# The trees of AdmissionTreesTest: NAME | admit or reject | the rules that reject it | the folder of its models.
 # An import alias that a rewrite added inside a comprehension's first iterable, and its control, whose alias
 # lies in a comment's place.
-nest_alias_in_first_iterable | reject | unmodelled-syntax
-nest_alias_in_first_iterable_control | reject | hashing
+nest_alias_in_first_iterable | reject | unmodelled-syntax |
+nest_alias_in_first_iterable_control | reject | hashing |
 # The tree of a text with bare carriage returns, beside the same program with line feeds; and the exporter's
 # own tree of the text with bare carriage returns.
-nest_foreign_tree | reject | unmodelled-syntax
-nest_bare_cr | reject | unmodelled-syntax
+nest_foreign_tree | reject | unmodelled-syntax |
+nest_bare_cr | reject | unmodelled-syntax |
+# The call rewrite's import alias, which it gave a zero-width range at the module's byte 4, inside a comprehension
+# on the first line, with and without a callback; and its controls, whose alias lies in a comment's place or
+# before the comprehension.
+nest_alias_in_comprehension | reject | model-names, unmodelled-syntax | aws
+nest_alias_in_comprehension_no_callback | reject | model-names, unmodelled-syntax | aws
+nest_alias_after_comment | reject | model-callbacks | aws
+nest_alias_after_comment_no_callback | admit |  | aws
+nest_import_first | reject | model-callbacks | aws
+# The demo scripts, each as the call rewrite's tree: they stay admitted.
+demo_first_draft | admit |  | demo_first
+demo_first_draft_comp | admit |  | demo_first
+demo_repair | admit |  | demo_repair
+demo_repair_comp | admit |  | demo_repair
+demo_repair_comp_verifycr | admit |  | demo_repair
+# Scripts whose calls the rewrite replaced in other positions: an alias, a lambda, an except clause, a loop.
+rewrite_boto_alias | admit |  | aws
+rewrite_boto_lambda | admit |  | aws
+rewrite_boto_except_name | admit |  | aws
+rewrite_ok_baseline | admit |  | aws
+rewrite_shape_helper_loop_for | admit |  | aws
+rewrite_demo_first_draft | admit |  | aws

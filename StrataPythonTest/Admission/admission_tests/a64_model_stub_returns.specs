@@ -1,0 +1,2 @@
+lib: P{x:int name:str}, Q{p:P items:list[P] tag:None}, R(P){extra:dict[str;list[int]]}, Rec{next:Rec}, E{}, type T=list[int]|set[str]|#3, S{a:T b:T c:T|None}, Outer{x:int}, Outer.Inner{y:int}, W{x:int K=P}, Open{v:Any}, TDOK{v:TypedDict(a=int;b=lib.P)}
+lib2: P2=lib.P

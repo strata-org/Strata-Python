@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: non-static-base
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: non-static-base
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: non-static-base
 unchecked starred-source: PyLate v0 doesn't analyse the module: non-static-base
+checked model-special-methods
+checked model-callbacks

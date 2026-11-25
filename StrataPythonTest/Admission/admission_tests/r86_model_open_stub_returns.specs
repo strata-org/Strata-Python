@@ -1,0 +1,3 @@
+lib: A{v:Any}, O{v:object}, G{v:list}, N{a:A}, B(Exception){}, U{v:re.Pattern}, F{v:make}, make->int, Ok{v:int}, TD{v:TypedDict(a=int;b?=Any)}, type AnyAlias=Any|int, AL{v:AnyAlias}, CV{K=make}, Outer{x:int}, Outer.Inner{v:Any}, Base{x:int}, Sub(Base){v:object}
+lib.other: C{x:int}
+nomodel.sub: C{x:int}

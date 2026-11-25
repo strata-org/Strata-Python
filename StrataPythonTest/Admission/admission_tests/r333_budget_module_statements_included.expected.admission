@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0's run spent its budget
 unchecked comprehension-effects: PyLate v0's run spent its budget
 unchecked computed-attribute-name: PyLate v0's run spent its budget
 unchecked starred-source: PyLate v0's run spent its budget
+checked model-special-methods
+checked model-callbacks

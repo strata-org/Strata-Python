@@ -88,3 +88,21 @@ s7_pruned_and unchecked nan-key: PyLate v0 doesn't check it
 s7_pruned_and unchecked comprehension-effects: PyLate v0 doesn't check it
 s7_pruned_and unchecked computed-attribute-name: PyLate v0 doesn't check it
 s7_pruned_and unchecked starred-source: PyLate v0 doesn't check it
+s10_or checked model-special-methods
+s10_or checked model-callbacks
+s14_ifexp checked model-special-methods
+s14_ifexp checked model-callbacks
+s18_comp checked model-special-methods
+s18_comp checked model-callbacks
+s19_nested_tuple checked model-special-methods
+s19_nested_tuple checked model-callbacks
+s20_nested_tuple_value checked model-special-methods
+s20_nested_tuple_value checked model-callbacks
+s21_module_nested_tuple checked model-special-methods
+s21_module_nested_tuple checked model-callbacks
+s4b_for checked model-special-methods
+s4b_for checked model-callbacks
+s5_local checked model-special-methods
+s5_local checked model-callbacks
+s7_pruned_and checked model-special-methods
+s7_pruned_and checked model-callbacks

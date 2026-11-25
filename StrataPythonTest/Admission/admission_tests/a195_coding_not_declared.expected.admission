@@ -78,3 +78,19 @@ utf8_line1 unchecked nan-key: PyLate v0 doesn't check it
 utf8_line1 unchecked comprehension-effects: PyLate v0 doesn't check it
 utf8_line1 unchecked computed-attribute-name: PyLate v0 doesn't check it
 utf8_line1 unchecked starred-source: PyLate v0 doesn't check it
+code_line1 checked model-special-methods
+code_line1 checked model-callbacks
+docstring_line1 checked model-special-methods
+docstring_line1 checked model-callbacks
+first_wins checked model-special-methods
+first_wins checked model-callbacks
+print_string checked model-special-methods
+print_string checked model-callbacks
+space_before_colon checked model-special-methods
+space_before_colon checked model-callbacks
+third_line checked model-special-methods
+third_line checked model-callbacks
+trailing_comment checked model-special-methods
+trailing_comment checked model-callbacks
+utf8_line1 checked model-special-methods
+utf8_line1 checked model-callbacks

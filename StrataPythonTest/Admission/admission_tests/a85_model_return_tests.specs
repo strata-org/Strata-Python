@@ -1,0 +1,1 @@
+lib: C{x:int}, f_int->int, f_float->float, f_complex->complex, f_str->str, f_bool->bool, f_dict->dict[str;int], f_list->typing.List[int], f_tdict->typing.Dict[str;int], f_class_or_none->C|None, f_lit->'s', f_intlit->#3, f_td->TypedDict(a=int)

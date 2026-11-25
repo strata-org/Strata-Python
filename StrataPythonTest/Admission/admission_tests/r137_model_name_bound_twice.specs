@@ -1,0 +1,1 @@
+lib: B{__len__->int}, C{K=B K->int Inner->int}, C.Inner{__len__->int}

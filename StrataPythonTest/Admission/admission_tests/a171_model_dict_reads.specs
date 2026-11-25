@@ -1,0 +1,1 @@
+lib: call(region_name:str;params:TypedDict(TableName=str;Limit=typing.NotRequired[int];Start=typing.NotRequired[str]))->int, report(read_tables:typing.Dict[str;bool];failed:typing.Dict[str;bool];streaming:typing.Dict[str;bool])->None

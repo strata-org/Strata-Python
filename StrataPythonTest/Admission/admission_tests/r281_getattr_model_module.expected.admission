@@ -1,0 +1,5 @@
+6:4-6:25 not yet unmodelled-member: ….f: no type, no program class and no model class has f, and a value that a PySpec model gives may reach the module, whose library object may have f
+6:12-6:15 by design module-value: the module lib used as a value
+7:4-7:37 not yet unmodelled-member: ….f: no type, no program class and no model class has f, and a value that a PySpec model gives may reach the module, whose library object may have f
+7:12-7:31 by design module-value: the module lib.sub used as a value
+7:20-7:23 by design module-value: the module lib used as a value

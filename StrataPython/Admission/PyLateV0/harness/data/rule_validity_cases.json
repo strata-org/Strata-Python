@@ -316,6 +316,16 @@
    "source": "from typing import TypedDict, Required, NotRequired\n\nclass T(TypedDict):\n    a: Required[int]\n    b: NotRequired[str]\n\nt: T = {\"a\": 1, \"b\": \"s\"}\nv = t[\"b\"]\n"
   },
   {
+   "name": "absent_key_raises_through_parameter",
+   "rule": "ann:notRequired",
+   "source": "from typing import TypedDict, Required, NotRequired\n\nclass T(TypedDict):\n    a: Required[int]\n    b: NotRequired[str]\n\n\ndef f(t: T) -> str:\n    return t[\"b\"]\n\n\nv = f({\"a\": 1})\n"
+  },
+  {
+   "name": "required_key_reads_through_parameter",
+   "rule": "ann:notRequired",
+   "source": "from typing import TypedDict, Required, NotRequired\n\nclass T(TypedDict):\n    a: Required[int]\n    b: NotRequired[str]\n\n\ndef f(t: T) -> int:\n    return t[\"a\"]\n\n\nv = f({\"a\": 1})\n"
+  },
+  {
    "min_python": [
     3,
     13

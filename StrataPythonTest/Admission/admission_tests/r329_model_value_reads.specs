@@ -1,0 +1,1 @@
+lib: C{a:int __radd__(other:int)->lib.C}, mk->lib.C, mk_list->typing.List[lib.C], count->int

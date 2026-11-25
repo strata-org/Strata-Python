@@ -22,6 +22,7 @@ main 77:7-77:14 by design except-clause: an except type that may not name an exc
 main 79:7-79:13 not yet unmodelled-member: a.Cond
 main 79:7-79:13 by design except-clause: an except type that may not name an exception class when its clause is tested
 main 81:7-81:27 not yet unmodelled-member: json.JSONDecodeError in an except type, which no spec declares as a class with an exception base
+main 81:7-81:27 by design model-names: the PySpec model function json.JSONDecodeError used as a value
 main 86:7-86:10 not yet unmodelled-module: import csv
 main 90:7-90:17 by design except-clause: an except type that may not name an exception class when its clause is tested
 main 90:7-90:17 not yet unmodelled-member: typing.Any used as a value

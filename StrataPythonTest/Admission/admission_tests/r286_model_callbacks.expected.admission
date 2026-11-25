@@ -1,0 +1,10 @@
+18:24-18:32 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+19:24-19:33 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+20:24-20:38 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+21:20-21:28 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+22:24-22:34 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+24:20-24:24 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at every parameter that a starred argument may fill, which takes it only in the forms that model-callbacks admits: the library may call it
+25:32-25:40 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.upload at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+26:25-26:33 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.each at f, which takes it only in the forms that model-callbacks admits: the library may call it
+27:12-27:20 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.Job at cb, which takes it only in the forms that model-callbacks admits: the library may call it
+28:17-28:19 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at xs, which takes it only in the forms that model-callbacks admits: the library may call it

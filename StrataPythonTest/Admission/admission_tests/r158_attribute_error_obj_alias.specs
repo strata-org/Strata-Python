@@ -1,1 +1,1 @@
-sys: settrace, _setprofileallthreads, setrecursionlimit
+sys: settrace(f:Any)->None, _setprofileallthreads(f:Any)->None, setrecursionlimit(n:int)->None

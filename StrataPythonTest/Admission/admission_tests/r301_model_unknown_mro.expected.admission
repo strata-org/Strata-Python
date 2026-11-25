@@ -1,0 +1,4 @@
+6:0-6:10 by design model-names: the PySpec model class lib.E, whose MRO the pass can't compute, so the pass doesn't know what its instances read: an instance may reach the module without its class named, e.g. in except Exception as e, since the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+10:7-10:12 by design model-names: the PySpec model class E, whose MRO the pass can't compute, so the pass doesn't know what its instances read
+14:7-14:12 by design model-names: the PySpec model class F, whose MRO the pass can't compute, so the pass doesn't know what its instances read
+18:7-18:12 by design model-names: the PySpec model class O, whose instances may read N, a class whose MRO the pass can't compute

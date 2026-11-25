@@ -68,3 +68,17 @@ valueerror_try unchecked nan-key: PyLate v0's run has no state at a statement th
 valueerror_try unchecked comprehension-effects: PyLate v0's run has no state at a statement that CPython may run
 valueerror_try unchecked computed-attribute-name: PyLate v0's run has no state at a statement that CPython may run
 valueerror_try unchecked starred-source: PyLate v0's run has no state at a statement that CPython may run
+exception_args checked model-special-methods
+exception_args checked model-callbacks
+exception_stop checked model-special-methods
+exception_stop checked model-callbacks
+object_stop checked model-special-methods
+object_stop checked model-callbacks
+object_try_class_value checked model-special-methods
+object_try_class_value checked model-callbacks
+object_value_stop checked model-special-methods
+object_value_stop checked model-callbacks
+stopiteration_value checked model-special-methods
+stopiteration_value checked model-callbacks
+valueerror_try checked model-special-methods
+valueerror_try checked model-callbacks

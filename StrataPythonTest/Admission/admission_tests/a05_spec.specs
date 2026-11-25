@@ -1,1 +1,1 @@
-mylib: Client, fetch
+mylib: Client->int, fetch(c:int)->str

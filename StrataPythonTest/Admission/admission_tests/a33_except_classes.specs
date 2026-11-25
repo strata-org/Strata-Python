@@ -1,1 +1,1 @@
-json: loads, JSONDecodeError(ValueError)
+json: loads(s:str)->int, JSONDecodeError(ValueError)

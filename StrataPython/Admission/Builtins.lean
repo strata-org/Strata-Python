@@ -550,7 +550,8 @@ structure StdlibCallable where
   name : String
   /-- As `Callable.signatures`. -/
   signatures : List CallSignature
-  /-- As `Callable.results`. -/
+  /-- As `Callable.results`. A call's value has one of these types, whatever a model of the
+  module declares (`callTypes`). -/
   results : List String
   /-- As `Callable.narrower`. -/
   narrower : Bool := false
@@ -593,27 +594,33 @@ classes, which CPython may raise, but the exception groups, which only `except*`
 make. A program's own set adds the types of `conditionalTypes` whose condition holds.
 
 The member rules rely on the set: they admit a read of a name that no type of the set, no program
-class and no PySpec spec has as one that raises AttributeError. So the set guarantees this: in an
-admitted program without a computed read, every value has a type of the set but a class, a module,
-an instance of a program class, and a value that a module of the specs gives or that the program
-reads from one. That rests on the rules that decide which values a program may make: the admitted
-builtins and members, with their results (`results`), the literals and displays, the objects that a
-definition, a decorator, a comprehension or an iteration makes, and the rejection of the rest, e.g.
-a dunder read (`unmodelled-dunder`), a slice (`slice`) and a builtin that the list lacks, such as
-`slice()` (`unmodelled-builtin`). A value that outside code passes to a root function, and every
-value that it holds, is one of these too, and a builtin one has no instance attribute but those that
-the table lists for its class, by the trusted assumption about outside code (docs/PythonToDyn.md
-§6.10).
+class and no class of the PySpec models has as one that raises AttributeError. So the set guarantees
+this: in an admitted program without a computed read, every value has a type of the set but a class,
+a module, an instance of a program class, an instance of a model class, an instance of a library
+subclass of a declared builtin type (`model-element-types`), and a value that the program reads from
+an instance of a model class by a name that the model doesn't declare (below). That rests on the
+rules that decide which values a program may make: the admitted builtins and members, with their
+results (`results`), the literals and displays, the objects that a definition, a decorator, a
+comprehension or an iteration makes, and the rejection of the rest, e.g. a dunder read
+(`unmodelled-dunder`), a slice (`slice`) and a builtin that the list lacks, such as `slice()`
+(`unmodelled-builtin`). A value that a model function returns, or that a field that a model declares
+holds, is an instance of the declared type, by the trusted assumption `model-element-types`
+(docs/PythonToDyn.md §6.10, item 10), and the rules reject a model that declares a type that the set
+lacks, e.g. `-> slice` (`model-contract`). A value that outside code passes to a root function, and
+every value that it holds, is one of these too, and a builtin one has no instance attribute but
+those that the table lists for its class, by the trusted assumption *Outside code*
+(docs/PythonToDyn.md §6.10, item 4).
 
-A spec doesn't say what attributes its values have. So in a program that imports a module of the
-specs, the member rules don't read a plain read, or a `getattr` with a literal name and no default,
-of a name that no type of the set, no program class and no spec has as one that raises
-AttributeError: they reject it. A program with a root function whose parameter's annotation admits a
-builtin type that the set lacks, e.g. `x: object` (`closedAnnotation`), gets the same rejection, as
-an extra one that the guarantee doesn't rest on: the trusted assumption about outside code excludes
-such a value. In a program that imports a module of the specs, what the member rules claim about the
-other reads and calls on a spec's values, e.g. `o.append(1)`, `o.real` or `len(o)`, rests on no
-rule: nothing checks what a spec's values are.
+In a module that a value that a model gives may reach, what the member rules claim about a read
+through such a value by a name that the model doesn't declare rests on `model-special-methods`,
+which the verdict lists as unchecked there. A model lists the methods and class attributes of its
+library's classes (`faithful-models`), but not the attributes that the library sets on an instance,
+so the library's object may have the name. Such a module also gets an extra rejection: a plain read,
+or a `getattr` with a literal name and no default, of a name that no type of the set, no program
+class and no model class has. A program with a root function whose parameter's annotation admits a
+builtin type that the set lacks, e.g. `x: object` (`closedAnnotation`), gets the same extra
+rejection in every module, which the guarantee doesn't rest on: *Outside code* excludes such a
+value.
 
 In a program that accesses an attribute by a computed name, i.e. with a `getattr`, `hasattr` or
 `setattr` whose name isn't a string literal, what the member rules claim about each access by a

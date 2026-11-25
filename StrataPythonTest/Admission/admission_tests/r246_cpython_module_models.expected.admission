@@ -1,0 +1,12 @@
+dataclasses_member 4:4-4:28 not yet unmodelled-member: dataclasses.is_dataclass
+math_sqrt 1:7-1:11 not yet unmodelled-module: import math
+math_sqrt 3:4-3:13 not yet unmodelled-member: math.sqrt
+os_chdir 1:7-1:9 not yet unmodelled-module: import os
+os_chdir 3:0-3:8 not yet unmodelled-member: os.chdir
+pdb_code 2:7-2:10 not yet unmodelled-module: import pdb
+pdb_code 4:0-4:7 not yet unmodelled-member: pdb.run
+reexport 4:4-4:9 by design model-names: t may stand for a PySpec model module or class, and the pass can't tell which
+timeit_code 2:7-2:13 not yet unmodelled-module: import timeit
+timeit_code 4:6-4:19 not yet unmodelled-member: timeit.timeit
+typing_sequence 3:19-3:27 not yet unmodelled-member: from typing import Sequence
+typing_sequence 10:10-10:25 not yet unmodelled-member: typing.Sequence

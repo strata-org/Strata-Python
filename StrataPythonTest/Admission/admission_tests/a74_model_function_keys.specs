@@ -1,0 +1,2 @@
+lib: C{f->Any}
+lib.C: f->int

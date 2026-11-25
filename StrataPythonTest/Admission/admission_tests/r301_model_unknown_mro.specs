@@ -1,0 +1,1 @@
+lib: h->int, E(Exception enum.Enum){K=eval}, F(Exception enum.Enum){code:int}, O(Exception){}, O.N(enum.Enum){K=eval}

@@ -1,0 +1,2 @@
+8:4-9:36 by design mro-bypass: __call__ in class S, while the MRO of S holds a builtin class other than object or a model class: an instance of S may pass a parameter of a PySpec model callable that takes, e.g., a str, and the library may call it
+13:4-14:16 by design mro-bypass: __call__ in class E, while the MRO of E holds a builtin class other than object or a model class: an instance of E may pass a parameter of a PySpec model callable that takes, e.g., a str, and the library may call it

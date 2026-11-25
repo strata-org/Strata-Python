@@ -1,0 +1,3 @@
+16:0-16:7 by design introspection: lib.use, which the PySpec models import from sys._monitoring.use_tool_id
+17:0-17:7 by design introspection: lib.reg, which the PySpec models import from sys._monitoring.register_callback
+18:0-18:6 by design introspection: lib.se, which the PySpec models import from sys._monitoring.set_events

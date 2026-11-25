@@ -1,0 +1,1 @@
+json: loads(s:str;object_hook:object)->int, dumps(obj:object;default:object)->str

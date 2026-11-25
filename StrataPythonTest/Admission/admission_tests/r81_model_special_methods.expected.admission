@@ -1,0 +1,28 @@
+5:0-5:10 by design model-names: the PySpec model class lib.Z, whose MRO the pass can't compute, so the pass doesn't know what its instances read: an instance may reach the module without its class named, e.g. in except Exception as e, since the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+7:4-7:16 by design model-special-methods: len(x) on an instance of E: CPython looks up __len__ first, and no model class of its MRO defines it
+8:4-8:8 not yet unmodelled-builtin: bool other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+8:4-8:17 by design model-special-methods: bool(x) on an instance of L: CPython looks up __bool__ first, and no model class of its MRO defines it
+9:4-9:15 by design model-special-methods: x + y on an instance of E: CPython looks up __add__ first, and no model class of its MRO defines it
+10:4-10:16 by design model-special-methods: x as a dict key or a set element on an instance of Q: CPython uses __hash__, __eq__, and the model classes of its MRO don't define them all
+11:4-11:16 by design model-special-methods: len(x) on an instance of V: CPython looks up __len__ first, and no model class of its MRO defines it
+12:0-13:8 by design model-special-methods: iter(x) on an instance of E: CPython looks up __iter__ first, and no model class of its MRO defines it
+14:0-15:8 by design model-special-methods: with x on an instance of E: CPython uses __enter__, __exit__, and the model classes of its MRO don't define them all
+16:6-16:15 by design model-special-methods: format(x) on an instance of E: CPython looks up __format__ first, and no model class of its MRO defines it
+17:4-17:16 by design model-special-methods: str(x) on an instance of E: CPython looks up __str__ first, and no model class of its MRO defines it
+18:4-18:18 by design model-special-methods: s % x on an instance of E: the pass admits it on no instance of a model class
+20:0-20:12 not yet unmodelled-syntax: a % whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal: CPython reads the right operand by its type
+20:0-20:12 by design model-special-methods: s % x on an instance of E: the pass admits it on no instance of a model class
+20:5-20:12 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+21:4-21:20 not yet unmodelled-builtin: iter(…) with arguments that none of its admitted forms takes
+21:4-21:20 by design model-special-methods: x(...) on an instance of E: CPython looks up __call__ first, and no model class of its MRO defines it
+22:4-22:14 by design model-special-methods: iter(x) on an instance of E: CPython looks up __iter__ first, and no model class of its MRO defines it
+23:4-23:16 by design model-special-methods: len(x) on an instance of Z, whose MRO the pass can't compute
+23:8-23:13 by design model-names: the PySpec model class Z, whose MRO the pass can't compute, so the pass doesn't know what its instances read
+24:9-24:26 by design model-special-methods: x as a dict key or a set element on an instance of Q: CPython uses __hash__, __eq__, and the model classes of its MRO don't define them all
+26:10-26:22 by design model-special-methods: x as a dict key or a set element on an instance of Q: CPython uses __hash__, __eq__, and the model classes of its MRO don't define them all
+27:0-27:15 by design model-special-methods: x[k] on an instance of S: CPython looks up __getitem__ first, and no model class of its MRO defines it
+27:0-27:5 by design model-contract: the PySpec model class lib.S called, whose instances may hold a value of a type that the pass doesn't follow: the return type of lib.S.__setitem__ is None, about which the IR states nothing
+28:10-28:31 by design model-special-methods: str(x, encoding) on an instance of E: the pass admits it on no instance of a model class
+30:0-30:13 by design model-special-methods: iter(x) on an instance of R: CPython looks up __iter__ first, and no model class of its MRO defines it
+30:0-30:13 by design model-special-methods: x[k] on an instance of R: CPython looks up __getitem__ first, and no model class of its MRO defines it
+30:6-30:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call

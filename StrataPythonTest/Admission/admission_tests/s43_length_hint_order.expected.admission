@@ -58,3 +58,15 @@ x2_list unchecked nan-key: PyLate v0 doesn't check it
 x2_list unchecked comprehension-effects: PyLate v0 doesn't check it
 x2_list unchecked computed-attribute-name: PyLate v0 doesn't check it
 x2_list unchecked starred-source: PyLate v0 doesn't check it
+len_join checked model-special-methods
+len_join checked model-callbacks
+o7_extend checked model-special-methods
+o7_extend checked model-callbacks
+o7_join checked model-special-methods
+o7_join checked model-callbacks
+o7_list checked model-special-methods
+o7_list checked model-callbacks
+o7_tuple checked model-special-methods
+o7_tuple checked model-callbacks
+x2_list checked model-special-methods
+x2_list checked model-callbacks

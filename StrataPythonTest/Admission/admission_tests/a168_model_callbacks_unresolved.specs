@@ -1,0 +1,1 @@
+lib: Job{__init__(self:Job;cb:int)->None run(self:Job;cb:typing.Callable)->int}

@@ -1,0 +1,1 @@
+12:20-12:28 by design stub-contract: the stub deep_field returning a type that the rule doesn't follow: the model class lib.Deep, because the field v of lib.Deep nests type arguments deeper than the 16 levels that the IR states

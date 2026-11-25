@@ -1,0 +1,103 @@
+closure unchecked first-write-after-init: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked getitem-iteration: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked class-member-write: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked instance-kind-change: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked nan-key: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked starred-source: PyLate v0 doesn't analyse the module: nested-function
+closure unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+closure unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+closure_flag unchecked first-write-after-init: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked getitem-iteration: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked class-member-write: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked instance-kind-change: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked nan-key: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked starred-source: PyLate v0 doesn't analyse the module: nested-function
+closure_flag unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+closure_flag unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+conditional unchecked first-write-after-init: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked getitem-iteration: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked class-member-write: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked instance-kind-change: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked nan-key: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked starred-source: PyLate v0 doesn't analyse the module: nested-function
+conditional unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+conditional unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+exception_class unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+exception_class unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+exception_class unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+exception_class unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+exception_class unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+exception_class unchecked instance-kind-change: PyLate v0 doesn't check it
+exception_class unchecked nan-key: PyLate v0 doesn't check it
+exception_class unchecked comprehension-effects: PyLate v0 doesn't check it
+exception_class unchecked computed-attribute-name: PyLate v0 doesn't check it
+exception_class unchecked starred-source: PyLate v0 doesn't check it
+exception_class unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+exception_class unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+init unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+init unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+init unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+init unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+init unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+init unchecked instance-kind-change: PyLate v0 didn't analyse K.__init__
+init unchecked nan-key: PyLate v0 didn't analyse K.__init__
+init unchecked comprehension-effects: PyLate v0 didn't analyse K.__init__
+init unchecked computed-attribute-name: PyLate v0 didn't analyse K.__init__
+init unchecked starred-source: PyLate v0 didn't analyse K.__init__
+init unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+init unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+lambda_global unchecked first-write-after-init: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked getitem-iteration: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked class-member-write: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked instance-kind-change: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked nan-key: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked comprehension-effects: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked starred-source: PyLate v0 doesn't analyse the module: lambda
+lambda_global unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+lambda_global unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+method unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+method unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+method unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+method unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+method unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+method unchecked instance-kind-change: PyLate v0 didn't analyse K.m
+method unchecked nan-key: PyLate v0 didn't analyse K.m
+method unchecked comprehension-effects: PyLate v0 didn't analyse K.m
+method unchecked computed-attribute-name: PyLate v0 didn't analyse K.m
+method unchecked starred-source: PyLate v0 didn't analyse K.m
+method unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+method unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+plain unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+plain unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+plain unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+plain unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+plain unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+plain unchecked instance-kind-change: PyLate v0 doesn't check it
+plain unchecked nan-key: PyLate v0 doesn't check it
+plain unchecked comprehension-effects: PyLate v0 doesn't check it
+plain unchecked computed-attribute-name: PyLate v0 doesn't check it
+plain unchecked starred-source: PyLate v0 doesn't check it
+plain checked model-special-methods
+plain checked model-callbacks
+closure trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+closure_flag trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+conditional trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+exception_class trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+init trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+lambda_global trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+method trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

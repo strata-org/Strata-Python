@@ -4,3 +4,4 @@
 10:0-10:24 by design introspection: sys.set_int_max_str_digits, a member of sys that the pass doesn't admit
 11:0-11:38 by design introspection: sys.set_int_max_str_digits, a member of sys that the pass doesn't admit
 11:8-11:11 by design module-value: the module sys used as a value
+18:0-18:26 not yet unmodelled-member: ….set_int_max_str_digits: no type, no program class and no model class has set_int_max_str_digits, and a value that a PySpec model gives may reach the module, whose library object may have set_int_max_str_digits

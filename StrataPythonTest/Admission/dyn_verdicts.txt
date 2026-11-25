@@ -462,7 +462,7 @@ s122_exception_errors_more | reject | dynamic-code, identity, rigid-shapes, unmo
 s123_exception_user_str_outcome | reject | rigid-shapes, unmodelled-dunder
 s124_new_static_base | reject | mro-bypass, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s125_new_other_base | reject | dynamic-code, unmodelled-dunder
-s126_super_metaclass | reject | computed-base, dynamic-code, identity, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s126_super_metaclass | reject | computed-base, dynamic-code, identity, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s127_super_class_attr_error | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
 s128_class_doc_descriptor | reject | class-body, function-decorator, unmodelled-dunder
 s129_iter_builtins | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder

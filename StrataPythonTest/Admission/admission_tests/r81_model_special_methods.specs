@@ -1,0 +1,1 @@
+lib: E{go->int}, L{__len__->int}, Q{__eq__->bool}, V{~__len__->int}, A{__len__->int}, B{__len__->int}, X(A B){}, Y(B A){}, Z(X Y){}, S{__setitem__->None}, R{__ror__->int}

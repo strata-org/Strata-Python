@@ -1,0 +1,39 @@
+d unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+d unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+d unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+d unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+d unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+d unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+d unchecked nan-key: PyLate v0 doesn't analyse the module: import
+d unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+d unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+d unchecked starred-source: PyLate v0 doesn't analyse the module: import
+d unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+d unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+e unchecked first-write-after-init: PyLate v0 doesn't analyse the module: global-read
+e unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: global-read
+e unchecked getitem-iteration: PyLate v0 doesn't analyse the module: global-read
+e unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: global-read
+e unchecked class-member-write: PyLate v0 doesn't analyse the module: global-read
+e unchecked instance-kind-change: PyLate v0 doesn't analyse the module: global-read
+e unchecked nan-key: PyLate v0 doesn't analyse the module: global-read
+e unchecked comprehension-effects: PyLate v0 doesn't analyse the module: global-read
+e unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: global-read
+e unchecked starred-source: PyLate v0 doesn't analyse the module: global-read
+e unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+e unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+main unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+main unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+main unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+main unchecked nan-key: PyLate v0 doesn't analyse the module: import
+main unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+main unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+main unchecked starred-source: PyLate v0 doesn't analyse the module: import
+main unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+main unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+d trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+e trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+main trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

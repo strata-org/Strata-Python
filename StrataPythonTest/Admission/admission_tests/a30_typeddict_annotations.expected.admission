@@ -88,3 +88,21 @@ t9_alias_string unchecked nan-key: PyLate v0 doesn't check it
 t9_alias_string unchecked comprehension-effects: PyLate v0 doesn't check it
 t9_alias_string unchecked computed-attribute-name: PyLate v0 doesn't check it
 t9_alias_string unchecked starred-source: PyLate v0 doesn't check it
+t10_alias_call checked model-special-methods
+t10_alias_call checked model-callbacks
+t1_module_var checked model-special-methods
+t1_module_var checked model-callbacks
+t2_local_var checked model-special-methods
+t2_local_var checked model-callbacks
+t3_return checked model-special-methods
+t3_return checked model-callbacks
+t5_string_ann checked model-special-methods
+t5_string_ann checked model-callbacks
+t6_nonroot_param checked model-special-methods
+t6_nonroot_param checked model-callbacks
+t7_sub_var checked model-special-methods
+t7_sub_var checked model-callbacks
+t8_alias checked model-special-methods
+t8_alias checked model-callbacks
+t9_alias_string checked model-special-methods
+t9_alias_string checked model-callbacks

@@ -1,0 +1,2 @@
+lib: g->int
+lib.sub: C{x:int}

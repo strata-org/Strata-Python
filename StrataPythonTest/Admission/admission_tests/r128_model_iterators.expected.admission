@@ -1,0 +1,3 @@
+5:4-5:13 by design model-contract: the PySpec model callable lib.pairs called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.pairs is builtins.zip, whose instances hold values of any type
+6:4-6:16 by design model-contract: the PySpec model callable lib.numbered called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.numbered is builtins.enumerate, whose instances hold values of any type
+7:4-7:14 by design model-contract: the PySpec model callable lib.mapped called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.mapped is builtins.map, whose instances hold values of any type

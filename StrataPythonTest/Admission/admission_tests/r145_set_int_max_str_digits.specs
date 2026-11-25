@@ -1,1 +1,1 @@
-sys: set_int_max_str_digits
+sys: set_int_max_str_digits(maxdigits:int)->None

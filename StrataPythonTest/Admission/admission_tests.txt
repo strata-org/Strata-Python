@@ -15,13 +15,13 @@ r04_introspection | reject | generator-expression, introspection, unmodelled-bui
 r05_identity_hashing | reject | class-body, hashing, identity, unmodelled-member
 r06_annotations | reject | annotations, unmodelled-member
 r07_modules_as_values | reject | module-value, rigid-shapes, unmodelled-builtin
-a07_module_paths | reject | unmodelled-member
+a07_module_paths | admit |
 n02_not_modelled_forms | reject | class-body, computed-name, mro-bypass, rebinding, unmodelled-builtin, unmodelled-dunder
 r08_dunder_writes | reject | finalization, mro-bypass, rigid-shapes, unmodelled-dunder
 r09_module_dunders | reject | builtins-module, class-body, class-namespace, dynamic-import, finalization, global-nonlocal, match, unmodelled-builtin, walrus
 r10_hashing_spellings | reject | class-decorator, hashing
 r11_identity_forms | reject | identity
-r12_member_denials | reject | introspection, module-value, rigid-shapes, threads-signals, unmodelled-member, unmodelled-module
+r12_member_denials | reject | introspection, model-names, module-value, rigid-shapes, threads-signals, unmodelled-member, unmodelled-module
 r13_reexported_modules | reject | unmodelled-member
 n05_builtin_attributes | admit |
 a08_admitted_forms | admit |
@@ -34,22 +34,30 @@ a09_exempt_bindings | admit |
 n04_typeddict_and_modulish | reject | unmodelled-builtin, unmodelled-member
 r19_import_dunders | reject | dynamic-import, unmodelled-dunder
 r20_syntax_errors | refuse |
-r144_set_recursion_limit | reject | introspection, module-value
-r145_set_int_max_str_digits | reject | introspection, module-value
-r146_sys_hooks | reject | introspection, module-value, rigid-shapes, unmodelled-member
+r144_set_recursion_limit | reject | introspection, module-value, unmodelled-member
+r145_set_int_max_str_digits | reject | introspection, module-value, unmodelled-member
+r146_sys_hooks | reject | introspection, module-value, rigid-shapes
 r147_sys_member_values | reject | introspection, unmodelled-builtin, unmodelled-member, unmodelled-module
 r148_model_denied_modules | reject | dynamic-import, finalization, introspection, raw-memory, threads-signals
 r149_module_computed_names | reject | module-value, rigid-shapes, unmodelled-builtin
 r150_sys_members_unmodelled | reject | introspection, unmodelled-module
+r151_model_alias_denied_members | reject | introspection, module-value, threads-signals
 a117_utf8_bom | admit |
 a118_coding_cp1252 | reject | unmodelled-syntax
 a195_coding_not_declared | admit |
 r338_coding_declarations | reject | unmodelled-syntax
 r152_sys_setters_and_hooks | reject | introspection
 a119_sys_names_on_objects | admit |
+r153_model_class_variable_alias | reject | introspection
+r154_model_import_cycle | reject | model-names
+r155_model_import_zigzag | reject | model-names
+r156_model_sys_submodule | reject | introspection
 r157_attribute_error_obj | reject | unmodelled-member
 r158_attribute_error_obj_alias | reject | unmodelled-member
 r159_attribute_error_obj_write | reject | unmodelled-member
+r248_model_of_warnings | reject | unmodelled-member, unmodelled-module
+a121_model_attribute_error_obj | admit |
+r160_model_exception_context_chain | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
 a122_sys_admitted_members | admit |
 r161_sys_unknown_members | reject | introspection
 r162_import_package_prefix | reject | unmodelled-module
@@ -79,6 +87,8 @@ a24_pylate_checks | admit |
 a78_root_parameters | admit |
 a79_default_annotations | admit |
 a82_missing_argument_message | admit |
+a84_model_alias_chain | admit |
+a85_model_return_tests | admit |
 a25_pylate_skips | admit |
 a26_pylate_no_states | admit |
 a27_imported_module | admit |
@@ -116,7 +126,7 @@ s27_import_as | reject | except-clause, rebinding, unmodelled-member
 s28_comprehension_iterable | reject | hashing
 s29_spec_parent | reject | unmodelled-member
 s22_hidden_cpython_modules | reject | rebinding, unmodelled-dunder
-s23_hidden_spec_module | reject | rebinding, unmodelled-member
+s23_hidden_spec_module | reject | rebinding
 s12_mutation_during_iteration | reject | mutation-during-iteration
 s13_getitem_iteration | reject | getitem-iteration
 s14_first_write_after_init | reject | rigid-shapes
@@ -124,6 +134,26 @@ s15_typeddict_extra_key | reject | typed-dict-shape
 s16_store_outside_layout | reject | rigid-shapes
 a68_raise_that_may_not_happen | admit |
 a69_known_gap_nested_list_eq | admit |
+a70_model_caught_values | admit |
+a71_model_long_chain | admit |
+a72_model_assignment_cycle | admit |
+a73_model_value_to_imported_module | admit |
+a74_model_function_keys | admit |
+a81_model_none_discarded | admit |
+a101_model_element_types | admit |
+a102_model_write_field_then_return | admit |
+a103_model_write_return_alias | admit |
+a104_model_write_return_alias_then_field | admit |
+a105_model_write_dict_then_return | admit |
+a106_model_write_argument_after_return | admit |
+a107_model_write_stored_argument | admit |
+a108_model_write_same_value_twice | admit |
+r290_model_program_object_in_list | reject | model-callbacks
+a110_model_trust_reach | admit |
+a111_model_shared_module | admit |
+a112_model_root_parameters | admit |
+a113_model_entry_points | admit |
+a114_model_new_other_class | admit |
 s17_getitem_paths | reject | getitem-iteration
 s18_typeddict_method_through_class | reject | typed-dict-shape
 s20_key_change_certain | reject | mutation-during-iteration
@@ -159,7 +189,7 @@ a32_typing_annotations | admit |
 r25_field_hash | reject | class-body, hashing, user-equality
 r26_buffers | reject | raw-memory, value-constant
 r27_dict_access | reject | dynamic-code, rigid-shapes
-r28_except_bindings | reject | class-body, class-decorator, except-clause, global-nonlocal, nested-class, rebinding, unmodelled-member, unmodelled-module
+r28_except_bindings | reject | class-body, class-decorator, except-clause, global-nonlocal, model-names, nested-class, rebinding, unmodelled-member, unmodelled-module
 a33_except_classes | admit |
 r29_late_globals | reject | class-body, coroutine, global-nonlocal, nested-class, rigid-shapes
 r30_typing_modules | reject | annotations, nested-class, unmodelled-member
@@ -182,6 +212,19 @@ r60_nested_class | reject | nested-class
 r61_function_decorators | reject | function-decorator, unmodelled-member
 r62_generators_coroutines | reject | coroutine, generator
 r88_generator_chain | reject | generator
+r89_model_field_shadows | reject | model-names, model-special-methods
+r90_model_function_keys | reject | model-contract
+r91_model_mro_through_std | reject | model-names
+r102_model_returns_none | reject | model-contract
+r103_model_none_results | reject | model-contract
+r106_model_none_alias | reject | model-contract
+r107_model_none_union_alias | reject | model-contract
+r108_model_alias_cycle | reject | model-contract
+r109_model_alias_chain | reject | model-contract
+r110_model_open_instances | reject | model-contract, unmodelled-dunder
+r112_model_return_tests | reject | model-contract
+r113_model_field_types | reject | stub-contract
+r114_model_synthesized_init | reject | model-contract
 r100_default_annotations | reject | default-annotation
 r101_typing_name_bindings | reject | default-annotation, typing-name-binding
 r105_stub_private_fields | reject | stub-contract, unmodelled-builtin
@@ -241,8 +284,31 @@ r124_method_decorators | reject | function-decorator, rebinding, unmodelled-buil
 r125_dataclass_slots | reject | class-decorator
 r126_unknown_dunders | reject | unmodelled-dunder
 r127_stub_subclass_world | reject | stub-contract, unmodelled-builtin
+r128_model_iterators | reject | model-contract
+r129_model_base_candidates | reject | computed-base, model-names
+r130_model_attribute_calls | reject | model-names, module-value
+r131_model_open_elements | reject | model-contract
+r132_model_path_builtins | reject | builtins-module, rigid-shapes, unmodelled-builtin, unmodelled-member
+r133_model_path_sys_modules | reject | introspection, rigid-shapes, unmodelled-module
+r134_model_path_dynamic_import | reject | dynamic-import, unmodelled-member
+r136_model_view_set_ops | reject | model-callbacks, model-special-methods
+r137_model_name_bound_twice | reject | model-names
+r138_model_metaclass_tests | reject | mro-bypass
 a60_restriction_lookalikes | admit |
 a61_closed_stub_returns | admit |
+a62_model_uses | admit |
+a63_model_instance_reads | admit |
+a64_model_stub_returns | admit |
+a65_model_submodule | admit |
+a66_model_closed_values | admit |
+r80_model_names | reject | model-names, unmodelled-builtin, unmodelled-member
+r81_model_special_methods | reject | model-callbacks, model-contract, model-names, model-special-methods, unmodelled-builtin, unmodelled-syntax
+r82_model_writes | reject | model-names, rigid-shapes
+r83_model_base | reject | computed-base
+r84_model_ambiguous | reject | global-nonlocal, model-names, unmodelled-member
+r85_model_unreadable | reject | model-names
+r86_model_open_stub_returns | reject | model-contract, model-names, stub-contract, unmodelled-member
+r87_model_contract | reject | model-contract, model-names, unmodelled-builtin, unmodelled-dunder
 r179_percent_right_operand | reject | unmodelled-syntax
 a125_percent_right_operand | admit |
 r180_json_members | reject | unmodelled-member
@@ -299,7 +365,7 @@ r198_unresolved_dunders | reject | unmodelled-dunder
 r199_isinstance_call_argument | reject | unmodelled-builtin
 r200_data_attribute_calls | reject | unmodelled-member
 r201_traceback_members | reject | unmodelled-member
-r202_json_arguments | reject | unmodelled-member
+r202_json_arguments | reject | model-names, unmodelled-member
 r203_absent_builtin_attributes | reject | unmodelled-member
 r204_computed_setattr_getattr | reject | unmodelled-member
 r205_library_computed_setattr | reject | unmodelled-member
@@ -338,6 +404,54 @@ r280_module_except_as_reads | reject | rigid-shapes
 r294_module_except_as_nested | reject | rigid-shapes
 r296_builtins_without_body | reject | rigid-shapes, unmodelled-builtin, unmodelled-member
 a172_module_except_as_nested | admit |
+a140_model_value_types | admit |
+r195_model_value_types | reject | unmodelled-member
+a142_model_class_dunders | admit |
+r192_model_bytes_promotion | reject | model-contract, unmodelled-member
+a141_model_without_bytes | admit |
+r193_stdlib_model_signatures | reject | unmodelled-member
+r321_local_import_signature | reject | model-names, unmodelled-member
+r326_model_setattr_value | reject | model-callbacks
+r329_model_value_reads | reject | model-callbacks, model-special-methods
+r194_model_class_dunders | reject | model-names
+r206_model_value_members | reject | unmodelled-builtin, unmodelled-member
+r218_model_float_promotion | reject | unmodelled-member
+r246_cpython_module_models | reject | model-names, unmodelled-member, unmodelled-module
+a156_model_object_attribute | admit |
+a184_model_declared_member_read | admit |
+r304_model_undeclared_member_read | reject | unmodelled-member
+a157_model_bare_raise | admit |
+r249_model_module_values | reject | module-value, unmodelled-member
+r250_model_class_variable_denials | reject | dynamic-code, introspection, model-names
+r301_model_unknown_mro | reject | model-names
+r251_stdlib_call_types | reject | unmodelled-member
+a158_stdlib_call_results | admit |
+a159_model_mro_order | admit |
+a160_model_int_subclass | admit |
+r281_getattr_model_module | reject | module-value, unmodelled-member
+r282_getattr_model_denial | reject | module-value, unmodelled-member
+r283_model_denial_unnamed | reject | introspection
+r284_model_denial_base | reject | introspection
+r285_stdlib_call_narrowing | reject | unmodelled-member
+r286_model_callbacks | reject | model-callbacks
+a167_model_callback_constants | admit |
+a168_model_callbacks_unresolved | admit |
+r287_model_callback_exceptions | reject | model-callbacks
+r288_call_on_builtin_subclass | reject | mro-bypass
+a169_program_call | admit |
+a170_model_schema_arguments | admit |
+r289_model_schema_callbacks | reject | model-callbacks
+a171_model_dict_reads | admit |
+r291_model_dict_escapes | reject | generator-expression, model-callbacks
+r292_model_hidden_writes | reject | model-callbacks
+r293_model_module_name | reject | model-callbacks
+r295_model_contains_operand | reject | model-callbacks
+a173_model_chained_in | admit |
+a175_model_dict_comprehension_names | admit |
+s51_pylate_reads_module | reject | mutation-during-iteration
+a176_pylate_declines_import | admit |
+r299_model_dict_comprehension_names | reject | model-callbacks
+r300_model_call_escapes | reject | model-callbacks
 r333_budget_module_statements_included | admit |
 r334_budget_root_finding_kept | reject | mutation-during-iteration
 r331_comprehension_target_reads | reject | comprehension-shape, hashing, class-decorator
@@ -346,3 +460,5 @@ r332_root_open_annotations | reject | unmodelled-member
 a192_annotated_local | admit |
 a193_outside_code_excluded_inputs | admit |
 r335_outside_code_closed_list | reject | unmodelled-member
+r336_model_closed_results | reject | model-callbacks, model-contract, unmodelled-member
+r337_model_written_program_values | reject | comprehension-shape, model-callbacks, unmodelled-member

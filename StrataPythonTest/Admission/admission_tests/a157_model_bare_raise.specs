@@ -1,0 +1,1 @@
+lib: Err(Exception){code->int}, fail->int

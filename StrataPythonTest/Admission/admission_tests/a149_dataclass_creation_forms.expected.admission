@@ -18,3 +18,7 @@ redeclared_field unchecked nan-key: PyLate v0 didn't analyse P.__init__
 redeclared_field unchecked comprehension-effects: PyLate v0 didn't analyse P.__init__
 redeclared_field unchecked computed-attribute-name: PyLate v0 didn't analyse P.__init__
 redeclared_field unchecked starred-source: PyLate v0 didn't analyse P.__init__
+inherited_lt checked model-special-methods
+inherited_lt checked model-callbacks
+redeclared_field checked model-special-methods
+redeclared_field checked model-callbacks

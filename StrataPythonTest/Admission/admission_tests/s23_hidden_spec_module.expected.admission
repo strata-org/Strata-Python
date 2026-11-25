@@ -1,2 +1,1 @@
 lib 1:0-1:5 by design rebinding: the program module lib hides the module lib.sub, which the pass models
-main 4:6-4:15 not yet unmodelled-member: lib.sub.f

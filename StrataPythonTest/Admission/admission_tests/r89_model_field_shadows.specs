@@ -1,0 +1,1 @@
+lib: C{fetch->int __len__->int}, D(C){fetch:int __len__:int}, f->int, E{f:int K=f}

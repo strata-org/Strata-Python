@@ -1,0 +1,1 @@
+lib: streams(region:str;name:str)->bool, report(read_tables:typing.Dict[str;bool];failed:typing.Dict[str;bool];streaming:typing.Dict[str;bool])->None, count(sizes:typing.Dict[str;int])->None, maybe(names:typing.Dict[str;int]|None)->None, take(names:typing.Dict[str;bool];n:int)->None

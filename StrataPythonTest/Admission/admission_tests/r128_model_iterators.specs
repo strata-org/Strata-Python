@@ -1,0 +1,1 @@
+lib: pairs->zip, numbered->enumerate[int], mapped->map, fixed->typing.List[int]

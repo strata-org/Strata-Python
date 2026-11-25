@@ -358,6 +358,12 @@ meta def findMethod (c : Specs.ClassDef) (name : String) : IO Specs.FunctionDecl
 meta def expect (cond : Bool) (msg : String) : IO Unit :=
   unless cond do throw <| IO.userError msg
 
+-- A function without a return annotation gets the return type `typing.Any`.
+#guard_msgs in
+#eval runNativeCase "missing_return" fun sigs _ => do
+  let f ← findFn sigs "f"
+  expect (f.returnType.asIdent == some .typingAny) "expected the return type typing.Any"
+
 -- Native `@requires(lambda …: pred)` populates `FunctionDecl.preconditions`, with the
 -- predicate content preserved (`x >= 0`, not a placeholder).
 #guard_msgs in

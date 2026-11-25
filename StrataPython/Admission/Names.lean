@@ -73,6 +73,10 @@ structure NameContext where
   /-- The modules that PySpec specs declare and the program's own modules, with the names each
   one admits as members. They come before the allowlists. -/
   ownMembers : Std.HashMap String (Std.HashSet String) := {}
+  /-- The names of the PySpec model modules that a model imports, through any chain of imports,
+  from a member that the by-design rules deny (`memberByDesign`), each with the rule and that
+  member. -/
+  modelImportDenials : Std.HashMap (String × String) (Rule × String) := {}
   /-- Every module the pass admits, with every prefix of its dotted name (`xml`, `xml.etree`). -/
   modulePaths : Std.HashSet String := {}
   /-- The modules the pass admits themselves, without the packages on the way to them: a spec or
@@ -175,6 +179,13 @@ as a member of that module (`moduleMemberDenied`), with what the rejection's mes
 def memberNameDenied (path name : String) : Option (Rule × String) :=
   (attrDenied name).map (·, "") <|>
     (moduleMemberDenied path name).map (·, moduleMemberDeniedNote path)
+/-- The by-design rule for member `name` of module `path`, whatever the module or its spec admits:
+the rule for the attribute name or for that member of a module (`moduleMemberDenied`), a
+module's `__dict__`, or a denied module. -/
+def memberByDesign (path name : String) : Option Rule :=
+  match attrDenied name <|> moduleMemberDenied path name with
+  | some rule => some rule
+  | none => if name == "__dict__" then some .rigidShapes else moduleDenied (topModule path)
 
 /-- The rejection of an import of module `path`, if it isn't admitted. Only a module that a spec or
 a program module describes itself is admitted, not a package on the way to one, which no spec
@@ -191,7 +202,8 @@ def checkModule (c : NameContext) (path text : String) (r : SourceRange) (packag
     else some (rej c .unmodelledModule r text)
 
 /-- The rejection of member `name` of module `path`, if it isn't admitted. By-design names come
-first, whatever the module or its spec admits; a module's `__dict__` is its namespace. -/
+first, whatever the module or its spec admits; a module's `__dict__` is its namespace. A name that
+a model imports from a member that the by-design rules deny gets that member's rule. -/
 def checkMember (c : NameContext) (path name text : String) (r : SourceRange)
     (read : SubmoduleRead := .submodule) : Option Rejection :=
   let full := s!"{path}.{name}"
@@ -199,6 +211,8 @@ def checkMember (c : NameContext) (path name text : String) (r : SourceRange)
   | some (rule, note) => some (rej c rule r (text ++ note))
   | none =>
     if name == "__dict__" then some (rej c .rigidShapes r text)
+    else if let some (rule, source) := c.modelImportDenials[(path, name)]? then
+      some (rej c rule r s!"{text}, which the PySpec models import from {source}")
     else if c.isModulePath full && read == .submodule then checkModule c full text r
     else if c.isModulePath full then
       some (rej c .unmodelledMember r s!"{text}: {c.imports.unknownReason path name}")
@@ -885,29 +899,23 @@ structure NameReads where
   /-- The members of modules that a read may denote by imports. -/
   members : ImportedReads := {}
 
-/-- What each read of a name in a module denotes by imports (`NameReads`), from the bindings that
-the read may get, as CPython 3.12 resolves it. A read resolves in the innermost enclosing scope
-that binds the name, where a class scope encloses only its own body and a comprehension's first
-iterable lies in the enclosing scope, or in the module scope when a scope on the way declares the
-name `global`, or when no scope binds it. A read that resolves in a class body may get the class's
-bindings and the module's: CPython reads a class body's names in the class's namespace, then in
-the module's globals (`LOAD_NAME`), so a read before the class's own binding gets the module's,
-e.g. a method's default before a later `def` of the name. A scope's bindings of a name are its
-own, and those that the scopes nested in it make after `global` (for the module scope) or
-`nonlocal` declarations of the name: `nonlocal x` binds `x` in the innermost enclosing function
-scope that binds `x` itself. A read that comes before every binding that it may get raises
-`NameError` or `UnboundLocalError`, or gets a builtin, which no binding has. This rests on three
-other rules: they reject a binding of a builtin's name (`checkRebindingIn`), an import in a class
-body (`checkClassDunders`), and a metaclass of a class's own (the metaclass rule, `checkClasses`),
-whose `__prepare__` may put names in the class's namespace before its body runs. With the bases
-that `computed-base` admits, the metaclass of an admitted class is `type` or TypedDict's, whose
-`__prepare__` gives an empty namespace.
-`fromModule pm y` is the module that `from pm import y` binds, if any, and `table` is the module's
-`scopeTable`. One pass with a stack of the open scopes resolves each read; then the bindings of
-each name that each scope's reads may get are summed up once. -/
-def nameReads (stmts : Array (stmt SourceRange)) (ns : Array Node)
-    (fromModule : String → String → Option String) (table : ScopeTable := scopeTable ns) :
-    NameReads := Id.run do
+/-- For each read of a name in a module, in order: its range, its name, the number of the scope
+that it resolves in (0 is the module scope's), and `summary` of the bindings that the read may
+get, as CPython 3.12 resolves it. A read resolves in the innermost enclosing scope that binds the
+name, where a class scope encloses only its own body and a comprehension's first iterable lies in
+the enclosing scope, or in the module scope when a scope on the way declares the name `global`, or
+when no scope binds it. A read that resolves in a class body may get the class's bindings and the
+module's: CPython reads a class body's names in the class's namespace, then in the module's
+globals (`LOAD_NAME`), so a read before the class's own binding gets the module's, e.g. a method's
+default before a later `def` of the name. A scope's bindings of a name are its own, and those that
+the scopes nested in it make after `global` (for the module scope) or `nonlocal` declarations of
+the name: `nonlocal x` binds `x` in the innermost enclosing function scope that binds `x` itself.
+`table` is the module's `scopeTable`, and `extra` holds the starts of the names in a store context
+that read the name too, e.g. the target of `x += v`. One pass with a stack of the open scopes
+resolves each read; then `summary` runs once for each name and scope that reads resolve in. -/
+def readsWith {α : Type} (summary : Array Binding → α) (stmts : Array (stmt SourceRange))
+    (ns : Array Node) (table : ScopeTable := scopeTable ns) (extra : Std.HashSet Nat := {}) :
+    Array (SourceRange × String × Nat × α) := Id.run do
   let moduleScope := byName (scopeBindings stmts)
   let mut stack : Array ReadScope := #[]
   -- Each scope's own bindings, by its number, and the bindings that scopes nested in it make of
@@ -928,7 +936,7 @@ def nameReads (stmts : Array (stmt SourceRange)) (ns : Array Node)
         stack := stack.pop
       else break
     if let .expr (.Name nr x ctx) := n then
-      if !isWrite ctx then
+      if !isWrite ctx || extra.contains nr.start.byteIdx then
         let inner := stack.filter fun s => within nr s.range && !(s.outside.any (within nr ·))
         -- A class scope is seen only by the class's own body.
         let visible := inner.toList.reverse.zipIdx.filter fun (s, i) => !s.isClass || i == 0
@@ -951,6 +959,34 @@ def nameReads (stmts : Array (stmt SourceRange)) (ns : Array Node)
       scopes := scopes.insert s.id s.bindings
       if s.isClass then classScopes := classScopes.insert s.id
       stack := stack.push s
+  let mut summaries : Std.HashMap (Nat × String) α := {}
+  let mut out : Array (SourceRange × String × Nat × α) := #[]
+  for (nr, x, scope) in reads do
+    let key := (scope, x)
+    let s := match summaries[key]? with
+      | some s => s
+      | none =>
+        let module := moduleScope.getD x #[] ++ declared.getD (0, x) #[]
+        let own := if scope == 0 then module
+          else ((scopes.get? scope).bind (·.get? x)).getD #[] ++ declared.getD key #[]
+        summary (if classScopes.contains scope then own ++ module else own)
+    summaries := summaries.insert key s
+    out := out.push (nr, x, scope, s)
+  return out
+
+/-- What each read of a name in a module denotes by imports (`NameReads`), from the bindings that
+the read may get (`readsWith`). A read that comes before every binding that it may get raises
+`NameError` or `UnboundLocalError`, or gets a builtin, which no binding has. This rests on three
+other rules: they reject a binding of a builtin's name (`checkRebindingIn`), an import in a class
+body (`checkClassDunders`), and a metaclass of a class's own (the metaclass rule, `checkClasses`),
+whose `__prepare__` may put names in the class's namespace before its body runs. With the bases
+that `computed-base` admits, the metaclass of an admitted class is `type` or TypedDict's, whose
+`__prepare__` gives an empty namespace.
+`fromModule pm y` is the module that `from pm import y` binds, if any, and `table` is the module's
+`scopeTable`. -/
+def nameReads (stmts : Array (stmt SourceRange)) (ns : Array Node)
+    (fromModule : String → String → Option String) (table : ScopeTable := scopeTable ns) :
+    NameReads := Id.run do
   -- The bindings that a read may get, summed up: the module of the first import and whether every
   -- binding imports that module, and the members that the imports bind it to and whether every
   -- binding imports the first of them.
@@ -967,21 +1003,10 @@ def nameReads (stmts : Array (stmt SourceRange)) (ns : Array Node)
       | none => false
     ((ms.findSome? id).map fun q => (q, ms.all (· == some q)),
       imported.foldl (fun acc mx => if acc.contains mx then acc else acc.push mx) #[], only)
-  let mut summaries : Std.HashMap (Nat × String)
-    (Option (String × Bool) × Array (String × String) × Bool) := {}
   let mut out : NameReads := {}
   let mut seenMixed : Std.HashSet (Nat × String) := {}
-  for (nr, x, scope) in reads do
+  for (nr, x, scope, (module, members, onlyMember)) in readsWith summarize stmts ns table do
     let key := (scope, x)
-    let summary := match summaries[key]? with
-      | some s => s
-      | none =>
-        let module := moduleScope.getD x #[] ++ declared.getD (0, x) #[]
-        let own := if scope == 0 then module
-          else ((scopes.get? scope).bind (·.get? x)).getD #[] ++ declared.getD key #[]
-        summarize (if classScopes.contains scope then own ++ module else own)
-    summaries := summaries.insert key summary
-    let (module, members, onlyMember) := summary
     match module with
     | some (q, true) => out := { out with modules := out.modules.insert nr.start.byteIdx q }
     | some (_, false) =>
@@ -1089,6 +1114,7 @@ type aliases, `exported` says whether another module may import the module's nam
 (`typeUses`), and `scopes` is the module's `scopeTable`. -/
 def nameContext (module : String) (own : List (String × List String))
     (topStmts : Array (stmt SourceRange)) (ns : Array Node) (imports : ImportFacts := {})
+    (modelImportDenials : Std.HashMap (String × String) (Rule × String) := {})
     (aliasValues : Array SourceRange := #[]) (exported := true)
     (scopes : ScopeTable := scopeTable ns) : NameContext :=
   let ownMembers : Std.HashMap String (Std.HashSet String) :=
@@ -1096,7 +1122,7 @@ def nameContext (module : String) (own : List (String × List String))
   let modules : Std.HashSet String := (admittedModules.map (·.1) ++ own.map (·.1)).foldl (·.insert ·) {}
   let modulePaths : Std.HashSet String :=
     modules.fold (fun s m => (modulePrefixes m).foldl (·.insert ·) s) {}
-  let c0 : NameContext := { module, ownMembers, modulePaths, modules, imports, topStmts }
+  let c0 : NameContext := { module, ownMembers, modulePaths, modules, imports, topStmts, modelImportDenials }
   -- The module that each read of a name denotes, by scope: `import a.b` binds `a`;
   -- `import a.b as c` binds `c` to `a.b`; `from p import m` binds `m` when `p.m` is a module.
   let reads := nameReads topStmts ns (table := scopes) fun pm y =>

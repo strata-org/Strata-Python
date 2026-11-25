@@ -1,0 +1,69 @@
+attribute_annotated_binding 12:10-12:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_annotated_binding 14:10-14:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding 13:10-13:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding 15:10-15:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_append 12:14-12:15 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_append 14:14-14:19 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_chain 12:10-12:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_chain 14:10-14:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dict 13:14-13:15 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dict 15:20-15:27 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_bool 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_bool 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_format 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_format 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_index 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_index 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_len 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_len 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_radd 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_radd 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_repr 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_repr 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_str 17:10-17:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_dunder_str 19:10-19:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_iadd 12:10-12:18 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_method 12:10-12:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_method 14:10-14:24 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_methods 12:14-12:22 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_methods 13:23-13:24 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_methods 15:13-15:20 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_module 14:10-14:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_module 16:10-16:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_binding_only 12:10-12:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+attribute_iteration 13:14-13:15 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_append 12:20-12:21 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_append 14:14-14:19 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_insert 11:23-11:24 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_insert 12:20-12:23 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_starred 14:4-14:22 not yet unmodelled-member: list.append(…) with arguments that its signature doesn't take
+class_method_starred 14:16-14:21 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_update 11:24-11:25 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_update 12:31-12:32 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_method_update 14:13-14:22 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+comprehension_target 11:10-11:31 by design comprehension-shape: a comprehension target that isn't a name
+comprehension_target 11:20-11:23 by design model-callbacks: a for, with or comprehension target that writes into a value that the PySpec models give: the values that it binds may not be constants, and the library may call them
+for_attribute_target 15:8-15:11 by design model-callbacks: a for, with or comprehension target that writes into a value that the PySpec models give: the values that it binds may not be constants, and the library may call them
+for_item_target 15:8-15:13 by design model-callbacks: a for, with or comprehension target that writes into a value that the PySpec models give: the values that it binds may not be constants, and the library may call them
+for_tuple_target 11:8-11:14 by design model-callbacks: a for, with or comprehension target that writes into a value that the PySpec models give: the values that it binds may not be constants, and the library may call them
+key_annotated 11:6-11:7 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_function 15:6-15:7 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_function 15:11-15:22 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_function_constant 15:6-15:7 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_instance 15:6-15:9 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_instance 15:13-15:24 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_list 15:7-15:8 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_list 15:12-15:20 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_parameter_iadd 11:6-11:7 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+key_parameter_iadd 11:12-11:23 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+stored_str_class_method 19:10-19:22 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+stored_str_field 20:10-20:22 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+stored_str_method 19:10-19:22 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+stored_str_return 18:10-18:30 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_attribute 18:10-18:28 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_attribute_append 17:14-17:32 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_attribute_name 18:10-18:28 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_attribute_name 20:10-20:17 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_method 13:10-13:27 not yet unmodelled-member: ….evil: a str value has no attribute evil
+str_method 13:10-13:27 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+with_target 23:17-23:20 by design model-callbacks: a for, with or comprehension target that writes into a value that the PySpec models give: the values that it binds may not be constants, and the library may call them

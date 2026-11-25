@@ -1,0 +1,1 @@
+13:58 model-callbacks: a value that isn't a constant, passed to the PySpec model callable _pyhard_aws._pyhard_call_ec2_DescribeRegions at params, which takes it only in the forms that model-callbacks admits: the library may call it

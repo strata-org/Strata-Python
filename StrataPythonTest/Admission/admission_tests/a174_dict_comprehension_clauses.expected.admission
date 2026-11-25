@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: multi-generator-compreh
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: multi-generator-comprehension, unsupported-node
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: multi-generator-comprehension, unsupported-node
 unchecked starred-source: PyLate v0 doesn't analyse the module: multi-generator-comprehension, unsupported-node
+checked model-special-methods
+checked model-callbacks

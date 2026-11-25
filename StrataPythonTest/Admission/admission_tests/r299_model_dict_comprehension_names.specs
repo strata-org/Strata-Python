@@ -1,0 +1,1 @@
+lib: take(names:typing.Dict[str;bool];n:int)->None, call(params:TypedDict(TableName=str))->None, nested(names:typing.Dict[str;typing.List[str]])->None, names(names:typing.List[str])->None, either(names:typing.List[str]|typing.Dict[str;bool])->None, report(read_tables:typing.Dict[str;bool];failed:typing.Dict[str;bool];streaming:typing.Dict[str;bool])->None

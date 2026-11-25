@@ -1,0 +1,6 @@
+15:15-15:21 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+20:8-20:27 not yet generator-expression: a generator expression other than the sole argument of an eager builtin
+21:15-21:21 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+22:13-22:14 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.take at xs, which takes it only in the forms that model-callbacks admits: the library may call it
+28:15-28:21 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+32:13-32:25 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.call at params, which takes it only in the forms that model-callbacks admits: the library may call it

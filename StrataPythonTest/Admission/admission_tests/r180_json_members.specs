@@ -1,1 +1,1 @@
-json: loads, dumps, load, JSONDecodeError, JSONEncoder
+json: loads(s:str)->int, dumps(obj:object)->str, load(fp:object)->int, JSONDecodeError, JSONEncoder

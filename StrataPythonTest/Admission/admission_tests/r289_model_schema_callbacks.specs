@@ -1,0 +1,1 @@
+lib: call(region_name:str;params:TypedDict(TableName=str;ExclusiveStartTableName?=str))->int, report(total:int;failed:typing.List[str];streaming:typing.List[str])->None, count(failed:typing.List[str])->int, put(items:typing.List[TypedDict(Name=str)])->None, nest(xs:typing.List[typing.List[str]])->None, get_buffer->typing.List[str], C{xs:typing.List[int]}, mk->lib.C

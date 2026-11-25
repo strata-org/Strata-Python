@@ -82,12 +82,20 @@ private def int (n : Nat) : AttrValue := .const (.int n)
 private def record (fs : List (String × AttrValue)) : AttrValue :=
   .record (fs.toArray.map fun (k, v) => (Name.base.str k, v))
 
-/-- `py.admission`: the module's checked rules, by ID, and its unchecked rules, by ID with why. -/
-def admissionAttr (checked : Array String) (unchecked : Array (String × String)) : Attr :=
-  (Facts.key ["admission"], record [
+/-- `py.admission`: the module's checked rules, by ID, and its unchecked rules, by ID with why.
+`models` lists the PySpec model modules that the pass reads (`readsModelOf`), also when there are
+none: the verdict holds only for their declarations. For a module that a model value may
+reach, `trustingModels` lists the kinds of the trusted assumptions about PySpec models that the
+whole verdict rests on (`modelTrustKinds`); for any other module, the key is absent. -/
+def admissionAttr (checked : Array String) (unchecked : Array (String × String))
+    (trustingModels : List String := []) (models : List String := []) : Attr :=
+  (Facts.key ["admission"], record <| [
     ("checked", .list (checked.map fun rule => record [("rule", str rule)])),
     ("unchecked", .list (unchecked.map fun (rule, reason) =>
-      record [("rule", str rule), ("reason", str reason)]))])
+      record [("rule", str rule), ("reason", str reason)])),
+    ("models", .list (models.toArray.map str))] ++
+    (if trustingModels.isEmpty then [] else
+      [("trustingModels", .list (trustingModels.toArray.map str))]))
 
 /-- The tags of `v`, if it has a value and every tag is one a fact can state. -/
 def factTags (v : PyLateV0.AbsVal) : Option (List String) :=
@@ -95,18 +103,24 @@ def factTags (v : PyLateV0.AbsVal) : Option (List String) :=
   then none
   else some ((v.tags.map PyLateV0.Tag.render).mergeSort (· ≤ ·))
 
-/-- The facts of module `stmts`, whose verdict is `checked` and `unchecked`, from PyLate v0's
-`run` on it. Every admitted module gets `py.admission`. The hints come only from a run
-that finished within its budget, with no site without states, no unanalysed function and a
-state at every statement that CPython may run, on a module that no other program module imports,
-and whose obligations are all of kinds under which facts stand. -/
+/-- The facts of module `stmts`, whose verdict is `checked` and `unchecked`, with `trustingModels`
+for the trusted assumptions about PySpec models and `models` for the model modules that the pass
+got, from PyLate v0's `run` on it. Every admitted
+module gets `py.admission`. The hints come only from a run that finished within its budget,
+with no site without states, no unanalysed function and a state at every statement that CPython
+may run, on a module that no other program module imports, that no model value may reach
+(`modelValues`, when the verdict lists `model-special-methods` as unchecked), and whose
+obligations are all of kinds under which facts stand. So no hint states the type of a value that
+a model gives. -/
 def factsOf (source : String) (stmts : Array (stmt SourceRange)) (imported : Bool)
-    (run : PyLateRun) (checked : Array String) (unchecked : Array (String × String)) : Facts :=
-  let admission := admissionAttr checked unchecked
+    (run : PyLateRun) (checked : Array String) (unchecked : Array (String × String))
+    (trustingModels : List String := []) (modelValues : Bool := false)
+    (models : List String := []) : Facts :=
+  let admission := admissionAttr checked unchecked trustingModels models
   let onlyVerdict : Facts := { module := #[admission] }
   match run with
   | .ran obligations [] [] [] details =>
-    if imported || !obligations.all (factsStandUnder ·.kind) then onlyVerdict else
+    if imported || modelValues || !obligations.all (factsStandUnder ·.kind) then onlyVerdict else
     match nodeMap (PyLateV0.Label.Src.of source) stmts with
     | none => onlyVerdict
     | some nodes =>

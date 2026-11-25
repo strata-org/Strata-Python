@@ -1,0 +1,16 @@
+12:7-12:23 not yet unmodelled-member: import lib.K as k_alias: lib may bind K to a value other than the module lib.K
+14:21-14:24 not yet unmodelled-member: from nomodel2 import sub: nomodel2 is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what nomodel2.sub reads
+15:7-15:31 not yet unmodelled-member: import nomodel2.sub as nm_alias: nomodel2 is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what nomodel2.sub reads
+19:4-19:14 by design model-names: C.nope: the model of C doesn't define nope
+22:4-22:5 by design model-names: C may stand for a PySpec model module or class, and the pass can't tell which
+26:4-26:12 not yet global-nonlocal: a global statement
+30:4-30:5 by design model-names: D may stand for a PySpec model module or class, and the pass can't tell which
+35:11-35:12 by design model-names: F may stand for a PySpec model module or class, and the pass can't tell which
+39:4-39:12 not yet global-nonlocal: a global statement
+44:4-44:5 by design model-names: E may stand for a PySpec model module or class, and the pass can't tell which
+45:17-45:26 not yet unmodelled-member: lib.other: lib may bind other to a value other than the module lib.other
+45:17-45:26 by design model-names: other may stand for a PySpec model module or class, and the pass can't tell which
+46:8-46:13 not yet unmodelled-member: lib.K: lib may bind K to a value other than the module lib.K
+46:8-46:13 by design model-names: K may stand for a PySpec model module or class, and the pass can't tell which
+47:10-47:17 by design model-names: k_alias may stand for a PySpec model module or class, and the pass can't tell which
+48:19-48:30 not yet unmodelled-member: nomodel.sub: nomodel is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what nomodel.sub reads

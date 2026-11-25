@@ -1,0 +1,1 @@
+10:4-10:18 by design model-contract: the PySpec model callable storage.client called, whose return value may hold a value of a type that the pass doesn't follow: the return type of storage.Client.list_buckets is None, about which the IR states nothing

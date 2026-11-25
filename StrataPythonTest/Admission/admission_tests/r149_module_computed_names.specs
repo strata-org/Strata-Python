@@ -1,1 +1,1 @@
-sys: setrecursionlimit, excepthook, setprofile, unraisablehook
+sys: setrecursionlimit(limit:int)->None, excepthook->None, setprofile->None, unraisablehook->None

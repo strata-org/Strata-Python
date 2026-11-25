@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0's run has no states after a guaranteed error, a nam
 unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+checked model-special-methods
+checked model-callbacks

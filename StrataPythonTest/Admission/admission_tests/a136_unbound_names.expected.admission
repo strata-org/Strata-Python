@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: handler-name-collision
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: handler-name-collision
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: handler-name-collision
 unchecked starred-source: PyLate v0 doesn't analyse the module: handler-name-collision
+checked model-special-methods
+checked model-callbacks

@@ -1,0 +1,40 @@
+17:4-17:11 by design model-contract: the PySpec model callable lib.open_fn called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.open_fn is Any
+18:4-18:15 by design model-contract: the PySpec model callable lib.untyped called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.untyped is missing
+19:4-19:14 by design model-contract: the PySpec model callable lib.obj_fn called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.obj_fn is object
+21:4-21:10 by design model-contract: the PySpec model callable lib.mk called, whose return value may hold a value of a type that the pass doesn't follow: the field v of lib.A is Any
+22:4-22:9 by design model-contract: the PySpec model class lib.A called, whose instances may hold a value of a type that the pass doesn't follow: the field v of lib.A is Any
+23:4-23:13 by design model-names: the PySpec model function lib.M.run used as a value
+24:4-24:12 by design model-contract: the PySpec model callable lib.pick called, whose return value may hold a value of a type that the pass doesn't follow: the field v of lib.A is Any
+25:4-25:12 by design model-contract: the PySpec model callable lib.pick called, whose return value may hold a value of a type that the pass doesn't follow: the field v of lib.A is Any
+29:4-29:12 by design model-contract: the PySpec model callable lib.pick called, whose return value may hold a value of a type that the pass doesn't follow: the field v of lib.A is Any
+35:8-35:20 by design model-contract: err.response, a field of the caught PySpec model class lib.Err, whose value may be of a type that the pass doesn't follow: the field response of lib.Err is a generic without type arguments
+38:4-38:11 by design model-contract: the PySpec model callable lib.sel called, whose return value may hold a value of a type that the pass doesn't follow: the field v of lib.A is Any
+39:8-39:15 by design model-contract: the PySpec model callable lib.make called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.make is Any
+40:12-40:19 by design model-contract: the PySpec model callable lib.C.get called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.C.get is Any
+41:13-41:20 by design model-names: L may stand for a PySpec model module or class, and the pass can't tell which
+42:11-42:18 by design model-names: G may stand for a PySpec model module or class, and the pass can't tell which
+43:11-43:18 by design model-names: T, a type alias of a PySpec model, used outside an annotation
+44:30-44:37 by design model-names: T, a type alias of a PySpec model, used outside an annotation
+45:6-45:11 by design model-names: Y may stand for a PySpec model module or class, and the pass can't tell which
+46:11-46:12 by design model-names: Y may stand for a PySpec model module or class, and the pass can't tell which
+47:11-47:16 by design model-names: Y may stand for a PySpec model module or class, and the pass can't tell which
+48:9-48:16 by design model-names: Q may stand for a PySpec model module or class, and the pass can't tell which
+49:10-49:25 by design model-names: lib.ok_fn.cache: the model of lib.ok_fn doesn't define cache
+50:15-50:30 by design model-names: lib.ok_fn.cache: the model of lib.ok_fn doesn't define cache
+51:15-51:26 by design model-names: lib.ok_fn.extra: the model of lib.ok_fn doesn't define extra
+52:14-52:24 by design model-names: lib.M.ok.x: the model of lib.M.ok doesn't define x
+53:12-53:30 not yet unmodelled-dunder: ….__name__
+53:12-53:30 by design model-names: lib.ok_fn.__name__: the model of lib.ok_fn doesn't define __name__
+54:12-54:29 by design model-names: the PySpec model function lib.Good.__init__ used as a value
+55:12-55:29 by design model-contract: the PySpec model callable lib.Good.__init__ called, whose return value may hold a value of a type that the pass doesn't follow: lib.Good.__init__ has no declaration
+55:30-55:36 not yet unmodelled-builtin: object other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+60:11-60:12 by design model-names: g may stand for a PySpec model module or class, and the pass can't tell which
+63:17-63:26 by design model-names: the PySpec model function lib.ok_fn used as a value
+64:10-64:19 by design model-names: the PySpec model function lib.ok_fn used as a value
+65:14-65:23 by design model-names: the PySpec model function lib.ok_fn used as a value
+66:14-66:23 by design model-names: the PySpec model function lib.ok_fn used as a value
+66:24-66:27 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+67:10-67:21 by design model-contract: the PySpec model callable lib.get_cls called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.get_cls is a class object, builtins.type[...]
+68:9-68:19 by design model-contract: the PySpec model callable lib.td_any called, whose return value may hold a value of a type that the pass doesn't follow: the type alias lib.RAny, at the key Extra, is Any
+69:10-69:21 by design model-contract: the PySpec model callable lib.td_bare called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.td_bare is typing.TypedDict, which the stub rule doesn't follow
+74:14-74:20 by design model-contract: the PySpec model class lib.E2 called, whose instances may hold a value of a type that the pass doesn't follow: lib.E2 has the base builtins.Exception

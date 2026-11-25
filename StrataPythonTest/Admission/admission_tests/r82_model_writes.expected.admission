@@ -1,0 +1,8 @@
+4:0-4:7 by design rigid-shapes: ….x written on a library or builtin object
+4:0-4:7 by design rigid-shapes: C.x written: C is a PySpec model class
+5:4-5:15 by design rigid-shapes: del ….fetch
+6:0-6:15 by design rigid-shapes: ….Inner written on a library or builtin object
+6:0-6:15 by design rigid-shapes: Outer.Inner written: Outer is a PySpec model class
+7:0-7:15 by design rigid-shapes: ….Inner written on a library or builtin object
+7:0-7:15 by design rigid-shapes: Outer.Inner written: Outer is a PySpec model class
+7:0-7:15 by design model-names: the PySpec model class Outer.Inner used as a value

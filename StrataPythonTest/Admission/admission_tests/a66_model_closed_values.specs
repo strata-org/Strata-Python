@@ -1,0 +1,1 @@
+lib: ok_fn->int, Good{x:int get->int}, ~pick(service:'closed')->Good, ~pick(service:'open')->A, A{v:Any}, E2(Exception){code:int}, ~sel(a:str;b:'z';c:'x')->A, ~sel(a:str;b:'x';c:str)->Good, D{x:int __init__->None}, type R=TypedDict(Name=str;Count=int), td_ok->R, type RPartial=TypedDict(Name=str;Count?=int), td_partial->RPartial, Eq{__eq__->bool}

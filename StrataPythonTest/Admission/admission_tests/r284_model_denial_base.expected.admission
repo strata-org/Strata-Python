@@ -1,0 +1,1 @@
+4:0-4:10 by design introspection: the PySpec model class lib.E, whose instances may read K, which the PySpec models bind to sys.setrecursionlimit: an instance may reach the module without its class named, e.g. in except Exception as e, since the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it

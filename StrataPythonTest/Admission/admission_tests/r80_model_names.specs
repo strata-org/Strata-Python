@@ -1,0 +1,2 @@
+lib: C{fetch->int}, C.N{}, D(C){go->int}, Outer{}, Outer.Inner{ping->int}, type T, ghost g, S{K=In J=K}, S.In{ping->int}, B{ping->int}, X{ping->int}, W{K=B B=X}
+lib2: R=lib.C

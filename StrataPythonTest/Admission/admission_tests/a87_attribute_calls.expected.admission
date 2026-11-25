@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: banned-builtin, starred
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: banned-builtin, starred-arg
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: banned-builtin, starred-arg
 unchecked starred-source: PyLate v0 doesn't analyse the module: banned-builtin, starred-arg
+checked model-special-methods
+checked model-callbacks

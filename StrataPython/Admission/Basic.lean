@@ -204,6 +204,46 @@ inductive Rule where
   | getitemIteration
   /-- A TypedDict operation that changes its declared shape, which PyLate v0 finds. -/
   | typedDictShape
+  /-- A name that a PySpec model class doesn't define, read from the class; a model class used
+  as a value, subscripted or read through an instance; a model type alias used outside an
+  annotation; a model function or method used other than as a callee; a name that may stand for
+  a model module or class; or models that can't be read. The rule rests on the trusted assumption
+  `faithful-models` (docs/PythonToDyn.md §6.10), and an admitted verdict rests on it too, not only
+  the rules that the verdict lists as checked. -/
+  | modelNames
+  /-- An operation on an instance of a PySpec model class that CPython performs through a special
+  method, which no model class of the instance's MRO defines as CPython looks it up. -/
+  | modelSpecialMethods
+  /-- A use of a PySpec model function, method or class that gives the program a value of a type
+  that the pass doesn't follow (CGEN-10). The rule rests on two of the trusted assumptions of
+  docs/PythonToDyn.md §6.10. By `faithful-models`, a model's declared types are the library's: a
+  subclass that the library has and the model doesn't declare adds no member, special methods and
+  `__getattr__` included, and every member that it overrides keeps the model's declared type and
+  contract. The other is `model-element-types`, §12.9's *Model values* and *Model returns*.
+
+  Below the top level of a value that a call returns or of a field's value, the type is open the
+  same way for both (`modelTypeOpen`): a model's TypedDict, for example, is closed in its declared
+  keys when the types of their values are, also with a key that may be missing (`total=False` or
+  `NotRequired`). At the top level, a returned value needs a test of the IR's return clause,
+  while a field's value rests on the trust alone. The pass decides this at the call that gives the
+  value. A part that the program wrote needs no trust: it is a value that the program already
+  held. At a parameter that a model class annotates and at a field read from a caught model
+  exception, whose value the program may have written, it only rejects a declared type that is
+  open. Every later read of what a model value holds, a read of a key that may be missing, and
+  every operation that may see a key that a TypedDict doesn't declare fall to the analysis-based
+  rule `model-special-methods`, which a later stage checks. An admitted verdict rests on these
+  assumptions too, not only the rules that the verdict lists as checked, and `py.admission` lists
+  them under `trustingModels` (`modelTrustKinds`). -/
+  | modelContract
+  /-- A value that may be a program callable, handed to a PySpec model call or written into a
+  value that the models give: the library may call it, which runs program code
+  (docs/PythonToDyn.md §6.10, item 5). In every overload that the call may pick, a scalar
+  parameter, e.g. of `int`, `str` or a model class, takes any argument (`Models.takesAnyArgument`),
+  and a schema-closed one, e.g. of `List[str]` or a TypedDict of `str` members, takes the displays
+  and names that `Models.argumentAdmitted` admits; any other parameter takes only constants and
+  displays of constants. A call or a write that the rules don't resolve falls to the
+  analysis-based rule of the same name. -/
+  | modelCallbacks
   deriving DecidableEq, Repr, Inhabited
 
 /-- The rule's ID in diagnostics and tests. -/
@@ -261,6 +301,10 @@ def Rule.id : Rule → String
   | .mutationDuringIteration => "mutation-during-iteration"
   | .getitemIteration => "getitem-iteration"
   | .typedDictShape => "typed-dict-shape"
+  | .modelNames => "model-names"
+  | .modelSpecialMethods => "model-special-methods"
+  | .modelContract => "model-contract"
+  | .modelCallbacks => "model-callbacks"
 
 /-- Every rule (`Rule.mem_all`). -/
 def Rule.all : List Rule :=
@@ -273,7 +317,8 @@ def Rule.all : List Rule :=
    .walrus, .lambdaParameters, .classBody, .comprehensionShape, .generatorExpression, .slice,
    .dictUnpacking, .matchStatement, .typeParameters, .valueConstant, .unmodelledSyntax,
    .defaultAnnotation, .typingNameBinding,
-   .mutationDuringIteration, .getitemIteration, .typedDictShape]
+   .mutationDuringIteration, .getitemIteration, .typedDictShape, .modelNames,
+   .modelSpecialMethods, .modelContract, .modelCallbacks]
 
 /-- `Rule.all` lists every rule. -/
 theorem Rule.mem_all (r : Rule) : r ∈ Rule.all := by
@@ -292,16 +337,16 @@ def Rule.summary : Rule → String
   | .identity => "`id` other than as a positional argument of `print` or as an operand of `==` or `!=` against another `id(...)`, and `is` other than against `None`, `True` or `False`"
   | .hashing => "a hash that disagrees with equality, or a dataclass without `frozen=True`"
   | .annotations => "an annotation that is not a type, that reads a name not bound once before it or a member of another program module not bound once at that module's top level, or that CPython 3.12 can't evaluate, e.g. `int | \"K\"`, `List[Optional]`, `Optional[int, str]`, `List[\"class\"]` or `K[int]` for a plain class `K`. A module-level type alias is a name bound once at the module's top level to a value that names a typing member or subscripts a builtin generic. CPython evaluates its value at once, so the value gets the same check, e.g. `B = Dict[int]` is rejected. A form that CPython evaluates but the rules don't model yet, e.g. `Callable[...]` or a string forward reference that isn't a dotted name, is `unmodelled-member`"
-  | .moduleValue => "a module used as a value"
+  | .moduleValue => "a module used as a value, by a name or an attribute chain, e.g. `[p.q]` after `import p.q`, `getattr(p, \"q\")`, or `[k]` after `k = lib` for a PySpec model module `lib`, anywhere but as the base of an attribute read"
   | .rigidShapes => "a write that adds or deletes an attribute or a module's global, e.g. `del x` at the module level, or a module-level `except E as e` when the module reads `e` outside the handlers that bind it, a write of a class's attribute after its class statement, a write of an attribute of a builtin value that the syntax shows, e.g. `[1].x = 2`, or `xs.append = 5` after `xs = [1]`, any use of an object's `__dict__` (a read too), or a write to another module's attribute"
   | .frozenClassGraph => "a write to `__class__`, `__bases__` or `__mro__`, or a `__class__` field declared in a class body"
-  | .mroBypass => "an override that bypasses the class hierarchy, an attribute hook, or `__new__`, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass"
+  | .mroBypass => "an override that bypasses the class hierarchy, an attribute hook, or `__new__`, or a name that a subclass of a builtin collection defines and that the collection has or that its C code calls, e.g. `upper` on a `str` subclass or `__missing__` on a `dict` subclass; a `__call__` that a program class defines, when a program class that inherits it has a builtin class other than `object` or a model class in its MRO, e.g. in `class S(str)`, since an instance may pass a parameter of a model callable that takes a `str`, and the library may call it (`model-callbacks`); and `isinstance` or `issubclass` with a PySpec model class whose MRO holds `abc.ABC`, `typing.Protocol` or a class of `collections.abc`, whose metaclass decides the test"
   | .classNamespace => "a class body whose names depend on run-time values, or that binds a name twice"
   | .metaclass => "a metaclass, a class keyword other than `metaclass=`, or a TypedDict's `total=` other than a literal `True` or `False`"
   | .rebinding => "a second binding of a name that class declarations rely on, a class statement in a loop, a binding of a builtin's name (in a class body, one that the class body reads outside its methods), a program module that hides one of CPython's own modules or a module that the pass models, a name that one scope binds both to a module and to another value, or, in a package `p` with a program submodule `p.q`, a binding of `q` other than the import of that submodule, a read of `q` that no scope binds, or a read of `q` in a class body that also binds `q`, which may still get the module's `q`: importing `p.q` binds `q` in `p`"
   | .importCycle => "modules of the program that import each other in a cycle"
-  | .unmodelledModule => "a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have"
-  | .unmodelledMember => "a member of an admitted module that has no model yet, or a member of another program module that the module doesn't bind once at its top level, outside compound statements; a read of an attribute that the list of builtins (`Admission/Builtins.lean`) doesn't hold where the receiver may have it, e.g. `x.hex()`, which may read `float.hex`, or that a builtin value, function or class that the syntax shows doesn't have, where another type has it, e.g. `\"a\".append`; a read `K.n` of a program class `K` that no class of its MRO binds, `K.mro`, and an attribute of a program function; a plain read or a `getattr` without a default of a name that no type, no program class and no spec has, which raises AttributeError, in a program that writes or reads attributes by computed names, or in a program that imports a module of the specs or has a root function whose parameter's annotation admits a builtin type that the set lacks; a call of a data attribute, e.g. `(1).real()`, and a call of a method of a builtin value or class that the syntax shows, with arguments that its signature doesn't take; and a member of `sys` or `json` called with arguments that none of its admitted forms takes, or, if its admitted forms are only some of CPython's, used other than as a callee, e.g. `f = json.loads`"
+  | .unmodelledModule => "a module that has no model or spec yet, also a package that has none itself, whatever the modules below it have, and a CPython module other than `sys`, `json`, `typing` and `dataclasses`, also when a model describes it, e.g. `timeit`"
+  | .unmodelledMember => "a member of an admitted module that has no model yet, or a member of another program module that the module doesn't bind once at its top level, outside compound statements; a read of an attribute that the list of builtins (`Admission/Builtins.lean`) doesn't hold where the receiver may have it, e.g. `x.hex()`, which may read `float.hex`, or that a builtin value, function or class that the syntax shows doesn't have, where another type has it, e.g. `\"a\".append`; a read `K.n` of a program class `K` that no class of its MRO binds, `K.mro`, and an attribute of a program function; a plain read or a `getattr` without a default of a name that no type, no program class and no class of the PySpec models has, which raises AttributeError, in a program that writes or reads attributes by computed names, in a module that a value that a model gives may reach, or in a program with a root function whose parameter's annotation admits a builtin type that the set lacks; a call of a data attribute, e.g. `(1).real()`, and a call of a method of a builtin value or class that the syntax shows, with arguments that its signature doesn't take; and a member of `sys` or `json` called with arguments that none of its admitted forms takes, or, if its admitted forms are only some of CPython's, used other than as a callee, e.g. `f = json.loads`"
   | .unmodelledBuiltin => "a builtin that has no model yet, `print` with `file=` or `**`, which calls the write method of the object that it gets, and `print` other than as a callee, where a call that the rules don't see may pass it `file=`; `int`, `float`, `bool`, `complex` or `object` other than as a type; a call of a builtin with arguments that none of its admitted forms takes, e.g. `iter(f, sentinel)`; and a builtin whose admitted forms are only some of CPython's, e.g. `min` or `iter`, other than as a callee, where a call that the rules don't see may use another form"
   | .unmodelledDunder => "a dunder attribute or method that has no model yet, a dunder read on a builtin value, function or class that the syntax shows, e.g. `[].__len__()` or `iter.__call__`, or on a receiver that may be one, e.g. `(K if c else list).__len__`, a dunder read on a program class or on an instance of one that no class body of its MRO binds before a class outside the program, e.g. `D.__len__` or `D().__len__()` for `class D(list)`, a dataclass's generated `__init__`, or `K().__repr__()` for a class `K` whose body doesn't bind `__repr__`, a dunder read on a value whose type the syntax doesn't show, e.g. `x.__len__()` on a parameter `x` or `self.__len__()` on a method's first parameter, which a call through the class may pass any value, other than on `super()` in a method, and `__mro__` other than on a program class"
   | .computedName => "a name of `getattr`, `hasattr`, `setattr` or `delattr` that attribute syntax can't spell, e.g. `\"a-b\"`, or `\"__x\"` inside a class, which CPython doesn't rename; `getattr` or `hasattr` used other than as a callee; or a format string that may read attributes or items"
@@ -335,6 +380,10 @@ def Rule.summary : Rule → String
   | .mutationDuringIteration => "a loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise, so this may also reject a program that raises before the loop"
   | .getitemIteration => "iteration through `__getitem__` without `__iter__`"
   | .typedDictShape => "a TypedDict operation that changes its declared shape"
+  | .modelNames => "a name that a PySpec model class doesn't define, read from the class (`C.extra`); a model class used other than as a callee, an attribute's base, an annotation, an `except` type, a class that `isinstance` or `issubclass` tests against, or a base; a model class subscripted, or read through an instance; a model type alias used outside an annotation; a model function or method used other than as a callee, or an attribute of one; a submodule `p.q` read before the module loads it, or one whose package's model also binds `q`; a name whose bindings don't agree on whether it stands for a model module or class, e.g. `from lib import C` and `C = 5`; a model class whose MRO the pass can't compute, e.g. one with a standard-library base such as `enum.Enum`, or a module that an instance of it may reach; or PySpec models that can't be read, e.g. two inputs of one module. The rule trusts the models: an admitted verdict, not only the checked rules, rests on what they say the library defines"
+  | .modelSpecialMethods => "an operation on a fresh instance of a PySpec model class (e.g. `len(C())`) whose special method no model class of its MRO defines, as CPython looks it up, unless a model class of the MRO declares `__new__`, which may give an instance of another class"
+  | .modelContract => "a call of a PySpec model function or method whose return type is open, or one that the IR's return test gives no test for, e.g. `None`, `list[int]` or `int | datetime.datetime`, since the IR states nothing about such a value, unless the return type is `None` alone and the call's value is discarded; a call of a model class whose instances may hold a value of an open type, a parameter of a function or a method, not a stub, or a field of a dataclass, which is a parameter of the `__init__` that the dataclass gets, whose annotation may hold an instance of such a model class, also through a string, a container, or a field of a program class or a TypedDict, a call of `__init__` through an instance whose value isn't discarded, or a read of an open field of a model exception that an `except ... as` caught; open is as for `stub-contract`, and below the top level of a value that a call returns or of a field's value, the element types, e.g. the `int`s of a `List[int]`, and the values of a TypedDict's declared keys count as declared by the trusted assumption about element types, §12.9's *Model values* and *Model returns*; a model's TypedDict is closed in its declared keys when the types of their values are, and may have other keys, with values of any type, which `model-special-methods` covers; a model class's field is also open when its type nests type arguments deeper than 16 levels, where the IR's record stops, a conservative choice; a call's string arguments pick among a function's overloads. An admitted verdict, not only the checked rules, rests on the models' declared types and on that trusted assumption, which `py.admission` lists under `trustingModels`"
+  | .modelCallbacks => "a value that may be a program callable, handed to a call of a PySpec model function, method or class, or written into a value that the models give: the library may call it, which runs program code (docs/PythonToDyn.md §6.10, item 5). In each overload that the call may pick, a scalar parameter, whose declared type has only literals, `None`, `int`, `float`, `complex`, `bool`, `str`, `bytes`, `bytearray` and model classes without a metaclass of their own, without type arguments, takes any argument, since the IR's requires clause tests it. A schema-closed parameter, whose type at every depth is such a scalar, a `List`, `Sequence`, `Dict` or `Mapping` of schema-closed types, or a TypedDict of schema-closed members, takes a display whose parts the types of their positions take, where a TypedDict position takes only a dict display whose keys are literal strings that it declares, and the name of a list or a dict of scalars that a function binds once to a display, or of a dict that it binds once to a dict comprehension, and passes from its own body, writes only in statements before the call's own, in the function's body and outside every loop around the call, and reads elsewhere only by pure reads, anywhere, lambdas included, where the name itself stands in the position: the whole argument of `len` or the first argument of `isinstance`, an iteration, an operand of a chain of `in` and `not in` that is the chain's last or whose next operand is a constant or a display, a subscript load, or a call of `keys`, `values`, `items`, `get`, `count`, `index` or `copy`. A name bound once to a dict comprehension passes only at a parameter whose every part with type arguments is a mapping, e.g. `Optional[Dict[str, bool]]` but not `Union[List[str], Dict[str, bool]]`. Inside the call, the name passes only as an argument, a keyword argument's value or an element of a display argument, through displays only, and never inside `*x` or `**x`; any other occurrence there counts as one outside the call, e.g. the second `d` of `take(d, keep(d))`. No read gives a name or another call the container, a view or a copy of it: a scalar read (a subscript load, or `get`, `count` or `index`) stands only in a comparison, a `not`, `and` or `or`, or a test, and a view or a copy (`keys`, `values`, `items` or `copy`) only as an iteration's source, a comparison's operand or a whole statement. A read in a comprehension counts only if an eager builtin, e.g. `all`, consumes the comprehension at once. A TypedDict's `Required`, `NotRequired` and `ReadOnly` members are read as their types. Any other parameter, e.g. one whose type holds `Any`, `object`, a type variable, `Callable`, `Exception` or a lazy type, takes only constants and displays of constants, so a generator passed to a model call stays rejected. So `lib.upload(\"f\", 1)` is admitted for `upload(name: str, cb: Any)`, and `lib.upload(\"f\", progress)`, `lib.upload(\"f\", [progress])` and `lib.upload(\"f\", xs.append)` are rejected. A starred argument `*x` may fill every positional parameter from its position on, and so may each later positional argument; `**x` may fill every parameter. A mutating method call, e.g. `append`, an attribute or item store and `x += v`, on a value that the models give, through a name or a chain that the rules resolve, a model call that it holds, or a read of a name that may get a binding whose value holds a model call or a read of such a name anywhere, also through a subscript or an attribute, e.g. `y = x` or `n = c.nxt`, take only constants and displays of constants. So do an item store's key and a call of a mutating method through its builtin class, `list`, `dict` or `set`, for its first argument, e.g. `list.append(xs, f)`, and a `for`, `with` or comprehension target that stores into a value that the models give is rejected, e.g. `for c.a in [f]`. In a module that a model value may reach, a `setattr` call with a starred argument among its first three is rejected, whatever its receiver. A call or a write that the rules don't resolve falls to the analysis-based rule `model-callbacks`, which is unchecked in a module that a model value may reach. The rule relies on the class rules: a program subclass of `int`, `float`, `complex`, `bool` or a model class is rejected (`computed-base`), and so is any use of `bytes` and `bytearray` (`unmodelled-builtin`, `raw-memory`); a program subclass of `str` defines no name that `str` has and no `__call__` (`mro-bypass`). So a value at a scalar position can't be called as program code. The other dunders of a `str` subclass, e.g. `__index__`, and a callable that the program stores in an object that the library holds fall under the half of item 5 that stays a trust"
 
 /-- Where the rule comes from: the restriction IDs of docs/PyHardInputRestrictions.md §3, such as
 CGEN-2; a section of POMAD (StrataPython/Admission/PyLateV0/doc/POMAD.md); CPython 3.12's
@@ -365,7 +414,7 @@ def Rule.source : Rule → String
   | .generator => "CGEN-6"
   | .coroutine => "CGEN-7, CMPR-5"
   | .classDecorator => "CGEN-8"
-  | .stubContract | .stubForwardReference => "CGEN-10"
+  | .stubContract | .stubForwardReference | .modelContract | .modelCallbacks => "CGEN-10"
   | .globalNonlocal => "BIND-1"
   | .walrus => "BIND-2"
   | .lambdaParameters => "BIND-3"
@@ -380,6 +429,7 @@ def Rule.source : Rule → String
   | .defaultAnnotation | .typingNameBinding => "docs/PythonToDyn.md §11"
   | .mutationDuringIteration => "CMPR-3"
   | .typedDictShape => "POMAD §4.9"
+  | .modelNames | .modelSpecialMethods => "docs/PythonToDyn.md §11, The admission rule for PySpec models"
   | .moduleValue | .keysBinding | .unmodelledSyntax => "docs/PythonToDyn.md §11"
 
 /-- Whether the rule rejects by design or not yet. -/
@@ -391,7 +441,7 @@ def Rule.reason : Rule → Reason
   | .frozenClassGraph | .mroBypass | .classNamespace | .metaclass | .rebinding | .importCycle
   | .classCreation | .syntaxError | .exceptClause | .functionDecorator | .classDecorator
   | .stubContract | .comprehensionShape | .mutationDuringIteration | .getitemIteration
-  | .typedDictShape => .byDesign
+  | .typedDictShape | .modelNames | .modelSpecialMethods | .modelContract | .modelCallbacks => .byDesign
 
 /-- A rejected construct. -/
 structure Rejection where

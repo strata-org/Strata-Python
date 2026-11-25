@@ -1,1 +1,1 @@
-json: loads, dumps
+json: loads(s:str)->int, dumps(obj:object)->str

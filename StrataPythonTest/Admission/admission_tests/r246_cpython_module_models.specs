@@ -1,0 +1,7 @@
+timeit: timeit->float
+pdb: run->None
+os: chdir->None
+math: sqrt->float
+typing: Sequence{}
+dataclasses: is_dataclass->bool
+lib: t=timeit.timeit

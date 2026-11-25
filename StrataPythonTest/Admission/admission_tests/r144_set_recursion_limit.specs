@@ -1,1 +1,1 @@
-sys: setrecursionlimit
+sys: setrecursionlimit(limit:int)->None

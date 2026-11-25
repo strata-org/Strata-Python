@@ -17,6 +17,8 @@ public import StrataPython.Admission.SyntaxProps
 public import StrataPython.Admission.RestrictionsProps
 public import StrataPython.Admission.Analysis
 public import StrataPython.Admission.Facts
+public import StrataPython.Admission.Models
+public import StrataPython.Admission.ModelTableProps
 public import StrataPython.Dyn.Scope
 
 /-! # The admission pass
@@ -32,7 +34,9 @@ Some by-design restrictions need facts that only an analysis finds, e.g. a dict 
 iterated. For a program that passes the syntactic rules, the pass runs PyLate v0 on each module
 (`Admission/Analysis.lean`). A violation that PyLate v0 finds for certain rejects the program.
 Otherwise the verdict lists each such rule as unchecked, with the reason, and a later stage must
-check it: nothing proves that PyLate v0's analysis covers CPython 3.12's runs.
+check it: nothing proves that PyLate v0's analysis covers CPython 3.12's runs. The one exception is
+`model-special-methods`, which is checked in a module that no model value may reach and that no
+other program module imports.
 -/
 
 namespace StrataPython.Admission
@@ -45,26 +49,27 @@ public section
 /-- A module of the program: its dotted name, its statements and its source text. The rules key the
 AST's nodes by their source positions, nest them by their ranges and compare positions for order,
 and the pass trusts nothing about those positions: it rejects source texts whose positions the
-exporter gets wrong, and checks that the ranges nest as the tree does. It rejects a module that
-comes without its text, or whose text has a carriage return that no line feed follows, or a coding
-declaration of an encoding that may decode the text otherwise than UTF-8 does
-(`sourceFormProblems`). Without these, the exporter's positions are the nodes' byte offsets in the
-text, except after a byte order mark, which puts every position of the first line three bytes before
-its text; that keeps every comparison of positions that the rules make. It rejects a module whose
-statements, expressions, parameters, import aliases, blocks of statements and `except` clauses don't
-nest, by their ranges, as the tree nests them, or don't lie in their order, or whose nodes start at
-or after the end of the node that holds them, beyond what CPython's parser and the verify command's
-call rewrite give (`nestingProblem?`). And it rejects a module where two names, import aliases,
-parameters, `def` or `class` statements, lambdas or comprehensions start at one byte, which
-CPython's parser never gives (`sharedStarts`). The verdict is about these statements: that they mean
-what `source` means is a trusted assumption of a caller that rewrites them, not of the pass. -/
+exporter gets wrong, and checks that the ranges nest as the tree does (docs/PythonToDyn.md §6.10,
+*The trees that the pass checks*). It rejects a module that comes without its text, or whose text
+has a carriage return that no line feed follows, or a coding declaration of an encoding that may
+decode the text otherwise than UTF-8 does (`sourceFormProblems`). Without these, the exporter's
+positions are the nodes' byte offsets in the text, except after a byte order mark, which puts every
+position of the first line three bytes before its text; that keeps every comparison of positions
+that the rules make. It rejects a module whose statements, expressions, parameters, import aliases,
+blocks of statements and `except` clauses don't nest, by their ranges, as the tree nests them, or
+don't lie in their order, or whose nodes start at or after the end of the node that holds them,
+beyond what CPython's parser and the verify command's call rewrite give (`nestingProblem?`). And it
+rejects a module where two names, import aliases, parameters, `def` or `class` statements, lambdas
+or comprehensions start at one byte, which CPython's parser never gives (`sharedStarts`). The
+verdict is about these statements: that they mean what `source` means is a trusted assumption of a
+caller that rewrites them, not of the pass. -/
 structure Module where
   name : String
   stmts : Array (stmt SourceRange)
   /-- Whether the module is a package's `__init__`, named by the package. -/
   isPackage : Bool := false
-  /-- The module's source text. The pass checks `stmts` against it (`Module`), and PyLate v0 needs
-  it for its line numbers. -/
+  /-- The module's source text. The pass checks `stmts` against it (`Module`; docs/PythonToDyn.md
+  §6.10), and PyLate v0 needs it for its line numbers. -/
   source : String := ""
 
 /-- A by-design restriction that needs an analysis to decide. -/
@@ -96,6 +101,29 @@ inductive AnalysisRule where
   /-- A starred assignment target, `a, *b = e`, whose source isn't a builtin container: a tuple,
   list, dict, set, str or range (UNPK-1). -/
   | starredSource
+  /-- An operation on an instance of a PySpec model class that the syntactic rule
+  `model-special-methods` doesn't check, e.g. on a variable that holds one, `{**C()}` or
+  `range(C())`. CPython performs it through special methods of the instance's type, which the
+  model may not define. The rule also covers a read of an attribute through an instance of a
+  model class, or through another value that the syntax doesn't resolve, e.g. `c = lib.C()` and
+  then `c.Inner.nope`, since the model may not define the name. It also covers every value that
+  the program gets from such an instance, or from a value that a model function gives, after the
+  call that gave it, e.g. `c.xs[0]` and `c.m()` after `c = lib.C()`, or `lib.f()[0]`. From a caught
+  model exception `e`, these are `e.args`, the result of `e.get()`, a field such as `e.code`, and
+  `e` passed on, also when `except Exception as x` catches it. Such a value may be of a type that
+  the pass doesn't follow (CGEN-10). It may also be of another type than the model declares,
+  since the program may have written it, e.g. by `ys = c.xs` and `ys.append("s")`. And the rule
+  covers a read of a key that may be missing from a dict whose model type is a TypedDict, e.g.
+  `lib.get()["Count"]`, which may raise KeyError. It covers every operation on such a dict that
+  may see a key that the TypedDict doesn't declare, whose value may be of any type, too: iteration
+  over its keys or values, `items()`, `len`, `"k" in r`, and `r[k]` for a key `k` that it doesn't
+  declare. -/
+  | modelSpecialMethods
+  /-- A call that the syntactic rule `model-callbacks` doesn't resolve to a model, e.g. a method
+  call through a variable that may hold a model value, `c.on(handler)`, and a write whose receiver
+  may be a model value but isn't resolved, e.g. `c.on_done = handler`: either may hand the library
+  a program callable, which it may call. -/
+  | modelCallbacks
   deriving DecidableEq, Repr, Inhabited
 
 /-- The rule's ID in the verdict. -/
@@ -110,12 +138,14 @@ def AnalysisRule.id : AnalysisRule → String
   | .comprehensionEffects => "comprehension-effects"
   | .computedAttributeName => "computed-attribute-name"
   | .starredSource => "starred-source"
+  | .modelSpecialMethods => "model-special-methods"
+  | .modelCallbacks => "model-callbacks"
 
 /-- Every analysis-based rule. -/
 def AnalysisRule.all : List AnalysisRule :=
   [.firstWriteAfterInit, .mutationDuringIteration, .getitemIteration, .typedDictShape,
    .classMemberWrite, .instanceKindChange, .nanKey, .comprehensionEffects, .computedAttributeName,
-   .starredSource]
+   .starredSource, .modelSpecialMethods, .modelCallbacks]
 
 /-- `AnalysisRule.all` lists every analysis-based rule, so that the verdict on an admitted
 program lists each one, for each module, as checked or unchecked. -/
@@ -129,7 +159,8 @@ structure Unchecked where
   reason : String
 
 /-- An analysis-based rule that is checked for a module; no rule that only PyLate v0 decides is
-(`analysisVerdict`). -/
+(`analysisVerdict`). Only `model-special-methods` and `model-callbacks` can be checked
+(`analysisVerdict_checked`). -/
 structure Checked where
   module : String
   rule : AnalysisRule
@@ -155,6 +186,12 @@ structure Verdict where
   checked : Array Checked := #[]
   /-- The facts for the translator, per module of an admitted program (`factsOf`). -/
   facts : Array (String × Dyn.Facts) := #[]
+  /-- The modules of an admitted program that a model value may reach, whose whole verdict rests on
+  the trusted assumptions about PySpec models (`modelTrustKinds`). -/
+  modelTrusting : Array String := #[]
+  /-- The PySpec model modules that the verdict was computed with, sorted: those that the pass reads
+  (`readsModelOf`). The verdict holds only for their declarations. -/
+  models : Array String := #[]
 
 /-- Whether the program is admitted: no rejection. -/
 def Verdict.admitted (v : Verdict) : Bool := v.rejections.isEmpty
@@ -297,8 +334,9 @@ reason. Otherwise a rule that only PyLate v0 decides is unchecked for `hintReaso
 nothing proves that PyLate v0's analysis covers CPython 3.12's runs, and any other rule for the
 reason why the run gives no results, e.g. that it has an obligation of a kind
 that neither `checkableUnder` nor `isRootParameterKind` accepts; when the run gives results, it is
-unchecked because PyLate v0 doesn't check it (`pyLateNeverChecks`). -/
-def analysisVerdict (m : String) (run : PyLateRun) :
+unchecked because PyLate v0 doesn't check it (`pyLateNeverChecks`). `analysisVerdict` then decides
+`model-special-methods` and `model-callbacks`. -/
+@[expose] def runVerdict (m : String) (run : PyLateRun) :
     Array Rejection × Array Unchecked × Array Checked :=
   -- Every rule unchecked: after a run that gave results, one that only PyLate v0 decides for
   -- `hintReason` and any other for `reason`; without a run's results, every rule for `reason`.
@@ -340,6 +378,42 @@ def analysisVerdict (m : String) (run : PyLateRun) :
         (#[], AnalysisRule.all.toArray.map fun rule =>
           { module := m, rule, reason := (pyLateNeverChecks rule).getD hintReason }, #[])
 
+/-- Whether `analysisVerdict` decides the rule `r` by whether a model value may reach the module,
+without PyLate v0's run: `model-special-methods` and `model-callbacks`. -/
+@[expose] def AnalysisRule.decidedByReach (r : AnalysisRule) : Bool :=
+  r == .modelSpecialMethods || r == .modelCallbacks
+
+/-- The rejections, the unchecked rules and the checked rules of module `m`: those of PyLate v0's
+run on it (`runVerdict`), with `model-special-methods` and `model-callbacks` decided without the
+run (`decidedByReach`). For a module that
+no model value may reach (`modelReach` is `none`), it is checked. For any other module, it is
+unchecked, with `modelReach` as its reason. `check` also lists it as unchecked in a module that
+another program module imports. This is sound only together with `check`, which gives
+`modelReach` to every module that the program's imports connect, in either direction, to a module
+that imports a model module, or, when the program uses PySpec models, to a module with code that
+outside code may call with a model value (`mayGetModelValues`, `connectedTo`), or to a module with a
+bare `raise` outside an `except` body, which raises again the exception that its caller handles
+(`reraisesOutsideHandler`). Without PySpec models, no value is a model value. A model value reaches
+a program module only through such code, or through the program modules that the imports connect it
+to: through its own imports, from a module that imports it, e.g. as the argument of
+`b.use(lib.C())`, or through a module that both import, e.g. a list that one module fills with model
+values and another module reads. The pass
+rejects every other path between program modules: a write to the builtins module or to a builtin
+object, `sys.modules`, and an import by a computed name. Outside code passes the program only its
+own objects, instances of the classes of the PySpec models that the pass reads, and values of
+builtin classes whose use runs no outside code, and it doesn't change the program: trusted
+assumptions of docs/PythonToDyn.md §6.10. -/
+@[expose] def analysisVerdict (m : String) (run : PyLateRun) (modelReach : Option String) :
+    Array Rejection × Array Unchecked × Array Checked :=
+  let (rs, us, cs) := runVerdict m run
+  if !rs.isEmpty then (rs, us, cs)
+  else match modelReach with
+  | some reason =>
+    (rs, us.map (fun u => if u.rule.decidedByReach then { u with reason } else u), cs)
+  | none => (rs, us.filter (!·.rule.decidedByReach),
+    (cs.filter (!·.rule.decidedByReach)) ++
+      #[{ module := m, rule := .modelSpecialMethods }, { module := m, rule := .modelCallbacks }])
+
 /-! ## The pass -/
 
 /-- The classes among `specClasses`, given as the module, the class and the names of its bases,
@@ -377,17 +451,252 @@ def checkTypeAliasValues (p : ProgramInfo) (typing : TypingEnv) (mi : ModuleInfo
         { rule := .unmodelledMember, module := mi.name, range := r
           message := s!"the type alias {t}, whose value is a form that the rules don't model yet: {why}" }
 
-/-- The verdict on a program. `specs` gives the modules that PySpec specs declare, with the
-names each spec declares, and `specClasses` the classes they declare, as the module, the class
-and the names of its bases. -/
-def check (modules : Array Module) (specs : List (String × List String) := [])
-    (specClasses : List (String × String × List String) := [])
+/-- The modules of `graph` (each with the program modules it imports) that the imports connect to a
+module of `start`, following each import in both directions, and those of `start`: the import
+graph's connected parts that hold a module of `start`. A value that a module of `start` holds may
+reach each of them: through a module that imports it, through one that it imports, or through a
+module that both import, e.g. a list that one module fills and another reads. -/
+def connectedTo (graph : Std.HashMap String (List String)) (start : Std.HashSet String) :
+    Std.HashSet String := Id.run do
+  -- Each import, followed both ways: the modules that each module imports or is imported by.
+  let neighbours : Std.HashMap String (Array String) := graph.fold (fun acc m deps =>
+    deps.foldl (fun acc d => (acc.alter m (·.getD #[] |>.push d)).alter d (·.getD #[] |>.push m)) acc) {}
+  -- A search from `start`: each module enters the worklist once, when it is first reached, so the
+  -- steps are at most the modules that it reaches.
+  let mut seen := start
+  let mut work := start.toArray
+  for _ in [0:start.size + neighbours.size + 1] do
+    let some k := work.back? | break
+    work := work.pop
+    for n in neighbours.getD k #[] do
+      if !seen.contains n then
+        seen := seen.insert n
+        work := work.push n
+  -- The bound holds every step, so the worklist is empty here; were it not, every module counts.
+  if !work.isEmpty then return neighbours.fold (fun s m _ => s.insert m) seen
+  return seen
+
+/-- Whether a value of an annotation may be an instance of a PySpec model class, where module `m`
+evaluates the annotation at its top level. Only `None`, `bool`, a `Literal` whose values are all
+`True`, `False` or `None`, and a `|` of these hold none: no class derives from `bool` or from
+`None`'s class. `bool` counts only when the module doesn't bind the name, and `Literal` only when
+it stands for typing's. Any other annotation may hold a model value, e.g. `object`, `int`, from
+which a model class may derive, or a string. -/
+def mayHoldModelValue (typing : TypingEnv) (m : String) : expr SourceRange → Bool
+  | .Constant _ (.ConNone _) _ => false
+  | .Name _ x _ => !(x.val == "bool" && (typing.moduleBindings m "bool").isEmpty)
+  | .BinOp _ l (.BitOr _) r => mayHoldModelValue typing m l || mayHoldModelValue typing m r
+  | .Subscript _ v i _ =>
+    let args := match i with
+      | .Tuple _ es _ => es.val
+      | e => #[e]
+    !(typing.memberOf m #[] v == some "Literal" && !args.isEmpty && args.all fun
+        | .Constant _ (.ConTrue _) _ | .Constant _ (.ConFalse _) _ | .Constant _ (.ConNone _) _ => true
+        | _ => false)
+  | _ => true
+
+/-- Whether outside code may call code of module `m`, of statements `stmts` and nodes `ns`, with a
+model value. Such code is a function that the module defines at its top level with a parameter that
+may hold a model value (`mayHoldModelValue`), any other function or `lambda` of the module with a
+parameter, at any depth and methods included, or a class with a base or a decorator, whose call may
+take arguments that no `def` of the program declares, e.g. those of `Exception` or of a dataclass's
+`__init__`. A parameter without an annotation, such as a method's `self`, and a `*args` or
+`**kwargs` parameter may hold one. A top-level function whose parameters hold no model value is a
+root function, which outside code calls only with values of its annotated types (docs/PythonToDyn.md
+§6.10). Any other function counts whenever it has a parameter, so this doesn't rest on the trust
+that outside code calls only root functions. -/
+def mayGetModelValues (typing : TypingEnv) (m : String) (stmts : Array (stmt SourceRange))
+    (ns : Array Node) : Bool :=
+  let topLevel : Std.HashSet (Nat × Nat) := stmts.foldl (fun s st => match st with
+    | .FunctionDef r .. | .AsyncFunctionDef r .. => s.insert (r.start.byteIdx, r.stop.byteIdx)
+    | _ => s) {}
+  -- Whether a call may pass a value: any parameter, also `*args` or `**kwargs`.
+  let takes : arguments SourceRange → Bool
+    | .mk_arguments _ posonly pos vararg kwonly _ kwarg _ =>
+      vararg.val.isSome || kwarg.val.isSome || !(posonly.val ++ pos.val ++ kwonly.val).isEmpty
+  -- Whether a call of a top-level function may pass a model value, by its annotations.
+  let mayGet : arguments SourceRange → Bool
+    | .mk_arguments _ posonly pos vararg kwonly _ kwarg _ =>
+      vararg.val.isSome || kwarg.val.isSome ||
+        (posonly.val ++ pos.val ++ kwonly.val).any fun
+          | .mk_arg _ _ t _ => t.val.all (mayHoldModelValue typing m)
+  ns.any fun
+    | .stmt (.FunctionDef r _ args ..) | .stmt (.AsyncFunctionDef r _ args ..) =>
+      if topLevel.contains (r.start.byteIdx, r.stop.byteIdx) then mayGet args else takes args
+    | .expr (.Lambda _ args _) => takes args
+    | .stmt (.ClassDef _ _ bases _ _ decos _) => !bases.val.isEmpty || !decos.val.isEmpty
+    | _ => false
+
+/-- Whether module `ns` has a bare `raise` outside an `except` body of its own scope: at the
+module's top level, in a `finally` body, or in a function or class body whose `raise` no `except`
+body inside it encloses. CPython then raises again the exception that it handles when it runs the
+`raise`, which may be one that outside code caught, e.g. a `lib.Err` that outside code caught
+before it called the function or imported the module. -/
+def reraisesOutsideHandler (ns : Array Node) : Bool := Id.run do
+  let raises := ns.filterMap fun
+    | .stmt (.Raise r ⟨_, none⟩ _) => some r.start.byteIdx
+    | _ => none
+  if raises.isEmpty then return false
+  -- Each `except` body (`some true`), function and class (`some false`) and bare `raise`
+  -- (`none`), by its range. The ranges nest or are disjoint, so in the order of their starts,
+  -- outer ones first, a stack holds the bodies around each `raise`.
+  let scopes := ns.flatMap fun
+    | .stmt (.Try _ _ hs _ _) | .stmt (.TryStar _ _ hs _ _) => hs.val.map fun
+      | .ExceptHandler r _ _ _ => (r.start.byteIdx, r.stop.byteIdx, some true)
+    | .stmt s@(.FunctionDef ..) | .stmt s@(.AsyncFunctionDef ..) | .stmt s@(.ClassDef ..) =>
+      #[(s.ann.start.byteIdx, s.ann.stop.byteIdx, some false)]
+    | _ => #[]
+  let events := sortArray (scopes ++ raises.map fun p => (p, p, none)) fun a b =>
+    a.1 < b.1 || (a.1 == b.1 && a.2.1 > b.2.1)
+  let mut stack : Array (Nat × Bool) := #[]
+  for (start, stop, kind) in events do
+    -- Close the bodies that end before this one starts; each pop removes one.
+    for _ in [0:stack.size] do
+      if stack.back?.any (·.1 ≤ start) then stack := stack.pop else break
+    match kind with
+    | some handler => stack := stack.push (stop, handler)
+    | none => if !(stack.back?.any (·.2)) then return true
+  return false
+
+/-- The kinds of the trusted assumptions about PySpec models, each with what it trusts, in the
+words of items 5 and 8 to 10 of docs/PythonToDyn.md §6.10's list of trusted assumptions. The whole
+verdict on a module that a model value may reach rests on them, and no later stage checks them, so
+`py.admission` lists them as `trustingModels` for such a module. -/
+def modelTrustKinds : List (String × String) :=
+  [("library-runs-no-program-code", "a library that the program calls runs no program code (docs/PythonToDyn.md §12.9, The library runs no program code). The rule model-callbacks checks that the library gets no callable from the program; this trusts the other half: the library runs no program code through an object that it receives or holds, neither a method of the object's class nor a callable stored in the object"),
+   ("faithful-models", "a PySpec model describes its library faithfully, as docs/PythonToDyn.md §11 details: its modules' names, its classes' members, MROs and metaclasses, and the library's subclasses that it doesn't declare. The MRO that it gives a model class, restricted to the classes that it names, is the library's MRO restricted to the same classes. No value that the library returns, raises, or stores in an object that it hands out reaches a module object through any chain of attribute reads, items or iteration, including an exception's __context__ and __cause__"),
+   ("library-finalizers", "a library class's finalizer has no effect that the program can observe"),
+   ("model-element-types", "docs/PythonToDyn.md §12.9's Model values and Model returns. Each part that the library made of a value that a model function or method returns, or that a model field holds, at any depth, has the type declared at its position, by isinstance, with the return test's promotions, e.g. an int where a float is declared, except where the type is Any, a type variable or a lazy type. A part that the program wrote keeps the type that the program gave it. A part that is an instance of a library subclass of its declared builtin type T overrides none of the members and special methods that the admission rules admit on T")]
+
+/-- The names that each module of the PySpec model table `t` declares, other than ghosts. -/
+def specNames (t : Model.Table) : List (String × List String) :=
+  -- A ghost is not a member of the library.
+  t.modules.toList.map fun (m, names) => (m, names.toList.filterMap fun
+    | (_, .ghost _) => none
+    | (n, _) => some n)
+
+/-- A model class's base as `specExceptionClasses` names it: a builtin by its name, any other
+class by its full name. -/
+def specBaseText (b : PythonIdent) : String :=
+  if toString b.pythonModule == "builtins" then b.name else toString b
+
+/-- The top-level classes of the PySpec model table `t`, as the module, the class and the names
+of its bases. -/
+def specClassList (t : Model.Table) : List (String × String × List String) :=
+  t.modules.toList.flatMap fun (m, names) => names.toList.filterMap fun
+    | (n, .cls c) => if c.path.size == 1 then some (m, n, c.decl.bases.toList.map specBaseText) else none
+    | _ => none
+
+/-- The builtin type of a PySpec type that is one type, by its key in `cpythonInventory`: a builtin
+class, e.g. `str`, also with type arguments, e.g. `list[int]` as `list`, or `None` as `NoneType`. -/
+def specBuiltinType (ty : Specs.SpecType) : Option String :=
+  if !ty.intLits.isEmpty || !ty.stringLits.isEmpty || !ty.typedDicts.isEmpty then none
+  else match ty.idents.toList with
+    | [si] =>
+      if toString si.name == "_types.NoneType" then some "NoneType"
+      else if toString si.name.pythonModule == "builtins" && inventoryTypes.contains si.name.name then
+        some si.name.name
+      else none
+    | _ => none
+
+/-- The builtin types that a call of the model function `k` may give, if every declaration of it
+returns the same builtin type (`specBuiltinType`): that type, with the promotions of the trusted
+assumption `model-element-types`, by which a `float` may be an `int`, a `complex` a
+`float` or an `int`, and a `bytes` a `bytearray` or a `memoryview`. An `int` may be a `bool`, its
+subclass. -/
+def modelBuiltinTypes (ms : Models) (k : FuncKey) : Option (List String) :=
+  let promoted : String → List String
+    | "int" => ["int", "bool"]
+    | "float" => ["float", "int", "bool"]
+    | "complex" => ["complex", "float", "int", "bool"]
+    | "bytes" => ["bytes", "bytearray", "memoryview"]
+    | t => [t]
+  match ((ms.funcs.get? k).getD #[]).toList.map (specBuiltinType ·.returnType) with
+  | t :: rest => if t.isSome && rest.all (· == t) then t.map promoted else none
+  | [] => none
+
+/-- The builtin types that a call of the model function `k` may give. A call of a callable of the
+list of stdlib members (`stdlibCallables`), e.g. `json.loads`, gives its entry's results, whatever
+a model of the module declares: the pass knows what CPython's callable gives, e.g. a list from
+`json.loads("[1]")`. A call of any other function gives what `modelBuiltinTypes` says. -/
+def callTypes (ms : Models) (k : FuncKey) : Option (List String) :=
+  match k.path.isEmpty, stdlibCallableByKey[(k.module, k.name)]? with
+  | true, some e => some e.results
+  | _, _ => modelBuiltinTypes ms k
+
+/-- Whether the PySpec type `ty` mentions `bytes`, also as a type argument or in a TypedDict. -/
+def specMentionsBytes (ty : Specs.SpecType) : Bool :=
+  ty.idents.attach.any (fun ⟨si, _⟩ => toString si.name == "builtins.bytes" ||
+    si.args.attach.any fun ⟨a, _⟩ => specMentionsBytes a) ||
+  ty.typedDicts.attach.any fun ⟨td, _⟩ => td.fieldTypes.attach.any fun ⟨t, _⟩ => specMentionsBytes t
+termination_by sizeOf ty
+decreasing_by
+  · have h1 := Specs.SpecType.sizeOf_idents_lt_of_mem ‹si ∈ ty.idents›
+    have h2 : sizeOf a < sizeOf si := by
+      cases si with
+      | mk n args =>
+        have := Array.sizeOf_lt_of_mem ‹a ∈ args›
+        simp only [Specs.SpecIdent.mk.sizeOf_spec]
+        omega
+    omega
+  · have h1 := Specs.SpecType.sizeOf_typedDicts_lt_of_mem ‹td ∈ ty.typedDicts›
+    have h2 : sizeOf t < sizeOf td := by
+      have hz := ‹t ∈ td.fieldTypes›
+      cases td with
+      | mk fs ts rs =>
+        have := Array.sizeOf_lt_of_mem hz
+        simp only [Specs.SpecTypedDict.mk.sizeOf_spec] at this ⊢
+        omega
+    omega
+
+/-- The names that the classes of the PySpec model table `t` declare, nested classes' included:
+their fields, class variables, nested classes and methods. -/
+def modelMemberNames (t : Model.Table) : List String :=
+  let declared (d : Specs.ClassDef) : List String :=
+    (d.fields.map (·.name) ++ d.classVars.map (·.name) ++ d.subclasses.map (·.name) ++
+      d.methods.map (·.name)).toList
+  (t.modules.toList.flatMap fun (_, es) => es.toList.flatMap fun
+    | (_, .cls c) => declared c.decl
+    | _ => []) ++ t.nested.toList.flatMap fun (_, c) => declared c.decl
+
+/-- Whether a model declares `bytes`, in a function's or a method's parameters or return type, in
+a class's field, or in a type alias: a value that the model declares `bytes` may then be a
+`bytearray` or a `memoryview` (`conditionalTypes`). -/
+def modelsMentionBytes (ms : Models) : Bool :=
+  let fn (d : Specs.FunctionDecl) : Bool :=
+    specMentionsBytes d.returnType || (d.args.args ++ d.args.kwonly).any (specMentionsBytes ·.type)
+  ms.funcs.fold (fun b _ ds => b || ds.any fn) false ||
+    ms.decls.fold (fun b _ d => b || d.fields.any (specMentionsBytes ·.type)) false ||
+    ms.table.modules.any fun (_, es) => es.any fun
+      | (_, .alias d) => specMentionsBytes d
+      | _ => false
+
+/-- The verdict on a program, given the PySpec models of the modules outside the program that it
+may import. -/
+def check (modules : Array Module) (specInputs : Array Model.ModelInput := #[])
     (keepStates : Bool := false) : Verdict :=
-  -- Before any table is built from the specs, the spec of a CPython module without a list of
-  -- admitted members is dropped (`readsModelOf`), and one with a list (`stdlibSpecMembers?`)
-  -- keeps only those members.
-  let specs := (specs.filter (readsModelOf ·.1)).map fun (m, names) =>
-    (m, names.filter fun n => (stdlibSpecMembers? m).all (·.contains n))
+  -- Before the model table that every rule reads is built, the model of a CPython module without
+  -- a list of admitted members is dropped (`readsModelOf`), and one with a list
+  -- (`stdlibSpecMembers?`) keeps only the declarations of those members.
+  let specInputs := (specInputs.filter (readsModelOf <| toString ·.module)).map fun mi =>
+    match stdlibSpecMembers? (toString mi.module) with
+    | some keep => { mi with sigs := mi.sigs.filter fun
+        | .classDef d => keep.contains d.name
+        | .functionDecl f => keep.contains f.name
+        | .typeDef d => keep.contains d.name
+        | .externTypeDecl n _ => keep.contains n
+        | .ghostDecl _ => true }
+    | none => mi
+  match Model.buildTable specInputs with
+  | .error errs =>
+    { rejections := errs.map fun e =>
+        { rule := .modelNames, module := e.module, range := e.loc,
+          message := s!"the PySpec models can't be read: {e.message}" }
+      unchecked := #[] }
+  | .ok table =>
+  let models := Models.ofTable table
+  let specs := specNames table
+  let specClasses := specClassList table
   let walked := modules.map fun m => (m, nodes m.stmts)
   -- A program module admits the names it binds, except any name that one of its imports binds
   -- (it would re-export another module's members unchecked).
@@ -472,8 +781,21 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
   let specExceptions := specExceptionClasses specClasses
   let specMembers : Std.HashSet (String × String) := specs.foldl (fun s (m, ns) =>
     ns.foldl (fun s n => s.insert (m, n)) s) {}
-  let p := programInfo infos specMembers specExceptions (specs := specs)
+  let p := programInfo infos specMembers specExceptions (modelClassTable table models.openness)
+    (table.modules.foldl (·.insert ·.1) {}) (specs := specs)
   let typing := typingEnv p
+  -- The names that a model imports, through any chain of model imports, from a member that the
+  -- by-design rules deny: a reference to one gets that member's rule.
+  let modelImportDenials : Std.HashMap (String × String) (Rule × String) :=
+    table.modules.foldl (fun acc (m, es) => es.foldl (fun acc (n, e) => match e with
+      | .imported src =>
+        match (table.importChain src (table.modules.size + 1)).findSome? fun id =>
+            (memberByDesign (toString id.pythonModule) id.name).map (·, toString id) with
+        | some d => acc.insert (m, n) d
+        | none => acc
+      | _ => acc) acc) {}
+  -- What the program's module-level names stand for, as the PySpec models see them, once.
+  let modelRefs := modelNames p models modelImportDenials
   let names := programModules
   let graph : Std.HashMap String (List String) :=
     walked.foldl (fun g (m, ns) => g.insert m.name (importsOf names m ns)) {}
@@ -496,14 +818,67 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
         | .mk_alias _ y _ =>
           !programModules.contains s!"{pm}.{y.val}" && !boundOnceAtTopLevel p pm y.val
     | _ => false
-  let members := memberFacts p infos importErrors
+  let members := memberFacts p infos importErrors (modelsMentionBytes models) (modelMemberNames table)
+  -- The modules that import a model module, and those that the program's imports connect to one
+  -- of them, in either direction: a model value may reach them.
+  let modelModules : Std.HashSet String := table.modules.foldl (·.insert ·.1) {}
+  let direct : Std.HashSet String := walked.foldl (fun s (m, ns) =>
+    if (importsOf modelModules m ns).isEmpty then s else s.insert m.name) {}
+  let modelsReach := connectedTo graph direct
+  -- The modules that the program's imports connect to a module with code that outside code may
+  -- call with a model value, also when no program module imports a model module. Without PySpec
+  -- models, no value is a model value.
+  let callsReach : Std.HashSet String := if table.modules.isEmpty then {} else
+    connectedTo graph (walked.foldl (fun s (m, ns) =>
+      if mayGetModelValues typing m.name m.stmts ns || reraisesOutsideHandler ns then s.insert m.name
+      else s) {})
+  let modelReach (m : String) : Option String :=
+    if modelsReach.contains m then
+      some "the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it"
+    else if callsReach.contains m then
+      some "the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles"
+    else none
+  -- A model class whose instances may read a class variable that the by-design rules deny, or
+  -- whose MRO the pass can't compute (`classDenials`), may hand the program an instance without
+  -- its class being named, e.g. to
+  -- `except Exception as e`, through a base class, or to a root function's parameter. So while the
+  -- models have such a class, every module that a model value may reach is rejected, at its first
+  -- import of a model module if it has one.
+  let denial := (modelRefs.classDenials.toList.mergeSort fun a b =>
+    s!"{a.1.1}.{qualName a.1}" ≤ s!"{b.1.1}.{qualName b.1}").head?
+  let denials : Array Rejection := match denial with
+    | none => #[]
+    | some ((cm, cp), rule, why) => walked.filterMap fun (m, ns) =>
+      (modelReach m.name).map fun reach =>
+        let first := (m.stmts[0]?.map (·.ann)).getD SourceRange.none
+        let r := (ns.findSome? fun
+          | .stmt s@(.Import ..) | .stmt s@(.ImportFrom ..) =>
+            if (importsOf modelModules m #[.stmt s]).isEmpty then none else some s.ann
+          | _ => none).getD first
+        { rule, module := m.name, range := r,
+          message := s!"the PySpec model class {cm}.{qualName (cm, cp)}, {why}: an instance may reach the module without its class named, e.g. in except Exception as e, since {reach}" }
   let perModule := compileErrors ++ shadowing ++ submoduleNames ++ (walked.zip infos).flatMap fun ((m, ns), mi) =>
-    let c := nameContext m.name (specs ++ ownOnce) m.stmts ns p.imports
+    let c := nameContext m.name (specs ++ ownOnce) m.stmts ns p.imports modelImportDenials
       ((typing.typeAliases mi).map (·.2.ann)) (imported.contains m.name) mi.scopes
-    checkNamesWith c m.stmts ns ++ checkMembers p c mi members ++
+    -- The builtin types that a model function's call may give (`callTypes`).
+    let tied := tiedNames models mi
+    let modelType (l : Locals) : expr SourceRange → Option (List String)
+      | .Call _ f _ _ => match modelRef p models modelRefs.imports modelRefs.roots tied m.name l f with
+        | some (.func k) => callTypes models k
+        | _ => none
+      | _ => none
+    -- Whether the model rules resolve `e`, and so decide what a read on it gives: anything but a
+    -- value that a model gives whose kind they don't know.
+    let modelDecided (l : Locals) (e : expr SourceRange) : Bool :=
+      match modelRef p models modelRefs.imports modelRefs.roots tied m.name l e with
+      | some .other | none => false
+      | some _ => true
+    checkNamesWith c m.stmts ns ++
+      checkMembers p c mi { members with modelValue := (modelReach m.name).isSome } modelType
+        modelDecided ++
       checkRestrictions p c m.stmts ns ++ checkSyntax m.name m.stmts ++
       checkAnnotationNames p m.name m.stmts ns mi.scopes ++ checkDefaults m.name m.stmts ns ++ checkShapes p mi ++ checkClasses p mi ++
-      checkRebinding mi ++ checkTypingValues typing mi ++ checkTypeAliasValues p typing mi ++
+      checkRebinding mi ++ checkTypingValues typing mi ++ checkTypeAliasValues p typing mi ++ checkModels p models modelRefs c mi (reachable := (modelReach m.name).isSome) ++
       checkLateGlobals mi (imported.contains m.name) ++ checkModuleDeletes mi ++
       (if cyclic.contains m.name then
         -- Point at the first import of a module on the cycle.
@@ -516,7 +891,7 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
         #[{ rule := .importCycle, module := m.name, range := r,
             message := s!"{m.name} imports in a cycle" }]
       else #[])
-  let rejections := (perModule.toList.mergeSort fun a b =>
+  let rejections := ((perModule ++ denials).toList.mergeSort fun a b =>
     a.module < b.module || (a.module == b.module && a.range.start.byteIdx ≤ b.range.start.byteIdx)).toArray
   if !rejections.isEmpty then { rejections, unchecked := #[] } else
   -- The program passes the syntactic rules, so PyLate v0's analysis decides the violations that
@@ -524,8 +899,13 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
   -- PyLate v0 analyses each module alone, so it doesn't see the calls that other modules make. A
   -- module that another program module imports gets every rule that would be checked as unchecked.
   let runs := modules.map fun m => runPyLate m.source m.stmts keepStates
+  -- The model modules, for `py.admission`: the verdict holds only for them.
+  let models : Array String := (table.modules.toList.map (·.1)).mergeSort (· ≤ ·) |>.toArray
+  -- The modules whose verdict rests on the trusted assumptions about PySpec models: those that a
+  -- model value may reach.
+  let trusting (m : String) : Bool := (modelReach m).isSome
   let results := (modules.zip runs).map fun (m, run) =>
-    let (rs, us, cs) := analysisVerdict m.name run
+    let (rs, us, cs) := analysisVerdict m.name run (modelReach m.name)
     if imported.contains m.name then
       let reason := "another program module imports it"
       (rs, us ++ cs.map (fun (c : Checked) => ({ module := c.module, rule := c.rule, reason } : Unchecked)),
@@ -536,9 +916,11 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
   else
     let facts := ((modules.zip runs).zip results).map fun ((m, run), (_, us, cs)) =>
       (m.name, factsOf m.source m.stmts (imported.contains m.name) run
-        (cs.map (·.rule.id)) (us.map fun u => (u.rule.id, u.reason)))
+        (cs.map (·.rule.id)) (us.map fun u => (u.rule.id, u.reason))
+        (trustingModels := if trusting m.name then modelTrustKinds.map (·.1) else [])
+        (modelValues := us.any (·.rule == .modelSpecialMethods)) (models := models.toList))
     { rejections := #[], unchecked := results.flatMap (·.2.1), checked := results.flatMap (·.2.2),
-      facts }
+      facts, modelTrusting := (modules.filter (trusting ·.name)).map (·.name), models }
 
 /-! ## The rules, for the docs -/
 
@@ -572,6 +954,8 @@ def AnalysisRule.summary : AnalysisRule → String
   | .comprehensionEffects => "a comprehension whose iteratee or filters have side effects, or that changes its source"
   | .computedAttributeName => "a name of `getattr`, `hasattr` or `setattr` that the program computes, which must be one of finitely many literals, each of which the rules admit as a literal name on that receiver"
   | .starredSource => "a starred assignment target whose source isn't a builtin container: a tuple, list, dict, set, str or range"
+  | .modelSpecialMethods => "every operation on an instance of a PySpec model class that the syntactic rule `model-special-methods` doesn't check, e.g. on a variable that holds one, `{**C()}` or `range(C())`; and a read of an attribute through an instance of a model class or another value that the syntax doesn't resolve, e.g. `c.Inner.nope` after `c = lib.C()`; and every value that the program gets from such an instance, or from a value that a model function gives, after the call that gave it, e.g. `c.xs[0]` after `c = lib.C()`, also after a write through an alias such as `ys = c.xs` and `ys.append(\"s\")`, and, for a model exception `e` that a handler catches, also as `except Exception as x`, `e.args`, `e.get()`, a field such as `e.code`, and `e` passed on; and a read of a key that may be missing from a dict whose model type is a TypedDict, e.g. `lib.get()[\"Count\"]`, and every operation on such a dict that may see a key that the TypedDict doesn't declare, e.g. iteration over its keys or values, `items()`, `len`, `\"k\" in r`, and `r[k]` for a key `k` that it doesn't declare"
+  | .modelCallbacks => "a call that the syntactic rule `model-callbacks` doesn't resolve to a model, e.g. a method call through a variable that may hold a model value, `c.on(handler)`, and a write whose receiver may be a model value but isn't resolved, e.g. `c.on_done = handler`, which may hand the library a program callable"
 
 /-- Where the restriction comes from, as for `Rule.source`. -/
 def AnalysisRule.source : AnalysisRule → String
@@ -583,6 +967,7 @@ def AnalysisRule.source : AnalysisRule → String
   | .comprehensionEffects => "CMPR-2; CMPR-3"
   | .computedAttributeName => "REFL-1"
   | .starredSource => "UNPK-1"
+  | .modelSpecialMethods | .modelCallbacks => "docs/PythonToDyn.md §11, The admission rule for PySpec models"
 
 /-! ## The restrictions that the rules enforce
 
@@ -595,7 +980,8 @@ def Rule.enforces : Rule → List String
   | .dynamicCode => ["CGEN-1", "CGEN-4", "REFL-2"]
   | .dynamicImport => ["CGEN-9"]
   | .threadsSignals | .finalization | .rawMemory | .moduleValue | .classNamespace | .defaultAnnotation | .typingNameBinding
-  | .importCycle | .exceptClause | .getitemIteration | .typedDictShape | .classCreation | .keysBinding => []
+  | .importCycle | .exceptClause | .getitemIteration | .typedDictShape | .classCreation | .keysBinding
+  | .modelNames | .modelSpecialMethods => []
   | .builtinsModule => ["REFL-3"]
   | .introspection => ["REFL-2"]
   | .identity => ["EQHS-2", "EQHS-3"]
@@ -618,7 +1004,7 @@ def Rule.enforces : Rule → List String
   | .generator => ["CGEN-6"]
   | .coroutine => ["CGEN-7", "CMPR-5"]
   | .classDecorator => ["CGEN-8"]
-  | .stubContract | .stubForwardReference => ["CGEN-10"]
+  | .stubContract | .stubForwardReference | .modelContract | .modelCallbacks => ["CGEN-10"]
   | .globalNonlocal => ["BIND-1"]
   | .walrus => ["BIND-2", "CMPR-2"]
   | .lambdaParameters => ["BIND-3"]
@@ -642,6 +1028,7 @@ def AnalysisRule.enforces : AnalysisRule → List String
   | .comprehensionEffects => ["CMPR-2", "CMPR-3"]
   | .computedAttributeName => ["REFL-1", "REFL-2", "CGEN-4", "SHAPE-3", "SHAPE-4", "SHAPE-6", "EQHS-1"]
   | .starredSource => ["UNPK-1"]
+  | .modelSpecialMethods | .modelCallbacks => ["CGEN-10"]
   | .getitemIteration | .typedDictShape => []
 
 /-- Every restriction ID of docs/PyHardInputRestrictions.md §3, in its order. -/
@@ -700,13 +1087,13 @@ def restrictionStatus : String → Option (RestrictionStatus × String)
   | "CGEN-5" => some (.enforced, "`@classmethod` and `@staticmethod` are admitted as a method's only decorator, as `@property` is. A module-level `@staticmethod` and `staticmethod(f)` as a value are rejected: the restriction is about methods, and names them with `@property`'s setter")
   | "CGEN-8" => some (.enforced, "`slots=False` and `weakref_slot=False` are known arguments. `slots=True` is none: `@dataclass` then returns a new class, in which `super()` raises TypeError in CPython 3.12, and the restriction's reason excludes a decorator that replaces the class")
   | "CGEN-9" => some (.stricter, "a module of the program is analysed, and a library module needs a contract, a PySpec model. A library module without a model, e.g. `json`, `time`, `logging`, `datetime` or `botocore`, is rejected: the pass doesn't analyse its code. The members of `typing` and `dataclasses` that PyLate v0 models, e.g. `typing.List` and `dataclasses.dataclass`, are the exception: the pass's allowlist admits them without a model. Stricter than the row: of CPython's modules, the pass reads a model only of `sys` and `json`, and admits of `sys` the members that read a fact about the interpreter and of `json` `loads`, `dumps` and `JSONDecodeError`. It drops the model of any other CPython module, so `typing` and `dataclasses` keep the members that PyLate v0 models: `typing.TypeAlias` and `typing.Sequence` are rejected, also when a model describes them")
-  | "CGEN-10" => some (.partlyEnforced, "a program's stub needs a return annotation whose type is closed: every value that the returned value can hold, through fields and subclasses, has a type that the rule follows to its end, with no `Any`, `object`, generic without type arguments, TypedDict, field without an annotation, or name that the rule doesn't follow. A stub's write footprint is not the pass's: POMAD v2 havocs what the arguments reach. The rule sees only the fields that a class's methods write, so first-write-after-init must check the other writes in every module, since a returned object may be written in any module that it reaches, and a later stage does when PyLate v0 doesn't")
   | "REFL-1" => some (.syntacticallyEnforced, "a literal name is checked as the access that the call makes: `getattr(o, \"a\")` and `hasattr(o, \"a\")` as the read `o.a`, and `setattr(o, \"a\", v)` as the write `o.a = v`, so the rules for `o.a` apply, except that a module as `o` is a module used as a value (`module-value`), e.g. `getattr(lib, \"sub\")`. The pass is stricter on two kinds of literal names, which it rejects: one that attribute syntax can't spell, e.g. `\"a-b\"`, and a private name `\"__x\"` inside a class, which CPython doesn't rename. `delattr` is rejected as not yet, since the Python semantics has no body for it, and with any name, as `del o.a` is. A computed name is the analysis-based rule computed-attribute-name, which PyLate v0 never checks, and a `setattr` with one in a method makes its class open for CGEN-10. The other three builtins are admitted only as callees. Stricter than the row: in a program that writes or reads an attribute by a computed name, a plain read and a `getattr(o, \"n\")` of a literal name that no type and no program class has are rejected, since its AttributeError, which PyLate v0 models, may not happen there")
   | "REFL-2" => some (.looserAndStricter, "the pass is looser on one form: a plain read of another module's attribute, e.g. `m.x`, is admitted: a program reads another module's constants and functions this way. It is stricter on dunders: the admitted dunder attributes and methods are those of PyLate v0's dispatch list, so e.g. `__length_hint__` and `__post_init__` are rejected, and `__init_subclass__` and `__set_name__` are rejected for soundness (SHAPE-6). `vars`, `globals`, `locals`, `__dict__`, `sys.modules` and writes to another module's attributes are rejected, except through an attribute name that the program computes, e.g. `getattr(o, n)`, which `computed-attribute-name` covers and nothing checks yet. Stricter than the row on members: a read of a builtin method or data attribute is admitted only if the list of builtins (`Admission/Builtins.lean`) holds it at every owner that the receiver may have, e.g. `x.hex()` on a value whose type the syntax doesn't show is rejected, since it may read `float.hex`; `K.mro`, a read `K.n` that no class of `K`'s MRO binds, an attribute of a program function, and a call of a builtin data attribute, e.g. `(1).real()`, are rejected; and a builtin, or a member of `sys` or `json`, whose admitted forms are only some of CPython's, e.g. `min`, `iter` or `json.loads`, is rejected other than as a callee")
   | "SHAPE-6" => some (.stricter, "the admitted dunder methods are those of PyLate v0's dispatch list, so the in-place operator methods are rejected, and so are the other dunders outside it, e.g. `__length_hint__` or `__post_init__`. Most of them are rejected only because PyLate v0 doesn't model them. `__init_subclass__` and `__set_name__` are rejected for soundness: CPython runs them inside `type.__new__`, after it fills the new class's `__class__` cell, but the translator fills the cell only after `__build_class__` returns (docs/PythonToDyn.md §6.7), so a method of the new class that they call may fail in the IR where CPython succeeds. Currently `class-body` and `function-decorator` also reject every way to reach `__set_name__`. A dunder method may still be set through an attribute name that the program computes, e.g. `setattr(C, n, f)`, which `computed-attribute-name` covers and nothing checks yet. A dunder read on a builtin value, function or class that the syntax shows, e.g. `[].__len__()`, `str.__len__(s)` or `iter.__call__`, is rejected too. So is one on a program class or an instance of one that no class body of its MRO binds before a class outside the program, e.g. `D.__len__` for `class D(list)` or a dataclass's generated `__init__`, and one on a value whose type the syntax doesn't show, e.g. `x.__len__()` on a parameter, also `self.__len__()` on a method's first parameter, which a call through the class may pass any value, other than on `super()` in a method")
+  | "CGEN-10" => some (.syntacticallyEnforced, "the syntactic part is enforced: a value that the program gets from a stub or from the PySpec models has a closed type, i.e. everything that it can hold, through fields, method returns, class variables, nested classes and subclasses, has a type that the rules follow to its end, with no `Any`, `object`, lazy type such as an iterator, generic without type arguments, TypedDict, missing annotation, field without an annotation, or name that they don't follow. For a value that a PySpec model gives, the element types count as declared, by the trusted assumption `model-element-types` of docs/PythonToDyn.md §6.10: when a model function or method returns a value, or the library stores one in a model field, each part that the library made, at any depth, is at that moment an instance of the type declared at its position (by `isinstance`, so subclasses are allowed, but a library subclass of a builtin type overrides none of the members that the rules admit on it), with the return test's promotions: a `float` may be an `int`, a `complex` a `float` or an `int`, a `bytes` a `bytearray` or a `memoryview`, and a `Literal` any value of its class, except where the type is `Any`, a type variable or a lazy type; a part that the program wrote keeps the type that the program gave it. A TypedDict in a PySpec model is the exception to the rule about TypedDicts: it is closed in its declared keys when the types of their values are closed, by the same assumption, which says that it has every required key, that each declared key's value has its declared type, and that keys that it doesn't declare may be present, with values of any type. Every TypedDict in a program's stub stays open. stub-contract checks the program's stubs, and model-contract checks each call of a model function, method or class and each read of a declared field of a caught model exception, so `lib.A()` is rejected exactly when `def f() -> lib.A: ...` is. A stub's write footprint is not the pass's: POMAD v2 havocs what the arguments reach. A later stage checks the rest. The rules see only the fields that a program class's methods write, so first-write-after-init checks the other writes, in every module. The analysis-based rule model-special-methods covers a read of a name that a model class doesn't declare but another type or class has, e.g. `f().split`, which `str` has (a read of a name that no type and no class has, e.g. `f().conn`, is rejected: unmodelled-member), every later read of what a model value holds, e.g. `c.xs[0]`, an operation on a model TypedDict that may see a key that it doesn't declare, and the other values of a caught model exception, e.g. `e.args`, a field such as `e.code`, a method's result such as `e.get()`, and `e` passed on, also when `except Exception as x` catches it; nothing checks it yet, so a later stage must")
   | "SHAPE-1" => some (.syntacticallyEnforced, "the syntactic rules decide writes through a name that resolves to a class or a module; first-write-after-init, class-member-write and instance-kind-change decide the others")
   | "SHAPE-7" => some (.enforced, "a base may stand for several classes: `X if c else Y`, or a name that each branch of one `if` statement at the module's top level binds, and every rule holds in each world. A class with more than 4 possible MROs, a base that the syntax can't enumerate, e.g. `class C(make())` or `class C(*bs)`, a PySpec model class as a base, alone or among several, a base whose layout and class creation the rules don't model, e.g. `int`, `bool` or `enum.Enum`, and a subscripted base other than `dict[…]`, `list[…]` or `set[…]`, or `List[T]`, `Set[T]` or `Dict[K, V]` whose arguments are builtin names other than those that start with `_`, `None`, program classes, and subscripted `list`, `dict`, `set`, `frozenset`, `tuple` or `type` (such as `type[int]`), are rejected (`computed-base`), e.g. `P[int]`, `B[str]` after `B = List[int]`, `Dict[int]` or `tuple[int]`, and so is a world in which CPython 3.12 fails to create the class (`class-creation`). The rules model the layouts of `object`, the builtin exceptions, `FrozenInstanceError`, the builtin collections such as `list` and `str`, their typing aliases such as `List[int]`, whose `__mro_entries__` adds `Generic`, `TypedDict`, and the program's classes, `__slots__` included, and the checks that `@dataclass` makes when it creates the class. So they decide the creation of every class of an admitted program, with one gap. A read of a name that nothing has bound yet when the class statement runs, e.g. `class C(P)` before `class P`, where CPython raises NameError, is not covered yet")
-  | "EQHS-2" => some (.enforced, "by the trusted assumption of docs/PythonToDyn.md §6.10: no later stage decides `id(a) == id(b)` from object identity or lifetimes")
+  | "EQHS-2" => some (.enforced, "by the trusted assumption *`id`* of docs/PythonToDyn.md §6.10: no later stage decides `id(a) == id(b)` from object identity or lifetimes")
   | "CMPR-4" => some (.stricter, "a lazy builtin as the argument of another one, e.g. `enumerate(zip(xs, ys))`, is rejected: its consumer is then neither a `for` nor an eager builtin. A generator expression is admitted only as the sole argument of an eager builtin, so `sum((x for x in xs), 0)` and `sorted((x for x in xs), reverse=True)` are rejected. The `join` of a separator that isn't a string literal, e.g. `sep.join(map(str, xs))`, counts as no eager builtin, so a generator expression or a lazy builtin as its argument is rejected. A call of an eager builtin must also bind one of the forms that the list of builtins gives it, so e.g. `min(xs, default=0)` and `sorted(xs, key)` are rejected")
   | "EQHS-4" => some (.checkedLater, "")
   | "CMPR-2" => some (.checkedLater, "the walrus part is enforced: BIND-2 rejects every assignment expression")
@@ -763,7 +1150,9 @@ def rulesTable : String :=
   let rows := Rule.all.map fun r =>
     s!"| `{r.id}` | {r.summary} | {reasonText r.reason} | {r.decidedBy} | {enforcesText r.enforces} | {r.source} |"
   let analysis := AnalysisRule.all.map fun r =>
-    let checkedBy := if (pyLateNeverChecks r).isSome
+    let checkedBy := if r.decidedByReach
+      then "nothing yet: a module that the program's imports connect, in either direction, to a module that imports a PySpec model module, or, when the program uses PySpec models, to a module with code that outside code may call with a model value, or to a module with a bare `raise` outside an `except` body, lists it as unchecked, since a model value may reach it, and so does a module that another program module imports; a later stage must check it there. Any other module gets it as checked: no model value reaches it"
+      else if (pyLateNeverChecks r).isSome
       then "never checked: the verdict always lists it as unchecked, and a later stage must check it"
       else "never checked: PyLate v0's results are hints, so the verdict always lists it as unchecked, and a later stage must check it; a violation that PyLate v0 finds for certain rejects"
     let rejects := (r.rejectsAs.map fun x => s!"`{x.id}`").getD "none"

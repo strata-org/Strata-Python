@@ -1,0 +1,3 @@
+12:8-12:27 not yet computed-base: a base of class C that the pass can't resolve
+12:8-12:12 by design model-names: the PySpec model class Base used as a value
+16:8-16:12 not yet computed-base: a base of class D that the pass can't resolve

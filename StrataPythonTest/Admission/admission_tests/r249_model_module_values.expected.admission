@@ -1,0 +1,5 @@
+7:5-7:12 by design module-value: the module lib.sub used as a value
+8:0-8:7 not yet unmodelled-member: ….sr: no type, no program class and no model class has sr, and a value that a PySpec model gives may reach the module, whose library object may have sr
+9:4-9:11 by design module-value: the module lib.sub used as a value
+10:5-10:6 by design module-value: the PySpec model module lib.sub used as a value
+11:6-11:12 not yet unmodelled-member: ….f: no type, no program class and no model class has f, and a value that a PySpec model gives may reach the module, whose library object may have f

@@ -18,3 +18,7 @@ shapes unchecked nan-key: PyLate v0 doesn't check it
 shapes unchecked comprehension-effects: PyLate v0 doesn't check it
 shapes unchecked computed-attribute-name: PyLate v0 doesn't check it
 shapes unchecked starred-source: PyLate v0 doesn't check it
+shapes unchecked model-special-methods: another program module imports it
+shapes unchecked model-callbacks: another program module imports it
+main checked model-special-methods
+main checked model-callbacks

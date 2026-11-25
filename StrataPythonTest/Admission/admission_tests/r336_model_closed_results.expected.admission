@@ -1,0 +1,33 @@
+any_attr 9:4-9:12 by design model-contract: the PySpec model callable lib.anyv called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.anyv is Any
+any_attr 10:6-10:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+augmented_int_attr 11:5-11:16 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+augmented_int_attr 12:6-12:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_alias_attr 11:6-11:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+class_attr 10:6-10:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_alias_attr 11:6-11:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_attr 11:6-11:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_direct_item 9:17-9:21 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_iadd_str_attr 10:5-10:15 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_iadd_str_attr 11:6-11:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_item 10:7-10:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_method 10:0-10:8 not yet unmodelled-member: x.append: a int value, which the value may be, has no attribute append
+int_method 10:9-10:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+int_setattr 9:26-9:30 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+list_alias_method 11:9-11:13 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+object_attr 9:4-9:12 by design model-contract: the PySpec model callable lib.objv called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.objv is object
+object_attr 10:6-10:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+overload_int_attr 10:6-10:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+overload_open_method 11:13-11:17 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+program_add_returns_other 16:9-16:20 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+program_add_returns_other 17:10-17:14 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+shift_float_attr 10:6-10:15 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+shift_float_attr 11:6-11:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_attr 10:7-10:11 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_iadd_attr 11:5-11:15 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_iadd_attr 12:6-12:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_iadd_in_function 11:9-11:19 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+str_iadd_in_function 12:10-12:14 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+tuple_attr 9:4-9:12 by design model-contract: the PySpec model callable lib.pair called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.pair has the atom builtins.tuple, which the IR has no test for, so it states nothing about the value
+tuple_attr 10:6-10:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+tuple_subclass_attr 9:4-9:12 by design model-contract: the PySpec model callable lib.mknt called, whose return value may hold a value of a type that the pass doesn't follow: lib.NT has the base builtins.tuple
+tuple_subclass_attr 10:6-10:10 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call

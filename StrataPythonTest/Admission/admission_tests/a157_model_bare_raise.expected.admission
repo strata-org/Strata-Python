@@ -1,0 +1,64 @@
+in_finally unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_finally unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_finally unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_finally unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_finally unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_finally unchecked instance-kind-change: PyLate v0 assumes what no later stage checks: unreported-outcome
+in_finally unchecked nan-key: PyLate v0 assumes what no later stage checks: unreported-outcome
+in_finally unchecked comprehension-effects: PyLate v0 assumes what no later stage checks: unreported-outcome
+in_finally unchecked computed-attribute-name: PyLate v0 assumes what no later stage checks: unreported-outcome
+in_finally unchecked starred-source: PyLate v0 assumes what no later stage checks: unreported-outcome
+in_finally unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+in_finally unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+in_handler unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_handler unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_handler unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_handler unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_handler unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+in_handler unchecked instance-kind-change: PyLate v0 doesn't check it
+in_handler unchecked nan-key: PyLate v0 doesn't check it
+in_handler unchecked comprehension-effects: PyLate v0 doesn't check it
+in_handler unchecked computed-attribute-name: PyLate v0 doesn't check it
+in_handler unchecked starred-source: PyLate v0 doesn't check it
+nested unchecked first-write-after-init: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked getitem-iteration: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked class-member-write: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked instance-kind-change: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked nan-key: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked starred-source: PyLate v0 doesn't analyse the module: nested-function
+nested unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+nested unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+show unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+show unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+show unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+show unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+show unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+show unchecked instance-kind-change: PyLate v0 assumes what no later stage checks: unreported-outcome
+show unchecked nan-key: PyLate v0 assumes what no later stage checks: unreported-outcome
+show unchecked comprehension-effects: PyLate v0 assumes what no later stage checks: unreported-outcome
+show unchecked computed-attribute-name: PyLate v0 assumes what no later stage checks: unreported-outcome
+show unchecked starred-source: PyLate v0 assumes what no later stage checks: unreported-outcome
+show unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+show unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+top_level unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+top_level unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+top_level unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+top_level unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+top_level unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
+top_level unchecked instance-kind-change: PyLate v0 assumes what no later stage checks: unreported-outcome
+top_level unchecked nan-key: PyLate v0 assumes what no later stage checks: unreported-outcome
+top_level unchecked comprehension-effects: PyLate v0 assumes what no later stage checks: unreported-outcome
+top_level unchecked computed-attribute-name: PyLate v0 assumes what no later stage checks: unreported-outcome
+top_level unchecked starred-source: PyLate v0 assumes what no later stage checks: unreported-outcome
+top_level unchecked model-special-methods: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+top_level unchecked model-callbacks: the module, or a module that the program's imports connect it to, has code that outside code may call with a model value, or a bare raise outside an except body, which raises again the exception that its caller handles
+in_handler checked model-special-methods
+in_handler checked model-callbacks
+in_finally trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+nested trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+show trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+top_level trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

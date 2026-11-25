@@ -38,3 +38,11 @@ tuple_ints unchecked nan-key: PyLate v0's run has no states after a guaranteed e
 tuple_ints unchecked comprehension-effects: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 tuple_ints unchecked computed-attribute-name: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
 tuple_ints unchecked starred-source: PyLate v0's run has no states after a guaranteed error, a name that is never bound, or a violated annotation
+int_or_none checked model-special-methods
+int_or_none checked model-callbacks
+list_int checked model-special-methods
+list_int checked model-callbacks
+optional_int checked model-special-methods
+optional_int checked model-callbacks
+tuple_ints checked model-special-methods
+tuple_ints checked model-callbacks

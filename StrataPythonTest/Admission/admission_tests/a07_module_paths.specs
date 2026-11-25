@@ -1,1 +1,2 @@
-pkg.sub: f
+pkg: g->int
+pkg.sub: f->int

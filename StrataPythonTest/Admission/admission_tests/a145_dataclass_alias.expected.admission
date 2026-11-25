@@ -8,3 +8,5 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: import-alias, class-dec
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import-alias, class-decorator, banned-builtin
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import-alias, class-decorator, banned-builtin
 unchecked starred-source: PyLate v0 doesn't analyse the module: import-alias, class-decorator, banned-builtin
+checked model-special-methods
+checked model-callbacks

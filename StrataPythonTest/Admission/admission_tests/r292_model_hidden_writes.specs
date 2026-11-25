@@ -1,0 +1,1 @@
+lib: send(items:typing.List[str])->int, flush->int, get_buffer->typing.List[str]

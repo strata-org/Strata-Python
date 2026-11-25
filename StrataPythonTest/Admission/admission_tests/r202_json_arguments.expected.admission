@@ -1,3 +1,4 @@
-6:6-6:40 not yet unmodelled-member: json.loads(…) with arguments that none of its admitted forms takes
-6:42-6:69 not yet unmodelled-member: json.dumps(…) with arguments that none of its admitted forms takes
-7:4-7:14 not yet unmodelled-member: json.loads other than as a callee: a call through another name may use a form that the list doesn't admit
+7:6-7:40 not yet unmodelled-member: json.loads(…) with arguments that none of its admitted forms takes
+7:42-7:69 not yet unmodelled-member: json.dumps(…) with arguments that none of its admitted forms takes
+8:4-8:14 not yet unmodelled-member: json.loads other than as a callee: a call through another name may use a form that the list doesn't admit
+8:4-8:14 by design model-names: the PySpec model function json.loads used as a value

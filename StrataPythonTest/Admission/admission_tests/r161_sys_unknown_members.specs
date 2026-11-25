@@ -1,1 +1,1 @@
-sys: foo, getsizeof, intern
+sys: foo->int, getsizeof(o:object)->int, intern(s:str)->str

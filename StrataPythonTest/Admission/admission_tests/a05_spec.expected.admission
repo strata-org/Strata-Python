@@ -8,3 +8,6 @@ unchecked nan-key: PyLate v0 doesn't analyse the module: import
 unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
 unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
 unchecked starred-source: PyLate v0 doesn't analyse the module: import
+unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

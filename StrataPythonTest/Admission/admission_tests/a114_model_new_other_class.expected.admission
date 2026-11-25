@@ -1,0 +1,26 @@
+len_of_new unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked nan-key: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked starred-source: PyLate v0 doesn't analyse the module: import
+len_of_new unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+len_of_new unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+len_of_other unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked class-member-write: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked instance-kind-change: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked nan-key: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked starred-source: PyLate v0 doesn't analyse the module: import
+len_of_other unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+len_of_other unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+len_of_new trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+len_of_other trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

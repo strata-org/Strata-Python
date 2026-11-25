@@ -1,0 +1,2 @@
+11:15 model-names: _pyhard_call_ec2_DescribeRegions may stand for a PySpec model module or class, and the pass can't tell which
+1:4 unmodelled-syntax: the import alias _pyhard_call_ec2_DescribeRegions has zero width at the end byte of the name c, so the pass can't trust the AST's positions

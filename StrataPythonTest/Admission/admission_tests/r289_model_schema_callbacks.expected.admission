@@ -1,0 +1,9 @@
+17:18-17:24 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.report at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+23:37-23:43 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.count at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+29:39-29:45 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.count at failed, which takes it only in the forms that model-callbacks admits: the library may call it
+33:12-33:39 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.put at items, which takes it only in the forms that model-callbacks admits: the library may call it
+38:26-38:27 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.call at params, which takes it only in the forms that model-callbacks admits: the library may call it
+44:13-44:18 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.nest at xs, which takes it only in the forms that model-callbacks admits: the library may call it
+51:13-51:18 by design model-callbacks: a value that isn't a constant, passed to the PySpec model callable lib.nest at xs, which takes it only in the forms that model-callbacks admits: the library may call it
+57:15-57:19 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call
+63:11-63:12 by design model-callbacks: a value that isn't a constant, written into a value that the PySpec models give, which the library may call

@@ -38,3 +38,11 @@ underscore_collision unchecked nan-key: PyLate v0 doesn't analyse the module: pr
 underscore_collision unchecked comprehension-effects: PyLate v0 doesn't analyse the module: private-name
 underscore_collision unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: private-name
 underscore_collision unchecked starred-source: PyLate v0 doesn't analyse the module: private-name
+all_underscores checked model-special-methods
+all_underscores checked model-callbacks
+dataclass_private checked model-special-methods
+dataclass_private checked model-callbacks
+typed_dict_private checked model-special-methods
+typed_dict_private checked model-callbacks
+underscore_collision checked model-special-methods
+underscore_collision checked model-callbacks

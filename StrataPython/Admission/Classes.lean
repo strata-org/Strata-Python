@@ -122,6 +122,12 @@ structure ProgramInfo where
   /-- Whether each class is an exception class in every world, by its key
   (`surelyExceptionOf`). -/
   exceptionClasses : Std.HashMap String Bool := {}
+  /-- The names that PySpec model modules bind to a model class, as `(module, name)`, each with
+  why an instance of the class may hold a value of a type that the pass doesn't follow, or
+  `none` when it can't (`modelOpenness`). -/
+  modelClasses : Std.HashMap (String × String) (Option String) := {}
+  /-- The PySpec model modules, by their dotted names. -/
+  modelModules : Std.HashSet String := {}
   /-- What the program's imports load, to tell a submodule `p.q` from `p`'s attribute. -/
   imports : ImportFacts := {}
   /-- The names that each program module deletes, or declares `global`, anywhere
@@ -565,6 +571,14 @@ def BaseRef.resolvable : BaseRef → Bool
   | .cls _ | .builtin _ | .member .. => true
   | .outside .. | .unresolved => false
   | .oneOf cs => !cs.isEmpty && cs.attach.all fun ⟨c, _⟩ => c.resolvable
+
+/-- Whether a candidate of a base is neither a program class nor `object`: a builtin class, a member
+of a module, e.g. a PySpec model class, or a base that the pass doesn't resolve. -/
+def BaseRef.leavesProgram : BaseRef → Bool
+  | .cls _ => false
+  | .builtin n => n != "object"
+  | .member .. | .outside .. | .unresolved => true
+  | .oneOf cs => cs.attach.any fun ⟨c, _⟩ => c.leavesProgram
 
 /-- The program classes that the classes in `todo` may derive from, in some world, themselves
 included, by a depth-first search that spends one unit of fuel per class. `none` if the fuel runs
@@ -1472,6 +1486,25 @@ def checkClasses (p : ProgramInfo) (mi : ModuleInfo) : Array Rejection := Id.run
                     let message :=
                       s!"{meth} in class {a.name}, which {name.val} inherits from a builtin collection"
                     out := out.push { rule := .mroBypass, module := a.module, range := mr, message }
+        -- An instance of a class whose MRO holds a builtin class other than `object`, or a model
+        -- class, may pass a parameter of a model callable that takes any argument, e.g. a `str`
+        -- (`model-callbacks`), so no program class of its MRO may define `__call__`: the library
+        -- could call the instance.
+        match ancestors p (p.classes.size + 1) [c.key] {} with
+        | none =>
+          if c.bindings.any (·.1 == "__call__") then
+            out := out.push (rej .mroBypass r s!"__call__ in class {name.val}, whose hierarchy the pass can't follow")
+        | some anc =>
+          let outside := anc.toList.any fun k => (p.classes.get? k).any (·.bases.any (·.leavesProgram))
+          if outside then
+            for k in anc.toList do
+              if let some a := p.classes.get? k then
+                for (meth, mr) in a.bindings do
+                  if meth == "__call__" then
+                    let who := if a.name == name.val then s!"class {name.val}"
+                      else s!"class {a.name}, which {name.val} inherits"
+                    let message := s!"__call__ in {who}, while the MRO of {name.val} holds a builtin class other than object or a model class: an instance of {name.val} may pass a parameter of a PySpec model callable that takes, e.g., a str, and the library may call it"
+                    out := out.push { rule := .mroBypass, module := a.module, range := mr, message }
   return out
 
 /-- The rejections of module `mi`'s globals that code running after the module's own statements
@@ -1666,9 +1699,11 @@ def unstableNames (ns : Array Node) : Std.HashSet String :=
 /-- The class rules' view of a program. Bases resolve without the class table, which
 resolution doesn't need. -/
 def programInfo (modules : Array ModuleInfo) (specMembers specExceptions : Std.HashSet (String × String) := {})
-    (specs : List (String × List String) := []) : ProgramInfo :=
+    (modelClasses : Std.HashMap (String × String) (Option String) := {})
+    (modelModules : Std.HashSet String := {}) (specs : List (String × List String) := []) :
+    ProgramInfo :=
   let p0 : ProgramInfo := { modules := modules.foldl (fun m mi => m.insert mi.name mi) {},
-                            classes := {}, specMembers, specExceptions
+                            classes := {}, specMembers, specExceptions, modelClasses, modelModules
                             imports := .ofModules (modules.map fun mi => (mi.name, mi.stmts)) specs }
   let classes := modules.foldl (fun m mi => (moduleClasses p0 mi).foldl
     (fun m c => m.insert c.key c) m) {}

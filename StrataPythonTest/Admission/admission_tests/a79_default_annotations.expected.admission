@@ -38,3 +38,11 @@ nested unchecked nan-key: PyLate v0 doesn't analyse the module: nested-function
 nested unchecked comprehension-effects: PyLate v0 doesn't analyse the module: nested-function
 nested unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: nested-function
 nested unchecked starred-source: PyLate v0 doesn't analyse the module: nested-function
+alias checked model-special-methods
+alias checked model-callbacks
+analysed checked model-special-methods
+analysed checked model-callbacks
+keyword_only checked model-special-methods
+keyword_only checked model-callbacks
+nested checked model-special-methods
+nested checked model-callbacks

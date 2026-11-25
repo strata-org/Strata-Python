@@ -84,12 +84,12 @@ def moduleMemberDenied (path name : String) : Option Rule :=
 and `JSONDecodeError`. -/
 def jsonAdmittedMembers : List String := ["loads", "dumps", "JSONDecodeError"]
 
-/-- The members that the pass admits of a CPython module that a spec declares, for a module with
-such a list. `check` drops the spec's other names before it builds any table from the specs, so
-no rule can admit them, and no table needs a flag that tells a CPython module from a library.
-`moduleMemberDenied` also rejects those members of `sys`, with its own message. `check` drops
-the spec of every other CPython module (`readsModelOf`), e.g. `timeit`, `os` or `typing`, so the
-pass treats that module as one without a spec. -/
+/-- The members that the pass admits of a CPython module that a model declares, for a module with
+such a list. `check` drops the model's other declarations before it builds the model table, so no
+rule can admit them, and no table needs a flag that tells a CPython module from a library.
+`moduleMemberDenied` also rejects those members of `sys`, with its own message. `check` drops the
+model of every other CPython module (`readsModelOf`), e.g. `timeit`, `os` or `typing`, so the pass
+treats that module as one without a model. -/
 def stdlibSpecMembers? : String → Option (List String)
   | "sys" => some sysAdmittedMembers
   | "json" => some jsonAdmittedMembers

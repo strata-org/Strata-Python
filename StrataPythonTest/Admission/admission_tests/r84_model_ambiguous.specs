@@ -1,0 +1,6 @@
+lib: C{fetch}, D{go}, E{go}, K=lib.K.K
+lib.sub: thing
+lib.other: f->int
+lib.K: K{go->int}
+nomodel.sub: C{go->int}
+nomodel2.sub: C{go->int}

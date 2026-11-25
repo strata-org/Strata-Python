@@ -1,0 +1,1 @@
+lib: take(names:typing.Dict[str;bool];n:int)->None, take2(names:typing.Dict[str;bool];ns:typing.List[int])->None

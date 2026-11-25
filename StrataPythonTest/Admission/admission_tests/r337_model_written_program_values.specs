@@ -1,0 +1,1 @@
+lib: C{a:int nxt:lib.C name:str pg:dict[str;int] kids:typing.List[lib.C] get_a()->int set_name(x:str)->int}, mk->lib.C, mk_list->typing.List[lib.C], count->int, page->dict[str;int], ident(s:str)->str, holder(s:str)->lib.C, register(c:lib.C)->int, set_name(x:str)->None, get_name()->str, put(c:lib.C;x:str)->None

@@ -1,0 +1,5 @@
+5:4-5:23 by design model-names: C.extra: the model of C doesn't define extra
+6:4-6:24 by design model-names: the PySpec model function lib.make used as a value
+6:12-6:15 by design module-value: the module lib used as a value
+7:12-7:15 by design module-value: the module lib used as a value
+8:4-8:27 by design model-names: the PySpec model function lib.C.get used as a value

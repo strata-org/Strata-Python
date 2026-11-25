@@ -1,0 +1,3 @@
+sys: setrecursionlimit(limit:int)->None
+sys._monitoring: use_tool_id(t:int;n:str)->None, register_callback(t:int;e:int;f:Any)->None, set_events(t:int;e:int)->None
+lib: use=sys._monitoring.use_tool_id, reg=sys._monitoring.register_callback, se=sys._monitoring.set_events

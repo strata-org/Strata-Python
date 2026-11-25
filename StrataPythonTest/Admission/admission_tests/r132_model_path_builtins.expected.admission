@@ -1,0 +1,8 @@
+a 7:7-7:15 by design builtins-module: import builtins
+a 9:0-9:10 by design rigid-shapes: builtins.X written from outside its module
+a2 2:7-2:21 by design builtins-module: import builtins as bt
+a2 4:0-4:25 by design rigid-shapes: builtins.Y written from outside its module
+a3 3:0-3:5 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+a3 3:0-3:7 by design rigid-shapes: print.x written on a library or builtin object
+b 3:6-3:11 not yet unmodelled-builtin: print other than as a callee: a call that the rules don't see may pass it file=
+b 3:6-3:13 not yet unmodelled-member: print.x: the builtin print has no attribute that the rules admit

@@ -1,0 +1,1 @@
+5:4-5:9 by design model-contract: the PySpec model callable lib.f called, whose return value may hold a value of a type that the pass doesn't follow: the type alias lib.A0 leads through more than 16 type aliases, e.g. by a cycle of aliases, and the IR follows only 16

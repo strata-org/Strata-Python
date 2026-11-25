@@ -1,0 +1,1 @@
+lib: count->int, name->str, pair->tuple[int;str], ~pick(a:int)->int, ~pick(a:str)->typing.List[str], anyv->Any, objv->object, C{x:int}, mkc->lib.C, NT(tuple){x:int}, mknt->lib.NT, mkl->typing.List[int], flt->float

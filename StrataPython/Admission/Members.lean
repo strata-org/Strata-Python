@@ -19,13 +19,14 @@ only if the list (`Admission/Builtins.lean`) holds what it may read:
   type that the list holds at its owner.
 - On a receiver whose type the syntax doesn't show, every type of the program's type set that has
   `n` must have it at an owner that the list holds. A plain read or a `getattr(o, "n")` of an `n`
-  that no type of the set, no program class and no PySpec spec has raises AttributeError, as
-  PyLate v0 models it, and is admitted, except in a program with a computed `getattr` or `setattr`
-  (below) and in a program that imports a module of the specs: a spec doesn't say what attributes
-  its values have, so each may have `n`. A builtin value that outside code passes to a root function
-  has no instance attribute but those that the table of types lists for its class
-  (docs/PythonToDyn.md §6.10, the trusted assumption about outside code). A program with a root
-  function whose parameter's annotation admits a builtin type that the set lacks, e.g. `x: object`
+  that no type of the set, no program class and no class of the PySpec models has raises
+  AttributeError, as PyLate v0 models it, and is admitted, except in a program with a computed
+  `getattr` or `setattr` (below) and in a module that a value that a model gives may reach: a model
+  lists the methods and class attributes of its library's classes, not the attributes that the
+  library sets on an instance, so such a value may have `n`. A builtin value that outside code
+  passes to a root function has no instance attribute but those that the table of types lists for
+  its class (docs/PythonToDyn.md §6.10, *Outside code*). A program with a root function whose
+  parameter's annotation admits a builtin type that the set lacks, e.g. `x: object`
   (`closedAnnotation`), gets the same rejection, as an extra one that the claim doesn't rest on.
 - `getattr(o, "n", d)` and `hasattr(o, "n")` raise no AttributeError: they keep CPython's
   meaning, the default or the attribute's value, and False or True, and are admitted whether or
@@ -71,28 +72,29 @@ structure MemberFacts where
   /-- The attribute names that a program object or class may have: the names that a class body
   binds, its `__slots__` entries, the annotated fields of a dataclass, inherited ones included,
   and every name that the program writes as an attribute, also by `setattr(o, "n", v)`; and the
-  names that a PySpec spec declares, which a value that it gives may have. -/
+  names that a class of the PySpec models declares, which a value that a model gives may have. -/
   had : Std.HashSet String
   /-- Whether the program writes an attribute by a computed name, e.g. `setattr(o, n, v)`. -/
   computedSetattr : Bool
   /-- Whether the program reads an attribute by a computed name, e.g. `getattr(o, n)` or
   `getattr(o, n, d)`, which may give a value of any type, also one that the set lacks. -/
   computedGetattr : Bool
-  /-- Whether a value that a PySpec spec gives may reach the module whose members the rules check:
-  whether the program imports a module of the specs. Such a value may have attributes that the
-  spec doesn't declare. -/
+  /-- Whether a value that a PySpec model gives may reach the module whose members the rules
+  check. Its library object may have attributes that the model doesn't declare. -/
   modelValue : Bool := false
   /-- Whether a root function has a parameter whose annotation admits a builtin type that the set
   lacks (`closedAnnotation`), e.g. `object`, `Any` or a bare `list`. The member rules then reject a
   read of a name that no type has, as an extra rejection: the trusted assumption about outside code
-  (docs/PythonToDyn.md §6.10) excludes such values. -/
+  (docs/PythonToDyn.md §6.10, *Outside code*) excludes such values. -/
   outsideValue : Bool := false
   deriving Inhabited
 
 /-- The type of a value, as far as the member rules know it: a builtin type, by its key in
-`cpythonInventory`, or a program class, by its key, whose instance the value is. -/
+`cpythonInventory`, one of several builtin types, or a program class, by its key, whose instance
+the value is. -/
 inductive ValueType where
   | builtin (t : String)
+  | builtins (ts : List String)
   | inst (key : String)
   deriving BEq, Inhabited
 
@@ -307,11 +309,10 @@ def noTypingBase (p : ProgramInfo) (key : String) : Bool :=
   | _ => false
 
 /-- Whether each builtin value that a value of annotation `e` of module `m` holds, at any depth, has
-a type of `types`, when outside code gives it (docs/PythonToDyn.md §6.10, the trusted assumption
-about outside code): a builtin class that holds no other values, e.g. `int` or `str`, `None`, a
-`Literal` of constants, a program class with no base from `typing`, also through its program bases,
-and that is no `TypedDict`, whose instances outside code gets only from the program
-(`noTypingBase`), and
+a type of `types`, when outside code gives it (docs/PythonToDyn.md §6.10, *Outside code*): a builtin
+class that holds no other values, e.g. `int` or `str`, `None`, a `Literal` of constants, a program
+class with no base from `typing`, also through its program bases, and that is no `TypedDict`, whose
+instances outside code gets only from the program (`noTypingBase`), and
 `list`, `set`, `frozenset`, `dict`, `tuple`, `Optional`, `Union`, `|` and `Annotated` of such
 annotations. Any other annotation, e.g. `object`, `Any`, `type`, a bare `list`, a `TypedDict` or
 a `Protocol`, admits a value of another builtin type, and so does an annotation deeper than
@@ -374,12 +375,14 @@ def someModuleFunction (isOpen : arguments SourceRange → Bool) :
     | _ => false
 
 /-- The facts of `MemberFacts` for the program's modules `infos`. `importErrors` says whether the
-program may raise ImportError (`conditionalTypes`). A class is a dataclass when a decorator
+program may raise ImportError, `modelBytes` whether a model declares `bytes`, which may then be
+a `bytearray` or a `memoryview` (`conditionalTypes`), and `modelMembers` the names that the classes
+of the PySpec models declare. A class is a dataclass when a decorator
 resolves to `dataclasses.dataclass`, also through an alias, as `classNames` reads it. -/
-def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Bool) :
-    MemberFacts :=
-  let types : Std.HashSet String := (baseTypeSet ++ (if importErrors then ["ImportError"] else []))
-    |>.foldl (·.insert ·) {}
+def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Bool)
+    (modelBytes : Bool := false) (modelMembers : List String := []) : MemberFacts :=
+  let types : Std.HashSet String := (baseTypeSet ++ (if importErrors then ["ImportError"] else []) ++
+    (if modelBytes then ["bytearray", "memoryview"] else [])).foldl (·.insert ·) {}
   let fuel := p.modules.fold (fun n _ mi => n + mi.nodes.size) 2
   let fromClasses : Std.HashSet String := p.classes.fold (fun s _ ci =>
     let s := ci.ownNames.fold (·.insert ·) s
@@ -397,7 +400,7 @@ def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Boo
         | .AnnAssign _ (.Name _ x _) _ _ _ => s.insert x.val
         | _ => s) s
       else s
-    | _ => s) s) fromClasses
+    | _ => s) s) (modelMembers.foldl (·.insert ·) fromClasses)
   let computedSetattr := infos.any fun mi => mi.nodes.any fun
     | .expr e@(.Call ..) => match attrCall? e with
       | some { kind := .write, name := none, .. } => true
@@ -408,17 +411,6 @@ def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Boo
       | some { builtin := "getattr", name := none, .. } => true
       | _ => false
     | _ => false
-  -- The program may get a spec's values when it imports a spec module, its package or a module
-  -- inside it.
-  let specModules : List String :=
-    (p.specMembers.fold (fun s (m, _) => s.insert m) ({} : Std.HashSet String)).toList
-  let isSpec (x : String) : Bool := specModules.any fun s =>
-    x == s || x.startsWith (s ++ ".") || s.startsWith (x ++ ".")
-  let modelValue := infos.any fun mi => mi.nodes.any fun
-    | .stmt (.Import _ as) => as.val.any fun | .mk_alias _ n _ => isSpec n.val
-    | .stmt (.ImportFrom _ m _ _) => isSpec ((m.val.map (·.val)).getD "")
-    | _ => false
-  let had := p.specMembers.fold (fun s (_, n) => s.insert n) had
   -- A root function is one that a module defines at its top level, also inside a block there, with
   -- an annotation on each positional parameter; outside code may call it with any value of each
   -- parameter's annotation.
@@ -450,7 +442,7 @@ def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Boo
           (positional ++ kwonly.val ++ vararg.val.toArray ++ kwarg.val.toArray).any fun a =>
             !(annotation a).any closed
     someModuleFunction isOpen (mi.nodes.size + 1) mi.stmts
-  { types, had, computedSetattr, computedGetattr, modelValue, outsideValue }
+  { types, had, computedSetattr, computedGetattr, outsideValue }
 
 /-- The owners `o.n` of the types of `f.types` that have attribute `n` at an owner `o` whose
 `(o, n)` the list doesn't hold, sorted, without duplicates. -/
@@ -512,8 +504,16 @@ def callShape (args : Array (expr SourceRange)) (kws : Array (keyword SourceRang
 
 /-- The rejections of module `mi` by the member rules, with the module's name context `c`
 (`nameContext`) and the program's facts `f` (`memberFacts`). Every resolution of the module shares
-one memo (`ResolveMemo`), so that a chain of aliases is followed once. -/
-def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : MemberFacts) :
+one memo (`ResolveMemo`), so that a chain of aliases is followed once. `modelType locals e` gives
+the builtin types that the value of `e`, the call of a model function, may have (`callTypes`): those
+that the PySpec models declare, under their trusted assumptions, or, for a callable of the list of
+stdlib members, its entry's results. The value is an instance of one of them, or of a library
+subclass of one that overrides none of the members that the rules admit on it
+(`model-element-types`). `modelDecided locals e` says whether the model rules resolve `e`, e.g. to
+a model class, and so decide what a read on it gives (`model-names`). -/
+def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : MemberFacts)
+    (modelType : Locals → expr SourceRange → Option (List String) := fun _ _ => none)
+    (modelDecided : Locals → expr SourceRange → Bool := fun _ _ => false) :
     Array Rejection := Id.run do
   let m := mi.name
   let ns := mi.nodes
@@ -523,15 +523,17 @@ def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : Memb
   let forms := readForms ns
   let classes := classBodiesOf ns
   let rej rule r message : Rejection := { rule, module := m, message, range := r }
-  -- The type of `e`'s own value, and that of the value that a name bound once holds. The read's
-  -- enclosing names hold those of the binding's scope, and maybe more, which only make the value's
-  -- type unknown.
+  -- The type of `e`'s own value, by its syntax or as the models declare it, and that of the value
+  -- that a name bound once holds. The read's enclosing names hold those of the binding's scope,
+  -- and maybe more, which only make the value's type unknown.
   let ownTypeM (loc : Locals) (e : expr SourceRange) :
       StateM ResolveMemo (Option ValueType) := do
     let callee ← match e with
       | .Call _ g _ _ => resolveExprM p fuel m loc g
       | _ => pure .unresolved
-    pure (valueTypeWith p callee e)
+    pure ((valueTypeWith p callee e).orElse fun _ => (modelType loc e).map fun
+      | [t] => .builtin t
+      | ts => .builtins ts)
   let typeOfM (loc : Locals) (v : expr SourceRange) :
       StateM ResolveMemo (Option ValueType) := do
     match ← ownTypeM loc v with
@@ -606,6 +608,8 @@ def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : Memb
             out := out ++ ((cs.filterMap fun | .cls k => some k | _ => none).toArray.flatMap reachesOther |>.extract 0 1)
         | _, some (.builtin t) =>
           out := out.push (rej .unmodelledDunder r s!"{text}, a dunder of a builtin {t} value")
+        | _, some (.builtins ts) =>
+          out := out.push (rej .unmodelledDunder r s!"{text}, a dunder of a builtin {" or ".intercalate ts} value")
         | .cls key, _ | _, some (.inst key) => out := out ++ reachesOther key
         | .member .., _ | .outside .., _ => pure ()
         | .unresolved, none =>
@@ -615,15 +619,15 @@ def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : Memb
       -- The name rules reject a by-design name on any receiver (`attrDenied`).
       if (attrDenied a.val).isSome then continue
       let name := mangledRead classes r a.val
-      -- A read of a name that no type of the set, no program class and no spec has raises
+      -- A read of a name that no type of the set, no program class and no model class has raises
       -- AttributeError, as PyLate v0 models it, and is admitted unless the program writes
       -- attributes by computed names, which may give an object the name, reads them by computed
-      -- names, or imports a spec module, whose values may have the name. A program with a root
-      -- function whose parameter's annotation admits a builtin type that the set lacks gets the
-      -- rejection too, as an extra one (`MemberFacts.outsideValue`). `getattr` with a default and
-      -- `hasattr` raise no AttributeError: they keep CPython's meaning, the default or the
-      -- attribute's value, and False or True, and are admitted whether the receiver has the name or
-      -- not.
+      -- names, or a value that a model gives, which may have it, may reach the module. A program
+      -- with a root function whose parameter's annotation admits a builtin type that the set lacks
+      -- gets the rejection too, as an extra one (`MemberFacts.outsideValue`).
+      -- `getattr` with a default and `hasattr` raise no AttributeError: they keep CPython's
+      -- meaning, the default or the attribute's value, and False or True, and are admitted whether
+      -- the receiver has the name or not.
       let absentName := !someTypeHas f name && !f.had.contains name
       let neverRaises := match forms.get? (r.start.byteIdx, r.stop.byteIdx) with
         | some .getattrDefault | some .hasattr => true
@@ -634,10 +638,11 @@ def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : Memb
           #[rej .unmodelledMember r s!"{text}: no type and no program class has {name}, and the program writes attributes by computed names, which may give an object {name}"]
         else if f.computedGetattr then
           #[rej .unmodelledMember r s!"{text}: no type and no program class has {name}, and the program reads attributes by computed names, which may give a value of a type that has {name}"]
-        else if f.modelValue then
-          #[rej .unmodelledMember r s!"{text}: no type, no program class and no spec has {name}, and the program imports a PySpec spec module, whose values may have {name}"]
-        else if f.outsideValue then
-          #[rej .unmodelledMember r s!"{text}: no type, no program class and no spec has {name}, and the annotation of a root function's parameter admits a builtin type that the set lacks"]
+        -- The model rules decide a read on what they resolve, e.g. `C.extra` (`model-names`).
+        else if f.modelValue && !modelDecided loc v && !(ref matches .member ..) then
+          #[rej .unmodelledMember r s!"{text}: no type, no program class and no model class has {name}, and a value that a PySpec model gives may reach the module, whose library object may have {name}"]
+        else if f.outsideValue && !modelDecided loc v && !(ref matches .member ..) then
+          #[rej .unmodelledMember r s!"{text}: no type, no program class and no model class has {name}, and the annotation of a root function's parameter admits a builtin type that the set lacks"]
         else #[]
       -- The rejection of a read that the receiver's type doesn't have, for `why`.
       let lacks (why : String) : Array Rejection :=
@@ -676,6 +681,14 @@ def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : Memb
           if !isListedMember o name then
             out := out.push (rej .unmodelledMember r s!"{text}: the list doesn't hold {o}.{name}")
         | none => out := out ++ lacks s!"a {t} value has no attribute {name}"
+      | some (.builtins ts) =>
+        let owners := ts.map fun t => (t, inventoryOwner? t name)
+        let unlisted := owners.filterMap fun (_, o?) => o?.bind fun o =>
+          if isListedMember o name then none else some s!"{o}.{name}"
+        if !unlisted.isEmpty then
+          out := out.push (rej .unmodelledMember r s!"{text}: the list doesn't hold {", ".intercalate unlisted.eraseDups}")
+        else if let some (t, _) := owners.find? (·.2.isNone) then
+          out := out ++ lacks s!"a {t} value, which the value may be, has no attribute {name}"
       | some (.inst key) =>
         match builtinBases p key with
         | some bases =>
@@ -735,8 +748,12 @@ def checkMembers (p : ProgramInfo) (c : NameContext) (mi : ModuleInfo) (f : Memb
         | .unresolved =>
           let (vt, memo') := (typeOfM loc v).run memo
           memo := memo'
-          if let some (.builtin t) := vt then
-            if let some x := check t false then out := out.push x
+          match vt with
+          | some (.builtin t) => if let some x := check t false then out := out.push x
+          | some (.builtins ts) =>
+            -- One rejection, for the first type whose method the call can't call so.
+            if let some x := ts.findSome? (check · false) then out := out.push x
+          | _ => pure ()
         | _ => pure ()
       | _ => pure ()
     | _ => pure ()

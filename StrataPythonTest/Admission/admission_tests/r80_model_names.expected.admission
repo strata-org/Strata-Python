@@ -1,0 +1,18 @@
+11:11-11:12 by design model-names: k may stand for a PySpec model module or class, and the pass can't tell which
+14:4-14:11 by design model-names: C.extra: the model of C doesn't define extra
+15:4-15:17 by design model-names: D.missing: the model of D doesn't define missing
+16:4-16:24 by design model-names: Outer.Inner.nope: the model of Outer.Inner doesn't define nope
+17:4-17:5 by design model-names: the PySpec model class C used as a value
+18:4-18:19 by design model-names: the PySpec model class Outer.Inner used as a value
+19:5-19:6 by design model-names: the PySpec model class C used as a value
+20:5-20:6 by design model-names: the PySpec model class C used as a value
+21:4-21:10 by design model-names: C[...]: a PySpec model class is subscripted
+21:6-21:9 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+22:4-22:10 by design model-names: C.nope: the model of C doesn't define nope
+23:4-23:13 by design model-names: C().N: a class of a PySpec model read through an instance
+24:4-24:9 by design model-names: T, a type alias of a PySpec model, used outside an annotation
+25:4-25:9 not yet unmodelled-member: lib.g
+25:4-25:9 by design model-names: g may stand for a PySpec model module or class, and the pass can't tell which
+26:5-26:17 by design model-names: S.In.nope: the model of S.In doesn't define nope
+27:5-27:17 by design model-names: S.In.nope: the model of S.In doesn't define nope
+28:5-28:12 by design model-names: K may stand for a PySpec model module or class, and the pass can't tell which

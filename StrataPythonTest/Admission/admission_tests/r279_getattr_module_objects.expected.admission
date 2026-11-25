@@ -2,7 +2,10 @@ main 9:4-9:31 not yet unmodelled-member: typing.Optional used as a value
 main 9:12-9:18 by design module-value: the module typing used as a value
 main 10:4-10:27 not yet unmodelled-member: typing.List used as a value
 main 10:12-10:18 by design module-value: the module typing used as a value
+main 11:4-11:25 not yet unmodelled-member: ….f: no type, no program class and no model class has f, and a value that a PySpec model gives may reach the module, whose library object may have f
 main 11:12-11:15 by design module-value: the module pkg used as a value
+main 12:4-12:25 not yet unmodelled-member: ….f: no type, no program class and no model class has f, and a value that a PySpec model gives may reach the module, whose library object may have f
 main 12:12-12:15 by design module-value: the module lib used as a value
+main 13:4-13:37 not yet unmodelled-member: ….f: no type, no program class and no model class has f, and a value that a PySpec model gives may reach the module, whose library object may have f
 main 13:12-13:31 by design module-value: the module lib.sub used as a value
 main 13:20-13:23 by design module-value: the module lib used as a value

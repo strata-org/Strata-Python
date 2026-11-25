@@ -1,1 +1,5 @@
 m 11:10-11:13 not yet unmodelled-member: a.y
+m 13:8-13:17 not yet unmodelled-member: ….sys: no type, no program class and no model class has sys, and a value that a PySpec model gives may reach the module, whose library object may have sys
+m 14:4-14:27 not yet unmodelled-member: s._setprofileallthreads: no type, no program class and no model class has _setprofileallthreads, and a value that a PySpec model gives may reach the module, whose library object may have _setprofileallthreads
+m 15:4-15:23 not yet unmodelled-member: s.setrecursionlimit: no type, no program class and no model class has setrecursionlimit, and a value that a PySpec model gives may reach the module, whose library object may have setrecursionlimit
+m 16:14-16:23 not yet unmodelled-member: s.modules: no type, no program class and no model class has modules, and a value that a PySpec model gives may reach the module, whose library object may have modules

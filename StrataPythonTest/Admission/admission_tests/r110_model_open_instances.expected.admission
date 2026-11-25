@@ -1,0 +1,4 @@
+9:12-9:17 by design model-contract: the parameter c of main, to which outside code may pass a value that holds an instance of an open PySpec model class: the model class lib.C, because the return type of lib.C.m is None, about which the IR states nothing
+15:4-15:14 not yet unmodelled-dunder: d.__init__, a dunder of a value whose type the syntax doesn't show
+15:4-15:16 by design model-contract: __init__ called through an instance, and its value kept: it may be the __init__ of a PySpec model class, which returns None, about which the IR states nothing
+16:0-16:8 by design model-contract: the PySpec model callable lib.make called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.make is Any

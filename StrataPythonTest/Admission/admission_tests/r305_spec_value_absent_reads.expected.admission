@@ -1,2 +1,2 @@
-8:4-8:12 not yet unmodelled-member: o.nosuch: no type, no program class and no spec has nosuch, and the program imports a PySpec spec module, whose values may have nosuch
-9:4-9:24 not yet unmodelled-member: o.nosuch: no type, no program class and no spec has nosuch, and the program imports a PySpec spec module, whose values may have nosuch
+8:4-8:12 not yet unmodelled-member: o.nosuch: no type, no program class and no model class has nosuch, and a value that a PySpec model gives may reach the module, whose library object may have nosuch
+9:4-9:24 not yet unmodelled-member: o.nosuch: no type, no program class and no model class has nosuch, and a value that a PySpec model gives may reach the module, whose library object may have nosuch

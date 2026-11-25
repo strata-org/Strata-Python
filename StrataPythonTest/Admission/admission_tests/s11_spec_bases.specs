@@ -1,1 +1,1 @@
-mylib: Base, Meta
+mylib: Base{}, Meta{}

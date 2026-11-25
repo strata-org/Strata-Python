@@ -18,3 +18,7 @@ spelled_value unchecked nan-key: PyLate v0 doesn't analyse the module: import-al
 spelled_value unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import-alias
 spelled_value unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import-alias
 spelled_value unchecked starred-source: PyLate v0 doesn't analyse the module: import-alias
+other_spelling checked model-special-methods
+other_spelling checked model-callbacks
+spelled_value checked model-special-methods
+spelled_value checked model-callbacks

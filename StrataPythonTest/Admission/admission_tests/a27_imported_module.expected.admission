@@ -18,3 +18,7 @@ b unchecked nan-key: PyLate v0 doesn't check it
 b unchecked comprehension-effects: PyLate v0 doesn't check it
 b unchecked computed-attribute-name: PyLate v0 doesn't check it
 b unchecked starred-source: PyLate v0 doesn't check it
+b unchecked model-special-methods: another program module imports it
+b unchecked model-callbacks: another program module imports it
+a checked model-special-methods
+a checked model-callbacks

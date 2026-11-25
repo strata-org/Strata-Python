@@ -630,6 +630,13 @@ SYNTAX: dict[str, list[tuple[str, str]]] = {
         ("present_key_reads",
          TD + "    a: Required[int]\n    b: NotRequired[str]\n\n"
          't: T = {"a": 1, "b": "s"}\nv = t["b"]\n'),
+        # Through a parameter, the key may be missing, and its read may raise KeyError.
+        ("absent_key_raises_through_parameter",
+         TD + "    a: Required[int]\n    b: NotRequired[str]\n\n\n"
+         'def f(t: T) -> str:\n    return t["b"]\n\n\nv = f({"a": 1})\n'),
+        ("required_key_reads_through_parameter",
+         TD + "    a: Required[int]\n    b: NotRequired[str]\n\n\n"
+         'def f(t: T) -> int:\n    return t["a"]\n\n\nv = f({"a": 1})\n'),
     ],
     "ann:readOnly": [
         ("reads", TD_READONLY + "    a: ReadOnly[int]\n\nt: T = {\"a\": 1}\n"

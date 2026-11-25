@@ -1,0 +1,3 @@
+# A function without a return annotation: PySpec gives it the return type typing.Any.
+def f(x: int):
+    ...

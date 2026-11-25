@@ -1,0 +1,2 @@
+lib: make->int, C{fetch->int __len__->int __bool__->bool __str__->str K=D}, C.N{ping->int}, D(C){go->int}, Err(Exception), Outer{}, Outer.Inner{ping->int}, type T
+lib2: R=lib.C

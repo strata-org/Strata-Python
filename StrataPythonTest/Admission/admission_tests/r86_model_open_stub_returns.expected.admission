@@ -1,0 +1,19 @@
+9:19-9:20 by design stub-contract: the stub any_field returning a type that the rule doesn't follow: the model class lib.A, because the field v of lib.A is Any
+12:22-12:27 by design stub-contract: the stub object_field returning a type that the rule doesn't follow: the model class lib.O, because the field v of lib.O is object
+15:28-15:33 by design stub-contract: the stub bare_generic_field returning a type that the rule doesn't follow: the model class lib.G, because the field v of lib.G is a generic without type arguments
+18:30-18:35 by design stub-contract: the stub through_a_field returning a type that the rule doesn't follow: the model class lib.N, because the field v of lib.A is Any
+21:24-21:29 by design stub-contract: the stub exception_base returning a type that the rule doesn't follow: the model class lib.B, because lib.B has the base builtins.Exception
+24:29-24:34 by design stub-contract: the stub library_class_field returning a type that the rule doesn't follow: the model class lib.U, because the field v of lib.U is re.Pattern, which the stub rule doesn't follow
+27:24-27:29 by design stub-contract: the stub function_field returning a type that the rule doesn't follow: the model class lib.F, because the field v of lib.F is lib.make, which the stub rule doesn't follow
+30:21-30:25 by design stub-contract: the stub not_a_class returning a type that the rule doesn't follow: make, imported from lib
+33:26-33:32 by design stub-contract: the stub typed_dict_field returning a type that the rule doesn't follow: the model class lib.TD, because the field v of lib.TD, at the key b, is Any
+36:21-36:27 by design stub-contract: the stub alias_field returning a type that the rule doesn't follow: the model class lib.AL, because the type alias lib.AnyAlias is Any
+39:24-39:30 by design stub-contract: the stub class_variable returning a type that the rule doesn't follow: the model class lib.CV, because the class variable K of lib.CV is make, which isn't a model class
+42:22-42:31 by design stub-contract: the stub nested_class returning a type that the rule doesn't follow: the model class lib.Outer, because the field v of lib.Outer.Inner is Any
+45:18-45:26 by design stub-contract: the stub subclass returning a type that the rule doesn't follow: the model class lib.Base, because the field v of lib.Sub is object
+49:7-49:12 by design stub-contract: the stub program_class_field returning a type that the rule doesn't follow: the model class lib.A, because the field v of lib.A is Any (in class Holder)
+51:26-51:31 by design model-contract: the parameter a of __init__, to which outside code may pass a value that holds an instance of an open PySpec model class: the model class lib.A, because the field v of lib.A is Any
+61:30-61:39 not yet unmodelled-member: lib.other: lib may bind other to a value other than the module lib.other
+61:30-61:41 by design stub-contract: the stub unimported_submodule returning a type that the rule doesn't follow: the attribute C of something other than a module
+61:30-61:39 by design model-names: other may stand for a PySpec model module or class, and the pass can't tell which
+65:26-65:37 not yet unmodelled-member: nomodel.sub: nomodel is no module of the program or of a spec, e.g. a namespace package without __init__.py, so the pass doesn't know what nomodel.sub reads

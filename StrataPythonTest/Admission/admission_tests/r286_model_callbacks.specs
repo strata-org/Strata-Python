@@ -1,0 +1,1 @@
+lib: upload(name:str;cb:Any)->int, each(xs:list[int];f:typing.Callable)->int, take(xs:list[int])->int, Job{__init__(self:Job;cb:Any)->None}

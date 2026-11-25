@@ -1,0 +1,8 @@
+6:16-6:18 by design introspection: from lib import sr, which the PySpec models import from sys.setrecursionlimit
+8:0-8:6 by design introspection: lib.sr, which the PySpec models import from sys.setrecursionlimit
+9:0-9:6 by design introspection: lib.gf, which the PySpec models import from sys._getframe
+10:0-10:6 by design threads-signals: lib.gi, which the PySpec models import from threading.get_ident
+11:0-11:6 by design threads-signals: lib.gn, which the PySpec models import from threading.get_native_id
+13:0-13:18 by design introspection: lib.sr, which the PySpec models import from sys.setrecursionlimit
+13:8-13:11 by design module-value: the module lib used as a value
+14:0-14:6 by design introspection: lib2.s, which the PySpec models import from sys.setrecursionlimit

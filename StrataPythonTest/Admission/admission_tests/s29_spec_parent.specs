@@ -1,1 +1,1 @@
-lib.sub: f
+lib.sub: f->int

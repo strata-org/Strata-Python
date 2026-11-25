@@ -1,2 +1,2 @@
-lib: helper
-lib.sub: f
+lib: helper->int
+lib.sub: f->int

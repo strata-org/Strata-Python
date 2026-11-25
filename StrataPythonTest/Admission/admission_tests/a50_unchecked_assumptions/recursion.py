@@ -1,4 +1,5 @@
-# A call that re-enters f leaves PyLate v0 with no summary of f: no rule is checked.
+# A call that re-enters f leaves PyLate v0 with no summary of f: no rule is checked but
+# model-special-methods, which no model value reaches here.
 def h(g):
     return "s"
 

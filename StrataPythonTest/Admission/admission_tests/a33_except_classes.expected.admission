@@ -8,6 +8,8 @@ a unchecked nan-key: PyLate v0 doesn't analyse the module: import
 a unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import
 a unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import
 a unchecked starred-source: PyLate v0 doesn't analyse the module: import
+a unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+a unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
 b unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 b unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 b unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
@@ -18,6 +20,8 @@ b unchecked nan-key: PyLate v0 doesn't check it
 b unchecked comprehension-effects: PyLate v0 doesn't check it
 b unchecked computed-attribute-name: PyLate v0 doesn't check it
 b unchecked starred-source: PyLate v0 doesn't check it
+b unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+b unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
 main unchecked first-write-after-init: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
 main unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
 main unchecked getitem-iteration: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
@@ -28,3 +32,8 @@ main unchecked nan-key: PyLate v0 doesn't analyse the module: import, import-ali
 main unchecked comprehension-effects: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
 main unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
 main unchecked starred-source: PyLate v0 doesn't analyse the module: import, import-alias, unsupported-node
+main unchecked model-special-methods: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+main unchecked model-callbacks: the program's imports connect the module to a module that imports a PySpec model module, so a model value may reach it
+a trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+b trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types
+main trustingModels library-runs-no-program-code, faithful-models, library-finalizers, model-element-types

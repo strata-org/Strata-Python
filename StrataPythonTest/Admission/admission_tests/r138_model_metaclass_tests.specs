@@ -1,0 +1,1 @@
+lib: P(typing.Protocol){f->int}, B(abc.ABC){f->int}, E{f->int}

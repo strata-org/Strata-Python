@@ -27,15 +27,27 @@ The columns are the test under `StrataPythonTest/Admission/admission_tests/`: a 
 without its extension, or a directory whose `.py` files are the program's modules; then `admit` or `reject`, and the IDs of the rules that reject it.  A test passes when its
 rule IDs are exactly the listed ones (none for `admit`), and its verdict equals
 `NAME.expected.admission` beside `NAME.py`: the rejections, one per line, then the
-analysis-based rules left unchecked, then those that are checked.
+analysis-based rules left unchecked, then those that are checked, then the modules whose
+verdict rests on the trusted assumptions about PySpec models (`trustingModels`). A module whose
+verdict lists `model-special-methods` as unchecked, since a model value may reach it, must get no
+hint, only `py.admission`.
 
 A test marked `refuse` instead holds modules that CPython 3.12's compiler refuses: the parser
 (`py_to_strata`) refuses each one with its SyntaxError, so no such module reaches the pass. Its
 golden lists each file with the error's message, and the rules that reject the module's AST when
 it comes without the parser's check (or that the pass admits it).
 
-A test may give PySpec specs in `NAME.specs`, one line `module: name, name` each. A class is
-written with its bases, `name(base base)`.
+A test may give PySpec specs in `NAME.specs`, one line `module: name, name` each. A name is a
+function, unless it has bases or methods: a class is written `name(base base){method method}`,
+both parts optional, with a `~` before an overloaded function or method, `->T` after a function
+or a method for its return type `T` (none means no type), `f(a:T;b:T)->T` for a function's or a
+method's parameters (a method gets a first parameter `self` of its class, as PySpec gives it,
+unless it names one), `K=B` for a class variable `K`
+bound to the name `B`, and `x:T` for a field `x` of type `T`, e.g. `dict[str;list[lib.D]]|None`
+(`specType` gives the forms). A base is a builtin, a class of the same module, or `module.Class`.
+`Outer.Inner{…}` declares a class nested in `Outer`, which the line declares first. `x=m.y`
+imports `y` of model module `m` as `x`, `type T` or `type T=U` declares a type alias, and
+`ghost g` a ghost.
 The test also checks that `collectionAttrs` and `objectAttrs` give the names of the running
 CPython's `dir()` of each builtin collection and of `object`, that `cpythonModules` holds the
 names of its own modules, and that `builtinNonTypes` holds the names of its builtins that aren't
@@ -96,21 +108,151 @@ private meta def parse (pythonCmd tmpDir pyFile : System.FilePath) :
   | .ok stmts => pure stmts
   | .error msg => throw <| .userError s!"Failed to read Ion: {msg}"
 
-/-- The specs a test declares in `NAME.specs`, one line `module: name, name` each, and the
-classes among the names, written `name(base base)`, with their bases. -/
+/-- `s` split at each `sep` outside brackets and parentheses. -/
+private meta def splitTop (s : String) (sep : Char) : List String := Id.run do
+  let mut parts : List String := []
+  let mut cur := ""
+  let mut depth := 0
+  for c in s.toList do
+    if c == sep && depth == 0 then
+      parts := parts ++ [cur]
+      cur := ""
+    else
+      if c == '[' || c == '(' then depth := depth + 1
+      if c == ']' || c == ')' then depth := depth - 1
+      cur := cur.push c
+  return parts ++ [cur]
+
+/-- The type that `t` writes in a `.specs` line of module `module`: a union `A|B`, where each
+member is `Any`, `None`, a builtin, a class or alias of the same module, `module.Name`, an int
+literal `#3`, a string literal `'s'`, or `TypedDict(k=T;…)`, with type arguments `[T;T]`. In a
+TypedDict, `k?=T` declares a key `k` that may be missing (`NotRequired`). -/
+private meta partial def specType (module t : String) : StrataPython.Specs.SpecType :=
+  let ident (n : String) : StrataPython.PythonIdent :=
+    if n == "Any" then .typingAny
+    else if n == "None" then .noneType
+    else if n.contains '.' then (StrataPython.PythonIdent.ofString n).getD default
+    else if StrataPython.Admission.allBuiltinsSet.contains n then
+      { pythonModule := StrataPython.ModuleName.ofString! "builtins", name := n }
+    else { pythonModule := StrataPython.ModuleName.ofString! module, name := n }
+  let atom (a : String) : StrataPython.Specs.SpecType :=
+    if a.startsWith "#" then .intLiteral .none ((a.drop 1).toString.toInt?.getD 0)
+    else if a.startsWith "'" then .stringLiteral .none ((a.drop 1).dropEnd 1).toString
+    else if a.startsWith "TypedDict(" then
+      let fs := (splitTop (((a.drop 10).dropEnd 1).toString) ';').map fun f => match f.splitOn "=" with
+        | k :: rest => (k, specType module ("=".intercalate rest))
+        | [] => ("", default)
+      .typedDict .none (fs.map fun (k, _) => (k.dropEndWhile (· == '?')).toString).toArray
+        (fs.map (·.2)).toArray (fs.map fun (k, _) => !k.endsWith "?").toArray
+    else match a.splitOn "[" with
+      | h :: rest@(_ :: _) =>
+        let args := splitTop ((("[".intercalate rest).dropEnd 1).toString) ';'
+        .ident .none (ident h) (args.map (specType module ·)).toArray
+      | _ => .ident .none (ident a)
+  match splitTop t '|' with
+  | [a] => atom a
+  | as => .unionArray .none (as.map atom).toArray
+
+/-- The function or method that `item` writes in a `.specs` line of module `module`: `name`,
+`name->T` with its return type `T` (`specType`), or `name(a:T;b:T)->T` with typed parameters. -/
+private meta def specFunction (module item : String) (isOverload : Bool := false) :
+    StrataPython.Specs.FunctionDecl :=
+  let (head, ret) := match item.splitOn "->" with
+    | h :: rest@(_ :: _) => (h, some (specType module ("->".intercalate rest)))
+    | _ => (item, none)
+  -- The name ends at the first `(`; a parameter's type may hold parentheses, e.g. `TypedDict(…)`.
+  let (name, params) := match head.splitOn "(" with
+    | n :: rest@(_ :: _) =>
+      let ps := "(".intercalate rest
+      (n, (splitTop ((ps.dropEnd 1).toString) ';').filterMap fun (x : String) => match x.splitOn ":" with
+        | [a, t] => some ({ name := a, type := specType module t } : StrataPython.Specs.Arg)
+        | _ => none)
+    | _ => (head, [])
+  { (default : StrataPython.Specs.FunctionDecl) with
+    name, isOverload, returnType := ret.getD default, args := { args := params.toArray, kwonly := #[] } }
+
+/-- The class `name` of module `module`, with the bases, the fields, the class variables and the
+methods that its item of a `.specs` line writes. An item is a field `x:T` when a `:` comes before
+any `(`, and a method otherwise. -/
+private meta def specClass (module name : String) (bases : List String) (methods : List String) :
+    StrataPython.Specs.ClassDef :=
+  let base (b : String) : StrataPython.PythonIdent :=
+    if b.contains '.' then (StrataPython.PythonIdent.ofString b).getD default
+    else if StrataPython.Admission.allBuiltinsSet.contains b then
+      { pythonModule := StrataPython.ModuleName.ofString! "builtins", name := b }
+    else { pythonModule := StrataPython.ModuleName.ofString! module, name := b }
+  let (fields, methods) := methods.partition fun x => ((x.splitOn "(").headD x).contains ':'
+  -- PySpec gives a method its `self`, whose type is the class, by its module and its own name, as
+  -- PySpec names a nested class too.
+  let selfType : StrataPython.PythonIdent :=
+    { pythonModule := StrataPython.ModuleName.ofString! module, name }
+  let self : StrataPython.Specs.Arg := { name := "self", type := .ident .none selfType #[] }
+  let withSelf (d : StrataPython.Specs.FunctionDecl) : StrataPython.Specs.FunctionDecl :=
+    if d.args.args[0]?.any (·.name == "self") then d
+    else { d with args := { d.args with args := #[self] ++ d.args.args } }
+  let (vars, methods) := methods.partition fun x => x.contains '=' && !(x.splitOn "->").length > 1
+  { loc := .none, name, bases := bases.toArray.map base
+    fields := fields.toArray.map fun f => match f.splitOn ":" with
+      | [x, t] => { name := x, type := specType module t }
+      | _ => { name := f, type := default }
+    classVars := vars.toArray.map fun v => match v.splitOn "=" with
+      | [k, b] => { name := k, value := b }
+      | _ => { name := v, value := "" }
+    methods := methods.toArray.map fun m =>
+      withSelf (specFunction module (m.dropWhile (· == '~')).toString (m.startsWith "~")) }
+
+/-- `c` with `inner` nested at the path `path` below it. -/
+private meta partial def nestClass (c : StrataPython.Specs.ClassDef) (path : List String)
+    (inner : StrataPython.Specs.ClassDef) : StrataPython.Specs.ClassDef :=
+  match path with
+  | [] => { c with subclasses := c.subclasses.push inner }
+  | p :: rest => { c with subclasses := c.subclasses.map fun s =>
+      if s.name == p then nestClass s rest inner else s }
+
+/-- The PySpec models that a test declares in `NAME.specs`. -/
 private meta def readSpecs (file : System.FilePath) :
-    IO (List (String × List String) × List (String × String × List String)) := do
-  if !(← file.pathExists) then return ([], [])
-  let lines := ((← IO.FS.readFile file).splitOn "\n").filterMap fun line =>
-    match line.splitOn ":" with
-    | [m, ns] => some (m.trimAscii.toString,
-        (ns.splitOn ",").map (·.trimAscii.toString) |>.filter (!·.isEmpty))
-    | _ => none
-  let classes := lines.flatMap fun (m, ns) => ns.filterMap fun n =>
-    match n.splitOn "(" with
-    | [c, bases] => some (m, c, ((bases.dropEnd 1).toString.splitOn " ").filter (!·.isEmpty))
-    | _ => none
-  return (lines.map fun (m, ns) => (m, ns.map fun (n : String) => (n.splitOn "(").headD n), classes)
+    IO (Array StrataPython.Admission.Model.ModelInput) := do
+  if !(← file.pathExists) then return #[]
+  let mut out := #[]
+  for line in (← IO.FS.readFile file).splitOn "\n" do
+    let m :: rest := line.splitOn ":" | continue
+    if rest.isEmpty then continue
+    let items := ":".intercalate rest
+    let m := m.trimAscii.toString
+    let mut sigs : Array StrataPython.Specs.Signature := #[]
+    for item in (items.splitOn ",").map (·.trimAscii.toString) |>.filter (!·.isEmpty) do
+      let (head, methods) := match item.splitOn "{" with
+        | [h, ms] => (h, ((ms.dropEnd 1).toString.splitOn " ").filter (fun (x : String) => !x.isEmpty))
+        | _ => (item, ([] : List String))
+      let isFunction := (head.splitOn "->").length > 1 && !item.contains '{'
+      let (name, bases, isClass) := match head.splitOn "(", isFunction with
+        | [n, bs], false => (n, ((bs.dropEnd 1).toString.splitOn " ").filter (fun (x : String) => !x.isEmpty), true)
+        | _, _ => (head, ([] : List String), item.contains '{')
+      let path := name.splitOn "."
+      if item.startsWith "type " then
+        let (aname, d) := match (item.drop 5).toString.splitOn "=" with
+          | n :: rest@(_ :: _) => (n, specType m ("=".intercalate rest))
+          | _ => ((item.drop 5).toString, default)
+        let alias : StrataPython.Specs.TypeDef :=
+          { loc := .none, nameLoc := .none, name := aname, definition := d }
+        sigs := sigs.push (.typeDef alias)
+      else if let ([x, src], false, false) := (item.splitOn "=", item.contains '{', isFunction) then
+        sigs := sigs.push (.externTypeDecl x ((StrataPython.PythonIdent.ofString src).getD default))
+      else if item.startsWith "ghost " then
+        sigs := sigs.push (.ghostDecl { name := (item.drop 6).toString, loc := .none })
+      else if !isClass then
+        sigs := sigs.push (.functionDecl (specFunction m (item.dropWhile (· == '~')).toString (item.startsWith "~")))
+      else match path with
+        | [n] => sigs := sigs.push (.classDef (specClass m n bases methods))
+        | outer :: rest =>
+          let inner := specClass m (rest.getLastD outer) bases methods
+          sigs := sigs.map fun (sig : StrataPython.Specs.Signature) => match sig with
+            | .classDef c => if c.name == outer then .classDef (nestClass c rest.dropLast inner)
+              else .classDef c
+            | sig => sig
+        | [] => pure ()
+    out := out.push { module := StrataPython.ModuleName.ofString! m, version := none, sigs }
+  return out
 
 /-- Run a `refuse` test: the parser must refuse each of its `files` with a SyntaxError (exit code
 100), and the messages must equal the golden. -/
@@ -160,6 +302,22 @@ private meta def runRefusal (pythonCmd tmpDir : System.FilePath) (update : Bool)
     return some s!"{e.path}: differs from {golden} at {d}"
   return none
 
+/-- The rules that `a` lists as unchecked, if it is a `py.admission` attribute. -/
+private meta def admissionUnchecked (a : Strata.Dyn.Attr) : Option (List String) :=
+  let field (n : String) (fs : Array (Strata.Dyn.Name × Strata.Dyn.AttrValue)) :
+      Option Strata.Dyn.AttrValue :=
+    (fs.find? (·.1 == Strata.Dyn.Name.base.str n)).map (·.2)
+  if a.1 != StrataPython.Dyn.Facts.key ["admission"] then none else
+  match a.2 with
+  | .record fs => match field "unchecked" fs with
+    | some (.list us) => some (us.toList.filterMap fun
+      | .record ufs => match field "rule" ufs with
+        | some (.const (.str r)) => some r
+        | _ => none
+      | _ => none)
+    | _ => none
+  | _ => none
+
 /-- Run one test: `none` if it passes, the failure otherwise. A test is `NAME.py`, one module
 named `NAME`, or a directory `NAME/` whose `.py` files are the modules: `a/b.py` is module
 `a.b`, and `a/__init__.py` is package `a`. -/
@@ -185,8 +343,8 @@ private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool) (e
     let source ← IO.FS.readFile f
     modules := modules.push { name, stmts := ← parse pythonCmd fileTmp f, isPackage, source }
     maps := maps.push (name, Lean.FileMap.ofString source)
-  let (specs, specClasses) ← readSpecs (testDir / s!"{e.path}.specs")
-  let verdict := StrataPython.Admission.check modules specs specClasses
+  let specs ← readSpecs (testDir / s!"{e.path}.specs")
+  let verdict := StrataPython.Admission.check modules specs
   let fileMap (m : String) := (maps.find? (·.1 == m)).map (·.2)
   let rejections := verdict.rejections
   let rules := rejections.toList.map (·.rule.id)
@@ -196,13 +354,53 @@ private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool) (e
   unless rules.all e.rules.contains && e.rules.all rules.contains do
     return some s!"{e.path}: rejected by [{", ".intercalate rules.eraseDups}], expected \
       [{", ".intercalate e.rules}]"
+  -- The facts hand on the final verdict: each module's `py.admission` lists its checked and
+  -- unchecked rules exactly as the verdict does, the model modules of the test's specs that the
+  -- pass reads (`readsModelOf`), and the trusted assumptions about PySpec models for a module that
+  -- a model value may reach.
+  let trustKinds := StrataPython.Admission.modelTrustKinds.map (·.1)
+  let models := ((specs.toList.map fun (i : StrataPython.Admission.Model.ModelInput) =>
+    toString i.module).filter StrataPython.Admission.readsModelOf).eraseDups.mergeSort (· ≤ ·)
+  for (m, fs) in verdict.facts do
+    let checked := (verdict.checked.filter (·.module == m)).map (·.rule.id)
+    let unchecked := (verdict.unchecked.filter (·.module == m)).map fun u => (u.rule.id, u.reason)
+    let trusting := if verdict.modelTrusting.contains m then trustKinds else []
+    let expected := reprStr (StrataPython.Admission.admissionAttr checked unchecked trusting models)
+    unless fs.module.any (reprStr · == expected) do
+      return some s!"{e.path}: the py.admission fact of {m} differs from the verdict"
+    let msmUnchecked := verdict.unchecked.any (fun u => u.module == m &&
+      u.rule == StrataPython.Admission.AnalysisRule.modelSpecialMethods)
+    -- No fact states the type of a value that a model gives, or of its elements: a module that
+    -- a model value may reach gets no fact besides `py.admission`.
+    if msmUnchecked then
+      unless fs.module.size == 1 && fs.classes.isEmpty && fs.exprs.isEmpty do
+        return some s!"{e.path}: {m}, which a model value may reach, has facts besides py.admission"
+    -- The model trusts come only with models, and only where `model-special-methods` is unchecked.
+    if verdict.modelTrusting.contains m && (specs.isEmpty || !msmUnchecked) then
+      return some s!"{e.path}: {m} trusts the PySpec models, but no model value may reach it"
+  -- What the member rules claim in a program with an attribute name that it computes rests on
+  -- `computed-attribute-name` (`baseTypeSet`), so each module of an admitted program lists it as
+  -- unchecked, in the verdict and in its `py.admission` fact.
+  if e.admit then
+    let rule := StrataPython.Admission.AnalysisRule.computedAttributeName
+    for mod in modules do
+      let m := mod.name
+      let inVerdict := verdict.unchecked.any (fun u => u.module == m && u.rule == rule) &&
+        !verdict.checked.any (fun c => c.module == m && c.rule == rule)
+      let inFact := (verdict.facts.find? (·.1 == m)).any fun (_, fs) =>
+        fs.module.any fun a => (admissionUnchecked a).any (·.contains rule.id)
+      unless inVerdict && inFact do
+        return some s!"{e.path}: {m} doesn't list {rule.id} as unchecked in its verdict and in \
+          its py.admission fact"
   let modTag (m : String) := if modules.size == 1 then "" else s!"{m} "
   let dump := String.join (rejections.toList.map fun r =>
       modTag r.module ++ r.format (fileMap r.module) ++ "\n") ++
     String.join (verdict.unchecked.toList.map fun u =>
       s!"{modTag u.module}unchecked {u.rule.id}: {u.reason}\n") ++
     String.join (verdict.checked.toList.map fun c =>
-      s!"{modTag c.module}checked {c.rule.id}\n")
+      s!"{modTag c.module}checked {c.rule.id}\n") ++
+    String.join (verdict.modelTrusting.toList.map fun m =>
+      s!"{modTag m}trustingModels {", ".intercalate trustKinds}\n")
   let golden := testDir / s!"{e.path}{goldenSuffix}"
   if update then
     IO.FS.writeFile golden dump

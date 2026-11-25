@@ -1,0 +1,2 @@
+sys: setrecursionlimit(limit:int)->None, _getframe(depth:int)->None
+lib: sr=sys.setrecursionlimit, gf=sys._getframe, C{K=sr J=K G=gf}, C.Inner{H=sr}, D(C){}

@@ -1,0 +1,1 @@
+storage: type ListBucketsOutput=TypedDict(Buckets=list[str];Owner?=str), Client{list_buckets->None}, client->Client

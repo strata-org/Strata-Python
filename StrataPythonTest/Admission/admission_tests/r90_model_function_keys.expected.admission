@@ -1,0 +1,2 @@
+7:4-7:9 by design model-contract: the PySpec model callable lib.C.f called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.C.f is Any
+8:4-8:7 by design model-contract: the PySpec model callable lib.C.f called, whose return value may hold a value of a type that the pass doesn't follow: the return type of lib.C.f is Any
