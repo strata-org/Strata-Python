@@ -6,6 +6,7 @@
 module
 public import StrataPython.Dyn.Verify.Trees
 public import StrataPython.Dyn.Verify.Clauses
+public import StrataPython.Dyn.Verify.RuleU
 public import StrataPython.Admission
 public import StrataPython.Admission.AwsScript
 public import StrataPython.Dyn.Translate
@@ -69,9 +70,12 @@ steps: once after the models are loaded, right before admission, and again befor
 `stageList`. PySpec's children run to their end, and so do admission, the translator and each stage,
 so a run may end after its deadline.
 
-Every analysis-based rule that admission didn't check for the script is left uncovered
-(`uncoveredRules`), and each stops a "proved". Admission's trust kinds go to the report's trusted
-entries (`admissionTrusted`).
+Every analysis-based rule that admission didn't check for the script, and that no entry of rule U
+clears with the run's evidence (`RuleU.uncoveredRules`), is left uncovered, and each stops a
+"proved". The evidence is built once, from the result of the rule set for scripts that call AWS, the
+admitted tree, the model inputs and the manifest; this build has no lowering and no
+comprehension-effects check, so the entries that need them clear nothing. Admission's trust kinds
+go to the report's trusted entries (`admissionTrusted`).
 -/
 
 namespace StrataPython.Dyn.Verify
@@ -255,7 +259,7 @@ def gapOf (m : Module Py.env Info) : Option String :=
       some s!"the ghost {Build.nameText g.name} holds py.unsupported"
     else none
 
-/-! ## Refusals and uncovered rules -/
+/-! ## Refusals and trusted entries -/
 
 /-- The refusals of admission's rejections. -/
 def admissionRefusals (v : Admission.Verdict) : Array Refusal :=
@@ -279,14 +283,6 @@ def translateStageRefusals (ds : Array PyScope.Diagnostic) (m : Module Py.env In
   match translateRefusals ds, gapOf m with
   | #[], some why => #[{ stage := "translate", rule := some "internal error", message := s!"{why}, with no diagnostic" }]
   | rs, _ => rs
-
-/-- The analysis-based rules that admission didn't check for the script, in the order of
-`AnalysisRule.all`: every rule except those that the verdict lists as checked for the script. A
-rule that the verdict lists neither as checked nor as unchecked is uncovered too. -/
-def uncoveredRules (v : Admission.Verdict) : Array UncoveredRule :=
-  let checked := v.checked.filter (·.module == scriptModule)
-  (Admission.AnalysisRule.all.filter fun r => !checked.any (·.rule == r)).toArray.map fun r =>
-    { module := scriptModule, rule := r.id }
 
 /-- The trusted entries that admission's verdict adds: its trust kinds, when a model value may reach
 the script. -/
@@ -528,7 +524,9 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
   let text := (String.fromUTF8? src.bytes).getD ""
   let verdict := Admission.check #[{ name := scriptModule, stmts := admitted, source := text }]
     (specInputs.map toAdmissionInput)
-  let aws := if rt.manifest.admission.contains "aws-script" then Admission.AwsScript.check admitted else #[]
+  let awsResult :=
+    if rt.manifest.admission.contains "aws-script" then some (Admission.AwsScript.check admitted) else none
+  let aws := awsResult.getD #[]
   let base := { base with verdict := some verdict, stageTrusted := admissionTrusted verdict }
   -- Admission's and the AWS rules' refusals come first. With one, the translator runs with no
   -- facts, so that its refusals join them and the run is refused with all of them; the facts are
@@ -538,7 +536,8 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
     else translatorFacts verdict (sameTree admitted verified)
   let translated := PyTranslate.translate scriptModule verified facts
   let refusals := earlier ++ translateStageRefusals translated.diagnostics translated.module
-  let uncovered := uncoveredRules verdict
+  let evidence := RuleU.Evidence.of rt.manifest awsResult admitted specInputs RuleU.loweringChecksTags none
+  let uncovered := RuleU.uncoveredRules verdict evidence
   let withRefusals (r : Run) : Run :=
     { r with result := { r.result with refusals, uncoveredRules := uncovered } }
   let modelSet ← match PySpec.translateModelSet specInputs with

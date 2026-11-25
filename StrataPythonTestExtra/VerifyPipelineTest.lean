@@ -18,7 +18,9 @@ scenario that the script's first line names says.
 
 - The runtime: an unknown name; a valid runtime whose entry "model-values" is derived from three
   others; it runs a script that every stage admits up to the
-  first stage that isn't in this build, "inline"; a changed pinned file; a file that the manifest
+  first stage that isn't in this build, "inline", with the rules that rule U leaves uncovered;
+  without the rule set for scripts that call AWS, and with a task model that declares a class, rule
+  U leaves more uncovered; a changed pinned file; a file that the manifest
   doesn't pin; an empty folder; a manifest for another runtime, and one without the trusted entry "use-rules"; the
   command exiting with 1 and with 3, running past
   the deadline, echoing another pin, writing no result.json or a malformed one, refusing, and
@@ -425,7 +427,10 @@ private meta def refuse (name rule : String) : Stage :=
   expect "aws" (summary r) "no-verdict stage-missing inline"
   expect "aws checks" (r.result.shapeChecks.toList.map fun c => (c.tag, c.result == .passed))
     [("read-only", true), ("complete-listings", true)]
-  expect "aws rules" (decide (r.result.uncoveredRules.size > 0)) true
+  -- Rule U clears every rule but those that need the lowering or the comprehension-effects check,
+  -- which this build doesn't have.
+  expect "aws rules" (r.result.uncoveredRules.toList.map (·.rule))
+    ["nan-key", "comprehension-effects", "model-special-methods"]
   expect "aws sha" r.runtimeSha256 (some (Strata.Dyn.Util.Sha256.hex (← IO.FS.readBinFile (runtimes / "test" / "1" / "manifest.json"))))
   -- The run keeps the entries that "model-values" is derived from, for the report.
   expect "aws derived" r.derivedFrom [("model-values", modelValuesFrom)]
@@ -566,6 +571,23 @@ private meta def refuse (name rule : String) : Stage :=
   let r ← runScript python runtimes (scenarioScript "refuse")
   expect "refuse site" ((r.result.refusals[0]!.site).map fun s => (s.start, s.stop))
     (some ((rangesOf (scenarioScript "refuse") "import")[0]!.1, (rangesOf (scenarioScript "refuse") "import")[0]!.1 + 6))
+
+-- Rule U's evidence: without the rule set for scripts that call AWS in the manifest, no entry
+-- clears a rule; a task model with a class keeps getitem-iteration uncovered too.
+#eval show IO Unit from withAbsPython fun python => IO.FS.withTempDir fun dir => do
+  let task ← IO.FS.readFile demoTaskPath
+  let files := runtimeFiles task (generated)
+  let runtimes ← writeRuntime dir files (manifestOf "test/1" files [("admission", strs [])])
+  let r ← runScript python runtimes awsScript
+  expect "no aws rules" (summary r) "no-verdict stage-missing inline"
+  expect "no aws rules: uncovered" (r.result.uncoveredRules.toList.map (·.rule))
+    (Admission.AnalysisRule.all.map (·.id))
+  let files := runtimeFiles (task ++ "\n\nclass Extra:\n    def m(self) -> None:\n        ...\n") (generated)
+  let runtimes ← writeRuntime (dir / "class") files (manifestOf "test/1" files)
+  let r ← runScript python runtimes awsScript
+  expect "model class" (summary r) "no-verdict stage-missing inline"
+  expect "model class: uncovered" (r.result.uncoveredRules.toList.map (·.rule))
+    ["getitem-iteration", "nan-key", "comprehension-effects", "model-special-methods"]
 
 -- The runtime's folder: a changed pinned file, a file that the manifest doesn't pin, an empty folder,
 -- a manifest for another runtime, and a manifest without the trusted entry "use-rules".
