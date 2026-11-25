@@ -19,7 +19,9 @@ The tests are the programs `NAME.py` in `StrataPythonTest/Dyn/dyn_tests/`.
 `StrataPythonTestExtra/DynTranslateTest.lean` runs every one, as listed in
 `StrataPythonTest/Dyn/dyn_tests.txt`, and compares each one marked supported with its
 golden, `NAME.expected.dyn` beside `NAME.py`. §13 describes the semantics that runs the
-translated programs, and the test that compares their runs with CPython's.
+translated programs, and the test that compares their runs with CPython's. §14 describes the
+typed environment `PyCoreEnv`, in which a module's operations are typed by their operands'
+classes.
 
 **Design decisions.** Every local is a cell declared in the entry block. The translator does
 no SSA construction: promoting cells to SSA values is a later ref-to-reg pass. Control flow is
@@ -4223,4 +4225,124 @@ out.
 
 The rules' meaning is defined for every size; only the compiled runner aborts, so no verdict
 depends on these limits.
+
+## 14. The typed environment
+
+A translated module applies Python's operations to `py.Value`s: `x % y` is `py.mod`, which
+dispatches on the classes of its operands and may run user code.  Where an analysis knows the
+classes, a verifier wants the operation they select instead, on values it can reason about
+directly: the remainder of two integers.  `PyCoreEnv` (`StrataPython/Dyn/PyCoreEnv.lean`) is the
+environment such a *typed* module is written in.  It extends `Py`, keeps `py.Value` for what the
+analysis does not pin to one class, and adds, under `pyc`:
+
+- representations by class: Python's `int`, `bool` and `str` in registers (an exact `int` is its
+  integer; an instance of a subclass is none of them), and references to an object whose class
+  is exactly `list`, `dict` (with only exact-`str` keys), `tuple` or `list_iterator`; that no
+  model adds a key that is not a `str` to a dict a `pyc.DictRef` designates is a premise about
+  the models;
+- coercions: an *injection* of a register or a reference into `py.Value` (for a reference, the
+  same object) and a *downcast* back, a fault where the value is not exactly of the class.  A
+  downcast is where a fact of the analysis enters;
+- typed operations, each CPython 3.12's operation on operands of those classes, or that
+  operation under a named premise its types do not carry (an *approximation*);
+- an operation Python lets raise on such operands, declared three times: a *raising form* with an
+  `err` successor, a *total form* that is a fault off its domain, and the *domain*'s test
+  (`PyCoreEnv.partials`, from the raising forms' rows).  A producer picks the total form only where it knows the error edge
+  is dead;
+- the predicates the models' contracts apply, and a policy's obligation `pyc.assert`.
+
+One approximation holds of every typed operation: the typed environment does not count the
+recursion depth as the Python semantics does (§13). A call between a typed module's functions
+counts no Python frame, and a typed rule need not stop where the Python operation it specialises
+stops with its depth gap. So past CPython's limits, where CPython raises `RecursionError`, a typed
+operation or call may still give its result, and every row's meaning, an exact one included,
+holds below those limits.
+
+### 14.1 One row per operation
+
+The operations a typed module may apply are a closed index, `PyCoreEnv.Operation`, and each has
+a row (`PyCoreEnv/Rows.lean`) saying what selects it (an injection, a downcast, or a typed form of
+a `Py` operation, a builtin method or a raise of a builtin exception, with the operands it takes
+and the literals the others must be), what it means (exact, a named approximation and its
+premise, a model call, or a policy check), and where it may be applied: anywhere, in contracts
+only, or in one kind of clause only, for a predicate of the state a function starts from or a call
+returns in.  The row of a partial operation's raising form names its total form and domain and
+the exception it raises, and the row of an operation that names a class says which operands do
+and which classes it takes.  A consumer that gives each operation something of its own, a
+fragment of a lowering or a rule of a producer, matches on `Operation`, so that it covers every
+operation by construction; it still meets `Base`'s operations, which have no row, and, in frames
+and ghosts, `Py`'s.  The ledger in `StrataPythonTest/Dyn/pycore_env/README.md` is printed from the
+rows and checked to be theirs.
+
+The rows' test (`Rows.problems`, `StrataPythonTest/Dyn/PyCoreEnvCheck.lean`) checks the rows
+against the declarations and against each other:
+
+* every declared operation has one row;
+* each partial operation's three forms relate as its row says (same operands, the domain on a
+  prefix, the raising form's one `err` successor, its effect its total form's at least `reads`),
+  and a raising form raises a class an `except` of a typed module matches;
+* a typed form accounts for each of its source's operands, fits its operation's parameters, and
+  its result, adapted, is its source's (a store's `Unit` included);
+* a row whose form bounds an operand's classes means a named approximation;
+* no two forms fit one operand list unless they apply one operation to the same values;
+* each injection and downcast is a plain operation that changes no state, and each
+  representation has at most one of each.
+
+Each problem is a value of `Rows.Problem`, so the tests compare them as data.
+
+### 14.2 Typed modules
+
+`PyCoreEnv.Checked.check` (`PyCoreEnv/Typed.lean`) decides whether a module over `PyCoreEnv` is
+typed and is the only way to make a `Checked` module, which a producer returns and a lowering
+takes, so that neither checks again.  A module is typed when each operation its bodies and
+clauses apply, at any depth, has a row that admits it there, or is `Base`'s (a `Py` operation
+without a row is outside the typed vocabulary; most of them dispatch on a class); a predicate of
+the state a call returns in is not applied in an `ensures` clause's `old`, which runs in the
+state at the call; every call in a body is of a function constant, and a function constant is
+only ever called; every string literal is one Core's strings hold, none with a code point at or
+above U+30000; and every class an operation
+names is a string constant in the operation's domain: a builtin class by its `__name__`, or a
+class a model declares by a dotted name whose module is neither `builtins` nor the markers'
+module `pyhard`.  That such a dotted name
+designates a class some model declares is a premise on the producer: the check has no model's
+declarations to resolve it against, and a class test of a name of no class fails when it runs
+(§14.3).  Each function's comprehensions keep the
+rules of `CompShape` (§6.8), read over the typed comprehensions: `pyc.listComp` and `pyc.dictComp`
+are comprehensions, `pyc.compFor` a later `for` clause and `pyc.compStore` an addition, so each
+element that reaches a comprehension's chain is added once.  Frames and ghosts, the models'
+specification language, may apply any of `Py`'s operations.  The check names every site it
+refuses, each with a closed reason.
+
+A value that may have several classes stays a `py.Value`, and an operation on it is a call of a
+*helper*, a function of the module that tests the classes and applies the typed operation in
+each arm.  A checked module carries the set of its helpers, given to the check, never recognised
+by name: each is a function with a body and no contract, not even an empty frame (no entry checks
+it, so its callers would assume it), reached by calls from a function that is no helper, and on
+no cycle of calls among helpers, so that inlining them ends.  The check has no notion of an
+entry: that no entry of the module is among the helpers, and that an entry takes `py.Value`s, as
+a caller outside passes them, are premises on the producer.
+
+### 14.3 Executable rules
+
+`PyCoreEnv/Rules.lean` gives each operation but the two predicates of one state, which only
+contracts apply, a rule over the Python semantics' world (§13), and `PyCoreSem`
+(`PyCoreEnv/Table.lean`) is their table with `Py`'s.  Each rule is the Python semantics' own
+computation for the operation it specialises, applied to the values its typed operands stand
+for: a typed module runs on the machine its translated module runs on, and where a producer's
+choice is right the two do the same thing below the recursion limits, which the typed
+environment does not count.  What is the typed environment's own: a downcast and
+a total form off its domain are failures, a run a well-defined typed module does not have, and a
+failed `pyc.assert` is a failure too but a finding, which a theorem about typed runs may not
+excuse; a
+class test with a name that designates no class object, or a model's class that is a metaclass
+or a builtin class, is a failure whatever the other names and their order.  An instance object is
+an exception, or an object, itself no class, whose class is no builtin, whatever its payload.  `StrataPythonTestExtra/PyCoreRulesTest.lean` runs the rules where CPython does
+something particular, against CPython's outcome.
+
+### 14.4 What it does not say
+
+No theorem relates a typed rule to the `Py` operation it specialises beyond their shared
+computation, and that each rule stays within its declared effect is not proved.  The meanings of
+the approximations, and whether an analysis can justify each typed form, are agreed with the
+analysis's owners, not checked here.
 

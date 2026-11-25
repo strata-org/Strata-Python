@@ -74,10 +74,13 @@ def maxStrDigitsError : Failure :=
   valueError s!"Exceeds the limit ({intMaxStrDigits} digits) for integer string conversion; \
     use sys.set_int_max_str_digits() to increase the limit"
 
+/-- Whether `intRepr n` gives `n`'s digits: it has at most 4300 of them, a test of its magnitude. -/
+def intReprDefined (n : Int) : Bool := n.natAbs < 10 ^ intMaxStrDigits
+
 /-- `repr(n)` and `str(n)` for an int `n`: its decimal digits, or the `ValueError` when it has
 more than 4300 of them. -/
 def intRepr (n : Int) : Except Failure String :=
-  if n.natAbs < 10 ^ intMaxStrDigits then .ok (toString n) else .error maxStrDigitsError
+  if intReprDefined n then .ok (toString n) else .error maxStrDigitsError
 
 /-! ## Binary64 values -/
 

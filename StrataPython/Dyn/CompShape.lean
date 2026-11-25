@@ -43,7 +43,9 @@ A function body, and a region of an operation that is not a comprehension operat
 `compFor` or a `compIf`, follow the rule of a `cond` region: no addition, `compFor` or `compIf`
 in them, except inside a comprehension nested there.
 
-The rules assume a well-formed function: `check` takes a checked `Module`.
+The rules assume a well-formed function: `check` takes a checked `Module`.  They read an
+operation only by its role (`Role`), so they hold of any environment's comprehensions:
+`checkBodyWith` takes the roles of the environment's operations, `pyRole` those of `Py`.
 -/
 
 namespace StrataPython.Dyn.CompShape
@@ -61,16 +63,19 @@ inductive Place where
 private def nm {isig : InsnSig Py.env} (r : InsnRef Py.env isig) : Name := r.name
 
 /-- What an operation is to the rules. -/
-private inductive Role where
-  /-- `listComp`, `setComp` or `dictComp`. -/
+inductive Role where
+  /-- A comprehension, such as `listComp`: its region's first parameter is the accumulator. -/
   | comp
+  /-- A later `for` clause, such as `compFor`. -/
   | compFor
+  /-- An `if` clause, such as `compIf`: its `cond` region, then its chain region. -/
   | compIf
-  /-- `compAppend`, `compAdd` or `compStore`. -/
+  /-- An addition to the accumulator that is its first operand, such as `compAppend`. -/
   | add
   | other
 
-private def roleOf (n : Name) : Role :=
+/-- The role of `Py`'s operation named `n`. -/
+def pyRole (n : Name) : Role :=
   if n == nm Py.listComp.ref || n == nm Py.setComp.ref || n == nm Py.dictComp.ref then .comp
   else if n == nm Py.compFor.ref then .compFor
   else if n == nm Py.compIf.ref then .compIf
@@ -90,7 +95,8 @@ private def regionPlace (role : Role) (here : Place) (i : Nat) (params : Array V
   | _, _ => .expr
 
 /-- The operation that defines `v` in `instrs`, if any. -/
-private def definer {α : Type} (instrs : List (Instruction Py.env α)) (v : ValId) : Option Name :=
+private def definer {α : Type} {E : Env Unit} (instrs : List (Instruction E α)) (v : ValId) :
+    Option Name :=
   instrs.findSome? fun
     | .apply _ d r .. => if d.id == v then some r.name else none
     | .const .. => none
@@ -123,7 +129,7 @@ private def jumpName : Name := (Base.jump.ref : InsnRef Py.env _).name
 
 /-- How a block with instructions `instrs` leaves its region, its terminator applying the
 operation `term` with successors `succs`. -/
-private def exitOf {α : Type} (instrs : List (Instruction Py.env α)) (term : Name)
+private def exitOf {α : Type} {E : Env Unit} (instrs : List (Instruction E α)) (term : Name)
     (succs : List Target.Raw) : Exit :=
   if !(succs.any (·.label == Label.exit)) then .stays
   else match succs with
@@ -134,7 +140,7 @@ private def exitOf {α : Type} (instrs : List (Instruction Py.env α)) (term : N
         | none => .other
     | _ => .other
 
-variable {α : Type} (fn : String)
+variable {α : Type} {E : Env Unit} (roles : Name → Role) (fn : String)
 
 /-- A failure, naming the function and the rule. -/
 private def fail {β : Type} (rule msg : String) : Except String β :=
@@ -172,10 +178,10 @@ mutual
 /-- Check an instruction at `here`, with `accs` the accumulators in scope.  Returns the number
 of continuations it is (zero or one). -/
 private def checkInstr (accs : List ValId) (here : Place) :
-    Instruction Py.env α → Except String Nat
+    Instruction E α → Except String Nat
   | .const .. => pure 0
   | .apply _ _ r _ args succs ⟨regions⟩ => do
-    let role := roleOf r.name
+    let role := roles r.name
     let op := Strata.Dyn.Build.nameText r.name
     -- S1, S2 and S4: where accumulators may appear among the operands.
     let rest ← match role, args.toList, here with
@@ -201,14 +207,14 @@ private def checkInstr (accs : List ValId) (here : Place) :
 
 /-- `checkInstr` of each, summing the continuations. -/
 private def checkInstrs (accs : List ValId) (here : Place) :
-    List (Instruction Py.env α) → Except String Nat
+    List (Instruction E α) → Except String Nat
   | [] => pure 0
   | i :: is => return (← checkInstr accs here i) + (← checkInstrs accs here is)
 
 /-- Check the regions of the operation `op`, with role `role`, at `here`, the first one being
 its `i`-th. -/
 private def checkRegions (accs : List ValId) (role : Role) (op : String) (here : Place)
-    (i : Nat) : List (Region Py.env α) → Except String Unit
+    (i : Nat) : List (Region E α) → Except String Unit
   | [] => pure ()
   | ⟨blocks⟩ :: rs => do
     let params := match blocks[0]? with
@@ -228,7 +234,7 @@ private def checkRegions (accs : List ValId) (role : Role) (op : String) (here :
 
 /-- Check blocks at `here`, giving the facts of each. -/
 private def checkBlocks (accs : List ValId) (here : Place) :
-    List (Block Py.env α) → Except String (List BlockFacts)
+    List (Block E α) → Except String (List BlockFacts)
   | [] => pure []
   | ⟨label, _, ⟨instrs⟩, .apply _ tr _ targs tsuccs ⟨tregions⟩, _⟩ :: bs => do
     let conts ← checkInstrs accs here instrs
@@ -244,18 +250,19 @@ private def checkBlocks (accs : List ValId) (here : Place) :
 
 end
 
-/-- Check the comprehensions of the blocks of the function named `name`. -/
-private def checkBody (name : Name) (blocks : Array (Block Py.env α)) : Except String Unit :=
-  discard <| checkBlocks (Strata.Dyn.Build.nameText name) [] .expr blocks.toList
+/-- Check the comprehensions of the blocks of the function named `name`, whose operations have
+the roles `roles`. -/
+def checkBodyWith (name : Name) (blocks : Array (Block E α)) : Except String Unit :=
+  discard <| checkBlocks roles (Strata.Dyn.Build.nameText name) [] .expr blocks.toList
 
 /-- Check the comprehensions of a checked function. -/
 def checkFunc (func : {fn : Func Py.env α // fn.WF}) : Except String Unit :=
-  checkBody func.1.name func.1.blocks
+  checkBodyWith pyRole func.1.name func.1.blocks
 
 /-- Check the comprehensions of every function of `m`, failing at the first that breaks a
 rule. -/
 def check (m : Module Py.env α) : Except String Unit :=
-  m.raw.funcs.toList.forM fun f => checkBody f.name f.blocks
+  m.raw.funcs.toList.forM fun f => checkBodyWith pyRole f.name f.blocks
 
 end
 

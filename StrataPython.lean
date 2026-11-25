@@ -33,6 +33,7 @@ public import StrataPython.Dyn.PySpec.Load
 public import StrataPython.Admission
 public import StrataPython.Admission.AwsScriptProps
 public import StrataPython.AdmissionProps
+public import StrataPython.Dyn.PyCoreEnv.Typed
 
 open StrataDDM (SourceRange)
 open StrataPython (ModuleName)

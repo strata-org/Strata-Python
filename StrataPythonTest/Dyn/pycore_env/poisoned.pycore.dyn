@@ -1,0 +1,475 @@
+module poisoned {
+  ghost @poisoned.last : py.Value invariant {
+    inv.0(%v.0 : py.Value):
+      %ok.0 : base.Bool = pyc.isFresh(%v.0)
+      ret(%ok.0)
+  }
+  func @poisoned.gcd(%a.2 : py.Value, %b.2 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%a.2 : py.Value, %b.2 : py.Value):
+      jump ^body.0()
+    body.0():
+      %mod.0 : py.Value = py.mod(%a.2, %b.2) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%mod.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @poisoned.indirect(%f.0 : base.Fn([py.Value], base.Except(py.Value, py.Value)), %x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%f.0 : base.Fn([py.Value], base.Except(py.Value, py.Value)), %x.0 : py.Value):
+      %out.0 : base.Except(py.Value, py.Value) = base.callCode[[py.Value], base.Except(py.Value, py.Value)](%f.0, %x.0)
+      ret(%out.0)
+  }
+  func @poisoned.fresh(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %fresh.0 : base.Bool = pyc.isFresh(%x.0)
+      %bool.0 : py.Value = py.boolLit(%fresh.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+  }
+  extern func @poisoned.model(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a precondition that speaks of the state the call returns in" {
+      pre0.entry():
+        %pre0.test : base.Bool = pyc.isFresh(%x.0)
+        ret(%pre0.test)
+    }
+    writes()
+  extern func @poisoned.addPre(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a precondition that applies a dispatching operation" {
+      pre0.entry():
+        %pre0.sum : py.Value = py.add(%x.0, %x.0) ^pre0.raised()
+        %pre0.test : base.Bool = pyc.typeIs(%pre0.sum, "int")
+        ret(%pre0.test)
+      pre0.raised(%pre0.exc : py.Value):
+        ret(false)
+    }
+    writes()
+  extern func @poisoned.allPre(%xs.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a precondition that applies the generic quantifier" {
+      pre0.entry():
+        %pre0.all : base.Bool = py.allIn(%xs.0) ^pre0.raised() {
+          pre0.element(%pre0.item : py.Value):
+            %pre0.ok : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+            ret(%pre0.ok)
+        }
+        ret(%pre0.all)
+      pre0.raised(%pre0.exc : py.Value):
+        ret(false)
+    }
+    writes()
+  func @poisoned.oneOf(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %is.0 : base.Bool = py.strIsOneOf(%x.0, "a")
+      %bool.0 : py.Value = py.boolLit(%is.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+  }
+  func @poisoned.quantify(%l.0 : pyc.ListRef) -> base.Except(py.Value, py.Value) {
+    entry.0(%l.0 : pyc.ListRef):
+      %all.0 : base.Bool = pyc.listAll(%l.0) ^raised.0() {
+        member.0(%item.0 : py.Value):
+          %kind.0 : base.Bool = pyc.typeIs(%item.0, "int")
+          %ok.0 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](%kind.0)
+          ret(%ok.0)
+      }
+      %bool.0 : py.Value = py.boolLit(%all.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+    raised.0(%exc.0 : py.Value):
+      %ret.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%ret.1)
+  }
+  extern func @poisoned.later(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    free ensures "a postcondition that speaks of the heap the function started from" {
+      post0.entry(%post0.result : base.Except(py.Value, py.Value)):
+        %post0.test : base.Bool = pyc.isInitialClass("Exception")
+        ret(%post0.test)
+    }
+    writes()
+  func @poisoned.classOf(%x.0 : py.Value, %cls.0 : base.String) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value, %cls.0 : base.String):
+      %is.0 : base.Bool = pyc.typeIs(%x.0, %cls.0)
+      %bool.0 : py.Value = py.boolLit(%is.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+  }
+  func @poisoned.listError() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      %e.0 : py.Value = pyc.newError("list", "oops")
+      %r.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.0)
+  }
+  func @poisoned.catchInt(%e.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%e.0 : py.Value):
+      %m.0 : base.Bool = pyc.excMatch(%e.0, "int")
+      %v.0 : py.Value = py.boolLit(%m.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+  }
+  func @poisoned.floatOf(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %is.0 : base.Bool = pyc.typeIs(%x.0, "float")
+      %bool.0 : py.Value = py.boolLit(%is.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+  }
+  func @poisoned.builtinsOf(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %is.0 : base.Bool = pyc.typeIs(%x.0, "builtins.int")
+      %bool.0 : py.Value = py.boolLit(%is.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+  }
+  func @poisoned.markerOf(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %is.0 : base.Bool = pyc.typeIs(%x.0, "pyhard.OLD")
+      %bool.0 : py.Value = py.boolLit(%is.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+  }
+  func @poisoned.nestedBody(%l.0 : pyc.ListRef) -> base.Except(py.Value, py.Value) {
+    entry.0(%l.0 : pyc.ListRef):
+      %list.0 : pyc.ListRef = pyc.listComp(%l.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %sum.0 : py.Value = py.add(%item.0, %item.0) ^raised.0()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%sum.0)
+              ret(%ok.0)
+            raised.0(%exc.3 : py.Value):
+              %err.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+              ret(%err.0)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.0 : py.Value):
+          %exc.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.0)
+          ret(%exc.1)
+      }
+      %v.0 : py.Value = pyc.listVal(%list.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+    propagate.0(%exc.2 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%r.1)
+  }
+  extern func @poisoned.oldPost(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    free ensures "a postcondition whose old speaks of the state a call returns in" {
+      post0.entry(%post0.result : base.Except(py.Value, py.Value)):
+        %post0.was : base.Bool = base.old[py.Value, base.Bool] ^post0.fail() {
+          post0.old():
+            %post0.test : base.Bool = pyc.isFresh(%x.0)
+            %post0.ok : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](%post0.test)
+            ret(%post0.ok)
+        }
+        ret(%post0.was)
+      post0.fail(%post0.exc : py.Value):
+        ret(true)
+    }
+    writes()
+  extern func @poisoned.nestedPre(%xs.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a precondition that applies an operation without a row in its quantifier" {
+      pre0.entry():
+        %pre0.isList : base.Bool = pyc.typeIs(%xs.0, "list")
+        branch(%pre0.isList) ^pre0.list() ^pre0.other()
+      pre0.list():
+        %pre0.ref : pyc.ListRef = pyc.asList(%xs.0)
+        %pre0.all : base.Bool = pyc.listAll(%pre0.ref) ^pre0.raised() {
+          pre0.element(%pre0.item : py.Value):
+            %pre0.test : base.Bool = py.isDefined(%pre0.item)
+            %pre0.ok : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](%pre0.test)
+            ret(%pre0.ok)
+        }
+        ret(%pre0.all)
+      pre0.other():
+        ret(false)
+      pre0.raised(%pre0.exc : py.Value):
+        ret(false)
+    }
+    writes()
+  extern func @poisoned.initialOf(%cls.0 : base.String) -> base.Except(py.Value, py.Value)
+    requires "a premise about a class a parameter names" {
+      pre0.entry():
+        %pre0.test : base.Bool = pyc.isInitialClass(%cls.0)
+        ret(%pre0.test)
+    }
+    writes()
+  extern func @poisoned.initialBlank(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a premise about a class of no name" {
+      pre0.entry():
+        %pre0.test : base.Bool = pyc.isInitialClass("Exception", "")
+        ret(%pre0.test)
+    }
+    writes()
+  extern func @poisoned.initialBuiltins(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a premise about a builtin class by a dotted name" {
+      pre0.entry():
+        %pre0.test : base.Bool = pyc.isInitialClass("builtins.int")
+        ret(%pre0.test)
+    }
+    writes()
+  extern func @poisoned.initialMroBuiltins(%x.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "a premise about a model class whose order names a builtin class by a dotted name" {
+      pre0.entry():
+        %pre0.test : base.Bool = pyc.isInitialClass("botocore.client.EC2", "builtins.object")
+        ret(%pre0.test)
+    }
+    writes()
+  func @poisoned.junkPop(%e.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%e.0 : py.Value):
+      %u.0 : base.Unit = py.popExcept(%e.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%e.0)
+      ret(%r.0)
+  }
+  func @poisoned.boxedPush(%x.0 : base.Int) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : base.Int):
+      %b.0 : py.Value = py.intLit(%x.0)
+      %prev.0 : py.Value = py.pushExcInfo(%b.0)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%b.0)
+      ret(%r.0)
+  }
+  func @poisoned.boxedRaise(%x.0 : base.Int) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : base.Int):
+      %b.0 : py.Value = py.intLit(%x.0)
+      %c.0 : py.Completion = py.completionRaise(%b.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%b.0)
+      ret(%r.0)
+  }
+  func @poisoned.mixedCatch(%d.0 : pyc.DictRef) -> base.Except(py.Value, py.Value) {
+    entry.0(%d.0 : pyc.DictRef):
+      %v.0 : py.Value = pyc.dictGet(%d.0, "k") ^catch.0()
+      jump ^catch.0(%v.0)
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%exc.0)
+      ret(%r.1)
+  }
+  func @poisoned.pendingParam(%c.0 : py.Completion) -> base.Except(py.Value, py.Value) {
+    entry.0(%c.0 : py.Completion):
+      %prev.0 : py.Value = py.pushPending(%c.0)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%prev.0)
+      ret(%r.0)
+  }
+  func @poisoned.boxedError(%x.0 : base.Int) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : base.Int):
+      %b.0 : py.Value = py.intLit(%x.0)
+      %o.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%b.0)
+      ret(%o.0)
+  }
+  func @poisoned.outcomeParam(%x.0 : py.Value, %p.0 : base.Except(py.Value, py.Value)) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value, %p.0 : base.Except(py.Value, py.Value)):
+      %t.0 : base.Bool = pyc.typeIs(%x.0, "int")
+      branch(%t.0) ^call.0() ^join.0(%p.0)
+    call.0():
+      %o.0 : base.Except(py.Value, py.Value) = base.callCode[[], base.Except(py.Value, py.Value)](@poisoned.listError)
+      jump ^join.0(%o.0)
+    join.0(%o.2 : base.Except(py.Value, py.Value)):
+      base.Except.case[py.Value, py.Value](%o.2) ^done.0() ^catch.0()
+    done.0(%v.0 : py.Value):
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%exc.0)
+      ret(%r.1)
+  }
+  func @poisoned.returnParam(%p.0 : base.Except(py.Value, py.Value)) -> base.Except(py.Value, py.Value) {
+    entry.0(%p.0 : base.Except(py.Value, py.Value)):
+      ret(%p.0)
+  }
+  func @poisoned.okPush(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %o.0 : base.Except(py.Value, py.Value) = base.callCode[[], base.Except(py.Value, py.Value)](@poisoned.listError)
+      base.Except.case[py.Value, py.Value](%o.0) ^done.0() ^catch.0()
+    done.0(%v.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%v.0)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+    catch.0(%exc.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%exc.0)
+      ret(%r.1)
+  }
+  func @poisoned.raiseParam(%p.0 : py.Completion) -> base.Except(py.Value, py.Value) {
+    entry.0(%p.0 : py.Completion):
+      py.Completion.case(%p.0) ^done.0() ^ret.0() ^raised.0() ^done.0() ^done.0()
+    done.0():
+      %n.0 : py.Value = py.intLit(0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
+      ret(%r.0)
+    ret.0(%v.1 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.1)
+      ret(%r.1)
+    raised.0(%exc.1 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.1)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%exc.1)
+      ret(%r.2)
+  }
+  func @poisoned.returnPush(%d.0 : pyc.DictRef) -> base.Except(py.Value, py.Value) {
+    entry.0(%d.0 : pyc.DictRef):
+      %v.0 : py.Value = pyc.dictGet(%d.0, "k") ^catch.0()
+      %c.0 : py.Completion = py.completionReturn(%v.0)
+      jump ^fin.0(%c.0)
+    catch.0(%exc.0 : py.Value):
+      %c.1 : py.Completion = py.completionRaise(%exc.0)
+      jump ^fin.0(%c.1)
+    fin.0(%p.0 : py.Completion):
+      py.Completion.case(%p.0) ^done.0() ^ret.0() ^raised.0() ^done.0() ^done.0()
+    done.0():
+      %n.0 : py.Value = py.intLit(0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
+      ret(%r.0)
+    ret.0(%v.1 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%v.1)
+      %u.0 : base.Unit = py.popExcept(%prev.0)
+      %r.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.1)
+      ret(%r.1)
+    raised.0(%exc.1 : py.Value):
+      %r.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%exc.1)
+      ret(%r.2)
+  }
+  extern func @poisoned.formalReturn(%p.0 : base.Except(py.Value, base.Bool)) -> base.Except(py.Value, py.Value)
+    free ensures "a postcondition whose old returns an outcome" {
+      post0.entry(%post0.result : base.Except(py.Value, py.Value)):
+        %post0.was : base.Bool = base.old[py.Value, base.Bool] ^post0.fail() {
+          post0.old():
+            ret(%p.0)
+        }
+        ret(%post0.was)
+      post0.fail(%post0.exc : py.Value):
+        ret(true)
+    }
+    writes()
+  func @poisoned.payloadReturn(%p.0 : base.Except(base.Except(py.Value, py.Value), base.Except(py.Value, py.Value))) -> base.Except(py.Value, py.Value) {
+    entry.0(%p.0 : base.Except(base.Except(py.Value, py.Value), base.Except(py.Value, py.Value))):
+      base.Except.case[base.Except(py.Value, py.Value), base.Except(py.Value, py.Value)](%p.0) ^_() ^other.0()
+    other.0(%q.0 : base.Except(py.Value, py.Value)):
+      %e.0 : py.Value = pyc.newError("ValueError", "raised")
+      %o.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%o.0)
+  }
+  func @poisoned.savedPush() -> py.Value {
+    entry.0():
+      %v.0 : py.Value = py.intLit(7)
+      %p.0 : py.Value = py.pushExcInfo(%v.0)
+      %e.0 : py.Value = pyc.newError("ValueError", "first")
+      %p.1 : py.Value = py.pushExcInfo(%e.0)
+      %u.0 : base.Unit = py.popExcept(%p.1)
+      %e.1 : py.Value = pyc.newError("ValueError", "second")
+      ret(%e.1)
+  }
+  func @poisoned.formalPush(%e.0 : py.Value) -> py.Value {
+    entry.0(%e.0 : py.Value):
+      %p.0 : py.Value = py.pushExcInfo(%e.0)
+      %u.0 : base.Unit = py.popExcept(%p.0)
+      ret(%e.0)
+  }
+  func @poisoned.reloadPush() -> base.Unit {
+    entry.0():
+      %e.0 : py.Value = pyc.newError("KeyError", "k")
+      %cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %v.0 : py.Value = py.intLit(7)
+      %s.0 : base.Unit = base.refSet[py.Value](%cell.0, %v.0)
+      %x.0 : py.Value = base.refGet[py.Value](%cell.0)
+      %p.0 : py.Value = py.pushExcInfo(%x.0)
+      %u.0 : base.Unit = py.popExcept(%p.0)
+      ret(%u.0)
+  }
+  func @poisoned.formalError(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.0 : py.Value):
+      %o.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%x.0)
+      ret(%o.0)
+  }
+  func @poisoned.wideString() -> py.Value {
+    entry.0():
+      %s.0 : py.Value = py.strLit("𰀀")
+      ret(%s.0)
+  }
+  func @poisoned.heldCode() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      %cell.0 : base.Ref(base.Fn([], base.Except(py.Value, py.Value))) = base.refNew[base.Fn([], base.Except(py.Value, py.Value))](@poisoned.heldCode)
+      %o.0 : base.Except(py.Value, py.Value) = base.callCode[[], base.Except(py.Value, py.Value)](@poisoned.heldCode)
+      ret(%o.0)
+  }
+  func @poisoned.appends(%l.0 : pyc.ListRef) -> base.Except(py.Value, py.Value) {
+    entry.0(%l.0 : pyc.ListRef):
+      %list.0 : pyc.ListRef = pyc.listComp(%l.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+              ret(%ok.0)
+          }
+          %append.1 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.1():
+              %ok.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+              ret(%ok.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.9 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.9)
+        propagate.1(%exc.0 : py.Value):
+          %exc.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.0)
+          ret(%exc.1)
+      }
+      %v.0 : py.Value = pyc.listVal(%list.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+    propagate.0(%exc.2 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%r.1)
+  }
+  func @poisoned.storeFor(%l.0 : pyc.ListRef, %m.0 : pyc.ListRef) -> base.Except(py.Value, py.Value) {
+    entry.0(%l.0 : pyc.ListRef, %m.0 : pyc.ListRef):
+      %dict.0 : pyc.DictRef = pyc.dictComp(%l.0) ^propagate.0() {
+        each.0(%out.0 : py.DictAcc, %item.0 : py.Value):
+          %for.0 : base.Unit = pyc.compFor(%m.0) ^propagate.1() {
+            each.1(%item.1 : py.Value):
+              %store.0 : base.Unit = pyc.compStore(%out.0) ^propagate.2() {
+                key.0():
+                  %k.0 : base.String = pyc.asStr(%item.1)
+                  %kok.0 : base.Except(py.Value, base.String) = base.ok[py.Value, base.String](%k.0)
+                  ret(%kok.0)
+              } {
+                value.0():
+                  %vok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+                  ret(%vok.0)
+              }
+              %store.1 : base.Unit = pyc.compStore(%out.0) ^propagate.2() {
+                key.1():
+                  %k.1 : base.String = pyc.asStr(%item.1)
+                  %kok.1 : base.Except(py.Value, base.String) = base.ok[py.Value, base.String](%k.1)
+                  ret(%kok.1)
+              } {
+                value.1():
+                  %vok.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+                  ret(%vok.1)
+              }
+              %unit.1 : base.Unit = base.unit
+              %cok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+              ret(%cok.1)
+            propagate.2(%cexc.1 : py.Value):
+              %cerr.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%cexc.1)
+              ret(%cerr.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %cok.0 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%cok.0)
+        propagate.1(%cexc.0 : py.Value):
+          %cerr.0 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%cexc.0)
+          ret(%cerr.0)
+      }
+      %v.0 : py.Value = pyc.dictVal(%dict.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+    propagate.0(%exc.9 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
+      ret(%r.1)
+  }
+}
