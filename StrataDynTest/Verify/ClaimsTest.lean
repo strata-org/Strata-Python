@@ -233,13 +233,13 @@ def renamed : Profile := withProps [escapes, { readOnly with tag := "RO" }, list
 
 /-! ## Fields for the reader decide nothing -/
 
-/-- Run `r` with every field that is only for the reader erased: the property, clause, callee and
-site of each obligation, and the rule, message and site of each refusal and
+/-- Run `r` with every field that is only for the reader erased: the property and site of each
+obligation, and the rule, message and site of each refusal and
 the description and site of each approximation. -/
 def eraseReader (r : RunResult) : RunResult :=
   { r with
     obligations := r.obligations.map fun o =>
-      { o with property := none, clause := none, callee := none, site := none }
+      { o with property := none, site := none }
     refusals := r.refusals.map fun f => { f with rule := none, message := "", site := none }
     approximations := r.approximations.map fun a => { a with description := "", site := none } }
 
@@ -249,7 +249,7 @@ def site : Site := { module := "__main__", start := 3, stop := 9 }
 def readerRuns : List RunResult :=
   let rich : RunResult := provedRun #[passed "read-only", passed "complete-listings"]
   let rich := { rich with obligations := rich.obligations.map fun o =>
-    { o with property := some "read-only", clause := some "read-only: no", callee := some "m.f", site := some site } }
+    { o with property := some "read-only", site := some site } }
   [rich,
    { rich with obligations := rich.obligations.map fun o => { o with verdict := .cannotVerify } },
    { rich with refusals := #[{ stage := "translate", rule := some "r", message := "unsupported", site := some site }] },

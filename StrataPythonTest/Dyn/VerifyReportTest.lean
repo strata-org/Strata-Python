@@ -271,9 +271,9 @@ def ctx : Context :=
     stageTrusted := admissionTrusted, locate }
 
 /-- An obligation `id` of kind `k` at `s` with verdict `v`. -/
-def ob (id : String) (k : Kind) (s : Site) (v : Verdict := .unknown) (property clause : Option String := none) :
+def ob (id : String) (k : Kind) (s : Site) (v : Verdict := .unknown) (property : Option String := none) :
     Obligation :=
-  { id, kind := k, verdict := v, property, clause, site := some s }
+  { id, kind := k, verdict := v, property, site := some s }
 
 /-- `n` proved obligations of the script and its models, with labels `pre.0`, `pre.1`, ... -/
 def provedObs (pre : String) (n : Nat) : Array Obligation :=
@@ -295,58 +295,61 @@ def draftRun : RunResult :=
       ob "key.1" .escape (at_ 29 16 29 31),
       ob "call.1" .escape (at_ 27 12 28 47),
       ob "raise.1" .escape (at_ 23 60 23 77),
-      ob "requires.0" .precondition (at_ 20 9 23 79) (property := "no-exception-escapes")
-        (clause := "'StreamArn': Required[str]"),
+      ob "requires.0" .precondition (at_ 20 9 23 79) (property := "no-exception-escapes"),
       ob "write.0" .precondition (at_ 20 9 23 79) (property := "RO"),
       ob "call.0" .escape (at_ 20 9 23 79),
       ob "gap.1" .gap (at_ 19 8 19 56),
       ob "raise.0" .escape (at_ 19 8 19 37),
       ob "gap.0" .gap (at_ 19 8 19 37),
       ob "key.0" .escape (at_ 18 12 18 55),
-      ob "read.0" .precondition (at_ 9 30 9 56) (property := "complete-listings")
-        (clause := "\"LastEvaluatedTableName\" not in page")] ++ provedObs "proved" 16 ++ ownObs 3,
+      ob "read.0" .precondition (at_ 9 30 9 56) (property := "complete-listings")] ++
+      provedObs "proved" 16 ++ ownObs 3,
     shapeChecks := passedChecks }
 
-/-- The ids and the fields of the first draft's findings, which the findings' stage gives, by label. -/
-def draftDetails : List (String × String × List (String × Json)) := [
-  ("read.0", "complete-listings/table_names/dynamodb ListTables answer/1",
+/-- The descriptions of the first draft's findings, by label: the rank of the check, the id's prefix
+and the fields. -/
+def draftDetails : List (String × Nat × String × List (String × Json)) := [
+  ("read.0", 4, "complete-listings/table_names/dynamodb ListTables answer",
     [("check", "requires"), ("function", "dynamodb ListTables answer"),
+     ("clause", "'LastEvaluatedTableName' not in page"),
      ("hint", Json.mkObj [("fact", "one-page"), ("outputToken", "LastEvaluatedTableName"),
        ("limitKey", "Limit"), ("limitMax", 100)])]),
-  ("key.0", "no-exception-escapes/streams/d[\"KinesisStreamingDestinationDescription\"]/1",
+  ("key.0", 3, "no-exception-escapes/streams/d[\"KinesisStreamingDestinationDescription\"]",
     [("check", "key-read"), ("key", "KinesisStreamingDestinationDescription"),
      ("hint", Json.mkObj [("fact", "not-declared"), ("operation", "dynamodb DescribeKinesisStreamingDestination"),
        ("declared", Json.arr #["TableName", "KinesisDataStreamDestinations"])])]),
-  ("gap.0", "gap/streams/dest.get(\"DestinationStatus\")/1", [("check", "gap")]),
-  ("raise.0", "no-exception-escapes/streams/dest.get(\"DestinationStatus\")/1", [("check", "may-raise")]),
-  ("gap.1", "gap/streams/dest.get(\"DestinationStatus\") == \"ENABLE_FAILED\"/1", [("check", "gap")]),
-  ("call.0", "no-exception-escapes/streams/dynamodb DisableKinesisStreamingDestination/1",
+  ("gap.0", 0, "gap/streams/dest.get(\"DestinationStatus\")", [("check", "gap")]),
+  ("raise.0", 2, "no-exception-escapes/streams/dest.get(\"DestinationStatus\")", [("check", "may-raise")]),
+  ("gap.1", 0, "gap/streams/dest.get(\"DestinationStatus\") == \"ENABLE_FAILED\"", [("check", "gap")]),
+  ("call.0", 1, "no-exception-escapes/streams/dynamodb DisableKinesisStreamingDestination",
     [("check", "call-may-raise"), ("operation", "dynamodb DisableKinesisStreamingDestination"),
      ("hint", Json.mkObj [("fact", "may-raise"), ("operation", "dynamodb DisableKinesisStreamingDestination"),
        ("raises", "Exception")])]),
-  ("requires.0", "no-exception-escapes/streams/dynamodb DisableKinesisStreamingDestination/2",
-    [("check", "requires"), ("operation", "dynamodb DisableKinesisStreamingDestination")]),
-  ("write.0", "read-only/streams/dynamodb DisableKinesisStreamingDestination/1",
+  ("requires.0", 4, "no-exception-escapes/streams/dynamodb DisableKinesisStreamingDestination",
+    [("check", "requires"), ("operation", "dynamodb DisableKinesisStreamingDestination"),
+     ("clause", "'StreamArn': Required[str]")]),
+  ("write.0", 5, "read-only/streams/dynamodb DisableKinesisStreamingDestination",
     [("check", "write"), ("operation", "dynamodb DisableKinesisStreamingDestination"),
      ("hint", Json.mkObj [("fact", "access-level"), ("action", "dynamodb:DisableKinesisStreamingDestination"),
        ("level", "Write")])]),
-  ("raise.1", "no-exception-escapes/streams/dest[\"StreamArn\"]/1", [("check", "may-raise")]),
-  ("call.1", "no-exception-escapes/main/ec2 DescribeRegions/1",
+  ("raise.1", 2, "no-exception-escapes/streams/dest[\"StreamArn\"]", [("check", "may-raise")]),
+  ("call.1", 1, "no-exception-escapes/main/ec2 DescribeRegions",
     [("check", "call-may-raise"), ("operation", "ec2 DescribeRegions"),
      ("hint", Json.mkObj [("fact", "may-raise"), ("operation", "ec2 DescribeRegions"), ("raises", "Exception")])]),
-  ("key.1", "no-exception-escapes/main/r[\"RegionName\"]/1",
+  ("key.1", 3, "no-exception-escapes/main/r[\"RegionName\"]",
     [("check", "key-read"), ("key", "RegionName"),
      ("hint", Json.mkObj [("fact", "optional"), ("operation", "ec2 DescribeRegions"),
        ("member", "Regions[].RegionName")])]),
-  ("key.2", "no-exception-escapes/main/resp[\"Regions\"]/1",
+  ("key.2", 3, "no-exception-escapes/main/resp[\"Regions\"]",
     [("check", "key-read"), ("key", "Regions"),
      ("hint", Json.mkObj [("fact", "optional"), ("operation", "ec2 DescribeRegions"), ("member", "Regions")])])]
 
-/-- The first draft's report context: the findings' ids and fields by label. -/
+/-- The first draft's report context: the findings' descriptions by label. -/
 def draftCtx : Context :=
   { ctx with
-    findingId := fun o => ((draftDetails.find? (·.1 == o.id)).map (·.2.1)).getD o.id,
-    findingFields := fun o => ((draftDetails.find? (·.1 == o.id)).map (·.2.2)).getD [] }
+    describe := fun o => match draftDetails.find? (·.1 == o.id) with
+      | some (_, rank, idPrefix, fields) => { rank, idPrefix, fields }
+      | none => ctx.describe o }
 
 /-- The demo's repair: every obligation proved. -/
 def repairRun : RunResult :=
@@ -403,7 +406,7 @@ claims: []
 counts: {"pyhard":{"notProved":0,"proved":3},"script":{"cannotVerify":0,"failed":0,"gaps":2,"proved":16,"unknown":10}}
 decision: "unproved"
 findings: [
-  {"check":"requires","clause":"\"LastEvaluatedTableName\" not in page","col":30,"endCol":56,"endLine":9,"function":"dynamodb ListTables answer","hint":{"fact":"one-page","limitKey":"Limit","limitMax":100,"outputToken":"LastEvaluatedTableName"},"id":"complete-listings/table_names/dynamodb ListTables answer/1","line":9,"property":"complete-listings","verdict":"unknown"},
+  {"check":"requires","clause":"'LastEvaluatedTableName' not in page","col":30,"endCol":56,"endLine":9,"function":"dynamodb ListTables answer","hint":{"fact":"one-page","limitKey":"Limit","limitMax":100,"outputToken":"LastEvaluatedTableName"},"id":"complete-listings/table_names/dynamodb ListTables answer/1","line":9,"property":"complete-listings","verdict":"unknown"},
   {"check":"key-read","col":12,"endCol":55,"endLine":18,"hint":{"declared":["TableName","KinesisDataStreamDestinations"],"fact":"not-declared","operation":"dynamodb DescribeKinesisStreamingDestination"},"id":"no-exception-escapes/streams/d[\"KinesisStreamingDestinationDescription\"]/1","key":"KinesisStreamingDestinationDescription","line":18,"property":"no-exception-escapes","verdict":"unknown"},
   {"check":"gap","col":8,"endCol":37,"endLine":19,"id":"gap/streams/dest.get(\"DestinationStatus\")/1","line":19,"property":null,"verdict":"unknown"},
   {"check":"may-raise","col":8,"endCol":37,"endLine":19,"id":"no-exception-escapes/streams/dest.get(\"DestinationStatus\")/1","line":19,"property":"no-exception-escapes","verdict":"unknown"},
@@ -568,17 +571,18 @@ info: "proved" "proved" null
 def findingsOf (j : Json) (ks : List String) : Array (List Json) :=
   ((j.getObjValD "findings").getArr?.toOption.getD #[]).map fun f => ks.map f.getObjValD
 
--- The first draft's findings by range, then by kind: at 19:8-19:37 the gap comes before the
--- may-raise check, and at the Disable call the escape comes before the two requires, which keep the
--- run's order.
-#guard (findingsOf (report ctx draftRun) ["id"]).toList.map (·.head!) ==
+-- Without a description of the findings, they come by range, then by kind, then by label, each id
+-- the label numbered among equal ones: at 19:8-19:37 the gap comes before the may-raise check, and
+-- at the Disable call the escape comes before the two requires, by their labels.
+def draftOrder : List Json :=
   ["read.0", "key.0", "gap.0", "raise.0", "gap.1", "call.0", "requires.0", "write.0", "raise.1", "call.1",
-   "key.1", "key.2"].map Json.str
--- With the run's order reversed, only the two requires at the Disable call, which have one range and
--- one kind, change places.
+   "key.1", "key.2"].map (Json.str s!"{·}/1")
+#guard (findingsOf (report ctx draftRun) ["id"]).toList.map (·.head!) == draftOrder
+-- With the run's order reversed, the order is the same.
 #guard (findingsOf (report ctx { draftRun with obligations := draftRun.obligations.reverse }) ["id"]).toList.map (·.head!) ==
-  ["read.0", "key.0", "gap.0", "raise.0", "gap.1", "call.0", "write.0", "requires.0", "raise.1", "call.1",
-   "key.1", "key.2"].map Json.str
+  draftOrder
+-- So is the first draft's report with the findings described, whatever the run's order.
+#guard reportText draftCtx { draftRun with obligations := draftRun.obligations.reverse } == reportText draftCtx draftRun
 
 -- A run with several causes lists each one, in its own field; the reason is the first that applies.
 def manyCauses : RunResult :=
@@ -611,31 +615,30 @@ def countsRun : RunResult :=
   ("script", Json.mkObj [("proved", 0), ("cannotVerify", 1), ("unknown", 1), ("failed", 0), ("gaps", 2)]),
   ("pyhard", Json.mkObj [("proved", 0), ("notProved", 1)])]
 #guard findingsOf (report ctx countsRun) ["id", "property", "line", "verdict"] == #[
-  [Json.str "escape.0", Json.str "no-exception-escapes", (2 : Json), Json.str "unknown"],
-  [Json.str "fault.0", Json.null, (3 : Json), Json.str "cannot-verify"],
-  [Json.str "gap.0", Json.null, (12 : Json), Json.str "unknown"],
-  [Json.str "model.0", Json.null, Json.null, Json.str "cannot-verify"]]
+  [Json.str "escape.0/1", Json.str "no-exception-escapes", (2 : Json), Json.str "unknown"],
+  [Json.str "fault.0/1", Json.null, (3 : Json), Json.str "cannot-verify"],
+  [Json.str "gap.0/1", Json.null, (12 : Json), Json.str "unknown"],
+  [Json.str "model.0/1", Json.null, Json.null, Json.str "cannot-verify"]]
 -- Two findings without a position keep the order of their kinds.
 #guard findingsOf (report ctx { repairRun with obligations := #[
     { id := "f", kind := .fault, verdict := .unknown }, { id := "g", kind := .gap, verdict := .unknown }] }) ["id"] ==
-  #[[Json.str "g"], [Json.str "f"]]
+  #[[Json.str "g/1"], [Json.str "f/1"]]
 
 -- A property's report id differs from its tag: the claim and the finding name the id "read-only",
 -- and only the clause check of the tag "RO" backs the claim.
-#guard findingsOf (report ctx draftRun) ["id", "property"] |>.any (· == [Json.str "write.0", Json.str "read-only"])
+#guard findingsOf (report ctx draftRun) ["id", "property"] |>.any (· == [Json.str "write.0/1", Json.str "read-only"])
 #guard (report repairCtx { repairRun with
     shapeChecks := #[{ tag := "read-only", result := .passed }, { tag := "complete-listings", result := .passed }] }).getObjValD "claims" ==
   Json.arr #[Json.mkObj [("property", "no-exception-escapes"), ("holds", "every run")],
              Json.mkObj [("property", "complete-listings"), ("holds", "every run")]]
 
--- What a later stage adds to a finding goes beside its own fields, and never replaces them.
+-- What a finding's description adds goes beside its own fields, and never replaces them.
 def overrideCtx : Context :=
-  { ctx with findingFields := fun _ => [("id", "x"), ("verdict", "proved"), ("property", "read-only"),
-                                         ("line", 1), ("clause", "True"), ("check", "requires")] }
+  { ctx with describe := fun o => { rank := 0, idPrefix := o.id, fields := [("id", "x"),
+      ("verdict", "proved"), ("property", "read-only"), ("line", 1), ("clause", "True"), ("check", "requires")] } }
 #guard (((report overrideCtx draftRun).getObjValD "findings").getArrVal? 0).toOption == some (Json.mkObj [
-  ("id", "read.0"), ("verdict", "unknown"), ("property", "complete-listings"), ("line", 9),
-  ("col", 30), ("endLine", 9), ("endCol", 56), ("clause", "\"LastEvaluatedTableName\" not in page"),
-  ("check", "requires")])
+  ("id", "read.0/1"), ("verdict", "unknown"), ("property", "complete-listings"), ("line", 9),
+  ("col", 30), ("endLine", 9), ("endCol", 56), ("clause", "True"), ("check", "requires")])
 
 /-! ## The trusted entries -/
 
@@ -710,13 +713,13 @@ def gate (c : Context) (r : RunResult) : Option (List Json) := do
 
 /-! ## The decision and the claims don't depend on what is only for the reader -/
 
--- The finding ids and fields, the positions and the split of the counts are only for the reader:
+-- The findings' descriptions, the positions and the split of the counts are only for the reader:
 -- with all of them changed, every report has the same decision, reason, stage, stage detail, claims
 -- and trusted entries.
 def readerCtx : Context :=
   { repairCtx with
-    locate := fun _ => none, ownCheck := fun _ => true, findingId := fun _ => "x",
-    findingFields := fun _ => [("hint", "h")] }
+    locate := fun _ => none, ownCheck := fun _ => true,
+    describe := fun _ => { rank := 0, idPrefix := "x", fields := [("hint", "h")] } }
 #guard (reasonRuns ++ [manyCauses, countsRun]).all fun r =>
   ["decision", "reason", "stage", "stageDetail", "claims", "trusted"].all fun k =>
     (report readerCtx r).getObjValD k == (report repairCtx r).getObjValD k

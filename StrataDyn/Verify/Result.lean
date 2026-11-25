@@ -64,10 +64,6 @@ structure Obligation where
   verdict : Verdict
   /-- The property it belongs to, e.g. a tag from the clause's message. -/
   property : Option String := none
-  /-- The message of the clause it comes from. -/
-  clause : Option String := none
-  /-- The function whose `requires` it checks, for a precondition. -/
-  callee : Option String := none
   site : Option Site := none
   deriving DecidableEq, Repr, Inhabited
 

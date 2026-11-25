@@ -40,6 +40,7 @@ theorem notProved_eq_nil_of_proved (ctx : Context) (p : Profile) (own : List Tru
     simp [hall o (Array.mem_toList_iff.mp ho)]
   unfold Context.notProved
   simp only [hnil, List.map_nil, List.mergeSort_nil]
+  rfl
 
 /-- **No property is claimed twice.** The summary of run `r` under profile `p` claims each property
 of `p` at most once, by its report id: a run that isn't proved, or a profile that `Profile.problem`

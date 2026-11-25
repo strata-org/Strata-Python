@@ -25,9 +25,9 @@ keys of each object in alphabetical order:
 - `counts` of the obligations of the script and its models by verdict, and of PyHard's own checks;
 - `claims`, each with `holds`, and `trusted`, the trusted entries: both empty unless the decision is
   "proved"; a runtime's entry that the runtime derives from others lists them as `derivedFrom`;
-- `findings`, one per obligation that wasn't proved, by range and kind; `uncheckedAdmissionRules`,
-  each with its module and rule, `approximations` and `refusals`, so that a run with several causes
-  lists each one.
+- `findings`, one per obligation that wasn't proved, by range and check, each with the id and the
+  fields of its description (`Context.describe`); `uncheckedAdmissionRules`, each with its module and
+  rule, `approximations` and `refusals`, so that a run with several causes lists each one.
 
 The report holds data only, and no sentence: its only texts are the fixed texts of the trusted
 entries, the stages' own messages and the tools' texts in `stageDetail`. The decision, the claims and the trusted entries come from
@@ -60,6 +60,30 @@ def Position.le (p q : Position) : Bool :=
   p.line < q.line || (p.line == q.line && (p.col < q.col || (p.col == q.col &&
     (p.endLine < q.endLine || (p.endLine == q.endLine && p.endCol ≤ q.endCol)))))
 
+/-- What a report says about a finding besides its verdict, property and range. -/
+structure FindingDesc where
+  /-- The rank of the finding's check: findings at one range come in the order of their ranks. -/
+  rank : Nat
+  /-- The position of the obligation's clause in its model, which orders findings with one range
+  and one rank. -/
+  clausePos : Nat := 0
+  /-- The finding's id without its count; the report numbers equal prefixes in its order. -/
+  idPrefix : String
+  /-- The fields beyond the id, the verdict, the property and the range, e.g. the check, the
+  operation or function, the key, the clause and the hint. -/
+  fields : List (String × Json) := []
+  deriving Inhabited
+
+/-- The rank of an obligation's kind in the order of a report's findings at one range, when no
+later stage describes it: gaps, then escapes, then `requires`, then `ensures`, then PyHard's own
+checks. -/
+def findingRank : Kind → Nat
+  | .gap => 0
+  | .escape => 1
+  | .precondition => 2
+  | .postcondition => 3
+  | .fault => 4
+
 /-- What a report needs besides the run's result. Only `profile` reaches the decision (a profile
 that `Profile.problem` refuses gives a proved run no verdict) and the claims, and only `profile` and
 `stageTrusted` reach the trusted entries; the rest is for the reader. -/
@@ -87,11 +111,9 @@ structure Context where
   locate : Site → Option Position := fun _ => none
   /-- Whether an obligation is one of PyHard's own checks, not one of the script and its models. -/
   ownCheck : Obligation → Bool := (·.kind == .fault)
-  /-- The id of an obligation's finding: by default, the verifier's label. -/
-  findingId : Obligation → String := (·.id)
-  /-- The fields that describe an obligation's finding beyond its id, verdict, property, range and
-  clause, e.g. its check's kind, the operation or function, the key and the hint. None by default. -/
-  findingFields : Obligation → List (String × Json) := fun _ => []
+  /-- The description of an obligation's finding (`StrataPython/Dyn/Verify/Findings.lean`); by
+  default, the rank of its kind, and the verifier's label as its id's prefix. -/
+  describe : Obligation → FindingDesc := fun o => { rank := findingRank o.kind, idPrefix := o.id }
 
 /-- The schema that a report names. -/
 def reportSchema : String := "pyhard-report/1"
@@ -165,12 +187,17 @@ def ownCounts (ownCheck : Obligation → Bool) (os : Array Obligation) : OwnCoun
     else if o.verdict == .proved then { c with proved := c.proved + 1 }
     else { c with notProved := c.notProved + 1 }) {}
 
-/-- The report id of the property of obligation `o`: the property of its tag, or the escape property
-for an escape goal without one. -/
+/-- The report id of the property of obligation `o` under profile `p`: the property of its tag, or
+the escape property for an escape goal without one; none for a gap. -/
+def findingPropertyOf (p : Profile) (o : Obligation) : Option String :=
+  if o.kind == .gap then none
+  else match o.property with
+    | some t => p.reportId? t
+    | none => if o.kind == .escape then p.escape?.map (·.id) else none
+
+/-- The report id of the property of obligation `o` (`findingPropertyOf`). -/
 def Context.findingProperty (ctx : Context) (o : Obligation) : Option String :=
-  match o.property with
-  | some t => ctx.profile.reportId? t
-  | none => if o.kind == .escape then ctx.profile.escape?.map (·.id) else none
+  findingPropertyOf ctx.profile o
 
 /-- `s`, or JSON null. -/
 def optStr : Option String → Json
@@ -191,38 +218,52 @@ def rangeFields (pos : Option Position) : List (String × Json) :=
 def Context.position (ctx : Context) (site : Option Site) : Option Position :=
   site.bind ctx.locate
 
-/-- The rank of an obligation's kind in the order of a report's findings at one range: gaps, then
-escapes, then `requires`, then `ensures`, then PyHard's own checks. -/
-def findingRank : Kind → Nat
-  | .gap => 0
-  | .escape => 1
-  | .precondition => 2
-  | .postcondition => 3
-  | .fault => 4
+/-- A finding of a report: the obligation, its position, its description and its id. -/
+structure Finding where
+  obligation : Obligation
+  position : Option Position
+  desc : FindingDesc
+  id : String
 
-/-- Whether the finding `x`, an obligation with its position, may come before the finding `y`: by
-range, then by the rank of the kind (`findingRank`). Those without a position come last. -/
-def findingLe (x y : Obligation × Option Position) : Bool :=
-  match x.2, y.2 with
-  | some p, some q => if p == q then findingRank x.1.kind ≤ findingRank y.1.kind else p.le q
+/-- Whether finding `x` comes before `y` among the findings with one range: by the rank of the
+check, then by the clause's position in its model, then by the verifier's label. -/
+def descLe (x y : Obligation × FindingDesc) : Bool :=
+  x.2.rank < y.2.rank || (x.2.rank == y.2.rank && (x.2.clausePos < y.2.clausePos ||
+    (x.2.clausePos == y.2.clausePos && !(y.1.id < x.1.id))))
+
+/-- Whether the finding `x`, an obligation with its position and description, may come before the
+finding `y`: by range, then by `descLe`. Those without a position come last. -/
+def findingLe (x y : Obligation × Option Position × FindingDesc) : Bool :=
+  match x.2.1, y.2.1 with
+  | some p, some q => if p == q then descLe (x.1, x.2.2) (y.1, y.2.2) else p.le q
   | some _, none => true
   | none, some _ => false
-  | none, none => findingRank x.1.kind ≤ findingRank y.1.kind
+  | none, none => descLe (x.1, x.2.2) (y.1, y.2.2)
 
-/-- The obligations of `r` that weren't proved, by range, then by kind (`findingRank`); those
-without a position come last, and obligations with equal ranges and kinds keep their order in `r`. -/
-def Context.notProved (ctx : Context) (r : RunResult) : List (Obligation × Option Position) :=
-  let os := (r.obligations.filter (·.verdict != .proved)).toList.map fun o => (o, ctx.position o.site)
-  os.mergeSort findingLe
+/-- The findings `fs`, in order, each with its id: its prefix and `/n`, where `n` counts the
+findings up to it with the same prefix. -/
+def numberFindings (fs : List (Obligation × Option Position × FindingDesc)) : List Finding :=
+  let (out, _) := fs.foldl (fun (out, seen) (o, pos, d) =>
+    let n := seen.getD d.idPrefix 0 + 1
+    (out.push { obligation := o, position := pos, desc := d, id := s!"{d.idPrefix}/{n}" },
+      seen.insert d.idPrefix n)) ((#[] : Array Finding), ({} : Std.HashMap String Nat))
+  out.toList
 
-/-- The finding of obligation `o` at `pos`. The fields of `ctx.findingFields` come first, so that a
-key that they share with the finding's own fields (its id, verdict, property, range and clause) has
-the finding's own value. -/
-def Context.finding (ctx : Context) (o : Obligation) (pos : Option Position) : Json :=
-  Json.mkObj (ctx.findingFields o ++ [("id", .str (ctx.findingId o)),
-      ("verdict", .str o.verdict.text),
-      ("property", optStr (ctx.findingProperty o))] ++ rangeFields pos ++
-    (match o.clause with | some c => [("clause", .str c)] | none => []))
+/-- The findings of the obligations of `r` that weren't proved: by range, then by the rank of the
+check, by the clause's position in its model and by the verifier's label (`findingLe`), those
+without a position last, each numbered among those with its prefix (`numberFindings`). -/
+def Context.notProved (ctx : Context) (r : RunResult) : List Finding :=
+  let os := (r.obligations.filter (·.verdict != .proved)).toList.map fun o =>
+    (o, ctx.position o.site, ctx.describe o)
+  numberFindings (os.mergeSort findingLe)
+
+/-- A finding as a report lists it. The fields of its description come first, so that a key that
+they share with the finding's own fields (its id, verdict, property and range) has the finding's
+own value. -/
+def Context.finding (ctx : Context) (f : Finding) : Json :=
+  Json.mkObj (f.desc.fields ++ [("id", .str f.id),
+      ("verdict", .str f.obligation.verdict.text),
+      ("property", optStr (ctx.findingProperty f.obligation))] ++ rangeFields f.position)
 
 /-- A trusted entry as a report lists it, with the entries that `derivedFrom` says it is derived
 from, if it says. -/
@@ -265,7 +306,7 @@ def report (ctx : Context) (r : RunResult) : Json :=
       ("pyhard", Json.mkObj [("proved", toJson oc.proved), ("notProved", toJson oc.notProved)])]),
     ("claims", .arr (s.claims.map claimJson).toArray),
     ("trusted", .arr (s.trusted.map (trustedJson ctx.derivedFrom)).toArray),
-    ("findings", .arr ((ctx.notProved r).map fun (o, pos) => ctx.finding o pos).toArray),
+    ("findings", .arr ((ctx.notProved r).map ctx.finding).toArray),
     ("uncheckedAdmissionRules", .arr (r.uncoveredRules.map fun u =>
       Json.mkObj [("module", .str u.module), ("rule", .str u.rule),
         ("reason", .str "unchecked-admission-rule")])),

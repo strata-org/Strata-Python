@@ -40,6 +40,7 @@ public import StrataPython.Dyn.Verify.RequestProps
 public import StrataPython.Dyn.Verify.PipelineProps
 public import StrataPython.Dyn.Verify.RuntimeProps
 public import StrataPython.Dyn.Verify.RuleUProps
+public import StrataPython.Dyn.Verify.Findings
 
 open StrataDDM (SourceRange)
 open StrataPython (ModuleName)
