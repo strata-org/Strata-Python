@@ -1,0 +1,17 @@
+module f01_expressions
+  f01_expressions.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f01_expressions.<module>: py.hints.assumes = {obligations = [], annotations = []}
+  f01_expressions.<module>: `p.n` py.attr: py.hint.tags = ["int"]
+  f01_expressions.<module>: `xs[0]` py.getItem: py.hint.tags = ["int"]
+  f01_expressions.<module>: `a + b` py.add: py.hint.tags = ["int"]
+  f01_expressions.<module>: `-a` py.uSub: py.hint.tags = ["int"]
+  f01_expressions.<module>: `a < b` py.lt: py.hint.tags = ["bool"]
+  f01_expressions.<module>: `a in xs` py.in: py.hint.tags = ["bool"]
+  f01_expressions.<module>: `p is None` py.is: py.hint.tags = ["bool"]
+  f01_expressions.<module>: `h([1])` py.call: py.hint.tags = ["list"]
+  f01_expressions.<module>: `h({"k": 1})` py.call: py.hint.tags = ["dict"]
+  f01_expressions.<module>: `fs[0]` py.getItem: py.hint.tags = ["func"]
+  f01_expressions.<module>: `fs[0](1)` py.call: py.hint.tags = ["int"]
+  f01_expressions.P.<body>: py.hint.mro = ["P", "object"]
+  f01_expressions.h: `v.copy()` py.call: py.hint.tags = ["dict", "list"]
+  f01_expressions.inc: `x + 1` py.add: py.hint.tags = ["int"]

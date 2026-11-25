@@ -1,0 +1,2 @@
+module f09_budget
+  f09_budget.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "PyLate v0's run spent its budget"}, {rule = "mutation-during-iteration", reason = "PyLate v0's run spent its budget"}, {rule = "getitem-iteration", reason = "PyLate v0's run spent its budget"}, {rule = "typed-dict-shape", reason = "PyLate v0's run spent its budget"}, {rule = "kind-change", reason = "PyLate v0's run spent its budget"}]}

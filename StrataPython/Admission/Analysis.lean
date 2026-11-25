@@ -67,6 +67,23 @@ class. -/
 def factsStandUnder (kind : String) : Bool :=
   checkableKinds.any (·.1 == kind) || kind.startsWith "abort:"
 
+/-- A site of PyLate v0's run: its node, its kind (`call`, `getattr`, ...), and the join of its
+value over all the run's call contexts. -/
+structure PyLateSite where
+  node : PyLateV0.NodeId
+  kind : String
+  value : PyLateV0.AbsVal
+
+/-- What a finished run of PyLate v0 found besides its obligations, as structured data. -/
+structure PyLateDetails where
+  sites : Array PyLateSite := #[]
+  /-- Each obligation's node, kind and message. -/
+  obligations : Array (PyLateV0.NodeId × String × String) := #[]
+  /-- Each class's run-time MRO. -/
+  mros : Array (String × List String) := #[]
+  /-- The functions that PyLate v0 also analyses from their parameter annotations alone. -/
+  roots : Array String := #[]
+
 /-- What PyLate v0 makes of one module. -/
 inductive PyLateRun where
   /-- PyLate v0's reader refuses the module, with the rules it gives. -/
@@ -81,7 +98,7 @@ inductive PyLateRun where
   never analysed, and the statements that CPython may run but that have no state in the run
   (`stateless`). -/
   | ran (obligations : List PyLateObligation) (guaranteedErrors : List SourceRange)
-      (unreached : List String) (stateless : List SourceRange)
+      (unreached : List String) (stateless : List SourceRange) (details : PyLateDetails)
 
 /-- The byte range, empty, at PyLate v0's line and byte column in `src`. -/
 def rangeOf (src : PyLateV0.Label.Src) (line col : Nat) : SourceRange :=
@@ -169,6 +186,16 @@ def runPyLate (source : String) (stmts : Array (stmt SourceRange))
       let unbound := obligations.filterMap fun o =>
         if ["definitely-unbound", "param-annotation-violated", "return-annotation-violated"].contains o.kind
         then some o.range else none
+      let details : PyLateDetails := {
+        sites := ctx.residuals.toArray.map fun (node, r) =>
+          { node, kind := r.kind, value := r.slices.foldl (·.join ·.result) r.result }
+        obligations := ctx.obligations.toArray.map fun o => (o.node, o.kind, o.detail)
+        mros := ctx.classes.toArray.map fun (n, ci) => (n, PyLateV0.runtimeMro ci)
+        -- As `runProgramDefault` picks them: the top-level functions whose parameters are all
+        -- annotated.
+        roots := (program.items.filterMap fun
+          | .fdef fd => if fd.params.all (·.ann.isSome) then some fd.name else none
+          | _ => none).toArray }
       -- PyLate v0 records a state at each statement it runs. One that it never runs, but that
       -- CPython may run, means that PyLate v0 found reachable code dead.
       let reached : Std.HashSet PyLateV0.NodeId := ctx.states.fold (init := {}) fun acc addr _ =>
@@ -177,7 +204,7 @@ def runPyLate (source : String) (stmts : Array (stmt SourceRange))
         | .join .. => acc
       let stateless := (programStatements program).filterMap fun p =>
         if reached.contains p.id then none else some (rangeOf src p.line p.col)
-      .ran obligations (guaranteed ++ unbound) (PyLateV0.unreached ctx) stateless
+      .ran obligations (guaranteed ++ unbound) (PyLateV0.unreached ctx) stateless details
 
 end
 

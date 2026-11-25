@@ -1,0 +1,21 @@
+module f20_iterator_elements
+  f20_iterator_elements.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f20_iterator_elements.<module>: py.hints.assumes = {obligations = [{kind = "bounds", start = 914, stop = 919, detail = "sequence index within length"}, {kind = "bounds", start = 937, stop = 942, detail = "sequence index within length"}], annotations = ["main"]}
+  f20_iterator_elements.<module>: `main()` py.call: py.hint.tags = ["none"]
+  f20_iterator_elements.Box.<body>: py.hint.mro = ["Box", "object"]
+  f20_iterator_elements.R.<body>: py.hint.mro = ["R", "object"]
+  f20_iterator_elements.RS.<body>: py.hint.mro = ["RS", "object"]
+  f20_iterator_elements.main: `list(R())` py.call: py.hint.tags = ["list"]
+  f20_iterator_elements.main: `xs[0]` py.getItem: py.hint.tags = ["obj:Box"]
+  f20_iterator_elements.main: `xs[1]` py.getItem: py.hint.tags = ["obj:Box"]
+  f20_iterator_elements.main: `xs[1].v` py.attr: py.hint.tags = ["bool", "int"]
+  f20_iterator_elements.main: `print(w)` py.call: py.hint.tags = ["none"]
+  f20_iterator_elements.main: `set()` py.call: py.hint.tags = ["set"]
+  f20_iterator_elements.main: `s.union(RS(), [3])` py.call: py.hint.tags = ["set"]
+  f20_iterator_elements.main: `e * 2` py.mult: py.hint.tags = ["int", "str"]
+  f20_iterator_elements.main: `print(e * 2)` py.call: py.hint.tags = ["none"]
+  f20_iterator_elements.R.__next__: `self.i` py.attr: py.hint.tags = ["int"]
+  f20_iterator_elements.R.__next__: `self.i` py.attr: py.hint.tags = ["int"]
+  f20_iterator_elements.R.__next__: `self.i + 1` py.add: py.hint.tags = ["int"]
+  f20_iterator_elements.R.__next__: `self.i` py.attr: py.hint.tags = ["int"]
+  f20_iterator_elements.RS.__next__: `self.i` py.attr: py.hint.tags = ["int"]

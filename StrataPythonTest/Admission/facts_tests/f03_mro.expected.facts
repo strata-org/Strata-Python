@@ -1,0 +1,7 @@
+module f03_mro
+  f03_mro.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f03_mro.<module>: py.hints.assumes = {obligations = [], annotations = []}
+  f03_mro.B.<body>: py.hint.mro = ["B", "object"]
+  f03_mro.C.<body>: py.hint.mro = ["C", "B", "object"]
+  f03_mro.Movie.<body>: py.hint.mro = ["Movie", "dict", "object"]
+  f03_mro.Sub.<body>: py.hint.mro = ["Sub", "dict", "object"]

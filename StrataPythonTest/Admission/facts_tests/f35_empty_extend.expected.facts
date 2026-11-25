@@ -1,0 +1,11 @@
+module f35_empty_extend
+  f35_empty_extend.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f35_empty_extend.<module>: py.hints.assumes = {obligations = [{kind = "iteration-keys", start = 237, stop = 244, detail = "an iterator over a dict or set: its keys must not change while the iterator is live"}], annotations = []}
+  f35_empty_extend.<module>: `xs.pop()` py.call: py.hint.tags = ["int"]
+  f35_empty_extend.<module>: `xs.extend([])` py.call: py.hint.tags = ["none"]
+  f35_empty_extend.<module>: `iter(xs)` py.call: py.hint.tags = ["gen"]
+  f35_empty_extend.<module>: `next(iter(xs), "d")` py.call: py.hint.tags = ["int", "str"]
+  f35_empty_extend.<module>: `s.pop()` py.call: py.hint.tags = ["int"]
+  f35_empty_extend.<module>: `s.update()` py.call: py.hint.tags = ["none"]
+  f35_empty_extend.<module>: `iter(s)` py.call: py.hint.tags = ["gen"]
+  f35_empty_extend.<module>: `next(iter(s), "d")` py.call: py.hint.tags = ["int", "str"]

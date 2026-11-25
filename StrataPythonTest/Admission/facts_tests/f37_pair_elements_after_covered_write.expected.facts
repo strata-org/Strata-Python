@@ -1,0 +1,9 @@
+module f37_pair_elements_after_covered_write
+  f37_pair_elements_after_covered_write.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f37_pair_elements_after_covered_write.<module>: py.hints.assumes = {obligations = [], annotations = []}
+  f37_pair_elements_after_covered_write.<module>: `"A".lower()` py.call: py.hint.tags = ["str"]
+  f37_pair_elements_after_covered_write.<module>: `"A".lower() == "a"` py.eq: py.hint.tags = ["bool"]
+  f37_pair_elements_after_covered_write.<module>: `"B".lower()` py.call: py.hint.tags = ["str"]
+  f37_pair_elements_after_covered_write.<module>: `"B".lower() == "b"` py.eq: py.hint.tags = ["bool"]
+  f37_pair_elements_after_covered_write.<module>: `d.items()` py.call: py.hint.tags = ["dict_items"]
+  f37_pair_elements_after_covered_write.<module>: `[x][0]` py.getItem: py.hint.tags = ["float", "int", "str"]

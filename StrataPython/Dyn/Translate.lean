@@ -11,6 +11,7 @@ public import StrataPython.Dyn.Markers
 public import StrataDyn.WF
 public import StrataDyn.Attr
 public import StrataPython.Dyn.Shape
+public import StrataPython.Dyn.Facts
 import StrataDyn.LoopRecordAttr
 public import Lean.Data.Position
 import StrataPython.Dyn.Termination
@@ -199,6 +200,8 @@ structure Ctx where
   /-- Inside an old region: the arguments bound again once at its start, and the parameters'
   names in the order of that tuple. -/
   oldBound : Option (ValId × Array String) := none
+  /-- What another pass states about the module, copied into what is emitted. -/
+  facts : Facts := {}
 
 /-- What translation accumulates.  The first three fields are module-wide; `exits`,
 `targeted`, `inits`, `loops`, `returnsTo` and `loopExitsTo` belong to the function being
@@ -230,6 +233,35 @@ variable {β : Type}
 
 /-- Run a `PyBuild` action. -/
 def build (x : PyM Info β) : TransM β := monadLift x
+
+/-- The last index below `k` of `xs` whose element satisfies `p`, searched from `k - 1` down. `k`
+counts the indices left to check, so `none` at `k = 0` means that no index below the start
+matches; `k` is an index, not fuel. -/
+private def lastIndexBelow {α : Type} (p : α → Bool) (xs : Array α) (k : Nat) : Option Nat :=
+  if k = 0 then none
+  else if xs[k - 1]?.any p then some (k - 1) else lastIndexBelow p xs (k - 1)
+termination_by k
+
+/-- Adds `attrs` to the `Info` of the instruction of the open block that defines `v`, if that
+instruction's range is `r`. Otherwise nothing changes: e.g. `v` is a block parameter, or an
+instruction of another expression defines it. -/
+def addAttrs (v : ValId) (r : SourceRange) (attrs : Array Attr) : TransM Unit :=
+  build <| StateT.lift <| modify fun (s : Build.State Py.env Info) =>
+    let defines : Instruction Py.env Info → Bool
+      | .const _ d _ => d.id == v
+      | .apply _ d _ _ _ _ _ => d.id == v
+    let inRange : Instruction Py.env Info → Bool
+      | .const i _ _ => i.range == r
+      | .apply i _ _ _ _ _ _ => i.range == r
+    let add : Instruction Py.env Info → Instruction Py.env Info
+      | .const i d c => .const { i with attrs := i.attrs ++ attrs } d c
+      | .apply i d op ta args succs regions =>
+        .apply { i with attrs := i.attrs ++ attrs } d op ta args succs regions
+    -- A value is defined once, and usually by one of the block's last instructions, so the
+    -- search starts at the block's end and stops at the instruction that defines `v`.
+    match lastIndexBelow defines s.body.instrs s.body.instrs.size with
+    | some k => if s.body.instrs[k]?.any inRange then { s with body.instrs := s.body.instrs.modify k add } else s
+    | none => s
 
 /-- Run `act` with `r` as the default annotation. -/
 def withRange (r : SourceRange) (act : TransM β) : TransM β :=
@@ -1334,10 +1366,30 @@ def quantifierBinders (view : Option String) (target : expr SourceRange) :
     let xd ← fresh (name target)
     return (#[xd], #[(name target, xd.id)])
 
+/-- Run `act`, which lowers `e`, and give the instruction that defines its value the expression's
+facts. A value in a loop invariant's contract region or in an old region (§6.11) gets none: those
+regions compute `e` at the loop's head or in the state at the function's entry, not where the
+facts describe it. Only an instruction that `act` emits gets them: a value that existed before
+`act`, e.g. that of a local that `e` reads, keeps its own. Without facts, `act` runs alone. -/
+def withExprFacts (e : expr SourceRange) (act : TransM ValId) : TransM ValId := do
+  let ctx ← read
+  if ctx.contract || ctx.inOld || ctx.facts.exprs.isEmpty then return ← act
+  -- Values are numbered in the order of their creation, so `act`'s are `first` and later.
+  -- `modifyGet` reads the number inside the builder action. With `(← get).nextVal`, the
+  -- compiled code reads it only after `act`, so the builder's state is shared while `act`
+  -- runs, and `act`'s first emit copies the open block and the tables of the function's values.
+  let first ← build <| StateT.lift (modifyGet fun (s : Build.State Py.env Info) => (s.nextVal, s))
+  let v ← act
+  if v.id < first then return v
+  if let some attrs := ctx.facts.exprs[(e.ann.start.byteIdx, e.ann.stop.byteIdx, Shape.exprKind e)]? then
+    addAttrs v e.ann attrs
+  return v
+
 mutual
 
-/-- Lower an expression to the value it produces. -/
-def transExpr (e : expr SourceRange) : TransM ValId := withRange e.ann do
+/-- Lower an expression to the value it produces. The instruction that defines that value gets
+the expression's facts. -/
+def transExpr (e : expr SourceRange) : TransM ValId := withExprFacts e <| withRange e.ann do
   match e with
   | .Constant sr c _ => literal c sr
   | .Name sr ⟨_, n⟩ _ => if (← read).inOld then oldName n sr else readName n sr
@@ -2866,7 +2918,7 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
   let attrs := match job.classParts with
     | some c =>
       Shape.classAttrs ctx.table c.outerPrivate job.scope c.bases c.keywords c.decorators job.body
-        st.inits
+        st.inits ++ (ctx.facts.classes[(job.range.start.byteIdx, job.range.stop.byteIdx)]?).getD #[]
     | none => #[]
   (Func.setInfo fn { fn.val.info with attrs := attrs ++ loopsAttr fn.val st },
     { st with inits := #[] })
@@ -2951,7 +3003,8 @@ def moduleNameOf (m : String) : Name :=
 public section
 
 /-- Translate the Python module `moduleName`, whose statements are `stmts`. -/
-def translate (moduleName : String) (stmts : Array (stmt SourceRange)) : Result := Id.run do
+def translate (moduleName : String) (stmts : Array (stmt SourceRange)) (facts : Facts := {}) :
+    Result := Id.run do
   let table := PyScope.analyze stmts
   let mname := moduleNameOf moduleName
   let range : SourceRange := match stmts[0]?, stmts.back? with
@@ -2964,7 +3017,7 @@ def translate (moduleName : String) (stmts : Array (stmt SourceRange)) : Result 
     else markerDiags
   let ctx : Ctx :=
     { table, module := moduleName, moduleName := mname, scope := 0, cur,
-      moduleAnnotations := findAnn stmts, markers }
+      moduleAnnotations := findAnn stmts, markers, facts }
   let bodyName := mname.str "<module>"
   let st : TState := { funcNames := ({} : Std.HashSet Name).insert bodyName }
   let (body, st) := builtFunc bodyName #[] range fun _ =>
@@ -2982,6 +3035,8 @@ def translate (moduleName : String) (stmts : Array (stmt SourceRange)) : Result 
         transStmts stmts
   let body :=
     Func.setInfo body { body.val.info with attrs := body.val.info.attrs ++ loopsAttr body.val st }
+  let body := if facts.module.isEmpty then body
+    else Func.setInfo body { body.val.info with attrs := body.val.info.attrs ++ facts.module }
   let (funcs, st) := emitQueued ctx {} (by simp) st 0 #[body]
   let (module, ds) := assemble mname funcs range
   -- The scope pass's internal errors are bugs, reported like the translator's.

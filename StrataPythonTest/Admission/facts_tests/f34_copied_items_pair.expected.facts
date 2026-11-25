@@ -1,0 +1,7 @@
+module f34_copied_items_pair
+  f34_copied_items_pair.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f34_copied_items_pair.<module>: py.hints.assumes = {obligations = [], annotations = []}
+  f34_copied_items_pair.<module>: `d.items()` py.call: py.hint.tags = ["dict_items"]
+  f34_copied_items_pair.<module>: `list(d.items())` py.call: py.hint.tags = ["list"]
+  f34_copied_items_pair.<module>: `d.clear()` py.call: py.hint.tags = ["none"]
+  f34_copied_items_pair.<module>: `v * 2` py.mult: py.hint.tags = ["int", "str"]

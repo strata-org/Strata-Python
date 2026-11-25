@@ -17,7 +17,8 @@ meta import StrataPythonTest.Dyn.TestUtil
 
 For every `.py` file of the admission and translator corpora, the statements and expressions that
 `AstWalk.nodes` lists must be exactly those that CPython's `ast.walk` visits, counted with
-multiplicity (`StrataPythonTest/Admission/ast_nodes.py` prints them).
+multiplicity (`StrataPythonTest/Admission/ast_nodes.py` prints them). The walk of PyLate v0's
+relabelled copy of the AST must also match it node by node (`Admission.nodeMap`).
 
 On the same files, the admission pass's one-pass views of the scopes must agree with the
 definitions for one scope (`scopesDiff?`).
@@ -146,6 +147,10 @@ private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) : IO (Optio
     throw <| .userError s!"ast_nodes.py failed for {pyFile}: {out.stderr}"
   if let some d := firstDiff walked out.stdout then
     return some s!"{pyFile}: the walk differs from ast.walk at {d}"
+  -- The admission pass maps PyLate v0's nodes to the AST through the same walk.
+  let src := Admission.PyLateV0.Label.Src.of (← IO.FS.readFile pyFile)
+  if (StrataPython.Admission.nodeMap src stmts).isNone then
+    return some s!"{pyFile}: the walks of the AST and of PyLate v0's copy disagree"
   return (scopesDiff? stmts).map (s!"{pyFile}: " ++ ·)
 
 #eval withPython fun pythonCmd => do

@@ -1,0 +1,14 @@
+module f24_nested_sites
+  f24_nested_sites.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f24_nested_sites.<module>: py.hints.assumes = {obligations = [{kind = "bounds", start = 170, stop = 179, detail = "sequence index within length"}, {kind = "bounds", start = 170, stop = 182, detail = "sequence index within length"}, {kind = "bounds", start = 211, stop = 220, detail = "sequence index within length"}, {kind = "bounds", start = 223, stop = 232, detail = "sequence index within length"}], annotations = []}
+  f24_nested_sites.<module>: `len(xs)` py.call: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `i - 1` py.sub: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `xs[i - 1]` py.getItem: py.hint.tags = ["list"]
+  f24_nested_sites.<module>: `xs[i - 1][i]` py.getItem: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `len(ys)` py.call: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `j - 2` py.sub: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `ys[j - 2]` py.getItem: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `j - 1` py.sub: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `ys[j - 1]` py.getItem: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `ys[j - 2] + ys[j - 1]` py.add: py.hint.tags = ["int"]
+  f24_nested_sites.<module>: `print(v, w)` py.call: py.hint.tags = ["none"]

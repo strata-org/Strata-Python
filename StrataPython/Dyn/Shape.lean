@@ -189,7 +189,7 @@ def childBlocks (s : stmt SourceRange) :
 /-! ## Expressions -/
 
 /-- The `ast` class name of `e`. -/
-def exprKind : expr SourceRange → String
+def exprKind {α : Type} : expr α → String
   | .BoolOp .. => "BoolOp" | .NamedExpr .. => "NamedExpr" | .BinOp .. => "BinOp"
   | .UnaryOp .. => "UnaryOp" | .Lambda .. => "Lambda" | .IfExp .. => "IfExp"
   | .Dict .. => "Dict" | .Set .. => "Set" | .ListComp .. => "ListComp"

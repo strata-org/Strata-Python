@@ -1,0 +1,10 @@
+module f29_append_in_loop
+  f29_append_in_loop.<module>: py.admission = {checked = [], unchecked = [{rule = "first-write-after-init", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "mutation-during-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "getitem-iteration", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "typed-dict-shape", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}, {rule = "kind-change", reason = "it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs"}]}
+  f29_append_in_loop.<module>: py.hints.assumes = {obligations = [], annotations = []}
+  f29_append_in_loop.<module>: `x * 2` py.mult: py.hint.tags = ["int", "str"]
+  f29_append_in_loop.<module>: `xs.append("s")` py.call: py.hint.tags = ["none"]
+  f29_append_in_loop.<module>: `n + 1` py.add: py.hint.tags = ["int"]
+  f29_append_in_loop.<module>: `t * 2` py.mult: py.hint.tags = ["float", "int", "str"]
+  f29_append_in_loop.<module>: `ys.extend(["s"])` py.call: py.hint.tags = ["none"]
+  f29_append_in_loop.<module>: `ys.insert(5, 0.5)` py.call: py.hint.tags = ["none"]
+  f29_append_in_loop.<module>: `m + 1` py.add: py.hint.tags = ["int"]

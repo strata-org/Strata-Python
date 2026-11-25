@@ -11,6 +11,7 @@ public import StrataPython.Admission.Classes
 public import StrataPython.Admission.Syntax
 public import StrataPython.Admission.SyntaxProps
 public import StrataPython.Admission.Analysis
+public import StrataPython.Admission.Facts
 public import StrataPython.Dyn.Scope
 
 /-! # The admission pass
@@ -120,6 +121,8 @@ structure Verdict where
   unchecked : Array Unchecked
   /-- The analysis-based rules that are checked, per module of an admitted program. -/
   checked : Array Checked := #[]
+  /-- The facts for the translator, per module of an admitted program (`factsOf`). -/
+  facts : Array (String × Dyn.Facts) := #[]
 
 /-- Whether the program is admitted: no rejection. -/
 def Verdict.admitted (v : Verdict) : Bool := v.rejections.isEmpty
@@ -275,7 +278,7 @@ def analysisVerdict (m : String) (run : PyLateRun) :
     let rejections := findingRejections finished
     if !rejections.isEmpty then (rejections, #[], #[])
     else unchecked "PyLate v0's run spent its budget" (ran := false)
-  | .ran obligations guaranteed unreached stateless =>
+  | .ran obligations guaranteed unreached stateless _ =>
     -- A finding rejects, whatever else the run left out.
     let rejections := findingRejections obligations
     if !rejections.isEmpty then (rejections, #[], #[])
@@ -368,8 +371,9 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
   -- module that another program module imports gets every rule that would be checked as unchecked.
   let imported : Std.HashSet String := modules.foldl (fun s m =>
     (graph.getD m.name []).foldl (fun s t => if t == m.name then s else s.insert t) s) {}
-  let results := modules.map fun m =>
-    let (rs, us, cs) := analysisVerdict m.name (runPyLate m.source m.stmts keepStates)
+  let runs := modules.map fun m => runPyLate m.source m.stmts keepStates
+  let results := (modules.zip runs).map fun (m, run) =>
+    let (rs, us, cs) := analysisVerdict m.name run
     if imported.contains m.name then
       let reason := "another program module imports it"
       (rs, us ++ cs.map (fun (c : Checked) => ({ module := c.module, rule := c.rule, reason } : Unchecked)),
@@ -377,7 +381,12 @@ def check (modules : Array Module) (specs : List (String × List String) := [])
     else (rs, us, cs)
   let found := results.flatMap (·.1)
   if !found.isEmpty then { rejections := found, unchecked := #[] }
-  else { rejections := #[], unchecked := results.flatMap (·.2.1), checked := results.flatMap (·.2.2) }
+  else
+    let facts := ((modules.zip runs).zip results).map fun ((m, run), (_, us, cs)) =>
+      (m.name, factsOf m.source m.stmts (imported.contains m.name) run
+        (cs.map (·.rule.id)) (us.map fun u => (u.rule.id, u.reason)))
+    { rejections := #[], unchecked := results.flatMap (·.2.1), checked := results.flatMap (·.2.2),
+      facts }
 
 /-- `r` as `range reason rule: construct`, the range as `line:col-line:col` given `fileMap`. -/
 def Rejection.format (fileMap : Option Lean.FileMap) (r : Rejection) : String :=

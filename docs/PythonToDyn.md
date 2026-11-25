@@ -1112,6 +1112,116 @@ Each is rejected as §3 describes. Separately, the admission pass
 and by default what nothing models yet. It is meant to run before translation; nothing calls it
 yet.
 
+### 6.10 Facts from the admission pass
+
+The admission pass (`StrataPython/Admission.lean`) hands the translator facts about each module
+of an admitted program (`Admission.Verdict.facts`, `StrataPython/Admission/Facts.lean`), and
+`translate` copies them into attributes. The function attributes are printed with the module;
+the instruction attributes are not. Besides `py.admission`, the facts are hints, which their keys
+name: PyLate v0 finds them, and nothing proves that its analysis covers CPython 3.12's runs. So a
+later stage checks a hint before it relies on it.
+
+| Key | Where | Value |
+|---|---|---|
+| `py.admission` | the module body's function, for every module of an admitted program | `{checked = [{rule}, …], unchecked = [{rule, reason}, …]}`: the verdict on the analysis-based rules. No rule that only PyLate v0 decides is checked (`Admission.hintReason`) |
+| `py.hints.assumes` | the module body's function | `{obligations = [{kind, start, stop, detail}, …], annotations = [f, …]}`: `start` and `stop` are byte offsets of the obligation's site. Every hint of the module holds only if what each obligation's kind asks holds at its site (`Admission.checkableKinds` says what that is), and, for calls of the functions in `annotations` (those that PyLate v0 also analyses from their parameter annotations alone), only if the arguments meet the annotations |
+| `py.hint.tags` | the instruction that defines an expression's value | the classes the value may have, sorted, as PyLate v0's tags (`Tag.render`): a builtin class by its name, such as `int` (an int that is not a bool, of class `int` itself) or `str`; `none`, `func` (a function), `type` (a class), `gen` (a generator or a builtin iterator), `NotImplemented`; and `obj:C`, an instance of class `C` itself, not of a subclass, which rests on the trusted assumption below that outside code gets instances of a program class, or of a subclass of one, only from the program |
+| `py.hint.mro` | a class body's function | the class's run-time MRO as PyLate v0 computes it, as names: `["Movie", "dict", "object"]` for a TypedDict |
+
+The hints come only from a module that PyLate v0 analysed within its
+budget, with no site without states, no unanalysed function and a state at every statement that
+CPython may run, that no other module of the
+program imports, and whose obligations are all of the kinds in `Admission.checkableKinds`, or
+policy aborts. An expression gets tags only at a PyLate v0 site of a call, an attribute, a
+subscript, a binary or unary operator or a comparison, and only if its value has a known,
+non-empty set of tags. The instruction must be in the block where the expression ends and carry
+the expression's range, so a value that is a block parameter, such as that of `x and y`, gets
+none. Nor does a value in a loop invariant's contract region or in an old region (§6.11): those
+regions compute the expression at the loop's head or in the state at the function's entry, not
+where PyLate v0 found the hint. No hint means that nothing is known.
+
+PyLate v0 runs within a budget of one million charged steps
+(`StrataPython.Admission.PyLateV0.defaultBudget`), about 1.5 times what the largest corpus program
+needs (`StrataPython/Admission/PyLateV0/corpus/generated/comp.py`). A larger module, e.g. that
+program's functions and their calls twice, spends the budget. PyLate v0 analyses the module's
+statements first, then each root function in turn. A finding of the module's statements, or of a
+root function, that PyLate v0 finished before the budget ran out still rejects the module, e.g. a
+`mutation-during-iteration` in the module's statements when a later root function spends the
+budget. Nothing of the part in which the budget ran out counts, the module's statements included.
+Without such a finding, every analysis-based rule of the module is unchecked, and the module has no
+hints. A step costs one more per 64 cells and names of the state it runs on, and one more per 64
+frames of the call stack, since its work grows with both.
+So the budget also bounds the pass's time, but only roughly: the work of a charged step still grows
+slowly with the module, up to about 1.6 times when the module grows 4 times (`AdmissionBudgetTest`
+bounds it at 2 times). The slowest run that spends the budget, measured so far, took about 90 s: one
+function that binds 6400 names, each to a dict comprehension, whose fixpoints join and compare the
+whole state at each round. A chain of 4000 nested calls spends it in about 14 s, and 2^18 calls of
+one function, each in its own context, in about 5 s. The budget applies to each module, so a program
+of N modules may take up to N times as long, and there is no wall-clock limit: the budget counts
+steps, so the result is the same on every run.
+
+An admitted verdict also assumes that the program runs without `python -O` or `-OO` and without
+`PYTHONOPTIMIZE`. These make CPython skip every `assert` statement, condition included, but the
+translator lowers every assert (§6.1). For example, the IR calls `f` in `assert f()`, but CPython
+under `python -O` doesn't.
+
+An admitted verdict also assumes that outside code calls a root function, or imports the program's
+module, with at most 97 Python frames below it, counting importlib's frames, and at most 94 C
+recursion levels below it beyond those of running the program's module as a script, counting
+importlib's (5 per import), 2 per call from C into Python, and 3 for exec or eval, as measured on
+CPython 3.12.15. The Python semantics, which relies on this bound, must charge every native function
+and module at least CPython's Python-frame count, at call time and at import time, as measured on
+CPython 3.12.15, the runtime the package tests against. That semantics must also count the frames
+from the program's start; CPython's recursion limit of 1,000 counts the caller's frames too, which
+the bounds above cover.
+
+Every admitted verdict also rests on a trusted assumption
+about outside code, which no stage checks. Outside code is everything that runs outside the
+program's own calls: the code that calls a root function, whatever else that code calls, and code
+that outside code defines, wherever it runs, e.g. the `write` method of an object that it puts in
+`sys.stdout`. A root function is a function that a module defines at its top level and whose
+positional parameters all have annotations; PyLate v0 lists them in `annotations` when it analyses
+the module, and starts from their annotations. Outside code starts the program's code only by an
+`import` of a program module or by a call of a root function. No outside code runs in the program's
+thread while the program's code runs: no trace function, signal handler, finalizer or asynchronous
+exception. Code in other threads may run then if it changes nothing that the program reads and
+starts no program code. Outside code calls a root function only with values of its annotated types,
+and it calls no other function of the program and no program class. It also doesn't use an instance
+of a program class in a way that runs the class's methods, such as an operator, a subscript, a
+property read, a truth test, `len()`, `str()`, `repr()`, hashing it as a dict key or a set member,
+iteration or a `with` statement. It may pass such an instance back to a root function, and it may
+read the other values that a root function returns, such as an int or a list. The values that it
+passes are the program's own objects and values of builtin classes whose use runs no outside code:
+no generator, iterator or wrapper of an outside function, such as `map`, `filter`, `zip`,
+`functools.partial` or a bound method. So the trust doesn't cover a callback, or an object of an
+outside class with special methods, also inside a container, e.g. one that outside code passes to a
+parameter annotated `Callable` or `object`. Outside code gets instances of a program class, or of a
+subclass of one, only from the program. Finally, it changes nothing that the program reads. It
+writes into no object that the program's modules, classes or functions still reach, through any
+reference: it makes no attribute or item store or delete, and no call of a mutating method, such as
+`get().append("s")` on a list that a module variable holds and `get` returns. It may change a value
+that the program no longer reaches: after `rows = m.load()`, `rows.sort()` is fine when `load`
+returns a new list. It writes or deletes no attribute of the program's modules, classes or
+functions, of the `builtins` module, or of a module that the program imports, by any means: an
+assignment, `setattr`, `delattr`, or a write to a `__dict__` or to `vars()`. It calls no function of
+`sys` that changes a limit or a hook, such as `sys.set_int_max_str_digits` or `sys.settrace`, and it sets an attribute of `sys` only to a builtin object whose
+use doesn't fail, e.g. `sys.stdout` to an open file. Every module that the program imports is
+CPython 3.12's own, a program module, or the library that its PySpec declarations describe: outside
+code may extend `sys.path` so that the program's modules are found, but not so that one of the
+program's imports loads another module, through `sys.path`, `sys.modules` or an import hook. For
+example, if outside code calls `helper("a")` for `def helper(v): return v * 2`, which isn't a root
+function, the hint that `v * 2` is an int is wrong; a library that the program calls is trusted to
+call back no callable that the program gave it (§12.9). And if outside code runs
+`builtins.len = str` before it calls a root function, `len([1, 2])` gives a str there.
+
+PyLate v0 builds each parameter of a root function as exactly its annotated class, and gives each
+parameter, and each object inside one, a location of its own. So it files an obligation when a
+parameter, or a value inside one, may be of a subclass (`param-exact-class`), since a subclass that
+overrides a method would run code that the analysis never saw, and when two of them, also inside one
+parameter, may be the same object (`param-alias`). No stage checks either. Under an obligation of
+either kind (`Admission.rootParameterKinds`), every analysis-based rule of the module is unchecked,
+and the module has no hints.
+
 ### 6.11 Loop invariants
 
 A program states a loop invariant with a marker call right before the loop:
@@ -1620,6 +1730,7 @@ a diagnostic.
 | `finally` | §7.2 | specified; implemented |
 | `with`, several items | §7.3 | specified; implemented |
 | `async`, `await`, `match`, `except*`, `type`, PEP 695 | §6.9 | unsupported; an `async def` is a stub |
+| facts from the admission pass | §6.10 | specified; implemented |
 
 ## 12. Contracts and PySpec models
 

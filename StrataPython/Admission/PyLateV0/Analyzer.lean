@@ -950,8 +950,11 @@ partial def evalCall (p : Pos) (f : Expr) (args : List Expr)
     let kwRs ← evalKws kws st1
     let some st2 := kwRs.normal
       | return (Flow.of (AbsVal.bot) (st) ((rf.exc.joinE argRs.exc).joinE kwRs.exc))
-    dispatchValueCall p "(..)(..)" rf.val argRs.values kwRs.values st2
+    let r ← dispatchValueCall p "(..)(..)" rf.val argRs.values kwRs.values st2
       ((rf.exc.joinE argRs.exc).joinE kwRs.exc)
+    resResult p r.val
+    resAt p st2
+    pure r
 
 partial def evalKws (kws : List (String × Expr)) (st : AState) :
     M (EvalSeq (String × AbsVal)) := do
