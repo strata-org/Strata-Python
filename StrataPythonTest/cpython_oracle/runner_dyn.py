@@ -13,7 +13,8 @@ when it does but its generated program fails as a plain program, or a traced run
 end with the outcome `ok`. The Lean driver, `StrataPythonTestExtra/CpythonOracleDynTest.lean`,
 joins the two traces with `SemDiff.joinRuns`, as `SemDiff.cpythonTrace` does, runs the semantics
 on each program and keeps the verdicts. It exits 3 when CPython 3.12 or its sources are not
-available, as the existing suite does.
+available, as the existing suite does, and when the runner itself runs under a Python older than
+3.10.
 """
 from __future__ import annotations
 
@@ -53,14 +54,21 @@ def outcome_of(trace):
 
 def cpython_side(method, gen, py, corpus_lib, timeout):
     """The generated program's plain run and its two traced runs under CPython, each in a fresh
-    interpreter. The plain run has its own working directory, and `trace.py` runs the program in a
-    fresh empty directory of its own. A plain
-    run that fails, or a traced run that doesn't end with the outcome `ok`, means that the
-    generated program doesn't behave as the method did (`loweringBroken`)."""
+    interpreter. The plain run has its own working directory. `cpython_side` gives its two traced
+    runs one temporary directory as `trace.py`'s root (`STRATA_TRACE_ROOT`). Two calls on one
+    program, even from one checkout, never share the folder that `trace.py` runs the program in.
+    The two runs of one call, one after the other, run in the same folder, so that the folder's path
+    doesn't make their traces differ. Removing the temporary directory also removes what a killed
+    run left. If a process that a run started keeps writing in the run's
+    directory, the directory can't be removed: it stays, and the run's result still counts. A plain
+    run that fails, or a traced run that doesn't end with the outcome `ok`, means that the generated
+    program doesn't behave as the method did (`loweringBroken`)."""
     stem = method["stem"]
     src = gen / f"{stem}.py"
     env = dict(os.environ, PYTHONPATH=corpus_lib, PYTHONWARNINGS="ignore")
-    with tempfile.TemporaryDirectory(prefix="oracle-dyn-cwd.") as cwd:
+    # A process that a killed run started may still write in the run's directory, so a failed
+    # removal must not end the whole oracle run; the same holds for the traced runs' directory.
+    with tempfile.TemporaryDirectory(prefix="oracle-dyn-cwd.", ignore_cleanup_errors=True) as cwd:
         rc, out, err = run([py, str(src)], cwd, env, timeout)
     if rc == 124:
         return {"stem": stem, "error": "the generated program timed out under CPython"}
@@ -68,22 +76,30 @@ def cpython_side(method, gen, py, corpus_lib, timeout):
         return {"stem": stem, "excluded": "loweringBroken",
                 "detail": ((err or out).strip().splitlines() or [""])[-1][:300]}
     traces = []
-    for seed in ("0", "1"):
-        with tempfile.TemporaryDirectory(prefix="oracle-dyn-cwd.") as cwd:
-            rc, out, err = run([py, str(TRACE), str(src)], cwd,
-                               dict(env, PYTHONHASHSEED=seed), timeout)
-        if rc == 124:
-            return {"stem": stem, "error": "the generated program timed out under CPython"}
-        if rc != 0:
-            return {"stem": stem, "error": f"trace.py failed: {err.strip()[-300:]}"}
-        outcome = outcome_of(out)
-        if outcome != "ok":
-            return {"stem": stem, "excluded": "loweringBroken", "detail": outcome[:300]}
-        traces.append(out)
+    with tempfile.TemporaryDirectory(prefix="oracle-dyn-cwd.", ignore_cleanup_errors=True) as root:
+        for seed in ("0", "1"):
+            rc, out, err = run([py, str(TRACE), str(src)], root,
+                               dict(env, PYTHONHASHSEED=seed, STRATA_TRACE_ROOT=root), timeout)
+            if rc == 124:
+                return {"stem": stem, "error": "the generated program timed out under CPython"}
+            if rc != 0:
+                return {"stem": stem, "error": f"trace.py failed: {err.strip()[-300:]}"}
+            outcome = outcome_of(out)
+            if outcome != "ok":
+                return {"stem": stem, "excluded": "loweringBroken", "detail": outcome[:300]}
+            traces.append(out)
     return {"stem": stem, "program": str(src), "traces": traces}
 
 
 def main(argv):
+    # `cpython_side` needs `ignore_cleanup_errors`, which `tempfile.TemporaryDirectory` has from
+    # Python 3.10 on. This check is about the interpreter that runs this script; the 3.12 check
+    # further down is about `PYTHON`, which runs the programs. An older interpreter is a skip, as a
+    # missing CPython 3.12 is.
+    if sys.version_info < (3, 10):
+        print(f"SKIP: runner_dyn.py needs Python 3.10 or later, not "
+              f"{sys.version_info[0]}.{sys.version_info[1]}", file=sys.stderr)
+        return 3
     ap = argparse.ArgumentParser()
     ap.add_argument("--build", required=True)
     ap.add_argument("--filter", default="")

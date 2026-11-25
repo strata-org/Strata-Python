@@ -1,4 +1,4 @@
-=== #trace.py 73222 0
+=== #trace.py 74074 0
 """CPython's side of the differential runner: run a Python file as `__main__` and print its
 trace, in the text that `StrataPython.Dyn.Sem.runModuleThen` prints for the model's run.
 
@@ -25,9 +25,9 @@ Run it twice, with `PYTHONHASHSEED` 0 and 1, to see whether the trace depends on
 
 The program runs in a fresh empty directory, whose path the trace shows as `<cwd>`, and the
 package's root shows as `<package>` (in a code object's file name, for one), so that its trace
-doesn't depend on where the test runs, and a program that writes a file can.  The path depends
-only on the program's path inside the package, so that a trace that shows a part of it is the same
-in every checkout.  After the program, its uncaught exception is reported as `python FILE` reports
+doesn't depend on where the test runs, and a program that writes a file can.  The directory is
+named by the program's real path, so that two checkouts that run the same program at once use two
+directories.  After the program, its uncaught exception is reported as `python FILE` reports
 it, through the current `sys.excepthook` (`report`), and its threads, its exit handlers and the
 finalizers of its module run, and what they print belongs to the program's output; up to the
 module's teardown, it is in `python FILE`'s order.  The teardown itself isn't reproduced: the
@@ -272,23 +272,21 @@ def render_or_note(v):
     return "<a render with a line break>" if "\n" in text else text
 
 
-# The root of the programs' directories: a fixed path, not the user's temp dir, so that a part of
-# a directory's path is the same in every checkout.  The tracer makes it private to the user who
-# made it.  A test of the tracer itself gives a root of its own in STRATA_TRACE_ROOT, made absolute
-# here, before the run changes the working directory; an empty value counts as unset, so that it
-# doesn't name the current directory.
+# The root of the programs' directories: a fixed path, not the user's temp dir, so that in the
+# pinned traces, which the update runs write with this root, a directory's parent and the length of
+# its path are the same on every machine (the length moves the memory layout, and so an order by
+# identity).  The tracer makes it private to the user who made it.  A caller may give a root of its
+# own in STRATA_TRACE_ROOT: a test of the tracer does, and so does the oracle's runner, which gives
+# each program's two runs a fresh one in the user's temp dir.  The oracle pins only verdicts
+# (CpythonOracleDynTest), and no verdict depends on the directory's parent or on the length of its
+# path (see the comment on the program's directory in `main`).  The root is made absolute here,
+# before the run changes the working directory; an empty value counts as unset, so that it doesn't
+# name the current directory.
 TRACE_ROOT = os.path.abspath(os.environ.get("STRATA_TRACE_ROOT") or "/tmp/strata-trace")
 
 # The package's root: the directory that holds `StrataPythonTest/`, of which this file is
 # `StrataPythonTest/Dyn/trace.py`.
 PACKAGE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
-
-
-def package_path(path):
-    """The path of the program `path` inside the package, or its real path if it is outside."""
-    real = os.path.realpath(path)
-    rel = os.path.relpath(real, PACKAGE)
-    return real if rel.startswith("..") else rel
 
 
 def remove_tree(path):
@@ -1001,12 +999,19 @@ def main(path):
         os.write(1, b"--- syntax error\n")
         return
     # The program runs in a fresh empty directory, so that a program that writes a file can.  The
-    # directory's path depends only on the program's path inside the package, so that a trace that
-    # shows a part of it is the same in every checkout; and each program has its own, so that the
-    # runs of a suite, which run at the same time, don't share one.  A run of the same program from
-    # another checkout at the same time stops at once, rather than wait and spend its time limit.
+    # directory is named by the program's real path, so that each program, and each checkout's copy
+    # of it, has its own: the runs of a suite, which run at the same time, don't share one, nor do
+    # two checkouts that run the same program at once.  A second run of the same file in the same
+    # root at the same time stops at once, rather than wait and spend its time limit.  The trace
+    # masks the directory's whole path, but not a part of it (its name, its parent) or its length,
+    # which moves the memory layout and so an order by identity.  A caller's STRATA_TRACE_ROOT also
+    # shows the parent, in the program's environment.  No pinned trace shows a part of the path or
+    # depends on its length, and the semantics gives a gap on every way to reach them (`os.getcwd`,
+    # `os.environ`, `posixpath.abspath`, `glob`) and on an order by identity, so no verdict depends
+    # on them.  Before the semantics models any of these, the trace must mask the directory's name
+    # and parent too.
     cwd = os.path.join(TRACE_ROOT, os.path.basename(path) + "-" + hashlib.sha256(
-        package_path(path).encode()).hexdigest()[:16])
+        os.fsencode(os.path.realpath(path))).hexdigest()[:16])
     # The modes of the directories and files that the run makes, the program's included, don't
     # depend on the caller's umask.
     os.umask(0o022)
