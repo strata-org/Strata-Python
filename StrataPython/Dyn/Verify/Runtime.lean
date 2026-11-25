@@ -554,11 +554,28 @@ bytes of a character that the end cuts; "" if none is. -/
 def utf8Prefix (b : ByteArray) : String :=
   ((List.range 4).findSome? fun k => String.fromUTF8? (b.extract 0 (b.size - k))).getD ""
 
+/-- Stop every process of the group of `child`, a child started with `setsid`, and wait for `child`
+to end. With `setsid`, `kill` stops the whole process group (SIGKILL). Right after the spawn, the
+child may not have made its group yet, and a kill then finds no group and stops nothing; so the
+kill is sent again every 10 ms until the child has ended, for at most 60 s by the monotonic clock.
+Once the child has ended, one more kill stops the processes that it started after a kill that missed
+its group: the group stays while one of them lives. -/
+def stopGroup {cfg : IO.Process.StdioConfig} (child : IO.Process.Child cfg) : IO Unit := do
+  let giveUp := (← IO.monoMsNow) + 60000
+  repeat
+    try child.kill catch _ => pure ()
+    if (← child.tryWait).isSome then
+      try child.kill catch _ => pure ()
+      return
+    if (← IO.monoMsNow) ≥ giveUp then break
+    IO.sleep 10
+  try discard child.wait catch _ => pure ()
+
 /-- Run the runtime `r`'s command with the interpreter `python`, its import path `pythonPath`, in
 the folders `f`, in a process group of its own, until the monotonic clock reaches `deadline` (in
 milliseconds); then stop every process of the group. When the command exits first, every process
 that it started and that is still in its group is stopped too. Stopping sends SIGKILL to the group
-(`Child.kill` of a child started with `setsid`), which no process can catch or ignore. The command's
+(`stopGroup`), which no process can catch or ignore. The command's
 standard error goes to the file `f.stderr` (`stderrToFile`), whose first `stderrExcerpt` bytes are
 read once the command has exited; then the file is removed. When the file holds more than
 `maxStderrBytes` bytes, while the command runs or once it has exited, the run stops the group and
@@ -571,21 +588,7 @@ def runCommand (r : Runtime) (python : String) (pythonPath : List String) (f : C
         stderr := .null, setsid := true }).toBaseIO with
     | .ok c => pure c
     | .error e => return .notStarted (toString e)
-  -- With `setsid`, `kill` stops the whole process group. Right after the spawn, the child may not
-  -- have made its group yet, and a kill then finds no group and stops nothing; so the kill is sent
-  -- again every 10 ms until the child has ended, for at most 60 s by the monotonic clock. Once the
-  -- child has ended, one more kill stops the processes that it started after a kill that missed
-  -- its group: the group stays while one of them lives.
-  let stop : IO Unit := do
-    let giveUp := (← IO.monoMsNow) + 60000
-    repeat
-      try child.kill catch _ => pure ()
-      if (← child.tryWait).isSome then
-        try child.kill catch _ => pure ()
-        return
-      if (← IO.monoMsNow) ≥ giveUp then break
-      IO.sleep 10
-    try discard child.wait catch _ => pure ()
+  let stop : IO Unit := stopGroup child
   -- The size of the file of the command's standard error; 0 while the shell hasn't made it.
   let stderrSize : IO Nat := do
     match ← f.stderr.metadata.toBaseIO with

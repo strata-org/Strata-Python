@@ -8,6 +8,7 @@ public import StrataPython.Dyn.Verify.Runtime
 public import StrataPython.Admission
 public import StrataPython.Admission.AwsScript
 public import StrataPython.Dyn.PySpec.Resolve
+public import StrataPython.Dyn.CompEffects
 
 set_option autoImplicit false
 
@@ -31,9 +32,10 @@ cleared. An entry (`Entry`) clears one rule for the module `__main__` from the r
   of its `for` clauses is a list, and the exact types of the values that an operation reads or works
   on, of every key, value and element at any depth of what an operation compares, tests or hashes,
   of every stored key that a dict lookup compares, and of every hashed value, and that no value that
-  the lowered program reads is a float (`loweringChecksTags`, false in this build);
-- `compEffects`: the count of comprehension operations that the comprehension-effects check of the
-  inlined module cleared, when it ran and passed.
+  the lowered program reads is a float, a constant of the lowering that the run uses
+  (`Lowering.checksTags`; false for this build's, `noLowering`);
+- `compEffects`: the count of comprehension operations of the comprehension-effects check's
+  clearance (`CompEffects.Cleared`) of the inlined module, when it ran and passed.
 
 An entry gives a `Clearance`, which holds the entry's rule and the evidence values it read, or
 nothing; the report reads nothing from it. `uncoveredRules` keeps every unchecked rule that no entry
@@ -277,24 +279,6 @@ def mappedPremises (m : Manifest) : List (String × String) :=
     | some (_, id) => if m.rules.trusted.contains (.text id sentence) then some (role, id) else none
     | none => none
 
-/-- Whether the lowering that this build runs checks each of the following, and fails a check where
-one doesn't hold. For a value that a model call returns, the check may rest on the premise
-answer-values; it assumes nothing else.
-- Each source that a comprehension or one of its `for` clauses loops over is a list.
-- The values that an operation reads or works on are the operands of `in`, `not in`, `+` and `not`,
-  the operands of a comparison, the value of a truth test, the tuple that an unpacking reads, the
-  object whose item is read and the key of that item, the object whose attribute is read, the object
-  whose `get` method is called and the arguments of that call, and the argument of `len`. Each of
-  them, every key, value and element at any depth of a tuple, list or dict that an operation
-  compares, tests or hashes, and every stored key that a dict lookup compares, is exactly a str, int,
-  bool, None, tuple, list or dict. On any other value, a float among them, the check fails.
-- Every value that an operation hashes is exactly a str, int, bool or None: the keys of a dict
-  display and of a dict comprehension, the elements of a set comprehension, the key of an item read
-  on a dict, the left operand of `in` on a dict, and the key that `get` looks up.
-- No value that the lowered program reads is a float: the lowering represents none.
-It lowers every operation as an inline fragment that tests its operands' type tags. This build has
-no lowering, so it is false. -/
-def loweringChecksTags : Bool := false
 
 /-! ## The evidence and the entries -/
 
@@ -307,7 +291,7 @@ structure Evidence where
   models : ModelFacts
   /-- `mappedPremises` of the manifest. -/
   premises : List (String × String)
-  /-- `loweringChecksTags` of the lowering that the run reaches. -/
+  /-- `Lowering.checksTags` of the lowering that the run reaches. -/
   lowering : Bool
   /-- The number of comprehension operations of the inlined module that the comprehension-effects
   check cleared, when it ran and passed; none otherwise. -/
@@ -322,12 +306,20 @@ def Evidence.awsPassed (ev : Evidence) : Bool :=
 
 /-- The evidence of a run with the manifest `m`: the rule set's rejections `aws` (none when it didn't
 run), the walk of the admitted tree `admitted`, the model inputs `models`, the lowering's
-statement `lowering` and the comprehension-effects check's count `compEffects`. -/
+statement `lowering`, and the count of comprehension operations of the comprehension-effects
+check's clearance `cleared` of the module that reaches the lowering (none when the check didn't
+clear it). -/
 def Evidence.of (m : Manifest) (aws : Option (Array Admission.AwsScript.Rejection))
     (admitted : Array (stmt SourceRange)) (models : Array PySpec.ModelInput) (lowering : Bool)
-    (compEffects : Option Nat) : Evidence :=
+    (cleared : Option CompEffects.Cleared) : Evidence :=
   { aws, walk := scriptFacts admitted, models := modelFacts (m.taskModels.map (·.module)) models,
-    premises := mappedPremises m, lowering, compEffects }
+    premises := mappedPremises m, lowering, compEffects := cleared.map (·.comprehensions) }
+
+/-- The evidence `ev` with the count of comprehension operations of the comprehension-effects
+check's clearance `cleared` of the module that reaches the lowering (none when the check didn't
+clear it): `Evidence.of` with `cleared`, without a second walk of the tree. -/
+def Evidence.withCleared (ev : Evidence) (cleared : Option CompEffects.Cleared) : Evidence :=
+  { ev with compEffects := cleared.map (·.comprehensions) }
 
 /-- What an entry read when it cleared its rule: the rule's id, and each evidence value that it
 read, by name, as text. -/

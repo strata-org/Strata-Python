@@ -5,7 +5,9 @@
 -/
 module
 public import StrataPython.Dyn.Verify.RuleUProps
+public import StrataPython.Dyn.Verify.Lowering
 meta import StrataPython.Dyn.Verify.RuleUProps
+meta import StrataPython.Dyn.Verify.Lowering
 
 set_option autoImplicit false
 
@@ -48,8 +50,6 @@ def blocked (ev : Evidence) : List String :=
 -- "runtime-files", which is the premise that the runtime's folder stays as the check saw it: `full`
 -- above doesn't map it, and the guard below shows that no entry is blocked.
 #guard roleSentences.map (·.1) == [modelFramesRole, answerValuesRole, "runtime-files"]
--- The lowering of this build states nothing, so the evidence of a run says false.
-#guard loweringChecksTags == false
 
 #guard blocked full == []
 
@@ -137,8 +137,8 @@ def pairs (us : Array UncoveredRule) : List String := us.toList.map fun u => s!"
 -- Only `__main__` has entries: another module's unchecked rule stays.
 #guard pairs (uncoveredRules (verdict #[{ module := "helpers", rule := .nanKey, reason := "x" }]) full) ==
   ["helpers:nan-key"]
--- The evidence of a run in this build: no lowering and no comprehension-effects check.
-#guard pairs (uncoveredRules (verdict) { full with lowering := loweringChecksTags, compEffects := none }) ==
+-- The evidence of a run that reaches neither the lowering nor the comprehension-effects check.
+#guard pairs (uncoveredRules (verdict) { full with lowering := noLowering.checksTags, compEffects := none }) ==
   ["__main__:nan-key", "__main__:comprehension-effects", "__main__:model-special-methods"]
 
 /-! ## The models -/

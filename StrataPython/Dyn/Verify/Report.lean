@@ -20,8 +20,8 @@ keys of each object in alphabetical order:
   ran (e.g. PySpec's message about a model that it can't read), with the paths of the run's folders
   written as `<run>/` and `<pyspec>/`, or null;
 - `source` (the script's file name, and the sha256 of its bytes or null when it has none),
-  `runtime` (its name and the sha256 of its manifest.json), `pyhard` (the hash of PyHard's build)
-  and `solver`;
+  `runtime` (its name and the sha256 of its manifest.json, or null when the run read none),
+  `pyhard` (PyHard's identity of its build, or null when it couldn't be computed) and `solver`;
 - `counts` of the obligations of the script and its models by verdict, and of PyHard's own checks;
 - `claims`, each with `holds`, and `trusted`, the trusted entries: both empty unless the decision is
   "proved"; a runtime's entry that the runtime derives from others lists them as `derivedFrom`;
@@ -35,7 +35,8 @@ entries, the stages' own messages and the tools' texts in `stageDetail`. The dec
 trusted entries and those of the stages that ran (`Context.stageTrusted`), and nothing else; nothing
 that this file computes for the reader goes back into it. The entries that a runtime's trusted entry
 is derived from (`Context.derivedFrom`) aren't part of the profile, so `Summary.of` can't read them;
-only `trustedJson` prints them.
+only `trustedJson` prints them. `reportAndDecision` gives the report with its decision, which the
+command's exit status reads.
 -/
 
 namespace StrataPython.Dyn.Verify
@@ -95,10 +96,12 @@ structure Context where
   (`Run.reportText`). -/
   sourceSha256 : Option String
   runtimeName : String
-  /-- The sha256 of the runtime's manifest.json. -/
-  runtimeSha256 : String
-  /-- The hash of PyHard's build as the run used it. -/
-  pyhard : String
+  /-- The sha256 of the runtime's manifest.json; none when the run read no manifest, and the report
+  then gives null. -/
+  runtimeSha256 : Option String
+  /-- PyHard's identity of its build; none when it couldn't be computed, and the report then gives
+  null. -/
+  pyhard : Option String
   /-- The solver and its settings (`StrataDyn/Verify/SolverSettings.lean`). -/
   solver : Solver
   /-- The trusted entries of the stages that ran, besides PyHard's own and the runtime's, e.g. the
@@ -283,22 +286,24 @@ def solverJson (s : Solver) : Json :=
   Json.mkObj [("name", .str s.name), ("version", .str s.version),
     ("timeoutSeconds", toJson s.timeoutSeconds), ("incremental", .bool s.incremental)]
 
-/-- The report of run `r`. Its decision, claims and trusted entries are those of `Summary.of`: the
-runtime's trusted entries, then PyHard's own, then those of the stages that ran. -/
-def report (ctx : Context) (r : RunResult) : Json :=
+/-- The report of run `r`, and its decision. Its decision, claims and trusted entries are those of
+`Summary.of`: the runtime's trusted entries, then PyHard's own, then those of the stages that ran.
+`Summary.of` runs only here, so a caller that acts on the decision, such as the command's exit
+status, acts on the reported one. -/
+def reportAndDecision (ctx : Context) (r : RunResult) : Json × Decision :=
   let own := pyhardTrusted
   let s := Summary.of ctx.profile (own ++ ctx.stageTrusted) r
   let sc := scriptCounts ctx.ownCheck r.obligations
   let oc := ownCounts ctx.ownCheck r.obligations
-  Json.mkObj [
+  (Json.mkObj [
     ("schema", .str reportSchema),
     ("decision", .str s.decision.text),
     ("reason", .str (reasonOf s.outcome)),
     ("stage", optStr (stageOf s.outcome)),
     ("stageDetail", optStr (stageDetailOf s.outcome)),
     ("source", Json.mkObj [("filename", .str ctx.filename), ("sha256", optStr ctx.sourceSha256)]),
-    ("runtime", Json.mkObj [("name", .str ctx.runtimeName), ("sha256", .str ctx.runtimeSha256)]),
-    ("pyhard", .str ctx.pyhard),
+    ("runtime", Json.mkObj [("name", .str ctx.runtimeName), ("sha256", optStr ctx.runtimeSha256)]),
+    ("pyhard", optStr ctx.pyhard),
     ("solver", solverJson ctx.solver),
     ("counts", Json.mkObj [
       ("script", Json.mkObj [("proved", toJson sc.proved), ("cannotVerify", toJson sc.cannotVerify),
@@ -314,7 +319,11 @@ def report (ctx : Context) (r : RunResult) : Json :=
       Json.mkObj ([("description", .str a.description)] ++ rangeFields (ctx.position a.site)))),
     ("refusals", .arr (r.refusals.map fun f =>
       Json.mkObj ([("stage", .str f.stage), ("rule", optStr f.rule)] ++
-        rangeFields (ctx.position f.site) ++ [("message", .str f.message)])))]
+        rangeFields (ctx.position f.site) ++ [("message", .str f.message)])))], s.decision)
+
+/-- The report of run `r` (`reportAndDecision`). -/
+def report (ctx : Context) (r : RunResult) : Json :=
+  (reportAndDecision ctx r).1
 
 /-- The report of run `r` as one line of JSON text, with the keys of each object in alphabetical
 order. -/

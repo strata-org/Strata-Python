@@ -7,6 +7,8 @@ module
 public import StrataPython.Dyn.Verify.Trees
 public import StrataPython.Dyn.Verify.Clauses
 public import StrataPython.Dyn.Verify.RuleU
+public import StrataPython.Dyn.Verify.Verifier
+public import StrataPython.Dyn.Inline
 public import StrataPython.Admission
 public import StrataPython.Admission.AwsScript
 public import StrataPython.Dyn.Translate
@@ -16,7 +18,7 @@ public import StrataDyn.RefToReg
 set_option autoImplicit false
 
 /-!
-# A verify run, from the request to the stages before the lowering
+# A verify run, from the request to the decision's inputs
 
 `run` takes a request that `Request.read` read, and goes through these steps, each of which may end
 the run:
@@ -58,24 +60,38 @@ the run:
    generated module that the command's entries describe (`recordFunctions`).
 6. The model modules that reach the lowering: no ghost (`ghostProblem`), and the clause checks of
    the `deny` and `requires` properties (`shapeChecks`), whose results go into the run.
-7. The stages of `stageList`, in order, on the script's module, each before the deadline:
-   ref-to-reg, then the inlining pass and the comprehension-effects check. A stage that isn't in
-   this build ends the run: "no-verdict", reason "stage-missing", the stage's name.
-8. On the modules that the lowering would get, the script's module after the stages and the model
+7. The stages of `stageList`, in order, on the script's module, each started before the deadline and
+   run in a task that the run waits for only until the deadline ("budget", with the stage that was
+   running; the task itself goes on): ref-to-reg; the inlining pass (`Inline.stage`), whose refusal is a refusal of stage
+   "inline"; and the comprehension-effects check (`CompEffects.check`), whose violation is a
+   refusal of stage "comprehension-effects" and whose clearance (`CompEffects.Cleared`) holds the
+   module that it checked. A stage that isn't in this build ends the run: "no-verdict", reason
+   "stage-missing", the stage's name.
+8. On the modules that the lowering gets, the script's module after the stages and the model
    modules: no two share a name (`nameClash`, "internal"), and the script's module holds no ghost.
-   The lowering isn't in this build, so the run ends there.
+9. The lowering (`Lowering.lean`), in a task awaited until the deadline: it gets the module of the
+   clearance and the model modules, without admission's attributes (`LoweringInput.of`), and none
+   when the comprehension-effects check gave no clearance of the module ("internal"). Its refusal of
+   a construct is a refusal of stage "lowering"; its failure is "stage-failed", with its text as
+   the stage's detail. The lowering of this build is `noLowering` ("stage-missing", stage
+   "lowering").
+10. The verifier side (`Verifier.lean`), with z3 of the version `z3Version`
+   (any other is "stage-failed", stage "verifier") and a time limit per query of
+   `min(5, remaining seconds)`, at least 1 (`queryLimit`): one run of Strata's symbolic execution.
 
-Only the runtime's command is stopped at the deadline. The other steps read the clock between
-steps: once after the models are loaded, right before admission, and again before each stage of
-`stageList`. PySpec's children run to their end, and so do admission, the translator and each stage,
-so a run may end after its deadline.
+At the deadline, the run stops the runtime's command, stops waiting for a stage or the lowering
+(their tasks go on in the background after the run has ended), and Strata's queries stop. The run
+also reads the clock once after the models are loaded and right before admission. PySpec's
+children, admission and the translator run to their end, so those steps may end after the
+deadline.
 
 Every analysis-based rule that admission didn't check for the script, and that no entry of rule U
 clears with the run's evidence (`RuleU.uncoveredRules`), is left uncovered, and each stops a
-"proved". The evidence is built once, from the result of the rule set for scripts that call AWS, the
-admitted tree, the model inputs and the manifest; this build has no lowering and no
-comprehension-effects check, so the entries that need them clear nothing. Admission's trust kinds
-go to the report's trusted entries (`admissionTrusted`).
+"proved". The evidence is built once, from the result of the rule set for scripts that call AWS,
+the admitted tree, the model inputs, the manifest and the lowering's statement
+(`Lowering.checksTags`), and then takes the comprehension-effects check's clearance
+(`Evidence.withCleared`). Admission's trust kinds go to the report's trusted entries
+(`admissionTrusted`).
 -/
 
 namespace StrataPython.Dyn.Verify
@@ -327,9 +343,12 @@ structure StageInput where
   models : Array ModelModule
   awsFunctions : Array (String × String)
 
-/-- What a stage gives: the script's module, a refusal of the script, or why the run stops. -/
+/-- What a stage gives: the script's module; the script's module as the comprehension-effects
+check's clearance, which the lowering takes and rule U reads; a refusal of the script; or why the
+run stops. -/
 inductive StageOutcome where
   | ok (m : Module Py.env Info)
+  | cleared (c : CompEffects.Cleared)
   | refused (r : Refusal)
   | stopped (why : Incomplete.Why)
 
@@ -344,16 +363,33 @@ def refToRegStage : Stage :=
       | .ok m' => .ok m'
       | .error es => .stopped (.failed s!"ref-to-reg failed on {es.toList.map fun (n, _) => Build.nameText n}") }
 
-/-- The pass that inlines the script's helpers into main: not in this build. -/
-def inlineStage : Stage := { name := "inline", run := none }
+/-- The pass that inlines the script's helpers into `main` (`Inline.stage`): a helper that breaks
+one of its conditions is a refusal of stage "inline", with the pass's rule and range, and a check
+of its result that fails stops the run, reason "internal". -/
+def inlineStage : Stage :=
+  { name := "inline", run := some fun _ m => match Inline.stage m with
+      | .ok m' _ => .ok m'
+      | .refused rule range message =>
+        .refused { stage := "inline", rule := some rule, message,
+                   site := some (scriptSite range.start.byteIdx range.stop.byteIdx) }
+      | .internal message => .stopped (.internal message) }
 
-/-- The check that a comprehension changes no object that existed before it: not in this build. -/
-def comprehensionEffectsStage : Stage := { name := "comprehension-effects", run := none }
+/-- The rule that a comprehension changes no object but its own result (`CompEffects.check`), on
+the inlined module, with the names of the model modules and the generated modules' functions that
+the command's records name: a violation is a refusal of stage and rule "comprehension-effects";
+a module that passes is the check's clearance. -/
+def comprehensionEffectsStage : Stage :=
+  { name := "comprehension-effects", run := some fun input m =>
+      match CompEffects.check m (input.models.toList.map (·.name)) input.awsFunctions.toList with
+      | .ok c => .cleared c
+      | .error (range, message) =>
+        .refused { stage := "comprehension-effects", rule := some "comprehension-effects", message,
+                   site := some (scriptSite range.start.byteIdx range.stop.byteIdx) } }
 
 /-- The stages after translation, in the order they run. Changing the order changes only this list. -/
 def stageList : List Stage := [refToRegStage, inlineStage, comprehensionEffectsStage]
 
-/-- The name of the stage after the stages of `stageList`: the lowering, not in this build. -/
+/-- The name of the stage after the stages of `stageList`: the lowering. -/
 def loweringStage : String := "lowering"
 
 /-- The first name that the modules `names` give twice, if any: two modules that the lowering gets
@@ -371,15 +407,31 @@ def loweringSetProblem (script : Option (Module Py.env Info)) (ms : Array ModelM
 
 /-! ## The run -/
 
+/-- The version of z3 that a verify run requires. -/
+def z3Version : String := "4.12.6"
+
+/-- Whether the first line of a solver's `--version`, `line`, names z3 of `z3Version`, e.g.
+"Z3 version 4.12.6 - 64 bit". -/
+def isTrustedZ3 (line : String) : Bool :=
+  (line.splitOn " ").take 3 == ["Z3", "version", z3Version]
+
+/-- The time limit of each query of Strata's run, in seconds, when `remainingMs` milliseconds are
+left before the deadline: 5, or fewer when less time is left, and at least 1. -/
+def queryLimit (remainingMs : Nat) : Nat := max 1 (min 5 (remainingMs / 1000))
+
 /-- What a verify run needs besides the request: the folder of the installed runtimes, the Python
 interpreter and its import path for the run's Python children, the deadline on the monotonic clock
-in milliseconds, and the stages after translation. -/
+in milliseconds, the stages after translation, the lowering, and the solver with the first line of
+its `--version`. -/
 structure Config where
   runtimes : System.FilePath
   python : String
   pythonPath : List String
   deadline : Nat
   stages : List Stage := stageList
+  lowering : Lowering := noLowering
+  solver : String := "z3"
+  solverVersion : String := ""
 
 end -- @[expose] section: `checkedConfig` must see the private constructor of `CheckedConfig`.
 
@@ -445,19 +497,51 @@ structure Run where
   /-- The script's module after the stages, and the model modules, when every stage before the
   lowering ran. -/
   lowering : Option (Module Py.env Info × Array ModelModule) := none
+  /-- The runtime's read functions, for the report's findings. -/
+  reads : List ReadFunction := []
+  /-- The verified tree, for the report's findings. -/
+  tree : Array (StrataPython.stmt SourceRange) := #[]
+  /-- The source bytes of each model module, by name, for the report's findings. -/
+  modelSources : List (String × ByteArray) := []
+  /-- PySpec's signatures of the generated module that the command's entries describe. -/
+  generatedSigs : Array StrataPython.Specs.Signature := #[]
+  /-- Each obligation's provenance, by its label, for the report only. -/
+  provenance : Provenances := {}
+  /-- The time limit of each query of Strata's run, in seconds. -/
+  solverSeconds : Nat := 5
 
-/-- The stages `stages` on the script's module `m`, each one started only before the deadline. -/
+/-- The value of task `t`, or none when the monotonic clock reaches `deadline` (in milliseconds)
+first. A task that the deadline cuts off goes on in the background; its value is never read. -/
+def awaitTask {β : Type} (t : Task β) (deadline : Nat) : IO (Option β) := do
+  while !(← IO.hasFinished t) do
+    if (← IO.monoMsNow) ≥ deadline then return none
+    IO.sleep 10
+  return some t.get
+
+/-- The stages `stages` on the script's module `m`, each one started only before the deadline and
+run in a task that is awaited until the deadline; the deadline stops the run, reason "budget", with
+the stage that was running. The result is the module, with the comprehension-effects check's
+clearance when it is of that module: a later stage that gives another module drops it. -/
 def runStages (stages : List Stage) (input : StageInput) (deadline : Nat) (m : Module Py.env Info) :
-    IO (Except (Incomplete ⊕ Refusal) (Module Py.env Info)) := do
+    IO (Except (Incomplete ⊕ Refusal) (Module Py.env Info × Option CompEffects.Cleared)) := do
   let mut m := m
+  let mut cleared : Option CompEffects.Cleared := none
   for s in stages do
     if (← IO.monoMsNow) ≥ deadline then return .error (.inl { stage := s.name, why := .budget })
     let some f := s.run | return .error (.inl { stage := s.name, why := .missing })
-    match f input m with
-    | .ok m' => m := m'
+    let cur := m
+    let some out ← awaitTask (Task.spawn (prio := .dedicated) fun _ => f input cur) deadline
+      | return .error (.inl { stage := s.name, why := .budget })
+    match out with
+    | .ok m' =>
+      m := m'
+      cleared := none
+    | .cleared c =>
+      m := c.module
+      cleared := some c
     | .refused r => return .error (.inr r)
     | .stopped why => return .error (.inl { stage := s.name, why })
-  return .ok m
+  return .ok (m, cleared)
 
 /-- The steps of a run after the runtime's command and the check of its two trees, `verified` and
 `admitted`: the models, admission, translation and the stages after it, for the runtime `rt`, the
@@ -472,11 +556,17 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
     { r with result := { r.result with incomplete := some { stage, why, detail := detail.map (scrubPaths root ps.root) } } }
   let models := ps.models
   let scratch := ps.scratch
-  for (t, b) in rt.taskModelBytes do IO.FS.writeBinFile (models / s!"{t.module}.py") b
+  let mut sources : List (String × ByteArray) := []
+  for (t, b) in rt.taskModelBytes do
+    IO.FS.writeBinFile (models / s!"{t.module}.py") b
+    sources := sources ++ [(t.module, b)]
   for (n, f) in o.modules do
     match ← (IO.FS.readBinFile (folders.out / f)).toBaseIO with
-    | .ok b => IO.FS.writeBinFile (models / s!"{n}.py") b
+    | .ok b =>
+      IO.FS.writeBinFile (models / s!"{n}.py") b
+      sources := sources ++ [(n, b)]
     | .error e => return stop "runtime" (.internal s!"the generated module {n} can't be read: {e}") base
+  let base := { base with tree := verified, modelSources := sources }
   let origins : Std.HashMap String ModuleOrigin :=
     o.modules.foldl (fun m (n, _) => m.insert n .generated)
       (rt.manifest.taskModels.foldl (fun m t => m.insert t.module .task) {})
@@ -495,6 +585,8 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
     | .ok ls => pure ls
     | .error why => return stop "runtime" why base
   let specInputs := merged.map (·.input)
+  let base := { base with generatedSigs :=
+    ((specInputs.find? (toString ·.module == o.entries.module)).map (·.sigs)).getD #[] }
   -- The clause forms, from their own folder.
   let mut formTable : List (String × List (String × Form)) := []
   for (q, fname, text) in rt.manifest.forms do
@@ -536,7 +628,7 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
     else translatorFacts verdict (sameTree admitted verified)
   let translated := PyTranslate.translate scriptModule verified facts
   let refusals := earlier ++ translateStageRefusals translated.diagnostics translated.module
-  let evidence := RuleU.Evidence.of rt.manifest awsResult admitted specInputs RuleU.loweringChecksTags none
+  let evidence := RuleU.Evidence.of rt.manifest awsResult admitted specInputs cfg.lowering.checksTags none
   let uncovered := RuleU.uncoveredRules verdict evidence
   let withRefusals (r : Run) : Run :=
     { r with result := { r.result with refusals, uncoveredRules := uncovered } }
@@ -570,13 +662,46 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
   match ← runStages cfg.stages { models := mms, awsFunctions } cfg.deadline translated.module with
   | .error (.inl i) => return { base with result := { base.result with incomplete := some i } }
   | .error (.inr r) => return { base with result := { base.result with refusals := #[r] } }
-  | .ok script =>
-    -- The modules that the lowering would get.
+  | .ok (script, cleared?) =>
+    -- The modules that the lowering gets.
     if let some n := nameClash (Build.nameText script.raw.name :: mms.toList.map (·.name)) then
       return stop "runtime" (.internal s!"two modules of the lowering are named '{n}'") base
     if let some i := loweringSetProblem (some script) #[] then
       return { base with result := { base.result with incomplete := some i } }
-    return { stop loweringStage .missing base with lowering := some (script, mms) }
+    -- Rule U with the comprehension-effects check's clearance.
+    let uncovered := RuleU.uncoveredRules verdict (evidence.withCleared cleared?)
+    let base := { base with result := { base.result with uncoveredRules := uncovered },
+                            lowering := some (script, mms) }
+    let some lower := cfg.lowering.run | return stop loweringStage .missing base
+    let some cleared := cleared?
+      | return stop loweringStage (.internal "the comprehension-effects check gave no clearance of the module that reaches the lowering") base
+    let input ← match LoweringInput.of cleared mms with
+      | .ok i => pure i
+      | .error e => return stop loweringStage (.internal e) base
+    if (← IO.monoMsNow) ≥ cfg.deadline then return stop loweringStage .budget base
+    let some out ← awaitTask (← IO.asTask (lower input) .dedicated) cfg.deadline
+      | return stop loweringStage .budget base
+    let low ← match out with
+      | .ok (.ok l) => pure l
+      | .ok (.refused rule range message) =>
+        let r : Refusal := { stage := loweringStage, rule := some rule, message,
+                             site := some (scriptSite range.start.byteIdx range.stop.byteIdx) }
+        return { base with result := { base.result with refusals := #[r] } }
+      | .ok (.failed e) => return stop loweringStage (.failed e) base (some e)
+      | .error e => return stop loweringStage (.failed (toString e)) base (some (toString e))
+    let base := { base with result := { base.result with approximations := low.approximations } }
+    -- Strata's verifier, with z3 of the version `z3Version`.
+    unless isTrustedZ3 cfg.solverVersion do
+      return stop "verifier" (.failed s!"the solver is '{cfg.solverVersion}', not z3 {z3Version}") base
+    let now ← IO.monoMsNow
+    if now ≥ cfg.deadline then return stop "verifier" .budget base
+    let seconds := queryLimit (cfg.deadline - now)
+    IO.FS.createDirAll (root / "verifier")
+    let v ← verify { solver := cfg.solver, dir := root / "verifier", seconds, deadline := cfg.deadline }
+      profile input low
+    return { base with
+      result := { base.result with obligations := v.obligations, incomplete := v.incomplete },
+      provenance := v.provenance, solverSeconds := seconds }
 
 /-- The run of the runtime `rt` and the stages after it, in the private folder `root`, on the script
 `src` of the request for the runtime `name`. -/
@@ -611,7 +736,8 @@ def runIn (checked : CheckedConfig) (name : String) (src : Source) (rt : Runtime
   let profile ← match mergeProfile rt.manifest.rules entries with
     | .ok p => pure p
     | .error e => return stop "runtime" (.internal s!"the runtime's command's entries: {e}") base
-  let base := { base with profile := some profile, derivedFrom := rt.manifest.rules.derivedFrom }
+  let base := { base with profile := some profile, derivedFrom := rt.manifest.rules.derivedFrom,
+                          reads := rt.manifest.rules.reads }
   -- The two trees.
   let readOut (f : String) : IO (Except String (Array (StrataPython.stmt SourceRange))) := do
     match ← (IO.FS.readBinFile (folders.out / f)).toBaseIO with
@@ -666,6 +792,12 @@ run's own (`Run.sourceSha256`), the sha256 of the bytes that the run gave the ru
 whatever `ctx` holds. -/
 def Run.reportText (r : Run) (ctx : Context) : String :=
   StrataPython.Dyn.Verify.reportText { ctx with sourceSha256 := r.sourceSha256 } r.result
+
+/-- The report of run `r` with the context `ctx`, as `Run.reportText` gives it, and the exit status
+of its decision. -/
+def Run.reportAndExit (r : Run) (ctx : Context) : String × UInt32 :=
+  let (j, d) := reportAndDecision { ctx with sourceSha256 := r.sourceSha256 } r.result
+  (j.compress, d.exitCode)
 
 end
 

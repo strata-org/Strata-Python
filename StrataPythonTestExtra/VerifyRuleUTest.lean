@@ -5,6 +5,7 @@
 -/
 module
 meta import StrataPython.Dyn.Verify.RuleUProps
+meta import StrataPython.Dyn.Verify.Lowering
 meta import StrataPython.Dyn.Verify.Input
 meta import StrataPython.Dyn.PySpec.Load
 meta import StrataPythonTest.Util.Python
@@ -253,7 +254,7 @@ private meta def rebindingCases : List String :=
     let f := scriptFacts (← parse python dir name text)
     expect name f { ScriptFacts.empty with comprehensions := comps }
     expect s!"{name} clears" (blocked (evidenceOf f)) []
-    expect s!"{name} in this build" (blocked { evidenceOf f with lowering := loweringChecksTags, compEffects := none })
+    expect s!"{name} in this build" (blocked { evidenceOf f with lowering := noLowering.checksTags, compEffects := none })
       ["nan-key", "comprehension-effects", "model-special-methods"]
 
 /-- The model inputs that PySpec reads from `files`, a list of module names and sources, written

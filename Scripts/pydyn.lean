@@ -6,6 +6,7 @@
 module
 import StrataPython.Cli
 import StrataPython.Dyn.Cli
+import StrataPython.Dyn.Verify.Cli
 
 /-! # `pydyn`: the Python-on-Dyn command-line tool
 
@@ -23,6 +24,9 @@ import StrataPython.Dyn.Cli
   `StrataPython.Dyn.Cli`.
 * `features FILE`: the Python features a Python Ion file uses, from
   `StrataPython.Cli`.
+* `verify --runtimes DIR --python PY --python-path P`: the report of one verify request on
+  standard input, from `StrataPython.Dyn.Verify.Cli`, which reads its own flags, so that every
+  problem with them is exit 2.
 
 `--help` and `SUBCOMMAND --help` print usage. -/
 
@@ -32,10 +36,13 @@ def commands : List Command :=
     StrataPython.Dyn.Cli.readCommand,
     StrataPython.Dyn.Cli.pyspecCommand,
     StrataPython.Dyn.Cli.runCommand,
-    StrataPython.Cli.pyFeaturesCommand ]
+    StrataPython.Cli.pyFeaturesCommand,
+    StrataPython.Dyn.Verify.verifyCommand ]
 
 def commandMap : Std.HashMap String Command :=
   commands.foldl (init := {}) fun m c => m.insert c.name c
 
 public def main (args : List String) : IO Unit :=
-  runCommandMap commandMap [{ name := "pydyn", commands }] args
+  match args with
+  | "verify" :: rest => StrataPython.Dyn.Verify.verifyMainArgs rest
+  | _ => runCommandMap commandMap [{ name := "pydyn", commands }] args
