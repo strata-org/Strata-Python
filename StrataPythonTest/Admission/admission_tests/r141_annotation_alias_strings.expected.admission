@@ -1,0 +1,2 @@
+main 11:9-11:10 not yet unmodelled-member: an annotation form that the rules don't model yet: the alias A, whose value is the string C, which typing.get_type_hints reads in main, not in a
+main 11:15-11:16 not yet unmodelled-member: an annotation form that the rules don't model yet: the alias B, whose value is the string C, which typing.get_type_hints reads in main, not in a

@@ -1,0 +1,4 @@
+19:13-19:16 by design annotations: the value of the key x of t, which isn't a value of the item x of the TypedDict B read as a spec
+20:23-20:24 by design annotations: the value of the key y of u, which isn't a value of the item y of the TypedDict B read as a spec
+21:19-21:22 by design annotations: the value of x in a call of B, which isn't a value of the item x of the TypedDict B read as a spec
+21:48-21:49 by design annotations: the value of y in a call of B, which isn't a value of the item y of the TypedDict B read as a spec

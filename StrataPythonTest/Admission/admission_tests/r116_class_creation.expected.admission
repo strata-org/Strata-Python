@@ -10,6 +10,7 @@
 66:17-66:22 by design class-creation: the __slots__ entry "a-b" of class BadSlot, which isn't an identifier: CPython 3.12 raises TypeError
 70:17-70:20 by design class-creation: the __slots__ entry "x" of class SlotMethod, which its body binds too: CPython 3.12 raises ValueError
 77:17-77:22 by design class-creation: the __slots__ entry "__x" of class SlotMangled, which its body binds too: CPython 3.12 raises ValueError
+79:4-80:16 not yet unmodelled-syntax: the name _SlotMangled__x inside class SlotMangled, spelled as CPython 3.12 renames a private name there
 84:17-84:28 by design class-creation: the __slots__ entry "__slots__" of class SlotSelf, which its body binds too: CPython 3.12 raises ValueError
 87:17-87:20 not yet computed-base: the base int of class IntBase, whose layout and class creation the rules don't model
 91:0-92:8 by design class-creation: class IntOrder, which CPython 3.12 fails to create in some world: its bases have no consistent MRO

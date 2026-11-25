@@ -1,0 +1,3 @@
+main 6:18-6:21 by design annotations: the value of the key x of t, which isn't a value of the item x of the TypedDict TD read as a spec
+main 7:18-7:21 by design annotations: the value of x in a call of lib.TD, which isn't a value of the item x of the TypedDict TD read as a spec
+main 7:29-7:32 by design annotations: the value of x in a call of TD, which isn't a value of the item x of the TypedDict TD read as a spec

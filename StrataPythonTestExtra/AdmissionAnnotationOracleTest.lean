@@ -15,9 +15,13 @@ meta import StrataPythonTest.Dyn.TestUtil
 /-! # The annotation rule against CPython 3.12
 
 For each form of `StrataPythonTest/Admission/annotation_forms.txt`, builds a module whose function
-`f` has the form as a parameter's annotation, after a header (`header`). The test passes when the
-`annotations` rule rejects the annotation, by design, exactly when CPython 3.12 raises while it
-runs the module. An alias's problem is reported where the annotation reads it.
+`f` has the form as a parameter's annotation, after a header (`header`), and runs it in CPython
+3.12. The rule must be sound: it rejects every form on which CPython raises, by design
+(`annotations`). It may also reject a form that CPython evaluates, but only on purpose: such a
+form must be in `rejectedOnPurpose`, with the reason. A form that the rule rejects although
+CPython evaluates it, and that the list doesn't name, fails the test, and so does a listed form
+that the rule admits or that CPython doesn't evaluate. An alias's problem is reported where the
+annotation reads it.
 -/
 
 namespace StrataPython.AdmissionAnnotationOracleTest
@@ -36,6 +40,42 @@ private meta def header (form : String) : String :=
   "    return 1\n\n\nX = 5\nL = List\nKA = K\nXN = int\n" ++
   (if (form.splitOn "XO").length > 1 then "XO = Optional[int, str]\n" else "") ++
   (if (form.splitOn "XS").length > 1 then "XS = int | \"K\"\n" else "") ++ "\n\n"
+
+/-- The forms that CPython 3.12 evaluates but that the `annotations` rule rejects on purpose,
+because an annotation is read as a spec and these denote no type (docs/PythonToDyn.md,
+"Annotations as specs"), each with the reason. -/
+private meta def rejectedOnPurpose : List (String × String) :=
+  [("Annotated", "a bare special form"),
+   ("Annotated | int", "a bare special form"),
+   ("int | Annotated", "a bare special form"),
+   ("List[Annotated]", "a bare special form"),
+   ("Optional[Annotated]", "a bare special form"),
+   ("Union[int, Annotated]", "a bare special form"),
+   ("List[\"K.x\"]", "an attribute of a class, not of a module"),
+   ("Union[int, \"None.x\"]", "an attribute of None, not of a module"),
+   ("List[\"match\"]", "a forward reference to a name that nothing binds"),
+   ("List[int] | X", "an alias of a value, X = 5"),
+   ("X | List[int]", "an alias of a value, X = 5"),
+   ("Optional[X]", "an alias of a value, X = 5"),
+   ("List[g]", "a function"),
+   ("List[int] | g", "a function"),
+   ("List[int] | abs", "a builtin function"),
+   ("Annotated[Required[int], \"m\"]", "Required outside the top of a TypedDict's item"),
+   ("Required[int]", "Required outside the top of a TypedDict's item"),
+   ("Tuple[...]", "... other than as the second of two arguments of a tuple type"),
+   ("tuple[...]", "... other than as the second of two arguments of a tuple type"),
+   ("List[...]", "... other than as the second of two arguments of a tuple type"),
+   ("Optional[...]", "... other than as the second of two arguments of a tuple type"),
+   ("List[[int]]", "a list other than as Callable's parameters"),
+   ("Dict[str, [int]]", "a list other than as Callable's parameters"),
+   ("dict[(str, int), int]", "a tuple as an argument"),
+   ("Literal[()]", "a Literal without values"),
+   ("List[\"Optional\"]", "a string that names a bare special form"),
+   ("list[Optional]", "a bare special form"),
+   ("list[Literal]", "a bare special form"),
+   ("dict[str, Union]", "a bare special form"),
+   ("tuple[Optional, ...]", "a bare special form"),
+   ("list[Required]", "a bare special form")]
 
 private meta def formsFile : System.FilePath :=
   "StrataPythonTest" / "Admission" / "annotation_forms.txt"
@@ -63,10 +103,19 @@ private meta def formsFile : System.FilePath :=
     let fileMap := Lean.FileMap.ofString source
     let rejects := v.rejections.any fun r =>
       r.rule == .annotations && (fileMap.toPosition r.range.start).line == line
-    if raises != rejects then
-      failures := failures.push s!"{form}: CPython {if raises then "raises" else "runs it"}, but \
-        the rule {if rejects then "rejects" else "admits"} it"
-  IO.println s!"AdmissionAnnotationOracleTest: {forms.length - failures.size}/{forms.length} forms agree with CPython 3.12"
+    let onPurpose := rejectedOnPurpose.lookup form
+    if raises && !rejects then
+      failures := failures.push s!"{form}: CPython raises, but the rule admits it"
+    else if !raises && rejects && onPurpose.isNone then
+      failures := failures.push s!"{form}: CPython runs it, but the rule rejects it, and \
+        rejectedOnPurpose doesn't list it"
+    else if onPurpose.isSome && (raises || !rejects) then
+      failures := failures.push s!"{form}: rejectedOnPurpose lists it, but \
+        {if raises then "CPython raises on it" else "the rule admits it"}"
+  for (form, _) in rejectedOnPurpose do
+    unless forms.contains form do
+      failures := failures.push s!"{form}: rejectedOnPurpose lists it, but the forms file doesn't"
+  IO.println s!"AdmissionAnnotationOracleTest: {forms.length - failures.size}/{forms.length} forms agree with CPython 3.12 ({rejectedOnPurpose.length} rejected on purpose)"
   if !failures.isEmpty then
     for f in failures do IO.println f
     throw <| IO.userError s!"AdmissionAnnotationOracleTest: {failures.size} failure(s)"

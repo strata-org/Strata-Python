@@ -1,0 +1,13 @@
+7:4-7:5 by design model-names: the PySpec model function mylib.func used as a value
+11:7-11:22 not yet unmodelled-member: an annotation form that the rules don't model yet: mylib.Missing
+11:25-11:26 by design annotations: the value of a, which isn't a value of its annotation read as a spec
+12:7-12:17 by design annotations: an annotation that isn't a type: mylib.func, a PySpec model function or ghost
+12:20-12:21 by design annotations: the value of b, which isn't a value of its annotation read as a spec
+13:7-13:19 by design annotations: an annotation that isn't a type: mylib.func, a PySpec model function or ghost
+13:22-13:23 by design annotations: the value of c, which isn't a value of its annotation read as a spec
+14:7-14:8 by design annotations: an annotation that isn't a type: F, a PySpec model function or ghost
+14:11-14:12 by design annotations: the value of d, which isn't a value of its annotation read as a spec
+15:7-15:8 by design annotations: an annotation that isn't a type: F, a PySpec model function or ghost
+15:11-15:12 by design annotations: the value of e, which isn't a value of its annotation read as a spec
+16:7-16:17 not yet unmodelled-member: an annotation form that the rules don't model yet: the type alias mylib.Ints of a PySpec model
+17:7-17:19 not yet unmodelled-member: an annotation form that the rules don't model yet: the type alias mylib.Ints of a PySpec model

@@ -158,3 +158,17 @@ List[int] | abs
 TypedDict | int
 List[int] | TypedDict
 TypedDict[int]
+Required[int]
+tuple[...]
+List[...]
+Optional[...]
+List[[int]]
+Dict[str, [int]]
+dict[(str, int), int]
+List[(int, str),]
+Literal[()]
+List["Optional"]
+list[Literal]
+dict[str, Union]
+tuple[Optional, ...]
+list[Required]

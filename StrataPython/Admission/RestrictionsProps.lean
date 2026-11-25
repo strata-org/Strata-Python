@@ -16,9 +16,12 @@ Key results:
 - `comprehensionShapeProblem_dict_eq_none`: CMPR-1 admits a dict comprehension exactly when it has
   a `for` clause, each target is a name or a tuple of two or more names, and the names of all its
   targets are distinct.
+- `stringChain_text`: the attribute chain that a string annotation spells reads back as the
+  string, so ANNO-1 checks exactly the names that the string names.
 
 Definitions a reader needs: `comprehensionShapeProblem`, `comprehensionTargets`,
-`dictTargetNames` and `firstRepeatFrom` (`Restrictions.lean`).
+`dictTargetNames` and `firstRepeatFrom`, and `chainText`, `chainOf` and `stringChain?`
+(`Restrictions.lean`).
 -/
 
 namespace StrataPython.Admission
@@ -80,6 +83,35 @@ theorem comprehensionShapeProblem_dict_eq_none (gens : List (comprehension Sourc
     by_cases hg : gens = []
     · simp [hg]
     · simp [hg, firstRepeatFrom_empty_eq_none]
+
+/-- Extending the chain `acc` by the names `rest`, one attribute each, gives the dotted name of
+`acc` followed by those names. By induction on `rest`. -/
+private theorem chainText_foldl (r : SourceRange) (rest : List String) (acc : expr SourceRange) :
+    chainText (rest.foldl (fun acc y => .Attribute r acc ⟨r, y⟩ (.Load r)) acc) =
+      ".".intercalate (chainText acc :: rest) := by
+  induction rest generalizing acc with
+  | nil => simp
+  | cons y ys ih =>
+    rw [List.foldl_cons, ih]
+    have ht : ∀ x : String, toString x = x := fun _ => rfl
+    simp only [chainText, ht, String.intercalate_cons_append, String.intercalate_cons_cons]
+
+/-- The chain of a nonempty list of names reads back as the names joined by dots. -/
+private theorem chainOf_text (r : SourceRange) (l : List String) (h : l ≠ []) :
+    (chainOf r l).map chainText = some (".".intercalate l) := by
+  match l, h with
+  | first :: rest, _ => simp [chainOf, chainText_foldl, chainText]
+
+/-- The attribute chain that a dotted-name string `s` spells reads back as `s`: splitting `s` at
+its dots and joining the parts again gives `s` back. -/
+theorem stringChain_text (r : SourceRange) (s : String) (h : isDottedName s) :
+    (stringChain? r s).map chainText = some s := by
+  have hne : (s.toList.splitOn '.').map String.ofList ≠ [] := by
+    simp [List.splitOn_ne_nil]
+  have hs : ".".intercalate ((s.toList.splitOn '.').map String.ofList) = s := by
+    apply String.toList_inj.mp
+    simp [List.map_map, Function.comp_def, String.toList_ofList]
+  simp [stringChain?, h, chainOf_text r _ hne, hs]
 
 end
 

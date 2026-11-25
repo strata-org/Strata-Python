@@ -1,7 +1,7 @@
 # The uses of a PySpec model class that the pass admits: a call, a call of a method that the
 # model defines (inherited and nested ones too), an annotation, an except type, a class that isinstance
 # tests against, an operation on a fresh instance whose special method the model defines, a class
-# that another model module imports, and a type alias in an annotation.
+# that another model module imports.
 from typing import Optional
 
 import lib
@@ -10,7 +10,7 @@ from lib import C
 from lib2 import R
 
 
-def f(c: lib.C, d: Optional[lib.D], t: lib.T) -> lib.C:
+def f(c: lib.C, d: Optional[lib.D]) -> lib.C:
     return c
 
 

@@ -1,0 +1,16 @@
+6:19-6:34 not yet typing-name-binding: Literal, which PyLate v0 reads by its spelling in an annotation, bound to something else
+10:18-10:27 by design annotations: the annotation name Missing: nothing binds it
+10:33-10:42 by design annotations: the annotation name Missing: nothing binds it
+10:55-10:64 by design annotations: the annotation name Missing: nothing binds it
+11:7-11:23 not yet unmodelled-member: an annotation form that the rules don't model yet: typing.Missing
+11:26-11:27 by design annotations: the value of x, which isn't a value of its annotation read as a spec
+12:7-12:15 by design annotations: an annotation that isn't a type: the module typing
+12:18-12:19 by design annotations: the value of y, which isn't a value of its annotation read as a spec
+13:7-13:20 by design annotations: an annotation that isn't a type: typing.cast
+13:23-13:24 by design annotations: the value of z, which isn't a value of its annotation read as a spec
+14:7-14:18 by design annotations: an annotation that isn't a type: a bare TypedDict
+19:10-19:18 by design annotations: the annotation name Absent: nothing binds it
+23:4-24:12 not yet nested-class: class Inner not at the module's top level
+27:11-27:24 by design annotations: an annotation that isn't a type: the attribute Inner of something other than a module
+31:3-31:15 by design annotations: the annotation name NeverBound: nothing binds it
+31:18-31:19 by design annotations: the value of y, which isn't a value of its annotation read as a spec

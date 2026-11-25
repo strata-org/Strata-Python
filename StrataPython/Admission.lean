@@ -442,14 +442,20 @@ annotation rules find in the value (`annotationEvalProblems`) rejects it as in a
 `B = Dict[int]`, or `C = B[str]` after `B = List[int]`. -/
 def checkTypeAliasValues (p : ProgramInfo) (typing : TypingEnv) (mi : ModuleInfo) :
     Array Rejection :=
-  (typing.typeAliases mi).flatMap fun (t, v) =>
-    (annotationEvalProblems p mi.name v).map fun (r, why, raises) =>
+  -- The aliases share one memo, so that each alias that their values read is followed once.
+  ((typing.typeAliases mi).foldl (fun (out, kinds) (t, v) =>
+    let (eval, kinds) := (annotationEvalProblems p mi.name v).run kinds
+    (out ++ eval.map fun (r, why, raises, inner) =>
+      let why := match inner with
+        | some a => s!"the alias {a}: {why}"
+        | none => why
       if raises then
         { rule := .annotations, module := mi.name, range := r
           message := s!"the type alias {t}, whose value CPython 3.12 can't evaluate: {why}" }
       else
         { rule := .unmodelledMember, module := mi.name, range := r
-          message := s!"the type alias {t}, whose value is a form that the rules don't model yet: {why}" }
+          message := s!"the type alias {t}, whose value is a form that the rules don't model yet: {why}" },
+      kinds)) ((#[] : Array Rejection), ({} : KindMemo))).1
 
 /-- The modules of `graph` (each with the program modules it imports) that the imports connect to a
 module of `start`, following each import in both directions, and those of `start`: the import
@@ -781,8 +787,10 @@ def check (modules : Array Module) (specInputs : Array Model.ModelInput := #[])
   let specExceptions := specExceptionClasses specClasses
   let specMembers : Std.HashSet (String × String) := specs.foldl (fun s (m, ns) =>
     ns.foldl (fun s n => s.insert (m, n)) s) {}
+  let (modelAliases, modelValues) := modelMemberKinds table
   let p := programInfo infos specMembers specExceptions (modelClassTable table models.openness)
-    (table.modules.foldl (·.insert ·.1) {}) (specs := specs)
+    (table.modules.foldl (·.insert ·.1) {}) (specs := specs) (modelAliases := modelAliases)
+    (modelValues := modelValues)
   let typing := typingEnv p
   -- The names that a model imports, through any chain of model imports, from a member that the
   -- by-design rules deny: a reference to one gets that member's rule.
@@ -877,7 +885,7 @@ def check (modules : Array Module) (specInputs : Array Model.ModelInput := #[])
       checkMembers p c mi { members with modelValue := (modelReach m.name).isSome } modelType
         modelDecided ++
       checkRestrictions p c m.stmts ns ++ checkSyntax m.name m.stmts ++
-      checkAnnotationNames p m.name m.stmts ns mi.scopes ++ checkDefaults m.name m.stmts ns ++ checkShapes p mi ++ checkClasses p mi ++
+      checkAnnotationNames p m.name m.stmts ns mi.scopes ++ checkDefaultSpecs p m.name ns ++ checkAssignedSpecs p m.name ns ++ checkTypedDictPrivateItems p m.name ns ++ checkDefaults m.name m.stmts ns ++ checkShapes p mi ++ checkClasses p mi ++
       checkRebinding mi ++ checkTypingValues typing mi ++ checkTypeAliasValues p typing mi ++ checkModels p models modelRefs c mi (reachable := (modelReach m.name).isSome) ++
       checkLateGlobals mi (imported.contains m.name) ++ checkModuleDeletes mi ++
       (if cyclic.contains m.name then
@@ -1101,7 +1109,7 @@ def restrictionStatus : String → Option (RestrictionStatus × String)
   | "VALS-1" => some (.partlyEnforced, "a class body that is only `...`, e.g. `class E(Exception): ...`, is admitted: it does what `pass` does")
   | "CMPR-5" => some (.stricter, "the `asyncio` package is rejected as not yet (`coroutine`), also with a model, until an analysis decides the restriction's condition")
   | "UNPK-1" => some (.syntacticallyEnforced, "a starred target is admitted; whether its source is a builtin container is the analysis-based rule starred-source, which PyLate v0 never checks")
-  | "ANNO-1" => some (.partlyEnforced, "only typing annotations that CPython 3.12 evaluates; every name that an annotation reads must be bound once, outside compound statements, before the annotation, and every member of another program module that it reads must be bound once at that module's top level, outside compound statements; the pass doesn't check ANNO-1's rules R1 to R7 yet")
+  | "ANNO-1" => some (.partlyEnforced, "every annotation must be a type expression whose names stand for types that the rules model. This holds also inside a function body and in a string, which CPython 3.12 doesn't evaluate. Every name that an annotation reads must be bound once, outside compound statements. If CPython 3.12 evaluates the annotation, the name must be bound before it. A name must stand for a class, an admitted typing member or an alias of one, not for a value, a function or a module. Every member of another program module that it reads must be bound once at that module's top level, outside compound statements. String annotations are checked in signatures, class bodies and function bodies alike. The values of `Literal[...]` and `Annotated`'s metadata aren't read as forward references. A parameter's constant default and an annotated assignment's constant value must be values of the annotation read as a spec. The pass doesn't check ANNO-1's rules R1 to R7 yet")
   | _ => none
 
 /-- The rules that enforce restriction `id`, as backquoted IDs. -/

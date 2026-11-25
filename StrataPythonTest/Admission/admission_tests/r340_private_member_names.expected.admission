@@ -1,0 +1,2 @@
+22:6-22:11 not yet unmodelled-member: b.__x: no type and no program class has __x, and the program writes attributes by computed names, which may give an object __x
+22:13-22:18 not yet unmodelled-member: p.__y: no type and no program class has __y, and the program writes attributes by computed names, which may give an object __y

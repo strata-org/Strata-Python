@@ -1,10 +1,20 @@
+11:15-11:18 by design annotations: the default of a, which isn't a value of its annotation read as a spec
 11:15-11:18 not yet default-annotation: the default of a, which isn't a value that PyLate v0 builds for its annotation
+11:30-11:31 by design annotations: the default of d, which isn't a value of its annotation read as a spec
 11:30-11:31 not yet default-annotation: the default of d, which isn't a value that PyLate v0 builds for its annotation
+11:42-11:46 by design annotations: the default of e, which isn't a value of its annotation read as a spec
 11:42-11:46 not yet default-annotation: the default of e, which isn't a value that PyLate v0 builds for its annotation
+11:67-11:70 by design annotations: the default of g, which isn't a value of its annotation read as a spec
 11:67-11:70 not yet default-annotation: the default of g, which isn't a value that PyLate v0 builds for its annotation
+12:26-12:32 by design annotations: the default of h, which isn't a value of its annotation read as a spec
 12:26-12:32 not yet default-annotation: the default of h, which isn't one of the values of its Literal
+12:50-12:54 by design annotations: the default of i, which isn't a value of its annotation read as a spec
 12:50-12:54 not yet default-annotation: the default of i, which isn't one of the values of its Literal
+12:63-12:67 by design annotations: the default of k, which isn't a value of its annotation read as a spec
 12:63-12:67 not yet default-annotation: the default of k, which isn't a value that PyLate v0 builds for its annotation
+12:84-12:88 by design annotations: the default of l, which isn't a value of its annotation read as a spec
 12:84-12:88 not yet default-annotation: the default of l, which isn't a value that PyLate v0 builds for its annotation
+13:23-13:24 by design annotations: the default of m, which isn't a value of its annotation read as a spec
 13:23-13:24 not yet default-annotation: the default of m, which isn't one of the values of its Literal
+13:38-13:41 by design annotations: the default of n, which isn't a value of its annotation read as a spec
 13:38-13:41 not yet default-annotation: the default of n, which isn't a value that PyLate v0 builds for its annotation

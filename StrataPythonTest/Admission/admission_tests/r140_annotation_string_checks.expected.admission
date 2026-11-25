@@ -1,0 +1,8 @@
+5:4-5:13 not yet unmodelled-member: the type alias E, whose value is a form that the rules don't model yet: Tuple with 0 type arguments
+6:4-6:13 not yet unmodelled-member: the type alias F, whose value is a form that the rules don't model yet: dict with 1 type arguments
+11:9-11:12 not yet unmodelled-member: an annotation form that the rules don't model yet: the alias E: Tuple with 0 type arguments
+15:9-15:10 not yet unmodelled-member: an annotation form that the rules don't model yet: the alias F: dict with 1 type arguments
+19:14-19:17 not yet unmodelled-member: an annotation form that the rules don't model yet: the alias E: Tuple with 0 type arguments
+23:14-23:24 by design annotations: an annotation that isn't a type: the bare special form Optional
+23:35-23:38 by design annotations: an annotation that isn't a type: the bare special form Optional
+28:7-28:10 not yet unmodelled-member: an annotation form that the rules don't model yet: the alias E: Tuple with 0 type arguments

@@ -1,0 +1,11 @@
+main 7:18-7:23 not yet unmodelled-member: from prog2 import Twice
+main 15:7-15:12 by design annotations: an annotation that isn't a type: Twice, which the module binds more than once
+main 15:15-15:16 by design annotations: the value of b, which isn't a value of its annotation read as a spec
+main 16:7-16:8 by design annotations: the annotation name X: nothing binds it
+main 16:11-16:12 by design annotations: the value of c, which isn't a value of its annotation read as a spec
+main 17:7-17:17 not yet unmodelled-member: prog2.Cond
+main 17:7-17:17 by design annotations: the annotation member prog2.Cond: prog2 doesn't bind Cond exactly once, outside compound statements
+main 18:7-18:19 by design annotations: the annotation name prog2.Cond: prog2 doesn't bind Cond exactly once, outside compound statements
+main 19:7-19:8 by design annotations: an annotation that isn't a type: the alias W, whose value is the string prog2.Cond, where prog2 doesn't bind Cond exactly once, outside compound statements
+prog2 1:8-1:11 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+prog2 5:11-5:14 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

@@ -1,0 +1,6 @@
+6:15-6:20 not yet default-annotation: the default of a, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation
+6:31-6:33 not yet default-annotation: the default of b, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation
+6:44-6:49 not yet default-annotation: the default of c, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation
+6:60-6:61 not yet default-annotation: the default of d, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation
+6:72-6:81 not yet default-annotation: the default of e, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation
+10:27-10:33 not yet default-annotation: the default of t, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation

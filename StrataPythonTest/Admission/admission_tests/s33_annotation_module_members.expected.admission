@@ -1,7 +1,7 @@
 a 3:8-3:11 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 a 4:4-4:7 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 main 7:9-7:12 not yet unmodelled-member: a.T
-main 7:9-7:12 by design annotations: the annotation member a.T: a doesn't bind it exactly once, outside compound statements
+main 7:9-7:12 by design annotations: the annotation member a.T: a doesn't bind T exactly once, outside compound statements
 main 7:32-7:41 not yet unmodelled-member: pkg.sub.V
-main 7:32-7:41 by design annotations: the annotation member pkg.sub.V: pkg.sub doesn't bind it exactly once, outside compound statements
+main 7:32-7:41 by design annotations: the annotation member pkg.sub.V: pkg.sub doesn't bind V exactly once, outside compound statements
 pkg.sub 3:8-3:11 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

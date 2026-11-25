@@ -1,0 +1,1 @@
+mylib: K(object), func->int, type Ints=list[int]

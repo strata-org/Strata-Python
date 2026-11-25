@@ -1,0 +1,8 @@
+main 7:9-7:14 not yet unmodelled-member: pkg.sub.C
+main 7:9-7:14 by design annotations: the annotation member sub.C: pkg.sub doesn't bind C exactly once, outside compound statements
+main 7:19-7:22 not yet unmodelled-member: pkg.sub.C
+main 7:19-7:22 by design annotations: the annotation member s.C: pkg.sub doesn't bind C exactly once, outside compound statements
+main 7:27-7:34 by design annotations: the annotation name sub.C: pkg.sub doesn't bind C exactly once, outside compound statements
+main 8:7-8:12 not yet unmodelled-member: pkg.sub.C
+main 8:7-8:12 by design annotations: the annotation member sub.C: pkg.sub doesn't bind C exactly once, outside compound statements
+pkg.sub 2:8-2:11 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value

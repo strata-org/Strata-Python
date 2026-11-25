@@ -1,3 +1,5 @@
+# An annotation whose alias is the result of a call, e.g. a TypedDict class that a function
+# returns: no type expression.
 from typing import TypedDict
 
 

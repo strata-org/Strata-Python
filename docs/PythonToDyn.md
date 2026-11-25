@@ -1942,7 +1942,7 @@ The rules that reject a program:
 | `introspection` | frames, tracebacks, code objects, `__self__`, every member of `sys` but those that only read a fact about the interpreter (`sysAdmittedMembers`), e.g. `sys.version_info` and `sys.getrecursionlimit`, also one that a model of `sys` declares, and every member of a module below `sys`, e.g. `sys.monitoring.register_callback`. So `sys.modules`, `sys.setrecursionlimit`, `sys.settrace`, `sys.excepthook` and an unknown member such as `sys.foo` are rejected. On a program object, such a name is an ordinary attribute | by design | the syntactic rules | REFL-2 | REFL-2 |
 | `identity` | `id` other than as a positional argument of `print` or as an operand of `==` or `!=` against another `id(...)`, and `is` other than against `None`, `True` or `False` | by design | the syntactic rules | EQHS-2, EQHS-3 | EQHS-2, EQHS-3 |
 | `hashing` | a hash that disagrees with equality, or a dataclass without `frozen=True` | by design | the syntactic rules | EQHS-1 | EQHS-1 |
-| `annotations` | an annotation that is not a type, that reads a name not bound once before it or a member of another program module not bound once at that module's top level, or that CPython 3.12 can't evaluate, e.g. `int | "K"`, `List[Optional]`, `Optional[int, str]`, `List["class"]` or `K[int]` for a plain class `K`. A module-level type alias is a name bound once at the module's top level to a value that names a typing member or subscripts a builtin generic. CPython evaluates its value at once, so the value gets the same check, e.g. `B = Dict[int]` is rejected. A form that CPython evaluates but the rules don't model yet, e.g. `Callable[...]` or a string forward reference that isn't a dotted name, is `unmodelled-member` | by design | the syntactic rules | ANNO-1 | ANNO-1 |
+| `annotations` | an annotation that isn't a type expression whose names stand for types that the rules model. This holds for every annotation, also inside a function body or a string, which CPython 3.12 doesn't evaluate. A name must be bound once, and before the annotation if CPython 3.12 evaluates it. Inside a class, a private name `__x` is rejected. A name may not stand for a value, a function or a module, e.g. `X = 5` then `a: X`, or `a: len`. An attribute of something other than a module and a bare special form such as `Optional`, also as an argument, e.g. `list[Optional]`, are rejected, and so are forms that are no type expressions, e.g. `List[[int]]`, `Optional[...]`, `List[(int, str),]` or `Literal[()]`, and `Required[...]` other than at the top of a TypedDict's item. A string that spells a name gets that name's checks. A `Literal` argument must be a constant, and `Annotated`'s metadata a constant, a name or a module's attribute. In an annotation, a form that CPython 3.12 can't evaluate is rejected, e.g. `int | "K"`, `List[Optional]` or `K[int]` for a plain class `K`. A module-level type alias is a name bound once at the module's top level to a value that names a typing member or subscripts a builtin generic. CPython evaluates its value at once, so the value gets the same check, e.g. `B = Dict[int]` is rejected. A form that CPython evaluates but the rules don't model yet is `unmodelled-member`, e.g. `Callable[...]`, a string forward reference that isn't a dotted name, a string in the value of another module's alias, `K[int]` for `class K(list)`, or a PySpec model's type alias. An annotated parameter's constant default must be a value of the annotation read as a spec, e.g. `def f(x: IntAlias = "a")` with `IntAlias = int` is rejected, and so must an annotated assignment's constant value, at any level and also for `self.x: T = c`, e.g. `x: int = "a"`, and each constant value of a str key of a dict display that an annotated assignment gives a TypedDict of the program, e.g. `t: TD = {"x": "a"}` when `TD` declares `x: int`, or that a call that names one by its own name gets, e.g. `TD(x="a")` | by design | the syntactic rules | ANNO-1 | ANNO-1 |
 | `module-value` | a module used as a value, by a name or an attribute chain, e.g. `[p.q]` after `import p.q`, `getattr(p, "q")`, or `[k]` after `k = lib` for a PySpec model module `lib`, anywhere but as the base of an attribute read | by design | the syntactic rules | none | docs/PythonToDyn.md §11 |
 | `rigid-shapes` | a write that adds or deletes an attribute or a module's global, e.g. `del x` at the module level, or a module-level `except E as e` when the module reads `e` outside the handlers that bind it, a write of a class's attribute after its class statement, a write of an attribute of a builtin value that the syntax shows, e.g. `[1].x = 2`, or `xs.append = 5` after `xs = [1]`, any use of an object's `__dict__` (a read too), or a write to another module's attribute | by design | the syntactic rules, and PyLate v0's analysis | SHAPE-1, CGEN-4, REFL-2 | POMAD §4.9; SHAPE-1 |
 | `frozen-class-graph` | a write to `__class__`, `__bases__` or `__mro__`, or a `__class__` field declared in a class body | by design | the syntactic rules | SHAPE-3 | POMAD §5.2; SHAPE-3 |
@@ -1980,8 +1980,8 @@ The rules that reject a program:
 | `match` | a `match` statement | not yet | the syntactic rules | PATMAT-1 | PATMAT-1 |
 | `type-parameters` | PEP 695 type parameters and the `type` statement | not yet | the syntactic rules | ANNO-2 | ANNO-2 |
 | `value-constant` | a `bytes` or complex constant, or `...` other than in an annotation, as a stub's body (`...`, then optionally an `if False:` block without `else` or `elif` that states a contract) or as a class's whole body | not yet | the syntactic rules | VALS-1 | VALS-1 |
-| `unmodelled-syntax` | a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, or of a field of a literal format string of `str.format` or `str.format_map`, a format spec with a nested replacement field in either, e.g. `f"{x:>{w}}"` or `"{:{}}".format(x, w)`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
-| `default-annotation` | a parameter's constant default that isn't a value that PyLate v0 builds for the parameter's annotation, as PyLate v0 reads the annotation, e.g. `def f(x: bool = "a")` or `def f(x: Literal["red"] = "blue")`. PyLate v0 builds a root function's parameters from their annotations and ignores their defaults, so a call that takes such a default would get wrong facts: with `def f(x: bool = "a")`, `f()` would get the fact that `x * 2` is an int, where CPython gives the str `"aa"` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `unmodelled-syntax` | a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, or of a field of a literal format string of `str.format` or `str.format_map`, a format spec with a nested replacement field in either, e.g. `f"{x:>{w}}"` or `"{:{}}".format(x, w)`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, a private name `__x` that code inside a class reads or binds, also as an import's module or a module's attribute, which CPython renames, e.g. to `_C__x` in class `C` (the exceptions are an attribute of a value that isn't a module, and a member that the class body binds itself, but not a TypedDict's item), a name there spelled as CPython renames one, e.g. `_C__x`, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
+| `default-annotation` | a parameter's constant default that isn't a value that PyLate v0 builds for the parameter's annotation, as PyLate v0 reads the annotation, e.g. `def f(x: bool = "a")` or `def f(x: Literal["red"] = "blue")`. A default of an annotated parameter that isn't a constant is rejected too, e.g. `def f(x: str = 1 + 1)` or `def f(x: tuple[int, int] = (0, 0))`, since the pass doesn't decide its type yet. PyLate v0 builds a root function's parameters from their annotations and ignores their defaults, so a call that takes such a default would get wrong facts: with `def f(x: bool = "a")`, `f()` would get the fact that `x * 2` is an int, where CPython gives the str `"aa"` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
 | `typing-name-binding` | a binding of a name that PyLate v0 reads by its spelling in an annotation, `Any`, `Optional`, `Union`, `Required`, `NotRequired`, `ReadOnly`, `Annotated`, `Literal`, `List`, `Dict`, `Set`, `Tuple`, `TypedDict`, `NoneType`, `NotImplementedType` or `typing`, to something other than the member of `typing` of that name, e.g. `List = str` or `from typing import Dict as List`: PyLate v0 would read `x: List` as a list | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
 | `mutation-during-iteration` | a loop over a dict or set that PyLate v0 finds certainly changes its keys and then takes another step, where CPython raises RuntimeError. Nothing proves that PyLate v0 sees every raise, so this may also reject a program that raises before the loop | by design | PyLate v0's analysis | CMPR-3 | CMPR-3 |
 | `getitem-iteration` | iteration through `__getitem__` without `__iter__` | by design | PyLate v0's analysis | none | POMAD §5.5 |
@@ -2102,6 +2102,54 @@ doesn't make `json.loads(s).keys()` admitted, since CPython's `json.loads` may g
 member of `sys` or `json` must bind the PySpec signature
 of one of its declarations.
 
+#### Annotations as specs
+
+Later stages read every annotation as a spec, so `annotations` checks every one. This includes
+those that CPython 3.12 doesn't evaluate: an annotated assignment inside a function body, and the
+dotted name that a string annotation spells, e.g. `"Node"` or `Optional["Node"]`.
+The strings among the arguments of `Literal[...]` and in `Annotated`'s metadata aren't read as
+forward references: they are values. A `Literal` argument must be a constant. `Annotated`'s
+metadata must be a constant, a name or a module's attribute, so that it runs no code. A subscript
+counts as `Literal` or `Annotated` by what it resolves to, not by its spelling.
+Each name or attribute chain in a type position must stand for a class, a model class, an
+admitted typing member or an alias of one, bound once. A bare special form, e.g. `Optional`, is no
+type, also as an argument, e.g. `list[Optional]`. A PySpec model's type alias isn't read as a type
+yet (`unmodelled-member`).
+A string that spells a dotted name gets the checks of that name, as if the name stood there: with
+`E = Tuple[()]`, `x: "E"` is rejected as `x: E` is. `typing.get_type_hints` reads a string in the
+module of the annotation, so a string in the value of an alias that another module binds isn't
+followed (`unmodelled-member`).
+A list is a type expression only as `Callable`'s parameters, and `...` only there or as the second
+of exactly two arguments of a tuple type, as in `tuple[int, ...]`. A tuple is one only as a
+subscript's arguments. So `List[[int]]`, `Optional[...]`, `List[(int, str),]` and `Literal[()]`
+are rejected. A subscript of a class that declares no type parameters, e.g. `K[int]` for
+`class K(list)`, isn't modelled. `Required[...]` and `NotRequired[...]` may stand only at the top
+of an item of a TypedDict class, also inside `Annotated`'s first argument or `ReadOnly[...]`.
+An annotation that CPython 3.12 doesn't evaluate may read a name that the module binds after it,
+e.g. a class defined after the function. The name stands for that single top-level binding,
+which may run after the function, or never. A consumer must not read it in the module's globals
+at the point of the declaration. An annotation that CPython 3.12 evaluates must read names bound
+before it.
+A parameter's constant default must be a value of its annotation read as a spec, with the
+promotions of PEP 484 (`bool` to `int`, `int` to `float`): `IntAlias = int` then
+`def f(x: IntAlias = "a")` is rejected (`annotations`). `default-annotation` checks the same
+default against PyLate v0's own reading of the annotation.
+An annotated assignment's constant value must be a value of its annotation read as a spec too, at
+any level and also for `self.x: T = c`: `x: int = "a"` is rejected. So must each constant value of
+a str key of a dict display that an annotated assignment gives a TypedDict of the program, e.g.
+`t: TD = {"x": "a"}` when `TD` declares `x: int`, and each constant that a call gets for an item
+when it names such a class by its class statement, an import or a module's attribute, e.g.
+`TD(x="a")`.
+A later stage may assume an annotation only of a constant that the pass checks this way.
+A stub's return annotation is a contract (CGEN-10). The annotations of a root function's
+parameters hold when outside code calls it, by the trusted assumption *Outside code* (§6.10's
+list, item 4), and the PySpec models' declared types hold by items 8 to 10 of that list. Every
+other annotation is a spec that a later stage must check, not assume: e.g. `x: int = f()`,
+`t: Optional[TD] = {"x": "a"}`, the keys of a dict display for `t: TD`, a parameter's annotation
+at a call in the program, a return annotation, or a field declaration.
+A model class in `|` or under a subscript relies on `faithful-models` (§6.10's list, item 8), which
+covers its metaclass.
+
 #### The admission rule for PySpec models
 
 A PySpec model stands for a library, so a program must not depend on what the model doesn't
@@ -2174,7 +2222,8 @@ The rules are:
   `issubclass` tests against, or as a class base. Any other use, such as `k = C` or `f(C)`, is
   rejected (`model-names`), because the pass could no longer see `k.extra`. `C[int]` and
   `C().Inner` are rejected too. Importing a model class is not a use.
-- A model type alias may appear only in an annotation (`model-names`).
+- A model type alias may appear only in an annotation (`model-names`), and even there the rules
+  don't read it as a type yet (`unmodelled-member`, see "Annotations as specs").
 - A name that a model imports from another module gets the by-design rule of the member that it
   imports, also through a chain of model imports, and so does a class variable of a model class
   that is bound to such a name, at any depth of nested classes and through model bases. For

@@ -1196,6 +1196,95 @@ def nameContext (module : String) (own : List (String × List String))
     constants }
   c
 
+/-- The rejections of the names that CPython 3.12 renames in a class's code, which the name rules
+read as written. In the body of class `C`, at any depth (its methods, the functions, lambdas and
+comprehensions in them, and its methods' defaults and decorators, but not `C`'s own bases and
+decorators), CPython renames a private name `__x` to `_C__x` (`mangle`), unless `C`'s name is only
+underscores. So the rules reject such a name wherever the class's code reads or binds it: a name,
+a parameter, a `def` or `class` name, an import's module or name, an attribute of a module, an
+`except` or `match` name, and a `global` or `nonlocal` name. Two kinds are left to the class and
+member rules, which rename them as CPython does: the attribute of a value that isn't a module,
+e.g. `self.__x`, and a field, a class attribute, a method or a class that the class body binds
+itself. A TypedDict's private item is rejected instead (`checkTypedDictPrivateItems`). No read
+reaches the members by their names, and no other spelling binds them: the rules also reject a
+name, a `def` or a `class` in the class's code spelled as CPython renames a private name there,
+`_C__x`. -/
+def checkMangledNames (c : NameContext) (ns : Array Node) : Array Rejection := Id.run do
+  -- The open class bodies, innermost last: each class's name, its body's range, and the starts of
+  -- the names that its body binds itself (the targets of its assignments and annotated
+  -- assignments, and its `def` and `class` statements).
+  let mut classes : Array (String × SourceRange × Std.HashSet Nat) := #[]
+  let mut out : Array Rejection := #[]
+  for n in ns do
+    let r := match n with
+      | .stmt s => s.ann
+      | .expr e => e.ann
+    for _ in [0:classes.size] do
+      if classes.back?.any fun (_, b, _) => b.stop.byteIdx ≤ r.start.byteIdx then
+        classes := classes.pop
+      else break
+    if let some (k, _, own) := classes.toList.reverse.find? (within r ·.2.1) then
+      let stripped := k.dropWhile (· == '_')
+      let rejectIf (x : String) (at_ : SourceRange) : Array Rejection :=
+        let m := mangle k x
+        if m == x then #[] else
+          #[rej c .unmodelledSyntax at_ s!"the private name {x} inside class {k}, which CPython 3.12 renames to {m}"]
+      -- A name spelled as one that CPython renames in the class, e.g. `_C__x` in class `C`.
+      let rejectSpelled (x : String) (at_ : SourceRange) : Array Rejection :=
+        if !stripped.isEmpty && x.startsWith s!"_{stripped}__" && !x.endsWith "__" then
+          #[rej c .unmodelledSyntax at_ s!"the name {x} inside class {k}, spelled as CPython 3.12 renames a private name there"]
+        else #[]
+      let params (args : arguments SourceRange) : Array Rejection :=
+        let .mk_arguments _ posonly ps vararg kwonly _ kwarg _ := args
+        (posonly.val ++ ps.val ++ vararg.val.toArray ++ kwonly.val ++ kwarg.val.toArray).flatMap
+          fun
+            | .mk_arg ar a _ _ => rejectIf a.val ar
+      -- An import's name, unless it has a dot, e.g. `import __m.x`, and the name that it binds,
+      -- `__m` there.
+      let aliases (as : Array (alias SourceRange)) : Array Rejection :=
+        as.flatMap fun
+          | .mk_alias ar a asname =>
+            let bound := (asname.val.map (·.val)).getD ((a.val.splitOn ".").headD a.val)
+            let imported := if a.val.contains '.' then #[] else rejectIf a.val ar
+            if imported.isEmpty then rejectIf bound ar else imported
+      out := out ++ match n with
+        | .expr (.Name nr x ctx) =>
+          rejectSpelled x.val nr ++
+            if own.contains nr.start.byteIdx && ctx matches .Store _ then #[] else rejectIf x.val nr
+        | .stmt (.FunctionDef dr f args ..) | .stmt (.AsyncFunctionDef dr f args ..) =>
+          rejectSpelled f.val dr ++ (if own.contains dr.start.byteIdx then #[] else rejectIf f.val dr) ++
+            params args
+        | .stmt (.ClassDef dr cn ..) =>
+          rejectSpelled cn.val dr ++ if own.contains dr.start.byteIdx then #[] else rejectIf cn.val dr
+        -- A module's attribute, e.g. `lib.__f`, which CPython reads as `lib._C__f`. The member rules
+        -- rename the attributes of other values themselves.
+        | .expr (.Attribute ar v a _) => if (modulePath? c v).isSome then rejectIf a.val ar else #[]
+        | .expr (.Lambda _ args _) => params args
+        | .stmt (.Import _ as) => aliases as.val
+        | .stmt (.ImportFrom ir m as _) =>
+          -- `from __m import x` and `from .__m import x` import `_C__m`; a dotted module name, e.g.
+          -- `from p.__m import x`, isn't renamed.
+          (match m.val with
+            | some mn => if mn.val.contains '.' then #[] else rejectIf mn.val ir
+            | none => #[]) ++ aliases as.val
+        | .stmt (.Global gr xs) | .stmt (.Nonlocal gr xs) => xs.val.flatMap (rejectIf ·.val gr)
+        | .stmt (.Try _ _ hs _ _) | .stmt (.TryStar _ _ hs _ _) => hs.val.flatMap fun
+          | .ExceptHandler hr _ hn _ => (hn.val.map (rejectIf ·.val hr)).getD #[]
+        | .stmt (.Match _ _ cases) => cases.val.flatMap fun
+          | .mk_match_case _ p _ _ => (patternCaptures p).flatMap fun (x, pr) => rejectIf x pr
+        | _ => #[]
+    if let .stmt (.ClassDef _ k _ _ body ..) := n then
+      if let some b := blockRange? body.val then
+        let own : Std.HashSet Nat := body.val.foldl (fun s st => match st with
+          | .Assign _ ts _ _ => ts.val.foldl (fun s t => match t with
+            | .Name tr _ _ => s.insert tr.start.byteIdx
+            | _ => s) s
+          | .AnnAssign _ (.Name tr _ _) .. => s.insert tr.start.byteIdx
+          | .FunctionDef dr .. | .AsyncFunctionDef dr .. | .ClassDef dr .. => s.insert dr.start.byteIdx
+          | _ => s) {}
+        classes := classes.push (k.val, b, own)
+  return out
+
 /-- The rejections of one module by the name rules, with the module's name context `c`
 (`nameContext`). -/
 def checkNamesWith (c : NameContext) (stmts : Array (stmt SourceRange)) (ns : Array Node) :
@@ -1216,7 +1305,8 @@ def checkNamesWith (c : NameContext) (stmts : Array (stmt SourceRange)) (ns : Ar
   -- A name that is a module on some runs only: its module-level checks can't follow it.
   let mixed := c.mixedModuleReads.map fun (x, r) =>
     rej c .rebinding r s!"a read of {x}, which may get a module or another value"
-  ns.flatMap (checkNameNode c) ++ checkModuleDunders c stmts ns ++ classes ++ patterns ++ mixed
+  ns.flatMap (checkNameNode c) ++ checkModuleDunders c stmts ns ++ classes ++ patterns ++ mixed ++
+    checkMangledNames c ns
 
 /-- The rejections of one module by the name rules. `own` gives the modules that specs declare
 and the program's own modules, with the names each admits, and `scopes` is the module's

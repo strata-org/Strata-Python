@@ -5,7 +5,8 @@
 21:24-21:29 by design stub-contract: the stub exception_base returning a type that the rule doesn't follow: the model class lib.B, because lib.B has the base builtins.Exception
 24:29-24:34 by design stub-contract: the stub library_class_field returning a type that the rule doesn't follow: the model class lib.U, because the field v of lib.U is re.Pattern, which the stub rule doesn't follow
 27:24-27:29 by design stub-contract: the stub function_field returning a type that the rule doesn't follow: the model class lib.F, because the field v of lib.F is lib.make, which the stub rule doesn't follow
-30:21-30:25 by design stub-contract: the stub not_a_class returning a type that the rule doesn't follow: make, imported from lib
+30:21-30:25 by design stub-contract: the stub not_a_class returning a type that the rule doesn't follow: make, a PySpec model function or ghost
+30:21-30:25 by design annotations: an annotation that isn't a type: make, a PySpec model function or ghost
 33:26-33:32 by design stub-contract: the stub typed_dict_field returning a type that the rule doesn't follow: the model class lib.TD, because the field v of lib.TD, at the key b, is Any
 36:21-36:27 by design stub-contract: the stub alias_field returning a type that the rule doesn't follow: the model class lib.AL, because the type alias lib.AnyAlias is Any
 39:24-39:30 by design stub-contract: the stub class_variable returning a type that the rule doesn't follow: the model class lib.CV, because the class variable K of lib.CV is make, which isn't a model class

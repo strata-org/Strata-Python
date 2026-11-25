@@ -87,6 +87,20 @@ def typingGeneric? : String → Option Bool
   | "TypedDict" | "Any" | "Never" | "NoReturn" => some false
   | _ => none
 
+/-- CPython 3.12's builtins that aren't classes: its functions and constants. -/
+def builtinNonTypes : List String :=
+  ["Ellipsis", "False", "None", "NotImplemented", "True", "__build_class__", "__debug__",
+   "__doc__", "__import__", "__name__", "__package__", "__spec__", "abs", "aiter", "all", "anext",
+   "any", "ascii", "bin", "breakpoint", "callable", "chr", "compile", "copyright", "credits",
+   "delattr", "dir", "divmod", "eval", "exec", "exit", "format", "getattr", "globals", "hasattr",
+   "hash", "help", "hex", "id", "input", "isinstance", "issubclass", "iter", "len", "license",
+   "locals", "max", "min", "next", "oct", "open", "ord", "pow", "print", "quit", "repr", "round",
+   "setattr", "sorted", "sum", "vars"]
+
+/-- The builtins that `builtinGeneric?` knows and that aren't classes (`builtinNonTypes`): the
+functions, which no annotation names. -/
+def builtinFunctions : List String := builtinNonTypes.filter (builtinGeneric? · == some false)
+
 /-! ## The stub's return type (CGEN-10)
 
 A stub's return type is closed when everything that the returned value can hold has a type that
@@ -109,7 +123,14 @@ inductive TypeTarget where
   | module (path : String)
   /-- A name that a PySpec model module binds to a model class. -/
   | model (module name : String)
-  /-- Anything that the rule doesn't follow, and why. -/
+  /-- A name that a PySpec model module binds to a type alias. -/
+  | modelAlias (module name : String)
+  /-- A value that is no type, e.g. a function, and why the rule doesn't follow it. -/
+  | notType (why : String)
+  /-- A member of a module without a model, a member of a model module other than a model class,
+  or a builtin that the pass doesn't admit, and why the rule doesn't follow it. -/
+  | unmodelled (why : String)
+  /-- Anything else that the rule doesn't follow, and why. -/
   | unfollowed (why : String)
 
 /-- What the name (`.inl`) or the expression (`.inr`) read in the program module `m` denotes. It
@@ -120,7 +141,12 @@ def typeTarget (p : ProgramInfo) : Nat → String → String ⊕ expr SourceRang
   | fuel + 1, m, .inl n =>
     let scope := ((p.modules.get? m).map (·.scope)).getD {}
     match (scope.getD n #[]).toList with
-    | [] => if (builtinGeneric? n).isSome then .builtin n else .unfollowed s!"{n}, which nothing binds"
+    | [] =>
+      let why := s!"{n}, which nothing binds"
+      if (builtinGeneric? n).isSome then .builtin n
+      else if builtinNonTypes.contains n then .notType s!"the builtin {n}, which isn't a class"
+      else if allBuiltinsSet.contains n then .unmodelled why
+      else .unfollowed why
     | [b] => match b.source with
       | .cls => .cls m n
       | .assign v => typeTarget p fuel m (.inr v)
@@ -129,12 +155,15 @@ def typeTarget (p : ProgramInfo) : Nat → String → String ⊕ expr SourceRang
         if p.modules.contains s!"{pm}.{x}" then
           match p.imports.fromRead pm x with
           | .submodule => .module s!"{pm}.{x}"
-          | .unknown => .unfollowed s!"{n}: {p.imports.unknownReason pm x}"
+          | .unknown => .unmodelled s!"{n}: {p.imports.unknownReason pm x}"
         else if p.modules.contains pm then typeTarget p fuel pm (.inl x)
         else if p.modelClasses.contains (pm, x) then .model pm x
-        else .unfollowed s!"{n}, imported from {pm}"
+        else if p.modelAliases.contains (pm, x) then .modelAlias pm x
+        else if p.modelValues.contains (pm, x) then .notType s!"{n}, a PySpec model function or ghost"
+        else .unmodelled s!"{n}, imported from {pm}"
       | .importModule path => .module path
-      | .fn | .other => .unfollowed s!"{n}, which isn't a class or an alias"
+      | .fn => .notType s!"{n}, which isn't a class or an alias"
+      | .other => .unfollowed s!"{n}, which isn't a class or an alias"
     | _ => .unfollowed s!"{n}, which the module binds more than once"
   | fuel + 1, m, .inr e => match e with
     | .Name _ x _ => typeTarget p fuel m (.inl x.val)
@@ -144,7 +173,7 @@ def typeTarget (p : ProgramInfo) : Nat → String → String ⊕ expr SourceRang
         if p.modules.contains s!"{q}.{a.val}" then
           match p.imports.read m e.ann.start.byteIdx q a.val with
           | .submodule => .module s!"{q}.{a.val}"
-          | .unknown => .unfollowed s!"{q}.{a.val}: {p.imports.unknownReason q a.val}"
+          | .unknown => .unmodelled s!"{q}.{a.val}: {p.imports.unknownReason q a.val}"
         else if p.modules.contains q then typeTarget p fuel q (.inl a.val)
         -- A model submodule, as for a program module. A package without a model may bind `a`, but
         -- `unmodelled-member` rejects that read already, so the stub rule follows the submodule.
@@ -153,17 +182,18 @@ def typeTarget (p : ProgramInfo) : Nat → String → String ⊕ expr SourceRang
             else .submodule
           match read with
           | .submodule => .module s!"{q}.{a.val}"
-          | .unknown => .unfollowed s!"{q}.{a.val}: {p.imports.unknownReason q a.val}"
+          | .unknown => .unmodelled s!"{q}.{a.val}: {p.imports.unknownReason q a.val}"
         else if p.modelClasses.contains (q, a.val) then .model q a.val
-        else .unfollowed s!"{q}.{a.val}"
+        else if p.modelAliases.contains (q, a.val) then .modelAlias q a.val
+        else if p.modelValues.contains (q, a.val) then .notType s!"{q}.{a.val}, a PySpec model function or ghost"
+        else .unmodelled s!"{q}.{a.val}"
       | _ => .unfollowed s!"the attribute {a.val} of something other than a module"
     | e => .alias m e
 
-/-- The class statement `k` of the top level of the program module `m`. -/
+/-- The class statement `k` of the top level of the program module `m`, the first one if two
+bind `k`. -/
 def classStmt? (p : ProgramInfo) (m k : String) : Option (stmt SourceRange) :=
-  ((p.modules.get? m).map (·.stmts)).getD #[] |>.find? fun
-    | .ClassDef _ n .. => n.val == k
-    | _ => false
+  (p.modules.get? m).bind (·.classStmts.get? k)
 
 /-- Whether a class statement declares a generic: with PEP 695 type parameters, or with a base
 that subscripts `Generic`. -/
@@ -173,20 +203,6 @@ def isUserGeneric : stmt SourceRange → Bool
       | .Subscript _ (.Name _ g _) _ _ | .Subscript _ (.Attribute _ _ g _) _ _ => g.val == "Generic"
       | _ => false
   | _ => false
-
-/-- CPython 3.12's builtins that aren't classes: its functions and constants. -/
-def builtinNonTypes : List String :=
-  ["Ellipsis", "False", "None", "NotImplemented", "True", "__build_class__", "__debug__",
-   "__doc__", "__import__", "__name__", "__package__", "__spec__", "abs", "aiter", "all", "anext",
-   "any", "ascii", "bin", "breakpoint", "callable", "chr", "compile", "copyright", "credits",
-   "delattr", "dir", "divmod", "eval", "exec", "exit", "format", "getattr", "globals", "hasattr",
-   "hash", "help", "hex", "id", "input", "isinstance", "issubclass", "iter", "len", "license",
-   "locals", "max", "min", "next", "oct", "open", "ord", "pow", "print", "quit", "repr", "round",
-   "setattr", "sorted", "sum", "vars"]
-
-/-- The builtins that `builtinGeneric?` knows and that aren't classes (`builtinNonTypes`): the
-functions, which no annotation names. -/
-def builtinFunctions : List String := builtinNonTypes.filter (builtinGeneric? · == some false)
 
 /-- Why a part of a stub's return type is open. -/
 inductive OpenReason where
@@ -300,8 +316,10 @@ def openStores (p : ProgramInfo) (m : String) (cs : stmt SourceRange) :
     Array (OpenReason × SourceRange) :=
   match cs with
   | .ClassDef _ k _ _ body _ _ =>
-    let annotated := annotatedFields p m k.val
-    (methodStores k.val body.val).filterMap (fun (x, r, isSelf, _) =>
+    let stores := methodStores k.val body.val
+    -- Only a store of an instance field reads the fields that the class and its bases annotate.
+    let annotated := if stores.any (·.2.2.1) then annotatedFields p m k.val else {}
+    stores.filterMap (fun (x, r, isSelf, _) =>
       if !isSelf then some (.unfollowed s!"the attribute store of {x} through something other than the method's instance parameter", r)
       else if annotated.contains x then none
       else some (.unannotatedField x, r)) ++
@@ -358,24 +376,6 @@ def tupleArgs (isTuple : Bool) (args : Array (expr SourceRange)) : Array (expr S
   match args.back? with
   | some (.Constant _ (.ConEllipsis _) _) => if isTuple && args.size ≥ 2 then args.pop else args
   | _ => args
-
-/-- The program classes that derive from the class `k` of module `m`, directly or not, as
-`(module, name)`, or `none` if the walk doesn't visit them all within `rounds?` rounds. Each class
-is visited once, so `p.classes.size + 1` rounds, the default, suffice. -/
-def subclassesOf (p : ProgramInfo) (m k : String) (rounds? : Option Nat := none) :
-    Option (Array (String × String)) := Id.run do
-  let mut out : Array (String × String) := #[]
-  let mut work : Array (String × String) := #[(m, k)]
-  let mut seen : Std.HashSet (String × String) := {(m, k)}
-  for _ in [0:rounds?.getD (p.classes.size + 1)] do
-    let some (cm, ck) := work.back? | break
-    work := work.pop
-    for sub in p.subclasses.getD s!"{cm}:{ck}" #[] do
-      if !seen.contains sub then
-        seen := seen.insert sub
-        out := out.push sub
-        work := work.push sub
-  return if work.isEmpty then some out else none
 
 /-- What a PySpec type refers to, for the stub rule: why it is open, or a name that the model
 table resolves. -/
@@ -717,6 +717,24 @@ def modelTypeOpen (t : Model.Table) (openness : Std.HashMap String (Option Strin
       | none => some s!"{place} is {id}, which the stub rule doesn't follow") <|>
   if position == .returned then irReturnOpen t place ty else irFieldOpen place irFactFuel ty
 
+/-- The entry of the model table `t` that the name `name` of module `m` stands for, following imports
+through at most `fuel` modules. -/
+def modelEntryAt (t : Model.Table) (m name : String) : Nat → Option Model.Entry
+  | 0 => none
+  | fuel + 1 =>
+    match t.find? m name with
+    | some (.imported src) => modelEntryAt t (toString src.pythonModule) src.name fuel
+    | e => e
+
+/-- The names of the model table `t` that stand for a type alias, and those that stand for a function
+or a ghost, as `(module, name)`. -/
+def modelMemberKinds (t : Model.Table) : Std.HashSet (String × String) × Std.HashSet (String × String) :=
+  t.modules.foldl (fun acc (m, es) => es.foldl (fun (as, vs) (n, _) =>
+    match modelEntryAt t m n (t.index.size + 1) with
+    | some (.alias _) => (as.insert (m, n), vs)
+    | some (.func ..) | some (.ghost _) => (as, vs.insert (m, n))
+    | _ => (as, vs)) acc) ({}, {})
+
 /-- The names of the model table `t` that stand for a model class, as `(module, name)`, each with
 why the class is open for the stub rule, as `openness` (`modelOpenness t`) says, or `none`. -/
 def modelClassTable (t : Model.Table) (openness : Std.HashMap String (Option String)) :
@@ -726,10 +744,34 @@ def modelClassTable (t : Model.Table) (openness : Std.HashMap String (Option Str
     | some (.inl k) => acc.insert (m, n) ((openness.getD k none).map (s!"the model class {k}, because {·}"))
     | _ => acc) acc) {}
 
+/-- The class `k` of module `m` and the program classes that derive from it, directly or not, that
+`seen` doesn't hold, each once, as `(module, name)`, with `seen` updated, and whether the walk
+visited them all within `rounds?` rounds. Each class is visited once, so `p.classes.size + 1`
+rounds, the default, suffice. The walk doesn't enter a class that `seen` holds: a caller that
+adds each class only with its subclasses (`openParts`) has them in `seen` already. So the walks of
+one caller take each class once. -/
+def unseenSubclasses (p : ProgramInfo) (seen : Std.HashSet (String × String)) (m k : String)
+    (rounds? : Option Nat := none) :
+    Array (String × String) × Std.HashSet (String × String) × Bool := Id.run do
+  if seen.contains (m, k) then return (#[], seen, true)
+  let mut seen := seen.insert (m, k)
+  let mut out : Array (String × String) := #[(m, k)]
+  let mut work : Array (String × String) := #[(m, k)]
+  for _ in [0:rounds?.getD (p.classes.size + 1)] do
+    let some (cm, ck) := work.back? | break
+    work := work.pop
+    for sub in p.subclasses.getD s!"{cm}:{ck}" #[] do
+      if !seen.contains sub then
+        seen := seen.insert sub
+        out := out.push sub
+        work := work.push sub
+  return (out, seen, work.isEmpty)
+
 /-- The open parts of the annotation `a` of a stub in the program module `m`. With `deep`, the
-walk also enters the classes it reaches: their bases and fields. A string in a field annotation
-that is a plain name, as in `next: Optional["Node"]`, is followed as that name. Each type
-expression and each class is visited once, so a recursive class ends. -/
+walk also enters the classes it reaches and their subclasses: their bases and fields. A string in
+a field annotation that is a plain name, as in `next: Optional["Node"]`, is followed as that name.
+Each type expression and each class is visited once, so a recursive class ends, and the work is
+linear in the classes that the walk reaches. -/
 def openParts (p : ProgramInfo) (m : String) (a : expr SourceRange) (deep : Bool := true)
     (limit? : Option Nat := none) : Array OpenPart := Id.run do
   let totalNames := p.modules.fold (fun s _ mi => s + mi.scope.size) 0
@@ -784,12 +826,11 @@ def openParts (p : ProgramInfo) (m : String) (a : expr SourceRange) (deep : Bool
           if isUserGeneric cs then out := out.push (part .bareGeneric)
           else if deep then
             -- A value of class `k` may be an instance of any subclass of `k`.
-            let subs := subclassesOf p cm k
-            if subs.isNone then
+            let (subs, seen', all) := unseenSubclasses p seenClasses cm k
+            seenClasses := seen'
+            if !all then
               out := out.push (part (.unfollowed s!"the subclasses of the class {k}, which the rule couldn't all visit"))
-            for (sm, sk) in #[(cm, k)] ++ subs.getD #[] do
-              if seenClasses.contains (sm, sk) then continue
-              seenClasses := seenClasses.insert (sm, sk)
+            for (sm, sk) in subs do
               if let some scs := classStmt? p sm sk then
                 let (items, opens) := classWork p sm scs
                 work := work ++ items
@@ -799,7 +840,8 @@ def openParts (p : ProgramInfo) (m : String) (a : expr SourceRange) (deep : Bool
       | .model q k =>
         if deep then
           if let some (some why) := p.modelClasses[(q, k)]? then out := out.push (part (.openModelClass why))
-      | .unfollowed why => out := out.push (part (.unfollowed why))
+      | .modelAlias q k => out := out.push (part (.unfollowed s!"{q}.{k}"))
+      | .notType why | .unmodelled why | .unfollowed why => out := out.push (part (.unfollowed why))
     | none =>
     match it.e with
     | .Subscript _ v i _ =>
@@ -829,12 +871,11 @@ def openParts (p : ProgramInfo) (m : String) (a : expr SourceRange) (deep : Bool
           if isUserGeneric cs then
             work := work ++ args.map item
             if deep then
-              let subs := subclassesOf p cm k
-              if subs.isNone then
+              let (subs, seen', all) := unseenSubclasses p seenClasses cm k
+              seenClasses := seen'
+              if !all then
                 out := out.push (part (.unfollowed s!"the subclasses of the class {k}, which the rule couldn't all visit"))
-              for (sm, sk) in #[(cm, k)] ++ subs.getD #[] do
-                if seenClasses.contains (sm, sk) then continue
-                seenClasses := seenClasses.insert (sm, sk)
+              for (sm, sk) in subs do
                 if let some scs := classStmt? p sm sk then
                   let (items, opens) := classWork p sm scs
                   work := work ++ items
@@ -1399,10 +1440,14 @@ def classSubscript (cs : stmt SourceRange) (keepClass : expr SourceRange → Boo
   | _ => .unknown
 
 /-- The program module that `e`, read in the program module `m`, denotes: a name bound once by an
-import, or a submodule of one. -/
+import of a module (`import p`) or of a submodule (`from p import q`, `import p.q as q`), or a
+submodule of one. -/
 def annModule? (p : ProgramInfo) (m : String) : expr SourceRange → Option String
   | .Name _ v _ => match p.onlyBinding? m v.val with
     | some { source := .importModule path, .. } => some path
+    | some { source := .importMember pm x, .. } =>
+      if p.modules.contains s!"{pm}.{x}" && p.imports.fromRead pm x == .submodule then some s!"{pm}.{x}"
+      else Option.none
     | _ => Option.none
   | .Attribute r v a _ => (annModule? p m v).bind fun q =>
     if p.modules.contains s!"{q}.{a.val}" && p.imports.read m r.start.byteIdx q a.val == .submodule
@@ -1420,9 +1465,19 @@ def boundOnceAtTopLevel (p : ProgramInfo) (path y : String) : Bool :=
     | _ => false
   | Option.none => false
 
-/-- A problem of an annotation: where it is, what it is, and whether CPython 3.12 raises on it
-(`true`) or the rules only don't model it yet (`false`). -/
-abbrev AnnProblem := SourceRange × String × Bool
+/-- A problem of an annotation: where it is, what it is, whether CPython 3.12 raises on it
+(`true`) or the rules only don't model it yet (`false`), and the innermost alias whose value has
+it, if it is in an alias's value. -/
+abbrev AnnProblem := SourceRange × String × Bool × Option String
+
+/-- What `annKind` has computed: the kinds and problems of the aliases that it has followed, by
+the alias's module and the range of its value, and the kinds of the program classes, by module
+and name. An alias or a class that is being followed has the entry `.unknown`, which running out
+of fuel gives too, so an alias that reads itself, or a class among its own bases, stops there:
+each alias's value and each class's bases are followed at most once. -/
+structure KindMemo where
+  aliases : Std.HashMap (String × Nat × Nat) (AnnKind × Array AnnProblem) := {}
+  classes : Std.HashMap (String × String) AnnKind := {}
 
 mutual
 
@@ -1436,32 +1491,39 @@ compiles it (`List["class"]`); or a form that the rules don't follow, e.g. `Call
 Names are followed through aliases bound once by an assignment and through imports of program
 modules; a member of another program module that isn't bound once outside compound statements
 (`boundOnceAtTopLevel`) is `unknown`, and `checkAnnotationNames` rejects it. An alias's problems
-are reported at the name that reads it.
+are reported at the name that reads it, at most one per read, and each alias and each class is
+followed once (`KindMemo`).
 `Literal[...]`'s arguments, and `Annotated`'s after the first, are values, which aren't checked.
-`fuel` bounds the steps; running out gives `unknown`. -/
-def annKind (p : ProgramInfo) (m : String) : Nat → expr SourceRange → AnnKind × Array AnnProblem
-  | 0, _ => (.unknown, #[])
+A string that spells a chain, e.g. `"E"`, gets the chain's problems, as a later stage reads it as
+that chain. `fuel` bounds the steps; running out gives `unknown`. -/
+def annKind (p : ProgramInfo) (m : String) : Nat → expr SourceRange →
+    StateM KindMemo (AnnKind × Array AnnProblem)
+  | 0, _ => pure (.unknown, #[])
   | fuel + 1, e =>
     match e with
-    | .Constant _ (.ConNone _) _ => (.none, #[])
-    | .Constant _ (.ConString _ s) _ => (.str !(isNoExpression s.val), #[])
-    | .Constant .. => (.notType, #[])
+    | .Constant _ (.ConNone _) _ => pure (.none, #[])
+    -- A later stage reads the chain that a string spells as that chain, so it gets the chain's
+    -- problems too.
+    | .Constant _ (.ConString _ s) _ => match stringChain? e.ann s.val with
+      | some c => return (.str true, (← annKind p m fuel c).2)
+      | Option.none => pure (.str !(isNoExpression s.val), #[])
+    | .Constant .. => pure (.notType, #[])
     | .Name r x _ => nameKind p m fuel x.val r
     | .Attribute r v y _ => match annModule? p m v with
-      | some "typing" => (typingKind y.val, #[])
+      | some "typing" => pure (typingKind y.val, #[])
       | some path =>
         if !p.modules.contains path then
-          if p.modelClasses.contains (path, y.val) then (.cls .unknown, #[]) else (.unknown, #[])
+          pure (if p.modelClasses.contains (path, y.val) then (.cls .unknown, #[]) else (.unknown, #[]))
         else if boundOnceAtTopLevel p path y.val then nameKind p path fuel y.val r
-        else (.unknown, #[])
-      | Option.none => (.unknown, #[])
-    | .BinOp r l (.BitOr _) x =>
-      let (kl, pl) := annKind p m fuel l
-      let (kx, px) := annKind p m fuel x
+        else pure (.unknown, #[])
+      | Option.none => pure (.unknown, #[])
+    | .BinOp r l (.BitOr _) x => do
+      let (kl, pl) ← annKind p m fuel l
+      let (kx, px) ← annKind p m fuel x
       let ps := pl ++ px
-      let err (why : String) : AnnKind × Array AnnProblem := (.unknown, ps.push (r, why, true))
-      let notYet (why : String) : AnnKind × Array AnnProblem := (.unknown, ps.push (r, why, false))
-      match kl.special?, kx.special? with
+      let err (why : String) : AnnKind × Array AnnProblem := (.unknown, ps.push (r, why, true, Option.none))
+      let notYet (why : String) : AnnKind × Array AnnProblem := (.unknown, ps.push (r, why, false, Option.none))
+      pure <| match kl.special?, kx.special? with
       | some y, _ | _, some y => err s!"the special form {y} as an operand of |"
       | Option.none, Option.none =>
       match kl, kx with
@@ -1481,24 +1543,26 @@ def annKind (p : ProgramInfo) (m : String) : Nat → expr SourceRange → AnnKin
             notYet "an operand of | that the rules don't follow"
           else err "an operand of | that isn't a type"
         else (.otherClass, ps)
-    | .Subscript r v i _ =>
+    | .Subscript r v i _ => do
       let args : Array (expr SourceRange) := match i with
         | .Tuple _ es _ => es.val
         | _ => #[i]
       let isTuple := match i with
         | .Tuple .. => true
         | _ => false
+      -- The arguments' kinds and problems, each computed once.
+      let argKinds ← args.mapM fun a => match a with
+        | .List .. | .Constant _ (.ConEllipsis _) _ => pure (AnnKind.unknown, #[])
+        | a => annKind p m fuel a
       -- The arguments' problems. A typing generic (`typing`) raises on a special form, except on
       -- a qualifier as `Annotated`'s first argument (`annotated`); a typing or a user generic
-      -- (`strings`) raises on a string that is no expression.
-      let argProblems (typing annotated strings : Bool) (as : Array (expr SourceRange)) :
-          Array AnnProblem :=
-        as.foldl (fun acc a =>
+      -- (`strings`) raises on a string that is no expression. Only the first `n` arguments count.
+      let argProblems (typing annotated strings : Bool) (n : Nat := args.size) : Array AnnProblem :=
+        (args.zip argKinds |>.extract 0 n).foldl (fun acc (a, k, ps) =>
           match a with
           -- `Callable`'s parameter list, and `Tuple`'s `...`, are no types of their own.
           | .List .. | .Constant _ (.ConEllipsis _) _ => acc
           | a =>
-            let (k, ps) := annKind p m fuel a
             let acc := acc ++ ps
             let special : Option String := match k with
               | .typingForm "Generic" => some "Generic"
@@ -1506,14 +1570,15 @@ def annKind (p : ProgramInfo) (m : String) : Nat → expr SourceRange → AnnKin
               | k => if annotated && k.isQualifier then Option.none else k.special?
             match k, special with
             | .str false, _ =>
-              if strings then acc.push (a.ann, "a string that is no expression, as an argument of a generic", true)
+              if strings then acc.push (a.ann, "a string that is no expression, as an argument of a generic", true, Option.none)
               else acc
             | _, some y =>
-              if typing then acc.push (a.ann, s!"the special form {y} as an argument of a typing generic", true)
+              if typing then acc.push (a.ann, s!"the special form {y} as an argument of a typing generic", true, Option.none)
               else acc
             | _, _ => acc) #[]
-      match annKind p m fuel v with
-      | (.typingForm y, _) =>
+      let (kv, _) ← annKind p m fuel v
+      pure <| match kv with
+      | .typingForm y =>
         if y == "Literal" then (.typingAlias, #[])
         else
           let arity : Option (Nat × Nat) := match y with
@@ -1525,134 +1590,789 @@ def annKind (p : ProgramInfo) (m : String) : Nat → expr SourceRange → AnnKin
           let ps := match arity with
             | some (lo, hi) =>
               if args.size < lo || args.size > hi then
-                #[(r, s!"{y} with {args.size} type arguments{if isTuple && typingSingleArgument.contains y then ", as a tuple" else ""}", true)]
+                #[(r, s!"{y} with {args.size} type arguments{if isTuple && typingSingleArgument.contains y then ", as a tuple" else ""}", true, Option.none)]
               else #[]
             | Option.none => #[]
+          -- `Tuple[()]` stands for the type of the empty tuple, as `tuple[()]` does, which the rules
+          -- don't model yet.
+          let ps := if y == "Tuple" && args.isEmpty then
+              ps.push (r, "Tuple with 0 type arguments", false, Option.none)
+            else ps
           -- `Annotated`'s arguments after the first are values.
-          let ps := ps ++ (if y == "Annotated" then argProblems true true true (args.extract 0 1)
-            else argProblems true false true args)
+          let ps := ps ++ (if y == "Annotated" then argProblems true true true 1
+            else argProblems true false true)
           if y == "ClassVar" || y == "Final" then
-            (.specialSub s!"{y}[...]", ps.push (r, s!"a subscript of {y}, which the rules don't model yet", false))
+            (.specialSub s!"{y}[...]", ps.push (r, s!"a subscript of {y}, which the rules don't model yet", false, Option.none))
           else match typingGeneric? y with
             | some true => (.typingAlias, ps)
-            | some false => (.unknown, ps.push (r, s!"a subscript of {y}, which isn't generic", true))
-            | Option.none => (.unknown, ps.push (r, s!"a subscript of {y}, which the rules don't model yet", false))
-      | (.builtinClass x, _) =>
+            | some false => (.unknown, ps.push (r, s!"a subscript of {y}, which isn't generic", true, Option.none))
+            | Option.none => (.unknown, ps.push (r, s!"a subscript of {y}, which the rules don't model yet", false, Option.none))
+      | .builtinClass x =>
         if builtinGeneric? x == some true then
           let arity := match x with
             | "dict" => (2, 2)
             | "tuple" => (1, 1000000)
             | _ => (1, 1)
           let ps := if args.size < arity.1 || args.size > arity.2 then
-              #[(r, s!"{x} with {args.size} type arguments", false)] else #[]
-          (.builtinAlias, ps ++ argProblems false false false args)
-        else (.unknown, #[(r, s!"a subscript of {x}, which isn't generic", true)])
-      | (.cls .typingAlias, _) => (.typingAlias, argProblems false false true args)
-      | (.cls .builtinAlias, _) => (.builtinAlias, argProblems false false false args)
-      | (.cls .raises, _) => (.unknown, #[(r, "a subscript of a class that isn't generic", true)])
-      | (.cls .unknown, _) =>
-        (.unknown, #[(r, "a subscript of a class that the rules don't model yet", false)])
-      | (.notType, _) => (.unknown, #[(r, "a subscript of a value that isn't a type", true)])
-      | (.typingAlias, _) | (.builtinAlias, _) | (.specialSub _, _) =>
-        (.unknown, #[(r, "a subscript of a type that is already subscripted", true)])
-      | (.none, _) | (.str _, _) | (.otherClass, _) =>
-        (.unknown, #[(r, "a subscript of a value that isn't generic", true)])
-      | (.unknown, _) => (.unknown, #[(r, "a subscript of something that the rules don't follow", false)])
-    | _ => (.unknown, #[])
+              #[(r, s!"{x} with {args.size} type arguments", false, Option.none)] else #[]
+          (.builtinAlias, ps ++ argProblems false false false)
+        else (.unknown, #[(r, s!"a subscript of {x}, which isn't generic", true, Option.none)])
+      | .cls .typingAlias => (.typingAlias, argProblems false false true)
+      -- `class K(list)` makes `K[int]` a `types.GenericAlias`, but `K` declares no type parameters.
+      | .cls .builtinAlias => (.builtinAlias, (argProblems false false false).push
+          (r, "a subscript of a class that declares no type parameters", false, Option.none))
+      | .cls .raises => (.unknown, #[(r, "a subscript of a class that isn't generic", true, Option.none)])
+      | .cls .unknown =>
+        (.unknown, #[(r, "a subscript of a class that the rules don't model yet", false, Option.none)])
+      | .notType => (.unknown, #[(r, "a subscript of a value that isn't a type", true, Option.none)])
+      | .typingAlias | .builtinAlias | .specialSub _ =>
+        (.unknown, #[(r, "a subscript of a type that is already subscripted", true, Option.none)])
+      | .none | .str _ | .otherClass =>
+        (.unknown, #[(r, "a subscript of a value that isn't generic", true, Option.none)])
+      | .unknown => (.unknown, #[(r, "a subscript of something that the rules don't follow", false, Option.none)])
+    | _ => pure (.unknown, #[])
 
 /-- What the name `x`, read at `r` in the program module `m`, denotes (`annKind`). -/
-def nameKind (p : ProgramInfo) (m : String) : Nat → String → SourceRange → AnnKind × Array AnnProblem
-  | 0, _, _ => (.unknown, #[])
+def nameKind (p : ProgramInfo) (m : String) : Nat → String → SourceRange →
+    StateM KindMemo (AnnKind × Array AnnProblem)
+  | 0, _, _ => pure (.unknown, #[])
   | fuel + 1, x, r =>
     let scope := ((p.modules.get? m).map (·.scope)).getD {}
     match scope.getD x #[] with
     | #[] =>
-      if builtinGeneric? x == some true then (.builtinClass x, #[])
+      pure <| if builtinGeneric? x == some true then (.builtinClass x, #[])
       else if builtinNonTypes.contains x then (.notType, #[])
       else if allBuiltinsSet.contains x then (.builtinClass x, #[])
       else (.unknown, #[])
     | #[b] => match b.source with
-      | .importMember "typing" y => (typingKind y, #[])
+      | .importMember "typing" y => pure (typingKind y, #[])
       | .importMember pm y =>
         if p.modules.contains pm then nameKind p pm fuel y r
-        else if p.modelClasses.contains (pm, y) then (.cls .unknown, #[])
-        else (.unknown, #[])
-      | .importModule _ => (.notType, #[])
-      | .assign v =>
-        -- The alias's problems are reported where it is read.
-        let (k, ps) := annKind p m fuel v
-        (k, ps.map fun (_, why, raises) => (r, s!"the alias {x}: {why}", raises))
-      | .cls =>
-        match classStmt? p m x with
-        | some cs =>
-          (.cls (classSubscript cs (keepsClass p fuel m {}) (annKind p m fuel · |>.1)), #[])
-        | Option.none => (.unknown, #[])
-      | .fn => (.notType, #[])
-      | _ => (.unknown, #[])
-    | _ => (.unknown, #[])
+        else pure (if p.modelClasses.contains (pm, y) then (.cls .unknown, #[]) else (.unknown, #[]))
+      | .importModule _ => pure (.notType, #[])
+      | .assign v => do
+        let key := (m, v.ann.start.byteIdx, v.ann.stop.byteIdx)
+        let (k, ps) ← match (← get).aliases[key]? with
+          | some kp => pure kp
+          | Option.none => do
+            modify fun s => { s with aliases := s.aliases.insert key (.unknown, #[]) }
+            let kp ← annKind p m fuel v
+            modify fun s => { s with aliases := s.aliases.insert key kp }
+            pure kp
+        -- One of the alias's problems is reported where it is read, one on which CPython raises if
+        -- there is one, so that each read gives at most one line however many problems the
+        -- alias's value has. It names the innermost alias whose value has it.
+        let best := (ps.find? (·.2.2.1)) <|> ps[0]?
+        pure (k, best.toArray.map fun (_, why, raises, inner) => (r, why, raises, some (inner.getD x)))
+      | .cls => do
+        if let some k := (← get).classes[(m, x)]? then return (k, #[])
+        modify fun s => { s with classes := s.classes.insert (m, x) .unknown }
+        let k ← match classStmt? p m x with
+          | some (cs@(.ClassDef _ _ bases _ _ _ _)) => do
+            let kinds ← bases.val.mapM fun b => return (b.ann, (← annKind p m fuel b).1)
+            let baseKind (b : expr SourceRange) : AnnKind :=
+              ((kinds.find? (·.1 == b.ann)).map (·.2)).getD .unknown
+            pure (.cls (classSubscript cs (keepsClass p fuel m {}) baseKind))
+          | _ => pure .unknown
+        modify fun s => { s with classes := s.classes.insert (m, x) k }
+        return (k, #[])
+      | .fn => pure (.notType, #[])
+      | _ => pure (.unknown, #[])
+    | _ => pure (.unknown, #[])
 
 end
 
-/-- The problems of the annotation `a` of the program module `m` (`annKind`). -/
+/-- The problems of the annotation `a` of the program module `m` (`annKind`), with the aliases
+already followed in `memo`. -/
 def annotationEvalProblems (p : ProgramInfo) (m : String) (a : expr SourceRange) :
-    Array AnnProblem :=
+    StateM KindMemo (Array AnnProblem) := do
   let size := p.modules.fold (fun n _ mi => n + mi.nodes.size) 0
-  (annKind p m (4 * (size + (walkExpr #[] a).size) + 8) a).2
+  return (← annKind p m (4 * (size + (walkExpr #[] a).size) + 8) a).2
 
-/-- The rejections of ANNO-1's rule until the pass checks its rules R1 to R7: each name that an
-evaluated annotation reads is a builtin, or is bound exactly once in the module's scope, by a statement of the module
-body that isn't a compound statement and ends before the annotation, and never deleted or stored
-through `global` or `nonlocal`; and no function or class scope around the annotation binds it.
-Each member of another program module that it reads is bound once at that module's top level
-(`boundOnceAtTopLevel`).
-Evaluated annotations are those of a function's parameters and return, and of an annotated
-assignment outside a function's body. A string annotation isn't evaluated. Each evaluated
-annotation must also evaluate in CPython 3.12 (`annotationEvalProblems`). `scopes` is the
-module's `scopeTable`. -/
+/-! ## Annotations as specs (ANNO-1)
+
+Later stages read every annotation as a spec, also those that CPython 3.12 doesn't evaluate:
+those inside function bodies, and string annotations. So each name of an annotation must stand
+for a type that the rules model, bound once. -/
+
+/-- The name that an attribute chain starts with, and its range. -/
+def chainRoot? : expr SourceRange → Option (String × SourceRange)
+  | .Name r x _ => some (x.val, r)
+  | .Attribute _ v _ _ => chainRoot? v
+  | _ => none
+
+/-- A part of an annotation. -/
+inductive AnnPart where
+  /-- A name or an attribute chain in a type position, also the expression that a subscript
+  subscripts (`head`) and the chain that a string spells (`fromString`). -/
+  | leaf (e : expr SourceRange) (head fromString : Bool)
+  /-- An argument of `Literal[...]`, a value. -/
+  | literalArg (e : expr SourceRange)
+  /-- `Annotated`'s metadata, a value. -/
+  | value (e : expr SourceRange)
+  /-- Any other form in a type position, e.g. a constant or a string that isn't a dotted name. -/
+  | other (e : expr SourceRange)
+
+/-- Whether `e` is `...`. -/
+def isEllipsis : expr SourceRange → Bool
+  | .Constant _ (.ConEllipsis _) _ => true
+  | _ => false
+
+/-- The parts of the annotation part `e` of the program module `m` (`AnnPart`). A subscript's
+arguments are `Literal` values or `Annotated` metadata when what it subscripts is `typing.Literal`
+or `typing.Annotated`, as `typeTarget` resolves it with `fuel`, whatever its spelling. A list is
+a type expression only as `Callable`'s parameters (`params`), and `...` only as those or as the
+second of exactly two arguments of a tuple type, as in `tuple[int, ...]`. A tuple inside a
+subscript's arguments, as in `List[(int, str),]`, and `Literal[()]` are no type expressions. -/
+def annParts (p : ProgramInfo) (m : String) (fuel : Nat) (params : Bool) :
+    expr SourceRange → Array AnnPart
+  | e@(.Name ..) | e@(.Attribute ..) => #[.leaf e false false]
+  | .Subscript _ v i _ =>
+    let head : Array AnnPart := match v with
+      | .Name .. | .Attribute .. => #[.leaf v true false]
+      | v => #[.other v]
+    let target := typeTarget p fuel m (.inr v)
+    let callable := match target with
+      | .typing "Callable" => true
+      | _ => false
+    let tupleType := match target with
+      | .typing "Tuple" | .builtin "tuple" => true
+      | _ => false
+    let args : Array AnnPart := match target, i with
+      | .typing "Literal", .Tuple _ es _ => if es.val.isEmpty then #[.other i] else es.val.map .literalArg
+      | .typing "Literal", i => #[.literalArg i]
+      | .typing "Annotated", .Tuple _ es _ => es.val.attach.toList.zipIdx.toArray.flatMap fun (⟨x, _⟩, j) =>
+        if j == 0 then annParts p m fuel false x else #[.value x]
+      | _, .Tuple _ es _ => es.val.attach.toList.zipIdx.toArray.flatMap fun (⟨x, _⟩, j) =>
+        if isEllipsis x then
+          if (tupleType && es.val.size == 2 && j == 1) || (callable && j == 0) then #[] else #[.other x]
+        else annParts p m fuel (callable && j == 0) x
+      | _, i => if isEllipsis i then #[.other i] else annParts p m fuel false i
+    head ++ args
+  | .BinOp _ l (.BitOr _) r => annParts p m fuel false l ++ annParts p m fuel false r
+  | e@(.List _ es _) =>
+    if params then es.val.attach.flatMap fun ⟨x, _⟩ => annParts p m fuel false x
+    else #[.other e]
+  | e@(.Constant _ (.ConString _ s) _) =>
+    if s.val == "None" then #[]
+    else match stringChain? e.ann s.val with
+      | some c => #[.leaf c false true]
+      | none => #[.other e]
+  | .Constant _ (.ConNone _) _ => #[]
+  | e => #[.other e]
+termination_by e => sizeOf e
+decreasing_by
+  all_goals simp_wf
+  all_goals (try have := ann_mem_sizeOf ‹_ ∈ _›)
+  all_goals (try have := List.sizeOf_lt_of_mem ‹_ ∈ _›)
+  all_goals omega
+
+/-- A problem of an annotation's part: whether it is no type at all (`true`, by design) or a type
+that the rules don't model yet (`false`), and why. -/
+abbrev PartProblem := Bool × String
+
+/-- A problem of an alias's value (`PartProblem`), with the name of the alias whose own value has
+it: for an alias of an alias, the innermost one. -/
+abbrev AliasProblem := PartProblem × String
+
+/-- The problems of the aliases that `aliasProblem` has checked, by the alias's module and the
+range of its value. An alias that is being checked has the entry of an alias that reads itself, so
+each alias's value is checked at most once. -/
+abbrev ProblemMemo := Std.HashMap (String × Nat × Nat) (Option AliasProblem)
+
+/-- Why the attribute chain `e` of the program module `m` reads a member of another program
+module that it doesn't bind exactly once at its top level, outside compound statements, if it
+does. -/
+def memberProblem (p : ProgramInfo) (m : String) : expr SourceRange → Option String
+  | e@(.Attribute _ v y _) => (annModule? p m v).bind fun path =>
+    if p.modules.contains path && (annModule? p m e).isNone && !boundOnceAtTopLevel p path y.val then
+      some s!"{path} doesn't bind {y.val} exactly once, outside compound statements"
+    else none
+  | _ => none
+
+/-- Why `Annotated`'s metadata `x`, read in the program module `m`, may run code, if it may: only
+a constant, a name and an attribute chain of a module are admitted. -/
+def metadataProblem (p : ProgramInfo) (tfuel : Nat) (m : String) (x : expr SourceRange) :
+    Option PartProblem :=
+  match x with
+  | .Constant .. | .UnaryOp _ (.USub _) (.Constant ..) | .Name .. => none
+  | .Attribute _ v y _ => match typeTarget p tfuel m (.inr v) with
+    | .module _ => none
+    | _ => some (true, s!"Annotated metadata that reads the attribute {y.val} of something other than a module")
+  | _ => some (true, "Annotated metadata other than a constant, a name or a module's attribute")
+
+/-- Why some attribute of the chain `e`, read in the program module `m`, reads a member of another
+program module that it doesn't bind exactly once at its top level (`memberProblem`), if one does. -/
+def chainMemberProblem (p : ProgramInfo) (m : String) (e : expr SourceRange) : Option String :=
+  ((walkExpr #[] e).filterMap fun
+    | .expr x@(.Attribute ..) => memberProblem p m x
+    | _ => none)[0]?
+
+/-- Why the chain `e` that a string spells, in the value of an alias of the program module `m`,
+doesn't stand for single bindings, if it doesn't: its first name must be a builtin, or be bound
+exactly once at `m`'s top level, outside compound statements, and never deleted or declared
+`global` (`boundOnceAtTopLevel`); each member of another program module that it reads must be
+bound so too (`chainMemberProblem`). -/
+def stringChainProblem (p : ProgramInfo) (m : String) (e : expr SourceRange) : Option String :=
+  let root : Option String := (chainRoot? e).bind fun (nm, _) =>
+    match p.modules.get? m with
+    | none => some s!"nothing binds {nm}"
+    | some mi => match mi.scope.getD nm #[] with
+      | #[] => if allBuiltinsSet.contains nm then none else some s!"nothing binds {nm}"
+      | #[b] =>
+        if !boundAtTopLevel mi.stmts b then some s!"the module binds {nm} under a compound statement"
+        else if boundOnceAtTopLevel p m nm then none
+        else some s!"a global statement declares {nm}"
+      | _ => some s!"the module binds {nm} more than once"
+  root <|> chainMemberProblem p m e
+
+mutual
+
+/-- The problem of the name or attribute chain `e` in a type position of the program module `m`,
+if any: an attribute of something other than a module (which may run a getter); a function, a
+builtin function, a PySpec model function or a value; a bare special form anywhere but as what a
+subscript subscripts, e.g. `Optional`, `list[Optional]` or `List["Optional"]`, and a bare
+`Annotated`; `Required[...]` or `NotRequired[...]`, which only the top of a TypedDict's item may
+have (`checkAnnotationNames`); an alias of something that isn't a type; a name that the rule
+doesn't follow to a single binding, e.g. one that another program module binds twice; or a PySpec model's type alias, which the rules don't read as a type yet. A
+chain that a string spells (`fromString`) also gets the problems that other rules find for a
+name in code: a member that the rules don't model, or a module. `tfuel` is `typeTarget`'s fuel,
+and `fuel` bounds the aliases followed, and `reader` is the module of the annotation. -/
+def leafProblem (p : ProgramInfo) (tfuel : Nat) (reader : String) : Nat → String → expr SourceRange → Bool → Bool →
+    StateM ProblemMemo (Option PartProblem)
+  | 0, _, _, _, _ => pure (some (false, "an alias chain too long to follow"))
+  | fuel + 1, m, e, head, fromString => do
+    -- An attribute of a module: the rules that read modules report one that they don't model.
+    let base : Option (Option PartProblem) := match e with
+      | .Attribute _ v y _ => match typeTarget p tfuel m (.inr v) with
+        | .module _ => none
+        | .unmodelled _ => some (if fromString then some (false, chainText e) else none)
+        | _ => some (some (true, s!"the attribute {y.val} of something other than a module"))
+      | _ => none
+    if let some b := base then return b
+    match typeTarget p tfuel m (.inr e) with
+    | .typing x =>
+      pure <| if (typingGeneric? x).isNone then
+        if !fromString then none
+        else if typingNonTypes.contains x then some (true, s!"typing.{x}")
+        else some (false, s!"typing.{x}")
+      else if x == "TypedDict" then
+        if fromString then some (true, "a bare TypedDict") else none
+      -- A special form is no type, as the whole annotation or as an argument.
+      else if !head && (x == "Annotated" || typingSpecialForms.contains x) then
+        some (true, s!"the bare special form {x}")
+      -- `checkAnnotationNames` admits these at the top of a TypedDict's item.
+      else if head && (x == "Required" || x == "NotRequired") then
+        some (true, s!"{x}[...] outside the top of a TypedDict item")
+      else none
+    | .builtin x =>
+      pure <| if builtinFunctions.contains x then some (true, s!"the function {x}") else none
+    | .cls cm k =>
+      pure <| if (classStmt? p cm k).isNone && fromString then
+        some (false, s!"the class {k}, which isn't at its module's top level")
+      else none
+    | .model .. => pure none
+    | .modelAlias q k => pure (some (false, s!"the type alias {q}.{k} of a PySpec model"))
+    | .alias am v => do
+      let r ← aliasProblem p tfuel reader fuel am (chainText e) v
+      pure (r.map fun ((d, why), name) => (d, s!"the alias {name}, whose value is {why}"))
+    | .module q => pure <| if fromString then some (true, s!"the module {q}") else none
+    | .notType why => pure (some (true, why))
+    | .unmodelled _ => pure <| if fromString then some (false, chainText e) else none
+    | .unfollowed why => pure (some (true, why))
+
+/-- The first problem of the value `v` of the alias `name` of the program module `m` as a type
+expression (`leafProblem`), computed once per alias (`ProblemMemo`), with the name of the alias
+whose own value has it, preferring a problem that is no type at all: any form that isn't a type
+expression, e.g. a constant or a call, is one, and so is an alias that reads itself, or a string
+whose names aren't bound once at the module's top level (`stringChainProblem`). A string in the
+value of an alias of a module other than the annotation's (`reader`) isn't followed:
+`typing.get_type_hints` reads it in `reader`. -/
+def aliasProblem (p : ProgramInfo) (tfuel : Nat) (reader : String) : Nat → String → String → expr SourceRange →
+    StateM ProblemMemo (Option AliasProblem)
+  | 0, _, name, _ => pure (some ((false, "an alias chain too long to follow"), name))
+  | fuel + 1, m, name, v => do
+    let key := (m, v.ann.start.byteIdx, v.ann.stop.byteIdx)
+    if let some r := (← get)[key]? then return r
+    modify (·.insert key (some ((true, "an alias that reads itself"), name)))
+    -- The first problem that is no type at all, or else the first one.
+    let mut r : Option AliasProblem := none
+    for part in annParts p m tfuel false v do
+      if r.any (·.1.1) then break
+      let r' ← (match part with
+        | .leaf e head fromString =>
+          -- `typing.get_type_hints` reads a string in the module of the annotation (`reader`), which
+          -- the rules don't follow for an alias of another module.
+          if fromString && m != reader then
+            pure (some ((false, s!"the string {chainText e}, which typing.get_type_hints reads in {reader}, not in {m}"), name))
+          else
+          -- A string's names are checked as at the alias's module's top level.
+          match (if fromString then stringChainProblem p m e else none) with
+          | some why => pure (some ((true, s!"the string {chainText e}, where {why}"), name))
+          | none =>
+          -- An alias of an alias passes on the innermost alias's problem.
+          match typeTarget p tfuel m (.inr e) with
+          | .alias am v' => aliasProblem p tfuel reader fuel am (chainText e) v'
+          | _ => do
+            let pp ← leafProblem p tfuel reader fuel m e head fromString
+            pure (pp.map (·, name))
+        | .literalArg x => pure (if isLiteralValue x then none
+            else some ((true, "a Literal argument other than a str, int, bool or None constant"), name))
+        | .value x => pure ((metadataProblem p tfuel m x).map (·, name))
+        | .other (.Constant _ (.ConString _ t) _) =>
+          pure (some ((false, s!"the string {t.val}, which isn't a dotted name"), name))
+        | .other _ => pure (some ((true, "no type expression"), name)) : StateM ProblemMemo (Option AliasProblem))
+      if r.isNone || r'.any (·.1.1) then r := r' <|> r
+    modify (·.insert key r)
+    return r
+
+end
+
+/-! ## Constants as specs
+
+A later stage reads an annotation as a spec, so a constant that a parameter's default or an
+annotated assignment gives must be a value of the annotation as the rules resolve it:
+`IntAlias = int` then `def f(x: IntAlias = "a")` is rejected, although PyLate v0 reads `IntAlias`
+as any value (`default-annotation`), and so is `x: int = "a"`. -/
+
+/-- The class of the constant `d`, as a builtin's name, or `None`; `none` for any other
+expression. -/
+def constantClass? : expr SourceRange → Option String
+  | .Constant _ (.ConNone _) _ => some "None"
+  | .Constant _ (.ConTrue _) _ | .Constant _ (.ConFalse _) _ => some "bool"
+  | .Constant _ (.ConPos ..) _ | .Constant _ (.ConNeg ..) _ => some "int"
+  | .UnaryOp _ (.USub _) (.Constant _ (.ConPos ..) _) => some "int"
+  | .Constant _ (.ConFloat ..) _ | .UnaryOp _ (.USub _) (.Constant _ (.ConFloat ..) _) => some "float"
+  | .Constant _ (.ConString ..) _ => some "str"
+  | _ => none
+
+/-- A constant's value with its class, so that two constants are equal exactly when their keys
+are: `1` and `True` differ. `none` for any other expression. -/
+def constantKey? : expr SourceRange → Option String
+  | .Constant _ (.ConNone _) _ => some "None"
+  | .Constant _ (.ConTrue _) _ => some "bool:True"
+  | .Constant _ (.ConFalse _) _ => some "bool:False"
+  | .Constant _ (.ConPos _ n) _ => some s!"int:{n.val}"
+  | .Constant _ (.ConNeg _ n) _ | .UnaryOp _ (.USub _) (.Constant _ (.ConPos _ n) _) =>
+    some (if n.val == 0 then "int:0" else s!"int:-{n.val}")
+  | .Constant _ (.ConString _ t) _ => some s!"str:{t.val}"
+  | _ => none
+
+/-- Whether the builtin class `x`, as a spec, admits a value of the builtin class `k` (or `None`):
+`k` itself, `object`, and the promotions of PEP 484 (`bool` to `int`, `int` and `bool` to
+`float`, those and `float` to `complex`). -/
+def builtinAdmits (x k : String) : Bool :=
+  x == k || x == "object" || (x == "int" && k == "bool") ||
+    (x == "float" && (k == "int" || k == "bool")) ||
+    (x == "complex" && (k == "int" || k == "bool" || k == "float"))
+
+/-- The answers of `specAdmitsConstantM` for the aliases that it has followed, by the alias's
+module and the range of its value. -/
+abbrev AdmitsMemo := Std.HashMap (String × Nat × Nat) Bool
+
+/-- Whether the annotation `a` of the program module `m`, read as a spec (`typeTarget`, with
+`tfuel`), admits the constant `d` of class `k`: a builtin class that admits `k` (`builtinAdmits`),
+`Any`, `None` for `None`, `Optional`, a union or `|` with such a member, `Annotated`,
+`Required`, `NotRequired`, `ClassVar` or `Final` of such a type, a bare `ClassVar`, `Final` or
+`TypeAlias`, which don't restrict the value, a `Literal` with `d` among its values, a string that
+spells such a type, or an alias of one. Every other form, e.g. a class of the program, gives
+`false`. Each alias is followed once (`AdmitsMemo`), and an alias that reads itself gives `false`.
+Only an alias step uses a unit of `fuel`, so a chain of `n` aliases needs `n` units, however large
+their values are. -/
+def specAdmitsConstantM (p : ProgramInfo) (tfuel : Nat) (k : String) (d : expr SourceRange) :
+    Nat → String → expr SourceRange → StateM AdmitsMemo Bool
+  | 0, _, _ => pure false
+  | fuel + 1, m, a => do
+    let target? : Option TypeTarget := match a with
+      | .Constant r (.ConString _ t) _ => (stringChain? r t.val).map (typeTarget p tfuel m <| .inr ·)
+      | .Name .. | .Attribute .. => some (typeTarget p tfuel m (.inr a))
+      | _ => none
+    match target? with
+    | some (.builtin x) => return builtinAdmits x k
+    | some (.typing "Any") | some (.typing "ClassVar") | some (.typing "Final")
+    | some (.typing "TypeAlias") => return true
+    | some (.alias am v) =>
+      let key := (am, v.ann.start.byteIdx, v.ann.stop.byteIdx)
+      if let some b := (← get)[key]? then return b
+      modify (·.insert key false)
+      let b ← specAdmitsConstantM p tfuel k d fuel am v
+      modify (·.insert key b)
+      return b
+    | some _ => return false
+    | none =>
+    match a with
+    | .Constant _ (.ConNone _) _ => return k == "None"
+    | .BinOp _ l (.BitOr _) r =>
+      if ← specAdmitsConstantM p tfuel k d (fuel + 1) m l then return true
+      specAdmitsConstantM p tfuel k d (fuel + 1) m r
+    | .Subscript _ v i _ =>
+      let head := typeTarget p tfuel m (.inr v)
+      -- `Optional`'s and `Union`'s arguments are its members; the other forms wrap their first.
+      let members := (head matches .typing "Optional" | .typing "Union")
+      if (head matches .typing "Optional") && k == "None" then return true
+      if (head matches .typing "Literal") then
+        let args := match i with
+          | .Tuple _ es _ => es.val
+          | i => #[i]
+        return args.any fun x => (constantKey? x).isSome && constantKey? x == constantKey? d
+      if !(members || (head matches .typing "Annotated" | .typing "Required" | .typing "NotRequired"
+          | .typing "ClassVar" | .typing "Final")) then
+        return false
+      match i with
+      | .Tuple _ es _ =>
+        (if members then es.val.attach else es.val.attach.extract 0 1).anyM fun ⟨x, _⟩ =>
+          specAdmitsConstantM p tfuel k d (fuel + 1) m x
+      | i => specAdmitsConstantM p tfuel k d (fuel + 1) m i
+    | _ => return false
+termination_by fuel _ a => (fuel, sizeOf a)
+decreasing_by
+  all_goals simp_wf
+  all_goals first
+    | (apply Prod.Lex.left; omega)
+    | (apply Prod.Lex.right; omega)
+    | (apply Prod.Lex.right; have := ann_mem_sizeOf ‹_ ∈ _›; omega)
+
+/-- The fuel of `specAdmitsConstant`: `typeTarget`'s, two units for each name that the program's
+modules bind and for each of their nodes, and one unit for each such name, so that no chain of
+aliases runs out. -/
+def constantSpecFuel (p : ProgramInfo) : Nat × Nat :=
+  let names := p.modules.fold (fun s _ mi => s + mi.scope.size) 0
+  let size := p.modules.fold (fun s _ mi => s + mi.nodes.size) 0
+  (2 * (names + size) + 2, names + 1)
+
+/-- Whether the annotation `a` of the program module `m`, read as a spec, admits the constant `d`
+of class `k` (`specAdmitsConstantM`), with a memo of its own and the fuel `fuel`
+(`constantSpecFuel`). -/
+def specAdmitsConstant (p : ProgramInfo) (fuel : Nat × Nat) (m k : String)
+    (d a : expr SourceRange) : Bool :=
+  (specAdmitsConstantM p fuel.1 k d fuel.2 m a).run' {}
+
+/-- The rejections of an annotated parameter's default, in the program module `m` of nodes `ns`:
+a constant that isn't a value of the parameter's annotation read as a spec (`specAdmitsConstant`),
+or a default that isn't a constant, e.g. `1 + 1`, whose type the pass doesn't decide. A `...`
+default is left to the rule for `...` outside a stub's body, and a parameter without an
+annotation admits any value. -/
+def checkDefaultSpecs (p : ProgramInfo) (m : String) (ns : Array Node) : Array Rejection :=
+  let fuel := constantSpecFuel p
+  ns.flatMap fun n =>
+    let args? : Option (arguments SourceRange) := match n with
+      | .stmt (.FunctionDef _ _ args ..) | .stmt (.AsyncFunctionDef _ _ args ..) => some args
+      | _ => none
+    match args? with
+    | none => #[]
+    | some (.mk_arguments _ posonly pos _ kwonly kwDefaults _ defaults) =>
+      let params := posonly.val ++ pos.val
+      let paired := (params.extract (params.size - defaults.val.size) params.size).zip defaults.val ++
+        (kwonly.val.zip kwDefaults.val).filterMap fun
+          | (a, .some_expr _ d) => some (a, d)
+          | (_, .missing_expr _) => none
+      paired.filterMap fun (.mk_arg _ x ann _, d) =>
+        match ann.val, constantClass? d with
+        | some a, some k =>
+          if specAdmitsConstant p fuel m k d a then none
+          else
+            let message := s!"the default of {x.val}, which isn't a value of its annotation read as a spec"
+            some ({ rule := .annotations, module := m, range := d.ann, message } : Rejection)
+        | some _, none =>
+          if let .Constant _ (.ConEllipsis _) _ := d then none
+          else
+            let message := s!"the default of {x.val}, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation"
+            some ({ rule := .defaultAnnotation, module := m, range := d.ann, message } : Rejection)
+        | _, _ => none
+
+/-- Whether the program class of key `key` is a TypedDict in every world. -/
+def isTypedDictClass (p : ProgramInfo) (key : String) : Bool :=
+  match p.worlds[key]? with
+  | some (.worlds ws) => !ws.isEmpty && ws.all (·.typedDict)
+  | _ => false
+
+/-- The rejections of the private items of the program classes of module `m` that may be
+TypedDicts: CPython 3.12 renames an item `__k` of class `TD` to `_TD__k` (`mangle`), e.g. in
+`TD.__annotations__`, but `typedDictItems` and the rules that check a TypedDict's values read the
+item as written. -/
+def checkTypedDictPrivateItems (p : ProgramInfo) (m : String) (ns : Array Node) :
+    Array Rejection :=
+  ns.flatMap fun
+    | .stmt (.ClassDef cr cn _ _ body ..) =>
+      let typedDict := match p.classes.get? s!"{m}:{cr.start.byteIdx}" with
+        | some c => match p.worlds[c.key]? with
+          | some (.worlds ws) => ws.any (·.typedDict)
+          | _ => false
+        | none => false
+      if !typedDict then #[] else body.val.filterMap fun
+        | .AnnAssign _ (.Name xr x _) .. =>
+          let renamed := mangle cn.val x.val
+          if renamed == x.val then none else
+            some { rule := .unmodelledSyntax, module := m, range := xr
+                   message := s!"the private item {x.val} of TypedDict {cn.val}, which CPython 3.12 renames to {renamed}" }
+        | _ => none
+    | _ => #[]
+
+/-- The items of the program TypedDict class of key `key` and of the program classes among its
+bases, transitively: each item's name, the module of its class, and its annotation. A worklist
+takes each class once, also in a diamond of bases. -/
+def typedDictItems (p : ProgramInfo) (key : String) : Array (String × String × expr SourceRange) :=
+  Id.run do
+  let mut out : Array (String × String × expr SourceRange) := #[]
+  let mut seen : Std.HashSet String := {key}
+  let mut work : Array String := #[key]
+  for _ in [0:p.classes.size + 1] do
+    let some k := work.back? | break
+    work := work.pop
+    let some c := p.classes.get? k | continue
+    if let some (.ClassDef _ _ _ _ body ..) := classStmt? p c.module c.name then
+      for st in body.val do
+        if let .AnnAssign _ (.Name _ x _) a ⟨_, none⟩ _ := st then
+          out := out.push (x.val, c.module, a)
+    for b in c.bases do
+      for bk in b.classKeys do
+        if !seen.contains bk then
+          seen := seen.insert bk
+          work := work.push bk
+  return out
+
+/-- The rejections of the constants that an annotated assignment or a call of a program TypedDict
+gives in the program module `m` of nodes `ns`, as `checkDefaultSpecs` checks a default:
+- the constant value of an annotated assignment, at any level and to any target, e.g.
+  `x: int = "a"` or `self.x: int = "a"`, must be a value of its annotation read as a spec;
+- when the annotation names a program class that is a TypedDict in every world, directly or
+  through a string, each constant value of a str key of a dict display that it gets, e.g.
+  `t: TD = {"x": "a"}`, must be a value of every item of that name that the class or its bases
+  declare (`typedDictItems`), and so must each constant keyword argument of a call of such a
+  class, and each constant value of a str key of a dict display that the call gets as its one
+  positional argument, e.g. `TD(x="a")` or `TD({"x": "a"})`, when the call names the class by
+  its class statement in the module, an import, or a module's attribute.
+Any other value isn't checked. -/
+def checkAssignedSpecs (p : ProgramInfo) (m : String) (ns : Array Node) : Array Rejection :=
+  let fuel := constantSpecFuel p
+  let bad (r : SourceRange) (message : String) : Rejection :=
+    { rule := .annotations, module := m, range := r, message }
+  -- The program TypedDict that the annotation or callee `e` names, by its key and its name.
+  let typedDict? (e : expr SourceRange) : Option (String × String) :=
+    let e := match e with
+      | .Constant r (.ConString _ t) _ => (stringChain? r t.val).getD e
+      | e => e
+    match typeTarget p fuel.1 m (.inr e) with
+    | .cls cm cn => if isTypedDictClass p s!"{cm}:{cn}" then some (s!"{cm}:{cn}", cn) else none
+    | _ => none
+  -- The rejections of the constants `pairs`, by their keys, that the TypedDict `cls` of key `key`
+  -- gets; `what` names the value of a key.
+  let itemValues (key cls : String) (what : String → String)
+      (pairs : Array (String × expr SourceRange)) : Array Rejection :=
+    let items := typedDictItems p key
+    pairs.filterMap fun (kn, x) => (constantClass? x).bind fun k =>
+      if items.all fun (n, im, ia) => n != kn || specAdmitsConstant p fuel im k x ia then none
+      else some (bad x.ann
+        s!"{what kn}, which isn't a value of the item {kn} of the TypedDict {cls} read as a spec")
+  let strKeys (ks : Array (StrataPython.opt_expr SourceRange)) (vs : Array (expr SourceRange)) :
+      Array (String × expr SourceRange) :=
+    (ks.zip vs).filterMap fun
+      | (.some_expr _ kx, x) => (strLit? kx).map (·, x)
+      | _ => none
+  ns.flatMap fun
+    | .stmt (.AnnAssign _ t a ⟨_, some v⟩ _) =>
+      let what := match t with
+        | .Name .. | .Attribute .. => chainText t
+        | _ => "the target"
+      match constantClass? v, v with
+      | some k, _ =>
+        if specAdmitsConstant p fuel m k v a then #[]
+        else
+          #[bad v.ann s!"the value of {what}, which isn't a value of its annotation read as a spec"]
+      | none, .Dict _ ks vs => match typedDict? a with
+        | some (key, cls) =>
+          itemValues key cls (s!"the value of the key {·} of {what}") (strKeys ks.val vs.val)
+        | none => #[]
+      | none, _ => #[]
+    | .expr (.Call _ f args kws) =>
+      let named := match f with
+        | .Name _ x _ => match p.onlyBinding? m x.val with
+          | some { source := .cls, .. } | some { source := .importMember .., .. } => true
+          | _ => false
+        | .Attribute _ v _ _ => (annModule? p m v).isSome
+        | _ => false
+      match (if named then typedDict? f else none) with
+      | some (key, cls) =>
+        let keywords := kws.val.filterMap fun
+          | .mk_keyword _ k x => k.val.map (·.val, x)
+        let positional := match args.val with
+          | #[.Dict _ ks vs] => strKeys ks.val vs.val
+          | _ => #[]
+        itemValues key cls (s!"the value of {·} in a call of {chainText f}")
+          (positional ++ keywords)
+      | none => #[]
+    | _ => #[]
+
+/-- The rejections of ANNO-1's rule: every annotation, evaluated or not, is a type expression whose
+names stand for types that the rules model, bound once.
+- Each name that an annotation reads is a builtin, or is bound exactly once in the module's scope,
+  by a statement of the module body that isn't a compound statement, and never deleted or stored
+  through `global` or `nonlocal`. No function or class scope around the annotation binds it. Inside
+  a class, it isn't private (`__x`), since CPython renames it there.
+- An evaluated annotation also reads only names bound before it, and must evaluate in CPython 3.12
+  (`annotationEvalProblems`). Evaluated annotations are those of a function's parameters and
+  return, and of an annotated assignment whose innermost scope is a module or a class body. The
+  others, an annotated assignment in a function body and every string annotation, are deferred:
+  a name may be bound after them, and stands for its single binding.
+- Each name or attribute chain in a type position, also the one that a string spells, stands for
+  a type (`leafProblem`), and each other form is a type expression (`annParts`). A `Literal`
+  argument is a constant, and `Annotated`'s metadata is a constant, a name or a module's attribute
+  (`metadataProblem`). Only the top of an item of a TypedDict, i.e. an annotated assignment in the
+  body of a class that is a TypedDict in every world, may have `Required[...]` or
+  `NotRequired[...]`, also inside `Annotated`'s first argument or `ReadOnly[...]`.
+- Each member of another program module that an annotation reads, also through a string, is bound
+  once at that module's top level (`memberProblem`).
+
+`scopes` is the module's `scopeTable`. -/
 def checkAnnotationNames (p : ProgramInfo) (m : String) (stmts : Array (stmt SourceRange))
     (ns : Array Node) (scopes : ScopeTable := scopeTable ns) : Array Rejection := Id.run do
   let rej r message : Rejection := { rule := .annotations, module := m, message, range := r }
+  let notYet r why : Rejection :=
+    { rule := .unmodelledMember, module := m, range := r, message := s!"an annotation form that the rules don't model yet: {why}" }
   let locals := enclosingLocals ns scopes
   let scope := bindingMap (scopeBindings stmts)
   let globals : Std.HashSet String := ns.foldl (fun s n => match n with
     | .stmt (.Global _ xs) | .stmt (.Nonlocal _ xs) => xs.val.foldl (fun s x => s.insert x.val) s
     | _ => s) {}
-  let funcBodies := outermost <| ns.filterMap fun
-    | .stmt (.FunctionDef _ _ _ body ..) | .stmt (.AsyncFunctionDef _ _ _ body ..) => blockRange? body.val
-    | _ => none
+  let size := p.modules.fold (fun n _ mi => n + mi.nodes.size) 0
+  let totalNames := p.modules.fold (fun s _ mi => s + mi.scope.size) 0
+  -- Each step of `typeTarget` follows one name or attribute; each alias is followed once.
+  let tfuel := 2 * (totalNames + size) + 2
+  -- Each alias takes two steps: its name, then its value.
+  let aliasFuel := 2 * totalNames + 2
+  let mut kinds : KindMemo := {}
+  let mut problems : ProblemMemo := {}
+  -- The function and class bodies that are open at a node, innermost last: whether each is a
+  -- function's, its range, and whether it is a TypedDict's in every world. Each scope is pushed
+  -- and popped once.
+  let mut opened : Array (Bool × SourceRange × Bool) := #[]
   let mut out : Array Rejection := #[]
   for (n, loc) in ns.zip locals do
-    let anns : Array (expr SourceRange) := match n with
-      | .stmt (.AnnAssign r _ a _ _) => if withinAny funcBodies r then #[] else #[a]
-      | .stmt (.FunctionDef ..) | .stmt (.AsyncFunctionDef ..) => annotations n
+    let r := match n with
+      | .stmt s => s.ann
+      | .expr e => e.ann
+    for _ in [0:opened.size] do
+      if opened.back?.any fun (_, s, _) => s.stop.byteIdx ≤ r.start.byteIdx then opened := opened.pop
+    let inClass := opened.any (!·.1)
+    let inFunction := opened.back?.any (·.1)
+    let inTypedDict := opened.back?.any (·.2.2)
+    let anns : Array (expr SourceRange × Bool) := match n with
+      | .stmt (.AnnAssign _ _ a _ _) => #[(a, inFunction)]
+      | .stmt (.FunctionDef ..) | .stmt (.AsyncFunctionDef ..) => (annotations n).map (·, false)
       | _ => #[]
-    for a in anns do
+    match n with
+    | .stmt (.FunctionDef _ _ _ body ..) | .stmt (.AsyncFunctionDef _ _ _ body ..) =>
+      if let some b := blockRange? body.val then opened := opened.push (true, b, false)
+    | .stmt (.ClassDef cr _ _ _ body ..) =>
+      let typedDict := match p.classes.get? s!"{m}:{cr.start.byteIdx}" with
+        | some c => isTypedDictClass p c.key
+        | none => false
+      if let some b := blockRange? body.val then opened := opened.push (false, b, typedDict)
+    | _ => pure ()
+    -- Why the name `nm`, read by an annotation at `pos`, doesn't stand for its single binding, if
+    -- it doesn't. CPython renames a private name in code inside a class (`mangled`), not in a
+    -- string.
+    let nameProblem (nm : String) (pos : Nat) (deferred mangled : Bool) : Option String :=
+      if mangled && inClass && isPrivateName nm then
+        some "a private name, which CPython renames inside a class"
+      else if loc.contains nm then some "an enclosing function or class scope binds it"
+      else if globals.contains nm then some "a global or nonlocal statement declares it"
+      else match scope.get? nm with
+        | some #[b] =>
+          if deferred then
+            if boundAtTopLevel stmts b then none
+            else some "the module binds it under a compound statement"
+          else if boundBefore stmts b pos then none
+          else some "the module binds it after the annotation, or under a compound statement"
+        | some _ => some "the module binds it more than once"
+        | none => if allBuiltinsSet.contains nm then none else some "nothing binds it"
+    for (a, deferred) in anns do
+      -- The names and attributes that this rule already rejects, by their start.
+      let mut rejected : Std.HashSet Nat := {}
       for x in walkExpr #[] a do
         match x with
         | .expr (.Name r name _) =>
-          let nm := name.val
-          let why : Option String :=
-            if loc.contains nm then some "an enclosing function or class scope binds it"
-            else if globals.contains nm then some "a global or nonlocal statement declares it"
-            else match scope.get? nm with
-              | some #[b] =>
-                if boundBefore stmts b a.ann.start.byteIdx then none
-                else some "the module binds it after the annotation, or under a compound statement"
-              | some _ => some "the module binds it more than once"
-              | none => if allBuiltinsSet.contains nm then none else some "nothing binds it"
-          if let some why := why then
-            out := out.push (rej r s!"the annotation name {nm}: {why}")
-        | .expr e@(.Attribute r v y _) =>
-          if let some path := annModule? p m v then
-            if p.modules.contains path && (annModule? p m e).isNone &&
-                !boundOnceAtTopLevel p path y.val then
-              out := out.push (rej r s!"the annotation member {path}.{y.val}: {path} doesn't bind \
-                it exactly once, outside compound statements")
+          if let some why := nameProblem name.val a.ann.start.byteIdx deferred true then
+            out := out.push (rej r s!"the annotation name {name.val}: {why}")
+            rejected := rejected.insert r.start.byteIdx
+        | .expr e@(.Attribute r _ y _) =>
+          if inClass && isPrivateName y.val then
+            out := out.push (rej r s!"the annotation member {y.val}: a private name, which CPython renames inside a class")
+            rejected := rejected.insert r.start.byteIdx
+          else if let some why := memberProblem p m e then
+            out := out.push (rej r s!"the annotation member {chainText e}: {why}")
+            rejected := rejected.insert r.start.byteIdx
         | _ => pure ()
-      for (r, why, raises) in annotationEvalProblems p m a do
-        out := out.push <| if raises then rej r s!"an annotation that CPython 3.12 can't evaluate: {why}"
-          else { rule := .unmodelledMember, module := m, range := r,
-                 message := s!"an annotation form that the rules don't model yet: {why}" }
+      let (eval, kinds') := (annotationEvalProblems p m a).run kinds
+      kinds := kinds'
+      for (r, why, raises, inner) in eval do
+        let why := match inner with
+          | some a => s!"the alias {a}: {why}"
+          | none => why
+        out := out.push <| if raises then
+            rej r (if deferred then s!"an annotation that CPython 3.12 would fail to evaluate: {why}"
+              else s!"an annotation that CPython 3.12 can't evaluate: {why}")
+          else notYet r why
+      -- The syntactic rule already rejects an annotation that isn't a type expression.
+      let syntaxOk := isTypeAnnotation false false a
+      -- An item of a TypedDict may have `Required[...]` or `NotRequired[...]` at its top, also
+      -- inside `Annotated`'s first argument or `ReadOnly[...]`, at most four levels down: the start
+      -- of that head.
+      let isItem := inTypedDict && match n with
+        | .stmt (.AnnAssign ..) => true
+        | _ => false
+      let mut itemHead : Option Nat := none
+      let mut wrapped : Option (expr SourceRange) := if isItem then some a else none
+      for _ in [0:4] do
+        let some (.Subscript _ v i _) := wrapped | break
+        wrapped := none
+        match typeTarget p tfuel m (.inr v), v with
+        | .typing "Required", _ | .typing "NotRequired", _ => itemHead := some v.ann.start.byteIdx
+        | .typing "Annotated", _ => wrapped := match i with
+          | .Tuple _ es _ => es.val[0]?
+          | i => some i
+        | _, .Name _ ⟨_, "ReadOnly"⟩ _ | _, .Attribute _ _ ⟨_, "ReadOnly"⟩ _ => wrapped := some i
+        | _, _ => pure ()
+      let report (r : SourceRange) (pp : PartProblem) : Rejection :=
+        if pp.1 then rej r s!"an annotation that isn't a type: {pp.2}" else notYet r pp.2
+      -- Where CPython 3.12 can't evaluate the annotation, it is rejected by design already, so a
+      -- part there that is no type gets no second rejection, e.g. `Optional` in `List[Optional]`.
+      let raising : Array SourceRange := eval.filterMap fun (r, _, raises, _) => if raises then some r else none
+      let covered (pp : PartProblem) (r : SourceRange) : Bool := pp.1 && raising.any fun q =>
+        q.start.byteIdx ≤ r.start.byteIdx && r.stop.byteIdx ≤ q.stop.byteIdx
+      for part in annParts p m tfuel false a do
+        match part with
+        | .leaf e head fromString =>
+          if fromString then
+            -- A string's names are deferred, and CPython doesn't rename them.
+            let lexical := ((chainRoot? e).bind fun (nm, _) => nameProblem nm 0 true false) <|>
+              chainMemberProblem p m e
+            match lexical with
+            | some why => out := out.push (rej e.ann s!"the annotation name {chainText e}: {why}")
+            | none =>
+              let (pp, problems') := (leafProblem p tfuel m aliasFuel m e head true).run problems
+              problems := problems'
+              if let some pp := pp then
+                unless covered pp e.ann do out := out.push (report e.ann pp)
+          else if !((chainRoot? e).any fun (_, r) => rejected.contains r.start.byteIdx) &&
+              !rejected.contains e.ann.start.byteIdx &&
+              !(head && itemHead == some e.ann.start.byteIdx) then
+            let (pp, problems') := (leafProblem p tfuel m aliasFuel m e head false).run problems
+            problems := problems'
+            if let some pp := pp then
+              unless covered pp e.ann do out := out.push (report e.ann pp)
+        | .literalArg x =>
+          if syntaxOk && !isLiteralValue x then
+            out := out.push (rej x.ann "a Literal argument other than a str, int, bool or None constant")
+        | .value x =>
+          if syntaxOk then
+            if let some pp := metadataProblem p tfuel m x then out := out.push (rej x.ann pp.2)
+        | .other x =>
+          if syntaxOk then
+            out := out.push (match x with
+              | .Constant _ (.ConString _ s) _ =>
+                notYet x.ann s!"the string {s.val}, which isn't a dotted name"
+              | _ => rej x.ann "a value that isn't a type expression, in a type position")
   return out
 
 end

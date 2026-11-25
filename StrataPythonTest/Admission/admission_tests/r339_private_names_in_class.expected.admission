@@ -1,0 +1,60 @@
+attr_dataclass 14:18-14:31 not yet unmodelled-syntax: the private name __dc inside class C, which CPython 3.12 renames to _C__dc
+attr_dataclass_plain 14:18-14:35 not yet unmodelled-member: attr_lib_plain.dc
+attr_function 8:15-8:27 not yet unmodelled-syntax: the private name __f inside class C, which CPython 3.12 renames to _C__f
+binding_forms 5:17-5:25 not yet unmodelled-syntax: the private name __p inside class C, which CPython 3.12 renames to _C__p
+binding_forms 9:19-9:22 not yet unmodelled-syntax: the private name __q inside class C, which CPython 3.12 renames to _C__q
+binding_forms 13:8-14:20 not yet unmodelled-syntax: the private name __inner inside class C, which CPython 3.12 renames to _C__inner
+binding_forms 18:15-18:27 not yet unmodelled-module: import math as __mm
+binding_forms 18:15-18:27 not yet unmodelled-syntax: the private name __mm inside class C, which CPython 3.12 renames to _C__mm
+binding_forms 22:8-22:37 not yet unmodelled-module: from math import sqrt as __sq
+binding_forms 22:25-22:37 not yet unmodelled-syntax: the private name __sq inside class C, which CPython 3.12 renames to _C__sq
+binding_forms 26:8-26:33 not yet unmodelled-module: from math import __name__
+binding_forms 32:8-33:16 not yet unmodelled-syntax: the private name __e inside class C, which CPython 3.12 renames to _C__e
+binding_forms 37:8-37:11 not yet unmodelled-syntax: the private name __d inside class C, which CPython 3.12 renames to _C__d
+binding_forms 38:12-38:15 not yet unmodelled-syntax: the private name __d inside class C, which CPython 3.12 renames to _C__d
+binding_forms 42:8-42:18 not yet unmodelled-syntax: the private name __g inside class C, which CPython 3.12 renames to _C__g
+binding_forms 42:8-42:18 not yet global-nonlocal: a global statement
+binding_forms 46:8-47:20 not yet unmodelled-syntax: the name _C__spelled inside class C, spelled as CPython 3.12 renames a private name there
+binding_forms 50:19-50:27 not yet unmodelled-syntax: the private name __a inside class C, which CPython 3.12 renames to _C__a
+binding_forms 50:31-50:39 not yet unmodelled-syntax: the private name __k inside class C, which CPython 3.12 renames to _C__k
+binding_forms 53:21-53:30 not yet unmodelled-syntax: the private name __kw inside class C, which CPython 3.12 renames to _C__kw
+binding_forms 57:12-57:15 not yet unmodelled-syntax: the private name __i inside class C, which CPython 3.12 renames to _C__i
+binding_forms 59:13-59:17 not yet unmodelled-builtin: open
+binding_forms 59:26-59:30 not yet unmodelled-syntax: the private name __fh inside class C, which CPython 3.12 renames to _C__fh
+binding_forms 61:16-61:19 not yet unmodelled-syntax: the private name __j inside class C, which CPython 3.12 renames to _C__j
+binding_forms 61:24-61:27 not yet unmodelled-syntax: the private name __j inside class C, which CPython 3.12 renames to _C__j
+binding_forms 64:15-64:26 not yet unmodelled-module: import __mod_x.sub
+binding_forms 64:15-64:26 not yet unmodelled-syntax: the private name __mod_x inside class C, which CPython 3.12 renames to _C__mod_x
+binding_forms_more 5:8-5:11 not yet unmodelled-syntax: the private name __n inside class C, which CPython 3.12 renames to _C__n
+binding_forms_more 8:12-8:24 not yet unmodelled-syntax: the private name __n inside class C, which CPython 3.12 renames to _C__n
+binding_forms_more 8:12-8:24 not yet global-nonlocal: a nonlocal statement
+binding_forms_more 9:12-9:15 not yet unmodelled-syntax: the private name __n inside class C, which CPython 3.12 renames to _C__n
+binding_forms_more 9:12-9:15 not yet unmodelled-syntax: the private name __n inside class C, which CPython 3.12 renames to _C__n
+binding_forms_more 10:19-10:22 not yet unmodelled-syntax: the private name __n inside class C, which CPython 3.12 renames to _C__n
+binding_forms_more 15:8-21:24 not yet match: a match statement
+binding_forms_more 16:18-16:21 not yet unmodelled-syntax: the private name __c inside class C, which CPython 3.12 renames to _C__c
+binding_forms_more 16:23-16:27 not yet unmodelled-syntax: the private name __s inside class C, which CPython 3.12 renames to _C__s
+binding_forms_more 18:17-18:32 not yet unmodelled-syntax: the private name __r inside class C, which CPython 3.12 renames to _C__r
+binding_forms_more 20:17-20:24 not yet unmodelled-syntax: the private name __whole inside class C, which CPython 3.12 renames to _C__whole
+binding_forms_more 24:8-25:16 not yet unmodelled-syntax: the private name __Local inside class C, which CPython 3.12 renames to _C__Local
+binding_forms_more 24:8-25:16 not yet nested-class: class __Local not at the module's top level
+class_write 13:8-13:11 not yet unmodelled-syntax: the private name __K inside class C, which CPython 3.12 renames to _C__K
+class_write_plain 12:8-12:12 by design rigid-shapes: KK.x written after the class statement
+dataclass_default 14:18-14:22 not yet unmodelled-syntax: the private name __dc inside class C, which CPython 3.12 renames to _C__dc
+dataclass_default_plain 13:18-13:50 by design hashing: dataclass(unsafe_hash=True) without frozen=True
+dataclass_default_plain 13:18-13:50 by design class-decorator: dataclass called other than as a class decorator
+import_module 5:8-5:34 not yet unmodelled-syntax: the private name __helper inside class Box, which CPython 3.12 renames to _Box__helper
+import_read 8:15-8:20 not yet unmodelled-syntax: the private name __mod inside class Box, which CPython 3.12 renames to _Box__mod
+import_read_plain 7:15-7:22 not yet unmodelled-member: typing.sys
+import_read_plain 7:15-7:22 not yet unmodelled-member: typing.sys used as a value
+parameter_read 8:15-8:22 by design hashing: __value used as a value
+parameter_read 8:15-8:22 not yet unmodelled-syntax: the private name __value inside class C, which CPython 3.12 renames to _C__value
+parameter_read_renamed 7:15-7:22 not yet unmodelled-syntax: the private name __value inside class C, which CPython 3.12 renames to _C__value
+spelled_read 8:4-8:16 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
+spelled_read 10:27-10:32 not yet unmodelled-syntax: the name _C__n inside class C, spelled as CPython 3.12 renames a private name there
+spelled_read 10:27-10:32 not yet default-annotation: the default of d, which isn't a constant, so the pass doesn't decide yet whether it is a value of the annotation
+typeddict_base 6:4-6:7 not yet unmodelled-syntax: the private item __k of TypedDict Base, which CPython 3.12 renames to _Base__k
+typeddict_call 6:4-6:7 not yet unmodelled-syntax: the private item __k of TypedDict TD, which CPython 3.12 renames to _TD__k
+typeddict_declared 6:4-6:7 not yet unmodelled-syntax: the private item __x of TypedDict M, which CPython 3.12 renames to _M__x
+typeddict_display 7:4-7:7 not yet unmodelled-syntax: the private item __k of TypedDict TD, which CPython 3.12 renames to _TD__k
+typeddict_some_worlds 21:4-21:7 not yet unmodelled-syntax: the private item __k of TypedDict TD, which CPython 3.12 renames to _TD__k

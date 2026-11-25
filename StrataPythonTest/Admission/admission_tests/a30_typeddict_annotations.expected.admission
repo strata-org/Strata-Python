@@ -1,13 +1,3 @@
-t10_alias_call unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-t10_alias_call unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-t10_alias_call unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-t10_alias_call unchecked typed-dict-shape: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-t10_alias_call unchecked class-member-write: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
-t10_alias_call unchecked instance-kind-change: PyLate v0 doesn't check it
-t10_alias_call unchecked nan-key: PyLate v0 doesn't check it
-t10_alias_call unchecked comprehension-effects: PyLate v0 doesn't check it
-t10_alias_call unchecked computed-attribute-name: PyLate v0 doesn't check it
-t10_alias_call unchecked starred-source: PyLate v0 doesn't check it
 t1_module_var unchecked first-write-after-init: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 t1_module_var unchecked mutation-during-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
 t1_module_var unchecked getitem-iteration: it rests on PyLate v0's analysis, which nothing proves covers CPython 3.12's runs
@@ -88,8 +78,6 @@ t9_alias_string unchecked nan-key: PyLate v0 doesn't check it
 t9_alias_string unchecked comprehension-effects: PyLate v0 doesn't check it
 t9_alias_string unchecked computed-attribute-name: PyLate v0 doesn't check it
 t9_alias_string unchecked starred-source: PyLate v0 doesn't check it
-t10_alias_call checked model-special-methods
-t10_alias_call checked model-callbacks
 t1_module_var checked model-special-methods
 t1_module_var checked model-callbacks
 t2_local_var checked model-special-methods

@@ -6,7 +6,7 @@ from typing import Optional, TypedDict as TD
 
 class Movie(TD):
     title: str
-    year: "Year"
+    year: "int"
 
 
 @dataclass(frozen=True)

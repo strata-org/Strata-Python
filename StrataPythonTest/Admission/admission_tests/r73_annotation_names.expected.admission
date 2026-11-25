@@ -1,4 +1,5 @@
 4:3-4:12 by design annotations: the annotation name Undefined: nothing binds it
+4:15-4:16 by design annotations: the value of x, which isn't a value of its annotation read as a spec
 5:4-5:7 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
 8:9-8:10 by design annotations: the annotation name T: the module binds it more than once
 8:15-8:16 by design annotations: the annotation name T: the module binds it more than once

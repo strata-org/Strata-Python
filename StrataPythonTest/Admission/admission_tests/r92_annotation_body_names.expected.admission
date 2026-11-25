@@ -1,0 +1,23 @@
+9:8-9:11 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+12:7-12:10 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+13:4-13:8 by design rigid-shapes: global Gone deleted by the module's own statements
+20:7-20:21 by design annotations: the annotation name undefined_name: nothing binds it
+20:24-20:25 by design annotations: the value of x, which isn't a value of its annotation read as a spec
+21:7-21:13 by design annotations: an annotation that CPython 3.12 would fail to evaluate: a subscript of a class that isn't generic
+21:16-21:17 by design annotations: the value of y, which isn't a value of its annotation read as a spec
+26:8-26:11 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+27:7-27:8 by design annotations: the annotation name T: an enclosing function or class scope binds it
+27:11-27:12 by design annotations: the value of a, which isn't a value of its annotation read as a spec
+28:7-28:12 by design annotations: the annotation name Twice: the module binds it more than once
+28:15-28:16 by design annotations: the value of b, which isn't a value of its annotation read as a spec
+29:7-29:11 by design annotations: the annotation name Gone: the module binds it more than once
+29:14-29:15 by design annotations: the value of c, which isn't a value of its annotation read as a spec
+30:7-30:11 by design annotations: the annotation name Cond: the module binds it under a compound statement
+35:4-35:15 not yet class-body: a statement of class C's body other than a method, a field declaration, a literal __slots__ or a docstring
+35:12-35:15 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+38:20-38:25 by design annotations: the annotation name Money: nothing binds it
+39:16-39:23 by design annotations: the annotation name missing: nothing binds it
+44:7-44:11 by design annotations: the annotation name List: an enclosing function or class scope binds it
+44:7-44:16 not yet unmodelled-member: an annotation form that the rules don't model yet: a subscript of something that the rules don't follow
+49:12-49:19 by design annotations: the annotation name missing: nothing binds it
+49:22-49:23 by design annotations: the value of the target, which isn't a value of its annotation read as a spec

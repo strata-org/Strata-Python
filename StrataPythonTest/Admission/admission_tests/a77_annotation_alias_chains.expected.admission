@@ -1,0 +1,12 @@
+unchecked first-write-after-init: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked mutation-during-iteration: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked getitem-iteration: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked typed-dict-shape: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked class-member-write: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked instance-kind-change: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked nan-key: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked comprehension-effects: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked computed-attribute-name: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+unchecked starred-source: PyLate v0 doesn't analyse the module: unmodeled-scalar-constructor, global-read
+checked model-special-methods
+checked model-callbacks

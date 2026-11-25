@@ -1,0 +1,25 @@
+20:16-20:25 not yet unmodelled-member: typing.Annotated used as a value
+20:26-20:29 not yet unmodelled-builtin: int other than as a type: in an annotation, as the second argument of isinstance, as a base, in an except clause, as an operand of == or !=, or in a type alias's value
+27:14-27:15 by design annotations: an annotation that isn't a type: the alias X, whose value is no type expression
+27:20-27:25 by design annotations: an annotation that isn't a type: the function print
+27:30-27:33 by design annotations: an annotation that isn't a type: the function len
+27:38-27:39 by design annotations: an annotation that isn't a type: g, which isn't a class or an alias
+27:44-27:45 by design annotations: an annotation that isn't a type: the alias k, whose value is no type expression
+27:50-27:56 by design module-value: the module typing used as a value
+27:61-27:64 not yet unmodelled-builtin: abs
+27:61-27:64 by design annotations: an annotation that isn't a type: the builtin abs, which isn't a class
+31:18-31:24 by design annotations: an annotation that isn't a type: the attribute attr of something other than a module
+31:44-31:50 by design annotations: Annotated metadata that reads the attribute attr of something other than a module
+31:64-31:70 by design annotations: a Literal argument other than a str, int, bool or None constant
+31:84-31:87 by design annotations: a Literal argument other than a str, int, bool or None constant
+32:7-32:13 by design annotations: an annotation that isn't a type: the attribute attr of something other than a module
+32:16-32:17 by design annotations: the value of x, which isn't a value of its annotation read as a spec
+36:31-36:41 by design annotations: Annotated metadata other than a constant, a name or a module's attribute
+36:62-36:71 by design annotations: Annotated metadata other than a constant, a name or a module's attribute
+41:7-41:19 by design annotations: an annotation that isn't a type: the alias LiteralAlias, whose value is a Literal argument other than a str, int, bool or None constant
+41:22-41:23 by design annotations: the value of x, which isn't a value of its annotation read as a spec
+42:7-42:20 by design annotations: an annotation that isn't a type: the alias MetadataAlias, whose value is Annotated metadata that reads the attribute attr of something other than a module
+46:12-46:20 by design annotations: an annotation that isn't a type: the bare special form Optional
+46:25-46:34 by design annotations: an annotation that isn't a type: the bare special form Annotated
+47:7-47:15 by design annotations: an annotation that isn't a type: the bare special form Optional
+47:18-47:22 by design annotations: the value of x, which isn't a value of its annotation read as a spec

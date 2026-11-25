@@ -141,7 +141,7 @@ li_nested_outer | reject | unmodelled-module
 li_no_import | admit
 li_o_binder | reject | comprehension-shape, unmodelled-module
 li_o_callee_split | reject | slice, unmodelled-module
-li_o_forms | reject | identity, slice, unmodelled-module
+li_o_forms | reject | identity, slice, unmodelled-module, unmodelled-syntax
 li_o_global_free | reject | unmodelled-module
 li_o_mutable | reject | unmodelled-module
 li_o_params | reject | unmodelled-module
@@ -156,10 +156,10 @@ li_p_attr_item_slice | reject | slice, unmodelled-module
 li_p_bool_values | reject | unmodelled-module
 li_p_comparisons | reject | identity, unmodelled-module
 li_p_isinstance | reject | unmodelled-module
-li_p_items_mangled_pair | reject | comprehension-shape, unmodelled-module
+li_p_items_mangled_pair | reject | comprehension-shape, unmodelled-module, unmodelled-syntax
 li_p_iterable_scope | reject | unmodelled-module
-li_p_mangled_binder | reject | unmodelled-module
-li_p_mangled_mixed | reject | unmodelled-module
+li_p_mangled_binder | reject | unmodelled-module, unmodelled-syntax
+li_p_mangled_mixed | reject | unmodelled-module, unmodelled-syntax
 li_p_names | reject | unmodelled-module
 li_p_operators | reject | unmodelled-module
 li_p_quantifiers | reject | comprehension-shape, unmodelled-module
@@ -178,7 +178,7 @@ li_r_dunder | reject | unmodelled-dunder, unmodelled-module
 li_r_fstring | reject | unmodelled-module
 li_r_generator | reject | unmodelled-module
 li_r_isinstance_one | reject | unmodelled-builtin, unmodelled-module
-li_r_items_mangled_same | reject | comprehension-shape, unmodelled-module
+li_r_items_mangled_same | reject | comprehension-shape, unmodelled-module, unmodelled-syntax
 li_r_items_not_pair | reject | unmodelled-module
 li_r_items_same_name | reject | comprehension-shape, unmodelled-module
 li_r_iterable_call | reject | unmodelled-module
@@ -317,8 +317,8 @@ m_finally | reject | class-body, class-namespace, introspection, unmodelled-modu
 m_finally_returns | admit
 m_for | admit
 m_fstring | reject | unmodelled-syntax
-m_func_annotations | reject | annotations, class-body, function-decorator, unmodelled-builtin, unmodelled-dunder
-m_future_annotations | reject | annotations, unmodelled-module
+m_func_annotations | reject | annotations, class-body, default-annotation, function-decorator, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax
+m_future_annotations | reject | annotations, unmodelled-module, unmodelled-syntax
 m_generator_yields | reject | annotations, class-decorator, computed-base, coroutine, generator, generator-expression, nested-class
 m_global_decl | reject | global-nonlocal
 m_if | admit
@@ -345,7 +345,7 @@ m_set_constants | admit
 m_set_constants_comp_rejected | reject | comprehension-shape
 m_set_constants_rejected | admit
 m_shape_bindings | reject | annotations, class-body, class-namespace, computed-base, dict-unpacking, dynamic-code, except-clause, function-decorator, global-nonlocal, lambda-parameters, match, metaclass, module-value, nested-class, raw-memory, slice, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, unmodelled-syntax, walrus
-m_shape_cases | reject | annotations, class-body, class-decorator, class-namespace, computed-base, dynamic-code, function-decorator, generator, global-nonlocal, metaclass, nested-class, rebinding, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, value-constant, walrus
+m_shape_cases | reject | annotations, class-body, class-decorator, class-namespace, computed-base, dynamic-code, function-decorator, generator, global-nonlocal, metaclass, nested-class, rebinding, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module, unmodelled-syntax, value-constant, walrus
 m_shape_class | reject | class-body, class-namespace, generator, unmodelled-builtin, unmodelled-member, value-constant
 m_shape_dataclass | reject | class-body, hashing, unmodelled-member
 m_shape_rigid | reject | unmodelled-member, unmodelled-module
@@ -399,7 +399,7 @@ p25_shadow_builtin | reject | rebinding
 p26_params | admit
 p27_nonlocal_chain | reject | class-body, global-nonlocal, nested-class
 p28_global_nested | reject | global-nonlocal
-p29_mangling | reject | class-body, nested-class, unmodelled-dunder
+p29_mangling | reject | class-body, nested-class, unmodelled-dunder, unmodelled-syntax
 p30_super | reject | unmodelled-dunder
 p31_free_class | reject | class-body, nested-class
 p32_class_comprehension | reject | class-body

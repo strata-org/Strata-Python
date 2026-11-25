@@ -71,8 +71,9 @@ structure MemberFacts where
   types : Std.HashSet String
   /-- The attribute names that a program object or class may have: the names that a class body
   binds, its `__slots__` entries, the annotated fields of a dataclass, inherited ones included,
-  and every name that the program writes as an attribute, also by `setattr(o, "n", v)`; and the
-  names that a class of the PySpec models declares, which a value that a model gives may have. -/
+  each as CPython names it in the class (`mangle`), and every name that the program writes as an
+  attribute, also by `setattr(o, "n", v)`; and the names that a class of the PySpec models
+  declares, which a value that a model gives may have. -/
   had : Std.HashSet String
   /-- Whether the program writes an attribute by a computed name, e.g. `setattr(o, n, v)`. -/
   computedSetattr : Bool
@@ -386,7 +387,7 @@ def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Boo
   let fuel := p.modules.fold (fun n _ mi => n + mi.nodes.size) 2
   let fromClasses : Std.HashSet String := p.classes.fold (fun s _ ci =>
     let s := ci.ownNames.fold (·.insert ·) s
-    ((ci.slots.getD #[]).foldl (fun s (n, _) => s.insert n) s)) {}
+    ((ci.slots.getD #[]).foldl (fun s (n, _) => s.insert (mangle ci.name n)) s)) {}
   let isDataclass (m : String) (decos : Array (expr SourceRange)) : Bool := decos.any fun d =>
     resolveExpr p fuel m {} (decoratorCallee d) matches .member "dataclasses" "dataclass"
   let had := infos.foldl (fun s mi =>
@@ -395,9 +396,9 @@ def memberFacts (p : ProgramInfo) (infos : Array ModuleInfo) (importErrors : Boo
     | .expr (.Attribute r _ a ctx) => match ctx with
       | .Store _ => s.insert (mangledRead classes r a.val)
       | _ => s
-    | .stmt (.ClassDef _ _ _ _ body decos _) =>
+    | .stmt (.ClassDef _ cn _ _ body decos _) =>
       if isDataclass mi.name decos.val then body.val.foldl (fun s st => match st with
-        | .AnnAssign _ (.Name _ x _) _ _ _ => s.insert x.val
+        | .AnnAssign _ (.Name _ x _) _ _ _ => s.insert (mangle cn.val x.val)
         | _ => s) s
       else s
     | _ => s) s) (modelMembers.foldl (·.insert ·) fromClasses)

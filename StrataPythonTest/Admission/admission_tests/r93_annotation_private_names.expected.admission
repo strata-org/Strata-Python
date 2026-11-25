@@ -1,0 +1,7 @@
+9:19-9:22 not yet unmodelled-syntax: the private name __T inside class C, which CPython 3.12 renames to _C__T
+9:19-9:22 by design annotations: the annotation name __T: a private name, which CPython renames inside a class
+13:11-13:14 not yet unmodelled-syntax: the private name __T inside class C, which CPython 3.12 renames to _C__T
+13:11-13:14 by design annotations: the annotation name __T: a private name, which CPython renames inside a class
+18:19-18:29 not yet unmodelled-member: typing.__T
+18:19-18:29 not yet unmodelled-syntax: the private name __T inside class D, which CPython 3.12 renames to _D__T
+18:19-18:29 by design annotations: the annotation member __T: a private name, which CPython renames inside a class

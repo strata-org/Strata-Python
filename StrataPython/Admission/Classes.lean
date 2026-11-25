@@ -31,6 +31,13 @@ open StrataPython (stmt expr arguments arg alias keyword excepthandler)
 
 public section
 
+/-- The class statements of the module body `stmts`, by name: the first one for a name that two
+of them bind. -/
+def topClasses (stmts : Array (stmt SourceRange)) : Std.HashMap String (stmt SourceRange) :=
+  stmts.foldl (fun mp s => match s with
+    | .ClassDef _ n .. => if mp.contains n.val then mp else mp.insert n.val s
+    | _ => mp) {}
+
 /-- A module of the program, as the class rules see it. -/
 structure ModuleInfo where
   name : String
@@ -46,6 +53,8 @@ structure ModuleInfo where
   globalStores : Std.HashSet String := {}
   /-- The assignments in the branches of its top-level `if` statements (`ifBranchAssignments`). -/
   ifBranches : Std.HashMap Nat (Nat × Bool)
+  /-- The class statements of the module body, by name (`topClasses`). -/
+  classStmts : Std.HashMap String (stmt SourceRange) := topClasses stmts
 
 /-- What a class base resolves to. -/
 inductive BaseRef where
@@ -128,6 +137,10 @@ structure ProgramInfo where
   modelClasses : Std.HashMap (String × String) (Option String) := {}
   /-- The PySpec model modules, by their dotted names. -/
   modelModules : Std.HashSet String := {}
+  /-- The names that PySpec model modules bind to a type alias, as `(module, name)`. -/
+  modelAliases : Std.HashSet (String × String) := {}
+  /-- The names that PySpec model modules bind to a function or a ghost, as `(module, name)`. -/
+  modelValues : Std.HashSet (String × String) := {}
   /-- What the program's imports load, to tell a submodule `p.q` from `p`'s attribute. -/
   imports : ImportFacts := {}
   /-- The names that each program module deletes, or declares `global`, anywhere
@@ -135,13 +148,6 @@ structure ProgramInfo where
   unstable : Std.HashMap String (Std.HashSet String) := {}
 
 /-! ## Names -/
-
-/-- `name` mangled in class `cls`: `__x` in class `_C` is `_C__x`. -/
-def mangle (cls name : String) : String :=
-  let stripped := cls.dropWhile (· == '_')
-  if name.startsWith "__" && !name.endsWith "__" && !stripped.isEmpty then
-    s!"_{stripped}{name}"
-  else name
 
 /-- A scope's bindings, by name. -/
 def bindingMap (bs : Array Binding) : Std.HashMap String (Array Binding) :=
@@ -1700,10 +1706,12 @@ def unstableNames (ns : Array Node) : Std.HashSet String :=
 resolution doesn't need. -/
 def programInfo (modules : Array ModuleInfo) (specMembers specExceptions : Std.HashSet (String × String) := {})
     (modelClasses : Std.HashMap (String × String) (Option String) := {})
-    (modelModules : Std.HashSet String := {}) (specs : List (String × List String) := []) :
+    (modelModules : Std.HashSet String := {}) (specs : List (String × List String) := [])
+    (modelAliases modelValues : Std.HashSet (String × String) := {}) :
     ProgramInfo :=
   let p0 : ProgramInfo := { modules := modules.foldl (fun m mi => m.insert mi.name mi) {},
-                            classes := {}, specMembers, specExceptions, modelClasses, modelModules
+                            classes := {}, specMembers, specExceptions, modelClasses, modelModules,
+                            modelAliases, modelValues
                             imports := .ofModules (modules.map fun mi => (mi.name, mi.stmts)) specs }
   let classes := modules.foldl (fun m mi => (moduleClasses p0 mi).foldl
     (fun m c => m.insert c.key c) m) {}

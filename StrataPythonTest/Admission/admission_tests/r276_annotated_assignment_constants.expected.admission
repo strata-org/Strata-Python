@@ -1,0 +1,9 @@
+7:9-7:12 by design annotations: the value of x, which isn't a value of its annotation read as a spec
+8:14-8:17 by design annotations: the value of y, which isn't a value of its annotation read as a spec
+9:11-9:14 by design annotations: the value of z, which isn't a value of its annotation read as a spec
+10:19-10:22 by design annotations: the value of w, which isn't a value of its annotation read as a spec
+11:20-11:26 by design annotations: the value of c, which isn't a value of its annotation read as a spec
+12:26-12:29 by design annotations: the value of an, which isn't a value of its annotation read as a spec
+13:16-13:19 by design annotations: the value of u, which isn't a value of its annotation read as a spec
+18:22-18:25 by design annotations: the value of self.n, which isn't a value of its annotation read as a spec
+22:17-22:18 by design annotations: the value of local, which isn't a value of its annotation read as a spec

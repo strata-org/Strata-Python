@@ -14,9 +14,11 @@ meta import StrataPythonTest.Dyn.TestUtil
 
 /-! # How the admission pass's time grows
 
-Runs `Admission.check` on generated programs of two sizes, `n` and `4 * n`, three times each, with
-the sizes alternating, so that a slow phase of the machine slows both, and takes each size's least
-time and least heartbeats (`IO.getNumHeartbeats`, which counts the runtime's small allocations). A
+Runs `Admission.check` on generated programs of two sizes, `n` and `4 * n`, three times each (five
+for those of `alwaysTimed`), with the sizes alternating, so that a slow phase of the machine slows
+both, and takes each size's least time and least heartbeats (`IO.getNumHeartbeats`, which counts
+the runtime's small allocations). The time is the CPU time of the thread that runs the check
+(`cpuNanos`), which doesn't count the time that the thread waits for a CPU on a busy machine. A
 pass that is linear in the program's size does about four times as much work on `4 * n`, and a
 quadratic one up to sixteen times. The heartbeat ratio is the deterministic check: the machine's
 load doesn't change it, so its bound is tight, five times (`heartbeatFactor`). The time ratio is a
@@ -36,31 +38,42 @@ and a cell that gets a new literal at each store through a name that may be any 
 `literal_key_stores`, whose larger program has 8000 keys and 100 stores. The keys take most of the
 work of its smaller program,
 so a linear pass takes about twice as long on the larger one, and a quadratic one about five times:
-its time bound is four times, and its heartbeat bound three times. A scan of the top-level
-statements at each name bound once to a string is quadratic on `string_constants`, and one at each
-name bound twice is quadratic on `twice_bound_names`. Resolving each method call's receiver through
-a chain of aliases anew is quadratic on `alias_chain_reads`. Resolving a conditional expression's
-two values separately is exponential on `conditional_base_chain`, and deciding separately for each
-branch of an `if` statement whether a name may be subscripted already is exponential on
-`if_branch_subscript_chain`, which the pass rejects. The first two programs and `scope_bindings`
-import a program module, which PyLate v0's reader refuses, so PyLate v0 doesn't analyse their main
-module and their time is that of the pass's own rules. `analysed_comprehension_bindings` pins a
-quadratic cost that stays: PyLate v0 analyses that program, one function that binds `n` names to
-dict comprehensions, and its loop and comprehension fixpoints join and compare the whole abstract
-state at each round, and each allocation rebuilds the state's maps. Its budget bounds that time, roughly
-(`PyLateV0.defaultBudget`). The program takes 12 to 16 times
-the heartbeats at `4 * n`, as a quadratic cost does, so its heartbeat bound is twenty times, which a
-cost worse than quadratic exceeds, and its time bound 32 times.
+its time bound is four times, and its heartbeat bound three times. Following a type alias's value at
+each read is exponential on `alias_doubling`. Computing the kinds of a class's bases anew at each
+read of the class is exponential on `diamond_annotation`, an annotation that reads the last class of
+a ladder of `n` diamonds of classes, and on `diamond_stub_return`, a stub that returns it. The
+ladder's MROs hold about `9n²/2` classes in all, which the class rules read, so the ladder alone
+takes about six times the heartbeats at 16 diamonds as at 4: the heartbeat bound of these two
+programs is eight times. Walking all the subclasses of a class each time that the stub rule reaches
+the class is quadratic on `subclass_stub_return`, a stub that returns a class with `n` subclasses,
+each of which names it as its base. A scan of the top-level statements at each name bound once to a
+string is quadratic on `string_constants`, and one at each name bound twice is quadratic on
+`twice_bound_names`. Resolving each method call's receiver through a chain of aliases anew is
+quadratic on `alias_chain_reads`. Resolving a conditional expression's two values separately is
+exponential on `conditional_base_chain`, and deciding separately for each branch of an `if`
+statement whether a name may be subscripted already is exponential on `if_branch_subscript_chain`,
+which the pass rejects. The first two programs and `scope_bindings` import a program module, which
+PyLate v0's reader refuses, so PyLate v0 doesn't analyse their main module and their time is that of
+the pass's own rules. `analysed_comprehension_bindings` pins a quadratic cost that stays: PyLate v0
+analyses that program, one function that binds `n` names to dict comprehensions, and its loop and
+comprehension fixpoints join and compare the whole abstract state at each round, and each
+allocation rebuilds the state's maps. Its budget bounds its charged steps, not its time
+(`PyLateV0.defaultBudget`). The program takes 12 to 16 times the heartbeats at `4 * n`, as a
+quadratic cost does, so its heartbeat bound is twenty times, which a cost worse than quadratic
+exceeds, and its time bound 32 times.
 
 When the machine's load changes between the small and the large runs, as it does in a build of the
 whole package, the time ratio of linear work can pass its bound. In one such build, a program whose
-heartbeats grow about six times took eleven times as long at `4 * n`. So the time bounds are checked
-only with `ADMISSION_SPEED_TIME=1`, e.g. on a quiet machine with
+heartbeats grow about six times took eleven times the wall-clock time at `4 * n`. So the time
+bounds are checked only with `ADMISSION_SPEED_TIME=1`, e.g. on a quiet machine with
 `ADMISSION_SPEED_TIME=1 lake env lean StrataPythonTestExtra/AdmissionSpeedTest.lean`, except for
-`module_statements`, `parameterless_defs` and `comment_lines`, whose quadratic work, e.g. a sort
-that swaps in place, counts no heartbeats: their time bound is twelve times, always checked. The
-test always checks the heartbeat bounds, and that the fastest run of each size takes less than ten
-minutes (`timeLimitMs`), so that a program that takes far too long fails in the build too.
+`module_statements`, `parameterless_defs` and `comment_lines` (`alwaysTimed`). A quadratic
+regression of these counts no heartbeats, e.g. a quicksort, which swaps in place, in place of the
+merge sort `sortArray`, or a copy of the rest of the source text at each of its bytes. So their
+time bound is checked on every run, and is seven times: linear work stays near four times, also
+under load, and these regressions give eleven to fourteen times. The test always checks the
+heartbeat bounds, and that the fastest run of each size takes less than ten minutes
+(`timeLimitMs`), so that a program that takes far too long fails in the build too.
 -/
 
 namespace StrataPython.AdmissionSpeedTest
@@ -74,14 +87,15 @@ private structure SpeedProgram where
   n : Nat
   modules : Nat → List (String × String)
   /-- The most that the time for `4 * n` may be, as a multiple of the time for `n`, with 100 ms of
-  slack. Checked only with `ADMISSION_SPEED_TIME=1`. -/
+  slack. Checked only with `ADMISSION_SPEED_TIME=1`, unless `alwaysTimed`. -/
   factor : Nat := 8
   /-- The most that the heartbeats for `4 * n` may be, as a multiple of the heartbeats for `n`. -/
   heartbeatFactor : Nat := 5
   /-- Whether the pass admits the program at both sizes. -/
   admitted : Bool := true
-  /-- Whether the time bound is checked on every run, for work that a heartbeat doesn't count, such
-  as a sort that swaps in place or a copy of a whole array. -/
+  /-- Whether the time bound is checked on every run, from five runs of each size: for a program
+  whose quadratic regression counts no heartbeats, e.g. a sort that swaps in place or a copy of a
+  whole array. -/
   alwaysTimed : Bool := false
 
 /-- A list `xs` and a dict `d` of the literal keys `"s0"` to `"s{n-1}"`, a name `x` that may be
@@ -101,6 +115,13 @@ private meta def nestedFunctions (n : Nat) : String :=
   let closes := (List.range n).reverse.map fun i =>
     pad (i + 1) ++ (if i + 1 == n then "return a\n" else s!"return f{i + 1}(a)\n")
   String.join opens ++ String.join closes ++ "\n\nprint(f0(1))\n"
+
+/-- A ladder of `n` diamonds of classes: `A0`, and for each `i` from 1 to `n`, `B{i}` and `C{i}`,
+each with the base `A{i-1}`, and `A{i}` with the bases `B{i}` and `C{i}`. -/
+private meta def diamondLadder (n : Nat) : String :=
+  "class A0:\n    pass\n\n\n" ++ String.join ((List.range n).map fun j =>
+    s!"class B{j + 1}(A{j}):\n    pass\n\n\nclass C{j + 1}(A{j}):\n    pass\n\n\n" ++
+      s!"class A{j + 1}(B{j + 1}, C{j + 1}):\n    pass\n\n\n")
 
 private meta def programs : List SpeedProgram := [
   -- A function with `n` assignments.
@@ -129,6 +150,24 @@ private meta def programs : List SpeedProgram := [
       "    return len(x0)\n\n\nh()\n")] },
   -- A list and a dict of `n` literal keys, and 20 stores through a name that may be any key.
   { name := "literal_keys", n := 2000, modules := fun n => [("main", literalKeys n 20)] },
+  -- `n` aliases, each of which reads the one below it twice, read in a signature and in a
+  -- function body: each alias is followed once.
+  { name := "alias_doubling", n := 50
+    modules := fun n => [("main", "from typing import Union\n\nA0 = int\n" ++
+      String.join ((List.range n).map fun i => s!"A{i + 1} = Union[A{i}, A{i}]\n") ++
+      s!"\n\ndef f(y: A{n}) -> None:\n    x: A{n} = 0\n    print(x, y)\n")] },
+  -- A ladder of `n` diamonds of classes, and an annotation that reads its last class.
+  { name := "diamond_annotation", n := 4, heartbeatFactor := 8
+    modules := fun n =>
+      [("main", diamondLadder n ++ s!"def f(x: A{n}) -> None:\n    print(x)\n")] },
+  -- A ladder of `n` diamonds of classes, and a stub that returns its last class.
+  { name := "diamond_stub_return", n := 4, heartbeatFactor := 8
+    modules := fun n => [("main", diamondLadder n ++ s!"def g() -> A{n}:\n    ...\n")] },
+  -- `n` classes with the base `A0`, and a stub that returns `A0`.
+  { name := "subclass_stub_return", n := 50
+    modules := fun n => [("main", "class A0:\n    pass\n\n\n" ++
+      String.join ((List.range n).map fun i => s!"class A{i + 1}(A0):\n    pass\n\n\n") ++
+      "def g() -> A0:\n    ...\n")] },
   -- 8000 literal keys, and `n` stores: at `4 * n`, 100 stores.
   { name := "literal_key_stores", n := 25, factor := 4, heartbeatFactor := 3
     modules := fun n => [("main", literalKeys 8000 n)] },
@@ -163,23 +202,24 @@ private meta def programs : List SpeedProgram := [
       s!"    def m(self) -> int:\n        xs = [1]\n        return len(self.__x) + xs.count(1)\n\n\n") ++
       "T0 = int\n" ++ String.join ((List.range n).map fun i => s!"T{i + 1} = T{i}\n") ++
       s!"print(isinstance(1, T{n}), C0().m())\n")] },
-  -- A chain of `n` names, each bound once to the one before it, and `n` method calls on the last
-  -- one, whose receiver the member rules resolve through the chain.
-  -- An import, then `n` pairs of module-level statements: a quicksort of the nesting check's
-  -- regions, which come in the walk's order, takes quadratic time on them.
-  { name := "module_statements", n := 500, factor := 12, alwaysTimed := true
+  -- An import, then `n` pairs of module-level statements. The nesting check sorts their regions,
+  -- which come in the walk's order: a quicksort in place of `sortArray`, e.g. `Array.qsort`, would
+  -- take quadratic time on them.
+  { name := "module_statements", n := 250, factor := 7, alwaysTimed := true
     modules := fun n => [("lib", "def f(i):\n    return i\n"), ("main", "import lib\n" ++
       String.join ((List.range n).map fun i => s!"r{i} = lib.f({i})\nprint(r{i})\n"))] },
-  -- `n` functions without parameters, which the same sort, and the sort of the bodies that a bare
-  -- `raise` may lie in, take quadratic time on.
-  { name := "parameterless_defs", n := 750, factor := 12, alwaysTimed := true
+  -- `n` functions without parameters, whose ranges the pass sorts in the walk's order: a quicksort
+  -- with a fixed pivot in place of `sortArray` would take quadratic time on them.
+  { name := "parameterless_defs", n := 375, factor := 7, alwaysTimed := true
     modules := fun n => [("main", String.join ((List.range n).map fun i =>
       s!"def f{i}():\n    return 0\n\n\n"))] },
-  -- A statement and `n` comment lines, which only the checks of the source text read: their work
-  -- grows with the text, not with the tree.
-  { name := "comment_lines", n := 1000, factor := 12, alwaysTimed := true
+  -- A statement and `n` comment lines, which only the checks of the source text read: a check that
+  -- copies the text at each of its bytes would take quadratic time on them.
+  { name := "comment_lines", n := 8000, factor := 7, alwaysTimed := true
     modules := fun n => [("main", "x = 1\n" ++
       String.join ((List.range n).map fun i => s!"# comment line {i}\n"))] },
+  -- A chain of `n` names, each bound once to the one before it, and `n` method calls on the last
+  -- one, whose receiver the member rules resolve through the chain.
   { name := "alias_chain_reads", n := 250
     modules := fun n => [("main", "a0 = [1]\n" ++
       String.join ((List.range (n - 1)).map fun i => s!"a{i + 1} = a{i}\n") ++
@@ -207,25 +247,38 @@ private meta def load (pythonCmd tmpDir : System.FilePath) (prog : SpeedProgram)
     modules := modules.push { name, stmts := ← parse pythonCmd dir file, isPackage, source }
   return modules
 
-/-- One run of `Admission.check` on `modules`: its time in milliseconds, its heartbeats, and
-whether it admits them. -/
+/-- The CPU time in nanoseconds that the current thread has run, the first field of
+`/proc/thread-self/schedstat`, or the monotonic clock where Linux doesn't give it, e.g. on macOS.
+Linux updates it in steps of about 10 ms, so a timed program's smaller size takes about 100 ms or
+more. -/
+private meta def cpuNanos : IO Nat := do
+  let cpu ← try
+      let s ← IO.FS.readFile "/proc/thread-self/schedstat"
+      pure ((s.splitOn " ").head?.bind String.toNat?)
+    catch _ => pure none
+  match cpu with
+  | some t => if t > 0 then return t else IO.monoNanosNow
+  | none => IO.monoNanosNow
+
+/-- One run of `Admission.check` on `modules`: its CPU time in milliseconds (`cpuNanos`), its
+heartbeats, and whether it admits them. The check runs on the current thread: it starts no task. -/
 private meta def run (modules : Array StrataPython.Admission.Module) : IO (Nat × Nat × Bool) := do
-  let start ← IO.monoMsNow
+  let start ← cpuNanos
   let beats ← IO.getNumHeartbeats
   let verdict := StrataPython.Admission.check (if start == 0 then #[] else modules)
   -- Print the verdict before the clock is read again, so that it is computed in between.
   let admitted := verdict.admitted
   IO.print (if admitted then "." else "x")
   let beats' ← IO.getNumHeartbeats
-  return ((← IO.monoMsNow) - start, beats' - beats, admitted)
+  return (((← cpuNanos) - start) / 1000000, beats' - beats, admitted)
 
-/-- The least time and the least heartbeats of three runs on `small` and three on `large`, which
+/-- The least time and the least heartbeats of `runs` runs on `small` and `runs` on `large`, which
 alternate, and whether the pass admits each. -/
-private meta def measure (small large : Array StrataPython.Admission.Module) :
+private meta def measure (small large : Array StrataPython.Admission.Module) (runs : Nat) :
     IO ((Nat × Nat × Bool) × (Nat × Nat × Bool)) := do
   let mut s := (0, 0, true)
   let mut l := (0, 0, true)
-  for i in [0:3] do
+  for i in [0:runs] do
     let a ← run small
     let b ← run large
     s := if i == 0 then a else (min s.1 a.1, min s.2.1 a.2.1, a.2.2)
@@ -242,6 +295,7 @@ private meta def timeLimitMs : Nat := 600000
   for prog in programs do
     let ((small, smallBeats, a1), (large, largeBeats, a2)) ←
       measure (← load pythonCmd tmpDir prog prog.n) (← load pythonCmd tmpDir prog (4 * prog.n))
+        (if prog.alwaysTimed then 5 else 3)
     IO.println (s!"\n{prog.name}: {small} ms and {smallBeats} heartbeats for {prog.n}, " ++
       s!"{large} ms and {largeBeats} heartbeats for {4 * prog.n}")
     if a1 != prog.admitted || a2 != prog.admitted then

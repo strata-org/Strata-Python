@@ -7,9 +7,11 @@
 45:8-45:11 by design stub-contract: the stub renamed_self returning a type that the rule doesn't follow: the attribute store of x through something other than the method's instance parameter (in class Renamed)
 53:12-53:15 by design stub-contract: the stub nested_function returning a type that the rule doesn't follow: the attribute store of x through something other than the method's instance parameter (in class Nested)
 58:15-58:19 by design stub-contract: the stub cycle returning a type that the rule doesn't follow: a chain of aliases too long to follow
+58:15-58:19 by design annotations: an annotation that isn't a type: a chain of aliases too long to follow
 61:17-61:24 by design stub-contract: the stub unbound returning a type that the rule doesn't follow: Missing, which nothing binds
 61:17-61:24 by design annotations: the annotation name Missing: nothing binds it
 64:23-64:25 by design stub-contract: the stub function_name returning a type that the rule doesn't follow: mk, which isn't a class or an alias
+64:23-64:25 by design annotations: an annotation that isn't a type: mk, which isn't a class or an alias
 67:15-67:16 by design stub-contract: the stub twice returning a type that the rule doesn't follow: V, which the module binds more than once
 67:15-67:16 by design annotations: the annotation name V: the module binds it more than once
 70:26-70:35 by design hashing: dataclass used as a value
@@ -18,9 +20,11 @@
 73:27-73:48 by design stub-contract: the stub library_attribute returning a type that the rule doesn't follow: dataclasses.dataclass
 76:25-76:28 not yet unmodelled-member: K.x: no class of its MRO binds x
 76:25-76:28 by design stub-contract: the stub class_attribute returning a type that the rule doesn't follow: the attribute x of something other than a module
+76:25-76:28 by design annotations: an annotation that isn't a type: the attribute x of something other than a module
 79:29-79:43 not yet unmodelled-member: typing.Generic
 79:29-79:43 by design stub-contract: the stub typing_unclassified returning a type that the rule doesn't follow: typing.Generic
 82:26-82:29 by design stub-contract: the stub builtin_function returning a type that the rule doesn't follow: the function len
+82:26-82:29 by design annotations: an annotation that isn't a type: the function len
 85:22-85:26 by design stub-contract: the stub nested_class returning a type that the rule doesn't follow: the class Late, which isn't at its module's top level
 85:22-85:26 by design annotations: the annotation name Late: the module binds it after the annotation, or under a compound statement
 88:16-88:27 by design module-value: the module dataclasses used as a value
@@ -42,7 +46,9 @@
 115:14-115:19 by design annotations: an annotation of form
 115:14-115:19 by design stub-contract: the stub form returning a type that the rule doesn't follow: an annotation form that the rule doesn't follow
 118:29-118:32 by design stub-contract: the stub literal_any returning a type that the rule doesn't follow: a Literal argument other than a str, int, bool or None constant
+118:29-118:32 by design annotations: a Literal argument other than a str, int, bool or None constant
 121:28-121:31 by design stub-contract: the stub list_ellipsis returning a type that the rule doesn't follow: ... other than as the last argument of tuple[T, ...]
+121:28-121:31 by design annotations: a value that isn't a type expression, in a type position
 124:17-124:24 by design stub-contract: the stub parameter with a parameter annotation that the rule doesn't follow: Missing, which nothing binds
 124:17-124:24 by design annotations: the annotation name Missing: nothing binds it
 146:8-146:18 by design stub-contract: the stub base returning a value whose field extra has no annotation (in class Sub)
