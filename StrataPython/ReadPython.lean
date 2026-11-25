@@ -48,6 +48,8 @@ private def formatParseFailureStderr (stderr : String) : Option String := do
 structure PythonToStrataOptions where
   logPerf : Bool := false
   extraPythonArgs : Array String := #[]
+  /-- The whole environment of the Python process, or none for the caller's environment. -/
+  env : Option (Array (String × Option String)) := none
 
 /-- Runs an action, logging its elapsed time to stderr if `options.logPerf` is set. -/
 private def runWithOptions {α} (options : PythonToStrataOptions) (label : String)
@@ -63,6 +65,7 @@ private def runWithOptions {α} (options : PythonToStrataOptions) (label : Strin
 
 /-- Runs `python -m strata_python.gen py_to_strata` to convert a Python file into a Strata file. -/
 private def runPyToStrata (pythonCmd : String) (extraPythonArgs : Array String)
+    (env : Option (Array (String × Option String)))
     (dialectFile pythonFile strataFile : System.FilePath)
     : EIO String Unit := do
   let spawnArgs : IO.Process.SpawnArgs := {
@@ -73,7 +76,8 @@ private def runPyToStrata (pythonCmd : String) (extraPythonArgs : Array String)
           strataFile.toString
         ]
       cwd := none
-      inheritEnv := true
+      env := env.getD #[]
+      inheritEnv := env.isNone
       stdin := .null
       stdout := .piped
       stderr := .piped
@@ -137,7 +141,7 @@ def pythonToStrata (dialectFile pythonFile : System.FilePath)
       throw s!"Cannot create temporary file: {msg}"
   try
     runWithOptions options s!"parsing {pythonFile}"
-      (runPyToStrata pythonCmd options.extraPythonArgs
+      (runPyToStrata pythonCmd options.extraPythonArgs options.env
         dialectFile pythonFile strataFile)
     runWithOptions options s!"reading {pythonFile}" (readPythonStrata strataFile.toString)
   finally

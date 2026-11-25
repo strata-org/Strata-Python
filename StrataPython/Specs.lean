@@ -203,6 +203,8 @@ structure PySpecContext where
   skipNames : Std.HashSet PythonIdent := {}
   /-- Command to run for Python -/
   pythonCmd : String
+  /-- The whole environment of each Python process, or none for the caller's environment. -/
+  pythonEnv : Option (Array (String × Option String)) := none
   /-- Path to Python dialect. -/
   dialectFile : System.FilePath
   /-- Path of current Python file being read. -/
@@ -2694,7 +2696,7 @@ partial def resolveModule (loc : SourceRange) (mod : ModuleName) :
 
   let pythonCmd := (←read).pythonCmd
   let dialectFile := (←read).dialectFile
-  let options := PythonToStrataOptions.ofEventSet (←read).eventSet
+  let options := { PythonToStrataOptions.ofEventSet (←read).eventSet with env := (←read).pythonEnv }
   let commands ←
     match ← pythonToStrata (pythonCmd := pythonCmd) (options := options)
       dialectFile pythonFile |>.toBaseIO with
@@ -3084,7 +3086,8 @@ def translateModule
     (pythonCmd : String := "python")
     (events : Std.HashSet EventType := {})
     (skipNames : Std.HashSet PythonIdent := {})
-    (currentModulePrefix : Option ModuleName := none) :
+    (currentModulePrefix : Option ModuleName := none)
+    (pythonEnv : Option (Array (String × Option String)) := none) :
     BaseIO (FileMaps × Array Signature × Array PipelineMessage × Array PipelineMessage) := do
   let fmm : FileMaps := {}
   let fmm := fmm.insert pythonFile fileMap
@@ -3093,6 +3096,7 @@ def translateModule
     eventSet := events
     skipNames := skipNames
     pythonCmd := pythonCmd
+    pythonEnv := pythonEnv
     dialectFile := dialectFile.toString
     baseSearchPath := searchPath
     currentModulePrefix := currentModulePrefix
@@ -3112,6 +3116,7 @@ public def translateFile
     (pythonCmd : String := "python")
     (events : Std.HashSet EventType := {})
     (skipNames : Std.HashSet PythonIdent := {})
+    (pythonEnv : Option (Array (String × Option String)) := none)
     : EIO String (Array Signature × Array String) := do
   let mod := moduleName
   -- Compute the package prefix for relative import resolution.
@@ -3129,7 +3134,7 @@ public def translateFile
             throw s!"{pythonFile} must be a file."
           | _ =>
             throw s!"{pythonFile} could not be read: {msg}"
-  let options := PythonToStrataOptions.ofEventSet events
+  let options := { PythonToStrataOptions.ofEventSet events with env := pythonEnv }
   let body ←
     match ← pythonToStrata (pythonCmd := pythonCmd) (options := options)
       dialectFile pythonFile |>.toBaseIO with
@@ -3138,6 +3143,7 @@ public def translateFile
   let (fmm, sigs, errors, warnings) ←
       translateModule
         (pythonCmd := pythonCmd)
+        (pythonEnv := pythonEnv)
         (events := events)
         (skipNames := skipNames)
         (dialectFile := dialectFile)

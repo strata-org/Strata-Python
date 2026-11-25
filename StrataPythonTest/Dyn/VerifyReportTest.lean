@@ -13,10 +13,11 @@ set_option autoImplicit false
 
 The claim rules: the demo's, and each kind of rules that `parseClaimRules` and `mergeProfile`
 refuse, among them rules that would claim complete listings for a script that reads one page. The
-report: its JSON for the demo's first draft and its repair, for each other decision, and the
-decision, reason and stage of each reason code; the order of the findings; PyHard's trusted entries
-and their order; the order of its keys; the fields that a caller reads before it runs the script;
-and the decision, claims and trusted entries of reports whose fields for the reader are erased. -/
+report: its JSON for the demo's first draft and its repair, for each other decision and for a stage
+that gives its tool's text as its detail, and the decision, reason and stage of each reason code;
+the order of the findings; PyHard's trusted entries and their order; the order of its keys; the
+fields that a caller reads before it runs the script; and the decision, claims and trusted entries
+of reports whose fields for the reader are erased. -/
 
 namespace StrataPython.Dyn.VerifyReportTest
 
@@ -422,6 +423,7 @@ schema: "pyhard-report/1"
 solver: {"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"}
 source: {"filename":"task.py","sha256":"1a63ed2ee68c6c55dfbcc2d10b3642cbab09aa1e9dba9dfbbaabad43fc02d8af"}
 stage: null
+stageDetail: null
 trusted: []
 uncheckedAdmissionRules: []
 -/
@@ -441,6 +443,7 @@ schema: "pyhard-report/1"
 solver: {"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"}
 source: {"filename":"task.py","sha256":"e2d57415791035c9203fe98273e0ad9e9d24f02c24cf5e5d7cd333c8c25f57a0"}
 stage: null
+stageDetail: null
 trusted: [
   {"id":"aws-answers","text":"AWS answers as the pinned models say."},
   {"id":"model-frames","text":"A call of a model function rebinds no name that an admitted script's code can name, and changes no object that existed before the call and that the script's code can read. Such names are every name of the script's own module and of the builtins, and the members that it reads as M.n through a module it imports. Such objects are every object that the script made or that an earlier call returned, every element, key and value inside these at any depth, and every object that such a name holds."},
@@ -484,15 +487,26 @@ def missingRun : RunResult :=
   { draftRun with obligations := #[], incomplete := some { stage := "inline", why := .missing } }
 
 /--
-info: {"approximations":[],"claims":[],"counts":{"pyhard":{"notProved":0,"proved":0},"script":{"cannotVerify":0,"failed":0,"gaps":0,"proved":0,"unknown":0}},"decision":"refused","findings":[],"pyhard":"build-sha256","reason":"refused","refusals":[{"col":9,"endCol":50,"endLine":21,"line":21,"message":"page.pop changes a ListTables answer","rule":"listing-use","stage":"use-rules"},{"col":null,"endCol":null,"endLine":null,"line":null,"message":"this construct isn't supported","rule":null,"stage":"translate"}],"runtime":{"name":"pyhard-demo/1","sha256":"manifest-sha256"},"schema":"pyhard-report/1","solver":{"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"},"source":{"filename":"task.py","sha256":"1a63ed2ee68c6c55dfbcc2d10b3642cbab09aa1e9dba9dfbbaabad43fc02d8af"},"stage":null,"trusted":[],"uncheckedAdmissionRules":[]}
+info: {"approximations":[],"claims":[],"counts":{"pyhard":{"notProved":0,"proved":0},"script":{"cannotVerify":0,"failed":0,"gaps":0,"proved":0,"unknown":0}},"decision":"refused","findings":[],"pyhard":"build-sha256","reason":"refused","refusals":[{"col":9,"endCol":50,"endLine":21,"line":21,"message":"page.pop changes a ListTables answer","rule":"listing-use","stage":"use-rules"},{"col":null,"endCol":null,"endLine":null,"line":null,"message":"this construct isn't supported","rule":null,"stage":"translate"}],"runtime":{"name":"pyhard-demo/1","sha256":"manifest-sha256"},"schema":"pyhard-report/1","solver":{"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"},"source":{"filename":"task.py","sha256":"1a63ed2ee68c6c55dfbcc2d10b3642cbab09aa1e9dba9dfbbaabad43fc02d8af"},"stage":null,"stageDetail":null,"trusted":[],"uncheckedAdmissionRules":[]}
 -/
 #guard_msgs in
 #eval IO.println (reportText ctx refusedRun)
 /--
-info: {"approximations":[],"claims":[],"counts":{"pyhard":{"notProved":0,"proved":0},"script":{"cannotVerify":0,"failed":0,"gaps":0,"proved":0,"unknown":0}},"decision":"no-verdict","findings":[],"pyhard":"build-sha256","reason":"stage-missing","refusals":[],"runtime":{"name":"pyhard-demo/1","sha256":"manifest-sha256"},"schema":"pyhard-report/1","solver":{"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"},"source":{"filename":"task.py","sha256":"1a63ed2ee68c6c55dfbcc2d10b3642cbab09aa1e9dba9dfbbaabad43fc02d8af"},"stage":"inline","trusted":[],"uncheckedAdmissionRules":[]}
+info: {"approximations":[],"claims":[],"counts":{"pyhard":{"notProved":0,"proved":0},"script":{"cannotVerify":0,"failed":0,"gaps":0,"proved":0,"unknown":0}},"decision":"no-verdict","findings":[],"pyhard":"build-sha256","reason":"stage-missing","refusals":[],"runtime":{"name":"pyhard-demo/1","sha256":"manifest-sha256"},"schema":"pyhard-report/1","solver":{"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"},"source":{"filename":"task.py","sha256":"1a63ed2ee68c6c55dfbcc2d10b3642cbab09aa1e9dba9dfbbaabad43fc02d8af"},"stage":"inline","stageDetail":null,"trusted":[],"uncheckedAdmissionRules":[]}
 -/
 #guard_msgs in
 #eval IO.println (reportText ctx missingRun)
+
+-- A stage that stopped because a tool refused its input gives the tool's own text, unchanged.
+def pyspecStop : Incomplete :=
+  { stage := "pyspec", why := .internal "PySpec can't read the model of '_pyhard_aws'"
+    detail := some "Translation errors:\n_pyhard_aws.py:8:2-13: Unknown identifier admit_raise." }
+def pyspecRun : RunResult := { incomplete := some pyspecStop }
+/--
+info: {"approximations":[],"claims":[],"counts":{"pyhard":{"notProved":0,"proved":0},"script":{"cannotVerify":0,"failed":0,"gaps":0,"proved":0,"unknown":0}},"decision":"no-verdict","findings":[],"pyhard":"build-sha256","reason":"internal","refusals":[],"runtime":{"name":"pyhard-demo/1","sha256":"manifest-sha256"},"schema":"pyhard-report/1","solver":{"incremental":false,"name":"z3","timeoutSeconds":5,"version":"4.12.6"},"source":{"filename":"task.py","sha256":"1a63ed2ee68c6c55dfbcc2d10b3642cbab09aa1e9dba9dfbbaabad43fc02d8af"},"stage":"pyspec","stageDetail":"Translation errors:\n_pyhard_aws.py:8:2-13: Unknown identifier admit_raise.","trusted":[],"uncheckedAdmissionRules":[]}
+-/
+#guard_msgs in
+#eval IO.println (reportText ctx pyspecRun)
 
 /-! ## Each reason code -/
 
@@ -510,7 +524,8 @@ def reasonRuns : List RunResult := [
   { repairRun with incomplete := some { stage := "verifier", why := .budget } },
   { repairRun with shapeChecks := #[{ tag := "complete-listings", result := .failed .generated "no form" }] },
   { repairRun with shapeChecks := #[{ tag := "RO", result := .failed .task "not a requires" }] },
-  { repairRun with obligations := #[] }]
+  { repairRun with obligations := #[] },
+  pyspecRun]
 
 /--
 info: "proved" "proved" null
@@ -524,11 +539,15 @@ info: "proved" "proved" null
 "no-verdict" "internal" "runtime"
 "no-verdict" "runtime-invalid" "runtime"
 "no-verdict" "no-obligation" null
+"no-verdict" "internal" "pyspec"
 -/
 #guard_msgs in
 #eval for r in reasonRuns do
   let j := report repairCtx r
   IO.println s!"{(j.getObjValD "decision").compress} {(j.getObjValD "reason").compress} {(j.getObjValD "stage").compress}"
+-- Only the run whose stage gave a detail has one.
+#guard reasonRuns.all fun r =>
+  ((report repairCtx r).getObjValD "stageDetail" == Json.null) == (r.incomplete.bind (·.detail)).isNone
 
 -- A profile that `Profile.problem` refuses gives no verdict, reason "runtime-invalid", at the stage
 -- "profile", and claims nothing, even for a run that is proved.
@@ -666,7 +685,7 @@ def derivedCtx : Context :=
 #guard topKeys "{\"b\":{\"a\":1},\"c\":\"x:y\",\"a\":[\"d\"]}" == ["b", "c", "a"]
 def reportKeys : List String :=
   ["approximations", "claims", "counts", "decision", "findings", "pyhard", "reason", "refusals",
-   "runtime", "schema", "solver", "source", "stage", "trusted", "uncheckedAdmissionRules"]
+   "runtime", "schema", "solver", "source", "stage", "stageDetail", "trusted", "uncheckedAdmissionRules"]
 #guard reportKeys.mergeSort (fun a b => decide (a ≤ b)) == reportKeys
 #guard reasonRuns.all fun r => topKeys (reportText repairCtx r) == reportKeys
 -- Every report reads back as JSON that prints as the same text.
@@ -692,14 +711,14 @@ def gate (c : Context) (r : RunResult) : Option (List Json) := do
 /-! ## The decision and the claims don't depend on what is only for the reader -/
 
 -- The finding ids and fields, the positions and the split of the counts are only for the reader:
--- with all of them changed, every report has the same decision, reason, stage, claims and trusted
--- entries.
+-- with all of them changed, every report has the same decision, reason, stage, stage detail, claims
+-- and trusted entries.
 def readerCtx : Context :=
   { repairCtx with
     locate := fun _ => none, ownCheck := fun _ => true, findingId := fun _ => "x",
     findingFields := fun _ => [("hint", "h")] }
 #guard (reasonRuns ++ [manyCauses, countsRun]).all fun r =>
-  ["decision", "reason", "stage", "claims", "trusted"].all fun k =>
+  ["decision", "reason", "stage", "stageDetail", "claims", "trusted"].all fun k =>
     (report readerCtx r).getObjValD k == (report repairCtx r).getObjValD k
 
 end StrataPython.Dyn.VerifyReportTest

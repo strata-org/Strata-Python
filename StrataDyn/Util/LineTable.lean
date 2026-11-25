@@ -10,15 +10,17 @@ set_option autoImplicit false
 /-!
 # Lines and columns of UTF-8 bytes
 
-A `LineTable` holds the bytes of a UTF-8 text, the byte offset at which each of its lines starts, and
-for each offset the number of characters that start before it.
+A `LineTable` holds the bytes of a UTF-8 text, the byte offset at which each of its lines starts,
+for each offset the number of characters that start before it, and the offset at which each
+character starts.
 `LineTable.lineCol` turns a byte offset into a 1-based line and a 1-based column counted in Unicode
 characters, so a front end reports positions as a reader counts them, whatever byte offsets its
 parser gives. A line ends after each line feed; a carriage return before it stays on its line.
 
 The table is built in time linear in the number of bytes. A line is found by binary search, and a column is
 the difference of two of the counts of characters, so a position costs time logarithmic in the
-number of lines, whatever the length of its line. The functions are total, unlike those of Lean's
+number of lines, whatever the length of its line; `offsetOf` finds the offset of a line and a column
+in the same time, by the start of the character. The functions are total, unlike those of Lean's
 `FileMap`, which are `partial`.
 -/
 
@@ -34,6 +36,8 @@ structure LineTable where
   /-- For each offset from 0 to the number of bytes, the number of characters that start before
   it. -/
   charsBefore : Array Nat
+  /-- The offset at which each character starts, in order, and then the number of bytes. -/
+  charStarts : Array Nat
 
 namespace LineTable
 
@@ -58,9 +62,17 @@ def charsBeforeOf (bytes : ByteArray) : Array Nat := Id.run do
     acc := acc.push n
   return acc
 
+/-- The offsets of `bytes` at which a character starts, in order, and then their number. -/
+def charStartsOf (bytes : ByteArray) : Array Nat := Id.run do
+  let mut acc := #[]
+  for i in [0:bytes.size] do
+    if !isContinuation bytes[i]! then acc := acc.push i
+  return acc.push bytes.size
+
 /-- The line table of `bytes`. -/
 def ofBytes (bytes : ByteArray) : LineTable :=
-  { bytes, lineStarts := lineStartsOf bytes, charsBefore := charsBeforeOf bytes }
+  { bytes, lineStarts := lineStartsOf bytes, charsBefore := charsBeforeOf bytes,
+    charStarts := charStartsOf bytes }
 
 /-- The number of offsets in the sorted array `starts` that are at most `off`, by binary search
 between `lo` and `hi`; every offset before `lo` is at most `off`, and none from `hi` on is. -/
@@ -96,6 +108,15 @@ def lineRange (t : LineTable) (n : Nat) : Option (Nat × Nat) := do
   let stop := (t.lineStarts[n]?.map (· - 1)).getD t.bytes.size
   let stop := if stop > start && t.bytes[stop - 1]! == 13 then stop - 1 else stop
   return (start, stop)
+
+/-- The byte offset whose position `lineCol` gives as line `line` and column `col`, if the text has
+one: the offset after the first `col - 1` characters of the line, which is at most the offset of
+its line feed. A position past the line's end, or at line or column 0, has none. -/
+def offsetOf (t : LineTable) (line col : Nat) : Option Nat := do
+  if line == 0 || col == 0 then none
+  let start ← t.lineStarts[line - 1]?
+  let off ← t.charStarts[(t.charsBefore[start]?.getD 0) + (col - 1)]?
+  if t.lineCol off == some (line, col) then some off else none
 
 end LineTable
 

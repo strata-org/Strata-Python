@@ -37,6 +37,8 @@ public import StrataPython.AdmissionProps
 public import StrataPython.Dyn.PyCoreEnv.Typed
 public import StrataPython.Dyn.Verify.Input
 public import StrataPython.Dyn.Verify.RequestProps
+public import StrataPython.Dyn.Verify.PipelineProps
+public import StrataPython.Dyn.Verify.RuntimeProps
 
 open StrataDDM (SourceRange)
 open StrataPython (ModuleName)

@@ -16,7 +16,9 @@ set_option autoImplicit false
 `report` writes what a verify run gave as one JSON object, with the schema "pyhard-report/1" and the
 keys of each object in alphabetical order:
 - `decision`, and `reason`, one code of a fixed list; `stage`, the stage that is missing or failed,
-  for a run without a verdict;
+  for a run without a verdict, and `stageDetail`, the diagnostic text of the tool that the stage
+  ran (e.g. PySpec's message about a model that it can't read), with the paths of the run's folders
+  written as `<run>/` and `<pyspec>/`, or null;
 - `source` (the script's file name, and the sha256 of its bytes or null when it has none),
   `runtime` (its name and the sha256 of its manifest.json), `pyhard` (the hash of PyHard's build)
   and `solver`;
@@ -28,7 +30,7 @@ keys of each object in alphabetical order:
   lists each one.
 
 The report holds data only, and no sentence: its only texts are the fixed texts of the trusted
-entries and the stages' own messages. The decision, the claims and the trusted entries come from
+entries, the stages' own messages and the tools' texts in `stageDetail`. The decision, the claims and the trusted entries come from
 `Summary.of` (`StrataDyn/Verify/Claims.lean`), which takes the run, the profile, PyHard's own
 trusted entries and those of the stages that ran (`Context.stageTrusted`), and nothing else; nothing
 that this file computes for the reader goes back into it. The entries that a runtime's trusted entry
@@ -65,7 +67,8 @@ structure Context where
   profile : Profile
   filename : String
   /-- The sha256 of the script's bytes; none when the script has no UTF-8 bytes (its text holds a
-  lone surrogate), and the report then gives null. -/
+  lone surrogate), and the report then gives null. A verify run's report takes it from the run
+  (`Run.reportText`). -/
   sourceSha256 : Option String
   runtimeName : String
   /-- The sha256 of the runtime's manifest.json. -/
@@ -95,17 +98,20 @@ def reportSchema : String := "pyhard-report/1"
 
 /-- A report's `reason`: the code of the first step of `Outcome.of` that applies. A failed clause
 check is "runtime-invalid" when the clause is in a model of the task, which the runtime supplies, and
-"internal" when it is in a module that the runtime's command generated.
+"internal" when it is in a module that the runtime's command generated. A stage that the runtime
+or its command gave a wrong input has the same codes: "runtime-invalid" for the runtime's own files,
+and "internal" for the command's output.
 The reason "cannot-verify" says that an obligation isn't proved, whatever its verdict
 ("cannot-verify" or "unknown"). -/
 def reasonOf : Outcome → String
   | .refused => "refused"
   | .shapeInvalid ⟨_, .task, _⟩ => "runtime-invalid"
   | .shapeInvalid ⟨_, .generated, _⟩ => "internal"
-  | .incomplete ⟨_, .missing⟩ => "stage-missing"
-  | .incomplete ⟨_, .budget⟩ => "budget"
-  | .incomplete ⟨_, .failed _⟩ => "stage-failed"
-  | .incomplete ⟨_, .invalidSetup _⟩ => "runtime-invalid"
+  | .incomplete { why := .missing, .. } => "stage-missing"
+  | .incomplete { why := .budget, .. } => "budget"
+  | .incomplete { why := .failed _, .. } => "stage-failed"
+  | .incomplete { why := .internal _, .. } => "internal"
+  | .incomplete { why := .invalidSetup _, .. } => "runtime-invalid"
   | .noObligation => "no-obligation"
   | .notProved => "cannot-verify"
   | .approximated => "approximation"
@@ -117,6 +123,12 @@ the clauses are the runtime's; none otherwise. -/
 def stageOf : Outcome → Option String
   | .incomplete i => some i.stage
   | .shapeInvalid _ => some "runtime"
+  | _ => none
+
+/-- A report's `stageDetail`: the diagnostic text of the tool that the stage that didn't finish ran,
+when it gave one; none otherwise. -/
+def stageDetailOf : Outcome → Option String
+  | .incomplete i => i.detail
   | _ => none
 
 /-- The counts of the obligations of the script and its models. A gap counts as a gap, whatever its
@@ -242,6 +254,7 @@ def report (ctx : Context) (r : RunResult) : Json :=
     ("decision", .str s.decision.text),
     ("reason", .str (reasonOf s.outcome)),
     ("stage", optStr (stageOf s.outcome)),
+    ("stageDetail", optStr (stageDetailOf s.outcome)),
     ("source", Json.mkObj [("filename", .str ctx.filename), ("sha256", optStr ctx.sourceSha256)]),
     ("runtime", Json.mkObj [("name", .str ctx.runtimeName), ("sha256", .str ctx.runtimeSha256)]),
     ("pyhard", .str ctx.pyhard),

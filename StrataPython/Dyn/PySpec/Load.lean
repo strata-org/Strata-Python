@@ -28,15 +28,17 @@ open StrataPython.Specs
 public section
 
 /-- The model set of the module `module`, whose source is `file`, under `searchPath`. PySpec
-runs with the Python command `pythonCmd`, and its warnings are returned. -/
-def loadModels (pythonCmd : String) (searchPath file : System.FilePath) (module : String) :
+runs with the Python command `pythonCmd`, in the environment `env` (none: the caller's), and its
+warnings are returned. -/
+def loadModels (pythonCmd : String) (searchPath file : System.FilePath) (module : String)
+    (env : Option (Array (String × Option String)) := none) :
     IO (Array ModelInput × Array String) := do
   let some modName := ModuleName.ofString? module
     | throw <| IO.userError s!"'{module}' is not a module name"
   IO.FS.withTempFile fun _ dialectFile => do
     IO.FS.writeBinFile dialectFile StrataPython.Python.toIon
     IO.FS.withTempDir fun cache => do
-      let (sigs, warnings) ← IO.ofExcept (← (translateFile (pythonCmd := pythonCmd)
+      let (sigs, warnings) ← IO.ofExcept (← (translateFile (pythonCmd := pythonCmd) (pythonEnv := env)
         (dialectFile := dialectFile) (strataDir := cache) (pythonFile := file)
         (searchPath := searchPath) modName).toBaseIO)
       let first : ModelInput := { module := modName, version := some formatVersion, sigs }

@@ -88,6 +88,9 @@ inductive Incomplete.Why where
   | budget
   /-- The stage failed, with its message. -/
   | failed (message : String)
+  /-- A tool of the run's setup gave the stage a wrong input, e.g. a malformed file that the tool
+  wrote for this run; with the check's message. -/
+  | internal (message : String)
   /-- The stage refused an input that the run's setup pins, not the program, e.g. a model that the
   setup supplies; with the check's message. -/
   | invalidSetup (message : String)
@@ -97,6 +100,9 @@ inductive Incomplete.Why where
 structure Incomplete where
   stage : String
   why : Incomplete.Why
+  /-- The diagnostic text of a tool that the stage runs, when the tool gave one, e.g. the message of
+  the tool that refused a model. -/
+  detail : Option String := none
   deriving DecidableEq, Repr, Inhabited
 
 /-- An instruction that the lowering didn't give all of its behaviours, e.g. a havoc of a call's

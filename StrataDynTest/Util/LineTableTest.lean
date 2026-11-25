@@ -47,11 +47,22 @@ def tableOf (t : String) : LineTable := LineTable.ofBytes t.toUTF8
 def longLine (m : Nat) : LineTable × List Nat :=
   (tableOf (String.ofList (List.replicate m 'é')), (List.range m).map (2 * ·))
 
--- The column of each character's offset, on one line of 20,000 and of 80,000 characters: the time
--- of a position doesn't grow with the length of its line.
+-- The column of each character's offset, and the offset of each column, on one line of 20,000 and
+-- of 80,000 characters: the time of a position doesn't grow with the length of its line.
 #guard_msgs in
 #eval Strata.Dyn.ScaleTiming.scalesLinearly "the positions on one long line" 20000
   (Strata.Dyn.ScaleTiming.fourfold longLine)
   fun (t, offs) => offs.all fun i => t.lineCol i == some (1, i / 2 + 1)
+#guard_msgs in
+#eval Strata.Dyn.ScaleTiming.scalesLinearly "the offsets on one long line" 20000
+  (Strata.Dyn.ScaleTiming.fourfold longLine)
+  fun (t, offs) => offs.all fun i => t.offsetOf 1 (i / 2 + 1) == some i
+
+-- The offset of a line and a column: at a character's start, at the line feed, at the end; none
+-- past the line's end or at 0.
+#guard [1, 5, 6, 7, 8].map ((tableOf "s = é😀\nx").offsetOf 1) == [some 0, some 4, some 6, some 10, none]
+#guard [(2, 1), (2, 2), (2, 3), (0, 1), (1, 0), (3, 1)].map (fun (l, c) => (tableOf "s = é😀\nx").offsetOf l c) ==
+  [some 11, some 12, none, none, none, none]
+#guard (tableOf "s = é😀").charStarts == #[0, 1, 2, 3, 4, 6, 10]
 
 end Strata.Dyn.Util.LineTableTest

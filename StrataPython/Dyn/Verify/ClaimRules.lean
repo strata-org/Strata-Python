@@ -25,7 +25,8 @@ set_option autoImplicit false
 - `reads`: the runtime's read functions, each `{"function", "key"}`.
 
 Every object must have exactly its fields, so that a misspelled field is refused, not ignored. A key
-that occurs twice in one object is not seen: Lean's JSON reader keeps the last one. The rules are then
+that occurs twice in one object can't reach these fields: Lean's JSON reader would keep the last one,
+so `Manifest.parse` refuses such a manifest first, by the raw scan (`scanParse`). The rules are then
 checked by `Profile.problem` (`StrataDyn/Verify/Claims.lean`), with no module entries, and no trusted
 id of the runtime may be one of PyHard's own (`pyhardTrustedIds`) or one of admission's trust kinds
 (`Admission.modelTrustKinds`), which a report lists after the runtime's, so that a report names each
