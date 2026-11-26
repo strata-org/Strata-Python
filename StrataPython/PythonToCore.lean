@@ -111,8 +111,23 @@ def sourceRangeToMetaData (filePath : String) (sr : SourceRange) : Imperative.Me
 
 -------------------------------------------------------------------------------
 
+/-- The Core string literal of the Python string `s`. Every Python string becomes a Core string,
+    which is an SMT-LIB string and cannot hold a code point at or above U+30000. A literal with
+    such a code point is therefore a translation error, reported with `panic!` like the other
+    constructs this translation does not support. If the run continues after the panic, the
+    result is an operator that no factory declares, so Core's type checker rejects the program
+    and the literal is never silently dropped. -/
+def pyStrLit (loc : ExprSourceLoc) (s : String) : Core.Expression.Expr :=
+  match SmtStr.ofString? s with
+  | some v => .strConst loc v
+  | none =>
+    haveI : Inhabited Core.Expression.Expr :=
+      ⟨.op loc ⟨"$unsupported string literal (code point at or above U+30000)", ()⟩ none⟩
+    panic! s!"Unsupported string literal {s.quote}: it has a code point at or above U+30000, \
+      and Core's strings are SMT-LIB strings"
+
 def strToCoreExpr (s: String) : Core.Expression.Expr :=
-  .strConst pySynthLoc s
+  pyStrLit pySynthLoc s
 
 def intToCoreExpr (i: Int) : Core.Expression.Expr :=
   .intConst pySynthLoc i
@@ -124,18 +139,18 @@ def PyIntToInt (i : StrataPython.int SourceRange) : Int :=
 
 def PyConstToCore (loc : ExprSourceLoc) (c: constant SourceRange) : Core.Expression.Expr :=
   match c with
-  | .ConString _ s => .strConst loc s.val
+  | .ConString _ s => pyStrLit loc s.val
   | .ConPos _ i => .intConst loc i.val
   | .ConNeg _ i => .intConst loc (-i.val)
-  | .ConBytes _ _b => .const loc (.strConst "") -- TODO: fix
-  | .ConFloat _ f => .strConst loc (f.val)
+  | .ConBytes _ _b => pyStrLit loc "" -- TODO: fix
+  | .ConFloat _ f => pyStrLit loc (f.val)
   | _ => panic! s!"Unhandled Constant: {repr c}"
 
 def PyAliasToCoreExpr (a : alias SourceRange) : Core.Expression.Expr :=
   match a with
   | .mk_alias _ n as_n =>
   assert! as_n.val.isNone
-  .strConst pySynthLoc n.val
+  pyStrLit pySynthLoc n.val
 
 def handleAdd (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs rhs:
     Core.Expression.Expr) : Core.Expression.Expr :=
@@ -174,7 +189,9 @@ def handleSub (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs r
 def handleMult (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs rhs:
     Core.Expression.Expr) : Core.Expression.Expr :=
   match lhs, rhs with
-  | .strConst _ s, .intConst _ i => .strConst loc (String.join (List.replicate i.toNat s))
+  | .strConst _ s, .intConst _ i =>
+    -- Right-nested, so each append copies only `s`: linear in the result's length.
+    .strConst loc ((List.replicate i.toNat s).foldr (· ++ ·) SmtStr.empty)
   | .intConst _ l, .intConst _ r => .intConst loc (l * r)
   | .fvar _ l _, .fvar _ r _ =>
     let l := translation_ctx.variableTypes.find? (λ p => p.fst == l.name)
@@ -382,12 +399,12 @@ partial def collectVarDecls (translation_ctx : TranslationContext) (stmts: Array
     match ty_name with
     | "bool" => [(.init name t[bool] (.det (.boolConst pySynthLoc false)) .empty),
         (.havoc name .empty)]
-    | "str" => [(.init name t[string] (.det (.strConst pySynthLoc "")) .empty),
+    | "str" => [(.init name t[string] (.det (pyStrLit pySynthLoc "")) .empty),
         (.havoc name .empty)]
     | "int" => [(.init name t[int] (.det (.intConst pySynthLoc 0)) .empty), (.havoc name .empty)]
-    | "float" => [(.init name t[string] (.det (.strConst pySynthLoc "0.0")) .empty),
+    | "float" => [(.init name t[string] (.det (pyStrLit pySynthLoc "0.0")) .empty),
         (.havoc name .empty)] -- Floats as strs for now
-    | "bytes" => [(.init name t[string] (.det (.strConst pySynthLoc "")) .empty),
+    | "bytes" => [(.init name t[string] (.det (pyStrLit pySynthLoc "")) .empty),
         (.havoc name .empty)]
     | "Client" => [(.init name clientType (.det dummyClient) .empty), (.havoc name .empty)]
     | "Dict[str Any]" => [(.init name dictStrAnyType (.det dummyDictStrAny) .empty), (.havoc name .empty)]
@@ -505,7 +522,7 @@ partial def argsAndKWordsToCanonicalList (translation_ctx : TranslationContext)
 
 partial def handleDict (translation_ctx: TranslationContext) (sr : SourceRange) (keys: Array (opt_expr SourceRange)) (values: Array (expr SourceRange)) : PyExprTranslated :=
   let md := sourceRangeToMetaData translation_ctx.filePath sr
-  let dict := .app pySynthLoc (.op pySynthLoc "DictStrAny_mk" none) (.strConst pySynthLoc
+  let dict := .app pySynthLoc (.op pySynthLoc "DictStrAny_mk" none) (pyStrLit pySynthLoc
       "DefaultDict") -- TODO: need to generate unique dict arg
   assert! keys.size == values.size
   let zipped := Array.zip keys values
@@ -513,7 +530,7 @@ partial def handleDict (translation_ctx: TranslationContext) (sr : SourceRange) 
   let res := zipped.toList.flatMap (λ (k, v) =>
     let n := PyOptExprToString k
     let in_dict := (.assume s!"assume_{n}_in_dict" (.app pySynthLoc (.app pySynthLoc (.op
-        pySynthLoc "str_in_dict_str_any" none) (.strConst pySynthLoc n)) dict) md)
+        pySynthLoc "str_in_dict_str_any" none) (pyStrLit pySynthLoc n)) dict) md)
     match v with
     | .Call _ f args _ =>
       match f with
@@ -524,13 +541,13 @@ partial def handleDict (translation_ctx: TranslationContext) (sr : SourceRange) 
             TranslationContext) with filePath := translation_ctx.filePath }) args.val[0]!).expr))
         let dict_of_v_is_k := (.assume s!"assume_{n}_key" (.eq pySynthLoc (.app pySynthLoc (.app
             pySynthLoc (.op pySynthLoc "dict_str_any_get_str"
-            none) dict) (.strConst pySynthLoc n)) dt) md)
+            none) dict) (pyStrLit pySynthLoc n)) dt) md)
         [in_dict, dict_of_v_is_k]
       | _ => panic! "Unsupported function when constructing map"
     | _ =>
       let dict_of_v_is_k := (.assume s!"assume_{n}_key" (.eq pySynthLoc (.app pySynthLoc (.app
           pySynthLoc (.op pySynthLoc "dict_str_any_get_str"
-          none) dict) (.strConst pySynthLoc n)) (.strConst pySynthLoc "DummyVal")) md)
+          none) dict) (pyStrLit pySynthLoc n)) (pyStrLit pySynthLoc "DummyVal")) md)
       [in_dict, dict_of_v_is_k])
 
   {stmts := res , expr := dict, post_stmts := []}
@@ -548,7 +565,7 @@ partial def PyExprToCore (translation_ctx : TranslationContext) (e : expr Source
     | .Constant _ c _ => {stmts := [], expr :=  PyConstToCore loc c}
     | .Name _ n _ =>
       match n.val with
-      | "AssertionError" | "Exception" => {stmts := [], expr := .strConst loc n.val}
+      | "AssertionError" | "Exception" => {stmts := [], expr := pyStrLit loc n.val}
       | s =>
         match translation_ctx.variableTypes.find? (λ p => p.fst == s) with
         | .some p =>
@@ -654,13 +671,13 @@ partial def initTmpParam (translation_ctx: TranslationContext) (p: expr SourceRa
     match f with
     | .Name _ n _ =>
       match n.val with
-      | "json_dumps" => [(.init p.snd t[string] (.det (.strConst pySynthLoc "")) md), .call
-          "json_dumps" none ([.inArg (.app pySynthLoc (.op pySynthLoc "DictStrAny_mk" none) (.strConst
-          pySynthLoc "DefaultDict")), .inArg (TypeStrToCoreExpr "IntOrNone")] ++
+      | "json_dumps" => [(.init p.snd t[string] (.det (pyStrLit pySynthLoc "")) md), .call
+          "json_dumps" none ([.inArg (.app pySynthLoc (.op pySynthLoc "DictStrAny_mk" none)
+          (pyStrLit pySynthLoc "DefaultDict")), .inArg (TypeStrToCoreExpr "IntOrNone")] ++
           [.outArg p.snd, .outArg "maybe_except"]) md]
       | "str" =>
         assert! args.val.size == 1
-        [(.init p.snd t[string] (.det (.strConst pySynthLoc "")) md), .set p.snd (.app pySynthLoc
+        [(.init p.snd t[string] (.det (pyStrLit pySynthLoc "")) md), .set p.snd (.app pySynthLoc
             (.op pySynthLoc "datetime_to_str" none) ((PyExprToCore ({ (default :
             TranslationContext) with filePath :=
             translation_ctx.filePath }) args.val[0]!).expr)) md]
@@ -828,7 +845,7 @@ partial def PyStmtToCore (jmp_targets: List String) (translation_ctx : Translati
         match lhs with
         | .Name _ n _ =>
           let rhs := PyExprToCore translation_ctx rhs
-          let new_lhs := (.strConst pySynthLoc "DUMMY_FLOAT")
+          let new_lhs := (pyStrLit pySynthLoc "DUMMY_FLOAT")
           (rhs.stmts ++ [.set n.val new_lhs md], none)
         | _ => panic! s!"Expected lhs to be name: {repr lhs}"
       | .FloorDiv _ =>

@@ -46,7 +46,7 @@ def app (custom : Constructors) : String → List Type → Type
   | "bool", [] => Bool
   | "int", [] => Int
   | "real", [] => Strata.Util.Real
-  | "string", [] => String
+  | "string", [] => Strata.SmtStr
   | "arrow", [a, b] => a → b
   | "Map", [k, v] => k → v
   | "Sequence", [a] => List a

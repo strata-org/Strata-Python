@@ -35,7 +35,7 @@ private def foldsAllAt (callLoc : ExprSourceLoc) (f : LFunc Core.CoreLParams)
     would differ and this check would fail. -/
 #guard
   let callLoc : ExprSourceLoc := ExprSourceLoc.synthesized "call-site"
-  let pat : Core.Expression.Expr := .strConst callLoc "a*"
+  let pat : Core.Expression.Expr := .strConst callLoc (smtstr!"a*")
   let s : Core.Expression.Expr := .fvar callLoc "s" none
   -- `mkModeBoolFunc` folds take the pattern and the subject string.
   foldsAllAt callLoc reMatchBoolFunc [pat, s]
@@ -44,5 +44,41 @@ private def foldsAllAt (callLoc : ExprSourceLoc) (f : LFunc Core.CoreLParams)
   -- `mkRePatternFunc` folds take the pattern alone.
     && foldsAllAt callLoc rePatternIsErrorFunc [pat]
     && foldsAllAt callLoc rePatternErrorMsgFunc [pat]
+
+/-- Whether `f`'s fold leaves `args` unevaluated. -/
+private def leavesUnfolded (f : LFunc Core.CoreLParams) (args : List Core.Expression.Expr) :
+    Bool :=
+  match f.concreteEval with
+  | some fold => (fold (ExprSourceLoc.synthesized "call-site") none args).isNone
+  | none => false
+
+/-! A pattern whose string holds a surrogate has no Lean string to compile, so every regex fold
+    leaves it unevaluated. -/
+#guard
+  let loc : ExprSourceLoc := ExprSourceLoc.synthesized "call-site"
+  let pat : Core.Expression.Expr :=
+    .strConst loc ((SmtStr.ofList? [0x61, 0xD800]).getD SmtStr.empty)
+  let s : Core.Expression.Expr := .fvar loc "s" none
+  leavesUnfolded reMatchBoolFunc [pat, s]
+    && leavesUnfolded reFullmatchBoolFunc [pat, s]
+    && leavesUnfolded reSearchBoolFunc [pat, s]
+    && leavesUnfolded rePatternIsErrorFunc [pat]
+    && leavesUnfolded rePatternErrorMsgFunc [pat]
+
+/-! The subject of a regex is a Core string, an SMT-LIB string, which has no code point at or
+    above U+30000: a pattern character there becomes `re.none`, and a range reaching past
+    U+2FFFF stops there. -/
+/--
+info: (~Re.None : regex)
+((~Re.Range : (arrow string (arrow string regex))) #a #𯿿)
+((~Re.Range : (arrow string (arrow string regex))) #𯿾 #𯿿)
+(~Re.None : regex)
+-/
+#guard_msgs in
+#eval do
+  let ch (n : Nat) : String := String.singleton (Char.ofNat n)
+  for pattern in [ch 0x30000, "[a-" ++ ch 0x10FFFF ++ "]", "[" ++ ch 0x2FFFE ++ "-" ++ ch 0x30001 ++ "]",
+      "[" ++ ch 0x30000 ++ "-" ++ ch 0x30001 ++ "]"] do
+    IO.println (Std.format (pythonRegexToCore pattern).1)
 
 end StrataPython.ToCore.Tests

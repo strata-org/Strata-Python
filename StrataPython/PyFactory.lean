@@ -87,7 +87,9 @@ private def mkModeBoolFunc (name : String) (mode : MatchMode) :
       attr := #[.evalIfValue 0],
       concreteEval := some
         (fun md _ args => match args with
-          | [LExpr.strConst _ pattern, sExpr] =>
+          | [LExpr.strConst _ pattern, sExpr] => do
+            -- A pattern with a surrogate has no Lean string, so it is left unevaluated.
+            let pattern ← pattern.toString?
             let (regexExpr, maybe_err) := pythonRegexToCore pattern mode
             match maybe_err with
             | none => .some (LExpr.mkApp md (.op md "Str.InRegEx" (some
@@ -112,9 +114,10 @@ private def rePatternErrorMsg? (pattern : String) : Option String :=
   | _ => none
 
 -- A factory function from a pattern string to `output`; on a string constant it returns `eval` of
--- the pattern's parse error message.
+-- the pattern's parse error message, and is left unevaluated when `eval` gives `none`.
 private def mkRePatternFunc (name : String) (output : LMonoTy)
-    (eval : ExprSourceLoc → Option String → LExpr Core.CoreLParams.mono) : LFunc Core.CoreLParams :=
+    (eval : ExprSourceLoc → Option String → Option (LExpr Core.CoreLParams.mono)) :
+    LFunc Core.CoreLParams :=
     { name := name,
       typeArgs := [],
       inputs := [("pattern", mty[string])],
@@ -122,15 +125,21 @@ private def mkRePatternFunc (name : String) (output : LMonoTy)
       attr := #[.evalIfValue 0],
       concreteEval := some
         (fun md _ args => match args with
-          | [LExpr.strConst _ s] => .some (eval md (rePatternErrorMsg? s))
+          | [LExpr.strConst _ s] => do
+            -- A pattern with a surrogate has no Lean string, so it is left unevaluated.
+            let s ← s.toString?
+            eval md (rePatternErrorMsg? s)
           | _ => .none)
       }
 
 def rePatternIsErrorFunc : LFunc Core.CoreLParams :=
-  mkRePatternFunc "re_pattern_is_error" mty[bool] fun loc msg? => .boolConst loc msg?.isSome
+  mkRePatternFunc "re_pattern_is_error" mty[bool] fun loc msg? => some (.boolConst loc msg?.isSome)
 
+-- A message with a code point at or above U+30000 has no Core string, so the call is left
+-- unevaluated.
 def rePatternErrorMsgFunc : LFunc Core.CoreLParams :=
-  mkRePatternFunc "re_pattern_error_msg" mty[string] fun loc msg? => .strConst loc (msg?.getD "")
+  mkRePatternFunc "re_pattern_error_msg" mty[string] fun loc msg? =>
+    (SmtStr.ofString? (msg?.getD "")).map fun v => .strConst loc v
 
 -- Guard for exponent-driven factory functions (`int_pow`, `int_rshift`).
 -- Lean's `Nat.pow` panics when the exponent exceeds `UInt32.max`, and even

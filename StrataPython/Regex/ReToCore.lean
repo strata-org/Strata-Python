@@ -119,11 +119,16 @@ private def rii2r := mty[regex → (int → (int → regex))]
 
 private abbrev regexSynthLoc : ExprSourceLoc := ExprSourceLoc.synthesized "regex"
 
+/-- The Core string constant of the code point `c`, when it is in SMT-LIB's alphabet. -/
+private def smtChar? (c : Char) : Option Expression.Expr :=
+  (SmtStr.ofString? (toString c)).map fun v => Lambda.LExpr.strConst regexSynthLoc v
+
 /--
 Empty regex pattern; matches an empty string.
 -/
 private def Core.emptyRegex : Expression.Expr :=
-  mkApp regexSynthLoc (.op regexSynthLoc strToRegexFunc.name (some s2r)) [strConst regexSynthLoc ""]
+  mkApp regexSynthLoc (.op regexSynthLoc strToRegexFunc.name (some s2r))
+    [Lambda.LExpr.strConst regexSynthLoc SmtStr.empty]
 
 /--
 Unmatchable regex pattern.
@@ -131,12 +136,23 @@ Unmatchable regex pattern.
 private def Core.unmatchableRegex : Expression.Expr :=
   mkApp regexSynthLoc (.op regexSynthLoc reNoneFunc.name (some reTy)) []
 
+/-! The subject of every regex built here is a Core string, an SMT-LIB string, which has no code
+point at or above U+30000. A character of the pattern at or above U+30000 therefore matches no
+subject, and a range is clipped to the code points below U+30000; neither changes which subjects
+the regex matches. -/
+
 -- Core regex expression builders.
-private abbrev mkReFromStr (s : String) : Expression.Expr :=
-  mkApp regexSynthLoc (.op regexSynthLoc strToRegexFunc.name (some s2r)) [strConst regexSynthLoc s]
-private abbrev mkReRange   (c1 c2 : Char) : Expression.Expr :=
-  mkApp regexSynthLoc (.op regexSynthLoc reRangeFunc.name (some ss2r)) [strConst regexSynthLoc
-      (toString c1), strConst regexSynthLoc (toString c2)]
+/-- The regex of the one-character string `c`: `re.none` when `c` is at or above U+30000. -/
+private def mkReChar (c : Char) : Expression.Expr :=
+  match smtChar? c with
+  | some lit => mkApp regexSynthLoc (.op regexSynthLoc strToRegexFunc.name (some s2r)) [lit]
+  | none => Core.unmatchableRegex
+/-- The regex of the characters `c1` to `c2`, clipped to the code points below U+30000. -/
+private def mkReRange (c1 c2 : Char) : Expression.Expr :=
+  match smtChar? c1, smtChar? (if c2.toNat < 0x30000 then c2 else Char.ofNat 0x2FFFF) with
+  | some lo, some hi =>
+    mkApp regexSynthLoc (.op regexSynthLoc reRangeFunc.name (some ss2r)) [lo, hi]
+  | _, _ => Core.unmatchableRegex
 private abbrev mkReAllChar : Expression.Expr :=
   .op regexSynthLoc reAllCharFunc.name (some reTy)
 private abbrev mkReComp    (r : Expression.Expr) : Expression.Expr :=
@@ -281,7 +297,7 @@ private def RegexAST.toCore (r : RegexAST) (atStart atEnd : Bool) :
     if atStart then Core.emptyRegex else Core.unmatchableRegex
   | .anchor_end =>
     if atEnd then Core.emptyRegex else Core.unmatchableRegex
-  | .char c => mkReFromStr (toString c)
+  | .char c => mkReChar c
   | .range c1 c2 => mkReRange c1 c2
   | .anychar => mkReAllChar
   | .empty => Core.emptyRegex
