@@ -17,7 +17,8 @@ meta import StrataPythonTest.Dyn.TestUtil
 /-! # Reading the translator goldens back
 
 Reads every `NAME.expected.dyn`, and every ref-to-reg golden `NAME.expected.ssa.dyn`, in
-`StrataPythonTest/Dyn/dyn_tests/` against `Py.env`,
+`StrataPythonTest/Dyn/dyn_tests/`, and every inlined module `NAME.expected.inline.dyn` in
+`StrataPythonTest/Dyn/inline/`, against `Py.env`,
 the diagnostic lines before its module read as comments, and checks both printed forms:
 
 * folded, as the goldens are, reprinting the module gives the golden's module text, byte for
@@ -49,11 +50,14 @@ open Strata.Dyn
 open StrataPython.Dyn
 open StrataPython.Dyn.TestUtil (firstDiff dottedNames)
 
-/-- The directory holding the goldens. -/
+/-- The directory holding the translator's and ref-to-reg's goldens. -/
 private meta def testDir : System.FilePath := "StrataPythonTest" / "Dyn" / "dyn_tests"
 
-/-- The suffixes of a translator golden and of a ref-to-reg golden. -/
-private meta def goldenSuffixes : List String := [".expected.dyn", ".expected.ssa.dyn"]
+/-- The directories holding the goldens, each with the suffixes of its goldens: the translator's and
+ref-to-reg's, and the inlining stage's. -/
+private meta def goldenDirs : List (System.FilePath × List String) :=
+  [(testDir, [".expected.dyn", ".expected.ssa.dyn"]),
+   ("StrataPythonTest" / "Dyn" / "inline", [".expected.inline.dyn"])]
 
 /-- The module part of a golden: from its `module` line on. -/
 private meta def moduleText (golden : String) : String :=
@@ -383,8 +387,10 @@ private meta def misbindGap : String × String × String × List String :=
         throw <| IO.userError s!"DynReadTest: with {new}, the checks say {got}, not {why}"
 
 #eval show IO Unit from do
-  let goldens := (← testDir.readDir).filter fun f => goldenSuffixes.any (f.fileName.endsWith ·)
-  let goldens := goldens.qsort (·.fileName < ·.fileName)
+  let mut goldens := #[]
+  for (dir, suffixes) in goldenDirs do
+    let found := (← dir.readDir).filter fun f => suffixes.any (f.fileName.endsWith ·)
+    goldens := goldens ++ found.qsort (·.fileName < ·.fileName)
   let mut failures := #[]
   for g in goldens do
     if let some msg ← check g.path then failures := failures.push msg

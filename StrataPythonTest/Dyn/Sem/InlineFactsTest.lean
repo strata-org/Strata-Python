@@ -10,10 +10,10 @@ meta import StrataPython.Dyn.Sem.Table
 set_option autoImplicit false
 
 /-!
-# What changes the handled exception and the module globals
+# What changes the handled exception, and what changes and reads the module globals
 
 Inlining a helper function into its caller removes a call and a frame, and keeps every other
-instruction. Two facts about the Python rules make that keep every run, and these checks pin them:
+instruction. Three facts about the Python rules make that keep every run, and these checks pin them:
 
 * **F1.** Only `py.pushExcInfo`, `py.pushPending` and `py.popExcept` change the exception being
   handled. Every definition that the rules reach reads and writes the `Handled` part only through
@@ -30,7 +30,19 @@ instruction. Two facts about the Python rules make that keep every run, and thes
   the other two read its value. `Rules.globalCell` itself is reached only as the rule of
   `py.globalCell`. So a program writes a global only by `base.refSet` on a cell that `py.globalCell`
   gave it.
-* Both rest on no rule saving the whole world and putting it back: only the core's own tree
+* **F3.** Apart from the rule of `py.loadGlobal`, a rule reads a global of the script's own module
+  in two cases only: when its name is a name of the `builtins` module, and to test whether its value
+  is a given module. By F2's checks, a global's value is read out of its cell only by
+  `Prim.globalGetT`, by `Rules.moduleName` (which reads `__name__`), and by the program through the
+  cell that `py.globalCell` gave it. Apart from the field `globalGet` of the `PyReads` instance at
+  `PyM`, only these definitions name `Prim.globalGetT`, `Prim.globalGet` or the field
+  `PyReads.globalGet`:
+  * `Proto.loadGlobal`, which only the rule of `py.loadGlobal` reaches;
+  * `Modules.sourceGlobal`, whose names are a `Modules.SourceName`, each a name of the `builtins`
+    module (the `#guard` on `sourceNames`);
+  * `Modules.globalsName` and `Prim.notImplementedGlobal`, which read `__name__` and `NotImplemented`;
+  * `Modules.globalIsModule`, which gives only whether the global is the module of a given name.
+* All three rest on no rule saving the whole world and putting it back: only the core's own tree
   functions write the whole world, and only the world's own instances give a part of it.
 
 Each check walks every definition that an operation of the table reaches, outside the trusted
@@ -66,6 +78,28 @@ def FieldCall.ops : List (Sem ε E Unit) := [fieldCall (σ := σ)]
 /-- A global's cell taken by another rule. -/
 def cellTake : Sem ε E Unit := Rules.globalCell (σ := σ) "m" "g" *> pure ()
 def CellTake.ops : List (Sem ε E Unit) := [cellTake (σ := σ)]
+
+/-- A global read through the primitive, outside the trusted readers. -/
+def primRead : Sem ε E Unit := runTotalFree "x" #[] (Prim.globalGet (σ := σ) "m" "g") *> pure ()
+def PrimRead.ops : List (Sem ε E Unit) := [primRead (σ := σ)]
+
+/-- A global read through the class field, outside the trusted readers. -/
+def fieldRead : Sem ε E Unit :=
+  runTotalFree "x" #[] (PyReads.globalGet "m" "g" : PyM σ .reads true (Option Value)) *> pure ()
+def FieldRead.ops : List (Sem ε E Unit) := [fieldRead (σ := σ)]
+
+/-- The load of a global, by a name that another rule chooses. -/
+def loadCall : Sem ε E Unit :=
+  runTotalFree "x" #[] (Proto.loadGlobal (m := PyM σ .calls true) "m" "g") *> pure ()
+def LoadCall.ops : List (Sem ε E Unit) := [loadCall (σ := σ)]
+
+/-- A global read below the rule monad, as a rule written at `Sem` would read it. -/
+def cellRead : Sem ε E Unit := Prim.globalGetT (σ := σ) "m" "g" fun _ => pure ()
+def CellRead.ops : List (Sem ε E Unit) := [cellRead (σ := σ)]
+
+/-- The rule of `py.loadGlobal` run by another rule, with a name that it chooses. -/
+def ruleCall (err : Target E [Value]) : Sem ε E Unit := Rules.loadGlobal (σ := σ) "m" "g" err *> pure ()
+def RuleCall.ops (err : Target E [Value]) : List (Sem ε E Unit) := [ruleCall (σ := σ) err]
 
 /-- A module's entry removed from the table, so that the next `py.globalCell` makes a new cell. -/
 def tableErase : Sem ε E Unit := modifyThe (Modules σ) fun m => ⟨m.map.erase "m"⟩
@@ -156,7 +190,43 @@ macro "#check_cells " t:ident : command => `(command|
     (forbidden := [Rules.globalCell])
     (trusted := [PySem.impl.py.globalCell]))
 
-/-- F1 and F2: only the core's tree functions write the whole world, so no rule saves the world and
+/-- F3: only these definitions read a module global through `Prim.globalGet`, `Prim.globalGetT` or
+the field `PyReads.globalGet`. The `PyReads` instance at `PyM` may name `Prim.globalGet` in its
+field `globalGet`, and the walk still checks its other fields. -/
+macro "#check_global_reads " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Prim.globalGetT, Prim.globalGet, PyReads.globalGet])
+    (trusted := [Proto.loadGlobal, Modules.sourceGlobal, Modules.globalsName, Modules.globalIsModule,
+      Prim.notImplementedGlobal])
+    (allowed := [instPyReadsPyMValueOfAtLeastReads]))
+
+/-- F3: the load of a global is reached only through the rule of `py.loadGlobal`. -/
+macro "#check_global_loads " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Proto.loadGlobal, Rules.loadGlobal])
+    (trusted := [PySem.impl.py.loadGlobal]))
+
+/-- Every name that `Modules.sourceGlobal` may read. -/
+def sourceNames : List Modules.SourceName := [.hash, .type, .super, .notImplemented]
+
+/-- Every `Modules.SourceName` is in `sourceNames`, so a check over `sourceNames` covers every name
+that `Modules.sourceGlobal` may read. -/
+private theorem mem_sourceNames (n : Modules.SourceName) : n ∈ sourceNames := by
+  cases n <;> simp [sourceNames]
+
+/-! F3: each name that `Modules.sourceGlobal` may read is a name of the `builtins` module, and so are
+the names that `Modules.globalsName` and `Prim.notImplementedGlobal` read, which the two examples
+tie to the definitions. -/
+#guard sourceNames.all (Builtin.dictNames.contains ·.text)
+#guard ["__name__", "NotImplemented"].all Builtin.dictNames.contains
+
+example {m : Type → Type 1} {V : Type} [PyReads m V] (mod : String) :
+    Modules.globalsName (m := m) mod = PyReads.globalGet mod "__name__" := rfl
+
+example {σ : Type} [Strata.Dyn.Exec.Store σ] [Strata.Dyn.Exec.Decode σ] (mod : String) :
+    Prim.notImplementedGlobal (σ := σ) mod = Prim.globalGet mod "NotImplemented" := rfl
+
+/-- F1, F2 and F3: only the core's tree functions write the whole world, so no rule saves the world and
 puts it back that way. -/
 macro "#check_world_writes " t:ident : command => `(command|
   #py_part_writers $t (lang := PyLang)
@@ -165,7 +235,7 @@ macro "#check_world_writes " t:ident : command => `(command|
       Strata.Dyn.Exec.callBracket, Strata.Dyn.Exec.Effects.Within, Strata.Dyn.Exec.Spec.Sat,
       Strata.Dyn.Exec.Sem.casesOn, Strata.Dyn.Exec.Sem.brecOn]))
 
-/-- F1 and F2: only the world's own instances give a part of the world, so no rule takes the whole
+/-- F1, F2 and F3: only the world's own instances give a part of the world, so no rule takes the whole
 world as a part through an instance of its own. -/
 macro "#check_part_instances " t:ident : command => `(command|
   #py_part_writers $t (lang := PyLang)
@@ -180,6 +250,8 @@ macro "#check_part_instances " t:ident : command => `(command|
 #check_module_table PySem
 #check_cell_field PySem
 #check_cells PySem
+#check_global_reads PySem
+#check_global_loads PySem
 #check_world_writes PySem
 #check_part_instances PySem
 
@@ -244,3 +316,33 @@ error: #py_part_writers: WholeWorld.ops reaches wholeWorld (_private.StrataPytho
 -/
 #guard_msgs in
 #check_part_instances WholeWorld
+
+/--
+error: #py_part_writers: PrimRead.ops reaches primRead (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.PrimRead.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.primRead), which names Prim.globalGet outside the trusted primitives
+-/
+#guard_msgs in
+#check_global_reads PrimRead
+
+/--
+error: #py_part_writers: FieldRead.ops reaches fieldRead (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.FieldRead.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.fieldRead), which names PyReads.globalGet outside the trusted primitives
+-/
+#guard_msgs in
+#check_global_reads FieldRead
+
+/--
+error: #py_part_writers: LoadCall.ops reaches loadCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.LoadCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.loadCall), which names Proto.loadGlobal outside the trusted primitives
+-/
+#guard_msgs in
+#check_global_loads LoadCall
+
+/--
+error: #py_part_writers: CellRead.ops reaches cellRead (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.CellRead.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.cellRead), which names Prim.globalGetT outside the trusted primitives
+-/
+#guard_msgs in
+#check_global_reads CellRead
+
+/--
+error: #py_part_writers: RuleCall.ops reaches ruleCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.RuleCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.ruleCall), which names Rules.loadGlobal outside the trusted primitives
+-/
+#guard_msgs in
+#check_global_loads RuleCall

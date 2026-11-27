@@ -1,0 +1,62 @@
+# Stand-ins for the AWS models and the task functions that d02_repair.py imports. The test puts
+# d02_repair.py after them, without its imports; SCEN picks one of 34 answer scenarios. In scenario 0
+# DescribeRegions raises, and in scenario 1 it answers no regions. Every later scenario enters
+# table_names: K = SCEN - 2 picks r1's ListTables answer (a page, a page with a page token, no
+# TableNames, or no tables), whether r2's ListTables raises, whether DescribeKinesisStreamingDestination
+# raises for t1, and the tables' stream states.
+# helpers: table_names, streams
+# scenarios: 34
+# calls from scenario 2: aws ListTables
+SCEN = @SCEN@
+K = SCEN - 2
+
+def _pyhard_call_ec2_DescribeRegions(region_name, params):
+    print("aws DescribeRegions", region_name, params)
+    if SCEN == 0:
+        raise RuntimeError("no regions")
+    if SCEN == 1:
+        return {"Regions": []}
+    return {"Regions": [{"RegionName": "r1"}, {"RegionName": "r2"}, {"RegionName": "r1"}]}
+
+def _pyhard_call_dynamodb_ListTables(region_name, params):
+    print("aws ListTables", region_name, params)
+    if region_name == "r1":
+        if K % 4 == 1:
+            return {"TableNames": ["t1", "t2"], "LastEvaluatedTableName": "t2"}
+        if K % 4 == 2:
+            return {}
+        if K % 4 == 3:
+            return {"TableNames": []}
+        return {"TableNames": ["t1", "t2"]}
+    if K // 4 % 2 == 1:
+        raise RuntimeError("throttled")
+    return {"TableNames": ["t3"]}
+
+def _pyhard_read_dynamodb_ListTables_TableNames(page):
+    print("aws read TableNames", page)
+    return page.get("TableNames", [])
+
+def _pyhard_call_dynamodb_DescribeKinesisStreamingDestination(region_name, params):
+    print("aws DescribeKinesisStreamingDestination", region_name, params)
+    name = params["TableName"]
+    if name == "t1" and K // 8 % 2 == 1:
+        raise RuntimeError("denied")
+    if K // 16 % 2 == 1:
+        status = {"t1": "ENABLE_FAILED", "t2": "ACTIVE", "t3": "DISABLED"}[name]
+    else:
+        status = {"t1": "ACTIVE", "t2": "DISABLED", "t3": "ENABLE_FAILED"}[name]
+    desc = {"DestinationStatus": status}
+    if status != "DISABLED":
+        desc["StreamArn"] = "arn-" + name
+    return {"KinesisDataStreamDestinations": [{"DestinationStatus": status}],
+            "KinesisStreamingDestinationDescription": desc}
+
+def _pyhard_call_dynamodb_DisableKinesisStreamingDestination(region_name, params):
+    print("aws DisableKinesisStreamingDestination", region_name, params)
+    return {}
+
+def report(read_tables, failed, streaming):
+    print("report", read_tables, failed, streaming)
+
+def report_unavailable():
+    print("report unavailable")

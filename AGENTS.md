@@ -98,12 +98,28 @@ with the marker module `Python/pyhard/pyhard.py`, and rewrite
 `lake exe pydyn dyn FILE.py` prints the diagnostics and the module for one file, and
 `lake exe pydyn canonical FILE.py` prints it with every function in canonical form.
 
-The comprehension-effects check (`StrataPython/Dyn/CompEffects.lean`) has its own programs: put
-`NAME.py` in `StrataPythonTest/Dyn/inline/` and add the line `NAME | OUTCOME` to
+The inlining stage (`StrataPython/Dyn/Inline.lean`) and the comprehension-effects check
+(`StrataPython/Dyn/CompEffects.lean`) have their own programs: put `NAME.py` in
+`StrataPythonTest/Dyn/inline/` and add the line `NAME | OUTCOME` to
 `StrataPythonTest/Dyn/inline/inline_tests.txt`, where `OUTCOME` is what
-`StrataPythonTestExtra/DynInlineTest.lean` prints for it, e.g. `effects accepted 2` (the number of
-comprehension operations) or `effects refused: ` and the check's message. The test fails on any `.py`
-there that is not listed.
+`StrataPythonTestExtra/DynInlineTest.lean` prints for it: `inline refused RULE: ` and the stage's
+message, or, when the stage accepts it, the number of inlined helpers if there are any
+(`inline 2; `); then `effects accepted 2` (the number of comprehension operations) or
+`effects refused: ` and the check's message, for the module after the stage, or for its input when
+the stage refuses it. A program whose helpers are inlined also has the golden
+`NAME.expected.inline.dyn`, which the test writes with `DYN_UPDATE=1`, and which
+`StrataPythonTestExtra/DynReadTest.lean` reads back. The test fails on any `.py` there that is not
+listed, and on any golden there whose program is not listed with an `inline N; ` outcome.
+`StrataPythonTestExtra/DynInlineDiffTest.lean` runs each inlined program,
+and each of 34 answer scenarios of the demo scripts `d01_first_draft.py` and `d02_repair.py`, each
+after its stand-ins for the models in `StrataPythonTest/Dyn/inline/diff/`, on Dyn's machine before
+and after the stage, each with its last line `main()` replaced by `import builtins` and
+`builtins.print(builtins.repr(main()))`, so that the output shows what `main` returns. It fails when
+the two runs differ, when a run's trace has a gap, in its outcome or in its globals, when a run
+faults or runs out of fuel, and when a scenario from the third on makes no `ListTables` call, which
+only the helper `table_names` makes, so that each of those scenarios runs its copy. The corpus runs of the two demo scripts must instead stop at the import
+of the models. Its own small programs also pin a gap inside a helper, where both runs must stop
+after the same output, and the difference at the depth limit that the trusted entry allows.
 
 A PySpec model translates to IR modules (`docs/PythonToDyn.md` §12.13). To add a test, put the
 model under a search path such as `StrataPythonTestExtra/Specs/`, add the line `SEARCH_PATH |

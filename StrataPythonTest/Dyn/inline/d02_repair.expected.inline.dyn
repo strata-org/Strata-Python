@@ -1,0 +1,617 @@
+module __main__ {
+  func @|__main__.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("__main__")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %_pyhard_call_dynamodb_DescribeKinesisStreamingDestination.0 : py.Value = py.importFrom("_pyhard_aws", "_pyhard_call_dynamodb_DescribeKinesisStreamingDestination") ^propagate.0()
+      %_pyhard_call_dynamodb_DescribeKinesisStreamingDestination.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "_pyhard_call_dynamodb_DescribeKinesisStreamingDestination")
+      %set.2 : base.Unit = base.refSet[py.Value](%_pyhard_call_dynamodb_DescribeKinesisStreamingDestination.cell.0, %_pyhard_call_dynamodb_DescribeKinesisStreamingDestination.0)
+      %_pyhard_call_dynamodb_ListTables.0 : py.Value = py.importFrom("_pyhard_aws", "_pyhard_call_dynamodb_ListTables") ^propagate.0()
+      %_pyhard_call_dynamodb_ListTables.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "_pyhard_call_dynamodb_ListTables")
+      %set.3 : base.Unit = base.refSet[py.Value](%_pyhard_call_dynamodb_ListTables.cell.0, %_pyhard_call_dynamodb_ListTables.0)
+      %_pyhard_call_ec2_DescribeRegions.0 : py.Value = py.importFrom("_pyhard_aws", "_pyhard_call_ec2_DescribeRegions") ^propagate.0()
+      %_pyhard_call_ec2_DescribeRegions.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "_pyhard_call_ec2_DescribeRegions")
+      %set.4 : base.Unit = base.refSet[py.Value](%_pyhard_call_ec2_DescribeRegions.cell.0, %_pyhard_call_ec2_DescribeRegions.0)
+      %_pyhard_read_dynamodb_ListTables_TableNames.0 : py.Value = py.importFrom("_pyhard_aws", "_pyhard_read_dynamodb_ListTables_TableNames") ^propagate.0()
+      %_pyhard_read_dynamodb_ListTables_TableNames.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "_pyhard_read_dynamodb_ListTables_TableNames")
+      %set.5 : base.Unit = base.refSet[py.Value](%_pyhard_read_dynamodb_ListTables_TableNames.cell.0, %_pyhard_read_dynamodb_ListTables_TableNames.0)
+      %report.0 : py.Value = py.importFrom("demo_task", "report") ^propagate.0()
+      %report.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "report")
+      %set.6 : base.Unit = base.refSet[py.Value](%report.cell.0, %report.0)
+      %report_unavailable.0 : py.Value = py.importFrom("demo_task", "report_unavailable") ^propagate.0()
+      %report_unavailable.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "report_unavailable")
+      %set.7 : base.Unit = base.refSet[py.Value](%report_unavailable.cell.0, %report_unavailable.0)
+      %clo.2 : py.Value = py.mkClosure[[]](@__main__.main, "main", "__main__")
+      %main.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "main")
+      %set.10 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.2)
+      %main.0 : py.Value = py.loadGlobal("__main__", "main") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%main.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @__main__.main(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %resp.0 : py.Value = py.undef("resp")
+      %resp.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%resp.0)
+      %regions.0 : py.Value = py.undef("regions")
+      %regions.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%regions.0)
+      %listings.0 : py.Value = py.undef("listings")
+      %listings.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%listings.0)
+      %failed.0 : py.Value = py.undef("failed")
+      %failed.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%failed.0)
+      %read_tables.0 : py.Value = py.undef("read_tables")
+      %read_tables.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%read_tables.0)
+      %streaming.0 : py.Value = py.undef("streaming")
+      %streaming.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%streaming.0)
+      %r.0 : py.Value = py.undef("r")
+      %r.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%r.0)
+      %region.0 : py.Value = py.undef("region")
+      %region.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%region.0)
+      %names.0 : py.Value = py.undef("names")
+      %names.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%names.0)
+      %name.0 : py.Value = py.undef("name")
+      %name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%name.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "main", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %_pyhard_call_ec2_DescribeRegions.0 : py.Value = py.loadGlobal("__main__", "_pyhard_call_ec2_DescribeRegions") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %str.0 : py.Value = py.strLit("region_name")
+      %str.1 : py.Value = py.strLit("us-east-1")
+      %str.2 : py.Value = py.strLit("params")
+      %dict.0 : py.Value = py.mkDict ^catch.0()
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %str.1, %str.2, %dict.0)
+      %call.0 : py.Value = py.call(%_pyhard_call_ec2_DescribeRegions.0, %tuple.0, %kwargs.1) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %Exception.0 : py.Value = py.loadGlobal("__main__", "Exception") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %Exception.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %report_unavailable.0 : py.Value = py.loadGlobal("__main__", "report_unavailable") ^unwind.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%report_unavailable.0, %tuple.1, %kwargs.2) ^unwind.0()
+      %none.0 : py.Value = py.noneLit
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.1 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.1)
+    join.0():
+      %resp.2 : py.Value = py.requireDefined(%call.0, "resp", "UnboundLocalError", "cannot access local variable 'resp' where it is not associated with a value") ^propagate.0()
+      %get.0 : py.Value = py.attr(%resp.2, "get") ^propagate.0()
+      %str.3 : py.Value = py.strLit("Regions")
+      %list.0 : py.Value = py.mkList
+      %tuple.2 : py.Value = py.mkTuple(%str.3, %list.0)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%get.0, %tuple.2, %kwargs.3) ^propagate.0()
+      %r.1 : py.Value = py.undef("r")
+      %r.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%r.1)
+      %list.1 : py.Value = py.listComp(%call.2) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %if.0 : base.Unit = py.compIf ^propagate.1() {
+            cond.0():
+              %str.4 : py.Value = py.strLit("RegionName")
+              %r.3 : py.Value = py.requireDefined(%item.0, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.2()
+              %in.0 : py.Value = py.in(%str.4, %r.3) ^propagate.2()
+              %cond.0 : base.Bool = py.truthy(%in.0) ^propagate.2()
+              branch(%cond.0) ^true.0() ^false.0()
+            true.0():
+              %ok.0 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+              ret(%ok.0)
+            false.0():
+              %ok.1 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](false)
+              ret(%ok.1)
+            propagate.2(%exc.2 : py.Value):
+              %exc.3 : base.Except(py.Value, base.Bool) = base.error[py.Value, base.Bool](%exc.2)
+              ret(%exc.3)
+          } {
+            then.0():
+              %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.3() {
+                elt.0():
+                  %r.5 : py.Value = py.requireDefined(%item.0, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.4()
+                  %str.5 : py.Value = py.strLit("RegionName")
+                  %item.1 : py.Value = py.getItem(%r.5, %str.5) ^propagate.4()
+                  %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.1)
+                  ret(%ok.2)
+                propagate.4(%exc.4 : py.Value):
+                  %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+                  ret(%exc.5)
+              }
+              %unit.0 : base.Unit = base.unit
+              %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+              ret(%ok.3)
+            propagate.3(%exc.6 : py.Value):
+              %exc.7 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.6)
+              ret(%exc.7)
+          }
+          %unit.1 : base.Unit = base.unit
+          %ok.4 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+          ret(%ok.4)
+        propagate.1(%exc.8 : py.Value):
+          %exc.9 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.8)
+          ret(%exc.9)
+      }
+      %regions.2 : py.Value = py.requireDefined(%list.1, "regions", "UnboundLocalError", "cannot access local variable 'regions' where it is not associated with a value") ^propagate.0()
+      %region.1 : py.Value = py.undef("region")
+      %region.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%region.1)
+      %list.2 : py.Value = py.listComp(%regions.2) ^propagate.0() {
+        each.1(%out.1 : py.ListAcc, %item.2 : py.Value):
+          %append.1 : base.Unit = py.compAppend(%out.1) ^propagate.5() {
+            elt.1():
+              %region.3 : py.Value = py.requireDefined(%item.2, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^propagate.6()
+              %region.5 : py.Value = py.requireDefined(%item.2, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^propagate.6()
+              %tuple.3 : py.Value = py.mkTuple(%region.5)
+              %kwargs.4 : py.Value = py.mkKwargs
+              jump ^table_names.entry.26()
+            table_names.entry.26():
+              %table_names.region.0 : py.Value = py.undef("region")
+              %table_names.region.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%table_names.region.0)
+              %table_names.page.0 : py.Value = py.undef("page")
+              %table_names.page.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%table_names.page.0)
+              %table_names.name.0 : py.Value = py.undef("name")
+              %table_names.name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%table_names.name.0)
+              %table_names.region.2 : py.Value = py.tupleGet(%tuple.3, 0)
+              jump ^table_names.start.26()
+            table_names.start.26():
+              %table_names._pyhard_call_dynamodb_ListTables.0 : py.Value = py.loadGlobal("__main__", "_pyhard_call_dynamodb_ListTables") ^table_names.catch.26()
+              %table_names.tuple.0 : py.Value = py.mkTuple
+              %table_names.str.0 : py.Value = py.strLit("region_name")
+              %table_names.region.4 : py.Value = py.requireDefined(%table_names.region.2, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^table_names.catch.26()
+              %table_names.str.1 : py.Value = py.strLit("params")
+              %table_names.str.2 : py.Value = py.strLit("Limit")
+              %table_names.int.0 : py.Value = py.intLit(100)
+              %table_names.dict.0 : py.Value = py.mkDict(%table_names.str.2, %table_names.int.0) ^table_names.catch.26()
+              %table_names.kwargs.1 : py.Value = py.mkKwargs(%table_names.str.0, %table_names.region.4, %table_names.str.1, %table_names.dict.0)
+              %table_names.call.0 : py.Value = py.call(%table_names._pyhard_call_dynamodb_ListTables.0, %table_names.tuple.0, %table_names.kwargs.1) ^table_names.catch.26()
+              jump ^table_names.join.26()
+            table_names.catch.26(%table_names.exc.0 : py.Value):
+              %table_names.prev.0 : py.Value = py.pushExcInfo(%table_names.exc.0)
+              %table_names.Exception.0 : py.Value = py.loadGlobal("__main__", "Exception") ^table_names.unwind.26()
+              %table_names.match.0 : base.Bool = py.excMatch(%table_names.exc.0, %table_names.Exception.0) ^table_names.unwind.26()
+              branch(%table_names.match.0) ^table_names.except.26() ^table_names.next.26()
+            table_names.except.26():
+              %table_names.none.0 : py.Value = py.noneLit
+              %table_names.pop.0 : base.Unit = py.popExcept(%table_names.prev.0)
+              jump ^table_names.return.25(%table_names.none.0)
+            table_names.next.26():
+              jump ^table_names.unwind.26(%table_names.exc.0)
+            table_names.unwind.26(%table_names.exc.1 : py.Value):
+              %table_names.pop.1 : base.Unit = py.popExcept(%table_names.prev.0)
+              jump ^table_names.propagate.26(%table_names.exc.1)
+            table_names.join.26():
+              %table_names.str.3 : py.Value = py.strLit("LastEvaluatedTableName")
+              %table_names.page.2 : py.Value = py.requireDefined(%table_names.call.0, "page", "UnboundLocalError", "cannot access local variable 'page' where it is not associated with a value") ^table_names.propagate.26()
+              %table_names.in.0 : py.Value = py.in(%table_names.str.3, %table_names.page.2) ^table_names.propagate.26()
+              %table_names.cond.0 : base.Bool = py.truthy(%table_names.in.0) ^table_names.propagate.26()
+              branch(%table_names.cond.0) ^table_names.then.26() ^table_names.else.26()
+            table_names.then.26():
+              %table_names.none.1 : py.Value = py.noneLit
+              jump ^table_names.return.25(%table_names.none.1)
+            table_names.else.26():
+              jump ^table_names.join.27()
+            table_names.join.27():
+              %table_names.str.4 : py.Value = py.strLit("TableNames")
+              %table_names.page.4 : py.Value = py.requireDefined(%table_names.call.0, "page", "UnboundLocalError", "cannot access local variable 'page' where it is not associated with a value") ^table_names.propagate.26()
+              %table_names.notIn.0 : py.Value = py.notIn(%table_names.str.4, %table_names.page.4) ^table_names.propagate.26()
+              %table_names.cond.1 : base.Bool = py.truthy(%table_names.notIn.0) ^table_names.propagate.26()
+              branch(%table_names.cond.1) ^table_names.then.27() ^table_names.else.27()
+            table_names.then.27():
+              %table_names.none.2 : py.Value = py.noneLit
+              jump ^table_names.return.25(%table_names.none.2)
+            table_names.else.27():
+              jump ^table_names.join.28()
+            table_names.join.28():
+              %table_names._pyhard_read_dynamodb_ListTables_TableNames.0 : py.Value = py.loadGlobal("__main__", "_pyhard_read_dynamodb_ListTables_TableNames") ^table_names.propagate.26()
+              %table_names.page.6 : py.Value = py.requireDefined(%table_names.call.0, "page", "UnboundLocalError", "cannot access local variable 'page' where it is not associated with a value") ^table_names.propagate.26()
+              %table_names.tuple.1 : py.Value = py.mkTuple(%table_names.page.6)
+              %table_names.kwargs.2 : py.Value = py.mkKwargs
+              %table_names.call.1 : py.Value = py.call(%table_names._pyhard_read_dynamodb_ListTables_TableNames.0, %table_names.tuple.1, %table_names.kwargs.2) ^table_names.propagate.26()
+              %table_names.name.5 : py.Value = py.undef("name")
+              %table_names.name.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%table_names.name.5)
+              %table_names.list.0 : py.Value = py.listComp(%table_names.call.1) ^table_names.propagate.26() {
+                table_names.each.26(%table_names.out.0 : py.ListAcc, %table_names.item.0 : py.Value):
+                  %table_names.append.0 : base.Unit = py.compAppend(%table_names.out.0) ^table_names.propagate.27() {
+                    table_names.elt.26():
+                      %table_names.name.8 : py.Value = py.requireDefined(%table_names.item.0, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^table_names.propagate.28()
+                      %table_names.ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%table_names.name.8)
+                      ret(%table_names.ok.0)
+                    table_names.propagate.28(%table_names.exc.2 : py.Value):
+                      %table_names.exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%table_names.exc.2)
+                      ret(%table_names.exc.3)
+                  }
+                  %table_names.unit.0 : base.Unit = base.unit
+                  %table_names.ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%table_names.unit.0)
+                  ret(%table_names.ok.1)
+                table_names.propagate.27(%table_names.exc.4 : py.Value):
+                  %table_names.exc.5 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%table_names.exc.4)
+                  ret(%table_names.exc.5)
+              }
+              jump ^table_names.return.25(%table_names.list.0)
+            table_names.propagate.26(%table_names.exc.6 : py.Value):
+              jump ^propagate.6(%table_names.exc.6)
+            table_names.return.25(%call.3 : py.Value):
+              %tuple.4 : py.Value = py.mkTuple(%region.3, %call.3)
+              %ok.5 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.4)
+              ret(%ok.5)
+            propagate.6(%exc.10 : py.Value):
+              %exc.11 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.10)
+              ret(%exc.11)
+          }
+          %unit.2 : base.Unit = base.unit
+          %ok.6 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.2)
+          ret(%ok.6)
+        propagate.5(%exc.12 : py.Value):
+          %exc.13 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.12)
+          ret(%exc.13)
+      }
+      %listings.2 : py.Value = py.requireDefined(%list.2, "listings", "UnboundLocalError", "cannot access local variable 'listings' where it is not associated with a value") ^propagate.0()
+      %region.6 : py.Value = py.undef("region")
+      %region.cell.2 : base.Ref(py.Value) = base.refNew[py.Value](%region.6)
+      %names.1 : py.Value = py.undef("names")
+      %names.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%names.1)
+      %dict.1 : py.Value = py.dictComp(%listings.2) ^propagate.0() {
+        each.2(%out.2 : py.DictAcc, %item.3 : py.Value):
+          %unpack.0 : py.Value = py.unpackSeq(%item.3, 2) ^propagate.7()
+          %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
+          %elem.1 : py.Value = py.tupleGet(%unpack.0, 1)
+          %if.1 : base.Unit = py.compIf ^propagate.7() {
+            cond.1():
+              %names.3 : py.Value = py.requireDefined(%elem.1, "names", "UnboundLocalError", "cannot access local variable 'names' where it is not associated with a value") ^propagate.8()
+              %none.1 : py.Value = py.noneLit
+              %is.0 : py.Value = py.is(%names.3, %none.1)
+              %cond.1 : base.Bool = py.truthy(%is.0) ^propagate.8()
+              branch(%cond.1) ^true.1() ^false.1()
+            true.1():
+              %ok.7 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+              ret(%ok.7)
+            false.1():
+              %ok.8 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](false)
+              ret(%ok.8)
+            propagate.8(%exc.14 : py.Value):
+              %exc.15 : base.Except(py.Value, base.Bool) = base.error[py.Value, base.Bool](%exc.14)
+              ret(%exc.15)
+          } {
+            then.1():
+              %store.0 : base.Unit = py.compStore(%out.2) ^propagate.9() {
+                key.0():
+                  %region.8 : py.Value = py.requireDefined(%elem.0, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^propagate.10()
+                  %ok.9 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%region.8)
+                  ret(%ok.9)
+                propagate.10(%exc.16 : py.Value):
+                  %exc.17 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.16)
+                  ret(%exc.17)
+              } {
+                value.0():
+                  %bool.0 : py.Value = py.boolLit(true)
+                  %ok.10 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+                  ret(%ok.10)
+              }
+              %unit.3 : base.Unit = base.unit
+              %ok.11 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.3)
+              ret(%ok.11)
+            propagate.9(%exc.18 : py.Value):
+              %exc.19 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.18)
+              ret(%exc.19)
+          }
+          %unit.4 : base.Unit = base.unit
+          %ok.12 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.4)
+          ret(%ok.12)
+        propagate.7(%exc.20 : py.Value):
+          %exc.21 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.20)
+          ret(%exc.21)
+      }
+      %listings.4 : py.Value = py.requireDefined(%list.2, "listings", "UnboundLocalError", "cannot access local variable 'listings' where it is not associated with a value") ^propagate.0()
+      %region.9 : py.Value = py.undef("region")
+      %region.cell.3 : base.Ref(py.Value) = base.refNew[py.Value](%region.9)
+      %names.4 : py.Value = py.undef("names")
+      %names.cell.2 : base.Ref(py.Value) = base.refNew[py.Value](%names.4)
+      %name.11 : py.Value = py.undef("name")
+      %name.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%name.11)
+      %dict.2 : py.Value = py.dictComp(%listings.4) ^propagate.0() {
+        each.3(%out.3 : py.DictAcc, %item.4 : py.Value):
+          %unpack.1 : py.Value = py.unpackSeq(%item.4, 2) ^propagate.12()
+          %elem.2 : py.Value = py.tupleGet(%unpack.1, 0)
+          %elem.3 : py.Value = py.tupleGet(%unpack.1, 1)
+          %if.2 : base.Unit = py.compIf ^propagate.12() {
+            cond.2():
+              %names.6 : py.Value = py.requireDefined(%elem.3, "names", "UnboundLocalError", "cannot access local variable 'names' where it is not associated with a value") ^propagate.13()
+              %none.2 : py.Value = py.noneLit
+              %isNot.0 : py.Value = py.isNot(%names.6, %none.2)
+              %cond.2 : base.Bool = py.truthy(%isNot.0) ^propagate.13()
+              branch(%cond.2) ^true.2() ^false.2()
+            true.2():
+              %ok.13 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+              ret(%ok.13)
+            false.2():
+              %ok.14 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](false)
+              ret(%ok.14)
+            propagate.13(%exc.22 : py.Value):
+              %exc.23 : base.Except(py.Value, base.Bool) = base.error[py.Value, base.Bool](%exc.22)
+              ret(%exc.23)
+          } {
+            then.2():
+              %names.8 : py.Value = py.requireDefined(%elem.3, "names", "UnboundLocalError", "cannot access local variable 'names' where it is not associated with a value") ^propagate.14()
+              %for.0 : base.Unit = py.compFor(%names.8) ^propagate.14() {
+                each.4(%item.5 : py.Value):
+                  %store.1 : base.Unit = py.compStore(%out.3) ^propagate.15() {
+                    key.1():
+                      %region.11 : py.Value = py.requireDefined(%elem.2, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^propagate.16()
+                      %str.6 : py.Value = py.strLit("/")
+                      %add.0 : py.Value = py.add(%region.11, %str.6) ^propagate.16()
+                      %name.17 : py.Value = py.requireDefined(%item.5, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.16()
+                      %add.1 : py.Value = py.add(%add.0, %name.17) ^propagate.16()
+                      %ok.15 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.1)
+                      ret(%ok.15)
+                    propagate.16(%exc.24 : py.Value):
+                      %exc.25 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.24)
+                      ret(%exc.25)
+                  } {
+                    value.1():
+                      %bool.1 : py.Value = py.boolLit(true)
+                      %ok.16 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.1)
+                      ret(%ok.16)
+                  }
+                  %unit.5 : base.Unit = base.unit
+                  %ok.17 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.5)
+                  ret(%ok.17)
+                propagate.15(%exc.26 : py.Value):
+                  %exc.27 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.26)
+                  ret(%exc.27)
+              }
+              %unit.6 : base.Unit = base.unit
+              %ok.18 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.6)
+              ret(%ok.18)
+            propagate.14(%exc.28 : py.Value):
+              %exc.29 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.28)
+              ret(%exc.29)
+          }
+          %unit.7 : base.Unit = base.unit
+          %ok.19 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.7)
+          ret(%ok.19)
+        propagate.12(%exc.30 : py.Value):
+          %exc.31 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.30)
+          ret(%exc.31)
+      }
+      %listings.6 : py.Value = py.requireDefined(%list.2, "listings", "UnboundLocalError", "cannot access local variable 'listings' where it is not associated with a value") ^propagate.0()
+      %region.12 : py.Value = py.undef("region")
+      %region.cell.4 : base.Ref(py.Value) = base.refNew[py.Value](%region.12)
+      %names.9 : py.Value = py.undef("names")
+      %names.cell.3 : base.Ref(py.Value) = base.refNew[py.Value](%names.9)
+      %name.19 : py.Value = py.undef("name")
+      %name.cell.2 : base.Ref(py.Value) = base.refNew[py.Value](%name.19)
+      %dict.3 : py.Value = py.dictComp(%listings.6) ^propagate.0() {
+        each.5(%out.4 : py.DictAcc, %item.6 : py.Value):
+          %unpack.2 : py.Value = py.unpackSeq(%item.6, 2) ^propagate.18()
+          %elem.4 : py.Value = py.tupleGet(%unpack.2, 0)
+          %elem.5 : py.Value = py.tupleGet(%unpack.2, 1)
+          %if.3 : base.Unit = py.compIf ^propagate.18() {
+            cond.3():
+              %names.11 : py.Value = py.requireDefined(%elem.5, "names", "UnboundLocalError", "cannot access local variable 'names' where it is not associated with a value") ^propagate.19()
+              %none.3 : py.Value = py.noneLit
+              %isNot.1 : py.Value = py.isNot(%names.11, %none.3)
+              %cond.3 : base.Bool = py.truthy(%isNot.1) ^propagate.19()
+              branch(%cond.3) ^true.3() ^false.3()
+            true.3():
+              %ok.20 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+              ret(%ok.20)
+            false.3():
+              %ok.21 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](false)
+              ret(%ok.21)
+            propagate.19(%exc.32 : py.Value):
+              %exc.33 : base.Except(py.Value, base.Bool) = base.error[py.Value, base.Bool](%exc.32)
+              ret(%exc.33)
+          } {
+            then.3():
+              %names.13 : py.Value = py.requireDefined(%elem.5, "names", "UnboundLocalError", "cannot access local variable 'names' where it is not associated with a value") ^propagate.20()
+              %for.1 : base.Unit = py.compFor(%names.13) ^propagate.20() {
+                each.6(%item.7 : py.Value):
+                  %if.4 : base.Unit = py.compIf ^propagate.21() {
+                    cond.4():
+                      %region.14 : py.Value = py.requireDefined(%elem.4, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^propagate.22()
+                      %name.25 : py.Value = py.requireDefined(%item.7, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.22()
+                      %tuple.5 : py.Value = py.mkTuple(%region.14, %name.25)
+                      %kwargs.5 : py.Value = py.mkKwargs
+                      jump ^streams.entry.30()
+                    streams.entry.30():
+                      %streams.region.0 : py.Value = py.undef("region")
+                      %streams.region.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%streams.region.0)
+                      %streams.name.0 : py.Value = py.undef("name")
+                      %streams.name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%streams.name.0)
+                      %streams.d.0 : py.Value = py.undef("d")
+                      %streams.d.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%streams.d.0)
+                      %streams.active.0 : py.Value = py.undef("active")
+                      %streams.active.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%streams.active.0)
+                      %streams.dest.0 : py.Value = py.undef("dest")
+                      %streams.dest.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%streams.dest.0)
+                      %streams.region.2 : py.Value = py.tupleGet(%tuple.5, 0)
+                      %streams.name.2 : py.Value = py.tupleGet(%tuple.5, 1)
+                      jump ^streams.start.30()
+                    streams.start.30():
+                      %streams._pyhard_call_dynamodb_DescribeKinesisStreamingDestination.0 : py.Value = py.loadGlobal("__main__", "_pyhard_call_dynamodb_DescribeKinesisStreamingDestination") ^streams.catch.30()
+                      %streams.tuple.0 : py.Value = py.mkTuple
+                      %streams.str.0 : py.Value = py.strLit("region_name")
+                      %streams.region.4 : py.Value = py.requireDefined(%streams.region.2, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^streams.catch.30()
+                      %streams.str.1 : py.Value = py.strLit("params")
+                      %streams.str.2 : py.Value = py.strLit("TableName")
+                      %streams.name.6 : py.Value = py.requireDefined(%streams.name.2, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^streams.catch.30()
+                      %streams.dict.0 : py.Value = py.mkDict(%streams.str.2, %streams.name.6) ^streams.catch.30()
+                      %streams.kwargs.1 : py.Value = py.mkKwargs(%streams.str.0, %streams.region.4, %streams.str.1, %streams.dict.0)
+                      %streams.call.0 : py.Value = py.call(%streams._pyhard_call_dynamodb_DescribeKinesisStreamingDestination.0, %streams.tuple.0, %streams.kwargs.1) ^streams.catch.30()
+                      jump ^streams.join.30()
+                    streams.catch.30(%streams.exc.0 : py.Value):
+                      %streams.prev.0 : py.Value = py.pushExcInfo(%streams.exc.0)
+                      %streams.Exception.0 : py.Value = py.loadGlobal("__main__", "Exception") ^streams.unwind.30()
+                      %streams.match.0 : base.Bool = py.excMatch(%streams.exc.0, %streams.Exception.0) ^streams.unwind.30()
+                      branch(%streams.match.0) ^streams.except.30() ^streams.next.30()
+                    streams.except.30():
+                      %streams.bool.0 : py.Value = py.boolLit(false)
+                      %streams.pop.0 : base.Unit = py.popExcept(%streams.prev.0)
+                      jump ^streams.return.29(%streams.bool.0)
+                    streams.next.30():
+                      jump ^streams.unwind.30(%streams.exc.0)
+                    streams.unwind.30(%streams.exc.1 : py.Value):
+                      %streams.pop.1 : base.Unit = py.popExcept(%streams.prev.0)
+                      jump ^streams.propagate.30(%streams.exc.1)
+                    streams.join.30():
+                      %streams.d.2 : py.Value = py.requireDefined(%streams.call.0, "d", "UnboundLocalError", "cannot access local variable 'd' where it is not associated with a value") ^streams.propagate.30()
+                      %streams.get.0 : py.Value = py.attr(%streams.d.2, "get") ^streams.propagate.30()
+                      %streams.str.3 : py.Value = py.strLit("KinesisDataStreamDestinations")
+                      %streams.list.0 : py.Value = py.mkList
+                      %streams.tuple.1 : py.Value = py.mkTuple(%streams.str.3, %streams.list.0)
+                      %streams.kwargs.2 : py.Value = py.mkKwargs
+                      %streams.call.1 : py.Value = py.call(%streams.get.0, %streams.tuple.1, %streams.kwargs.2) ^streams.propagate.30()
+                      %streams.dest.1 : py.Value = py.undef("dest")
+                      %streams.dest.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%streams.dest.1)
+                      %streams.list.1 : py.Value = py.listComp(%streams.call.1) ^streams.propagate.30() {
+                        streams.each.30(%streams.out.0 : py.ListAcc, %streams.item.0 : py.Value):
+                          %streams.if.0 : base.Unit = py.compIf ^streams.propagate.31() {
+                            streams.cond.30():
+                              %streams.dest.3 : py.Value = py.requireDefined(%streams.item.0, "dest", "UnboundLocalError", "cannot access local variable 'dest' where it is not associated with a value") ^streams.propagate.32()
+                              %streams.get.1 : py.Value = py.attr(%streams.dest.3, "get") ^streams.propagate.32()
+                              %streams.str.4 : py.Value = py.strLit("DestinationStatus")
+                              %streams.tuple.2 : py.Value = py.mkTuple(%streams.str.4)
+                              %streams.kwargs.3 : py.Value = py.mkKwargs
+                              %streams.call.2 : py.Value = py.call(%streams.get.1, %streams.tuple.2, %streams.kwargs.3) ^streams.propagate.32()
+                              %streams.str.5 : py.Value = py.strLit("ACTIVE")
+                              %streams.eq.0 : py.Value = py.eq(%streams.call.2, %streams.str.5) ^streams.propagate.32()
+                              %streams.cond.0 : base.Bool = py.truthy(%streams.eq.0) ^streams.propagate.32()
+                              branch(%streams.cond.0) ^streams.true.30() ^streams.false.30()
+                            streams.true.30():
+                              %streams.ok.0 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+                              ret(%streams.ok.0)
+                            streams.false.30():
+                              %streams.ok.1 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](false)
+                              ret(%streams.ok.1)
+                            streams.propagate.32(%streams.exc.2 : py.Value):
+                              %streams.exc.3 : base.Except(py.Value, base.Bool) = base.error[py.Value, base.Bool](%streams.exc.2)
+                              ret(%streams.exc.3)
+                          } {
+                            streams.then.30():
+                              %streams.append.0 : base.Unit = py.compAppend(%streams.out.0) ^streams.propagate.33() {
+                                streams.elt.30():
+                                  %streams.dest.5 : py.Value = py.requireDefined(%streams.item.0, "dest", "UnboundLocalError", "cannot access local variable 'dest' where it is not associated with a value") ^streams.propagate.34()
+                                  %streams.ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%streams.dest.5)
+                                  ret(%streams.ok.2)
+                                streams.propagate.34(%streams.exc.4 : py.Value):
+                                  %streams.exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%streams.exc.4)
+                                  ret(%streams.exc.5)
+                              }
+                              %streams.unit.0 : base.Unit = base.unit
+                              %streams.ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%streams.unit.0)
+                              ret(%streams.ok.3)
+                            streams.propagate.33(%streams.exc.6 : py.Value):
+                              %streams.exc.7 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%streams.exc.6)
+                              ret(%streams.exc.7)
+                          }
+                          %streams.unit.1 : base.Unit = base.unit
+                          %streams.ok.4 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%streams.unit.1)
+                          ret(%streams.ok.4)
+                        streams.propagate.31(%streams.exc.8 : py.Value):
+                          %streams.exc.9 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%streams.exc.8)
+                          ret(%streams.exc.9)
+                      }
+                      %streams.len.0 : py.Value = py.loadGlobal("__main__", "len") ^streams.propagate.30()
+                      %streams.active.2 : py.Value = py.requireDefined(%streams.list.1, "active", "UnboundLocalError", "cannot access local variable 'active' where it is not associated with a value") ^streams.propagate.30()
+                      %streams.tuple.3 : py.Value = py.mkTuple(%streams.active.2)
+                      %streams.kwargs.4 : py.Value = py.mkKwargs
+                      %streams.call.3 : py.Value = py.call(%streams.len.0, %streams.tuple.3, %streams.kwargs.4) ^streams.propagate.30()
+                      %streams.int.0 : py.Value = py.intLit(0)
+                      %streams.gt.0 : py.Value = py.gt(%streams.call.3, %streams.int.0) ^streams.propagate.30()
+                      jump ^streams.return.29(%streams.gt.0)
+                    streams.propagate.30(%streams.exc.10 : py.Value):
+                      jump ^propagate.22(%streams.exc.10)
+                    streams.return.29(%call.4 : py.Value):
+                      %cond.4 : base.Bool = py.truthy(%call.4) ^propagate.22()
+                      branch(%cond.4) ^true.4() ^false.4()
+                    true.4():
+                      %ok.22 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+                      ret(%ok.22)
+                    false.4():
+                      %ok.23 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](false)
+                      ret(%ok.23)
+                    propagate.22(%exc.34 : py.Value):
+                      %exc.35 : base.Except(py.Value, base.Bool) = base.error[py.Value, base.Bool](%exc.34)
+                      ret(%exc.35)
+                  } {
+                    then.4():
+                      %store.2 : base.Unit = py.compStore(%out.4) ^propagate.23() {
+                        key.2():
+                          %region.16 : py.Value = py.requireDefined(%elem.4, "region", "UnboundLocalError", "cannot access local variable 'region' where it is not associated with a value") ^propagate.24()
+                          %str.7 : py.Value = py.strLit("/")
+                          %add.2 : py.Value = py.add(%region.16, %str.7) ^propagate.24()
+                          %name.29 : py.Value = py.requireDefined(%item.7, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.24()
+                          %add.3 : py.Value = py.add(%add.2, %name.29) ^propagate.24()
+                          %ok.24 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.3)
+                          ret(%ok.24)
+                        propagate.24(%exc.36 : py.Value):
+                          %exc.37 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.36)
+                          ret(%exc.37)
+                      } {
+                        value.2():
+                          %bool.2 : py.Value = py.boolLit(true)
+                          %ok.25 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.2)
+                          ret(%ok.25)
+                      }
+                      %unit.8 : base.Unit = base.unit
+                      %ok.26 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.8)
+                      ret(%ok.26)
+                    propagate.23(%exc.38 : py.Value):
+                      %exc.39 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.38)
+                      ret(%exc.39)
+                  }
+                  %unit.9 : base.Unit = base.unit
+                  %ok.27 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.9)
+                  ret(%ok.27)
+                propagate.21(%exc.40 : py.Value):
+                  %exc.41 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.40)
+                  ret(%exc.41)
+              }
+              %unit.10 : base.Unit = base.unit
+              %ok.28 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.10)
+              ret(%ok.28)
+            propagate.20(%exc.42 : py.Value):
+              %exc.43 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.42)
+              ret(%exc.43)
+          }
+          %unit.11 : base.Unit = base.unit
+          %ok.29 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.11)
+          ret(%ok.29)
+        propagate.18(%exc.44 : py.Value):
+          %exc.45 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.44)
+          ret(%exc.45)
+      }
+      %report.0 : py.Value = py.loadGlobal("__main__", "report") ^propagate.0()
+      %read_tables.2 : py.Value = py.requireDefined(%dict.2, "read_tables", "UnboundLocalError", "cannot access local variable 'read_tables' where it is not associated with a value") ^propagate.0()
+      %failed.2 : py.Value = py.requireDefined(%dict.1, "failed", "UnboundLocalError", "cannot access local variable 'failed' where it is not associated with a value") ^propagate.0()
+      %streaming.2 : py.Value = py.requireDefined(%dict.3, "streaming", "UnboundLocalError", "cannot access local variable 'streaming' where it is not associated with a value") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%read_tables.2, %failed.2, %streaming.2)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%report.0, %tuple.6, %kwargs.6) ^propagate.0()
+      %none.4 : py.Value = py.noneLit
+      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.4)
+      ret(%ret.1)
+    propagate.0(%exc.46 : py.Value):
+      %exc.47 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.46)
+      ret(%exc.47)
+  }
+}
+

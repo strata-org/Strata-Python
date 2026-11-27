@@ -33,12 +33,14 @@ section
 variable {m : Type → Type 1} {V : Type}
 
 /-- The value of the attribute `name` of the module object `v`, named `mod`: an entry of the
-`builtins` dict for the `builtins` module (`isBuiltins`), a global of the module otherwise. -/
+`builtins` dict for the `builtins` module (`isBuiltins`). An attribute of a translated module, one
+of its globals, stops with a gap, as the import of such a module does. -/
 def moduleAttr [PyReads m V] (v : V) (mod : String) (gapped : Array String) (isBuiltins : Bool)
     (name : String) : m V := do
   if gapped.contains name then PyPure.gap s!"the attribute {mod}.{name} is not modelled yet"
-  let r ← if isBuiltins then PyReads.builtinGet name else PyReads.globalGet mod name
-  match r with
+  unless isBuiltins do
+    PyPure.gap s!"the attribute {mod}.{name} of a translated module is not modelled yet"
+  match ← PyReads.builtinGet name with
   | some x => pure x
   | none => raiseAttr v name s!"module '{mod}' has no attribute '{name}'"
 

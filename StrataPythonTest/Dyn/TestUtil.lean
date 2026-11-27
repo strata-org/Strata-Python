@@ -12,12 +12,14 @@ meta import StrataDyn.Env.WF
 
 /-! # Helpers for the Python-on-Dyn golden runners
 
-`DynTranslateTest` and `PyScopeTest` in `StrataPythonTestExtra` share these:
+The Python-on-Dyn tests share these:
 
 * `compilePython`: parse a `.py` file to a Strata Ion file through CPython;
 * `firstDiff`: the first line where an output and its golden differ;
 * `dottedNames`: the names of a module with a `.` inside a string segment, which no name may
-  have.
+  have;
+* `readInlineList`: the programs of the inline corpus list and their expected outcomes;
+* `inlinesHelpers`: whether an outcome in that list says that the inlining stage inlined helpers.
 -/
 
 namespace StrataPython.Dyn.TestUtil
@@ -48,6 +50,27 @@ def firstDiff (actual expected : String) : Option String := Id.run do
     if al != el then
       return some s!"line {i + 1}:\n    expected: {el}\n    actual:   {al}"
   return none
+
+/-- The lines `NAME | OUTCOME` of the inline corpus list `listFile`
+(`StrataPythonTest/Dyn/inline/inline_tests.txt`), trimmed, without blank lines and `#` comments;
+throws on any other line. -/
+def readInlineList (listFile : System.FilePath) : IO (Array (String × String)) := do
+  let mut entries := #[]
+  for line in (← IO.FS.readFile listFile).splitOn "\n" do
+    let line := line.trimAscii.toString
+    if line.isEmpty || line.startsWith "#" then continue
+    match line.splitOn " | " with
+    | [name, outcome] => entries := entries.push (name.trimAscii.toString, outcome.trimAscii.toString)
+    | _ => throw <| IO.userError s!"{listFile}: malformed line: {line}"
+  return entries
+
+/-- Whether `outcome`, from a line of `StrataPythonTest/Dyn/inline/inline_tests.txt`, says that the
+inlining stage inlined helpers (`inline 2; ...`). Such a program, and no other, has the golden
+`NAME.expected.inline.dyn` and runs on Dyn's machine before and after the stage. -/
+def inlinesHelpers (outcome : String) : Bool :=
+  match outcome.dropPrefix? "inline " with
+  | some rest => rest.toString.front.isDigit
+  | none => false
 
 open Strata.Dyn
 

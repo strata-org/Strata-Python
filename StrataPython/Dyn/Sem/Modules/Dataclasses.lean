@@ -136,12 +136,33 @@ def optionNames : Array String :=
   #["init", "repr", "eq", "order", "unsafe_hash", "frozen", "match_args", "kw_only", "slots",
     "weakref_slot"]
 
-/-- The value of the global `name` of the module `mod`, through the builtins, as the generated
+/-- The names that the generated source reads as globals, each a name of the `builtins` module. -/
+inductive SourceName where
+  | hash | type | super | notImplemented
+
+/-- The global's name. -/
+def SourceName.text : SourceName → String
+  | .hash => "hash"
+  | .type => "type"
+  | .super => "super"
+  | .notImplemented => "NotImplemented"
+
+/-- The value of the global `n` of the module `mod`, through the builtins, as the generated
 source reads it; a missing one raises CPython's `NameError`. -/
-def sourceGlobal [PyReads m V] (mod name : String) : m V := do
-  if let some v ← PyReads.globalGet mod name then return v
-  if let some v ← PyReads.builtinGet name then return v
-  raiseBuiltin "NameError" s!"name '{name}' is not defined"
+def sourceGlobal [PyReads m V] (mod : String) (n : SourceName) : m V := do
+  if let some v ← PyReads.globalGet mod n.text then return v
+  if let some v ← PyReads.builtinGet n.text then return v
+  raiseBuiltin "NameError" s!"name '{n.text}' is not defined"
+
+/-- The global `__name__` of the module `mod`, which the generated functions take as their
+`__module__`. -/
+def globalsName [PyReads m V] (mod : String) : m (Option V) := PyReads.globalGet mod "__name__"
+
+/-- Whether the global `name` of the module `mod` is the module `target` of the module table. -/
+def globalIsModule [PyReads m V] (mod name target : String) : m Bool := do
+  let some md ← PyReads.moduleGet target | return false
+  let some g ← PyReads.globalGet mod name | return false
+  return (← PyPure.identical g md) == .yes
 
 /-! ## The generated methods -/
 
@@ -334,7 +355,7 @@ def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V
     pure r
   | "dataclasses.__hash__" =>
     let #[self] ← bound #["self"] | bad
-    let h ← sourceGlobal info.module "hash"
+    let h ← sourceGlobal info.module .hash
     let t ← fieldTuple self info.names
     if (← PyPure.immView h) matches some (.builtin .hash) then
       -- The generated source calls the built-in `hash`, a C function: one C level.
@@ -346,7 +367,7 @@ def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V
     let xs ← bound ps
     let some self := xs[0]? | bad
     let some nameV := xs[1]? | bad
-    let ty ← sourceGlobal info.module "type"
+    let ty ← sourceGlobal info.module .type
     let t ← if (← PyPure.immView ty) matches some (.builtin .type) then PyReads.classOf self
       else callN dispatchDepth ty (PyPure.imm (m := m) (.tuple #[self])) (← PyPure.allocDict)
     let hit ← do
@@ -360,7 +381,7 @@ def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V
       let what := if setting then "cannot assign to field" else "cannot delete field"
       let some fe := info.frozenError | PyPure.modelInvariant "a frozen method without its error"
       PyReads.raiseNew fe #[strValue (m := m) s!"{what} {← reprTextOf nameV}"] #[]
-    let sup ← sourceGlobal info.module "super"
+    let sup ← sourceGlobal info.module .super
     let s ← callN dispatchDepth sup (PyPure.imm (m := m) (.tuple #[info.cls, self])) (← PyPure.allocDict)
     let f ← getAttr s (if setting then "__setattr__" else "__delattr__")
     callN dispatchDepth f (PyPure.imm (m := m) (.tuple (xs.extract 1 xs.size))) (← PyPure.allocDict)
@@ -370,7 +391,7 @@ def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V
     let oc ← getAttr other "__class__"
     let sc ← getAttr self "__class__"
     if (← PyPure.identical oc sc) != .yes then
-      return ← sourceGlobal info.module "NotImplemented"
+      return ← sourceGlobal info.module .notImplemented
     let a ← fieldTuple self info.names
     let b ← fieldTuple other info.names
     let op : Arith.CmpOp := match key with
@@ -412,10 +433,9 @@ def checkStrAnnotation [PyReads m V] (mod : String) (ann : String) : m Unit := d
   if w1.isEmpty || after.head? != some '.' then return
   let rest := (after.drop 1).dropWhile isS
   let w2 := String.ofList (rest.takeWhile isW)
-  let some g ← PyReads.globalGet mod (String.ofList w1) | return
   for modName in ["typing", "dataclasses"] do
-    if let some md ← PyReads.moduleGet modName then
-      if (← PyPure.identical g md) == .yes then
+    if ← globalIsModule mod (String.ofList w1) modName then
+      if let some md ← PyReads.moduleGet modName then
         if let some (.module _ gapped _ _) ← PyReads.objView md then
           if gapped.contains w2 then
             PyPure.gap s!"a str annotation {modName}.{w2} of a dataclass field is not modelled yet"
@@ -636,7 +656,7 @@ def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := 
   if mod.startsWith "<" || (← PyReads.moduleGet mod).isNone then
     PyPure.gap "a dataclass whose __module__ is not a loaded module is not modelled yet"
   -- The generated functions' `__module__` is their globals' `__name__`.
-  let funcModule ← match ← PyReads.globalGet mod "__name__" with
+  let funcModule ← match ← globalsName mod with
     | some nv => match ← PyPure.immView nv with
       | some (.str t) => pure t.s
       | _ => PyPure.gap "a dataclass module whose __name__ is not a str is not modelled yet"

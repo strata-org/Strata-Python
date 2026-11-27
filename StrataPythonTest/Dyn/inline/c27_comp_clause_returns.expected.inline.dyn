@@ -1,0 +1,112 @@
+module __main__ {
+  func @|__main__.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("__main__")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %clo.1 : py.Value = py.mkClosure[[]](@__main__.main, "main", "__main__")
+      %main.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "main")
+      %set.3 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.1)
+      %main.0 : py.Value = py.loadGlobal("__main__", "main") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%main.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @__main__.main(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.0 : py.Value = py.undef("x")
+      %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
+      %y.0 : py.Value = py.undef("y")
+      %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "main", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(1)
+      %list.0 : py.Value = py.mkList(%int.0)
+      %x.1 : py.Value = py.undef("x")
+      %x.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%x.1)
+      %y.1 : py.Value = py.undef("y")
+      %y.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%y.1)
+      %dict.0 : py.Value = py.dictComp(%list.0) ^catch.0() {
+        each.0(%out.0 : py.DictAcc, %item.0 : py.Value):
+          %x.3 : py.Value = py.requireDefined(%item.0, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.1()
+          %tuple.0 : py.Value = py.mkTuple(%x.3)
+          %kwargs.1 : py.Value = py.mkKwargs
+          jump ^items.entry.5()
+        items.entry.5():
+          %items.x.0 : py.Value = py.undef("x")
+          %items.x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%items.x.0)
+          %items.x.2 : py.Value = py.tupleGet(%tuple.0, 0)
+          jump ^items.start.5()
+        items.start.5():
+          %items.x.4 : py.Value = py.requireDefined(%items.x.2, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^items.propagate.5()
+          %items.list.0 : py.Value = py.mkList(%items.x.4)
+          jump ^items.return.4(%items.list.0)
+        items.propagate.5(%items.exc.0 : py.Value):
+          jump ^propagate.1(%items.exc.0)
+        items.return.4(%call.0 : py.Value):
+          %for.0 : base.Unit = py.compFor(%call.0) ^propagate.1() {
+            each.1(%item.1 : py.Value):
+              %store.0 : base.Unit = py.compStore(%out.0) ^propagate.2() {
+                key.0():
+                  %y.3 : py.Value = py.requireDefined(%item.1, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.3()
+                  %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%y.3)
+                  ret(%ok.0)
+                propagate.3(%exc.0 : py.Value):
+                  %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+                  ret(%exc.1)
+              } {
+                value.0():
+                  %bool.0 : py.Value = py.boolLit(true)
+                  %ok.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+                  ret(%ok.1)
+              }
+              %unit.0 : base.Unit = base.unit
+              %ok.2 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+              ret(%ok.2)
+            propagate.2(%exc.2 : py.Value):
+              %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+              ret(%exc.3)
+          }
+          %unit.1 : base.Unit = base.unit
+          %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+          ret(%ok.3)
+        propagate.1(%exc.4 : py.Value):
+          %exc.5 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.4)
+          ret(%exc.5)
+      }
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%dict.0)
+      ret(%ret.0)
+    catch.0(%exc.6 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.6)
+      %ValueError.0 : py.Value = py.loadGlobal("__main__", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.6, %ValueError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %dict.1 : py.Value = py.mkDict ^unwind.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%dict.1)
+      ret(%ret.1)
+    next.0():
+      jump ^unwind.0(%exc.6)
+    unwind.0(%exc.7 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.7)
+    propagate.0(%exc.8 : py.Value):
+      %exc.9 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.8)
+      ret(%exc.9)
+  }
+}
+

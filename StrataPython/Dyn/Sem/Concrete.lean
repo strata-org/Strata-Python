@@ -667,11 +667,15 @@ def plainClassAttr (v : Option Value) : Bool :=
     | .tuple _ | .range .. | .slice .. => true
     | _ => false
 
+/-- The global `NotImplemented` of the module `module`, if it is bound. -/
+def notImplementedGlobal (module : String) : PyM σ .reads true (Option Value) :=
+  globalGet module "NotImplemented"
+
 /-- `NotImplemented` as the generated `__eq__` of a class of module `module` reads it: the
 module's global, then the builtins'; `none` when the builtins can't be read without running
 code. -/
 def notImplementedOf? (module : String) : PyM σ .reads true (Option Value) := do
-  if let some v ← globalGet module "NotImplemented" then return some v
+  if let some v ← notImplementedGlobal module then return some v
   return (← plainDict? 0).bind (·.strEntry? "NotImplemented")
 
 /-- The compared field names and their values of the object `id`, if its class `cls` passes every

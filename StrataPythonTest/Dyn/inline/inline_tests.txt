@@ -1,19 +1,41 @@
-# One line per program in this directory: its name, then the outcome of the comprehension-effects check
+# One line per program in this directory: its name, then the outcome of the inlining stage and the comprehension-effects check
 # (StrataPythonTestExtra/DynInlineTest.lean).
+a_d6_call_in_while | inline 1; effects accepted 0
+a_d7_return_in_finally | inline 1; effects refused: a pop inside a comprehension with no push of its own open
+a_d8_handler_comp_bare_raise | inline 1; effects accepted 1
+a_d9_context_from_helper | inline 1; effects refused: a call of ValueError in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+c10_main_first | inline 1; effects accepted 1
+c11_no_raise_helper | inline 1; effects accepted 0
+c12_self_import | inline refused inline-self-module: the script names its own module; effects refused: a function other than the module body and main is left: __main__.h
+c4_shared_default | inline refused inline-helper-signature: __main__.call_boto3 has a parameter with a default; effects refused: a function other than the module body and main is left: __main__.call_boto3
+c5_called_before_def | inline refused inline-helper-def: code runs between the definition of main and a helper's; effects refused: a function other than the module body and main is left: __main__.h
+c6_wrong_arity | inline refused inline-helper-use: __main__.h is called with other than exactly its 1 positional arguments; effects refused: a function other than the module body and main is left: __main__.h
+c7_lambda_in_main | inline refused inline-helper-def: __main__.main.<lambda> is defined outside the module body; effects refused: a function other than the module body and main is left: __main__.main.<lambda>
+c8_helper_loop | inline refused inline-helper-loop: __main__.h has a for or while loop; effects refused: a function other than the module body and main is left: __main__.h
+c9_called_from_module | inline refused inline-helper-use: __main__.h is called from outside main; effects refused: a function other than the module body and main is left: __main__.h
+d01_first_draft | inline 2; effects accepted 5
+d02_repair | inline 2; effects accepted 7
 e01_len_get | effects accepted 2
 e02_append | effects refused: a call in a comprehension or as its source of something other than a model function of the AWS calls, len or a get method
 e03_is_tuple | effects refused: is or is not inside a comprehension, with no operand None
-e04_main_read | effects refused: a read of the function main inside a comprehension
-e05_lambda | effects refused: a function other than the module body and main is left: __main__.main.<lambda>
+e04_main_read | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: a read of the function main inside a comprehension
+e05_lambda | inline refused inline-helper-def: __main__.main.<lambda> is defined outside the module body; effects refused: a function other than the module body and main is left: __main__.main.<lambda>
 e06_nested | effects accepted 4
 e07_import_other | effects refused: an import of os, which is not a model module
 e08_write_call | effects accepted 1
 e09_outer_choice_write | effects refused: a call in a comprehension or as its source of something other than a model function of the AWS calls, len or a get method
 e10_del_attr | effects refused: an attribute write or deletion
 e11_setattr | effects refused: a read of the built-in setattr, which writes attributes
-e12_setattr_late | effects refused: a read of the built-in setattr, which writes attributes
-e13_annotated_main | effects refused: an annotated def: the translator stores its annotations with an attribute write
-e14_explicit_annotations | effects refused: an attribute write or deletion
+i0_handler_return | inline 1; effects accepted 0
+p1_kwonly | inline refused inline-helper-signature: __main__.h has a keyword-only parameter; effects refused: a function other than the module body and main is left: __main__.h
+p1b_varargs | inline refused inline-helper-signature: __main__.h has a *args parameter; effects refused: a function other than the module body and main is left: __main__.h
+p1c_varkw | inline refused inline-helper-signature: __main__.h has a **kwargs parameter; effects refused: a function other than the module body and main is left: __main__.h
+p2_star_call | inline refused inline-helper-use: __main__.h is used other than by one call; effects refused: a function other than the module body and main is left: __main__.h
+p4_exc_state | inline 2; effects accepted 0
+p5_self_call | inline refused inline-helper-use: __main__.h is read 2 times; it must have exactly one call; effects refused: a function other than the module body and main is left: __main__.h
+p6_helper_comp | inline 1; effects accepted 1
+p7_global_rebind | inline refused inline-helper-rebound: the global h of __main__.h is written more than once; effects refused: a function other than the module body and main is left: __main__.h
+p8_globals_order | inline 3; effects accepted 0
 q01_builtins_attr | translation: module attribute __builtins__ is not supported
 q02_dunder_import | effects refused: an attribute write or deletion
 q03_model_attr_before_import | effects refused: an attribute write or deletion
@@ -30,14 +52,37 @@ q14_len_two_args | effects refused: a call of len in a comprehension or as its s
 q15_get_kw | effects refused: a call in a comprehension or as its source of something other than a model function of the AWS calls, len or a get method
 r10_source_phi | effects accepted 1
 r10b_source_expr | effects accepted 2
+r1_depth | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: a function other than the module body and main is left: __main__.h
+r1b_depth_arg | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: a function other than the module body and main is left: __main__.h
 r2b_exc_get_pop | effects refused: an attribute write or deletion
 r3_iter | effects refused: a call of iter in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
 r3b_iter_keyerror | effects refused: a call of iter in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
-r4b_func_get_pop | effects refused: an attribute write or deletion
+r4b_func_get_pop | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: an attribute write or deletion
 r5_task_model_in_comp | effects refused: a call of report in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
 r7_late_import | effects refused: a call of next in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
 r8_guarded_import | effects refused: a call of next in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
 r9_source_call | effects refused: a call of iter in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there
+t_comp | inline 1; effects accepted 1
+e12_setattr_late | effects refused: a read of the built-in setattr, which writes attributes
+e13_annotated_main | inline refused inline-helper-def: __main__.main has annotations, which the translator stores on its closure; effects refused: an annotated def: the translator stores its annotations with an attribute write
+e14_explicit_annotations | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: an attribute write or deletion
+c13_keyword_call | inline refused inline-helper-use: __main__.h is called with keywords; effects refused: a function other than the module body and main is left: __main__.h
+c14_defs_in_loop | inline refused inline-helper-def: the helpers are defined in a loop of the module body; effects refused: a function other than the module body and main is left: __main__.h
+c4b_dict_default | inline refused inline-helper-def: __main__.fresh captures cells: a default or a free variable; effects refused: a function other than the module body and main is left: __main__.fresh
+c15_call_in_dead_handler | inline refused inline-helper-use: the call of g can't be reached once the helpers before it are inlined; effects refused: a function other than the module body and main is left: __main__.h
+c16_name_clash | inline 1; effects accepted 1
+c17_pruned_handler | inline 1; effects accepted 0
+c18_pruned_handler_loop | inline refused inline-helper-use: a loop of main can't be reached once the helpers are inlined; effects refused: a function other than the module body and main is left: __main__.h
+c19_loop_after_raise | inline refused inline-helper-use: a loop of main can't be reached once the helpers are inlined; effects refused: a function other than the module body and main is left: __main__.fail
+c20_pruned_handler_loop_after | inline 1; effects accepted 0
+c22_helper_annotated | inline refused inline-helper-def: __main__.h has annotations, which the translator stores on its closure; effects refused: a function other than the module body and main is left: __main__.h
+c23_free_global | inline 1; effects accepted 0
+c24_code_between_defs | inline 1; effects accepted 0
+c25_builtin_name | inline refused inline-helper-def: the helper hash has a name of the builtins module, which Dyn's rules may read from the module's globals; effects refused: a function other than the module body and main is left: __main__.hash
+c26_comp_clause_raise | inline refused inline-helper-use: the call of items never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.items
+c27_comp_clause_returns | inline 1; effects accepted 1
+c28_comp_if_clause_raise | inline refused inline-helper-use: the call of items never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.items
+c29_call_in_unreachable_handler | inline refused inline-helper-use: __main__.h is read 0 times; it must have exactly one call; effects refused: a function other than the module body and main is left: __main__.h
 e15_walrus_local | effects refused: base.refSet inside a comprehension
 e16_walrus_global | effects refused: py.globalCell inside a comprehension
 q16_caught_exception_element | effects accepted 1
@@ -49,3 +94,9 @@ q21_unhashable_element_key | effects accepted 1
 q22_unhashable_lookup | effects accepted 2
 q23_exception_dict_value | effects accepted 1
 q24_model_call_in_comprehension | effects accepted 1
+c30_call_in_pruned_comp | inline refused inline-helper-use: the call of g can't be reached once the helpers before it are inlined; effects refused: a function other than the module body and main is left: __main__.h
+c31_comp_after_raise | inline refused inline-helper-use: the call of g can't be reached once the helpers before it are inlined; effects refused: a function other than the module body and main is left: __main__.boom
+c32_comp_target_append | inline refused inline-helper-use: the call of key never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.key
+c33_comp_target_if | inline refused inline-helper-use: the call of key never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.key
+c34_comp_names_raiser | inline refused inline-helper-use: the call of h never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.g
+c35_del_helper_global | inline refused inline-helper-rebound: the global h of __main__.h is written more than once; effects refused: a function other than the module body and main is left: __main__.h
