@@ -36,7 +36,7 @@ private def foldsAllAt (callLoc : ExprSourceLoc) (f : LFunc Core.CoreLParams)
 #guard
   let callLoc : ExprSourceLoc := ExprSourceLoc.synthesized "call-site"
   let pat : Core.Expression.Expr := .strConst callLoc (smtstr!"a*")
-  let s : Core.Expression.Expr := .fvar callLoc "s" none
+  let s : Core.Expression.Expr := .read callLoc "s" none
   -- `mkModeBoolFunc` folds take the pattern and the subject string.
   foldsAllAt callLoc reMatchBoolFunc [pat, s]
     && foldsAllAt callLoc reFullmatchBoolFunc [pat, s]
@@ -58,7 +58,7 @@ private def leavesUnfolded (f : LFunc Core.CoreLParams) (args : List Core.Expres
   let loc : ExprSourceLoc := ExprSourceLoc.synthesized "call-site"
   let pat : Core.Expression.Expr :=
     .strConst loc ((SmtStr.ofList? [0x61, 0xD800]).getD SmtStr.empty)
-  let s : Core.Expression.Expr := .fvar loc "s" none
+  let s : Core.Expression.Expr := .read loc "s" none
   leavesUnfolded reMatchBoolFunc [pat, s]
     && leavesUnfolded reFullmatchBoolFunc [pat, s]
     && leavesUnfolded reSearchBoolFunc [pat, s]

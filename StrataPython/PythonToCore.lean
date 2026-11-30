@@ -32,25 +32,25 @@ private def pyLoc (filePath : String) (sr : SourceRange) : ExprSourceLoc :=
 -- Some hard-coded things we'll need to fix later:
 
 def clientType : Core.Expression.Ty := .forAll [] (.tcons "Client" [])
-def dummyClient : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_CLIENT" none
+def dummyClient : Core.Expression.Expr := .read pySynthLoc "DUMMY_CLIENT" none
 
 def dictStrAnyType : Core.Expression.Ty := .forAll [] (.tcons "DictStrAny" [])
-def dummyDictStrAny : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_DICT_STR_ANY" none
+def dummyDictStrAny : Core.Expression.Expr := .read pySynthLoc "DUMMY_DICT_STR_ANY" none
 
 def strType : Core.Expression.Ty := .forAll [] (.tcons "string" [])
-def dummyStr : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_STR" none
+def dummyStr : Core.Expression.Expr := .read pySynthLoc "DUMMY_STR" none
 
 def listStrType : Core.Expression.Ty := .forAll [] (.tcons "ListStr" [])
-def dummyListStr : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_LIST_STR" none
+def dummyListStr : Core.Expression.Expr := .read pySynthLoc "DUMMY_LIST_STR" none
 
 def datetimeType : Core.Expression.Ty := .forAll [] (.tcons "Datetime" [])
-def dummyDatetime : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_DATETIME" none
+def dummyDatetime : Core.Expression.Expr := .read pySynthLoc "DUMMY_DATETIME" none
 
 def dateType : Core.Expression.Ty := .forAll [] (.tcons "Date" [])
-def dummyDate : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_DATE" none
+def dummyDate : Core.Expression.Expr := .read pySynthLoc "DUMMY_DATE" none
 
 def timedeltaType : Core.Expression.Ty := .forAll [] (.tcons "int" [])
-def dummyTimedelta : Core.Expression.Expr := .fvar pySynthLoc "DUMMY_Timedelta" none
+def dummyTimedelta : Core.Expression.Expr := .read pySynthLoc "DUMMY_Timedelta" none
 
 -------------------------------------------------------------------------------
 
@@ -167,7 +167,7 @@ def handleAdd (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs r
     Core.Expression.Expr) : Core.Expression.Expr :=
   match lhs, rhs with
   | .intConst _ l, .intConst _ r => .intConst loc (l + r)
-  | .fvar _ l _, .fvar _ r _ =>
+  | .read _ l _, .read _ r _ =>
     let l_ty := translation_ctx.variableTypes.find? (λ p => p.fst == l.name)
     let r_ty := translation_ctx.variableTypes.find? (λ p => p.fst == r.name)
     match l_ty, r_ty with
@@ -183,7 +183,7 @@ def handleSub (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs r
     Core.Expression.Expr) : Core.Expression.Expr :=
   match lhs, rhs with
   | .intConst _ l, .intConst _ r => .intConst loc (l - r)
-  | .fvar _ l _, .fvar _ r _ =>
+  | .read _ l _, .read _ r _ =>
     let l_ty := translation_ctx.variableTypes.find? (λ p => p.fst == l.name)
     let r_ty := translation_ctx.variableTypes.find? (λ p => p.fst == r.name)
     match l_ty, r_ty with
@@ -204,7 +204,7 @@ def handleMult (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs 
     -- Right-nested, so each append copies only `s`: linear in the result's length.
     .strConst loc ((List.replicate i.toNat s).foldr (· ++ ·) SmtStr.empty)
   | .intConst _ l, .intConst _ r => .intConst loc (l * r)
-  | .fvar _ l _, .fvar _ r _ =>
+  | .read _ l _, .read _ r _ =>
     let l := translation_ctx.variableTypes.find? (λ p => p.fst == l.name)
     let r := translation_ctx.variableTypes.find? (λ p => p.fst == r.name)
     match l, r with
@@ -230,7 +230,7 @@ def handleNot (loc : ExprSourceLoc) (arg: Core.Expression.Expr) : Core.Expressio
 def handleLt (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs rhs:
     Core.Expression.Expr) : Core.Expression.Expr :=
   match lhs, rhs with
-  | .fvar _ l _, .fvar _ r _ =>
+  | .read _ l _, .read _ r _ =>
     let l_ty := translation_ctx.variableTypes.find? (λ p => p.fst == l.name)
     let r_ty := translation_ctx.variableTypes.find? (λ p => p.fst == r.name)
     match l_ty, r_ty with
@@ -244,7 +244,7 @@ def handleLt (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs rh
 def handleLtE (loc : ExprSourceLoc) (translation_ctx: TranslationContext) (lhs rhs:
     Core.Expression.Expr) : Core.Expression.Expr :=
   match lhs, rhs with
-  | .fvar _ l _, .fvar _ r _ =>
+  | .read _ l _, .read _ r _ =>
     let l_ty := translation_ctx.variableTypes.find? (λ p => p.fst == l.name)
     let r_ty := translation_ctx.variableTypes.find? (λ p => p.fst == r.name)
     match l_ty, r_ty with
@@ -367,7 +367,7 @@ def noneOrExpr (translation_ctx : TranslationContext) (fname n : String) (e: Cor
       e
 
 def handleCallThrow (jmp_target : String) : Core.Statement :=
-  let cond := .app pySynthLoc (.op pySynthLoc "ExceptOrNone..isExceptOrNone_mk_code" none) (.fvar
+  let cond := .app pySynthLoc (.op pySynthLoc "ExceptOrNone..isExceptOrNone_mk_code" none) (.read
       pySynthLoc "maybe_except" none)
   .ite (.det cond) [.exit jmp_target .empty] [] .empty
 
@@ -428,7 +428,7 @@ partial def collectVarDecls (translation_ctx : TranslationContext) (stmts: Array
       match user_defined_class with
       | .some i =>
         let user_defined_class_ty := .forAll [] (.tcons i.name [])
-        let user_defined_class_dummy := .fvar pySynthLoc ("DUMMY_" ++ i.name) none
+        let user_defined_class_dummy := .read pySynthLoc ("DUMMY_" ++ i.name) none
         [(.init name user_defined_class_ty (.det user_defined_class_dummy) .empty), (.havoc name .empty)]
       | .none => panic! s!"Unsupported type annotation: `{ty_name}`"
   let foo := dedup.map toCore
@@ -581,13 +581,13 @@ partial def PyExprToCore (translation_ctx : TranslationContext) (e : expr Source
         match translation_ctx.variableTypes.find? (λ p => p.fst == s) with
         | .some p =>
           if translation_ctx.expectedType == some (.tcons "bool" []) && p.snd == (.tcons "DictStrAny" []) then
-            let a := .fvar loc n.val none
+            let a := .read loc n.val none
             let e := .app loc (Core.coreOpExpr (.bool .Not)) (.eq loc (.app loc (.op pySynthLoc
                 "dict_str_any_length" none) a) (.intConst loc 0))
             {stmts := [], expr := e}
           else
-            {stmts := [], expr := .fvar loc n.val none}
-        | .none => {stmts := [], expr := .fvar loc n.val none}
+            {stmts := [], expr := .read loc n.val none}
+        | .none => {stmts := [], expr := .read loc n.val none}
     | .JoinedStr _ ss => PyExprToCore translation_ctx ss.val[0]! -- TODO: need to actually join strings
     | .BinOp _ lhs op rhs =>
       let lhs := (PyExprToCore translation_ctx lhs)
@@ -641,11 +641,11 @@ partial def PyExprToCore (translation_ctx : TranslationContext) (e : expr Source
       -- the base variable's name on an unannotated subscript. Every other subscript
       -- is bounds-checked and dispatched on its expected element type.
       match l.expr with
-      | .fvar _ ⟨"keys", _⟩ none =>
+      | .read _ ⟨"keys", _⟩ none =>
         {stmts := l.stmts ++ k.stmts,
             expr := .app sub_loc (.app pySynthLoc (.op pySynthLoc "list_str_get" none)
             l.expr) k.expr}
-      | .fvar _ ⟨"blended_cost", _⟩ none =>
+      | .read _ ⟨"blended_cost", _⟩ none =>
         {stmts := l.stmts ++ k.stmts,
             expr := .app sub_loc (.app pySynthLoc (.op pySynthLoc "dict_str_any_get_str" none)
             l.expr) k.expr}
@@ -708,7 +708,7 @@ partial def exceptHandlersToCore (jmp_targets: List String) (translation_ctx: Tr
       let inherits_from : Core.CoreIdent := "inheritsFrom"
       let get_ex_tag : Core.CoreIdent := "ExceptOrNone..code_val!"
       let exception_ty : Core.Expression.Expr := .app pySynthLoc (.op pySynthLoc get_ex_tag
-          none) (.fvar pySynthLoc "maybe_except" none)
+          none) (.read pySynthLoc "maybe_except" none)
       let rhs_curried : Core.Expression.Expr := .app pySynthLoc (.op pySynthLoc inherits_from
           none) exception_ty
       let res := PyExprToCore translation_ctx ex_ty
@@ -717,7 +717,7 @@ partial def exceptHandlersToCore (jmp_targets: List String) (translation_ctx: Tr
       res.stmts ++ [call]
     | .none =>
       [.set "exception_ty_matches" (.boolConst pySynthLoc false) md]
-    let cond := .fvar pySynthLoc "exception_ty_matches" none
+    let cond := .read pySynthLoc "exception_ty_matches" none
     let body_if_matches := body.val.toList.flatMap (λ s => (PyStmtToCore jmp_targets.tail! translation_ctx s).fst) ++ [.exit jmp_targets[1]! md]
     set_ex_ty_matches ++ [.ite (.det cond) body_if_matches [] md]
 
@@ -746,9 +746,9 @@ partial def handleFunctionCall (lhs: List Core.Expression.Ident)
 
   let substitution_records : List SubstitutionRecord :=
     args_calls_to_tmps.toList.map
-        (λ p => {pyExpr := p.fst, coreExpr := .fvar pySynthLoc p.snd none}) ++
+        (λ p => {pyExpr := p.fst, coreExpr := .read pySynthLoc p.snd none}) ++
       kwords_calls_to_tmps.toList.map
-        (λ p => {pyExpr := p.fst, coreExpr := .fvar pySynthLoc p.snd none})
+        (λ p => {pyExpr := p.fst, coreExpr := .read pySynthLoc p.snd none})
 
   let md := sourceRangeToMetaData translation_ctx.filePath s.toAst.ann
   let res := argsAndKWordsToCanonicalList translation_ctx fname args.val kwords.val substitution_records

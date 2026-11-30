@@ -118,7 +118,7 @@ private def rePatternErrorMsg? (pattern : String) : Option String :=
 -- A factory function from a pattern string to `output`; on a string constant it returns `eval` of
 -- the pattern's parse error message, and is left unevaluated when `eval` gives `none`.
 private def mkRePatternFunc (name : String) (output : LMonoTy)
-    (eval : ExprSourceLoc → Option String → Option (LExpr Core.CoreLParams.mono)) :
+    (eval : ExprSourceLoc → Option String → Option Core.CoreExpr) :
     LFunc Core.CoreLParams :=
     { name := name,
       typeArgs := [],
@@ -212,9 +212,8 @@ def intRshiftFunc : LFunc Core.CoreLParams :=
 -- Positives cover every current test in the differential corpus's
 -- `binary_bitwise` section; extending to negatives is a straightforward
 -- follow-up (add more match arms here) if a test needs it.
-private def foldNonNegBinop (md : Core.CoreLParams.Metadata) (args : List (LExpr
-    Core.CoreLParams.mono))
-    (op : Nat → Nat → Nat) : Option (LExpr Core.CoreLParams.mono) :=
+private def foldNonNegBinop (md : Core.CoreLParams.Metadata) (args : List Core.CoreExpr)
+    (op : Nat → Nat → Nat) : Option (Core.CoreExpr) :=
   match args with
   | [x, y] => match LExpr.denoteInt x, LExpr.denoteInt y with
     | some xv, some yv =>

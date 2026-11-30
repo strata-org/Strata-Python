@@ -44,7 +44,7 @@ private def ctx : TranslationContext := default
     Core.eraseLocs
       (.app Core.valueLoc
         (.app Core.valueLoc (.op Core.valueLoc "list_str_get" none)
-          (.fvar Core.valueLoc "keys" none))
+          (.read Core.valueLoc "keys" none))
         (.intConst Core.valueLoc 0))
 
 /-! `blended_cost[0]` lowers to `dict_str_any_get_str(blended_cost, 0)`, up to
@@ -54,7 +54,7 @@ private def ctx : TranslationContext := default
     Core.eraseLocs
       (.app Core.valueLoc
         (.app Core.valueLoc (.op Core.valueLoc "dict_str_any_get_str" none)
-          (.fvar Core.valueLoc "blended_cost" none))
+          (.read Core.valueLoc "blended_cost" none))
         (.intConst Core.valueLoc 0))
 
 /-! A non-special base takes the bounds-checked fallback: a `subscript_bounds_check`
@@ -65,7 +65,7 @@ private def ctx : TranslationContext := default
     Core.eraseLocs r.expr == Core.eraseLocs
       (.app Core.valueLoc
         (.app Core.valueLoc (.op Core.valueLoc "dict_str_any_get" none)
-          (.fvar Core.valueLoc "d" none))
+          (.read Core.valueLoc "d" none))
         (.intConst Core.valueLoc 0))
 
 /-! The lowered subscript carries the real file and source range from the
