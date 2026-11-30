@@ -31,7 +31,7 @@ keys of each object in alphabetical order:
 
 The report holds data only, and no sentence: its only texts are the fixed texts of the trusted
 entries, the stages' own messages and the tools' texts in `stageDetail`. The decision, the claims and the trusted entries come from
-`Summary.of` (`StrataDyn/Verify/Claims.lean`), which takes the run, the profile, PyHard's own
+`Summary.of` (`StrataDyn/Verify/Claims.lean` in the StrataDyn package), which takes the run, the profile, PyHard's own
 trusted entries and those of the stages that ran (`Context.stageTrusted`), and nothing else; nothing
 that this file computes for the reader goes back into it. The entries that a runtime's trusted entry
 is derived from (`Context.derivedFrom`) aren't part of the profile, so `Summary.of` can't read them;
@@ -102,7 +102,7 @@ structure Context where
   /-- PyHard's identity of its build; none when it couldn't be computed, and the report then gives
   null. -/
   pyhard : Option String
-  /-- The solver and its settings (`StrataDyn/Verify/SolverSettings.lean`). -/
+  /-- The solver and its settings (`StrataDyn/Verify/SolverSettings.lean` in the StrataDyn package). -/
   solver : Solver
   /-- The trusted entries of the stages that ran, besides PyHard's own and the runtime's, e.g. the
   trust kinds of an admission pass. -/

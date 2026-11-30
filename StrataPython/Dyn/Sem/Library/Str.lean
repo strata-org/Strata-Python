@@ -21,7 +21,7 @@ them. A count, a `maxsplit` or a width must fit in CPython's `Py_ssize_t`, and a
 `int`; CPython raises `OverflowError` otherwise, and the caller raises it before calling these
 functions.
 
-Substring search uses the Knuth–Morris–Pratt algorithm of `StrataDyn/Util/Search.lean`, in
+Substring search uses the Knuth–Morris–Pratt algorithm of `StrataDyn/Util/Search.lean` in the StrataDyn package, in
 time linear in the two lengths. The result of a search doesn't depend on the algorithm.
 -/
 
@@ -59,7 +59,7 @@ def adjust (start stop : Option Int) (len : Nat) : Int × Int :=
 /-! ## Substring search -/
 
 /-- The starts of the non-overlapping occurrences of the non-empty `p` in `a[lo, hi)`, from the
-left, up to `limit` of them (`StrataDyn/Util/Search.lean`). -/
+left, up to `limit` of them (`StrataDyn/Util/Search.lean` in the StrataDyn package). -/
 def occurrences (a p : Chars) (hp : 0 < p.size) (lo hi limit : Nat) : Array Nat :=
   Strata.Dyn.Util.Search.occurrences a p hp lo hi limit
 

@@ -32,13 +32,18 @@ Font License; each family's `OFL.txt` is beside it in `themes/fonts/`.
 
 ## Layout
 
+The guide describes two packages. Paths under `StrataDyn/` and `StrataDynTest/`, and
+`docs/Dyn.md`, are in the StrataDyn package, a dependency of this one; the other paths are in
+this package. `export-data.py` reads the StrataDyn files through `LEAN_SRC_PATH`, which
+`lake env` and `lake test` set.
+
 - `DynIntro/Doc.lean` is the text, and `DynIntro/Blocks.lean` its custom blocks.
   `DynIntroMain.lean` renders it.
 - `widgets/` holds the interactive panels, `themes/` the styles and the Style menu.
 - `data/` holds the running example's texts: its source, its printed module in both forms,
   its cell-style module before and after ref-to-reg, and the stepper's, trace's, environment
   panel's and interpreter's data.  The While environment and its rules are read from the
-  package itself.
+  StrataDyn package.
 - `scripts/export-data.py` copies those texts, and the excerpts of the package's own
   sources, into the listings of `Doc.lean`, the panels' data `widgets/intro-data.js` and the
   panels' static copies. Run it after editing `data/`. With `--check`, which `generate.sh`

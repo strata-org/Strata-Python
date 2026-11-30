@@ -310,7 +310,7 @@ Two buckets are **exclusions**, where no conclusion about Strata is drawn:
 Python semantics (`pydyn run`) instead of `pyInterpret`, and compare whole traces with CPython's
 (`StrataPythonTest/Dyn/trace.py`, `StrataPythonTest/Util/SemDiff.lean`). They have their own build
 directory, `build_dyn/`, their own verdict file, `verdicts_dyn.txt` (one line per method, in the
-format of `StrataDyn/Exec/Diff.lean`), and their own list of excluded methods, `excluded_dyn.txt`;
+format of `StrataDyn/Exec/Diff.lean` in the StrataDyn package), and their own list of excluded methods, `excluded_dyn.txt`;
 the first backend's files stay as they are. The exclusion buckets are this backend's, computed on
 the machine that runs the test: `oracleNotClean`, and `loweringBroken` when the generated program
 fails as a plain program, or a traced run of it doesn't end cleanly. A method that the list or this

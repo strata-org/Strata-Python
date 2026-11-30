@@ -14,7 +14,8 @@ if [ -n "${LEAN_WRAPPER:-}" ]; then wrap=("$LEAN_WRAPPER"); fi
 mode=html-multi; flag=()
 if [ "${1:-}" = "--single" ]; then mode=html-single; flag=(--single); fi
 
-python3 -I scripts/export-data.py --check
+# `lake env` puts the StrataDyn package's sources on LEAN_SRC_PATH, where the script finds them.
+(cd ../.. && ${wrap[@]+"${wrap[@]}"} lake env python3 -I docs/dyn/scripts/export-data.py --check)
 # widgets/* are read with include_str, which Lake does not track, and Lake compares content
 # hashes, not times: when a widget file is newer than the module that includes them, delete
 # that module's trace so Lake rebuilds it.

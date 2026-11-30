@@ -19,7 +19,7 @@ set_option autoImplicit false
 # The location operations, in a run
 
 A module in the IR's text that makes a location stops with that operation's gap when `PySem` runs
-it.  `LocationsProps.lean` and `StrataDyn/Exec/BaseProps.lean` prove the same of each rule, on
+it.  `LocationsProps.lean` and `StrataDyn/Exec/BaseProps.lean` (StrataDyn package) prove the same of each rule, on
 every input.  `base.old` has no run here: only an `ensures` clause or a loop invariant may
 apply it, and no run evaluates either; the theorem `old_eq` covers it.
 -/

@@ -43,7 +43,7 @@ does fails, and must be marked `yes`.
 
 The tree the check computes for every body must give every block the parent an independent
 computation gives: the iterative set-intersection algorithm (`DomRef.expectedIdoms`, in
-`StrataDynTest/DomRef.lean`), where the check uses Cooper, Harvey and Kennedy's
+`StrataDynTest/DomRef.lean` in the StrataDyn package), where the check uses Cooper, Harvey and Kennedy's
 (`Body.domTree?`).  The builder drops every block the entry does not reach, so a block that
 remains unreached fails the test.
 

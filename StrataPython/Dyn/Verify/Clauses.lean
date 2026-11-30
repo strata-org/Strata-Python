@@ -15,7 +15,7 @@ set_option autoImplicit false
 # The clause checks of a verify run
 
 The claims of the properties of shape `deny` and `requires` rest on the shape of their clauses
-(`StrataDyn/Verify/Claims.lean`), so the run checks them on the model modules that reach the
+(`StrataDyn/Verify/Claims.lean` in the StrataDyn package), so the run checks them on the model modules that reach the
 lowering, the task's models and the generated modules, and records the result of each property in
 the run (`RunResult.shapeChecks`). A clause's tag is its message's text before the first ":", when
 that text is a tag of the profile (`Profile.tagOf?`).

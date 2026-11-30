@@ -10,10 +10,10 @@ meta import Strata.Transform.CFGLoopElim
 
 /-! # Verifying converted toys, against inventories of their sites
 
-Toys of `StrataDynTest/Lower/ConvertTest.lean` are converted and written out with their catalog
+Toys of `StrataDynTest/Lower/ConvertTest.lean` in the StrataDyn package are converted and written out with their catalog
 of loop invariants, and `pydyn verify-core` (`Lower.Verify.verify`, in process) runs Strata's verifier on
 each, says of each check of the loop cut which invariant it is of, and compares the outcomes
-with an inventory (`StrataDyn/Lower/Sites.lean`):
+with an inventory (`StrataDyn/Lower/Sites.lean` in the StrataDyn package):
 
 * the counting loop's invariant, the source's, that the counter is not negative, holds where the
   loop is entered and is maintained by the body: both checks proved, the inventory listing none;

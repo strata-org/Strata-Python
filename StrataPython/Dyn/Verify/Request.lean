@@ -17,7 +17,7 @@ set_option autoImplicit false
 `Request.read` reads the request from standard input's bytes: valid UTF-8, and one JSON object with
 exactly the keys `runtime` (a string), `budgetSeconds` (an integer from 1 to 3600), `filename` (a
 string) and `source` (a string). Before Lean's JSON reader runs, the raw scan of
-`StrataDyn/Util/JsonScan.lean` refuses what the reader would read wrongly or slowly:
+`StrataDyn/Util/JsonScan.lean` in the StrataDyn package refuses what the reader would read wrongly or slowly:
 - a key that one object gives twice, at any depth, since the reader keeps only the last one;
 - an object or an array inside the request's object, which is flat, since the reader recurses on
   the native stack;
@@ -44,7 +44,7 @@ for each of these rules that the bytes break, at the first place that breaks it:
 
 The script's module is always `__main__`; the file name only labels the report. `Source.position`
 turns a byte range of the bytes into 1-based lines and 1-based columns counted in Unicode
-characters, by the line table of `StrataDyn/Util/LineTable.lean`.
+characters, by the line table of `StrataDyn/Util/LineTable.lean` in the StrataDyn package.
 -/
 
 namespace StrataPython.Dyn.Verify

@@ -4,7 +4,8 @@ This document specifies how each Python construct lowers into Dyn, the project's
 intermediate representation. It is written for whoever implements the translator from the
 Python AST (`StrataPython.stmt` / `StrataPython.expr`) to a Dyn `Module` over Python's
 environment. Section 1 introduces as much Dyn as the examples need. Dyn itself is
-specified in [`Dyn.md`](./Dyn.md).
+specified in `docs/Dyn.md` of the StrataDyn package. Paths under `StrataDyn/` and
+`StrataDynTest/`, and `docs/Dyn.md`, are in the StrataDyn package; other paths are in this one.
 
 The scope is the Python subset the front end analyses: functions, classes, closures,
 control flow, exceptions, `with`, and comprehensions. Generators, `async` and `match` are
@@ -102,12 +103,12 @@ own, so `ret` inside a region leaves the region with a value.
 labels are unique function-wide; no transfer targets an entry block; every operand is
 defined, with the type its use demands; every successor supplies exactly what its target's
 parameters declare; a terminator applies a terminal instruction, and no other instruction
-does. Every use must be in scope, as [Dyn](./Dyn.md#1-overview) describes under
+does. Every use must be in scope, as `docs/Dyn.md` §1 describes under
 *Scoping*.
 
 **Printed syntax.** This is what `Module.format` prints, constants folded into their uses,
 and what `Module.read` reads back;
-[Dyn](./Dyn.md#2-printed-form) describes it. Each example in this document is in that
+`docs/Dyn.md` §2 describes it. Each example in this document is in that
 form. `--` comments and `…` elisions are added for the reader. Readable labels such as
 `head.0` are what the translator passes to `freshLabel`. An application's operands are in
 parentheses, left out when there are none. A constant is written where it is used:
@@ -157,7 +158,7 @@ are in `StrataPython/Dyn/Build.lean`.
   `Env.lean` lists them. Where the assumption fails, the result is not defined, so a contract
   region that applies the operation there is not well defined.
 - **Effects.** Each operation declares its effect, an upper bound on what it may do
-  ([Dyn](./Dyn.md#1-overview), *Effects*): `pure`, such as `is` or a literal; `reads`,
+  (`docs/Dyn.md` §1, *Effects*): `pure`, such as `is` or a literal; `reads`,
   such as `listToTuple`; `calls`, which may run code that the IR does not show, such as a dunder
   method in `add` or `truthy`, or a built-in iterator's `__next__` in `in`; or `writes`, such as
   `call` or `setItem`. A contract applies no `writes` operation. An operation that raises an
@@ -1500,7 +1501,7 @@ def double(n):
 ```
 
 Each `loop_invariant(lambda: P)` statement becomes a `base.loopInvariant` at the start of the
-loop's head block ([Dyn](./Dyn.md)), whose region is `P` as a condition. Several statements give
+loop's head block (`docs/Dyn.md`), whose region is `P` as a condition. Several statements give
 several instructions, in order. CPython calls `loop_invariant` once each time it reaches the loop
 statement, and the call does nothing. So the translator emits no call: it emits a guard for each
 marker statement, before the loop (see "The markers"). CPython never evaluates `P`, so the loop
@@ -1561,13 +1562,13 @@ translation reads `loop_invariant` as that statement's call reads it, and tests 
 The read raises `NameError` where the call would. `py.isMarker` is the identity test, and every
 stage after the translator, a pass included, reads it so: for any other value, the false branch
 reaches `unreachable`, a fault, which a verifier must show is never reached; a fault is a failure,
-not an assumption ([Dyn](./Dyn.md)). On the machine, the test stops the run with a gap instead of
+not an assumption (`docs/Dyn.md`). On the machine, the test stops the run with a gap instead of
 returning false, since the false branch stands for CPython's call of that other value, which the
 semantics doesn't model. So such a run ends in a gap, as at any construct that the semantics leaves
 out. No stage removes or redirects a guard's false branch, changes its `unreachable`, or merges two
 guards' reads or tests, for any reason: neither the machine's rule, which never takes the false
 branch, nor trace refinement, which lets a pass replace a run that reaches `unreachable`
-([Dyn](./Dyn.md)), justifies it. A verifier relies on `unreachable` being a failure: one that
+(`docs/Dyn.md`), justifies it. A verifier relies on `unreachable` being a failure: one that
 lowered it as `assume(false)` would drop exactly the runs in which CPython calls something else.
 The false branch can't go on to the loop instead: CPython passes the lambda to the other callee,
 which can write the cells of the locals that `P` reads, at once or later. Each marker statement
@@ -1589,7 +1590,7 @@ the lambda reads the global. Another module can still rebind one of the four bui
 this module, such as with `m.len = f`; then `P`'s `len` is still the builtin, where `if P:` would
 call `f`. That changes only what a verifier checks, not what CPython runs: CPython never calls the
 lambda, and an invariant is a proof aid that a verifier checks before it assumes it
-([Dyn](./Dyn.md)).
+(`docs/Dyn.md`).
 
 `all(B for x in C if G)` and `any(…)` with one `for` clause are `py.allIn` and `py.anyIn`, and
 `for k, v in d.items()`, `for k in d.keys()` and `for v in d.values()` are `py.allItems` and
@@ -2629,7 +2630,7 @@ the decorators `@requires`, `@admit`, `@admit_raise`, `@ensures` and `@modifies`
 have the decorators `@invariant` and `@exhaustive`. A module may declare ghosts with
 `ghost(...)`. `Specs.lean` reads a model into an array of `Signature`s. This section gives the
 rules by which a translation from PySpec represents each construct of that array in Dyn. It
-builds on Dyn's contracts ([Dyn](./Dyn.md#1-overview): *Contracts*, *Extern functions*,
+builds on Dyn's contracts (`docs/Dyn.md` §1: *Contracts*, *Extern functions*,
 *Frames*, *Ghost state*) and on Python's operations for contracts (§2). It does not lower
 anything to Strata Core.
 
@@ -3081,7 +3082,7 @@ The exceptions are the trusted modeling assumptions of §12.9.
 * **`OLD(e)`.** `base.old` covers the old part: the largest subexpression around `OLD(e)` that
   uses neither `result`, nor the raised exception `exc` (§12.3, *`@admit_raise`*), nor a value
   that the clause reads after the call, outside `OLD`. A
-  quantifier's binder may be used in the old part ([Dyn](./Dyn.md#1-overview), *`old` in
+  quantifier's binder may be used in the old part (`docs/Dyn.md` §1, *`old` in
   `ensures` clauses*). For example:
   * `len(OLD(xs)) == len(xs) + 1` compares `old { len(xs) }` with `len(xs) + 1`;
   * `allocated == OLD(allocated) + 1` compares `allocated` with `old { allocated + 1 }`;
@@ -3212,7 +3213,7 @@ The exceptions are the trusted modeling assumptions of §12.9.
   * The own location of any other target, such as `x["a"]["k"]` for a parameter `x: Any`, is a
     region that computes it with raising reads, whose failures go to `unreachable`.
   * A consumer that cannot show that a region's raising reads succeed at a call treats the call
-    as one that may change any location ([Dyn](./Dyn.md#1-overview), *Frames*).
+    as one that may change any location (`docs/Dyn.md` §1, *Frames*).
   * A bare name that is neither a parameter nor a ghost rejects the model.
 * **Abstract containers.** A target may be rooted at a parameter that is declared with an
   abstract container type, such as `Mapping`, `MutableMapping`, `Sequence` or `MutableSequence`.
@@ -3388,7 +3389,7 @@ the object that it holds reaches. The whole model is
 
 ### 12.9 Trusted modeling assumptions
 
-Besides the trust base ([Dyn](./Dyn.md#1-overview), *The trust base*), a model trusts
+Besides the trust base (`docs/Dyn.md` §1, *The trust base*), a model trusts
 these assumptions. Some of them are about the program, not the library: *The library runs no
 program code*, *The program keeps the declared types*, *The program changes the library's state
 only through model calls*, the reading of `x == None` as identity, and the quantifier over a

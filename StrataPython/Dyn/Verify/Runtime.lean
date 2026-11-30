@@ -17,7 +17,7 @@ set_option autoImplicit false
 A runtime is a folder `DIR/<name>/` under the folder of the installed runtimes, with a
 `manifest.json` of schema "pyhard-runtime/1". `Manifest.parse` reads the manifest's bytes, the same
 bytes whose sha256 the report gives, and refuses a manifest that PyHard can't use:
-- anything that the raw scan of `StrataDyn/Util/JsonScan.lean` refuses, an object or an array
+- anything that the raw scan of `StrataDyn/Util/JsonScan.lean` in the StrataDyn package refuses, an object or an array
   nested more than `maxManifestDepth` deep, a number, or the escape of a lone surrogate;
 - a field that isn't one of `manifestFields`, other than the fields that only the runtime's command
   reads (`commandOnlyFields`), or a missing one; another schema;

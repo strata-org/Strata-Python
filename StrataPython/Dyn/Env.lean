@@ -63,7 +63,7 @@ so it is never `pure`.
 The meaning of some operations assumes something of their operands, such as that an index is in
 range.  The translator applies only some of them, and only where the assumption holds.  Where it
 fails, the result is not defined, and a contract region that applies the operation there is not
-well defined (`docs/Dyn.md`).  These are the operations, with what each assumes.  A tuple, a
+well defined (`docs/Dyn.md` of the StrataDyn package).  These are the operations, with what each assumes.  A tuple, a
 dict, a list or a set is an object whose type is exactly `tuple`, `dict`, `list` or `set`, not an
 instance of a subclass, unless the item says otherwise.
 

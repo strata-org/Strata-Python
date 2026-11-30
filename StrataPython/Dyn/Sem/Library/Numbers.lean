@@ -18,7 +18,7 @@ set_option autoImplicit false
 `PyFloat_FromString`, `_Py_string_to_number_with_underscores` and `_Py_dg_strtod`. Both first map
 Unicode whitespace to a space and Unicode decimal digits to ASCII digits
 (`_PyUnicode_TransformDecimalAndSpaceToASCII`). The nearest binary64 value of a decimal comes
-from `StrataDyn/FloatText.lean`'s `ofDigits`. The model assumes CPython's default limit on
+from `ofDigits` of `StrataDyn/FloatText.lean` in the StrataDyn package. The model assumes CPython's default limit on
 the digits of a str-to-int conversion, that is, that neither `sys.set_int_max_str_digits`, nor
 the environment variable `PYTHONINTMAXSTRDIGITS`, nor the option `-X int_max_str_digits` changes
 it.

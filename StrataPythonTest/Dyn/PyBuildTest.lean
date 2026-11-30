@@ -23,9 +23,9 @@ set_option autoImplicit false
 # Python functions, emitted
 
 Functions written against `PyBuild`, checked by `Dyn.WF` and printed by the dialect in
-`StrataDyn/DDM.lean`: a local as a cell, a failing operation reporting to the enclosing
+`StrataDyn/DDM.lean` of the StrataDyn package: a local as a cell, a failing operation reporting to the enclosing
 handler, `try` changing that handler, `finally` by completion, a closure, and globals and
-imports.  `StrataDynTest/BuildTest.lean` has the base-only printing cases.
+imports.  `StrataDynTest/BuildTest.lean` there has the base-only printing cases.
 -/
 
 namespace StrataPython.Dyn.PyBuildTest

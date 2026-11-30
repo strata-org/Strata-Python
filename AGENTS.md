@@ -60,14 +60,12 @@ so a mismatch is a test failure, not a build error.
 
 [`README.md`](./README.md#dyn) lists the directories. The rules:
 
-- New Dyn core work goes in `StrataDyn/`, which must not import `StrataPython*`.
+- New Dyn core work goes in the StrataDyn package, which must not import `StrataPython*`. Its
+  own `AGENTS.md` holds the conventions for `StrataDyn/` and `StrataDynTest/`.
 - Python on Dyn goes in `StrataPython/Dyn/`.
-- Tests (`StrataDynTest/`, `StrataPythonTest/Dyn/`) are `module` files; `import all` is
-  allowed. Check behaviour, well-formedness included, with `#guard` and `#guard_msgs`. Use
-  `decide +kernel` only where a later proof uses the result, and never `native_decide`. The one
-  exception is a rule or helper in `StrataDynTest/Exec/RuleErrorTest.lean`,
-  `TableCheckTest.lean` or `RuleHelpers.lean` that a test expects the "runs as proved" check to
-  reject: there `native_decide` (like `sorry` and false axioms) is the test's input.
+- Tests (`StrataPythonTest/Dyn/`) are `module` files; `import all` is allowed. Check
+  behaviour, well-formedness included, with `#guard` and `#guard_msgs`. Use `decide +kernel`
+  only where a later proof uses the result, and never `native_decide`.
 
 The scope pass and the translator share their tests. To add one, put `NAME.py` in
 `StrataPythonTest/Dyn/dyn_tests/` and:
@@ -143,10 +141,6 @@ statement and the code that comes back to the head, and none of the tail.
 `StrataPythonTestExtra/DynCanonicalScaleTest.lean` checks that the work of putting a function with
 many loops in canonical form, counted in heartbeats, grows with the size of the function, not with
 the number of loops times that size; `CANON_SCALE_TIME=1` also times it.
-`StrataDynTest/ScaleTest.lean` checks the checker and the reader on large inputs; only with
-`DYN_SCALE_TIME=1` does it also time them, to check that they take linear time. Lake does not
-elaborate a module again when only the environment changes, so run it as
-`DYN_SCALE_TIME=1 lake lean StrataDynTest/ScaleTest.lean`.
 `StrataPythonTestExtra/DynTranslateScaleTest.lean` runs `pydyn` on 5,000 and on 20,000 top-level
 `if`s; only with `DYN_SCALE_TIME=1` does it also time them, to check that the translator takes
 linear time in the branches of a function. Run it as

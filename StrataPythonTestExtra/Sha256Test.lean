@@ -9,7 +9,7 @@ meta import StrataPythonTest.Util.Python
 
 /-! # SHA-256 against Python's `hashlib`
 
-`StrataDyn/Util/Sha256.lean` gives the same digest as `hashlib.sha256` for every prefix, of length
+`StrataDyn/Util/Sha256.lean` in the StrataDyn package gives the same digest as `hashlib.sha256` for every prefix, of length
 0 to 200, of a message whose bytes vary, for a message of 4 MB, and for one million bytes of "a",
 whose digest FIPS 180-4 gives. The messages are written to files that Python reads, so that both
 hash the same bytes. -/

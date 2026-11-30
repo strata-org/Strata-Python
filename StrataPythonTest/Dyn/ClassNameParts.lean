@@ -40,7 +40,7 @@ public meta def attrStrings : AttrValue → List String
 
 /-- The string constants of `m`, as the reader decoded them: those of the instructions of its
 functions' bodies and contracts and of its ghosts, and those of its functions' attributes, the
-only ones the printer writes (`StrataDyn/Attr.lean`). -/
+only ones the printer writes (`StrataDyn/Attr.lean` in the StrataDyn package). -/
 public meta def constants {env : Env Unit} [base ≼ env] {α : Type} [HasAttrs α]
     (m : Module.Raw env α) : List String :=
   let blocks := m.ghosts.toList.flatMap (Region.blocksList ·.regions) ++

@@ -15,7 +15,7 @@ parsed to Python Ion files first.  Each run must succeed within 600 seconds and 
 `branch` per `if`.  It runs `.lake/build/bin/pydyn` and imports modules of
 `StrataPythonTest`, so build both first.
 
-Only with `DYN_SCALE_TIME=1` does it time them, as `StrataDynTest/ScaleTest.lean` does: timing
+Only with `DYN_SCALE_TIME=1` does it time them, as `StrataDynTest/ScaleTest.lean` of the StrataDyn package does: timing
 on a loaded shared build host is not reliable enough for a build, so a build runs each module
 once and times nothing.  Run the timed test as
 `DYN_SCALE_TIME=1 lake env lean StrataPythonTestExtra/DynTranslateScaleTest.lean`.  Timed, it

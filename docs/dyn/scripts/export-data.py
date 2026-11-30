@@ -1,9 +1,12 @@
 """Copy the guide's texts from their sources into the places that show them.
 
-Usage: python3 -I scripts/export-data.py [--check] [--package DIR]
+Usage: lake env python3 -I docs/dyn/scripts/export-data.py [--check] [--package DIR]
 
 The sources are the files in data/ and, for excerpts of the package, the package's own files
-(DIR, by default the directory two levels up). From them this script writes:
+(DIR, by default the directory two levels up). A quoted path that is not in DIR, such as one
+under StrataDyn/, is read from the first source directory of LEAN_SRC_PATH that holds it, which
+`lake env` and `lake test` set to the sources of every package, the StrataDyn package's among
+them. From them this script writes:
 
 * widgets/intro-data.js, the data the interactive panels read;
 * the listings of DynIntro/Doc.lean that show one of those texts, chosen by language and
@@ -17,7 +20,7 @@ still in the package, that the shorter Dyn and Lean listings are lines of the fu
 and that the stepper's line patterns and the builder trace's value names match the folded
 print.
 """
-import html, json, pathlib, re, sys
+import html, json, os, pathlib, re, sys
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 DATA = HERE / "data"
@@ -25,6 +28,12 @@ DATA = HERE / "data"
 
 def read(path):
     return path.read_text(encoding="utf-8").rstrip("\n")
+
+
+def source(package, rel):
+    """The file `rel` of `package`, or else of the first LEAN_SRC_PATH directory that holds it."""
+    dirs = [package] + [pathlib.Path(d) for d in os.environ.get("LEAN_SRC_PATH", "").split(":") if d]
+    return next((d / rel for d in dirs if (d / rel).is_file()), package / rel)
 
 
 def block(text, start, end, what):
@@ -57,9 +66,9 @@ def rule_blocks(text, attr):
 
 
 def load(package):
-    base = block(read(package / "StrataDyn/Base.lean"), "public environment Base where",
+    base = block(read(source(package, "StrataDyn/Base.lean")), "public environment Base where",
                  "  end base", "StrataDyn/Base.lean")
-    while_src = read(package / "StrataDyn/Examples/While/Env.lean")
+    while_src = read(source(package, "StrataDyn/Examples/While/Env.lean"))
     while_env = block(while_src, "public environment While extends Base where", "  end «while»",
                       "StrataDyn/Examples/While/Env.lean")
     texts = {
@@ -77,7 +86,7 @@ def load(package):
     js = {k: json.loads(read(DATA / f"{k}.json")) for k in ["env", "steps", "outcomes", "trace"]}
     # The rules shown beside the environment are the package's own.
     js["env"]["rules"] = rule_blocks(while_src, "While")
-    base_rules = rule_blocks(read(package / "StrataDyn/Exec/Base.lean"), "Base")
+    base_rules = rule_blocks(read(source(package, "StrataDyn/Exec/Base.lean")), "Base")
     for k, v in base_rules.items():
         js["env"]["baseRules"]["base." + k] = v
     return texts, js
@@ -189,11 +198,11 @@ def doc_listings(doc, texts, package, problems):
         path = excerpt_path(key)
         if path is not None:
             seen.add(key)
-            if not (package / path).is_file():
+            if not source(package, path).is_file():
                 problems.append(f"Doc.lean: listing {title!r} quotes {path}, which is not in "
                                 f"the package")
                 return m.group(0)
-            text = (package / path).read_text(encoding="utf-8")
+            text = source(package, path).read_text(encoding="utf-8")
             parts = body.split("\n") if key in LINEWISE else body.split("\n\n")
             for part in parts:
                 if part.strip() and not quoted(part, text):

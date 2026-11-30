@@ -81,7 +81,7 @@ private meta def reachesFrame (text name : String) : Bool :=
 
 /-- The functions, `file: function`, whose promotion is wrong: they reach their frame's locals
 through a call that is given no cells (`vars()`, `locals()`), so the pass's rule that an
-operation reaches only the cells it is given doesn't hold (`docs/Dyn.md`, §3).  A planned
+operation reaches only the cells it is given doesn't hold (`docs/Dyn.md` of the StrataDyn package, §3).  A planned
 admission pass is to reject them before ref-to-reg runs. -/
 private meta def expectedUnsound : List String := [
   "p18_builtins.expected.dyn: p18_builtins.f",

@@ -41,7 +41,7 @@ Dyn and Laurel are separate paths. Dyn functions can carry contracts, and Dyn's 
 :::::
 
 :::::callout "What is in the package and what is planned"
-In this package:
+In the StrataDyn package and, for Python, in this one:
 
 * environments, written with the `environment` command and checked;
 * the builder, with a typed emitter for every instruction and typed blocks, targets and exits, the well-formedness checker, which scopes every use by dominance, the printer and the reader;
@@ -5446,7 +5446,7 @@ number := false
 tag := "app-files"
 %%%
 
-Paths are relative to the package root.
+Paths are relative to the package root. Paths under `StrataDyn/` and `StrataDynTest/`, and `docs/Dyn.md`, are in the StrataDyn package; the other paths are in this package.
 
 :::table +header
 *
@@ -6198,7 +6198,7 @@ A front end for a language `Lang` is a library of its own, as Python's is in `St
    extraDepTargets = ["LangDialectIon"]
    ```
 
-   Lake builds only the targets that something asks for, so a library that nothing depends on is not built, and its tests never run. Add `Lang` to the package's `defaultTargets`, and `LangTest` to `defaultTargets` or to the `needs` of the test driver, the executable that `testDriver` names. `lakefile.toml` does so for its own libraries: `StrataDyn` is in `defaultTargets`, and `StrataDynTest` in the test driver's `needs`.
+   Lake builds only the targets that something asks for, so a library that nothing depends on is not built, and its tests never run. Add `Lang` to the package's `defaultTargets`, and `LangTest` to `defaultTargets` or to the `needs` of the test driver, the executable that `testDriver` names. The StrataDyn package's `lakefile.toml` does so for its own libraries: `StrataDyn` and `StrataDynTest` are in `defaultTargets`.
 
 1. *Build and test* with `lake build Lang LangTest`, then `lake test`. The tests run at elaboration time, so a failing `#guard` is a build error.
 
