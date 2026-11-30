@@ -206,20 +206,24 @@ meta def agreesWith (out trace : String) : Bool :=
       {r.stdout}stderr:\n{r.stderr}"
   IO.println "TraceScriptTest: odd globals and exceptions give a trace"
 
+/-- CPython releases the main thread's lock before waiting for non-daemon workers at shutdown. -/
+private meta def threadAtShutdown (text : String) : String :=
+  "import threading\ndef late():\n    threading.main_thread().join()\n    print(" ++ text.quote ++
+    ")\nthreading.Thread(target=late).start()\n"
+
 #eval withPython312 fun python => IO.FS.withTempDir fun dir => do
   -- Output after the program's last statement, in `python FILE`'s order: its threads, then its
   -- exit handlers, then its module's finalizers, which still see the globals.  A program that
   -- closes `sys.stdout` still gives a trace, and a write after the close raises, as in CPython.
   for (name, src, want, outcome) in [
       ("exit", "import atexit\natexit.register(print, \"late\")\nprint(\"hi\")\n", "hi\nlate\n", "ok"),
-      ("thread", "import threading\nthreading.Timer(0.2, print, [\"late\"]).start()\nprint(\"hi\")\n",
-        "hi\nlate\n", "ok"),
+      ("thread", threadAtShutdown "late" ++ "print(\"hi\")\n", "hi\nlate\n", "ok"),
       ("final", "class C:\n    def __del__(self): print(\"late\")\nc = C()\nprint(\"hi\")\n", "hi\nlate\n",
         "ok"),
       ("finalGlobal", "def say(): print(\"late\")\nclass C:\n    def __del__(self): say()\nc = C()\n\
         print(\"hi\")\n", "hi\nlate\n", "ok"),
-      ("order", "import atexit, threading\natexit.register(print, \"atexit\")\n\
-        threading.Timer(0.2, print, [\"thread\"]).start()\nprint(\"main\")\n", "main\nthread\natexit\n", "ok"),
+      ("order", "import atexit\natexit.register(print, \"atexit\")\n" ++
+        threadAtShutdown "thread" ++ "print(\"main\")\n", "main\nthread\natexit\n", "ok"),
       ("closed", "import sys\nprint(\"hi\")\nsys.stdout.close()\n", "hi\n", "ok"),
       ("closedWrite", "import sys\nprint(\"hi\")\nsys.stdout.close()\nprint(\"x\")\n", "hi\n", "raise"),
       ("excLocal", "import atexit\nclass C:\n    def __del__(self): print(\"late local\")\n\
@@ -454,7 +458,7 @@ meta def agreesWith (out trace : String) : Bool :=
         "f = weakref.finalize(c, print, \"fin\")\n" ++ hi, some 3),
       ("weakrefFinalizeLate", "import weakref\nclass C: pass\nc = C()\n" ++
         "f = weakref.finalize(c, print, \"fin\")\nf.atexit = False\n" ++ hi, some 3),
-      ("thread", "import threading\nthreading.Timer(0.01, print, [\"late\"]).start()\n" ++ hi, some 3),
+      ("thread", threadAtShutdown "late" ++ hi, some 3),
       ("daemon", "import queue, threading\nq = queue.Queue()\n" ++
         "threading.Thread(target=q.get, daemon=True).start()\n" ++ hi, some 3),
       ("gcCallback", "import gc\ngc.callbacks.append(lambda phase, info: None)\n" ++ hi, some 3),
