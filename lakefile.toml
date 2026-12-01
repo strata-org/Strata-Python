@@ -11,6 +11,11 @@ name = "Strata"
 git = "https://github.com/strata-org/Strata.git"
 rev = "main"
 
+[[require]]
+name = "StrataDyn"
+git = "https://github.com/strata-org/Strata-Dyn"
+rev = "main"
+
 [[input_file]]
 name = "PythonDialectIon"
 path = "Python/strata-python/dialects/Python.dialect.st.ion"
