@@ -73,6 +73,19 @@ def tryReadPythonSource (ionPath : String) : IO (Option (String × String)) := d
 def deriveBaseName (file : String) : String :=
   Strata.Cli.deriveBaseName [".python.st.ion", ".py.ion", ".st.ion", ".st"] file
 
+/-- The suffix of a result line for a check inlined at several call sites: ` (called at …)`, the
+    call sites with a source range, or `""` when there are none. A call site in the analyzed file
+    (`mfm`'s path) is given its line and column from that file's map; one in another file is
+    given its offset. -/
+def callSitesSuffix (callSites : List Strata.FileRange)
+    (mfm : Option (String × Lean.FileMap)) : String :=
+  let calledAt := callSites.filterMap fun fr =>
+    if fr.range.isNone then none
+    else if mfm.any (fun (p, _) => fr.file == Strata.Uri.file p) then
+      some s!"{fr.format (mfm.map (·.2)) (includeEnd? := false)}"
+    else some s!"{fr.format none (includeEnd? := false)}"
+  if calledAt.isEmpty then "" else s!" (called at {", ".intercalate calledAt})"
+
 /-- Format related position strings from metadata, if present. -/
 def formatRelatedPositions (md : Imperative.MetaData Core.Expression)
     (mfm : Option (String × Lean.FileMap)) : String :=
@@ -386,7 +399,7 @@ def pyAnalyzeLaurelCommand
             | none => s!" - {vcResult.obligation.label}"
           let outcomeStr := vcResult.formatOutcome
           let loc := if !location.isEmpty then s!"{location}: " else "unknown location: "
-          s := s ++ s!"{loc}{outcomeStr}{messageSuffix}\n"
+          s := s ++ s!"{loc}{outcomeStr}{messageSuffix}{callSitesSuffix vcResult.callSites mfm}\n"
         IO.print s
       if outputSarif then
         let files := match mfm with

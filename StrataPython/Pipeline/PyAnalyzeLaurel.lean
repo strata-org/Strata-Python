@@ -9,6 +9,7 @@ public import Strata.Languages.Core.EntryPoint
 public import Strata.Languages.Core.Verifier
 import StrataPython.PySpecPipeline
 import StrataPython.PyFactory
+import StrataPython.PythonRuntimeLaurelPart
 import StrataLaurel.Implementation.Grammar.AbstractToConcreteTreeTranslator
 import Strata.SimpleAPI
 import Strata.Languages.Core.DDMTransform.ASTtoCST
@@ -18,13 +19,29 @@ open Strata.Pipeline
 
 namespace StrataPython.Pipeline
 
+/-- Rewrites `phase`'s origin map so that each inlined copy of a runtime procedure's check is
+    reported at its call site instead of on the runtime's check. Each copy becomes a line of its
+    own (`AssertOrigin.generated`), the same way a precondition checked at a call is reported.
+    The user then sees their own line, and each call keeps its own verdict. Inlined copies of
+    other callees keep the phase's original map. -/
+def reportRuntimeCopiesAtCallSites (phase : Core.PipelinePhase) : Core.PipelinePhase :=
+  match phase.phase.origin with
+  | none => phase
+  | some o =>
+    let origin (a : Imperative.AssertId Core.Expression) : Core.AssertOrigin :=
+      match o a with
+      | .of b => if (Imperative.getFileRange b.md).map (·.file) == some StrataPython.pythonRuntimeLaurelPartFile
+          then .generated a else .of b
+      | other => other
+    { phase with phase := { phase.phase with origin := some origin } }
+
 /-- The pipeline this front end verifies with: the default Core order, with the
     bug-finding phases placed where structured bodies still exist.  Verification
     must be given the same options, since the filter phases read them. -/
 public def buildVerificationPipeline (options : Core.VerifyOptions)
     (inlinePhases : List Core.PipelinePhase) :
     Except String (Core.ValidatedPipeline Core.ProgramFactSet.empty) :=
-  Strata.Core.splicePhasesAfter "assertNoCFGBodies" inlinePhases
+  Strata.Core.splicePhasesAfter "assertNoCFGBodies" (inlinePhases.map reportRuntimeCopiesAtCallSites)
     (Strata.Core.corePipelinePhases (options := options)
       (moreFns := StrataPython.RuntimeFactory))
     |>.bind Strata.Core.validatePipeline
@@ -176,7 +193,9 @@ private def runPipeline (config : PyAnalyzeConfig)
   let vcResults ←
     match verifyResult with
     | .ok r =>
-      pure r.mergeByAssertion
+      -- One source check that the Laurel translation emitted as several Core assertions with
+      -- one location is reported once.
+      pure r.mergeSameDisplay
     | .error msg =>
       emitMessageAndAbort (file := uri) .verificationError msg
 

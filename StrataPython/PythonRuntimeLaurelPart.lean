@@ -1230,9 +1230,13 @@ public def AnyMaybeExceptionList : Std.HashSet String :=
     "PBitAnd", "PBitOr", "PBitXor", "PAnd", "POr"]
    : List String).foldl (fun s n => s.insert n) {}
 
+/-- The source file the runtime's Laurel part is attributed to: its procedures are library code,
+    so no check of theirs is a user's primary location. -/
+public def pythonRuntimeLaurelPartFile : Strata.Uri := .file "StrataPython/PythonRuntimeLaurelPart.lean"
+
 public def pythonRuntimeLaurelPart : Laurel.LaurelProgram :=
   match Laurel.TransM.run
-      (.file "StrataPython/PythonRuntimeLaurelPart.lean")
+      pythonRuntimeLaurelPartFile
       (Laurel.parseProgram pythonRuntimeLaurelPartDDM) (synthesized := true) with
   | .ok p => p
   | .error e => dbg_trace s!"SOUND BUG: Failed to parse Python runtime Laurel part: {e}"; default

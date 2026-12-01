@@ -1363,6 +1363,7 @@ test_regex_positive | gap | import of module re is not modelled yet
 test_return_types | agree
 test_rshift | agree
 test_rshift_negative | agree
+test_runtime_helper_two_calls | gap | import of module test_helper is not modelled yet
 test_scope_if_var | agree
 test_soundness_global_annotation_only | agree
 test_soundness_global_dead_branch | agree
