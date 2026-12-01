@@ -6,7 +6,7 @@
     "type" : "git",
     "subDir" : null,
     "scope" : "",
-    "rev" : "01f77e3accf40e250cba3db1a9ea31641ce1f08c",
+    "rev" : "3bdbc19ee34c6e47e3192c0d9df6d633e68921e9",
     "name" : "Strata",
     "manifestFile" : "lake-manifest.json",
     "inputRev" : "main",
