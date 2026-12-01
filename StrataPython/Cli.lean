@@ -315,7 +315,7 @@ def pyAnalyzeLaurelCommand
     let options ← parseVerifyOptions pflags pyAnalyzeBase (inputFile := some filePath)
     if let some issue := pyAnalyzeFlagIssue? options then
       exitPyAnalyzeUserError issue
-    if options.effectiveCELMode == .gating then
+    if options.celMode == .gating then
       IO.eprintln pyAnalyzeGatingNote
     let isBugFinding := options.checkMode == .bugFinding
                       || options.checkMode == .bugFindingAssumingCompleteSpec

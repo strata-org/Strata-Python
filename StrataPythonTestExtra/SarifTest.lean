@@ -26,7 +26,9 @@ file named in `sarifTests` the test:
    via `Core.Sarif.vcResultsToSarif`.
 3. Asserts the SARIF document is well-formed. For `test_precondition_verification`
    it also runs the options of `--sarif` alone and asserts that its error results
-   carry no counterexample properties.
+   carry no counterexample properties, and those of `--sarif --cel-mode gating` and
+   asserts that its two error results have counterexample status `unknown` and that
+   no result is `genuine`.
 
 Unlike the Python version this runs entirely in-process: it inspects the typed
 `Strata.Sarif.SarifDocument` directly rather than serializing to JSON and
@@ -208,7 +210,7 @@ def main : IO Unit := do
             failures := failures + 1
           | none =>
             IO.println s!"Test passed: {stem}"
-        -- `--sarif` alone lifts nothing (`Core.CELMode.sarifDefault`): the failing
+        -- `--sarif` alone lifts nothing (`--cel-mode` defaults to `off`): the failing
         -- preconditions are reported with no counterexample properties.
         if stem == "test_precondition_verification" then
           match ← analyzeToSarif ionFile pyFile tmpDir (← cliOptions [("sarif", "")]) with
@@ -221,13 +223,30 @@ def main : IO Unit := do
           | none =>
             IO.println s!"ERROR: pipeline produced no SARIF output for {stem} under --sarif"
             failures := failures + 1
+          -- The Python front end over-approximates the program, so its phase rejects every
+          -- counterexample model, and no counterexample can be confirmed as a real Python failure.
+          match ← analyzeToSarif ionFile pyFile tmpDir
+              (← cliOptions [("sarif", ""), ("cel-mode", "gating")]) with
+          | some doc =>
+            let rs := doc.runs[0]!.results
+            let errs := rs.filter (·.level == .error)
+            let genuine := rs.filter (·.properties.counterexampleStatus == some "genuine")
+            unless errs.size == 2 && genuine.size == 0 &&
+                errs.all (·.properties.counterexampleStatus == some "unknown") do
+              IO.println s!"ERROR: {stem} under --cel-mode gating: expected 2 error results with \
+                counterexample status unknown and none genuine, got {errs.size} error(s) and \
+                {rs.toList.map (·.properties.counterexampleStatus)}"
+              failures := failures + 1
+          | none =>
+            IO.println s!"ERROR: pipeline produced no SARIF output for {stem} under gating"
+            failures := failures + 1
 
       if failures > 0 then
         throw <| .userError s!"{failures} SARIF test failure(s)."
 
 /-- The CEL mode `pyAnalyzeLaurel` runs under for the flags `flags`. -/
 def celModeOf (flags : List (String × String)) : IO Core.CELMode :=
-  return (← cliOptions flags).effectiveCELMode
+  return (← cliOptions flags).celMode
 
 -- The CEL mode of `--sarif`, alone and with each `--cel-mode` that requests the lift.
 /--
