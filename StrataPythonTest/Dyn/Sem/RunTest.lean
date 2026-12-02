@@ -1746,7 +1746,7 @@ def mainTotal (body : String) : String := s!"module m \{
   }
 }"
 
--- A closure over a cell is a function object.  The calls of RuleTheoremsTest check that the cell
+-- A closure over a cell is a function object.  The calls of RuleTheoremsTest/Runs3.lean check that the cell
 -- is bound into the code.
 /-- info: function g of None -/
 #guard_msgs in
