@@ -125,8 +125,9 @@ private def printPyAnalyzeResult (category : String) (detail : String) : IO Unit
 /-- The note `pyAnalyzeLaurel` prints to stderr under `--cel-mode gating`. It changes no
     verdict. -/
 def pyAnalyzeGatingNote : String :=
-  "note: --cel-mode gating reports every Python failure as unknown: the Python front end \
-  over-approximates, so no counterexample can be confirmed"
+  "note: --cel-mode gating reports Python's deductive failures as unknown: the Python front \
+  end over-approximates, so no counterexample can be confirmed; definite failures that a \
+  bug-finding check mode finds are not lifted and stay failures"
 
 /-- The user-error message for a flag combination `pyAnalyzeLaurel` refuses, or `none` when it
     runs. It refuses `--cel-mode gating` with `--vcgen usp` or `uwp`
