@@ -8,9 +8,10 @@ Python language support for Strata. This package translates Python programs into
 lake build
 ```
 
-This builds the default targets, among them the `StrataPython` library and the `StrataPythonSem`
-library (the Python semantics and its proofs, which `StrataPython` doesn't import). The
-compile-time tests need `lake build StrataPythonTest StrataDynTest`.
+This builds the default targets: among them the `StrataPython` library, the `StrataPythonSem`
+library (the Python semantics and its proofs, which `StrataPython` doesn't import), the
+compile-time tests (`StrataPythonTest`, `StrataDynTest`) and the executables that `lake test`
+runs. `lake build StrataPython StrataPythonSem` builds only the two libraries.
 
 ## Package Purpose
 
