@@ -81,10 +81,11 @@ The scope pass and the translator share their tests. To add one, put `NAME.py` i
   3.12, and its scope golden `NAME.expected.scope` by running
   `StrataPythonTestExtra/PyScopeTest.lean` with `PYSCOPE_UPDATE=1`;
 - write its ref-to-reg golden `NAME.expected.ssa.dyn` by running
-  `StrataPythonTestExtra/DynRefToRegTest.lean` with `DYN_UPDATE=1`, as its own command
-  after the translator goldens are written; it also rewrites the summary
-  `ref_to_reg.summary`. Do the same whenever a change to the translator changes an existing
-  golden.
+  `DYN_UPDATE=1 lake exe dynGoldenRefToReg`, as its own command after the translator goldens
+  are written; it also rewrites the summary `ref_to_reg.summary`. Do the same whenever a change
+  to the translator changes an existing golden. `lake exe` rebuilds the executable first;
+  `StrataPythonTestExtra/DynRefToRegTest.lean` runs it as it is in `.lake/build/bin`, which
+  `lake test` rebuilds but a direct run of the file doesn't.
 
 The translator test fails on any `.py` that is not listed, the scope test on any `.py`
 without both scope files, and the ref-to-reg test on any translator golden without its
@@ -127,9 +128,11 @@ MODULE | ok` (or the rule IDs of its rejections) to `StrataPythonTest/Dyn/pyspec
 and write its goldens by running `StrataPythonTestExtra/PySpecDynTest.lean` with
 `PYSPEC_DYN_UPDATE=1`. `lake exe pydyn pyspec SEARCH_PATH MODULE` prints one set.
 
-`StrataPythonTestExtra/DynReadTest.lean` reads every golden back with `Module.read`, so a
-printer change that breaks reading fails there. It also puts every golden in canonical form, so
-a translator change that the canonicalization pass cannot handle fails there too.
+`StrataPythonTestExtra/DynReadTest.lean` runs `dynGoldenRead`, which reads every golden back with
+`Module.read`, so a printer change that breaks reading fails there. It also puts every golden in
+canonical form, so a translator change that the canonicalization pass cannot handle fails there too.
+The test runs the executable as it is in `.lake/build/bin`: `lake test` rebuilds it, but before a
+direct run of the file, run `lake build dynGoldenRead`.
 `StrataPythonTestExtra/DynCanonicalTest.lean` compares the canonical form of the example
 programs `g01` to `g06`, each of which exercises some properties of the canonical form, with their
 goldens `NAME.expected.canonical`; `CANON_UPDATE=1` rewrites them.

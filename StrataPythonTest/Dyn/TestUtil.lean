@@ -19,7 +19,8 @@ The Python-on-Dyn tests share these:
 * `dottedNames`: the names of a module with a `.` inside a string segment, which no name may
   have;
 * `readInlineList`: the programs of the inline corpus list and their expected outcomes;
-* `inlinesHelpers`: whether an outcome in that list says that the inlining stage inlined helpers.
+* `inlinesHelpers`: whether an outcome in that list says that the inlining stage inlined helpers;
+* `runTestExe`: run a test executable and check its exit code, stderr and stdout.
 -/
 
 namespace StrataPython.Dyn.TestUtil
@@ -71,6 +72,20 @@ def inlinesHelpers (outcome : String) : Bool :=
   match outcome.dropPrefix? "inline " with
   | some rest => rest.toString.front.isDigit
   | none => false
+
+/-- Run the test executable `.lake/build/bin/EXE`, from the current directory, which must be the
+package root, with this process's environment, and throw unless it exits with 0, writes nothing to
+stderr, and writes to stdout exactly the text that `expected` gives when it runs after the
+executable. -/
+def runTestExe (exe : String) (expected : IO String) : IO Unit := do
+  let path : System.FilePath := ".lake" / "build" / "bin" / exe
+  unless ← path.pathExists do
+    throw <| .userError s!"{path} is missing: build it with `lake build {exe}`"
+  let out ← IO.Process.output { cmd := path.toString }
+  let want ← expected
+  unless out.exitCode == 0 && out.stderr.isEmpty && out.stdout == want do
+    throw <| .userError s!"{exe} exited with {out.exitCode}; expected this stdout:\n{want}\n\
+      stdout:\n{out.stdout}\nstderr:\n{out.stderr}"
 
 open Strata.Dyn
 
