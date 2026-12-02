@@ -15,8 +15,8 @@ set_option autoImplicit false
 the tree satisfies the spec `V` with the result condition `Q` from every typing, and it stays
 within the operation's declared effect, from the world at its start or, for a rule that doesn't
 read the start, from every start.  `ImplOK` states it for every operand, every spec that has
-`PyCertLaws` and allows every exit, and every `Q` that holds of every result; `Table.lean` turns
-it into the certificate at Python's model.
+`PyCertLaws` and allows every exit, and every `Q` that holds of every result; `TableCert.lean`
+turns it into the certificate at Python's model.
 
 The theorems that give `RuleOK` for every rule that runs a `PyM` computation are in
 `RuleOKProps.lean`.

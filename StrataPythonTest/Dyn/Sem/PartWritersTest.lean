@@ -382,7 +382,7 @@ error: #py_part_writers: SpecInCall.ops reaches viaSpec (_private.StrataPythonTe
 -/
 #guard_msgs in #check_parts SpecInCall
 
-/-- The arguments of the check that no Python rule blocks or fails, as `Table.lean` runs it. -/
+/-- The arguments of the check that no Python rule blocks or fails, as `TableCert.lean` runs it. -/
 macro "#check_faults " t:ident : command => `(command|
   #py_part_writers $t (lang := PyLang)
     (forbidden := [Strata.Dyn.Exec.Fault.failure, Strata.Dyn.Exec.Fault.blocked])

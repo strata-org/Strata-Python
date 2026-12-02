@@ -4,10 +4,10 @@
   SPDX-License-Identifier: Apache-2.0 OR MIT
 -/
 module
-public import StrataPython.Dyn.Sem.Table
+public import StrataPython.Dyn.Sem.TableCert
 public import StrataDyn.RefToRegSound.RefToReg
 -- `#guard` runs Python's accounts as compiled code.
-meta import StrataPython.Dyn.Sem.Table
+meta import StrataPython.Dyn.Sem.TableCert
 
 set_option autoImplicit false
 

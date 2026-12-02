@@ -2855,7 +2855,7 @@ the `writes` level that runs without the start, and the body of every built-in, 
 `callBuiltin` runs there even for a rule that read its start.
 
 Each rule stays within its operation's declared effect (`docs/Dyn.md` §1), which
-`#py_rule_theorems` proves in `StrataPython/Dyn/Sem/Table.lean`. A rule written once over the
+`#py_rule_theorems` proves in `StrataPython/Dyn/Sem/TableCert.lean`. A rule written once over the
 record can change the world only through the record's primitives, and the record has no writing
 primitive at `calls`: it runs a built-in only through `callBuiltin`, inside a call bracket. The core
 asks a language that uses call brackets to keep four rules on the bracket's marker,

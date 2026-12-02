@@ -86,7 +86,7 @@ elab_rules : command
       let nameLit := Syntax.mkStrLit (toString o.envName)
       let hasOwn := env.contains (tblNs ++ `okOf ++ o.envName)
       let interpId := mkIdent (tbl.getId ++ `interp)
-      -- The model's lemma, which the table's module defines before it runs the command, and the
+      -- The model's lemma, which `TableCert.lean` defines before it runs the command, and the
       -- core's lemmas about accounts.
       let certId' := mkIdent `StrataPython.Dyn.Sem.ImplOK.cert
       let exitNil := mkIdent `Strata.Dyn.Exec.Accounts.exitOK_nil
