@@ -116,7 +116,7 @@ def pyAnalyzeGatingNote : String :=
   over-approximates, so no counterexample can be confirmed"
 
 /-- The user-error message for a flag combination `pyAnalyzeLaurel` refuses, or `none` when it
-    runs. It refuses `--cel-mode gating` with `--vcgen symexec`, `usp` or `uwp`
+    runs. It refuses `--cel-mode gating` with `--vcgen usp` or `uwp`
     (`Core.VerifyOptions.celGatingUnsupported`), as `strata verify` does: those VC generators
     have no proved counterexample back-link, so gating could report no failure. -/
 def pyAnalyzeFlagIssue? (options : VerifyOptions) : Option String :=

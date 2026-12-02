@@ -241,12 +241,11 @@ Core.CELMode.gating
   IO.println (repr (← celModeOf [("sarif", ""), ("cel-mode", "advisory")]))
   IO.println (repr (← celModeOf [("sarif", ""), ("cel-mode", "gating")]))
 
--- `pyAnalyzeLaurel` refuses `--cel-mode gating` with `--vcgen symexec`, `usp` or `uwp` as a
--- user error
--- (`pyAnalyzeFlagIssue?`), and runs every other combination, such as `--path-cap` with
--- `--vcgen wp` or `--vcgen symexec`.
+-- `pyAnalyzeLaurel` refuses `--cel-mode gating` with `--vcgen usp` or `uwp` as a user error
+-- (`pyAnalyzeFlagIssue?`), and runs every other combination, such as `--cel-mode gating` with
+-- `--vcgen symexec` or `wp`, and `--path-cap` with `--vcgen wp` or `--vcgen symexec`.
 /--
-info: gating symexec: refused
+info: gating symexec: runs
 gating usp: refused
 gating uwp: refused
 advisory usp: runs
