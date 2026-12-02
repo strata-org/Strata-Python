@@ -255,7 +255,8 @@ private def sn (s : String) : Name := .str (.str .base "shapes") s
 /-! ## Generated functions typecheck
 
 For these fixtures, `check`'s acceptance agrees with the typechecking of every generated
-datatype function. -/
+datatype function except the constructors, which the function checker refuses: a constructor
+comes only from a datatype declaration. -/
 
 private def contextFor (decls : List Core.TypeDecl) : Except Strata.Message Core.Expression.TyContext := do
   let mut ctx : Core.Expression.TyContext := coreContext
@@ -264,7 +265,7 @@ private def contextFor (decls : List Core.TypeDecl) : Except Strata.Message Core
     | .data block =>
       ctx ← ctx.addMutualBlock block
       let functions ← genBlockFactory (T := Core.CoreLParams) block
-      for f in functions.toArray do
+      for f in functions.toArray.filter (!·.isConstr) do
         let _ ← Core.Function.typeCheck ctx Lambda.TEnv.default f.toFunc
           |>.mapError Strata.Message.fromFormat
     | .con d =>
