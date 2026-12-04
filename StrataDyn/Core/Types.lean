@@ -195,7 +195,11 @@ theorem head_typeName (n : Name) : (typeName n).toList.head? = some '$' := by
 
 def constructorName (n : Name) : String := "$dyn.ctor" ++ n.escaped
 
-def testerName (n : Name) : String := "$dyn.test" ++ n.escaped
+/-- The tester of the constructor `ctor` of the datatype `d`, named as Core's own parser names a
+declared datatype's testers (`buildLConstrs` in `Core/DDMTransform/Translate.lean`): the
+datatype, `..is`, the constructor; so a printed program reads back. -/
+def testerName (d ctor : Name) : String :=
+  typeName d ++ destructorSeparator ++ "is" ++ constructorName ctor
 
 /-- Core selectors are global functions, so each field is qualified by its constructor:
 `$dyn.field.base.ok.value`. -/
@@ -520,7 +524,7 @@ private def datatypeWithBinders (policy : Policy) (names : List TyIdentifier)
       name := ⟨constructorName c.name, ()⟩
       args := c.args.toList.map fun p =>
         (⟨fieldName c.name p.name, ()⟩, (translateType policy (fun _ _ h => h) scope p.type).val)
-      testerName := testerName c.name }
+      testerName := testerName d.decl.name c.name }
     if hne : constrs.length != 0 then
       some { name := typeName d.decl.name, typeArgs := names, constrs, constrs_ne := hne }
     else none
@@ -657,7 +661,7 @@ theorem constrs_block {policy : Policy} {g : Env.Group env} {b : MutualDatatype 
         (translateType policy (fun _ _ h => h)
           (memberScope policy (b[i]'(length_block hb ▸ hi)).typeArgs g.members[i]
             (kinds_block hb i hi)) p.type).val)
-      testerName := testerName c.name } := by
+      testerName := testerName g.members[i].decl.name c.name } := by
   have h := datatypeWithBinders_block hb i hi
   simp only [datatypeWithBinders] at h
   split at h <;> (try contradiction)

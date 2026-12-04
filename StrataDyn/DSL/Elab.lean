@@ -963,6 +963,32 @@ def emitHandles (cx : EmitCtx) (stages : Array Stage) (abbrevs : Array (AbbrevD 
     cs := cs ++ (← cx.abbrevHandleCmd d info)
   return cs
 
+/-- **The declarations of an extension that declares nothing**, which a stage would make
+otherwise: `env`, a constant of its own equal to the parent's `env`, so that instance search
+keeps the two apart, and the parent's names and name set, restated for it.  The parent rule
+then refines the parent by reflexivity, `env` unfolding to the parent's. -/
+def EmitCtx.restatedCmds (cx : EmitCtx) (p : EnvEntry)
+    (envDoc? : Option (TSyntax ``Lean.Parser.Command.docComment)) :
+    CommandElabM (Array Command) := do
+  let envStr := showName cx.envShort
+  let parent (rel : Name) : Ident := rootId (p.leanNs ++ rel)
+  let n := mkIdent `n
+  let nBinder ← `(bracketedBinder| {$n : Strata.Dyn.Name})
+  return #[
+    ← defCmd (docOr envDoc? s!"The environment `{envStr}`.") cx.vis? false (mkIdent `env) #[]
+      (← `(Strata.Dyn.Env _root_.Unit)) (parent `env),
+    ← thmCmd (mkDoc s!"The names `{envStr}.env` declares, as literals, in `names` order.")
+      cx.vis? true (mkIdent `mem_env) #[nBinder]
+      (← `($n ∈ $(cx.own `env) ↔ $n ∈ $(cx.stageList 0))) (parent `mem_env),
+    ← defCmd (mkDoc s!"Every name `{envStr}.env` declares, as a set.") cx.vis? cx.expose
+      (mkIdent `nameSet) #[] (← `(Strata.Dyn.NameSet)) (parent `nameSet),
+    ← thmCmd (mkDoc s!"The set of the names `{envStr}.env` declares is ordered.") cx.vis? false
+      (mkIdent `nameSet_ordered) #[] (← `(Strata.Dyn.NameSet.Ordered $(cx.own `nameSet)))
+      (parent `nameSet_ordered),
+    ← thmCmd (mkDoc s!"The names `{envStr}.env` declares, as a set.") cx.vis? false
+      (mkIdent `mem_nameSet) #[nBinder] (← `($n ∈ $(cx.own `env) ↔ $n ∈ $(cx.own `nameSet)))
+      (parent `mem_nameSet)]
+
 /-- Every command the block generates. -/
 def emitCommands (cx : EmitCtx) (stages : Array Stage) (abbrevs : Array (AbbrevD × AbbrevInfo))
     (envDoc? : Option (TSyntax ``Lean.Parser.Command.docComment)) :
@@ -1009,6 +1035,8 @@ def emitCommands (cx : EmitCtx) (stages : Array Stage) (abbrevs : Array (AbbrevD
       (← `(n ∈ (Strata.Dyn.Env.empty : Strata.Dyn.Env _root_.Unit) ↔
         n ∈ $(cx.internal "list0")))
       (← `(by simp [$(cx.internal "list0"):ident])))
+  if let (true, some p) := (stages.isEmpty, cx.parent) then
+    cs := cs ++ (← cx.restatedCmds p envDoc?)
   -- The stages.  `payRefIds` keeps each data stage's payload references, which the
   -- constructors' casts unfold.
   let mut payRefIds : Std.HashMap Nat (Array Ident) := {}
@@ -1651,8 +1679,11 @@ def elabEnvironment (doc? : Option (TSyntax ``Lean.Parser.Command.docComment))
       let namespaces := namespacesOf (ancestorNames.toArray ++ col.declared.keys.toArray)
       let opens ← resolveOpens namespaces col.opens
       let res ← resolve { envNs, opens } ancestors col.items
-      if res.stages.isEmpty then
-        err kw "an environment declares at least one type, datatype or instruction"
+      -- An extension may declare nothing (`EmitCtx.restatedCmds`); without a parent there is
+      -- no environment to restate.
+      if res.stages.isEmpty && parent.isNone then
+        err kw "an environment that extends none declares at least one type, datatype or \
+          instruction"
       return some (parent, ancestors, res, reserved, col) : CheckM _).run false
   if failed then return
   let some (parent, ancestors, res, reserved, col) := res? | return

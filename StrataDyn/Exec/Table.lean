@@ -95,6 +95,12 @@ that does not loop has the state type `Empty`.  For one that loops, `rule.o` pas
 exit is `Out.again`; Lean infers the state type from the rule's, and the entry records it.  A
 constructor's wrapper applies the Lean constructor; a case instruction's matches on its operand
 and exits along the constructor's successor with its fields.
+
+The wrappers and entries are declared as `rule.o` and `impl.o` under the operation's full
+environment name, so Lean elaborates each body with the namespaces `impl.<ns>` open: an
+operation named like a global the generated terms use would shadow it.  The terms therefore
+write `Option.none` and `Option.some` in full, so that a constructor named `none`, as a
+language's `None` naturally is, gets its table.
 -/
 
 public meta section
@@ -557,8 +563,8 @@ def wrapper (cx : TableCtx) (o : OpInfo) : CommandElabM (Option Wrapper) := do
     unless r.again do
       return some { val := ← lamOps tids (← appWith none), type := some (← fnTy tree) }
     let stId := mkIdent `st
-    let first ← appWith (some (← `(none)))
-    let next ← appWith (some (← `(some $stId)))
+    let first ← appWith (some (← `(Option.none)))
+    let next ← appWith (some (← `(Option.some $stId)))
     if spread?.isSome then
       throwError "#dyn_sem_table: {showEnvName o.envName} loops and has a spread, which no \
         wrapper takes"
@@ -574,11 +580,11 @@ def entryOf (cx : TableCtx) (o : OpInfo) (w : Ident) (isPure : Bool) (again? : O
   let vars : Array Term ← (Array.range n).mapM fun i => `($tsId[$(quote i)])
   let lists := o.typeParams.map (·.2 == .list)
   let variadic ← match o.variadic with
-    | some (_, .list _) | none => `(none)
-    | some (_, v) => `(some $(cx.code vars lists v))
+    | some (_, .list _) | none => `(Option.none)
+    | some (_, v) => `(Option.some $(cx.code vars lists v))
   let ret ← match o.ret with
-    | some r => `(some $(cx.code vars lists r))
-    | none => `(none)
+    | some r => `(Option.some $(cx.code vars lists r))
+    | none => `(Option.none)
   let ps : Term ← `([$(o.succs.map fun s => cx.codes vars s.payload lists),*])
   let shape ← `($(execId "Shape.mk") $(cx.argCodes vars lists o) $variadic $ret $ps
     $(← regionCodes cx vars o))

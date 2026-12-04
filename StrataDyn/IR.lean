@@ -210,6 +210,10 @@ define are not included. -/
   | .const .. => #[]
   | .apply _ _ _ _ _ _ regions => regions
 
+/-- An instruction's annotation. -/
+@[expose] def Instruction.info {env : Env Unit} {α : Type} : Instruction env α → α
+  | .const info .. | .apply info .. => info
+
 /-- A terminator's operands. -/
 @[expose] def Terminator.args {env : Env Unit} {α : Type} : Terminator env α → Array ValId
   | .apply _ _ _ args _ _ => args

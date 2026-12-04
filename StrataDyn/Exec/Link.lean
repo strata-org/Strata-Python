@@ -232,18 +232,30 @@ variable {M}
 /-- Fail with `Fault.invalid msg`. -/
 def linkError {α : Type} (msg : String) : LinkM M α := throw (.invalid msg)
 
-variable (M) in
-/-- The code of a declared type applied to codes. -/
-def appCode (h : Dyn.Name) (as : Array (Option Ty)) : Option Ty := do
-  some (Ty.app (← M.typeIndex.find? h) (← as.toList.mapM id))
+/-- The code of a declared type applied to codes, where `head` gives each declared type's
+head. -/
+def appCodeWith (head : Dyn.Name → Option Nat) (h : Dyn.Name) (as : Array (Option Ty)) :
+    Option Ty := do
+  some (Ty.app (← head h) (← as.toList.mapM id))
 
 /-- The code of a list of tags. -/
 def listOf (es : Array (Option Ty)) : Option Ty := do some (Ty.list (← es.toList.mapM id))
 
+/-- The tag of a closed type, where `head` gives each declared type's head, if its heads have
+one. -/
+def codeWith {env : Env Unit} {k : Kind} (head : Dyn.Name → Option Nat) (t : TypeExpr env #[] k) :
+    Option Ty :=
+  t.toRaw.fold (fun _ => none) (appCodeWith head) listOf
+
+variable (M) in
+/-- The code of a declared type applied to codes, at the model's heads. -/
+def appCode (h : Dyn.Name) (as : Array (Option Ty)) : Option Ty :=
+  appCodeWith M.typeIndex.find? h as
+
 variable (M) in
 /-- The tag of a closed type, if the model has one. -/
 def codeOf {env : Env Unit} {k : Kind} (t : TypeExpr env #[] k) : Option Ty :=
-  t.toRaw.fold (fun _ => none) (appCode M) listOf
+  codeWith M.typeIndex.find? t
 
 /-- The tag of a closed type. -/
 def tyCode {env : Env Unit} {k : Kind} (t : TypeExpr env #[] k) : LinkM M Ty :=

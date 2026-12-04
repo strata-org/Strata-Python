@@ -21,6 +21,11 @@ but `NoBlockParams`.
 * `PlainControl`: no instruction has successors or regions, and every terminator is a `jump`, a
   `branch` or `unreachable` (`ret` is a jump to `Label.exit`).  So every edge of a body is an
   edge of a terminator, which `Terminator.plain?` reads, and a body has no nested blocks.
+  `PlainControlUnder binder` is the same but that an instruction applying an operation `binder`
+  holds of may keep its regions: a logical binder, such as a quantifier, whose regions are an
+  expression's and add no edge to the body.  `PlainControl` is the shape without binders and
+  implies it under any (`PlainControl.under`); the family is one definition over the
+  instruction's shape (`PlainControlBy`).
 * `BareBranches`: every arm of every `branch` passes no arguments (`Target.Raw.Bare`).  So only
   a `jump` passes arguments, to a block or to the body's exit.
 * `NoBlockParams`: no block but each function's entry has parameters.
@@ -88,25 +93,77 @@ theorem Terminator.plain?_jump (info : α) (k : Target.Raw) :
 instance (i : Instruction env α) : Decidable i.Plain :=
   inferInstanceAs (Decidable (_ ∧ _))
 
+/-- Whether `i` applies an operation that `p` holds of. -/
+@[expose] def Instruction.applies (p : Name → Bool) : Instruction env α → Bool
+  | .apply _ _ r .. => p r.name
+  | .const .. => false
+
+/-- `i` falls through and keeps regions only if it applies an operation `binder` holds of. -/
+@[expose] def Instruction.PlainUnder (binder : Name → Bool) (i : Instruction env α) : Prop :=
+  i.succs.size = 0 ∧ (i.regions.size = 0 ∨ i.applies binder = true)
+
+instance (binder : Name → Bool) (i : Instruction env α) : Decidable (i.PlainUnder binder) :=
+  inferInstanceAs (Decidable (_ ∧ (_ ∨ _)))
+
+omit [base ≼ env] in
+/-- An instruction without regions is plain under any binders. -/
+theorem Instruction.Plain.under {i : Instruction env α} (binder : Name → Bool) (h : i.Plain) :
+    i.PlainUnder binder :=
+  ⟨h.1, .inl h.2⟩
+
+/-- Every instruction of the block is `plain`, and it ends in a jump, a branch or
+`unreachable`. -/
+abbrev Block.PlainControlBy (plain : Instruction env α → Prop) (b : Block env α) : Prop :=
+  (∀ i ∈ b.instrs, plain i) ∧ b.term.PlainControl
+
+/-- Every block of the function's body is in plain control, its instructions `plain`. -/
+abbrev Func.PlainControlBy (plain : Instruction env α → Prop) (fn : Func env α) : Prop :=
+  ∀ b ∈ fn.blocks, b.PlainControlBy plain
+
+/-- Every function's body is in plain control, its instructions `plain`. -/
+abbrev PlainControlBy (plain : Instruction env α → Prop) (m : Module.Raw env α) : Prop :=
+  ∀ fn ∈ m.funcs, fn.PlainControlBy plain
+
+instance (plain : Instruction env α → Prop) [DecidablePred plain] (b : Block env α) :
+    Decidable (b.PlainControlBy plain) :=
+  inferInstanceAs (Decidable ((∀ i ∈ b.instrs, plain i) ∧ b.term.PlainControl))
+
+instance (plain : Instruction env α → Prop) [DecidablePred plain] (fn : Func env α) :
+    Decidable (fn.PlainControlBy plain) :=
+  inferInstanceAs (Decidable (∀ b ∈ fn.blocks, b.PlainControlBy plain))
+
+instance (plain : Instruction env α → Prop) [DecidablePred plain] (m : Module.Raw env α) :
+    Decidable (PlainControlBy plain m) :=
+  inferInstanceAs (Decidable (∀ fn ∈ m.funcs, fn.PlainControlBy plain))
+
 /-- Every instruction of the block falls through, and it ends in a jump, a branch or
 `unreachable`. -/
-@[expose] def Block.PlainControl (b : Block env α) : Prop :=
-  (∀ i ∈ b.instrs, i.Plain) ∧ b.term.PlainControl
-
-instance (b : Block env α) : Decidable b.PlainControl :=
-  inferInstanceAs (Decidable ((∀ i ∈ b.instrs, i.Plain) ∧ b.term.PlainControl))
+abbrev Block.PlainControl (b : Block env α) : Prop := b.PlainControlBy Instruction.Plain
 
 /-- Every block of the function's body is in plain control. -/
-@[expose] def Func.PlainControl (fn : Func env α) : Prop := ∀ b ∈ fn.blocks, b.PlainControl
-
-instance (fn : Func env α) : Decidable fn.PlainControl :=
-  inferInstanceAs (Decidable (∀ b ∈ fn.blocks, b.PlainControl))
+abbrev Func.PlainControl (fn : Func env α) : Prop := fn.PlainControlBy Instruction.Plain
 
 /-- Every function's body is in plain control. -/
-@[expose] def PlainControl (m : Module.Raw env α) : Prop := ∀ fn ∈ m.funcs, fn.PlainControl
+abbrev PlainControl (m : Module.Raw env α) : Prop := PlainControlBy Instruction.Plain m
 
-instance (m : Module.Raw env α) : Decidable (PlainControl m) :=
-  inferInstanceAs (Decidable (∀ fn ∈ m.funcs, fn.PlainControl))
+/-- Plain control, but that an instruction applying an operation `binder` holds of may keep
+its regions. -/
+abbrev Block.PlainControlUnder (binder : Name → Bool) (b : Block env α) : Prop :=
+  b.PlainControlBy (·.PlainUnder binder)
+
+/-- Plain control of a function's body, binders' regions kept. -/
+abbrev Func.PlainControlUnder (binder : Name → Bool) (fn : Func env α) : Prop :=
+  fn.PlainControlBy (·.PlainUnder binder)
+
+/-- Plain control of every function's body, binders' regions kept. -/
+abbrev PlainControlUnder (binder : Name → Bool) (m : Module.Raw env α) : Prop :=
+  PlainControlBy (·.PlainUnder binder) m
+
+/-- A module in plain control is in plain control under any binders: demotion's output is an
+input of a pass that admits a binder's regions. -/
+theorem PlainControl.under {m : Module.Raw env α} (binder : Name → Bool) (h : PlainControl m) :
+    PlainControlUnder binder m :=
+  fun fn hfn b hb => ⟨fun i hi => (h fn hfn b hb).1 i hi |>.under binder, (h fn hfn b hb).2⟩
 
 /-! ## Bare branches -/
 

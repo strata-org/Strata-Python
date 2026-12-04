@@ -143,8 +143,10 @@ iteration order is deterministic.
 
 The single coherence invariant is `index_def : ∀ k, index[k]? = keys.idxOf? k`.
 It makes `index` lookups agree with `keys` and justifies the in-bounds `vals`
-access in `get`, so `get` needs no `Option` and no `panic`. `Repr`/`BEq` look
-only at `keys`/`vals`. `mk` is private; build values with
+access in `get`, so `get` needs no `Option` and no `panic`. `idxOf?`, and so
+`get?`, `contains` and `insert`, is a search of `keys`, which the kernel reduces;
+compiled code reads `index` instead (`idxOf?_eq_idxOfCached?`, `@[csimp]`).
+`Repr`/`BEq` look only at `keys`/`vals`. `mk` is private; build values with
 `empty`/`insert`/`ofArray`.
 -/
 
@@ -228,8 +230,43 @@ private theorem vals_empty : (∅ : IndexMap.Raw α β).vals = #[] := rfl
 @[simp]
 private theorem index_empty : (∅ : IndexMap.Raw α β).index = {} := rfl
 
+protected def beq [BEq β] (a b : IndexMap.Raw α β) : Bool :=
+  a.keys == b.keys && a.vals == b.vals
+
+/-- Equality compares `keys`/`vals` only; the `index` cache is ignored. -/
+instance [BEq β] : BEq (IndexMap.Raw α β) where
+  beq := IndexMap.Raw.beq
+
+/-- The position of `key` in `keys`, or `none`: a search of `keys`, which the kernel
+    reduces.  Compiled code reads the `index` cache instead (`idxOf?_eq_idxOfCached?`). -/
+def idxOf? (m : IndexMap.Raw α β) (key : α) : Option (Fin m.size) :=
+  match h : m.keys.idxOf? key with
+  | some idx => some ⟨idx, Array.lt_size_of_idxOf?_eq_some h⟩
+  | none => none
+
+/-- `idxOf?` through the `index` cache, in O(1). -/
+@[inline]
+def idxOfCached? (m : IndexMap.Raw α β) (key : α) : Option (Fin m.size) :=
+  match h : m.index[key]? with
+  | some idx =>
+    have p : idx < m.size := Array.lt_size_of_idxOf?_eq_some (v := key) <| by
+      have p1 := m.index_def key
+      grind
+    some ⟨idx, p⟩
+  | none =>
+    none
+
+/-- **The cache finds what the search finds** (`index_def`), so compiled code reads the
+    cache. -/
+@[csimp]
+theorem idxOf?_eq_idxOfCached? : @idxOf? = @idxOfCached? := by
+  funext α β _ _ m key
+  unfold idxOf? idxOfCached?
+  have p := m.index_def key
+  split <;> split <;> simp_all
+
 /-- Whether `key` is present. -/
-protected def contains (m : IndexMap.Raw α β) (key : α) : Bool := m.index.contains key
+protected def contains (m : IndexMap.Raw α β) (key : α) : Bool := (m.idxOf? key).isSome
 
 /-- Key membership. -/
 instance : Membership α (IndexMap.Raw α β) where
@@ -243,31 +280,6 @@ theorem mem_iff_contains {m : IndexMap.Raw α β} {key : α} :
 instance {m : IndexMap.Raw α β} {key : α} : Decidable (key ∈ m) :=
   inferInstanceAs (Decidable (m.contains key = true))
 
-/-- Every member key is in the `index` cache, so `m.index[key]` is total on
-    members. -/
-private theorem mem_index_of_mem {m : IndexMap.Raw α β} {key : α} (mem : key ∈ m) :
-    key ∈ m.index :=
-  Std.HashMap.mem_iff_contains.mpr (mem_iff_contains.mp mem)
-
-protected def beq [BEq β] (a b : IndexMap.Raw α β) : Bool :=
-  a.keys == b.keys && a.vals == b.vals
-
-/-- Equality compares `keys`/`vals` only; the `index` cache is ignored. -/
-instance [BEq β] : BEq (IndexMap.Raw α β) where
-  beq := IndexMap.Raw.beq
-
-/-- The position of `key` in `keys`, or `none`. -/
-@[inline]
-def idxOf? (m : IndexMap.Raw α β) (key : α) : Option (Fin m.size) :=
-  match h : m.index[key]? with
-  | some idx =>
-    have p : idx < m.size := Array.lt_size_of_idxOf?_eq_some (v := key) <| by
-      have p1 := m.index_def key
-      grind
-    some ⟨idx, p⟩
-  | none =>
-    none
-
 /-- Look up `key`, returning `none` if absent. O(1) via the `index` cache; the
     carried invariants guarantee the indexed position is in bounds. -/
 @[inline]
@@ -279,8 +291,7 @@ def get? (m : IndexMap.Raw α β) (key : α) : Option β :=
 theorem keys_idxOf?_eq_map_val_idxOf? (m : IndexMap.Raw α β) (key : α) :
     m.keys.idxOf? key = (m.idxOf? key).map Fin.val := by
   unfold IndexMap.Raw.idxOf?
-  have p := m.index_def key
-  split <;> grind
+  split <;> simp_all
 
 theorem idxOf?_eq_none_iff (m : IndexMap.Raw α β) (key : α) :
     m.idxOf? key = none ↔ m.keys.idxOf? key = none := by
@@ -302,7 +313,8 @@ theorem get?_empty (key : α) : (∅ : IndexMap.Raw α β).get? key = none := by
 
 @[simp]
 theorem contains_empty (key : α) : (∅ : IndexMap.Raw α β).contains key = false := by
-  simp [IndexMap.Raw.contains]
+  rw [IndexMap.Raw.contains, ← Option.isSome_map (f := Fin.val), ← keys_idxOf?_eq_map_val_idxOf?]
+  simp
 
 /-- Every entry is reachable: looking up the key at position `i` returns the
     value at position `i`.  This is what `keys_distinct` is for — with a shadowed
@@ -376,22 +388,27 @@ section
 
 variable [EquivBEq α] [LawfulHashable α]
 
-/-- The `keys` array and the `index` cache agree on membership. -/
+omit [LawfulHashable α] in
+/-- Membership is a search of `keys`. -/
 @[simp, grind =]
 theorem keys_contains_iff_contains {m : IndexMap.Raw α β} (k : α) :
    m.keys.contains k = m.contains k := by
-  change (m.keys.contains k = m.index.contains k)
-  simp only [
-    Std.HashMap.contains_eq_isSome_getElem?,
-    m.index_def k,
-    Array.isSome_idxOf?_eq_contains
-    ]
+  rw [IndexMap.Raw.contains, ← Array.isSome_idxOf?_eq_contains, keys_idxOf?_eq_map_val_idxOf?,
+    Option.isSome_map]
 
-/-- Membership, which is the `index` lookup, also sees exactly the keys stored in
-    `keys`. -/
+omit [LawfulHashable α] in
+/-- Membership sees exactly the keys stored in `keys`. -/
 theorem mem_iff_keys_contains {m : IndexMap.Raw α β} {key : α} :
     key ∈ m ↔ m.keys.contains key := by
   rw [mem_iff_contains, keys_contains_iff_contains]
+
+/-- Every member key is in the `index` cache, so `m.index[key]` is total on
+    members. -/
+private theorem mem_index_of_mem {m : IndexMap.Raw α β} {key : α} (mem : key ∈ m) :
+    key ∈ m.index := by
+  rw [Std.HashMap.mem_iff_contains, Std.HashMap.contains_eq_isSome_getElem?, m.index_def,
+    Array.isSome_idxOf?_eq_contains, keys_contains_iff_contains]
+  exact mem
 
 /-- Membership in terms of key positions: `key` is present exactly when some
     index of `keys` holds a `BEq`-equal key. `Array.contains` compares its
@@ -473,10 +490,12 @@ def insert (m : IndexMap.Raw α β) (key : α) (val : β) : IndexMap.Raw α β :
 def ofArray (pairs : Array (α × β)) : IndexMap.Raw α β :=
   pairs.foldl (init := empty) fun m (key, val) => m.insert key val
 
+omit [LawfulHashable α] in
 theorem contains_eq_of_keys_eq {a b : IndexMap.Raw α β} (keq : a.keys = b.keys)
     (key : α) : a.contains key = b.contains key := by
   simp [← keys_contains_iff_contains, keq]
 
+omit [LawfulHashable α] in
 theorem mem_iff_of_keys_eq {a b : IndexMap.Raw α β} (keq : a.keys = b.keys)
     (key : α) : key ∈ a ↔ key ∈ b := by
   rw [mem_iff_keys_contains, mem_iff_keys_contains, keq]
@@ -561,6 +580,7 @@ theorem get?_insert (m : IndexMap.Raw α β) (key : α) (val : β) (k : α) :
           have := Array.lt_size_of_idxOf?_eq_some hk'; omega
         simp [hkk, Array.getElem?_push_lt hjlt]
 
+omit [LawfulHashable α] in
 /-- One normal form for the three spellings of presence: `get?`, `contains`, `∈`. -/
 @[simp]
 theorem isSome_get?_eq_contains {m : IndexMap.Raw α β} {key : α} :
@@ -592,12 +612,14 @@ private theorem isSome_idxOf?_eq_isSome_idxOf? (m : IndexMap.Raw α β) (key : �
     (m.idxOf? key).isSome = (m.keys.idxOf? key).isSome := by
   rw [keys_idxOf?_eq_map_val_idxOf? m key, Option.isSome_map]
 
+omit [LawfulHashable α] in
 @[simp]
 theorem isSome_idxOf?_eq_contains {m : IndexMap.Raw α β} {key : α} :
     (m.idxOf? key).isSome = m.contains key := by
   rw [isSome_idxOf?_eq_isSome_idxOf?, Array.isSome_idxOf?_eq_contains,
     keys_contains_iff_contains]
 
+omit [LawfulHashable α] in
 theorem idxOf?_eq_none_of_not_mem {m : IndexMap.Raw α β} {key : α} (h : ¬ key ∈ m) :
     m.idxOf? key = none := by
   rw [← Option.not_isSome_iff_eq_none, isSome_idxOf?_eq_contains]
@@ -635,6 +657,7 @@ theorem keys_insert_of_mem {m : IndexMap.Raw α β} {key : α} (val : β) (h : k
   obtain ⟨i, hi⟩ := Option.isSome_iff_exists.mp (by simpa using h : (m.idxOf? key).isSome)
   rw [insert_of_idxOf?_eq_some hi, keys_setIndex]
 
+omit [LawfulHashable α] in
 theorem mem_of_get?_eq_some {m : IndexMap.Raw α β} {key : α} {v : β}
     (h : m.get? key = some v) : key ∈ m := by
   rw [mem_iff_contains, ← isSome_idxOf?_eq_contains, isSome_idxOf?_eq_isSome_idxOf?]
@@ -645,9 +668,10 @@ theorem mem_of_get?_eq_some {m : IndexMap.Raw α β} {key : α} {v : β}
 /-- The proof-carrying `idxOf` agrees with `idxOf?`. -/
 theorem idxOf?_eq_some_idxOf (m : IndexMap.Raw α β) (key : α) (mem : key ∈ m) :
     m.idxOf? key = some (m.idxOf key mem) := by
-  have hg : m.index[key]? = some m.index[key] :=
-    Std.HashMap.getElem?_eq_some_getElem (mem_index_of_mem mem)
-  unfold IndexMap.Raw.idxOf? IndexMap.Raw.idxOf
+  have him := mem_index_of_mem mem
+  have hg : m.index[key]? = some m.index[key] := Std.HashMap.getElem?_eq_some_getElem him
+  rw [idxOf?_eq_idxOfCached?]
+  unfold IndexMap.Raw.idxOfCached? IndexMap.Raw.idxOf
   split
   case h_1 idx h =>
     rw [h] at hg

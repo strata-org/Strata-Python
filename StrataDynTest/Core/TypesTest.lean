@@ -98,7 +98,7 @@ private def unitDecl : LDatatype Unit := {
   constrs := [{
     name := ⟨constructorName (bn "unit"), ()⟩
     args := []
-    testerName := testerName (bn "unit") }]
+    testerName := testerName (bn "Unit") (bn "unit") }]
   constrs_ne := rfl
 }
 
@@ -107,10 +107,10 @@ private def exceptDecl : LDatatype Unit := {
   constrs := [
     { name := ⟨constructorName (bn "ok"), ()⟩,
       args := [(⟨fieldName (bn "ok") "value", ()⟩, pv 1)],
-      testerName := testerName (bn "ok") },
+      testerName := testerName (bn "Except") (bn "ok") },
     { name := ⟨constructorName (bn "error"), ()⟩,
       args := [(⟨fieldName (bn "error") "err", ()⟩, pv 0)],
-      testerName := testerName (bn "error") }]
+      testerName := testerName (bn "Except") (bn "error") }]
   constrs_ne := rfl
 }
 
@@ -243,7 +243,7 @@ private def sn (s : String) : Name := .str (.str .base "shapes") s
 -- Dyn identities that a dotted printer conflates remain distinct Core identities.
 #guard typeName (.num .base 1) != typeName (.str .base "1")
 #guard typeName (.str (.str .base "x") "y") != typeName (.str .base "x.y")
-#guard constructorName (bn "ok") != testerName (bn "ok")
+#guard constructorName (bn "ok") != testerName (bn "Except") (bn "ok")
 #guard fieldName (sn "first") "value" != fieldName (sn "second") "value"
 
 -- Core names are readable: the Dyn name's segments, with marks inside a segment escaped.

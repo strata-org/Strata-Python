@@ -202,7 +202,7 @@ public def rule.tiny.pred :
 ---
 info: @[expose]
 public def impl.tiny.pred : OpImpl interp W :=
-  { typeArgc := 0, shape := fun _ => Shape.mk [T.tiny.Nat] none (some T.tiny.Nat) [[]] [],
+  { typeArgc := 0, shape := fun _ => Shape.mk [T.tiny.Nat] Option.none (Option.some T.tiny.Nat) [[]] [],
     fn := fun (σ : Type) [Store σ] _ => Impl.sem (rule.tiny.pred σ) }
 ---
 info: @[expose]

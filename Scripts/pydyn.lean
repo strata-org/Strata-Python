@@ -7,6 +7,7 @@ module
 import StrataPython.Cli
 import StrataPython.Dyn.Cli
 import StrataPython.Dyn.Verify.Cli
+import StrataDyn.Lower.Verify
 
 /-! # `pydyn`: the Python-on-Dyn command-line tool
 
@@ -27,6 +28,8 @@ import StrataPython.Dyn.Verify.Cli
 * `verify --runtimes DIR --python PY --python-path P`: the report of one verify request on
   standard input, from `StrataPython.Dyn.Verify.Cli`, which reads its own flags, so that every
   problem with them is exit 2.
+* `verify-core FILE`: a debugging aid, the outcomes of Strata's verifier on a Core program,
+  against an inventory of its sites, from `StrataDyn.Lower.Verify`.
 
 `--help` and `SUBCOMMAND --help` print usage. -/
 
@@ -37,7 +40,8 @@ def commands : List Command :=
     StrataPython.Dyn.Cli.pyspecCommand,
     StrataPython.Dyn.Cli.runCommand,
     StrataPython.Cli.pyFeaturesCommand,
-    StrataPython.Dyn.Verify.verifyCommand ]
+    StrataPython.Dyn.Verify.verifyCommand,
+    Strata.Dyn.Lower.Verify.verifyCoreCommand ]
 
 def commandMap : Std.HashMap String Command :=
   commands.foldl (init := {}) fun m c => m.insert c.name c

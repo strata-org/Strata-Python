@@ -210,8 +210,8 @@ names it generates:
   successor's payload ranges over a list and binds one name, and the payload's names are
   distinct.  A constructor takes only arguments, and neither a field nor a region parameter
   is a spread.  An instruction has a result type exactly when it is not `terminal`.
-* The block declares at least one type, datatype or instruction, and its module imports
-  `StrataDyn.Env.Handle` publicly and `StrataDyn.Env.WF`.
+* The block declares at least one type, datatype or instruction unless it extends a parent,
+  and its module imports `StrataDyn.Env.Handle` publicly and `StrataDyn.Env.WF`.
 * Lean names are free.  No Lean name the block generates, `E.env` and the environment's
   other names included, is already declared, publicly or privately.  The error is at the
   declaration that generates the name, and a child of the block reports that it failed.
@@ -224,7 +224,10 @@ internal error at `environment`.
 `extends P` builds on `P.env`, which must be declared with `environment`.  `t ≼ s`
 (`RefinedBy`, scoped in `Strata.Dyn`) reads "`s` refines `t`" and carries a proof of
 `t ≤ s`.  A child's stages extend its parent's environment, so the child proves
-`P.env ≤ E.env` by `Env.le_of_subset`.  Each environment generates one upward rule, `toP`, so
+`P.env ≤ E.env` by `Env.le_of_subset`.  A child may declare nothing, to give its parent's
+environment instances of its own: its `env` is then a constant of its own equal to `P.env`, so
+instance search keeps the two apart, its names and name set are the parent's, restated, and
+`P.env ≤ E.env` holds by reflexivity.  Each environment generates one upward rule, `toP`, so
 under `[E.env ≼ e]` every ancestor's references resolve: `Base.refNew.ref : InsnRef e
 Base.refNew.sig` in any refinement of `Demo`.  An environment has one parent.
 

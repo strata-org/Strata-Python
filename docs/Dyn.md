@@ -5,8 +5,9 @@ translates a source language into Dyn, and analyses and interpreters work on Dyn
 rather than on the source language. This document is a self-contained reference for Dyn
 itself. §4 shows how a language gives its programs a semantics that runs them, §5 how to
 reason about those runs, §6 how Dyn's types are translated to Core, §7 how datatype cases
-become ordinary control flow, and §8 how block parameters become cells for a target whose
-blocks take none.
+become ordinary control flow, §8 how block parameters become cells for a target whose
+blocks take none, and §9 how a module in Core's form becomes a Core program that runs and is
+verified.
 [Python to Dyn](./PythonToDyn.md) describes how Python is translated into it.
 
 ## 1. Overview
@@ -1846,3 +1847,208 @@ engine, for hand-written modules and for the output of case lowering. The hand-w
 also run side by side on symbols and are promoted again by ref-to-reg, which leaves no cell but
 in one module, where the result of a write is used. The certificate is proved for one loop
 linked by hand (`StrataDynTest/DemoteSound/`).
+
+## 9. Dyn programs in Core
+
+A Dyn module whose operations are Core's vocabulary, in Core's control form, becomes a Core
+program of unstructured procedures that Core's own type checker accepts. The program runs on
+Core's interpreter, and Strata's verifier checks it; its loops keep their invariants. The
+stages that take a source language's module to that form (fragments, regions, cases, demotion,
+the threading of the heap) are not here. What is here is the target they write into, the
+conversion, the run, and the comparison of the verifier's outcomes with an inventory of the
+program's sites. No theorem relates a Dyn module's runs to its Core program's yet: the tests run
+both on the same inputs and compare what each does. Such a theorem is about the `Core.Program`
+the conversion returns (`Lower.toCoreWith`, the entry the others are instances of), read by
+Strata Core's semantics; what `pydyn verify-core` does is outside it (below).
+
+### The target environment
+
+From a *representation policy*, `#dyn_core_env` generates a Core-shaped environment over a
+source environment: Core's vocabulary as Dyn instructions (integers, Booleans, strings, maps
+and sequences, an `assert` per kind and an `assume` per justification, choices, universal
+quantifiers over the integers or the strings), a datatype for each source
+primitive the policy represents by one and an image of each source datatype, with a tester and
+a guarded selector per constructor and an initial value where a constructor has no fields, and
+the state the policy declares: object types with typed fields, and globals
+(`StrataDyn/Core/`). A field is a heap instruction until the heap is threaded; then the state
+is *state variables*, read by `varGet` and written by `varSet`: the allocation counter, one
+map per field from references to values, and each global. The generator and the conversion refuse a target the admission does not cover: a
+mutual group of datatypes, a datatype with parameters, a field that names its own datatype, a field
+or a state variable that holds a reference or a closure, an object's field without an initial
+value, and the admission's other checks; a refused target, or one a later step fails to make, leaves
+no declaration. The generator also refuses, before it declares anything, a name the policy would
+declare twice and a field that names a datatype declared after its group. The conversion admits the
+target it is given again, before it plans. Every instruction has a rule; those
+of the quantifiers, of what only a contract, a frame or a havoc of the state applies
+(`callState`, `atCall`, `noLoc`, `objLoc`, `anyLoc`, `havocState`, `allocated`), and of `initial`,
+`choose`, `seqContains` and `same` are semantic gaps, so a module that applies one does not run
+on Dyn's engine; a guarded selector on
+another constructor faults, and so does a sequence read out of range.
+
+The policy's names join the last components of what they name (`isInteger`,
+`getInteger_value`, `varGet_Cell_value`), so two declarations can get one name. Every one of
+them is declared in the target's namespace, beside the vocabulary, so such a policy is refused
+where the environment is generated, whatever parts the two names come from. The base's `Except`
+keeps the vocabulary's accessors (`core.isOk`, `core.getError_err`) under any target namespace,
+and the base's `Unit` has none. The generator
+declares the policy with the environment (the instance `Core.Target`), and the conversion reads
+it from there, so it is never given another.
+
+### The conversion
+
+`Lower.toCore` takes a stage at the boundary, a checked module with the proof of its shape and
+whether an approximation went into it (`Lower.Stage`, whose constructor is its module's own; a chain starts with `Stage.first`, and a
+pass makes the next with `Stage.next`, which keeps that flag), and returns the Core program exactly as Core's own
+checker returned it (`StrataDyn/Lower/Convert.lean`), with a table of its statements. The boundary is decided where
+the conversion takes the module: demoted, but that a quantifier and a loop invariant keep their
+regions (`DemotedUnder`, `Core.keepsRegions`); every contract region in Core's control form, no `writes` frame naming a
+cell, a `writes` frame only on an extern, whose frame is a premise (a function with a body has
+none: nothing would check the body against it), and no `reads` frame (`ContractsPlain`); and
+every type of the environment declared by the type adapter (§6). Demotion's output is in the
+boundary's control form; its contracts, frames and environment are decided there too.
+
+- One procedure per function but an idle extern (below), its parameters inputs and one output,
+  its body one block per block. An extern function is a procedure without a body. A function of the module the caller
+  names as *definable* becomes a Core function with a definition, its domain its precondition,
+  and a call of it an application after its domain's assertions; one whose paths join with a
+  value, which its demoted body keeps in a cell, or none of whose paths returns, stays a
+  procedure.
+- One command, or a few, per instruction: Core's operators for the vocabulary's, a guarded
+  selector as the tester's assertion then Core's unsafe destructor (the guard is the
+  conversion's to state, so Core checks none of its own), an assertion and an assumption with
+  their kind or justification in the label, a choice as a havoc, a datatype's initial value as
+  the constructor its rule returns, a cell as a local, a call as a `call`. `jump` is `goto`, `branch` a conditional `goto`, `unreachable` a false assertion,
+  and a return assigns the output, then asserts each checked `ensures` clause, the postcondition's
+  own expression (`old` of an `inout` state variable the value at entry): Core's semantics raises
+  no event where a body finishes, so this makes the postcondition an event of the body's run at
+  each exit; it stays in the `spec`, which callers assume and Strata's verifier also checks.
+- A procedure takes the state variables its function uses, itself or through its calls
+  (`Lower.stateUse`): an input if it only reads one, `inout` if it writes one. An extern writes
+  every state variable but the frozen ones, and no global if its `writes` frame names only
+  objects of its parameters.
+- A contract becomes the procedure's `spec`: each clause one expression, a branch an `if`,
+  "defined and value" where checked, "defined implies value" where free. An assumption in a
+  clause, a downcast or a bare fact, is a guard: part of where the clause is defined, read as
+  known only past it, so a checked clause fails where a guard on its path fails and a free one
+  assumes nothing there. A strict quantifier owes its body's guards at every index; a tolerant
+  one holds where they do; a trigger, and any region in it, takes its assumptions as known. The label says what it
+  is: `property` for an extern's `requires`, `fault` for the premise of a function with a body,
+  `specification` for a `free ensures`; its site, `@requires.0` or `@ensures.0`, is no value's,
+  and a `requires` label names its procedure between two `$` before it
+  (`fault$.toy.f$@requires.0`), since a call raises the callee's label in the caller's run.
+  An `ensures` clause reads the state at the call between `core.callState` and `core.atCall`,
+  as its path runs, across branches and joins, but never a map of that state at the call's
+  result, which it does not have. A map of that state, or a frozen field's map, is only read at
+  a key or passed on, never compared or used as a key, which would observe it at every key; in
+  a clause, nor read at a key built from a quantifier's index, which ranges over every address.
+- A local is declared where its block defines it in the entry block, and ahead of the entry
+  block without a value elsewhere, and for a call's result in the entry block too. A run gives
+  a local declared ahead its type's initial value, else its placeholder, which it never reads
+  (`Core.placeholders`, `StrataDyn/Lower/Initializer.lean`).
+- Each loop invariant of a loop's head (`base.loopInvariant`, **Loop invariants** above)
+  becomes an invariant of the head's block, `@[loopInvariant = (e)]`, in order, its region read
+  as a checked clause over the state the head is entered in, the same expression a leading
+  assertion of the block, so that a run that visits the head raises it, and an entry of the
+  program's catalog of invariants (`Converted.invariants`). An assumption in the region, a
+  downcast or a bare fact, is a guard, part of where the region is defined, as in a clause: a
+  visit where one fails violates the invariant, so the invariant's assertions hold at a visit
+  exactly where it does not fail. The heads are the targets of back edges
+  (`StrataDyn/Loops.lean`). Who states an invariant is provenance on its annotation
+  (`Core.Supplied`), which only the chain's builders of invariants set, and which the conversion
+  reads only at the chain's end, from stages it made itself (`Lower.toCoreSupplied`):
+  the source, whose invariant is a property under no antecedent, its region read so that no
+  downcast decides and no free binder absorbs a gap of the lowering in it; the analysis, or the lowering, whose
+  invariant is a fault; and a gap of the lowering, the condition under which it models what
+  follows, unmodelled. A generated invariant holds where the gaps before it do. A module that
+  did not come through the chain states only the source's invariants (`Lower.toCore`).
+- A function without a body is an abstract Core procedure, known only through its contract,
+  but one that has no `requires` or `ensures` clause and that no function calls is left out, a
+  `writes` frame alone not keeping it: it states nothing and nothing reaches it. Each call of
+  one is followed by Strata's marker of a model's call
+  (`assume [$__externalAssume_<site>] true`), so a counterexample through the model is not
+  reported as a run of the program. Every other procedure has a CFG body and is opaque: its
+  callers, too, know it only through its contract, as the encoding of a call means, so a
+  counterexample through that contract is a refutation; only a run executes its body.
+
+Names: values, labels and procedures are injective escapes of the Dyn names, and a state
+variable's local is a prefix no value's name has, with proofs. Each label is a public map of the
+site it is of (`Convert.pointLabel`, `requiresLabel`, `exitLabel`), the label an assertion there
+would carry, the statements table saying which there are. Labels are unique across the program: each
+starts with its procedure's name and `!`, which no escaped name has bare; a procedure's own
+labels are unique within it, and a `requires` label is one per clause in the program, shared
+by every call of that clause.
+
+The program comes with the table of its statements (`Converted.statements`): every assertion
+and assumption, as a command, a precondition, a postcondition, a part of a definition's
+domain or a loop head's invariant, every downcast a definition takes as known on the rest of its
+path, and a receipt of every downcast a clause, a quantifier's body or an invariant guards,
+neither a command of its own. A receipt is trusted nowhere, the region asserting its guard, but
+keeps the cast's site for what its class does not establish (a dictionary's keys, an integer's
+number), which a consumer of the table checks; a guarded bare fact, which the region checks
+wholly, has none. Each says its procedure, its label, whether it asserts under a kind, assumes
+under a justification or is a receipt, where it is, and the annotation of what it came from. Where it
+is says where the program asserts it and where it assumes it: a precondition is assumed at its
+procedure's entry and asserted at each call, a postcondition asserted at its body's exit and
+assumed after each call. So what a program trusts is read off this table (and, for a procedure
+without a body, off the state variables its signature does not write), not off its labels; of its
+path conditions, only a definition's.
+
+What the conversion refuses, it refuses with a reason (`Convert.Reason`), located at a
+function and a point: an operation with no Core form, a float literal, a string literal with a
+code point at or above U+30000, which an SMT-LIB string cannot hold, a code pointer or a cell
+used as a value, a parameter, a result, a state variable or any value a function holds (a choice,
+an initial value, a local of its body or of a region, but a code constant called and a cell made)
+of a type that holds a cell or a code pointer (neither has a Core value), a module with ghosts, a function
+with a body and a `writes` frame, an extern's `writes` frame of another form than the one the
+conversion reads (each entry one block of testers of parameters, `fault` assertions of them and
+the base's literals, returning `core.noLoc` or `core.objLoc` of a parameter), a quantifier's body
+that calls a function (a binder's region makes no call), a branch arm that leaves the function,
+a loop invariant in a block that is the entry or no loop's head, or whose region needs a
+condition of another kind than a fault's to be defined, a region read as an expression with a cycle, a terminator other than a jump, a
+branch or `unreachable`, or no value, an operation in a clause that has no expression, the
+state at the call read outside an `ensures` clause, or a map of it read at the call's result,
+a map of it or a frozen one observed whole, a
+`requires` clause that Core would assume where the lowering does not model it, and the
+program Core's checker rejects. A refusal is a reason at a site (`Lower.Located`), the shape
+every pass towards Core refuses in.
+
+### Running
+
+A converted procedure runs on Core's interpreter, its choices answered by the same oracle tape
+as Dyn's engine (`StrataDyn/Lower/Exec.lean`). The run goes through a wrapper procedure that Core
+checks with the program, and uses Core's factory for the program. It is test evidence, never
+the verifier's input, and executes its own view of each procedure:
+
+- each loop head's leading assertions are its invariants, the program's own: Dyn's engine skips
+  a loop invariant, so where one is false only this run stops, at its label, which the run's view
+  says where it is;
+- a procedure without a body runs as its contract, its outputs chosen and its postconditions
+  assumed;
+- a universal quantifier over the integers is decided by its instances where the bound
+  variable is used only structurally, or over a range that guards it; another quantifier stops
+  the run;
+- a map is one canonical term, so that Core's equality of terms is the maps' equality.
+
+A false assumption stops the run as infeasible, as it stops Dyn's engine. A module an
+approximation went into is not run. The interpreter's soundness and completeness
+theorems are stated for Core's factory, not for this view.
+
+### Verifying, against an inventory of sites
+
+`lake exe pydyn verify-core FILE`, a debugging aid, reads a Core program as Core's printer
+writes it and runs Strata's verifier on it by symbolic execution, each loop cut at its head's invariants
+(`StrataDyn/Lower/Verify.lean`). It is a report on the printed file, not on the program the
+conversion returned: that the file reads back to the same program, and that the verifier's
+outcomes establish what Core's semantics says of it, are the printer's, the parser's and the
+verifier's to guarantee, and no theorem of the conversion covers them. With `--catalog`, the program's catalog of invariants, it says
+of each check of the loop cut which invariant it is of, on entry or maintained from which latch
+(`StrataDyn/Lower/Attribution.lean`). With `--sites`, an *inventory* of the program's sites
+(`StrataDyn/Lower/Sites.lean`), it compares the outcomes with what the inventory expects: a bare
+label not proved, `+label` proved, `=STATUS label` that status, and every obligation it does
+not list proved; `#obligations N` pins how many there are. The conversion's labels are unique across the program, but the checks Strata's loop cut adds
+are labelled uniquely only within their procedure and the verifier's result does not say whose
+one is, so an entry speaks of all the
+obligations with its label: listed `k` times, the label must have exactly `k`, each as
+expected. The verifier's run is a report (`Verify.Report`: the options, each result or the
+error, the attributions, the comparison and its verdict), which the command prints; the exit
+status says whether the outcomes match.
