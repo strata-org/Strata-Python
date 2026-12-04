@@ -16,8 +16,13 @@ a scan of `es`:
 * `Index f es` maps each key `k` to the positions `i` with `f es[i] = some k`, in order
   (`positionsBy`);
 * `Groups f es`, for a key that is a pair `(c, k)`, maps each class `c` to the number of
-  elements of each key `k`, so that `Groups.count c` is the number of distinct keys of class `c`
-  (`Groups.count_spec`, in `IndexProps.lean`).
+  elements of each key `k`, so that `Groups.count c`, in `IndexProps.lean`, is the number of
+  distinct keys of class `c` (`Groups.count_spec`).
+
+Each read is defined as the scan, which the kernel reduces, and `@[csimp]` swaps in the read of the
+map, which the compiled code runs: `Index.positions` here, by `Index.positions_eq_positionsFast`,
+and the reads of the groups in `IndexProps.lean`.  Each read is defined in the module of its
+`@[csimp]`, so that no code that reads an index can compile the scan.
 
 Each update (`push`, `set`, `pop`) changes the map in place.  It takes O(1) expected time, except
 `Index.setNone`, which also filters the positions of the old element's key.
@@ -27,7 +32,9 @@ namespace StrataPython.Dyn.Sem
 
 @[expose] public section
 
-/-- The positions of the elements `x` of `es` with `f x = some k`, in order. -/
+/-- The positions of the elements `x` of `es` with `f x = some k`, in order.  In the kernel it takes
+time at least quadratic in the size of `es`, since it reads the array afresh at each position, so it
+suits the small tables that a proof evaluates; compiled code reads an index's map instead. -/
 def positionsBy {α K : Type} [BEq K] (f : α → Option K) (es : Array α) (k : K) : Array Nat :=
   ((List.range es.size).filter fun i => (es[i]?.bind f) == some k).toArray
 
@@ -167,7 +174,21 @@ private theorem nz_getD (n : Nat) : (nz n).getD 0 = n := by
   unfold nz; split <;> simp_all
 
 namespace Index
-variable {α K : Type} [BEq K] [LawfulBEq K] [Hashable K] {f : α → Option K}
+variable {α K : Type} [BEq K] [Hashable K] {f : α → Option K}
+
+/-- The positions of the elements of key `k`, in order: the scan. -/
+def positions {es : Array α} (_ : Index α K f es) (k : K) : Array Nat := positionsBy f es k
+
+/-- `positions` through the map, which compiled code runs. -/
+def positionsFast {es : Array α} (ix : Index α K f es) (k : K) : Array Nat := ix.map.getD k #[]
+
+/-- Compiled code reads the positions of a key from the index's map, which holds the scan's
+positions for every key of every index. -/
+@[csimp] theorem positions_eq_positionsFast : @positions = @positionsFast := by
+  funext α K _ _ f es ix k
+  exact (ix.wf k).symm
+
+variable [LawfulBEq K]
 
 /-- The index of an empty array. -/
 def empty : Index α K f #[] :=
@@ -285,9 +306,6 @@ def pushAll {acc : Array α} (g : Groups α C K f acc) : (l : List α) → Group
 /-- The groups of `es`, built from scratch. -/
 def build (es : Array α) : Groups α C K f es :=
   (by simp : #[] ++ es.toList.toArray = es) ▸ pushAll empty es.toList
-
-/-- The number of distinct keys of class `c`. -/
-def count {es : Array α} (g : Groups α C K f es) (c : C) : Nat := (g.map.getD c ∅).size
 
 end Groups
 

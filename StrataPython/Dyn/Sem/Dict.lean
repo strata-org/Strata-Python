@@ -5,7 +5,7 @@
 -/
 module
 public import StrataPython.Dyn.Sem.ValueProps
-public import StrataPython.Dyn.Sem.Index
+public import StrataPython.Dyn.Sem.IndexProps
 
 set_option autoImplicit false
 
@@ -15,13 +15,14 @@ set_option autoImplicit false
 A Python dict's entries, in insertion order, as CPython 3.12's compact dict keeps them: an array
 whose deleted entries are holes.  Iteration visits the live entries in order.
 
-A lookup needs the entries whose hash equals the key's, in insertion order.  The simple version
-scans the array (`DictTable.positions`); the table also keeps an `Index` by hash, which carries the
-proof that it equals the scan, and `@[csimp]` swaps it in.  An index by the object id of the key
-serves identity lookups, and one by the key itself, for the keys of class `user` that are not
-objects (a tuple that holds one), serves the check of a key whose hash changed.  `Groups` count the distinct hashes of the
-live entries by hash kind, and by hash kind and key class, for the check of possibly equal
-hashes.
+A lookup needs the entries whose hash equals the key's, in insertion order (`DictTable.positions`).
+Each read of the table is defined as a scan of the array, which the kernel reduces; the table also
+keeps an `Index` by hash, which carries the proof that it equals the scan, and `@[csimp]` swaps it
+in for compiled code, and so for its other indexes and its groups.  An index by the object id of the
+key serves identity lookups, and one by the key itself, for the keys of class `user` that are not
+objects (a tuple that holds one), serves the check of a key whose hash changed.  `Groups` count the
+distinct hashes of the live entries by hash kind, and by hash kind and key class, for the check of
+possibly equal hashes.
 
 Two more fields serve the rules: `deleted`, a sticky flag set by a deletion and cleared only by
 `clear`, and `keysVersion`, which changes whenever a key is added or removed, so that an iterator
@@ -131,23 +132,14 @@ def empty : DictTable := ⟨#[], #[], 0, false, 0, .empty, .empty, .empty, .empt
 
 instance : Inhabited DictTable := ⟨empty⟩
 
-/-- The positions of the live entries with hash `h`, in insertion order: the scan. -/
-def positions (t : DictTable) (h : Hash) : Array Nat := positionsBy DictEntry.hashKey t.entries h
+/-- The positions of the live entries with hash `h`, in insertion order. -/
+def positions (t : DictTable) (h : Hash) : Array Nat := t.byHash.positions h
 
-/-- The same, through the index. -/
-def positionsFast (t : DictTable) (h : Hash) : Array Nat := t.byHash.map.getD h #[]
+/-- The positions of the live entries whose key is the object `id`. -/
+def objPositions (t : DictTable) (id : ObjId) : Array Nat := t.byObj.positions id
 
-/-- The index gives the scan's answer, for every table. -/
-@[csimp] theorem positions_eq_positionsFast : @positions = @positionsFast := by
-  funext t h
-  exact (t.byHash.wf h).symm
-
-/-- The positions of the live entries whose key is the object `id`, through its index. -/
-def objPositions (t : DictTable) (id : ObjId) : Array Nat := t.byObj.map.getD id #[]
-
-/-- The positions of the live entries of class `user` whose key is `k`, a tuple or slice, through
-its index. -/
-def userImmPositions (t : DictTable) (k : Value) : Array Nat := t.byUserImm.map.getD k #[]
+/-- The positions of the live entries of class `user` whose key is `k`, a tuple or slice. -/
+def userImmPositions (t : DictTable) (k : Value) : Array Nat := t.byUserImm.positions k
 
 /-- The number of distinct hashes of kind `k` among the live entries of key class `c`. -/
 def groupCount (t : DictTable) (k : HashKind) (c : KeyClass) : Nat := t.groups.count (k, c)

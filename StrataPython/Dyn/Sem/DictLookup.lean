@@ -28,6 +28,10 @@ gap and, where the level allows it, choose:
   changes during a comparison;
 * the layout of the data that a dataclass's generated `__eq__` and `__hash__` capture
   (`generatedCaptured`), which the check of keys whose equality runs no user code reads.
+
+The number of groups that may collide (`collisionCount`) is counted on the scans of the groups,
+which the kernel reduces; `@[csimp]` swaps in the count on their maps, which compiled code runs
+(`collisionCount_eq_collisionCountFast`).
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -146,17 +150,40 @@ structure LookupOps.{u} (m : Type → Type u) where
 /-- The number of groups of kind `k`, other than `h`'s own, that a probe of class `kc` must
 consider, in a table whose groups by hash kind and key class are `groups` and whose groups by hash
 kind are `kinds`: every group of the kind when the probe may run user code or is a symbolic hash
-value, and otherwise the groups with a key of class `symHash` or `user`. -/
-def collisionCount (groups : Std.HashMap (HashKind × KeyClass) (Std.HashMap Hash Nat))
-    (kinds : Std.HashMap HashKind (Std.HashMap Hash Nat)) (kc : KeyClass) (h : Hash)
-    (k : HashKind) : Nat :=
+value, and otherwise the groups with a key of class `symHash` or `user`.  It counts the scans of
+the groups, which the kernel reduces. -/
+def collisionCount {α : Type} {fg : α → Option ((HashKind × KeyClass) × Hash)}
+    {fk : α → Option (HashKind × Hash)} {es : Array α}
+    (groups : Groups α (HashKind × KeyClass) Hash fg es) (kinds : Groups α HashKind Hash fk es)
+    (kc : KeyClass) (h : Hash) (k : HashKind) : Nat :=
   if kc != .builtin then
-    (kinds.getD k ∅).size - (if h.kind == k && (kinds.getD k ∅).contains h then 1 else 0)
+    (kinds.keys k).length - (if h.kind == k && (kinds.keys k).contains h then 1 else 0)
   else
-    let s := groups.getD (k, .symHash) ∅
-    let u := groups.getD (k, .user) ∅
+    let s := groups.keys (k, .symHash)
+    let u := groups.keys (k, .user)
+    s.length + u.length - s.countP u.contains -
+      (if h.kind == k && (s.contains h || u.contains h) then 1 else 0)
+
+/-- `collisionCount` through the groups' maps, which compiled code runs. -/
+def collisionCountFast {α : Type} {fg : α → Option ((HashKind × KeyClass) × Hash)}
+    {fk : α → Option (HashKind × Hash)} {es : Array α}
+    (groups : Groups α (HashKind × KeyClass) Hash fg es) (kinds : Groups α HashKind Hash fk es)
+    (kc : KeyClass) (h : Hash) (k : HashKind) : Nat :=
+  if kc != .builtin then
+    (kinds.map.getD k ∅).size - (if h.kind == k && (kinds.map.getD k ∅).contains h then 1 else 0)
+  else
+    let s := groups.map.getD (k, .symHash) ∅
+    let u := groups.map.getD (k, .user) ∅
     let both := s.fold (init := 0) fun n g _ => if u.contains g then n + 1 else n
     s.size + u.size - both - (if h.kind == k && (s.contains h || u.contains h) then 1 else 0)
+
+/-- Compiled code counts the colliding groups through the groups' maps, which give the scans'
+count for all groups: their sizes, membership and counting fold are the scans'. -/
+@[csimp] theorem collisionCount_eq_collisionCountFast :
+    @collisionCount = @collisionCountFast := by
+  funext α fg fk es groups kinds kc h k
+  simp only [collisionCount, collisionCountFast, Groups.size_eq, Groups.contains_eq,
+    Groups.fold_eq]
 
 /-- The hashes of the groups that a probe of class `kc` and hash `h` must consider, by kind, in
 the order of the entries `es` (hash and class): exact, address, other symbolic. -/
@@ -174,7 +201,7 @@ namespace DictTable
 
 /-- `collisionCount` in the dict table `t`. -/
 def collisionGroups (t : DictTable) (kc : KeyClass) (h : Hash) (k : HashKind) : Nat :=
-  collisionCount t.groups.map t.kindGroups.map kc h k
+  collisionCount t.groups t.kindGroups kc h k
 
 /-- `collisionHashesOf` the live entries of `t`, in order. -/
 def collisionHashes (t : DictTable) (kc : KeyClass) (h : Hash) :
@@ -302,7 +329,7 @@ otherwise their order may differ from CPython's, which is a gap where a comparis
 code.  Hashes that may collide are chosen among, as in `dictLookup`. -/
 def setLookup (ops : LookupOps m) (unchanged : m Bool) (t : SetTable) (k : Value) (kc : KeyClass)
     (h : Hash) : m (Option Nat) := do
-  let count := collisionCount t.groups.map t.kindGroups.map kc h
+  let count := collisionCount t.groups t.kindGroups kc h
   let e := if h.kind == .exact then 0 else count .exact
   let a := if h.kind == .addr then 0 else count .addr
   let b := count .otherSymbolic
