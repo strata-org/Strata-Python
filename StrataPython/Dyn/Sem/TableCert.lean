@@ -280,8 +280,9 @@ theorem PySem.okOf.py.globalCell :
     split
     · trivial
     · simp only [modifyGetThe_eq]
-      refine fun o => ⟨fun _ w₂ => ?_, fun _ w₂ w₃ h => ⟨?_, ?_⟩, fun w₂ =>
-        ⟨fun _ w₃ => ?_, fun _ w₃ w₄ h => ⟨?_, rfl⟩, fun _ => trivial⟩⟩
+      refine fun o => ⟨fun _ w₂ => ?_, fun _ w₂ w₃ h => ⟨?_, ?_⟩, fun w₂ => ?_, fun w₂ =>
+        ⟨fun _ w₃ => ?_, fun _ w₃ w₄ h => ⟨?_, rfl⟩, fun _ => Frozen.of_store rfl,
+          fun _ => trivial⟩⟩
       · refine .inr ?_
         change Same (startOf w.store) w₂ { w₂ with store :=
           if ((HasPart.get w : Modules σ).map[a0]?).isNone = true then
@@ -301,6 +302,12 @@ theorem PySem.okOf.py.globalCell :
         dsimp only
         rw [hs]
         rfl
+      · change Frozen w₂ { w₂ with store :=
+          if ((HasPart.get w : Modules σ).map[a0]?).isNone = true then
+            (w₂.store.alloc (Rules.moduleObj a0)).1 else w₂.store }
+        split
+        · exact frozen_allocObj _ w₂
+        · exact Frozen.refl w₂
       · exact .inr ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.extends_withCell _ _ _ _ _, rfl, rfl⟩
       · exact immEq_withCell h _ _ _ _
 
@@ -367,7 +374,7 @@ theorem PySem.okOf.py.mkClosure :
   dsimp only [Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe, MonadStateOf.get,
     Sem.instMonadStateOf, pure]
   have hne : pyDeclaredEffect "py.mkClosure" ≠ .pure := by decide
-  refine ⟨fun _ w => .inr (Same.refl s w), fun h => absurd h hne, fun w => ?_⟩
+  refine ⟨fun _ w => .inr (Same.refl s w), fun h => absurd h hne, Frozen.refl, fun w => ?_⟩
   rw [Strata.Dyn.Exec.Effects.Within.after_eq]
   dsimp only
   split
@@ -378,11 +385,11 @@ theorem PySem.okOf.py.mkClosure :
       simp only [modifyGetThe_eq]
       exact ⟨fun _ w => .inr (same_allocObj s _ w),
         fun _ _ _ h => ⟨immEq_allocObj _ h, congrArg (fun n => Sem.ret (Value.obj n)) h.1⟩,
-        fun _ => trivial⟩
+        fun w => frozen_allocObj _ w, fun _ => trivial⟩
   · simp only [modifyGetThe_eq]
     exact ⟨fun _ w => .inr (same_allocObj s _ w),
       fun _ _ _ h => ⟨immEq_allocObj _ h, congrArg (fun n => Sem.ret (Value.obj n)) h.1⟩,
-      fun _ => trivial⟩
+      fun w => frozen_allocObj _ w, fun _ => trivial⟩
 
 /-- `mkClosure`'s certificate at Python's model. -/
 theorem PySem.certOf.py.mkClosure (k : Nat) :

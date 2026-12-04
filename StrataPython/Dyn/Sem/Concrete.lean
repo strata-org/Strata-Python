@@ -47,7 +47,7 @@ def alloc (o : ObjData) : PyM σ .pure true Value :=
       exact ContOK.modifyGetThe _ hc.store (fun _ _ h => refsOK_alloc_lift o h)
         (fun _ w => same_allocObj s o.lift w)
         (fun _ _ _ h => ⟨immEq_allocObj o.lift h, congrArg (fun n => k (Value.obj n)) h.1⟩)
-        (fun _ => hk _),
+        (fun _ => hk _) (hst := fun w => frozen_allocObj o.lift w),
       by intro _; unfold StartFree; intros; rfl⟩
 
 /-- A new object of the class `cls` with the contents `f id`, for its own id `id`, so that a class
@@ -62,6 +62,7 @@ def allocWith (cls : Value) (f : ObjId → ObjData) : PyM σ .pure true Value :=
       intro rs ps S tg V hc s hs hh e' _ β Q QW k ke hk hke
       refine ContOK.modifyGetThe _ hc.store (fun _ _ h => refsOK_alloc_lift _ h)
         (fun _ w => same_allocObj s _ w) (fun _ w₁ w₂ h => ?_) (fun _ => hk _)
+        (hst := fun w => frozen_allocObj _ w)
       have hsz : (HasPart.get w₁ : ObjStore σ).size = (HasPart.get w₂ : ObjStore σ).size := h.1
       refine ⟨?_, congrArg (fun n => k (Value.obj n)) hsz⟩
       have := immEq_allocObj ({ f (HasPart.get w₁ : ObjStore σ).size with cls } : ObjData).lift h
@@ -121,7 +122,7 @@ def globalGet (module name : String) : PyM σ .reads true (Option Value) :=
     letI : TagOf σ Value := tg.value
     have hnp : e' ≠ .pure := Level.ne_pure_up he (by decide)
     refine ⟨fun g => ?_,
-      fun N => ⟨fun _ w => .inr (Same.refl s w), (fun h => absurd h hnp), fun w => ?_⟩⟩
+      fun N => ⟨fun _ w => .inr (Same.refl s w), (fun h => absurd h hnp), Frozen.refl, fun w => ?_⟩⟩
     · dsimp only [treeOf, globalGetT, Sem.bind, bind, pure, getThe, MonadStateOf.get,
         Sem.instMonadStateOf, Sem.bindAfter]
       refine Spec.sat_update.mpr fun w hw => ⟨hw, ?_⟩
@@ -191,7 +192,8 @@ def callClosure (id : ObjId) (args kwargs : Value) : PyM σ .calls true Value :=
     · dsimp only
       split
       · rw [modifyGetThe_eq (ε := BEff σ rs) (P := Depth)]
-        refine ContOK.within_update (fun _ w => same_depth s _ w) (fun h => absurd h hnp) ?_ N
+        refine ContOK.within_update (fun _ => Frozen.of_store rfl) (fun _ w => same_depth s _ w)
+          (fun h => absurd h hnp) ?_ N
         intro _ N
         exact ⟨Level.calls_up he (.inl rfl), fun o => (hrest _ _).2 N⟩
       · trivial,
@@ -393,8 +395,8 @@ def ownData (id : ObjId) : PyM σ .pure false (Option ObjData) :=
 /-- Change the payload of the object `id`, made since the start, by `f`, in place: a
 model invariant (`PyM.failure`) for an older object.  A container's write reads nothing of the old payload
 after its last read, so that the payload is not shared and `f` changes it in place. -/
-def modifyOwnPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f) :
-    PyM σ .pure false Unit :=
+def modifyOwnPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f)
+    (ht : KeepsTuples f := by keeps_tuples) : PyM σ .pure false Unit :=
   ⟨fun _ s _ k _ => if s.storeSize ≤ id then do
       modifyThe (ObjStore σ) fun st => st.update id fun o => { o with payload := f o.payload }
       k ()
@@ -406,20 +408,21 @@ def modifyOwnPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : Ke
       exact ContOK.modifyThe _ hc.store (fun _ _ h => refsOK_update id _ (keepsClosures_obj hf) h)
         (fun _ w => same_updObj hid _ w)
         (fun _ _ _ h => immEq_updObj hid _ h) (hk _)
+        (hst := frozen_updObj fun o => ⟨rfl, fun xs h => by show f _ = _; rw [h, ht]⟩)
     · exact ContOK.fault _,
     fun h => Bool.noConfusion h⟩
 
 /-- Change the payload of the object `id` by `f`, in place. -/
-def modifyPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f) :
-    PyM σ .writes true Unit :=
+def modifyPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f)
+    (ht : KeepsTuples f := by keeps_tuples) : PyM σ .writes true Unit :=
   ⟨fun _ _ _ k _ => do
     modifyThe (ObjStore σ) fun st => st.update id fun o => { o with payload := f o.payload }
     k (), by
     intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
     obtain rfl := Level.writes_up he rfl
     exact ContOK.modifyThe _ hc.store (fun _ _ h => refsOK_update id _ (keepsClosures_obj hf) h)
-      (fun h => absurd rfl h) (fun h => nomatch h)
-      (hk _),
+      (fun h => absurd rfl h) (fun h => nomatch h) (hk _)
+      (hst := frozen_updObj fun o => ⟨rfl, fun xs h => by show f _ = _; rw [h, ht]⟩),
     by intro _; unfold StartFree; intros; rfl⟩
 
 /-- The dict table of the object `id`, which the operation made: a model invariant (`PyM.failure`)
@@ -1526,15 +1529,28 @@ def funcSetAnnotations (f : Value) (a : Value) : PyM σ .writes true Unit :=
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a function that is not an object"
 
+/-- The payload `p` with the state `s` written, where `p` is a property, `classmethod` or
+`staticmethod` and `s` is of its kind; `p` as it is otherwise, so that the write keeps every other
+payload, whatever the world it runs on. -/
+def stateWrite (s : NewObj Value) (p : ObjPayload σ) : ObjPayload σ :=
+  match p, s with
+  | .property .., .property a b c d => .property a b c d
+  | .classmethod _, .classmethod f => .classmethod f
+  | .staticmethod _, .staticmethod f => .staticmethod f
+  | p, _ => p
+
 /-- Set the state of the property, `classmethod` or `staticmethod` `v` to `s`, of the same kind;
 a model invariant (`PyM.failure`) for any other kind. -/
 def stateSet (v : Value) (s : NewObj Value) : PyM σ .writes true Unit := do
   let .obj id := v | PyM.failure "an object's state for a value that is not an object"
   let some o ← (objGet id).lift (by decide) | PyM.failure s!"object {id} does not exist"
   match o.payload, s with
-  | .property .., .property a b c d => modifyPayload id (fun _ => .property a b c d) (by keeps_closures)
-  | .classmethod _, .classmethod f => modifyPayload id (fun _ => .classmethod f) (by keeps_closures)
-  | .staticmethod _, .staticmethod f => modifyPayload id (fun _ => .staticmethod f) (by keeps_closures)
+  | .property .., .property .. | .classmethod _, .classmethod _
+  | .staticmethod _, .staticmethod _ =>
+    modifyPayload id (stateWrite s) (by
+      intro p l hl
+      unfold stateWrite at hl
+      split at hl <;> first | exact hl | exact absurd hl List.not_mem_nil)
   | _, _ => PyM.failure "an object's state of another kind"
 
 /-- `e`'s exception state with the part `p` written; `__cause__` also sets
@@ -1631,7 +1647,8 @@ def slotGet (v : Value) (i : Nat) : PyM σ .reads true (Option Value) :=
 
 /-- Change the object `id` by `f`, in place, at `writes`. -/
 def modifyObj (id : ObjId) (f : Obj σ → Obj σ)
-    (hf : ∀ o, ∀ l ∈ Refs.refs (σ := σ) (f o), l ∈ Refs.refs (σ := σ) o) :
+    (hf : ∀ o, ∀ l ∈ Refs.refs (σ := σ) (f o), l ∈ Refs.refs (σ := σ) o)
+    (ht : ∀ o, Obj.Frozen o (f o) := by intro o; exact ⟨rfl, fun _ h => h⟩) :
     PyM σ .writes true Unit :=
   ⟨fun _ _ _ k _ => do
     modifyThe (ObjStore σ) fun st => st.update id f
@@ -1639,8 +1656,7 @@ def modifyObj (id : ObjId) (f : Obj σ → Obj σ)
     intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
     obtain rfl := Level.writes_up he rfl
     exact ContOK.modifyThe _ hc.store (fun _ _ h => refsOK_update id f hf h)
-      (fun h => absurd rfl h) (fun h => nomatch h)
-      (hk _),
+      (fun h => absurd rfl h) (fun h => nomatch h) (hk _) (hst := frozen_updObj ht),
     by intro _; unfold StartFree; intros; rfl⟩
 
 /-- Set slot `i` of the object `v` to `x`, or unset it when `x` is `undef`. -/

@@ -78,7 +78,8 @@ theorem Within.lift {sp : WorldSpec W St} {s : St} {e e' : Level} {post : Cells 
       ⟨fun h' => h.1 (Level.eq_pure (h' ▸ he)), fun i => Within.lift he (k i) (h.2 i)⟩
   | .update f, _, h => ⟨fun h' w => (h.1 (Level.ne_writes he h') w).imp
         (fun hc => ⟨Level.calls_stay he h' hc.1, hc.2⟩) id,
-      fun h' => h.2.1 (Level.eq_pure (h' ▸ he)), fun w => Within.after_lift he (f w) (h.2.2 w)⟩
+      fun h' => h.2.1 (Level.eq_pure (h' ▸ he)), h.2.2.1,
+      fun w => Within.after_lift he (f w) (h.2.2.2 w)⟩
   | .vis (.region _ _) k, _, h => fun o => Within.lift he (k o) (h o)
   | .vis (.call _ _ _ _) k, _, h => ⟨Level.calls_up he h.1, fun o => Within.lift he (k o) (h.2 o)⟩
   | .vis (.new _ _) k, _, h => fun r => Within.lift he (k r) (h r)
@@ -126,7 +127,8 @@ theorem Within.bind {sp : WorldSpec W St} {s : St} {e : Level} {R' : Type}
         obtain ⟨h1, h2⟩ := h.2.1 he w₁ w₂ hw
         refine ⟨by simpa only [bindAfter_fst] using h1, ?_⟩
         simp only [bindAfter_snd]; rw [h2],
-      fun w => Within.after_bind hf (u w) (h.2.2 w)⟩
+      fun w => by simpa only [bindAfter_fst] using h.2.2.1 w,
+      fun w => Within.after_bind hf (u w) (h.2.2.2 w)⟩
   | .vis (.region _ _) k, _, h => fun o => Within.bind hf (k o) (h o)
   | .vis (.call _ _ _ _) k, _, h => ⟨h.1, fun o => Within.bind hf (k o) (h.2 o)⟩
   | .vis (.new _ _) k, _, h => fun r => Within.bind hf (k r) (h r)
@@ -147,9 +149,10 @@ end
 mutual
 /-- **A guarded tree is within `calls`**: if `t` is within `writes`, then `callBracket sp.inCall msg t`
 is within `calls`, from the same start, cells and post-condition.  An update whose world or new
-world is inside a bracket is allowed at `calls`; any other guarded update gives the world back and
-stops, which `same` allows since it is reflexive; a write to a cell, a region and a jump have become
-gaps; every other request is allowed at `calls`.  By induction on the tree. -/
+world is inside a bracket is allowed at `calls`, and is a `step` as it was; any other guarded
+update gives the world back and stops, which `same` and `step` allow since they are reflexive; a
+write to a cell, a region and a jump have become gaps; every other request is allowed at `calls`.
+By induction on the tree. -/
 theorem Within.callBracket {sp : WorldSpec W St} {s : St} {post : Cells → R → Prop} (msg : String) :
     ∀ (t : Tree I σ W rs ps S R) {N : Cells}, Within sp s .writes post N t →
       Within sp s .calls post N (Exec.callBracket sp.inCall msg t)
@@ -158,11 +161,22 @@ theorem Within.callBracket {sp : WorldSpec W St} {s : St} {post : Cells → R �
   | .stop (.jump _), _, _ => trivial
   | .choose k, _, h => ⟨by decide, fun i => Within.callBracket msg (k i) (h.2 i)⟩
   | .update f, _, h => by
-      refine ⟨fun _ w => ?_, fun hp => absurd hp (by decide), fun w => ?_⟩
+      refine ⟨fun _ w => ?_, fun hp => absurd hp (by decide), fun w => ?_, fun w => ?_⟩
       rotate_left
+      · show sp.step w (if sp.inCall w then callBracketKeep sp.inCall msg (f w)
+            else callBracketAfter sp.inCall msg (sp.inCall (f w).1) w (f w)).1
+        rw [Exec.callBracket_update_eq]
+        have hs := h.2.2.1 w
+        revert hs
+        generalize f w = p
+        obtain ⟨w', t⟩ := p
+        intro hs
+        cases hk : (sp.inCall w || sp.inCall w')
+        · simpa only [callBracketAfter, Bool.false_eq_true, ↓reduceIte] using sp.step_refl w
+        · simpa only [callBracketAfter, ↓reduceIte] using hs
       · show Within.after sp s .calls post _ (if sp.inCall w then _ else _)
         rw [Exec.callBracket_update_eq]
-        exact Within.after_callBracket msg (sp.inCall w || sp.inCall (f w).1) w (f w) (h.2.2 w)
+        exact Within.after_callBracket msg (sp.inCall w || sp.inCall (f w).1) w (f w) (h.2.2.2 w)
       show (Level.calls = .calls ∧ (sp.inCall w ||
           sp.inCall (if sp.inCall w then callBracketKeep sp.inCall msg (f w)
             else callBracketAfter sp.inCall msg (sp.inCall (f w).1) w (f w)).1) = true) ∨
@@ -305,7 +319,7 @@ theorem pure_reads_alike {sp : WorldSpec W St} {s : St} {post : Cells → R → 
   | .update f, N, d, h, w₁, w₂, hW, hw => by
       simp only [Reading.read]
       obtain ⟨hw', ht⟩ := hW.2.1 rfl w₁ w₂ hw
-      exact pure_reads_alike.after hE oracle (f w₁) (f w₂) N d h ht (hW.2.2 w₁) hw'
+      exact pure_reads_alike.after hE oracle (f w₁) (f w₂) N d h ht (hW.2.2.2 w₁) hw'
   | .vis (.new t v) k, N, d, h, w₁, w₂, hW, hw =>
       pure_reads_alike hE oracle (k ⟨h.cells.size, trivial⟩) _ d _ w₁ w₂ (hW _) hw
   | .vis (.get t l) k, N, d, h, w₁, w₂, hW, hw => by

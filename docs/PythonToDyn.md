@@ -3747,11 +3747,16 @@ the `writes` level that runs without the start, and the body of every built-in, 
 `callBuiltin` runs there even for a rule that read its start.
 
 Each rule stays within its operation's declared effect (`docs/Dyn.md` §1), which
-`#py_rule_theorems` proves in `StrataPython/Dyn/Sem/TableCert.lean`. A rule written once over the
-record can change the world only through the record's primitives, and the record has no writing
-primitive at `calls`: it runs a built-in only through `callBuiltin`, inside a call bracket. The core
-asks a language that uses call brackets to keep four rules on the bracket's marker,
-`Depth.bracket` (`docs/Dyn.md` §4). Python keeps them so:
+`#py_rule_theorems` proves in `StrataPython/Dyn/Sem/TableCert.lean`. At every level, no update of
+a rule changes an existing object's class or a tuple's contents (`Frozen`, the effects' `step`): a
+primitive that changes a payload takes a proof that it keeps a tuple's, which `keeps_tuples` gives
+by default. So the semantics never reassigns an existing object's `__class__`, which CPython
+allows. `Frozen` is one relation for every update of every rule: modelling that assignment means
+weakening it, or making it tell the operation apart, for every rule and every proof that reads it.
+A rule written once over the record can change the world only through the record's primitives, and
+the record has no writing primitive at `calls`: it runs a built-in only through `callBuiltin`,
+inside a call bracket. The core asks a language that uses call brackets to keep four rules on the
+bracket's marker, `Depth.bracket` (`docs/Dyn.md` §4). Python keeps them so:
 - The marker changes only at the edges of a call, no other update reads it, and every function
   that a call runs, runs with the marker lowered. `#py_part_writers` checks this on every
   definition of this package that the table reaches, outside the primitives that change or keep

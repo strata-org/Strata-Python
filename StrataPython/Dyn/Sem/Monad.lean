@@ -192,6 +192,13 @@ omit [Decode σ] in
 theorem keepsClosures_modList (f : Array Value → Nat → Array Value × Nat) :
     KeepsClosures (σ := σ) (PayloadG.modList f) := by keeps_closures
 
+/-- `f` keeps a tuple's items, as every update of the store must (`Frozen`). -/
+def KeepsTuples (f : ObjPayload σ → ObjPayload σ) : Prop :=
+  ∀ xs, f (.tuple xs) = .tuple xs
+
+/-- Proves `KeepsTuples f` for a function `f` that changes another kind of payload. -/
+macro "keeps_tuples" : tactic => `(tactic| (intro _; rfl))
+
 /-- **What a computation relies on of a spec `V` of the machine at the engine boundary**, with
 the tags `tg` (the capability specs, `Exec/CertCaps.lean`): its cell requests on `Value`s, its calls
 of translated functions, every part of the world, and its regions whose parameters hold no ref. -/
@@ -268,34 +275,36 @@ theorem fault (f : Fault) : ContOK V s e Q QW (.stop (.fault f)) :=
 
 /-- The `Within` half of a world update. -/
 theorem within_update {f : World σ → World σ × BTree σ rs ps S R}
-    (hs : e ≠ .writes → ∀ w, Same s w (f w).1)
+    (hst : ∀ w, Frozen w (f w).1) (hs : e ≠ .writes → ∀ w, Same s w (f w).1)
     (hi : e = .pure → ∀ w₁ w₂, ImmEq s w₁ w₂ → ImmEq s (f w₁).1 (f w₂).1 ∧ (f w₁).2 = (f w₂).2)
     (hk : ∀ w N, Within spec s e QW N (f w).2) : ∀ N, Within spec s e QW N (.update f) :=
-  fun N => ⟨fun he w => .inr (hs he w), hi, fun w => by rw [Within.after_eq]; exact hk w N⟩
+  fun N => ⟨fun he w => .inr (hs he w), hi, hst, fun w => by rw [Within.after_eq]; exact hk w N⟩
 
-/-- A world update that keeps every possible world possible, that changes no protected state
-below `writes`, and that, at `pure`, maps two worlds that `ImmEq` relates to two related worlds
-and one continuation. -/
+/-- A world update that keeps every possible world possible, that keeps every object
+(`Frozen`), that changes no protected state below `writes`, and that, at `pure`, maps two worlds
+that `ImmEq` relates to two related worlds and one continuation. -/
 theorem update {f : World σ → World σ × BTree σ rs ps S R}
-    (hw : ∀ g w, V.World g w → V.World g (f w).1)
+    (hw : ∀ g w, V.World g w → V.World g (f w).1) (hst : ∀ w, Frozen w (f w).1)
     (hs : e ≠ .writes → ∀ w, Same s w (f w).1)
     (hi : e = .pure → ∀ w₁ w₂, ImmEq s w₁ w₂ → ImmEq s (f w₁).1 (f w₂).1 ∧ (f w₁).2 = (f w₂).2)
     (hk : ∀ w, ContOK V s e Q QW (f w).2) : ContOK V s e Q QW (.update f) :=
   ⟨fun g => Spec.sat_update.mpr fun w hw' => ⟨hw g w hw', (hk w).1 g⟩,
-    fun N => ⟨fun he w => .inr (hs he w), hi, fun w => by rw [Within.after_eq]; exact (hk w).2 N⟩⟩
+    fun N => ⟨fun he w => .inr (hs he w), hi, hst,
+      fun w => by rw [Within.after_eq]; exact (hk w).2 N⟩⟩
 
 /-- A read of the world, whose continuation a `pure` operation can't tell apart on worlds that
 `ImmEq` relates. -/
 theorem read {k : World σ → BTree σ rs ps S R} (hk : ∀ w, ContOK V s e Q QW (k w))
     (hp : e = .pure → ∀ w₁ w₂, ImmEq s w₁ w₂ → k w₁ = k w₂) :
     ContOK V s e Q QW (.update fun w => (w, k w)) :=
-  update (fun _ _ h => h) (fun _ w => Same.refl s w) (fun he w₁ w₂ h => ⟨h, hp he w₁ w₂ h⟩) hk
+  update (fun _ _ h => h) Frozen.refl (fun _ w => Same.refl s w)
+    (fun he w₁ w₂ h => ⟨h, hp he w₁ w₂ h⟩) hk
 
 /-- The `Within` half of a read of the world. -/
 theorem within_read {k : World σ → BTree σ rs ps S R} (hkw : ∀ w N, Within spec s e QW N (k w))
     (hp : e = .pure → ∀ w₁ w₂, ImmEq s w₁ w₂ → k w₁ = k w₂) :
     ∀ N, Within spec s e QW N (.update fun w => (w, k w)) :=
-  fun N => ⟨fun _ w => .inr (Same.refl s w), fun he w₁ w₂ h => ⟨h, hp he w₁ w₂ h⟩,
+  fun N => ⟨fun _ w => .inr (Same.refl s w), fun he w₁ w₂ h => ⟨h, hp he w₁ w₂ h⟩, Frozen.refl,
     fun w => by rw [Within.after_eq]; exact hkw w N⟩
 
 /-- A read of the world whose continuation's `Sat` half may use that the world is possible. -/
@@ -306,7 +315,8 @@ theorem readWith {k : World σ → BTree σ rs ps S R}
   ⟨fun g => Spec.sat_update.mpr fun w hw => ⟨hw, hk g w hw⟩, within_read hkw hp⟩
 
 /-- An in-place update of the part `P` of the world, followed by `k` of its result: as `update`,
-for the world with the part replaced by one whose refs are valid wherever the old part's are. -/
+for the world with the part replaced by one whose refs are valid wherever the old part's are.  A
+part other than the store keeps every object by default (`hst`). -/
 theorem modifyGetThe {P α : Type} [HasPart (World σ) P] [LawfulHasPart (World σ) P] [Refs σ P]
     (g : P → α × P) {k : α → BTree σ rs ps S R} (hp : PartSpec (σ := σ) V P)
     (hf : ∀ G (x : P), RefsOK (σ := σ) G x → RefsOK (σ := σ) G (g x).2)
@@ -314,10 +324,12 @@ theorem modifyGetThe {P α : Type} [HasPart (World σ) P] [LawfulHasPart (World 
     (hi : e = .pure → ∀ w₁ w₂ : World σ, ImmEq s w₁ w₂ →
       ImmEq s (HasPart.set w₁ (g (HasPart.get w₁)).2) (HasPart.set w₂ (g (HasPart.get w₂)).2) ∧
         k (g (HasPart.get w₁)).1 = k (g (HasPart.get w₂)).1)
-    (hk : ∀ a, ContOK V s e Q QW (k a)) :
+    (hk : ∀ a, ContOK V s e Q QW (k a))
+    (hst : ∀ w : World σ, Frozen w (HasPart.set w (g (HasPart.get w)).2) := by
+      intro; exact Frozen.of_store rfl) :
     ContOK V s e Q QW ((modifyGetThe P g : BTree σ rs ps S α) >>= k) := by
   rw [modifyGetThe_eq]
-  exact update (fun G w hw => hp.set G w _ hw (hf G _ (hp.get G w hw))) hs hi fun w => hk _
+  exact update (fun G w hw => hp.set G w _ hw (hf G _ (hp.get G w hw))) hst hs hi fun w => hk _
 
 /-- A read of the part `P` of the world, followed by `k` of it. -/
 theorem getThe {P : Type} [HasPart (World σ) P] {k : P → BTree σ rs ps S R}
@@ -339,17 +351,20 @@ theorem getTheWith {P : Type} [HasPart (World σ) P] [Refs σ P] {k : P → BTre
   readWith (k := fun w => k (HasPart.get w)) (fun G w hw => hk G _ (hpart.get G w hw))
     (fun _ => hkw _) hp
 
-/-- An in-place update of the part `P` of the world, followed by `k`. -/
+/-- An in-place update of the part `P` of the world, followed by `k`.  A part other than the
+store keeps every object by default (`hst`). -/
 theorem modifyThe {P : Type} [HasPart (World σ) P] [LawfulHasPart (World σ) P] [Refs σ P]
     (f : P → P) {k : BTree σ rs ps S R} (hp : PartSpec (σ := σ) V P)
     (hf : ∀ G (x : P), RefsOK (σ := σ) G x → RefsOK (σ := σ) G (f x))
     (hs : e ≠ .writes → ∀ w : World σ, Same s w (HasPart.set w (f (HasPart.get w))))
     (hi : e = .pure → ∀ w₁ w₂ : World σ, ImmEq s w₁ w₂ →
       ImmEq s (HasPart.set w₁ (f (HasPart.get w₁))) (HasPart.set w₂ (f (HasPart.get w₂))))
-    (hk : ContOK V s e Q QW k) :
+    (hk : ContOK V s e Q QW k)
+    (hst : ∀ w : World σ, Frozen w (HasPart.set w (f (HasPart.get w))) := by
+      intro; exact Frozen.of_store rfl) :
     ContOK V s e Q QW ((modifyThe P f : BTree σ rs ps S Unit) >>= fun _ => k) := by
   rw [modifyThe_eq]
-  exact update (fun G w hw => hp.set G w _ hw (hf G _ (hp.get G w hw))) hs
+  exact update (fun G w hw => hp.set G w _ hw (hf G _ (hp.get G w hw))) hst hs
     (fun he w₁ w₂ h => ⟨hi he w₁ w₂ h, rfl⟩) fun _ => hk
 
 /-- A tree that satisfies `V` and is within every level, followed by a continuation that is

@@ -16,11 +16,11 @@ set_option autoImplicit false
 `Within sp s e post N t` says that a rule's tree `t`, at the engine boundary, stays within the
 effect `e` of `docs/Dyn.md` (`pure`, `reads`, `calls` or `writes`), relative to the operation's
 start `s`, and ends with the post-condition `post`.  A language says what its world allows through
-a `WorldSpec`: which worlds a `pure` operation can't tell apart (`immEq`), and which updates change no
+a `WorldSpec`: which worlds a `pure` operation can't tell apart (`immEq`), which updates change no
 state that an operation must leave alone (`same`: new objects, memo entries and bookkeeping parts
-are allowed).  Cells are tracked along the tree: a cell that a `new` of the same activation (one run
-of the rule, from its operands or from an `again` state) made is the operation's own.  A region's
-run is not counted.
+are allowed), and what no update changes at any level (`step`).  Cells are tracked along the
+tree: a cell that a `new` of the same activation (one run of the rule, from its operands or from
+an `again` state) made is the operation's own.  A region's run is not counted.
 
 The theorems about these definitions are in `Exec/EffectsProps.lean`.
 -/
@@ -62,18 +62,25 @@ change bookkeeping parts).  `same s` is a preorder: it is reflexive, since a rul
 with an update that gives the world back, and transitive, so that a run of updates that each keep
 `same` keeps it relative to the world before the first one.  `inCall w` holds when `w` is inside a
 call bracket: a built-in that runs user code counts as a call, so an update of such a world may
-change anything at `calls` (`callBracket`); a language without such built-ins keeps the default.
+change, at `calls`, what `same` guards, though never what `step` bounds (`callBracket`); a
+language without such built-ins keeps the default.
 `Within` can't tell a bracket's edge from another update that changes what `inCall` reads (the
 marker), so a language that uses brackets must keep four rules: the marker changes only at the edges
 of a call; an edge changes nothing that `same` guards; no other update reads the marker; and every
 function that a call runs, runs with the marker lowered. Then every change of state at `calls` is
-inside a call. -/
+inside a call.
+
+`step w w'` bounds every update at every level, `writes` included, independently of the start:
+it holds when `w'` keeps what no rule may change of `w`.  It is reflexive, since a read is an
+update that gives the world back.  The default bounds nothing. -/
 structure WorldSpec (W St : Type) where
   immEq : St → W → W → Prop
   same : St → W → W → Prop
   same_refl : ∀ s w, same s w w
   same_trans : ∀ s w₁ w₂ w₃, same s w₁ w₂ → same s w₂ w₃ → same s w₁ w₃
   inCall : W → Bool := fun _ => false
+  step : W → W → Prop := fun _ _ => True
+  step_refl : ∀ w, step w w := by intro; trivial
 
 /-- A set of cell locations. -/
 abbrev Cells := Nat → Prop
@@ -87,7 +94,8 @@ mutual
 operation's start `s`, with the post-condition `post` on the new cells and the result at the
 leaves.  `N` holds the cells that a `new` of this activation made, which the operation may read
 and write at every level.  A region's run is not counted: its answer is any value.
-- `writes`: anything;
+- every level: each update's new world is a `step` of its old one, at every world;
+- `writes`: anything else;
 - `calls`: no update of the world changes state it must leave alone, unless the world or the new
   world is inside a call bracket (`WorldSpec.inCall`), and no write to an older cell; calls are
   allowed;
@@ -106,6 +114,7 @@ def Within (sp : WorldSpec W St) (s : St) (e : Level) (post : Cells → R → Pr
         (e = .calls ∧ (sp.inCall w || sp.inCall (f w).1) = true) ∨ sp.same s w (f w).1) ∧
       (e = .pure → ∀ w₁ w₂, sp.immEq s w₁ w₂ →
         sp.immEq s (f w₁).1 (f w₂).1 ∧ (f w₁).2 = (f w₂).2) ∧
+      (∀ w, sp.step w (f w).1) ∧
       ∀ w, Within.after sp s e post N (f w)
   | N, .vis (.region _ _) k => ∀ o, Within sp s e post N (k o)
   | N, .vis (.call _ _ _ _) k => (e = .calls ∨ e = .writes) ∧ ∀ o, Within sp s e post N (k o)

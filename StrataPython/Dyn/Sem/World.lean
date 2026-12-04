@@ -60,7 +60,8 @@ structure Handled where
 /-- The number of the program's Python frames (`py`), the module's own frame included; CPython's C
 recursion count (`c`); and how many call brackets of built-ins that run user code are open
 (`bracket`).  Only a bracket's own edges (`bracketed`, `callClosureT`) change `bracket`:
-at `calls`, an update whose world is inside a bracket may change anything (`WorldSpec.inCall`). -/
+at `calls`, an update whose world is inside a bracket may change what `Same` guards, though never
+what `Frozen` keeps (`WorldSpec.inCall`). -/
 structure Depth where
   py : Nat := 1
   c : Nat := 0
@@ -158,6 +159,16 @@ def ImmEq (s : Start) (w₁ w₂ : World σ) : Prop :=
   (∀ k : String, (w₁.modules.map[k]?).map (ModuleEntry.obj (σ := σ)) =
     (w₂.modules.map[k]?).map (ModuleEntry.obj (σ := σ))) ∧
   ∀ (k n : String), w₁.modules.cell? k n = w₂.modules.cell? k n
+
+/-- `o'` has the class of `o` and, if `o` is a tuple, its items. -/
+def Obj.Frozen (o o' : Obj σ) : Prop :=
+  o'.cls = o.cls ∧ ∀ xs, o.payload = .tuple xs → o'.payload = .tuple xs
+
+/-- **`w'` keeps every object of `w`, with its class and a tuple's items**: what no update of a
+rule changes, at any level (`spec`'s `step`).  The rest of an object may change, and new objects
+may be made. -/
+def Frozen (w w' : World σ) : Prop :=
+  ∀ id o, w.store.get? id = some o → ∃ o', w'.store.get? id = some o' ∧ Obj.Frozen o o'
 
 /-- A world whose store grows by one object. -/
 def World.allocObj (o : Obj σ) (w : World σ) : World σ := { w with store := (w.store.alloc o).1 }

@@ -101,7 +101,7 @@ example : Within sp () .calls anyPost none' call0 := ⟨.inl rfl, fun _ => trivi
 /-- `parity` is `pure`. -/
 theorem parity_pure : Within sp () .pure anyPost none' parity :=
   ⟨fun _ w => .inr (Nat.le_refl w), fun _ w₁ w₂ (h : w₁ % 2 = w₂ % 2) => ⟨h, by simp only [h]⟩,
-    fun _ => trivial⟩
+    fun _ => trivial, fun _ => trivial⟩
 example : ¬ Within sp () .pure anyPost none' whole := fun h => by
   have := (h.2.1 rfl 0 2 rfl).2
   cases this
@@ -110,13 +110,13 @@ example : ¬ Within sp () .pure anyPost none' whole := fun h => by
 example : Within sp () .pure anyPost none' grow :=
   ⟨fun _ w => .inr (Nat.le_succ w), fun _ w₁ w₂ (h : w₁ % 2 = w₂ % 2) => ⟨by
     show (w₁ + 1) % 2 = (w₂ + 1) % 2
-    omega, rfl⟩, fun _ => trivial⟩
+    omega, rfl⟩, fun _ => trivial, fun _ => trivial⟩
 example : ¬ Within sp () .calls anyPost none' reset := fun h => by
   rcases h.1 (by decide) 1 with h' | h'
   · cases h'.2
   · cases h'
 example : Within sp () .writes anyPost none' reset :=
-  ⟨fun h => absurd rfl h, (fun h => nomatch h), fun _ => trivial⟩
+  ⟨fun h => absurd rfl h, (fun h => nomatch h), fun _ => trivial, fun _ => trivial⟩
 
 /-- A tree that grows the world by a number that depends on more than its parity. -/
 def leak : T := .update fun w => (2 * w + w / 2 % 2, .ret 0)
@@ -130,7 +130,7 @@ example : ¬ Within sp () .pure anyPost none' leak := fun h => by
 -- A read of the whole world is fine at `reads`: its update gives the world back, and
 -- `same` is reflexive.
 example : Within sp () .reads anyPost none' whole :=
-  ⟨fun _ w => .inr (Nat.le_refl w), (fun h => nomatch h), fun _ => trivial⟩
+  ⟨fun _ w => .inr (Nat.le_refl w), (fun h => nomatch h), fun _ => trivial, fun _ => trivial⟩
 
 -- `lift`: the `reads` tree is also `writes`.
 example : Within sp () .writes anyPost none' get7 :=
@@ -306,7 +306,7 @@ example : ¬ Within spB () .calls anyPost none' reset := fun h => by
   · cases h'.2
   · cases h'
 example : Within spB () .calls anyPost none' (callBracket spB.inCall "g" reset) :=
-  Within.callBracket "g" reset ⟨fun h => absurd rfl h, (fun h => nomatch h),
+  Within.callBracket "g" reset ⟨fun h => absurd rfl h, (fun h => nomatch h), fun _ => trivial,
     fun _ => trivial⟩
 
 -- Inside the bracket the guarded update runs; outside it stops with the gap, the world as it was.
@@ -364,5 +364,26 @@ def bracketOut (x : T) (w : Nat) : Option Nat :=
     0 ⟨#[], #[]⟩ 12).out with
   | .stop (.fault (.failure m)) => m == "f" | _ => false)
 end
+
+/-! ## What every level bounds -/
+
+/-- `sp`, where no update shrinks the world, at any level. -/
+def spS : WorldSpec Nat Unit := { sp with step := fun w w' => w ≤ w', step_refl := Nat.le_refl }
+
+-- `reset` is `writes` at `sp`, and nothing at `spS`; `grow` is fine at every level.
+example : ¬ Within spS () .writes anyPost none' reset := fun h => by
+  have := h.2.2.1 1
+  cases this
+example : Within spS () .writes anyPost none' grow :=
+  ⟨fun h => absurd rfl h, (fun h => nomatch h), fun w => Nat.le_succ w, fun _ => trivial⟩
+
+-- The call bracket keeps `step`: inside a bracket at `spS`, `reset` is not `calls` either.
+/-- `spS`, with the worlds from `10` up inside a call bracket. -/
+def spSB : WorldSpec Nat Unit := { spS with inCall := fun w => decide (10 ≤ w) }
+
+example : ¬ Within spSB () .calls anyPost none' (callBracket spSB.inCall "g" reset) :=
+  fun h => by
+    have h' : 12 ≤ 0 := h.2.2.1 12
+    exact absurd h' (by decide)
 
 end Strata.Dyn.Exec.EffectsTest

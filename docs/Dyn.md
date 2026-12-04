@@ -1182,8 +1182,9 @@ A language whose built-ins run user code (a built-in `sorted` that calls a key f
 `HasBracket`, and says which worlds are inside a bracket with `HasInCall`. Its `callBracket` runs a
 tree inside a call bracket: a world update is kept only when its old or its new world is inside a
 bracket, and a cell write, an update of a cell in place, a region or a jump stops with a gap.
-`Within` at `calls` (§5) then lets an update change anything when its old or its new world is
-inside a bracket (`WorldSpec.inCall`, §5): the built-in counts as a call (`Within.callBracket`).
+`Within` at `calls` (§5) then lets an update change what `same` guards when its old or its new
+world is inside a bracket (`WorldSpec.inCall`, §5), though never what `step` bounds: the built-in
+counts as a call (`Within.callBracket`).
 `Within` can't tell a bracket's edge from another update that changes the marker, so a language that
 uses brackets must keep four rules: the marker changes only at the edges of a call; an edge changes
 nothing that `same` guards; no other update reads the marker; and every function that a call runs, runs
@@ -1575,7 +1576,9 @@ says that a rule's tree `t` stays within the effect `e`, relative to the operati
 language describes its world with a `WorldSpec`: `same s w w'` says that `w'` changes no state of
 `w` that an operation must leave alone (it may add new objects and memo entries, and change
 bookkeeping parts), `immEq s w₁ w₂` says that a `pure` operation can't tell `w₁` and `w₂`
-apart, and `inCall w` says that `w` is inside a call bracket (§4). `Within.lift` raises a tree to a higher effect, and `Within.bind` composes two trees.
+apart, `inCall w` says that `w` is inside a call bracket (§4), and `step w w'` says that `w'`
+keeps what no rule may change of `w`, at any level, `writes` and call brackets included.
+`Within.lift` raises a tree to a higher effect, and `Within.bind` composes two trees.
 `pure_reads_alike` gives `pure` its meaning: two readings of a `pure` tree from the same heap and
 from worlds that `immEq` relates give the same result, when the answers of its regions can't tell
 such worlds apart (`EnvImm`). A `pure` tree also makes no oracle choice.

@@ -17,7 +17,9 @@ only the new cell (`Modules.cell?_withCell_eq`, `Modules.cell?_withCell_self`), 
 worlds that a `pure` operation can't tell apart so (`immEq_withCell`).  `Same` is a preorder
 (`Same.refl`, `Same.trans`), which makes Python's world a `WorldSpec` (`spec`).  A new object, or
 a change of an object made since the start, keeps `Same` and `ImmEq` (`same_allocObj`,
-`immEq_allocObj`, `same_updObj`, `immEq_updObj`).
+`immEq_allocObj`, `same_updObj`, `immEq_updObj`).  `Frozen` is a preorder (`Frozen.refl`,
+`Frozen.trans`), and a new object, or a change of an object that keeps its class and a tuple's
+items, keeps it (`frozen_allocObj`, `frozen_updObj`).
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -50,10 +52,27 @@ theorem Same.trans {s : Start} {w₁ w₂ w₃ : World σ} (h₁ : Same s w₁ w
   ⟨Nat.le_trans h₁.1 h₂.1, fun id o hid ho => h₂.2.1 id o hid (h₁.2.1 id o hid ho),
     h₁.2.2.1.trans h₂.2.2.1, h₂.2.2.2.1.trans h₁.2.2.2.1, h₂.2.2.2.2.trans h₁.2.2.2.2⟩
 
-/-- Python's world, for the effects. -/
+/-- Every world keeps its own objects: `Frozen` is reflexive, as a read-only update needs. -/
+theorem Frozen.refl (w : World σ) : Frozen w w := fun _ o h => ⟨o, h, rfl, fun _ h => h⟩
+
+/-- `Frozen` is transitive, so that a run of updates keeps the objects of the world before the
+first. -/
+theorem Frozen.trans {w₁ w₂ w₃ : World σ} (h₁ : Frozen w₁ w₂) (h₂ : Frozen w₂ w₃) :
+    Frozen w₁ w₃ := fun id o h =>
+  let ⟨o₂, h₂', hc₂, ht₂⟩ := h₁ id o h
+  let ⟨o₃, h₃, hc₃, ht₃⟩ := h₂ id o₂ h₂'
+  ⟨o₃, h₃, hc₃.trans hc₂, fun xs hx => ht₃ xs (ht₂ xs hx)⟩
+
+/-- An update that leaves the store as it is keeps every object. -/
+theorem Frozen.of_store {w w' : World σ} (h : w'.store = w.store) : Frozen w w' := by
+  rw [Frozen, h]; exact Frozen.refl w
+
+/-- Python's world, for the effects: at every level, no update changes an existing object's class
+or a tuple's payload (`Frozen`). -/
 def spec : Effects.WorldSpec (World σ) Start :=
   { immEq := ImmEq, same := Same, same_refl := Same.refl,
-    same_trans := fun _ _ _ _ => Same.trans, inCall := HasInCall.inCall }
+    same_trans := fun _ _ _ _ => Same.trans, inCall := HasInCall.inCall,
+    step := Frozen, step_refl := Frozen.refl }
 
 /-- Adding a cell keeps every entry and every cell of the table. -/
 theorem Modules.extends_withCell (m : Modules σ) (module name : String) (obj : ObjId)
@@ -262,6 +281,27 @@ theorem immEq_updObj {s : Start} {id : ObjId} (hid : s.storeSize ≤ id) (f : Ob
     have hne : id ≠ id' := Nat.ne_of_gt (Nat.lt_of_lt_of_le hid' hid)
     rw [ObjStore.get?_update_ne _ _ hne, ObjStore.get?_update_ne _ _ hne]
     exact ho id' hid'
+
+/-- An allocation keeps every object. -/
+theorem frozen_allocObj (o : Obj σ) (w : World σ) : Frozen w (w.allocObj o) := by
+  intro id o' h
+  have hlt : id < w.store.size := by
+    simp only [ObjStore.get?, ObjStore.size] at h ⊢
+    exact (Array.getElem?_eq_some_iff.mp h).1
+  exact ⟨o', by simp only [World.allocObj]; rw [ObjStore.get?_alloc_lt _ _ hlt]; exact h, rfl,
+    fun _ h => h⟩
+
+/-- **A change of an object that keeps its class and a tuple's items keeps every object.** -/
+theorem frozen_updObj {id : ObjId} {f : Obj σ → Obj σ} (hf : ∀ o, Obj.Frozen o (f o))
+    (w : World σ) : Frozen w (w.updObj id f) := by
+  intro id' o h
+  simp only [World.updObj]
+  by_cases he : id = id'
+  · subst he
+    rw [ObjStore.get?_update_self, h]
+    exact ⟨f o, rfl, hf o⟩
+  · rw [ObjStore.get?_update_ne _ _ he]
+    exact ⟨o, h, rfl, fun _ h => h⟩
 
 end
 
