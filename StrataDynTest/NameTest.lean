@@ -5,14 +5,17 @@
 -/
 module
 public import StrataDyn.NameProps
+public import StrataDyn.WF
 meta import StrataDyn.Name
+meta import StrataDyn.WF
 
 set_option autoImplicit false
 
-/-! # `Name` ordering, in the kernel and in compiled code
+/-! # `Name` ordering and duplicates, in the kernel and in compiled code
 
 Checks that `Name.cmpStr` gives the same results under `decide` and in compiled code, on
-prefixes, digits and multi-byte code points. -/
+prefixes, digits and multi-byte code points, and that `Name.decNodup` does on names that share
+prefixes. -/
 
 namespace Strata.Dyn.NameTest
 
@@ -47,6 +50,18 @@ def cases : List (String × String) :=
 #guard_msgs in
 #eval IO.println (cases.map fun (a, b) =>
   match Name.cmpStr a b with | .lt => "lt" | .eq => "eq" | .gt => "gt")
+
+/-! `Name.decNodup`: the kernel reduces a `NameSet`, and compiled code, which runs a hash set
+(`@[csimp]`), gives the same answers. -/
+
+def nodupCases : List (Array Name) :=
+  [#[], #[py "a", py "b", .num (py "a") 0, .str (py "a") "b"], #[py "a", .num (py "a") 0, py "a"],
+   #[.num .base 1, .num .base 1]]
+
+example : nodupCases.map (fun ns => (Name.decNodup ns).decide) = [true, true, false, false] := by
+  decide
+
+#guard nodupCases.map (fun ns => (Name.decNodup ns).decide) == [true, true, false, false]
 
 /-! The order is lawful. -/
 

@@ -14,6 +14,7 @@ public import StrataDyn.ContractRegion
 public import StrataDyn.ContractRegionProps
 -- The instances evaluate the environment representation at code-generation time.
 import StrataDyn.Env.WF
+import Std.Data.HashSet.Lemmas
 import all StrataDyn.Util.LabelMapProps
 import all StrataDyn.DomComplete
 
@@ -591,9 +592,41 @@ theorem ValDecl.idBound_le_iff {env : Env Unit} (ds : List (ValDecl env)) (n : N
   simp [ValDecl.idBound, ValDecl.foldl_le_iff]
 
 -- Through a `NameSet`, which the kernel reduces faster than the list's own `Nodup` check.
+-- Compiled code runs `Name.decNodupHash` instead.
 /-- Deciding that no name occurs twice in `ns`. -/
 @[expose] def Name.decNodup (ns : Array Name) : Decidable ns.toList.Nodup :=
   decidable_of_iff _ NameSet.of?_isSome_iff
+
+/-- `s` with `n` added, or `none` if `n` is in `s` already. -/
+private def Name.insertNew? (s : Std.HashSet Name) (n : Name) : Option (Std.HashSet Name) :=
+  let (seen, s) := s.containsThenInsert n
+  if seen then none else some s
+
+/-- Adding the names of `l` to `s` one at a time succeeds exactly when no name occurs twice in
+`l` and none is in `s` already. -/
+private theorem Name.foldlM_insertNew?_isSome_iff (l : List Name) (s : Std.HashSet Name) :
+    (l.foldlM Name.insertNew? s).isSome = true ↔ l.Nodup ∧ ∀ n ∈ l, n ∉ s := by
+  induction l generalizing s with
+  | nil => simp
+  | cons n l ih =>
+    simp only [List.foldlM_cons, Name.insertNew?, Std.HashSet.containsThenInsert_fst,
+      Std.HashSet.containsThenInsert_snd]
+    by_cases h : n ∈ s
+    · simp [Std.HashSet.contains_iff_mem, h]
+    · simp [Std.HashSet.contains_iff_mem, h, ih, Std.HashSet.mem_insert, List.nodup_cons,
+        forall_and, List.forall_mem_ne, and_assoc, and_left_comm]
+
+-- A `NameSet` computes each name's key, a bignum: cheap for the kernel, costly compiled.
+/-- `Name.decNodup` through a hash set. -/
+def Name.decNodupHash (ns : Array Name) : Decidable ns.toList.Nodup :=
+  decidable_of_iff ((ns.foldlM Name.insertNew? (Std.HashSet.emptyWithCapacity ns.size)).isSome = true) (by
+    rw [← Array.foldlM_toList, Name.foldlM_insertNew?_isSome_iff]
+    simp)
+
+/-- Compiled code decides `Name.decNodup` through a hash set: two decisions of one proposition
+are equal. -/
+@[csimp] theorem Name.decNodup_eq_decNodupHash : @Name.decNodup = @Name.decNodupHash :=
+  funext fun _ => Subsingleton.elim _ _
 
 /-- The rule for a function's blocks: no value is defined twice, regions and contract included,
 and every top-level block is well formed, in the context those definitions give, against the
