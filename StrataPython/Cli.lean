@@ -29,7 +29,7 @@ public import StrataPython.Specs.ToLaurel
 public import StrataPython.ReadPython
 
 public import StrataDDM.Util.IO
-import Strata.DL.SMT.StringLit
+import Strata.Languages.SMT.StringLit
 
 /-! # Python CLI command definitions
 
