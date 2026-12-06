@@ -76,7 +76,7 @@ private theorem scalar_law {K : Signature} {V : Vars} {ks : Array Kind} (name : 
     (hK : ∀ p ∈ (CoreTypesTest.scalar (kinds := ks) name).uses, K p.1 p.2)
     (args : TypeExpr.Arguments (Value K V) ks) (c : Constructors) (vs : TyIdentifier → Type) :
     core c vs ((CoreTypesTest.scalar name).apply hK args).val = app c name [] := by
-  simp only [CoreTypesTest.scalar, Ty.app, core, List.map_nil]
+  simp only [CoreTypesTest.scalar, Ty.app, core.eq_3, List.map_nil]
 
 /-- A list variable is spliced, not interpreted as a single type. -/
 example (A B : Type) :

@@ -293,10 +293,15 @@ result.  A `requires` clause is a condition that the caller establishes at each 
 state at the call.  An `ensures` clause, in the state at return, is a promise that holds at every
 exit of a defined function; a `free` one is assumed after every call and never checked.  Among
 clauses, only `ensures` applies `base.old`, which reads the state at the call.  No clause changes
-the state.  The clauses are evaluated in order, the `requires` clauses at the call and the `ensures`
-clauses at an exit, each only when every earlier clause returned true.  A failure in a clause
-gives `false`, or `true` in a `free` one, so a failure never makes a clause hold, nor a free
-clause assume anything.
+the state.  The `requires` clauses are checked in order at the call, and a defined function's
+`ensures` clauses in order at each exit: the first that does not hold decides, and fails the call
+or the exit when it is not well defined or false, so a clause may rely on the earlier ones.  After
+a call, the caller relies on each `ensures` clause on its own: a checked one holds, and a free one
+holds or is not well defined, so a free clause that is not well defined assumes nothing, and a
+later one is still assumed.  A failure in a clause gives `false`, or `true` in a `free` one, so a
+failure never makes a clause hold, nor a free clause assume anything.  A run checks no clause;
+`docs/Dyn.md` ("What clauses mean") gives what clauses mean to a verifier, with a clause that
+reaches a false assumption or a gap.
 
 A `reads` or `writes` clause is a frame: the union of its entries' sets of locations, each entry a
 cell among the parameters or a frame region (`FrameEntry`).  A frame region runs in the state at

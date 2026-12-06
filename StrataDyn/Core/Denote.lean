@@ -42,7 +42,7 @@ public section
 abbrev Constructors := String → List Type → Type
 
 /-- Core's built-in carriers; custom constructors cannot override them. -/
-def app (custom : Constructors) : String → List Type → Type
+@[expose] def app (custom : Constructors) : String → List Type → Type
   | "bool", [] => Bool
   | "int", [] => Int
   | "real", [] => Strata.Util.Real
@@ -57,7 +57,7 @@ def app (custom : Constructors) : String → List Type → Type
   | name, args => custom name args
 
 /-- A compositional Core interpretation, with arbitrary carriers for free type variables. -/
-def core (custom : Constructors) (vars : TyIdentifier → Type) : LMonoTy → Type
+@[expose] def core (custom : Constructors) (vars : TyIdentifier → Type) : LMonoTy → Type
   | .ftvar v => vars v
   | .bitvec n => BitVec n
   | .tcons name args => app custom name (args.map (core custom vars))
@@ -119,7 +119,7 @@ private theorem splice_map (custom : Constructors) (vars : TyIdentifier → Type
 
 /-- Dyn's generated nominal names cannot select a built-in Core carrier: each starts with `$`,
     which no built-in carrier's name does. -/
-private theorem app_typeName (custom : Constructors) (n : Name) (ts : List Type) :
+theorem app_typeName (custom : Constructors) (n : Name) (ts : List Type) :
     app custom (typeName n) ts = custom (typeName n) ts := by
   have hhead := head_typeName n
   unfold app
@@ -178,19 +178,19 @@ theorem preserves_tyDenote {α : Type} {env : Env α} (policy : Policy)
     (preserves policy dyn custom _ laws hK s ds hs t)
 
 /-- The product of a constructor's fields, including the nullary constructor. -/
-def fields (types : List Type) : Type := types.foldr Prod Unit
+@[expose] def fields (types : List Type) : Type := types.foldr Prod Unit
 
 /-- The sum of the constructor alternatives. -/
-def alternatives (types : List Type) : Type := types.foldr Sum Empty
+@[expose] def alternatives (types : List Type) : Type := types.foldr Sum Empty
 
 /-- One unfolding of a Dyn declaration under an independent interpretation of its fields. -/
-def dynBody {α : Type} {env : Env α} (dyn : TypeDenote.Constructors env)
+@[expose] def dynBody {α : Type} {env : Env α} (dyn : TypeDenote.Constructors env)
     (d : Env.Datatype env) (ds : TypeDenote.Assignment (TyParam.kinds d.decl.params)) : Type :=
   alternatives (d.ctors.toList.map fun c =>
     fields (c.args.toList.map fun p => TypeDenote.denote dyn ds (k := .type) p.type))
 
 /-- One unfolding of an emitted Core declaration, with recursive references left as carriers. -/
-def coreBody (custom : Constructors) (vars : TyIdentifier → Type) (d : LDatatype Unit) : Type :=
+@[expose] def coreBody (custom : Constructors) (vars : TyIdentifier → Type) (d : LDatatype Unit) : Type :=
   alternatives (d.constrs.map fun c => fields (c.args.map fun p => core custom vars p.2))
 
 /-- Preservation of one unfolding of every member of every emitted block, for arbitrary

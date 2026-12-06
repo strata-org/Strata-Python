@@ -222,29 +222,57 @@ environment are trusted too: each operation's effect, and the rule in **Failures
 any trusted assumption, a `free ensures` clause that is false makes every proof that relies on it
 vacuous.
 
-**What clauses mean.** A clause denotes the `base.Bool` that its region returns.
+**What clauses mean.** A run of a module ignores its contracts (§4, "Running a module"): it
+checks no clause and no frame, and skips every loop invariant. What follows is what contracts
+mean to a verifier, as the contract semantics states it (§5, "What contracts mean"). A clause
+denotes the `base.Bool` that its region returns where the region is well defined (below). The
+clause *holds* when that value is true, and is *refuted* when it is false.
 
-* The `requires` clauses are evaluated in order, in the state at the call. The call satisfies
-  them when each returns true. A later clause is evaluated only when the earlier ones returned
-  true, so it may rely on them.
-* The `ensures` clauses are evaluated in order at an exit, with the result. Clause *k* is
-  evaluated only when every `requires` clause returned true at the call, and `ensures` clauses 0
-  to *k*−1 returned true at this exit. An `ensures` clause relies on the `requires` clauses as
+* The `requires` clauses are checked in order, in the state at the call. The call satisfies
+  them when each holds. The first that does not hold decides: if it is not well defined or is
+  refuted, the call fails there, and the failure is the caller's. A later clause matters only
+  when the earlier ones held, so it may rely on them.
+* A defined function's `ensures` clauses are checked in order at each exit, with the result, in
+  calls that satisfied every `requires` clause. The first that does not hold decides: if it is
+  not well defined or is refuted, the exit fails, and the failure is the function's. So a later
+  clause may rely on the earlier ones. When every clause holds, the exit checks the function's
+  `writes` frame (**Frames**, below). An `ensures` clause relies on the `requires` clauses as
   facts about the state at the call, not after it. For example, `requires len(xs) > 0` does not
   make `ensures xs[0] >= 0` well defined, since the call may empty `xs`.
+* After a call, the caller relies on each `ensures` clause on its own: a checked one holds, and a
+  free one holds or is not well defined. So a free clause that is not well defined assumes
+  nothing, and does not keep a later one from being assumed: where free clause 0 is not well
+  defined and free clause 1 is refuted, the call does not return that result. A free clause may
+  rely on an earlier one only where that one is well defined.
 * An `ensures` clause takes the function's result, of its return type. The core fixes no
   convention for exceptions. For Python, the result is a `base.Except(py.Value, py.Value)`, so a
   clause may state what holds when the function raises.
 * A contract does not state whether a function terminates. An `ensures` clause holds at every
   exit, and a call may also not return.
-* A region is *well defined* in a state when, run there, it reaches no `unreachable`, terminates,
-  returns, on every run, the same value, up to the identity of the objects that the run
-  allocates, and every `calls` operation in it changes no state. An operation's meaning may
-  assume something of its operands, such as that an index is in range. Where the assumption
-  fails, the result is not defined, and a region that applies the operation there is not well
-  defined. A consumer, such as a verifier, relies on nothing from a region that it cannot show
-  well defined: it assumes nothing from it, and a check of it fails. This holds for every kind of
-  contract region, so an ill-defined region can only lose information.
+* A region that is not unsupported (below) is *well defined* in a state when, run there, it
+  terminates and returns the same value on every run, equal as values, not only up to what the
+  runs allocate. It is not well defined when some run reaches `unreachable` or another failure
+  that no failure successor takes, reaches an assumption that is false, does not terminate, or
+  returns another value. An operation's meaning may assume something of its operands, such as
+  that an index is in range. Where the assumption fails, the result is not defined, and a region
+  that applies the operation there is not well defined. A consumer, such as a verifier, relies on
+  nothing from a region that it cannot show well defined: it assumes nothing from it, and a check
+  of it fails. This holds for every kind of contract region, so an ill-defined region can only
+  lose information.
+* An assumption in a region, such as a downcast, is part of the region's domain, as an
+  operation's assumption about its operands is: where it is false the region is not well defined.
+  So a checked clause fails there and a free one assumes nothing; a strict quantifier whose body
+  is not well defined at some index is not well defined, while a tolerant one ignores that index;
+  and a false assumption in a `base.old`'s region makes the region around it not well defined. In
+  a body, an `assume` makes a path infeasible (§4); in a contract region it does not, so a
+  contract never discharges a check by assuming what is false.
+* A region is *unsupported*, whatever its other runs do, when some run of it reaches a semantic
+  gap, allocates a cell, binds a closure's argument, makes a call (through `base.callCode` or a
+  `calls` operation), havocs the state, writes a cell or changes the world: the contract semantics
+  gives it no value. Where the first clause of a check that does not hold is unsupported, the run
+  ends unsupported there, which counts as a failure, never as the clause holding. After a call,
+  where an `ensures` clause or the frame is unsupported at some result, the caller's run ends
+  unsupported at the call.
 
 **Failures in contracts.** An operation that fails transfers to its failure successor. In
 a `requires` clause or a checked `ensures` clause, a failure gives `false`. In a `free ensures`
@@ -306,14 +334,18 @@ func @m.f(%x.0 : base.Int, %y.0 : base.Int) -> base.Int
 the state at the call. If the region returns `ok(v)`, the operation returns `v`. If it returns
 `error(x)`, the operation transfers to `err` with `x`, so a failure in the region gives the
 clause's failure value. An object that it returns is the same object, and reading it afterwards
-reads the state at the exit. A read, in the state at the call, of an object allocated during the
-call is not well defined. An `old` nested in an `old` also runs in the state at the call. A
-parameter of an enclosing region, such as a quantifier's binder, may hold a value of the state at
-the exit, such as an object that the call allocated; an `old` that reads that object is then not
-well defined. A value that the region uses from outside it keeps its value, so the result of
-`base.old` is a value of the state at the call only when its region uses no such parameter. An
-object that the region allocates is new at the exit too: it is none of the objects of the state at
-the exit, and it holds there what the region gave it. The checker asks two things of `base.old`:
+reads the state at the exit. In the intended object semantics, a read, in the state at the call,
+of an object allocated during the call is not well defined. For a cell, the contract semantics
+agrees: a read of a cell that the state at the call does not hold fails. An `old` nested in an
+`old` also runs in the state at the call. A parameter of an enclosing region, such as a
+quantifier's binder, may hold a value of the state at the exit, such as an object that the call
+allocated; an `old` that reads that object is then such a read. A value that the region uses from
+outside it keeps its value, so the result of `base.old` is a value of the state at the call only
+when its region uses no such parameter. In the intended object semantics, an object that the
+region allocates is new at the exit too: it is none of the objects of the state at the exit, and
+it holds there what the region gave it. The contract semantics gives such a region no value: an
+allocation, a cell write or an update that changes the world, in a contract region or inside
+`base.old`, is unsupported (**What clauses mean**). The checker asks two things of `base.old`:
 
 * It appears only in an `ensures` clause or a loop invariant (**Loop invariants**, below), at any
   depth. The body outside its loop invariants, the `requires` clauses and the frame regions never
@@ -496,11 +528,21 @@ through `Body.loopRoles` (**Canonical form**, below). Here, `i ≥ 0` holds each
 
 What invariants mean:
 
-* Each time control enters the block, its invariants are evaluated in order, in the state at that
-  entry, each one only when the earlier ones returned true. The program satisfies them when each
-  one returns true. This holds only in runs whose call of the enclosing function satisfied every
-  `requires` clause, and an invariant and its `old` regions may rely on those clauses as facts
-  about the state at the call.
+* Each time control enters the block, each of its invariants is a claim about the state at that
+  entry, and never stops the run. The program satisfies an invariant when it holds there. It
+  *fails* at an entry where its region is not true: not well defined, as where an assumption in
+  it is false, refuted or unsupported (**What clauses mean**, above). Each invariant is read on its
+  own: it fails only where its *guards* hold, invariants of its block. The translation that
+  states the invariants, a front end or a later stage, supplies its guards, and which invariants
+  are owed, so that their failures must be kept (`Heads`, in `StrataDyn/ContractSem/Link.lean`);
+  the contract semantics takes any guards. The policy a translation is to follow: an invariant
+  that it makes from a check is owed, and its guards are the invariants it made earlier at that
+  head; a source's invariant is not owed and is no invariant's guard, so a false one does not hide
+  the failure of an owed invariant after it.
+  Nothing in the semantics enforces the policy: an invariant given as a guard that does not hold
+  hides the failure it guards. This holds only in runs whose call of the enclosing function
+  satisfied every `requires` clause, and an invariant and its `old` regions may rely on those
+  clauses as facts about the state at the call.
 * The region sees what is in scope at the block's start: the block's parameters, bound as at that
   entry, and the values defined above the block in the dominator tree. It sees nothing that the
   block defines. No instruction uses an invariant's `()` result, so dropping an invariant leaves
@@ -515,18 +557,21 @@ What invariants mean:
   parameter of an enclosing region, such as a quantifier's binder, may still hold a value of the
   state at the block's entry, such as a cell that the body made, and an `old` that reads that
   cell is not well defined. An object that the `old` region returns, read afterwards, is read in
-  the state at the block's entry, and an object that it allocates is none of the objects of that
-  state, and it holds there what the region gave it.
+  the state at the block's entry; in the intended object semantics, an object that it allocates is
+  none of the objects of that state, and it holds there what the region gave it, while the
+  contract semantics leaves such a region unsupported.
 * An invariant states nothing about termination: a loop that never ends satisfies every claim
   about what follows it.
 * A run skips the instruction and never runs its region (its rule in `StrataDyn/Exec/Base.lean`),
-  so the region's effects and allocations never reach the program's state. Linking takes the
-  instruction as the `()` that its rule returns, so the operations in its region need no rule.
+  and so does the contract semantics, which reads the region only as the obligation above, so the
+  region's effects and allocations never reach the program's state. Linking takes the instruction
+  as the `()` that its rule returns, so the operations in its region need no rule.
 
-An invariant is a proof aid, not a claim of its own. A verifier reports a failed check of it, but
-never reports an invariant as a proved property of the program. So a pass may change an invariant,
-as ref-to-reg does when it rewrites a read of a promoted cell, without changing what a proof shows.
-A consumer that uses invariants follows these rules:
+A source's invariant is a proof aid, not a claim of its own. A verifier reports a failed check of
+it, but never reports an invariant as a proved property of the program. So a pass may change
+one, as ref-to-reg does when it rewrites a read of a promoted cell, without changing what a proof
+shows. An owed invariant stands for the check that it was made from, and its failure is that
+check's. A consumer that uses invariants follows these rules:
 
 * At a loop's head, it checks the invariants on every edge into the head, and may assume them at
   the head only if it checks them on each of those edges. In canonical form, those edges leave the
@@ -546,10 +591,10 @@ A consumer that uses invariants follows these rules:
   that the function restores later.
 * Nothing is assumed at a loop's exit: a `break` may leave where an invariant does not hold.
 * A consumer assumes nothing from an invariant that it cannot show well defined (**What clauses
-  mean**). A `calls` operation in it must run no code that changes state.
+  mean**), such as one whose region runs code through a `calls` operation.
 * A pass that doesn't handle the instruction keeps it: `pure` doesn't make an unused result
-  removable (**Effects**). A pass that moves or drops it anyway loses only proofs, never
-  soundness, since every invariant is checked where it is.
+  removable (**Effects**). A pass that moves or drops a source's invariant anyway loses only
+  proofs, never soundness, since every invariant is checked where it is.
 
 **Canonical form.** A contract obligation must sit where every path that should meet it
 passes. A function is in canonical form when each class of obligation has one such block:
@@ -1436,6 +1481,7 @@ certificate, with the lemma `Accounts.bindAll_sat` for `bindAll` (in
 
 This section is about proofs over the runs of linked modules: what a run does when it never
 ends, how the behaviours of two modules compare, and what a run of a certified table may touch.
+Its last part, **What contracts mean**, is about the second semantics, for what a run does not do.
 
 ### Runs and behaviours
 
@@ -1626,6 +1672,62 @@ record the function a closure names, so `Fault.badCall` is not covered.
 model, in which no rule's tree runs: its instructions are the machine's own and its terminators
 are returns. Nothing yet proves
 `LModule.Avoids` for a module that `link` makes from a table.
+
+### What contracts mean
+
+Dyn has two semantics. The machine's relation, above, is the semantics of record for what a
+linked module does when it runs: the pass proofs, the frame theorem and heap safety are stated
+over it. It gives no meaning to what a run does not do or cannot link: an extern, such as a model
+of a library function, which linking rejects; contracts and `base.old`; quantifiers, whose rules
+end a run at a gap; a choice at a type that is not a primitive; a loop invariant as an obligation;
+and a call read by its callee's contract. The *contract semantics* (`StrataDyn/ContractSem/`) is
+a second reading of the same rule trees for those: what contracts mean to a verifier (§1, **What
+clauses mean**), and so what the conversion to Core must keep.
+
+* **What it runs.** One activation of one function of an unlinked module, contracts and externs
+  included, under an interpretation: carriers that may be classical, such as a map as a function
+  and a set of locations as a predicate, one rule per operation, an allocator, and the answers to
+  the logical questions a rule may ask.
+* **Rules.** A rule's tree asks what a machine rule asks, and logical questions that no run
+  answers: the value of a quantifier, any value, whether two values are equal, the state at the
+  call, the locations a value names, any state an unknown operation may leave. The machine's
+  requests are untouched: a machine rule is read as it is, its requests carried over one for one,
+  and only the rules of the operations that are gaps at run time ask the logical questions.
+* **Steps.** The deterministic steps, and the choices: a number, a place for a new cell, a value
+  that holds no ref or closure, a world the interpretation allows. A call checks its `requires`
+  clauses and takes its reply from a *call reading*: by the callee's body, for a chosen set of
+  functions, or by its contract, as any completion that its `ensures` clauses and its `writes`
+  frame allow and that keeps what every call keeps: it satisfies the call law, a parameter of the
+  reading; every live cell stays live with its tag and every captures cell unchanged; and, from
+  sound arguments, the result and the arguments are valid in a sound state. A contract region runs
+  in the same relation, writes nothing and makes no call, and its value is what every run returns.
+* **Ends.** A run completes, fails at a site with a cause and the chain of calls it came up
+  through, ends unsupported (a gap or an ill-typed step, never evidence of safety), or blocks at a
+  false assumption. The semantics has ends and reached configurations, not behaviours: a run that
+  does not end has only its prefixes.
+* **What it does not cover.** A `reads` frame is not read: a function's body may read outside
+  it. A ghost reference has no value, so a contract that names one ends ill-typed.
+* **Theorems.** The link theorem lifts the safety of each function, read with its callees by
+  contract, to the whole program, read by body. It assumes no termination and no proof of any
+  function's contract, but it has premises, about the calls each root makes: no defined function
+  has a free `ensures` clause; the roots are procedures (defined functions that the modular
+  reading reads by contract, not ones of the chosen set), entered where their `requires` clauses
+  hold and their arguments and state are sound; and at each call that the whole program reads by
+  body and the modular reading by contract, the arguments are sound and every completed run of the
+  callee's body keeps what every call keeps (the call law, the live cells with their tags, the
+  captures, a valid result in a sound state). That last premise is what lets a contract stand for
+  a body, and no class of modules discharges it.
+
+The theorem intended between the two, **adequacy**, is its own work: for a closed module that
+links and validates, with its contracts erased, the machine's runs and the contract semantics'
+whole-program runs end the same way, in both directions, at the interpretation that a compatible
+machine model induces (a generated model is meant to be one; an arbitrary abstract model need
+not be, for example one whose Boolean literal is not injective). The direction from the machine's
+ends to the contract semantics' comes first; the reverse is later work. Until it is proved, a
+statement about one semantics says nothing of the other. The interpretation is shaped so that a
+model can induce one: it says what each operation's name links to as a model's index does, keys a
+rule's state as the machine does, chooses where a new cell goes, and may lack the sets of
+locations.
 
 ## 6. Dyn types in Core
 
