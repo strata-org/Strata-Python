@@ -28,12 +28,9 @@ open Proto Builtins
 section
 variable {m : Type → Type 1} {V : Type}
 
-/-- `collections._tuplegetter`. -/
-def tupleGetterCls [PyWrites m V] [PyNew m V] : m V := modelClass tupleGetterSpec
-
 /-- `_tuplegetter(index, doc)`: its slots `__doc__` and `index`. -/
 def newTupleGetter [PyWrites m V] [PyNew m V] (index : Nat) (doc : String) : m V := do
-  PyReads.allocInstance (← tupleGetterCls) .plain #[]
+  PyReads.allocInstance (← tupleGetterDecl.make) .plain #[]
     #[some (strValue (m := m) doc), some (PyPure.imm (m := m) (.int index))]
 
 /-- The index of the `_tuplegetter` `self`; another value raises CPython's descriptor

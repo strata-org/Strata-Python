@@ -158,6 +158,65 @@ def tupleGetterSpec : ClassSpec :=
     cType := true, asBase := .notAcceptable, slots := #["__doc__", "index"], entries,
     gapped := gappedOf "collections._tuplegetter" entries }
 
+/-! ## The classes' declarations
+
+Each model's class of `typing` and `collections` with its metaclass and bases, as it is made
+(`ModelClassDecl`); `ModelClassDecl.all` registers them. -/
+
+/-- `typing._Final`. -/
+def finalDecl : ModelClassDecl := { spec := finalSpec }
+
+/-- `typing._NotIterable`. -/
+def notIterableDecl : ModelClassDecl := { spec := notIterableSpec }
+
+/-- `typing._SpecialForm`. -/
+def specialFormDecl : ModelClassDecl :=
+  { spec := specialFormSpec, bases := [finalDecl, notIterableDecl] }
+
+/-- `typing._BaseGenericAlias`. -/
+def baseGenericAliasDecl : ModelClassDecl := { spec := baseGenericAliasSpec, bases := [finalDecl] }
+
+/-- `typing._GenericAlias`. -/
+def genericAliasDecl : ModelClassDecl :=
+  { spec := genericAliasSpec, bases := [baseGenericAliasDecl] }
+
+/-- `typing._SpecialGenericAlias`. -/
+def specialGenericAliasDecl : ModelClassDecl :=
+  { spec := specialGenericAliasSpec, bases := [notIterableDecl, baseGenericAliasDecl] }
+
+/-- `typing._TupleType`. -/
+def tupleTypeDecl : ModelClassDecl :=
+  { spec := tupleTypeSpec, bases := [specialGenericAliasDecl] }
+
+/-- `typing._UnionGenericAlias`. -/
+def unionGenericAliasDecl : ModelClassDecl :=
+  { spec := unionGenericAliasSpec, bases := [notIterableDecl, genericAliasDecl] }
+
+/-- `typing.ForwardRef`. -/
+def forwardRefDecl : ModelClassDecl := { spec := forwardRefSpec, bases := [finalDecl] }
+
+/-- `typing._AnyMeta`, a metaclass. -/
+def anyMetaDecl : ModelClassDecl := { spec := anyMetaSpec, bases := [.builtin .type] }
+
+/-- `typing.Any`, of the metaclass `typing._AnyMeta`. -/
+def anyDecl : ModelClassDecl := { spec := anySpec, mcls := anyMetaDecl }
+
+/-- `typing._TypedDictMeta`, a metaclass. -/
+def typedDictMetaDecl : ModelClassDecl := { spec := typedDictMetaSpec, bases := [.builtin .type] }
+
+/-- `typing._TypedDict`, made by `type.__new__(_TypedDictMeta, 'TypedDict', (), {})`. -/
+def typedDictDecl : ModelClassDecl := { spec := typedDictSpec, mcls := typedDictMetaDecl }
+
+/-- `typing.NamedTupleMeta`, a metaclass. -/
+def namedTupleMetaDecl : ModelClassDecl :=
+  { spec := namedTupleMetaSpec, bases := [.builtin .type] }
+
+/-- `typing._NamedTuple`, made by `type.__new__(NamedTupleMeta, 'NamedTuple', (), {})`. -/
+def namedTupleDecl : ModelClassDecl := { spec := namedTupleSpec, mcls := namedTupleMetaDecl }
+
+/-- `collections._tuplegetter`. -/
+def tupleGetterDecl : ModelClassDecl := { spec := tupleGetterSpec }
+
 /-- The special forms of `typing` that the model has. -/
 def specialForms : List String := ["Optional", "Union", "NotRequired", "Required", "TypeGuard"]
 

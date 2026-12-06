@@ -78,6 +78,12 @@ def unionSpec : ClassSpec where
     #[.str "__doc__" "Represent a PEP 604 union type\n\nE.g. for int | str"]
   gapped := #["__new__", "__args__", "__parameters__"]
 
+/-- `types.GenericAlias`, as it is made (`ModelClassDecl`). -/
+def gaDecl : ModelClassDecl := { spec := gaSpec }
+
+/-- `types.UnionType`, as it is made. -/
+def unionDecl : ModelClassDecl := { spec := unionSpec }
+
 section
 variable {m : Type → Type 1} {V : Type}
 
@@ -247,11 +253,11 @@ def newGenericAlias [PyWrites m V] [PyNew m V] (origin item : V) : m V := do
     PyPure.gap "a GenericAlias whose arguments are an instance of a subclass of tuple"
   let args := if (← PyPure.immView item) matches some (.tuple _) then item
     else PyPure.imm (m := m) (.tuple #[item])
-  PyPure.allocObj (← modelClass gaSpec) (.opaque gaTag #[origin, args])
+  PyPure.allocObj (← gaDecl.make) (.opaque gaTag #[origin, args])
 
 /-- `make_union(args)`: a new `UnionType` of the arguments `xs`. -/
 def newUnion [PyWrites m V] [PyNew m V] (xs : Array V) : m V := do
-  PyPure.allocObj (← modelClass unionSpec) (.opaque unionTag #[PyPure.imm (m := m) (.tuple xs)])
+  PyPure.allocObj (← unionDecl.make) (.opaque unionTag #[PyPure.imm (m := m) (.tuple xs)])
 
 /-- **`_Py_union_type_or(a, b)`**, `a | b` for `None`, classes, `GenericAlias`es and `UnionType`s:
 `NotImplemented` for any other operand; else the union of their items, or `a` (`None` as

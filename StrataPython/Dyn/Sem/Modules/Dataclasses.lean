@@ -83,16 +83,34 @@ def fieldSpec : ClassSpec :=
     (#[.native "__set_name__" (dcKey "Field.__set_name__") .function, .strs "__slots__" fieldSlots] ++
       (fieldSlots.filter (· != "metadata")).map Entry.slot)
 
+/-! ## The classes' declarations
+
+Each model's class of `dataclasses` with its metaclass and bases, as it is made
+(`ModelClassDecl`). -/
+
+/-- `dataclasses.FrozenInstanceError`, whose base is `frozenErrorBase`. -/
+def frozenErrorDecl : ModelClassDecl :=
+  { spec := frozenErrorSpec, bases := [.builtin frozenErrorBase] }
+
+/-- `dataclasses._MISSING_TYPE`. -/
+def missingTypeDecl : ModelClassDecl := { spec := missingTypeSpec }
+
+/-- `dataclasses._HAS_DEFAULT_FACTORY_CLASS`. -/
+def hasFactoryDecl : ModelClassDecl := { spec := hasFactorySpec }
+
+/-- `dataclasses._FIELD_BASE`. -/
+def fieldBaseDecl : ModelClassDecl := { spec := fieldBaseSpec }
+
+/-- `dataclasses._DataclassParams`. -/
+def paramsDecl : ModelClassDecl := { spec := paramsSpec }
+
+/-- `dataclasses.Field`. -/
+def fieldDecl : ModelClassDecl := { spec := fieldSpec }
+
 section
 variable {m : Type → Type 1} {V : Type}
 
 /-! ## The classes and the module's objects -/
-
-/-- `dataclasses.FrozenInstanceError`, whose base is `frozenErrorBase`. -/
-def frozenErrorCls [PyWrites m V] [PyNew m V] : m V :=
-  modelClassWith frozenErrorSpec (typeV (m := m)) #[PyPure.imm (m := m) (.builtin frozenErrorBase)]
-
-
 
 /-- The index of the slot `name` of `Field` in its instances. -/
 def fieldSlot (name : String) : Nat := ((sortedNames fieldSlots).idxOf? name).getD 0
@@ -122,7 +140,7 @@ def newField [PyWrites m V] [PyNew m V] (default factory init repr hash compare 
       ("repr", repr), ("hash", hash), ("init", init), ("compare", compare), ("metadata", none),
       ("kw_only", kwOnly), ("_field_type", none)]
   let slots := (sortedNames fieldSlots).map fun n => if n == "metadata" then Option.none else byName.lookup n
-  PyReads.allocInstance (← modelClass fieldSpec) .plain #[] slots
+  PyReads.allocInstance (← fieldDecl.make) .plain #[] slots
 
 /-- Whether `v` is an exact `bool`, the only kind of option that the model takes: CPython reads an
 option's truth several times, which could run user code. -/
@@ -449,7 +467,7 @@ def getField [PyWrites m V] [PyNew m V] (cls : V) (mod : String) (name : String)
   let missing ← modelGlobal "dataclasses" "MISSING"
   let default ← getAttrOr cls name missing
   useBuiltin "isinstance"
-  let fieldCls ← modelClass fieldSpec
+  let fieldCls ← fieldDecl.make
   let f ← if ← isinstanceN dispatchDepth default fieldCls then do
       if !(← isSubclass (← PyReads.classOf default) fieldCls) then
         PyPure.gap "a dataclass default that passes for a Field through __class__ is not modelled yet"
@@ -661,11 +679,11 @@ def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := 
       | some (.str t) => pure t.s
       | _ => PyPure.gap "a dataclass module whose __name__ is not a str is not modelled yet"
     | Option.none => PyPure.gap "a dataclass module without __name__ is not modelled yet"
-  let params ← PyReads.allocInstance (← modelClass paramsSpec) .plain #[]
+  let params ← PyReads.allocInstance (← paramsDecl.make) .plain #[]
     ((sortedNames paramsSlots).map fun n => (optionNames.idxOf? n).bind (opts[·]?))
   setAttr cls "__dataclass_params__" (some params)
   -- The fields of the dataclass bases, in reverse MRO order.
-  let fieldCls ← modelClass fieldSpec
+  let fieldCls ← fieldDecl.make
   let put (xs : Array (String × V)) (n : String) (v : V) : Array (String × V) :=
     match xs.findIdx? (·.1 == n) with
     | some i => xs.set! i (n, v)
@@ -785,7 +803,7 @@ def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := 
         raiseBuiltin "TypeError"
           s!"Cannot overwrite attribute {name} in class {cd.name}. Consider using functools.total_ordering"
   if frozen then
-    let fe ← frozenErrorCls
+    let fe ← frozenErrorDecl.make
     for name in ["__setattr__", "__delattr__"] do
       if ← setNewAttribute cls name
           (← genFunction { mkInfo (fields.map (·.1)) with frozenError := some fe } funcModule
@@ -844,7 +862,7 @@ def replaceBody [PyWrites m V] [PyNew m V] (obj changes : V) : m V := pyFrame do
     raiseBuiltin "TypeError" "replace() should be called on dataclass instances"
   let fs ← getAttr obj "__dataclass_fields__"
   if !(← isDict fs) then PyPure.gap "replace of a dataclass whose __dataclass_fields__ is not a dict"
-  let fieldCls ← modelClass fieldSpec
+  let fieldCls ← fieldDecl.make
   let classvar ← modelGlobal "dataclasses" "_FIELD_CLASSVAR"
   liveWalk fs fun _ f => do
     if !(← isSubclass (← PyReads.classOf f) fieldCls) then
@@ -942,20 +960,20 @@ def importDataclasses [PyWrites m V] [PyNew m V] (_self _args _kwargs : V) : m V
     PyPure.gap "an import of dataclasses after the program changed the builtins is not modelled yet"
   let fn (name : String) : m V :=
     allocNative { key := dcKey name, kind := .function, name, qualname := name, «module» := "dataclasses" }
-  let missingCls ← modelClass missingTypeSpec
-  let factoryCls ← modelClass hasFactorySpec
-  let fieldBase ← modelClass fieldBaseSpec
+  let missingCls ← missingTypeDecl.make
+  let factoryCls ← hasFactoryDecl.make
+  let fieldBase ← fieldBaseDecl.make
   let fieldKind (n : String) : m V :=
     PyReads.allocInstance fieldBase .plain #[("name", strValue (m := m) n)] #[]
   let attrs : Array (String × V) := #[("__name__", strValue (m := m) "dataclasses"),
-    ("dataclass", ← fn "dataclass"), ("field", ← fn "field"), ("Field", ← modelClass fieldSpec),
-    ("FrozenInstanceError", ← frozenErrorCls), ("replace", ← fn "replace"),
+    ("dataclass", ← fn "dataclass"), ("field", ← fn "field"), ("Field", ← fieldDecl.make),
+    ("FrozenInstanceError", ← frozenErrorDecl.make), ("replace", ← fn "replace"),
     ("MISSING", ← PyReads.allocInstance missingCls .plain #[] #[]), ("_MISSING_TYPE", missingCls),
     ("_HAS_DEFAULT_FACTORY", ← PyReads.allocInstance factoryCls .plain #[] #[]),
     ("_HAS_DEFAULT_FACTORY_CLASS", factoryCls),
     ("_FIELD", ← fieldKind "_FIELD"), ("_FIELD_CLASSVAR", ← fieldKind "_FIELD_CLASSVAR"),
     ("_FIELD_INITVAR", ← fieldKind "_FIELD_INITVAR"), ("_FIELD_BASE", fieldBase),
-    ("_DataclassParams", ← modelClass paramsSpec),
+    ("_DataclassParams", ← paramsDecl.make),
     ("_FIELDS", strValue (m := m) "__dataclass_fields__"),
     ("_PARAMS", strValue (m := m) "__dataclass_params__"),
     ("_POST_INIT_NAME", strValue (m := m) "__post_init__")]

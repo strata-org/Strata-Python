@@ -21,8 +21,9 @@ what they share:
 
 * `lookupAttr?`, CPython's `_PyObject_LookupAttr`: an attribute read whose `AttributeError` means
   "none";
-* the store classes that these models make, once per run (`modelClass`), with their methods as
-  native functions, and the receiver of such a method (`nativeRecv`).
+* the store classes that these models make, once per run, each from its declaration
+  (`ModelClassDecl`, `ModelClassRef.make`), with their methods as native functions, and the
+  receiver of such a method (`nativeRecv`).
 -/
 
 namespace StrataPython.Dyn.Sem.Modules
@@ -412,9 +413,87 @@ def modelClassWith [PyWrites m V] [PyNew m V] (spec : ClassSpec) (mcls : V) (bas
   PyReads.moduleAdd key mod
   pure c
 
-/-- The class that `spec` describes, a class of `type` with the base `object` (`modelClassWith`). -/
-def modelClass [PyWrites m V] [PyNew m V] (spec : ClassSpec) : m V :=
-  modelClassWith spec (PyPure.imm (m := m) (.builtin .type)) #[PyPure.imm (m := m) (.builtin .object)]
+end
+
+/-- A class that a model's class names as its metaclass or one of its bases: a builtin class, or
+another model's class with its own spec, metaclass and bases. -/
+inductive ModelClassRef where
+  | builtin (b : Builtin)
+  | model (spec : ClassSpec) (mcls : ModelClassRef) (bases : List ModelClassRef)
+
+/-- A model's class as `modelClassWith` makes it: its spec, its metaclass and its bases, each a
+builtin class or another model's class.  The registry of every one is `ModelClassDecl.all`
+(`Modules/ModelClasses.lean`), and each class is made from its declaration
+(`ModelClassRef.make`). -/
+structure ModelClassDecl where
+  spec : ClassSpec
+  mcls : ModelClassRef := .builtin .type
+  bases : List ModelClassRef := [.builtin .object]
+
+/-- The declaration as a reference, for a class whose metaclass or base it is. -/
+def ModelClassDecl.ref (d : ModelClassDecl) : ModelClassRef := .model d.spec d.mcls d.bases
+
+/-- A declaration where a reference is expected: its reference. -/
+instance : Coe ModelClassDecl ModelClassRef := ⟨ModelClassDecl.ref⟩
+
+/-- **A class by its key**: a builtin class, or a model's class by its module and qualified name,
+the key under which `modelClassWith` keeps it in a run (`modelClassModule`). -/
+inductive ModelClassKey where
+  | builtin (b : Builtin)
+  | model (mod qualname : String)
+  deriving DecidableEq
+
+/-- The key of the class that `r` names. -/
+def ModelClassRef.key : ModelClassRef → ModelClassKey
+  | .builtin b => .builtin b
+  | .model spec _ _ => .model spec.module spec.qualname
+
+/-- The shape of `r`: its key, and the keys of its metaclass and of its bases, in order. -/
+def ModelClassRef.shape : ModelClassRef → ModelClassKey × List ModelClassKey
+  | .builtin b => (.builtin b, [])
+  | .model spec mcls bases => (.model spec.module spec.qualname, (mcls :: bases).map (·.key))
+
+mutual
+/-- The model's classes in the tree of `r`: `r` if it is one, then those of its metaclass and of
+its bases. -/
+def ModelClassRef.models : ModelClassRef → List ModelClassRef
+  | .builtin _ => []
+  | .model spec mcls bases =>
+    .model spec mcls bases :: (mcls.models ++ ModelClassRef.modelsAll bases)
+
+/-- The model's classes in the trees of `rs`, in order. -/
+def ModelClassRef.modelsAll : List ModelClassRef → List ModelClassRef
+  | [] => []
+  | r :: rs => r.models ++ ModelClassRef.modelsAll rs
+end
+
+/-- The key of the class that `d` declares. -/
+def ModelClassDecl.key (d : ModelClassDecl) : ModelClassKey := d.ref.key
+
+section
+variable {m : Type → Type 1} {V : Type} [PyWrites m V] [PyNew m V]
+
+mutual
+/-- The class that `r` names, made at its first use in a run (`modelClassWith`), after its
+metaclass and then its bases. -/
+def ModelClassRef.make : ModelClassRef → m V
+  | .builtin b => pure (PyPure.imm (m := m) (.builtin b))
+  | .model spec mcls bases => do
+    let mc ← mcls.make
+    let bs ← ModelClassRef.makeAll bases
+    modelClassWith spec mc bs.toArray
+
+/-- The classes that `rs` name, made in order (`ModelClassRef.make`). -/
+def ModelClassRef.makeAll : List ModelClassRef → m (List V)
+  | [] => pure []
+  | r :: rs => do
+    let c ← r.make
+    let cs ← ModelClassRef.makeAll rs
+    pure (c :: cs)
+end
+
+/-- The class that `d` declares (`ModelClassRef.make`). -/
+def ModelClassDecl.make (d : ModelClassDecl) : m V := d.ref.make
 
 end
 

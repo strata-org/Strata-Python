@@ -46,66 +46,8 @@ def strOf! [PyReads m V] (v : V) : m String := do
 
 /-! ## The classes -/
 
-/-- `typing._Final`. -/
-def finalCls [PyWrites m V] [PyNew m V] : m V := modelClass finalSpec
-
-/-- `typing._NotIterable`. -/
-def notIterableCls [PyWrites m V] [PyNew m V] : m V := modelClass notIterableSpec
-
 /-- The metaclass `type`. -/
 def typeV [PyPure m V] : V := PyPure.imm (m := m) (.builtin .type)
-
-/-- `typing._SpecialForm`. -/
-def specialFormCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith specialFormSpec (typeV (m := m)) #[← finalCls, ← notIterableCls]
-
-/-- `typing._BaseGenericAlias`. -/
-def baseGenericAliasCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith baseGenericAliasSpec (typeV (m := m)) #[← finalCls]
-
-/-- `typing._GenericAlias`. -/
-def genericAliasCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith genericAliasSpec (typeV (m := m)) #[← baseGenericAliasCls]
-
-/-- `typing._SpecialGenericAlias`. -/
-def specialGenericAliasCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith specialGenericAliasSpec (typeV (m := m)) #[← notIterableCls, ← baseGenericAliasCls]
-
-/-- `typing._TupleType`. -/
-def tupleTypeCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith tupleTypeSpec (typeV (m := m)) #[← specialGenericAliasCls]
-
-/-- `typing._UnionGenericAlias`. -/
-def unionGenericAliasCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith unionGenericAliasSpec (typeV (m := m)) #[← notIterableCls, ← genericAliasCls]
-
-/-- `typing.ForwardRef`. -/
-def forwardRefCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith forwardRefSpec (typeV (m := m)) #[← finalCls]
-
-/-- `typing._AnyMeta`. -/
-def anyMetaCls [PyWrites m V] [PyNew m V] : m V :=
-  modelClassWith anyMetaSpec (typeV (m := m)) #[typeV (m := m)]
-
-/-- `typing.Any`. -/
-def anyCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith anySpec (← anyMetaCls) #[PyPure.imm (m := m) (.builtin .object)]
-
-/-- `typing._TypedDictMeta`. -/
-def typedDictMetaCls [PyWrites m V] [PyNew m V] : m V :=
-  modelClassWith typedDictMetaSpec (typeV (m := m)) #[typeV (m := m)]
-
-/-- `typing._TypedDict`, made by `type.__new__(_TypedDictMeta, 'TypedDict', (), {})`. -/
-def typedDictCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith typedDictSpec (← typedDictMetaCls) #[PyPure.imm (m := m) (.builtin .object)]
-
-/-- `typing.NamedTupleMeta`. -/
-def namedTupleMetaCls [PyWrites m V] [PyNew m V] : m V :=
-  modelClassWith namedTupleMetaSpec (typeV (m := m)) #[typeV (m := m)]
-
-/-- `typing._NamedTuple`, made by `type.__new__(NamedTupleMeta, 'NamedTuple', (), {})`. -/
-def namedTupleCls [PyWrites m V] [PyNew m V] : m V := do
-  modelClassWith namedTupleSpec (← namedTupleMetaCls) #[PyPure.imm (m := m) (.builtin .object)]
 
 /-- Whether `v` is an instance of the model's class of `spec` or of a subclass of it, as
 `isinstance(v, cls)` is for a class whose metaclass is `type`. -/
@@ -141,7 +83,7 @@ def typingFunction [PyPure m V] (name qualname key : String) : m V :=
 decorates) and `_name`. -/
 def newSpecialForm [PyWrites m V] [PyNew m V] (name : String) : m V := do
   let getitem ← typingFunction name name s!"typing.{name}"
-  PyReads.allocInstance (← specialFormCls) .plain #[]
+  PyReads.allocInstance (← specialFormDecl.make) .plain #[]
     #[some (strValue (m := m) (genText s!"typing.{name}")), some getitem, some (strValue (m := m) name)]
 
 /-- `_SpecialGenericAlias(origin, nparams, inst=False, name=name)` and `_TupleType`'s: the instance
@@ -207,7 +149,7 @@ def newForwardRef [PyWrites m V] [PyNew m V] (arg : V) (text : String) (module :
   if dottedName? text != some true then
     PyPure.gap "a ForwardRef of a string that is not a dotted name is not modelled yet"
   PyReads.withPyDepth 1 do
-    PyReads.allocInstance (← forwardRefCls) .plain #[]
+    PyReads.allocInstance (← forwardRefDecl.make) .plain #[]
       #[some arg, none, some (PyPure.imm (m := m) (.bool false)), some (PyPure.imm (m := m) (.bool true)),
         some (PyPure.imm (m := m) (.bool false)), some module, some (PyPure.imm (m := m) .none)]
 
@@ -230,7 +172,7 @@ def typeCheck [PyWrites m V] [PyNew m V] (arg : V) (msg : String)
   let arg ← typeConvert arg (module.getD (PyPure.imm (m := m) .none))
   -- `isinstance(arg, _GenericAlias) and arg.__origin__ in (Generic, Protocol, ClassVar, Final)`:
   -- none of these is reachable, and the comparisons of known values run no user code.
-  if (← PyPure.identical arg (← anyCls)) == .yes then return arg
+  if (← PyPure.identical arg (← anyDecl.make)) == .yes then return arg
   if ← isInstOf arg specialFormSpec then
     raiseT "TypeError" s!"Plain {← strTextOf arg} is not valid as type argument"
   useBuiltin "type"
@@ -488,7 +430,7 @@ def unionBody [PyWrites m V] [PyNew m V] (self parameters : V) : m V := do
   useBuiltin "type"
   let noneT := PyPure.imm (m := m) (.builtin .NoneType)
   let name := if ps.size == 2 && (← containsKnown ps noneT) then some "Optional" else Option.none
-  newGenericAlias' (← unionGenericAliasCls) self ps true name
+  newGenericAlias' (← unionGenericAliasDecl.make) self ps true name
 
 /-- **`Optional(self, parameters)`**: `Union[arg, NoneType]`. -/
 def optionalBody [PyWrites m V] [PyNew m V] (self parameters : V) : m V := do
@@ -502,7 +444,7 @@ def singleBody [PyWrites m V] [PyNew m V] (byName : Bool) (self parameters : V) 
   let msg ← if byName then pure s!"{← strOf! (← attrOf self "_name")} accepts only a single type."
     else pure s!"{← strTextOf self} accepts only single type."
   let item ← typeCheck parameters msg
-  newGenericAlias' (← genericAliasCls) self #[item] true none
+  newGenericAlias' (← genericAliasDecl.make) self #[item] true none
 
 /-- **`_SpecialGenericAlias.__getitem__(self, params)`**, uncached: each argument checked, the count
 checked against `_nparams`, then `copy_with`. -/
@@ -525,7 +467,7 @@ where
   copyWith (self : V) (ps : Array V) : m V := pyFrame do
     let some (.bool inst) ← PyPure.immView (← aliasField self "_inst") |
       PyPure.modelInvariant "a special alias whose _inst is no bool"
-    newGenericAlias' (← genericAliasCls) (← aliasField self "__origin__") ps inst
+    newGenericAlias' (← genericAliasDecl.make) (← aliasField self "__origin__") ps inst
       (← str? (← aliasField self "_name"))
 
 /-- **`_TupleType.__getitem__(self, params)`**, uncached: `Tuple[t, ...]` and `Tuple[t0, t1]`. -/
@@ -541,7 +483,7 @@ def tupleGetItem [PyWrites m V] [PyNew m V] (self params : V) : m V := do
       pure (ts.push (PyPure.imm (m := m) .ellipsis))
     else typeCheckAll ps "Tuple[t0, t1, ...]: each t must be a type."
   pyFrame do
-    newGenericAlias' (← genericAliasCls) (← aliasField self "__origin__") ps false
+    newGenericAlias' (← genericAliasDecl.make) (← aliasField self "__origin__") ps false
       (← str? (← aliasField self "_name"))
 
 /-! ## The methods -/
@@ -675,7 +617,7 @@ def hasAttr [PyCalls m V] (c : V) (name : String) : m Bool := do
 that lacks it, as `type.__new__` takes it from typing's globals; then `__orig_bases__`, the
 annotations checked and merged with the bases', the required and optional keys, and `__total__`. -/
 def typedDictNew [PyWrites m V] [PyNew m V] (name bases ns total : V) : m V := do
-  let mcls ← typedDictMetaCls
+  let mcls ← typedDictMetaDecl.make
   let bs ← tupleItems bases
   useBuiltin "type"
   for b in bs do
@@ -790,7 +732,7 @@ fields are the annotations, the ones with a value in `ns` defaults, which no fie
 may follow; `_make_nmtuple` checks each annotation and makes a `collections.namedtuple` class;
 then the other names of `ns` are set on it, but no name of `namedTupleProhibited`. -/
 def namedTupleNew [PyWrites m V] [PyNew m V] (typename bases ns : V) : m V := do
-  let nt ← namedTupleCls
+  let nt ← namedTupleDecl.make
   let bs ← tupleItems bases
   if !(← containsByIdentity bs nt) then
     PyPure.gap "NamedTupleMeta.__new__ without _NamedTuple among the bases is not modelled yet"
@@ -1070,17 +1012,17 @@ def typingBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : 
   -- `_AnyMeta` and `Any`.
   if key == k "_AnyMeta" "__instancecheck__" then
     let #[self, _] ← bound #["self", "obj"] | bad
-    if (← PyPure.identical self (← anyCls)) == .yes then
+    if (← PyPure.identical self (← anyDecl.make)) == .yes then
       raiseT "TypeError" "typing.Any cannot be used with isinstance()"
     PyPure.gap "isinstance with a class of typing._AnyMeta other than Any is not modelled yet"
   if key == k "_AnyMeta" "__repr__" then
     let #[self] ← bound #["self"] | bad
-    if (← PyPure.identical self (← anyCls)) == .yes then return strValue (m := m) "typing.Any"
+    if (← PyPure.identical self (← anyDecl.make)) == .yes then return strValue (m := m) "typing.Any"
     PyPure.gap "the repr of a class of typing._AnyMeta other than Any is not modelled yet"
   if key == k "Any" "__new__" then
     let xs ← boundVar #["cls"]
     let some cls := xs[0]? | bad
-    if (← PyPure.identical cls (← anyCls)) == .yes then
+    if (← PyPure.identical cls (← anyDecl.make)) == .yes then
       raiseT "TypeError" "Any cannot be instantiated"
     PyPure.gap "a subclass of typing.Any is not modelled yet"
   -- `NamedTuple`.
@@ -1167,20 +1109,20 @@ def importTyping [PyWrites m V] [PyNew m V] (_self _args _kwargs : V) : m V := d
   PyReads.withPyDepth typingImportFrames (pure ())
   if !(← builtinsUnchanged) then
     PyPure.gap "an import of typing after the program changed the builtins is not modelled yet"
-  let sga ← specialGenericAliasCls
+  let sga ← specialGenericAliasDecl.make
   let mut attrs : Array (String × V) := #[("__name__", strValue (m := m) "typing"),
     ("TYPE_CHECKING", PyPure.imm (m := m) (.bool false)),
     ("cast", ← typingFunction "cast" "cast" "typing.cast"),
     ("overload", ← typingFunction "overload" "overload" "typing.overload"),
     ("_overload_dummy", ← typingFunction "_overload_dummy" "_overload_dummy" "typing._overload_dummy"),
-    ("Any", ← anyCls), ("_AnyMeta", ← anyMetaCls), ("ForwardRef", ← forwardRefCls),
-    ("_Final", ← finalCls), ("_NotIterable", ← notIterableCls), ("_SpecialForm", ← specialFormCls),
-    ("_BaseGenericAlias", ← baseGenericAliasCls), ("_GenericAlias", ← genericAliasCls),
-    ("_SpecialGenericAlias", sga), ("_TupleType", ← tupleTypeCls),
-    ("_UnionGenericAlias", ← unionGenericAliasCls)]
+    ("Any", ← anyDecl.make), ("_AnyMeta", ← anyMetaDecl.make), ("ForwardRef", ← forwardRefDecl.make),
+    ("_Final", ← finalDecl.make), ("_NotIterable", ← notIterableDecl.make), ("_SpecialForm", ← specialFormDecl.make),
+    ("_BaseGenericAlias", ← baseGenericAliasDecl.make), ("_GenericAlias", ← genericAliasDecl.make),
+    ("_SpecialGenericAlias", sga), ("_TupleType", ← tupleTypeDecl.make),
+    ("_UnionGenericAlias", ← unionGenericAliasDecl.make)]
   for (n, origin, k) in specialAliases do
     attrs := attrs.push (n, ← newSpecialAlias sga n origin k s!"A generic version of {origin.info.name}.")
-  attrs := attrs.push ("Tuple", ← newSpecialAlias (← tupleTypeCls) "Tuple" .tuple (-1) (genText "typing.Tuple"))
+  attrs := attrs.push ("Tuple", ← newSpecialAlias (← tupleTypeDecl.make) "Tuple" .tuple (-1) (genText "typing.Tuple"))
   for f in specialForms do
     attrs := attrs.push (f, ← newSpecialForm f)
   -- `TypedDict` is a function whose `__dict__` holds `__mro_entries__`.
@@ -1188,14 +1130,14 @@ def importTyping [PyWrites m V] [PyNew m V] (_self _args _kwargs : V) : m V := d
   let tdDict ← PyWrites.objEnsureDict td
   PyWrites.dictSet tdDict (strValue (m := m) "__mro_entries__")
     (← typingFunction "<lambda>" "<lambda>" "typing.TypedDict.<lambda>") none fun _ => pure false
-  attrs := attrs ++ #[("TypedDict", td), ("_TypedDict", ← typedDictCls), ("_TypedDictMeta", ← typedDictMetaCls)]
+  attrs := attrs ++ #[("TypedDict", td), ("_TypedDict", ← typedDictDecl.make), ("_TypedDictMeta", ← typedDictMetaDecl.make)]
   -- `NamedTuple` is a function whose `__dict__` holds `__mro_entries__`, typing's
   -- `_namedtuple_mro_entries`.
   let ntf ← typingFunction "NamedTuple" "NamedTuple" "typing.NamedTuple"
   let me ← typingFunction "_namedtuple_mro_entries" "_namedtuple_mro_entries" "typing._namedtuple_mro_entries"
   PyWrites.dictSet (← PyWrites.objEnsureDict ntf) (strValue (m := m) "__mro_entries__") me none fun _ => pure false
-  attrs := attrs ++ #[("NamedTuple", ntf), ("NamedTupleMeta", ← namedTupleMetaCls),
-    ("_NamedTuple", ← namedTupleCls), ("_namedtuple_mro_entries", me)]
+  attrs := attrs ++ #[("NamedTuple", ntf), ("NamedTupleMeta", ← namedTupleMetaDecl.make),
+    ("_NamedTuple", ← namedTupleDecl.make), ("_namedtuple_mro_entries", me)]
   let gapped := ((moduleNames.lookup "typing").getD []).toArray.filter (!typingAttrNames.contains ·)
   let mod ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .module)) (.module "typing" gapped true attrs)
   PyReads.moduleAdd "typing" mod
