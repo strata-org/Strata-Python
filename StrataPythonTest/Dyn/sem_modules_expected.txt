@@ -18,6 +18,7 @@ dataclass_foreign_init | agree
 dataclass_format_non_string | agree
 dataclass_format_order | agree
 dataclass_format_str_override | agree
+dataclass_frozen_init_type | known | bug: a frozen dataclass's __init__ applied to a class raises AttributeError, where CPython's raises TypeError (docs/PythonToDyn.md §13.5)
 dataclass_hash_global_order | gap | CPython's output is compared only up to its first 5 characters
 dataclass_hash_table | agree
 dataclass_kw_only_precheck_class_descriptor | gap | a dataclass annotation whose class defines __class__ is not modelled yet
@@ -163,6 +164,10 @@ gap_keyclass_user_field | gap | a dict lookup after a false __eq__ depends on CP
 gap_keyclass_user_hash | gap | a dict lookup after a false __eq__ depends on CPython's table layout
 gap_kwargs_not_str | gap | a call of a built-in with a keyword that is not a str is not modelled yet
 gap_member_write | gap | an attribute write to an instance of GenericAlias is not modelled yet
+gap_module_del | gap | an attribute write to the module dataclasses is not modelled yet
+gap_module_frozen_init | gap | an attribute write to the module dataclasses is not modelled yet
+gap_module_object_delattr | gap | an attribute write to the module dataclasses is not modelled yet
+gap_module_type_setattr | gap | an attribute write to the module dataclasses is not modelled yet
 gap_namedtuple_asdict_fields | gap | _asdict with _fields that are not a tuple is not modelled yet
 gap_namedtuple_base_eq | gap | a NamedTuple base check that could run user code is not modelled yet
 gap_namedtuple_dict | gap | the __dict__ that a user class's namespace holds is not modelled yet

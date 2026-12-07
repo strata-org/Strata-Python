@@ -4167,7 +4167,9 @@ is recorded as caught.
   namespace keeps, as in CPython 3.12. These reads call a body under their own hook name, as a read
   of the dict views' `mapping` does, since they write. The read on a class whose namespace the model
   doesn't hold as CPython's dict (a model class whose writes stop with a gap, or a C type such as
-  `types.GenericAlias`) stops with a gap.
+  `types.GenericAlias`) stops with a gap. A write or a deletion of an attribute of a module object
+  stops with a gap, through `m.x = v`, `del m.x`, `object.__setattr__` or `object.__delattr__` (also
+  as `type(m).__setattr__`).
 - The dunders of user classes for the operators, comparisons, truth, `hash`, item access and `in`,
   tried in the order of CPython's slots.
 - Classes and attributes stop with a gap where the descriptor protocol depends on more than a
@@ -4370,8 +4372,8 @@ The semantics knows of no difference from CPython that isn't a gap or a bug (§1
 
 ### 13.5 Known bugs
 
-These give a wrong result. Each is pinned by a corpus program, with a `known` verdict whose reason
-names this section, until it is fixed.
+These give a wrong result. Each is pinned by a program of the differential test (§13.2), with a
+`known` verdict whose reason names this section, until it is fixed.
 
 - `==` of two built-in methods compares their names, where CPython compares their C functions.
   int's `__floor__`, `__ceil__`, `__trunc__` and `conjugate` are one C function, so
@@ -4398,6 +4400,9 @@ names this section, until it is fixed.
 - `b"a" + r` and `r + b"a"`, where `r` is an instance of a subclass of `bytes` with `__buffer__`,
   read `r` through its `__buffer__` in CPython, but the model reads `r`'s bytes directly
   (`s661_bytes_buffer_known`).
+- A frozen dataclass's `__init__` applied to a class, such as `C.__init__(K, 5)`, raises
+  `AttributeError`. CPython's `__init__` writes each field with `object.__setattr__`, which raises
+  `TypeError` on a class before it writes, so an `except TypeError` handler catches it.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

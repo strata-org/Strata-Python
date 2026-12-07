@@ -210,6 +210,40 @@ info: StrataPython.Dyn.Sem.Value.tuple
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.nativeWrite(4) ^err.0()"
 
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an attribute write to the module m is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(0) ^err.0()"
+
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an attribute write to the module m is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(1) ^err.0()"
+
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an attribute write to the module m is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(2) ^err.0()"
+
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an attribute write to a module is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(3) ^err.0()"
+
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an attribute write to a module is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(4) ^err.0()"
+
+/--
+info: exception StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError) StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := "attribute name must be string, not 'int'", ascii := true, ascii_eq := _ }] context StrataPython.Dyn.Sem.Value.none
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(5) ^err.0()"
+
+/--
+info: exception StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError) StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := " expected 2 arguments, got 1", ascii := true, ascii_eq := _ }] context StrataPython.Dyn.Sem.Value.none
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.moduleWrite(6) ^err.0()"
+
 /--
 info: exception StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError) StrataPython.Dyn.Sem.Value.tuple
   #[StrataPython.Dyn.Sem.Value.str

@@ -1,0 +1,13 @@
+--- stdout 66
+before
+TypeError can't apply this __setattr__ to type object
+none
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>

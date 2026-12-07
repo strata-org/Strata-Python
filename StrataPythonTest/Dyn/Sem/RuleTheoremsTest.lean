@@ -95,6 +95,7 @@ public environment PyT extends Py where
   insn objPrims (^err (exc : Value)) : Value
   insn dictWalkSub (k : base.Int) (^err (exc : Value)) : Value
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
+  insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
   insn immutableWrite (^err (exc : Value)) : Value
   insn strSubArg (k : base.Int) (^err (exc : Value)) : Value
   insn mkSubInst (j : base.Int) (^err (exc : Value)) : Value
@@ -419,6 +420,26 @@ each stops with a gap. -/
     | 2 => Proto.setAttr f "foo" none
     | 3 => discard <| Builtins.objectSetattr f (.tuple #[Value.ofString "foo", .int 1]) (← PyPure.allocDict)
     | _ => discard <| Builtins.objectDelattr f (.tuple #[Value.ofString "foo"]) (← PyPure.allocDict)
+    pure Value.none
+    : PyM σ .writes true Value)
+
+/-- Writes of a plain name to a module whose `writesGap` flag is set (`0` to `2`) and to one whose
+flag is not set (`3`, `4`), by `setattr` (`0`), `delattr` (`3`), `object.__setattr__` (`1`, `4`)
+and `object.__delattr__` (`2`): each stops with a gap.  `object.__setattr__` with a name that is
+not a `str` (`5`) or with one argument (`6`) raises CPython's `TypeError` first. -/
+@[dyn_sem PyT.moduleWrite, expose] public def moduleWrite (k : Int) (err : Target E [Value]) :
+    Sem ε E Value :=
+  runRule err #[] (do
+    let gapped ← PyPure.allocObj (.builtin .module) (.module "m" #[] true #[])
+    let plain ← PyPure.allocObj (.builtin .module) (.module "n" #[] false #[])
+    match k with
+    | 0 => Proto.setAttr gapped "foo" (some (.int 1))
+    | 1 => discard <| Builtins.objectSetattr gapped (.tuple #[Value.ofString "foo", .int 1]) (← PyPure.allocDict)
+    | 2 => discard <| Builtins.objectDelattr gapped (.tuple #[Value.ofString "foo"]) (← PyPure.allocDict)
+    | 3 => Proto.setAttr plain "foo" none
+    | 4 => discard <| Builtins.objectSetattr plain (.tuple #[Value.ofString "foo", .int 1]) (← PyPure.allocDict)
+    | 5 => discard <| Builtins.objectSetattr gapped (.tuple #[.int 1, .int 1]) (← PyPure.allocDict)
+    | _ => discard <| Builtins.objectSetattr gapped (.tuple #[Value.ofString "foo"]) (← PyPure.allocDict)
     pure Value.none
     : PyM σ .writes true Value)
 
@@ -2123,7 +2144,7 @@ def ptEffect : String → Effects.Level
   | "pt.raiseIn" => .writes
   | "pt.reclass" | "pt.readClass" => .writes
   | "pt.classOfNew" | "pt.dictWalkSub" => .reads
-  | "pt.nativeWrite" | "pt.immutableWrite" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" | "pt.mergeKwargsOrder" => .writes
+  | "pt.nativeWrite" | "pt.moduleWrite" | "pt.immutableWrite" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" | "pt.mergeKwargsOrder" => .writes
   | "pt.probeCase" => .reads
   | "pt.requireIn" => .writes
   | "pt.importGaps" => .writes
