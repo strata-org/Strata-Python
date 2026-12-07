@@ -1,0 +1,19 @@
+module
+  f: local (assigned)
+  function f
+    x: local (assigned, annotated)
+    __debug__: local (assigned, annotated)
+    dict: global implicit (referenced)
+    y: local (assigned, annotated)
+    K: local (assigned)
+    lambda f.<locals>.<lambda>
+      params: a, a
+      a: local (parameter)
+    class f.<locals>.K
+      k: local (assigned, annotated)
+      dict: global implicit (referenced)
+diagnostics:
+  syntax error at 5:18-5:19: duplicate argument 'a' in function definition
+  syntax error at 6:4-6:13: cannot assign to __debug__
+  syntax error at 7:28-7:37: cannot assign to __debug__
+  syntax error at 10:16-10:27: cannot assign to __debug__

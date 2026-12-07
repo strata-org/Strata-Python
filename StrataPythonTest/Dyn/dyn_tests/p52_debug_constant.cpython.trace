@@ -1,0 +1,12 @@
+--- stdout 19
+on True False True
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+g = <function object>

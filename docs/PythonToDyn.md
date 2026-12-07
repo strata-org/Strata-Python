@@ -466,8 +466,13 @@ The pass also:
   generator expression`), and the compiler's `keyword argument repeated`, `starred assignment
   target must be in a list or tuple`, `multiple starred expressions in assignment`,
   `'return' outside function`, `'yield' outside function` (and `'yield from'`), `default
-  'except:' must be last`, `'break' outside loop` and `'continue' not properly in loop`, as
-  `syntaxError` diagnostics;
+  'except:' must be last`, `'break' outside loop`, `'continue' not properly in loop`,
+  `cannot assign to __debug__` and `cannot delete __debug__`, as `syntaxError` diagnostics. As
+  in CPython 3.12, none of the compiler's errors arises in an annotation that the compiler
+  doesn't compile: an annotated assignment's annotation in a function body, e.g. `x: f(k=1, k=2)`,
+  and every annotation under `from __future__ import annotations`. CPython's symbol table visits
+  both kinds. The pass visits the first, where the symbol table's errors still arise (`p57`,
+  `e30`), but not the second, because the translator rejects that import;
 - rejects relative imports, `import *`, `match`, `type` statements and type parameters with
   `unsupported` diagnostics, and three comprehension shapes in which CPython 3.12 passes a cell
   into or out of a comprehension in a way that the translation doesn't model (§6.8);
@@ -501,7 +506,7 @@ The reference is CPython 3.12's `symtable` (3.13 gives the same output).
 `StrataPythonTestExtra/PyScopeTest.lean` runs the pass over every program in
 `StrataPythonTest/Dyn/dyn_tests/`, the translator's tests too, and compares it with
 `NAME.symtable`, the program's `symtable` output, and `NAME.expected.scope`, a golden dump.
-`e01`–`e23` are programs with compile-time errors. `p38` uses `type` statements, which the pass
+The programs whose names start with `e` have compile-time errors. `p38` uses `type` statements, which the pass
 rejects, so it has no `symtable` comparison.
 
 **Reading a name.** The lowering depends on the name's kind and on the kind of scope it is
@@ -512,6 +517,14 @@ read in:
 | `local`, `cell`, `free`, in a function | `refGet` the cell (`cellGet` for a cell object), then `requireDefined` | `UnboundLocalError: cannot access local variable 'x' where it is not associated with a value`; for `free`, `NameError: cannot access free variable 'x' …` |
 | `globalExplicit`, `globalImplicit`, or `local` at module level | `py.loadGlobal m "x"`: the cell `globalCell m "x"` if it is defined, else the entry `"x"` of the `builtins` module's dict | `NameError: name 'x' is not defined` |
 | any kind, in a class body | §6.7 | |
+
+A read of `__debug__` is not a lookup: it is the constant `True`. CPython 3.12's compiler puts
+`True` in place of every read of `__debug__` before it builds its symbol table, except under `-O`,
+which also drops `assert` statements. The translator follows the default mode (§6.10, item 1). No
+namespace, global or builtin of that name is read, and the scope pass records no read of it, so a
+read captures no variable (`p58`). Every binding of the name in code that the compiler compiles is
+a compile-time error, which the scope pass reports. A binding in an annotation that the compiler
+doesn't compile, e.g. `x: (__debug__ := 1)` in a function body, never runs.
 
 An imported name is read as any other name of its kind: the import statement wrote its cell
 (§6.1). `loadGlobal` is CPython's `LOAD_GLOBAL`: whether `x` is a global or a builtin is
@@ -739,7 +752,7 @@ false, as in CPython.
 | name | §5.1 |
 | `a op b` | evaluate `a`, then `b`, then `py.add`/`sub`/`mult`/`matMult`/`div`/`floorDiv`/`mod`/`pow`/`lShift`/`rShift`/`bitAnd`/`bitOr`/`bitXor` |
 | `-a`, `+a`, `~a`, `not a` | `py.uSub`, `py.uAdd`, `py.invert`, `py.not` |
-| `~True`, `~False` | the `int` constants `-2` and `-1`, as CPython 3.12's AST optimizer folds them. Its `DeprecationWarning` is issued while CPython compiles, so it writes no `__warningregistry__` into the program's module ("Warnings" in §13). CPython 3.14 no longer folds them: a move to another Python version must check this again |
+| `~True`, `~False`, `~__debug__` | the `int` constants `-2`, `-1` and `-2`, as CPython 3.12's AST optimizer folds them, reading `__debug__` as `True` (§5.1). Its `DeprecationWarning` is issued while CPython compiles, so it writes no `__warningregistry__` into the program's module ("Warnings" in §13). CPython 3.14 no longer folds them: a move to another Python version must check this again |
 | `a < b` (single comparison) | `py.lt`, …, `py.in`, `py.notIn`, `py.is`, `py.isNot` |
 | `a < b < c` | evaluate `a`, `b`, then `%r = py.lt`. `truthy %r`, then branch: true evaluates `c` and compares `b` with `c`; false jumps to `join(%r)`. `b` is evaluated once |
 | `a and b` / `a or b` | see the example below |
@@ -1273,7 +1286,8 @@ every other place that states one of them repeats its wording here, or links her
 1. *No `-O`.* The program runs without `python -O` or `-OO` and without `PYTHONOPTIMIZE`.
    These make CPython skip every `assert` statement, condition included, but the translator
    lowers every assert (§6.1). For example, the IR calls `f` in `assert f()`, but CPython under
-   `python -O` doesn't.
+   `python -O` doesn't. They also make `__debug__` `False`, but the translator lowers every read of
+   `__debug__` to `True` (§5.1).
 2. *Frames.* Outside code calls a root function, or imports a program module, with at most 97
    Python frames and at most 94 C recursion levels below it. The Python frames include importlib's.
    The C levels are those beyond running the program's module as a script. They count 5 levels per
@@ -2046,7 +2060,7 @@ The rules that reject a program:
 | `class-creation` | a class statement that CPython 3.12 fails to create in a world that its bases allow: a duplicate base, bases with no consistent MRO, bases whose instance layouts conflict, e.g. `class E(StopIteration, SystemExit)` or `class X(dict, list)`, a nonempty `__slots__` on a subclass of `tuple` or `bytes`, a TypedDict with a base that is neither a TypedDict nor `Generic`, a `__slots__` entry that isn't an identifier, or a `__slots__` entry that the class body also binds, `__slots__` itself included; and a `@dataclass` that CPython 3.12 refuses or reads differently: `order=True` with `eq=False`, `order=True` with the class's own `__lt__`, `__le__`, `__gt__` or `__ge__`, or a field whose name a base or the metaclass `type` binds, which `@dataclass` takes as the field's default. The rule checks the MRO over the classes' names, where a typing alias such as `List[int]` stands for the classes that CPython's `__mro_entries__` gives, `list` and `Generic`. It models the layouts of every class that `computed-base` admits as a base, and `computed-base` admits a subscripted base only in the forms that CPython creates as their head, so the rule decides the creation of every class of an admitted program, with one gap. A read of a name that nothing has bound yet when the class statement runs, e.g. `class C(P)` before `class P`, where CPython raises NameError, is not covered yet | by design | the syntactic rules | none | CPython 3.12's class creation |
 | `user-equality` | a user `__eq__`, `__ne__` or `__hash__` | not yet | the syntactic rules | EQHS-1 | EQHS-1 |
 | `keys-binding` | a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
-| `syntax-error` | a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, or a bare `except:` that isn't last; or a binding of `__debug__`, which the pass finds itself. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input | by design | the syntactic rules | none | CPython 3.12's compiler |
+| `syntax-error` | a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, a bare `except:` that isn't last, or a binding of `__debug__`. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input | by design | the syntactic rules | none | CPython 3.12's compiler |
 | `except-clause` | an `except` type that may not name an exception class, or a tuple of them, when its clause is tested | by design | the syntactic rules | none | POMAD §5.2 |
 | `nested-class` | a `class` statement that isn't a statement of the module body itself | not yet | the syntactic rules | CGEN-2 | CGEN-2 |
 | `function-decorator` | a function decorator other than `@property`, its setter, `@classmethod` and `@staticmethod` in a class body | by design | the syntactic rules | CGEN-5 | CGEN-5 |
@@ -3812,7 +3826,7 @@ That claim trusts these assumptions about the CPython run:
   run them. The `gap_depth_*` programs of `StrataPythonTest/Dyn/sem_modules/` check it, at CPython's
   own raising depth with 100 frames below, for the natives and callback paths that they cover, but
   nothing proves it;
-- no `-O` (so `assert` statements run and `__debug__` is `True`);
+- no `-O` (so `assert` statements run and `__debug__` is `True`; §6.10, item 1);
 - that no warning filter turns a warning into an error when CPython compiles a program module, as
   item 11 of "The trusted assumptions of an admitted verdict" (§6.10) says;
 - that the `pyhard` module is the one that PyHard ships, imported before the program starts, as
@@ -4318,8 +4332,8 @@ is recorded as caught.
   `__warningregistry__`, which a program can read, so where CPython 3.12 warns, the semantics
   stops with a gap: `~` on a `bool` at run time, an `__index__` that returns a `bool` or an
   instance of a subclass of `int`, and the truth of `NotImplemented` (each a
-  `DeprecationWarning`). The translator folds `~True` and `~False` written in the source, as
-  CPython's compiler does (§6.3). The compiler's warning writes the registry of `sys` under
+  `DeprecationWarning`). The translator folds `~True`, `~False` and `~__debug__` written in the source,
+  as CPython's compiler does (§6.3). The compiler's warning writes the registry of `sys` under
   `python FILE`, or of the code that calls the compiler, and never that of a program module,
   unless the program calls the compiler itself (`exec`, `eval`, `compile`), which the model
   doesn't model. The model reaches `sys` nowhere (`import sys` stops with a gap), so a model of

@@ -3,7 +3,8 @@
 
 For every `NAME.py` in `DIR`, by default `dyn_tests/` beside this script, writes
 `NAME.symtable`: each scope's names, with the scope and the flags CPython's `symtable` module
-records for them, then the `__qualname__` of every code object, then of every generator
+records for them (with every read of `__debug__` first replaced by `True`, as CPython's compiler
+does, see `fold_debug`), then the `__qualname__` of every code object, then of every generator
 function, if there is one (a generator expression always is one, and is left out), then of every
 class body that makes the implicit `__classdict__` cell, if there is one.
 `StrataPythonTestExtra/PyScopeTest.lean` compares these files with
@@ -62,6 +63,56 @@ def uses_type_params(tree):
                for node in ast.walk(tree))
 
 
+def future_annotations(tree):
+    """Whether `from __future__ import annotations` is among the `from __future__` imports that
+    open the program, after an optional docstring: CPython 3.12 sets a feature only for those."""
+    body = tree.body
+    if (body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant)
+            and isinstance(body[0].value.value, str)):
+        body = body[1:]
+    for node in body:
+        if not (isinstance(node, ast.ImportFrom) and node.module == "__future__"):
+            return False
+        if any(alias.name == "annotations" for alias in node.names):
+            return True
+    return False
+
+
+def fold_debug(path, source, tree):
+    """`source` with every read of `__debug__` replaced by `True` and spaces, so that every
+    position stays: CPython 3.12's compiler does that before it builds its symbol table, and the
+    `symtable` module doesn't. Under `from __future__ import annotations` the compiler leaves the
+    annotations as they are. A read in a `match` pattern (`case __debug__.x:`) stops the script,
+    since `True` doesn't parse there."""
+    in_pattern = {id(n) for p in ast.walk(tree) if isinstance(p, ast.pattern) for n in ast.walk(p)}
+    kept = set()
+    if future_annotations(tree):
+        for node in ast.walk(tree):
+            anns = []
+            if isinstance(node, ast.AnnAssign):
+                anns.append(node.annotation)
+            elif isinstance(node, ast.arg) and node.annotation:
+                anns.append(node.annotation)
+            elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.returns:
+                anns.append(node.returns)
+            for ann in anns:
+                kept.update(id(n) for n in ast.walk(ann))
+    lines = source.splitlines(keepends=True)
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and node.id == "__debug__"
+                and isinstance(node.ctx, ast.Load) and id(node) not in kept):
+            if id(node) in in_pattern:
+                sys.exit(f"{path}: the read of __debug__ in a match pattern at line {node.lineno} "
+                         "can't be replaced by True")
+            line = lines[node.lineno - 1]
+            start, stop = node.col_offset, node.end_col_offset
+            if node.end_lineno != node.lineno or line[start:stop] != b"__debug__":
+                sys.exit(f"{path}: the read of __debug__ at line {node.lineno} isn't spelled "
+                         "__debug__ in UTF-8")
+            lines[node.lineno - 1] = line[:start] + b"True     " + line[stop:]
+    return b"".join(lines)
+
+
 def scope_lines(table, depth, out):
     kind = table.get_type()
     kind = kind if isinstance(kind, str) else kind.name.lower()
@@ -111,7 +162,7 @@ def describe(path):
     if uses_type_params(tree):
         return "skip\n"
     try:
-        table = symtable.symtable(source, path.name, "exec")
+        table = symtable.symtable(fold_debug(path, source, tree), path.name, "exec")
     except SyntaxError as err:
         return f"error: {err.msg} (line {err.lineno})\n"
     out = []

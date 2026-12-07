@@ -1,0 +1,10 @@
+module top
+  UnboundLocalError: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  y: local (assigned)
+  function f
+    x: local (assigned, annotated)
+    y: local (assigned, referenced)
+qualnames: f

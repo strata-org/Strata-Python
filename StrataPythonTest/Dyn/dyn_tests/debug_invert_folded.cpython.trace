@@ -1,0 +1,16 @@
+--- stdout 0
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+cv = -2
+d = -2
+f = <function object>
+g = <function object>
+seen = False
+w = -2
+x = -2
+z = 1

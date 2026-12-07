@@ -1,0 +1,10 @@
+module top
+  __debug__: global explicit (declared_global)
+  never_called: local (assigned)
+  print: global implicit (referenced)
+  function never_called
+    __debug__: global explicit (declared_global)
+    a: local (imported)
+    f: local (parameter, referenced)
+    o: local (parameter, referenced)
+qualnames: never_called

@@ -1,0 +1,21 @@
+module top
+  C: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  __debug__: global explicit (declared_global)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+    __prepare__: local (assigned)
+    classmethod: global implicit (referenced)
+    function __prepare__
+      bases: local (parameter)
+      mcls: local (parameter)
+      name: local (parameter)
+  class C
+    seen: local (assigned)
+  function f
+  function g
+    __debug__: global explicit (declared_global)
+qualnames: C, Meta, Meta.__prepare__, f, g

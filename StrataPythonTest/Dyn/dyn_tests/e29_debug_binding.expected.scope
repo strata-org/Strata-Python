@@ -1,0 +1,68 @@
+module
+  import __debug__: module __debug__
+  import __debug__: module __debug__ (loads __debug__.x)
+  import __debug__: module os
+  import __debug__: member path of os
+  __debug__: local (assigned, imported, annotated)
+  bool: global implicit (referenced)
+  open: global implicit (referenced)
+  Exception: global implicit (referenced)
+  a: local (assigned)
+  x: global implicit (referenced)
+  int: global implicit (referenced)
+  f1: local (assigned)
+  f2: local (assigned)
+  f3: local (assigned)
+  f4: local (assigned)
+  g: local (assigned)
+  print: global implicit (referenced)
+  C: local (assigned)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    __debug__: local (assigned, comp_iter)
+  function f1
+    params: __debug__
+    __debug__: local (parameter)
+  function f2
+    params: *, __debug__
+    __debug__: local (parameter)
+  function f3
+    params: *__debug__
+    __debug__: local (parameter)
+  function f4
+    params: **__debug__
+    __debug__: local (parameter)
+  lambda <lambda>
+    params: __debug__
+    __debug__: local (parameter)
+  function __debug__
+  class __debug__
+  class C
+diagnostics:
+  syntax error at 2:0-2:9: cannot assign to __debug__
+  syntax error at 3:0-3:9: cannot assign to __debug__
+  syntax error at 4:0-4:9: cannot assign to __debug__
+  syntax error at 5:4-5:13: cannot delete __debug__
+  syntax error at 6:4-6:13: cannot assign to __debug__
+  syntax error at 8:18-8:27: cannot assign to __debug__
+  syntax error at 12:0-13:8: cannot assign to __debug__
+  syntax error at 14:1-14:10: cannot assign to __debug__
+  syntax error at 15:7-15:16: cannot assign to __debug__
+  syntax error at 16:4-16:13: cannot assign to __debug__
+  syntax error at 17:0-17:11: cannot assign to __debug__
+  syntax error at 18:0-18:11: cannot assign to __debug__
+  syntax error at 19:7-19:16: cannot assign to __debug__
+  syntax error at 20:10-20:19: cannot assign to __debug__
+  syntax error at 21:8-21:17: cannot assign to __debug__
+  syntax error at 22:9-22:18: cannot assign to __debug__
+  syntax error at 23:11-23:20: cannot assign to __debug__
+  syntax error at 24:0-24:21: cannot assign to __debug__
+  syntax error at 25:0-25:21: cannot assign to __debug__
+  syntax error at 26:6-26:17: cannot assign to __debug__
+  syntax error at 27:8-27:19: cannot assign to __debug__
+  syntax error at 28:7-28:16: cannot assign to __debug__
+  syntax error at 29:7-29:18: cannot assign to __debug__
+  syntax error at 30:7-30:22: cannot assign to __debug__
+  syntax error at 31:15-31:32: cannot assign to __debug__
+  syntax error at 32:0-32:5: 'break' outside loop

@@ -1,5 +1,5 @@
 bool_invert_folded | reject | class-body, unmodelled-dunder
-bool_invert_runtime_gap | reject | unmodelled-dunder
+bool_invert_runtime_gap | admit
 c1_return_finally | admit
 c2_return_in_for_finally | admit
 c3_break_finally | admit
@@ -39,6 +39,7 @@ cc30_classdictcell_from_closure | reject | class-body, dynamic-code, nested-clas
 cc31_classdictcell_not_cell | reject | class-body, nested-class, unmodelled-dunder
 cc32_class_comp_reads_own_class | reject | class-body, class-namespace, nested-class, unmodelled-dunder
 cc33_class_comp_class_agrees | reject | class-body, class-namespace, identity, unmodelled-dunder
+debug_invert_folded | reject | class-body, unmodelled-dunder
 dict_direct_path | admit
 dom | admit
 e01_nonlocal_unbound | reject | global-nonlocal, syntax-error
@@ -69,6 +70,8 @@ e25_break_outside_loop | reject | syntax-error
 e26_outside_loop | reject | class-body, nested-class, rebinding, syntax-error
 e27_yield_outside_function | reject | annotations, class-body, generator, nested-class, syntax-error
 e28_symtable_error_first | reject | global-nonlocal, syntax-error
+e29_debug_binding | reject | metaclass, rebinding, rigid-shapes, syntax-error, unmodelled-builtin, unmodelled-dunder, unmodelled-module, walrus
+e30_uncompiled_annotation_errors | reject | annotations, nested-class, syntax-error, walrus
 exc_text_line_break | admit
 exc_type_name_line_break | reject | dynamic-code
 fstring_debug_multiline | admit
@@ -471,8 +474,13 @@ p48_walrus_targets | reject | global-nonlocal, walrus
 p49_super_nested_comp | reject | unmodelled-builtin
 p50_free_nested_comp | admit
 p51_comp_clauses | reject | comprehension-shape, dynamic-code, unmodelled-dunder, walrus
+p52_debug_constant | reject | class-body, class-namespace, computed-base, dynamic-code, global-nonlocal, metaclass, unmodelled-dunder
 p53_classdict_read | reject | class-body, dynamic-code, global-nonlocal, nested-class, rigid-shapes, unmodelled-dunder
 p54_classdict_ordinary | reject | annotations, class-body, global-nonlocal, lambda-parameters, nested-class, unmodelled-dunder
+p55_debug_binding_accepted | reject | global-nonlocal, rigid-shapes, unmodelled-dunder, unmodelled-module
+p57_uncompiled_annotations | reject | annotations, unmodelled-builtin
+p58_debug_reads_capture_nothing | reject | annotations, dynamic-code, global-nonlocal, unmodelled-dunder, walrus
+p60_walrus_in_local_annotation | reject | annotations, walrus
 repeat_overflow | reject | unmodelled-dunder, value-constant
 repeat_overflow_gap | admit
 repeat_overflow_gap_bytes | reject | value-constant

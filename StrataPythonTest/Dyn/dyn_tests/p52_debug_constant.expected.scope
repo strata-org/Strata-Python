@@ -1,0 +1,21 @@
+module
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  __debug__: global explicit (declared_global)
+  print: global implicit (referenced)
+  class Meta
+    __prepare__: local (assigned)
+    classmethod: global implicit (referenced)
+    function Meta.__prepare__
+      params: mcls, name, bases
+      mcls: local (parameter)
+      name: local (parameter)
+      bases: local (parameter)
+  class C
+    seen: local (assigned)
+  function f
+  function g
+    __debug__: global explicit (declared_global)

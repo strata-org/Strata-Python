@@ -128,8 +128,8 @@ inductive Rule where
   pass finds (`Dyn.PyScope.analyze`): a `global` or `nonlocal` declaration that conflicts with a
   parameter, a use or another declaration; a duplicate parameter or keyword argument; a misplaced
   starred target; an assignment expression where CPython forbids it in a comprehension; `import
-  *` in a function; `yield`, `return`, `break` or `continue` outside their place; and a bare
-  `except:` that isn't last. It also covers a binding of `__debug__` (`debugBindings`). The parser
+  *` in a function; `yield`, `return`, `break` or `continue` outside their place; a bare
+  `except:` that isn't last; and a binding of `__debug__` (`PyScope.debugBindings`). The parser
   (`py_to_strata`) refuses every module that the compiler refuses, so this rule matters for an AST
   that doesn't come through it, e.g. a `.ion` file that `pydyn` or `pyAnalyze` reads. It misses
   the compiler's other errors, e.g. `x = *a`, which `unmodelled-syntax` rejects. -/
@@ -355,7 +355,7 @@ def Rule.summary : Rule → String
   | .userEquality => "a user `__eq__`, `__ne__` or `__hash__`"
   | .keysBinding => "a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name`"
   | .unmodelledSyntax => "a construct of the Python syntax that no rule admits yet: `try` with `except*`, a t-string, the `!a` conversion of an f-string field, or of a field of a literal format string of `str.format` or `str.format_map`, a format spec with a nested replacement field in either, e.g. `f\"{x:>{w}}\"` or `\"{:{}}\".format(x, w)`, a literal `%` format with a `%(name)` field, or with no positional field and a right operand that isn't a tuple display, which CPython reads as a mapping, a `%` whose left operand isn't a str literal and whose right operand isn't a tuple display, a number or a str literal, which CPython reads by its type, a str constant that may hold a lone surrogate code point, a private name `__x` that code inside a class reads or binds, also as an import's module or a module's attribute, which CPython renames, e.g. to `_C__x` in class `C` (the exceptions are an attribute of a value that isn't a module, and a member that the class body binds itself, but not a TypedDict's item), a name there spelled as CPython renames one, e.g. `_C__x`, and `*` other than in a call's arguments, an element of a list, tuple or set display that isn't a subscript's index, e.g. `d[*i]`, or an element of an assignment target, and `*` anywhere in a `del` target; and a module whose AST's positions may not be the byte offsets of its source text, or don't nest as its tree does, which the rules compare to tell nodes apart and to nest them: a module that comes without its text, or whose text has a carriage return that no line feed follows or a coding declaration of an encoding that may decode it otherwise than UTF-8 does, one whose AST gives two names, import aliases, parameters, `def` or `class` statements, lambdas or comprehensions one start, and one whose nodes lie, by their ranges, in other nodes than the tree puts them in, or whose statements don't follow the tree's order"
-  | .syntaxError => "a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, or a bare `except:` that isn't last; or a binding of `__debug__`, which the pass finds itself. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input"
+  | .syntaxError => "a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, a bare `except:` that isn't last, or a binding of `__debug__`. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input"
   | .exceptClause => "an `except` type that may not name an exception class, or a tuple of them, when its clause is tested"
   | .nestedClass => "a `class` statement that isn't a statement of the module body itself"
   | .functionDecorator => "a function decorator other than `@property`, its setter, `@classmethod` and `@staticmethod` in a class body"
@@ -621,82 +621,6 @@ def sourceFormProblems (stmts : Array (stmt SourceRange)) (source : String) :
     | none => if !blankOrComment line then break
     lineStart := lineEnd + 1
   return out
-
-/-- The places where the pattern `p` captures `__debug__`, which CPython 3.12's compiler refuses
-("cannot assign to __debug__"): a capture, a star or an `as` name, a mapping's rest name, and a
-keyword attribute of a class pattern, e.g. `case C(__debug__=x)`. -/
-def debugCaptures (p : pattern SourceRange) : Array SourceRange :=
-  let debug (n : Option (Ann String SourceRange)) : Bool := (n.map (·.val == "__debug__")).getD false
-  match p with
-  | .MatchValue .. | .MatchSingleton .. => #[]
-  | .MatchSequence _ ps => ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q
-  | .MatchOr _ ps => ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q
-  | .MatchMapping sr _ ps rest =>
-    (ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q) ++ (if debug rest.val then #[sr] else #[])
-  | .MatchClass sr _ ps kws kps =>
-    (ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q) ++
-      (kps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q) ++
-      (if kws.val.any (·.val == "__debug__") then #[sr] else #[])
-  | .MatchStar sr n => if debug n.val then #[sr] else #[]
-  | .MatchAs sr inner n =>
-    (match _h : inner.val with
-      | some q => debugCaptures q
-      | none => #[]) ++ (if debug n.val then #[sr] else #[])
-termination_by sizeOf p
-decreasing_by all_goals walk_decreasing
-
-/-- The places where `stmts` binds or deletes `__debug__`, which CPython 3.12's compiler refuses
-("cannot assign to __debug__"): a name that is stored or deleted, an attribute that is stored
-(`x.__debug__ = v`), a parameter, a type parameter, a keyword argument, an import alias, a function
-or class name, and the name of an `except` clause. `del x.__debug__`, `x.__debug__ += v` and
-`import a.__debug__`, which the compiler accepts, aren't among them. A `match` pattern's
-captures are `debugCaptures`. -/
-def debugBindings (stmts : Array (stmt SourceRange)) : Array SourceRange :=
-  let debug (s : String) : Bool := s == "__debug__"
-  let argRanges (args : arguments SourceRange) : Array SourceRange :=
-    let .mk_arguments _ posonly ps vararg kwonly _ kwarg _ := args
-    (posonly.val ++ ps.val ++ vararg.val.toArray ++ kwonly.val ++ kwarg.val.toArray).filterMap fun
-      | .mk_arg r n .. => if debug n.val then some r else none
-  let keywordRanges (kws : Ann (Array (keyword SourceRange)) SourceRange) : Array SourceRange :=
-    kws.val.filterMap fun
-      | .mk_keyword r k _ => if (k.val.map (debug ·.val)).getD false then some r else none
-  let typeParamRanges (tps : Ann (Array (type_param SourceRange)) SourceRange) : Array SourceRange :=
-    tps.val.filterMap fun
-      | .TypeVar r n .. | .ParamSpec r n _ | .TypeVarTuple r n _ =>
-        if debug n.val then some r else none
-  -- `import a.b` binds `a`, and `from m import b` binds `b`.
-  let aliasRanges (as : Ann (Array (alias SourceRange)) SourceRange) (dotted : Bool) :
-      Array SourceRange :=
-    as.val.filterMap fun
-      | .mk_alias r n asname =>
-        let bound := match asname.val with
-          | some a => a.val
-          | none => if dotted then (n.val.splitOn ".").headD n.val else n.val
-        if debug bound then some r else none
-  let nodes := AstWalk.nodes stmts
-  -- The attribute targets of augmented assignments, which the compiler doesn't check.
-  let augmented : Std.HashSet (Nat × Nat) := nodes.foldl (fun s n => match n with
-    | .stmt (.AugAssign _ (.Attribute r ..) _ _) => s.insert (r.start.byteIdx, r.stop.byteIdx)
-    | _ => s) {}
-  nodes.flatMap fun
-    | .expr (.Name r x (.Store _)) | .expr (.Name r x (.Del _)) => if debug x.val then #[r] else #[]
-    | .expr (.Attribute r _ x (.Store _)) =>
-      if debug x.val && !augmented.contains (r.start.byteIdx, r.stop.byteIdx) then #[r] else #[]
-    | .expr (.Lambda _ args _) => argRanges args
-    | .expr (.Call _ _ _ kws) => keywordRanges kws
-    | .stmt (.FunctionDef r n args _ _ _ _ tps) | .stmt (.AsyncFunctionDef r n args _ _ _ _ tps) =>
-      (if debug n.val then #[r] else #[]) ++ argRanges args ++ typeParamRanges tps
-    | .stmt (.ClassDef r n _ kws _ _ tps) =>
-      (if debug n.val then #[r] else #[]) ++ keywordRanges kws ++ typeParamRanges tps
-    | .stmt (.TypeAlias _ _ tps _) => typeParamRanges tps
-    | .stmt (.Match _ _ cases) => cases.val.flatMap fun
-      | .mk_match_case _ p _ _ => debugCaptures p
-    | .stmt (.Import _ as) => aliasRanges as true
-    | .stmt (.ImportFrom _ _ as _) => aliasRanges as false
-    | .stmt (.Try _ _ hs _ _) | .stmt (.TryStar _ _ hs _ _) =>
-      hs.val.filterMap fun
-        | .ExceptHandler r _ n _ => if (n.val.map (debug ·.val)).getD false then some r else none
-    | _ => #[]
 
 /-- Whether a name is private, `__x` but no dunder: inside a class, CPython 3.12 renames it,
 e.g. to `_C__x`. -/

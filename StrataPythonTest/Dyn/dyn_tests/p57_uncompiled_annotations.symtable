@@ -1,0 +1,18 @@
+module top
+  C: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    __debug__: local (assigned, comp_iter)
+    a: local (parameter, referenced)
+    dict: global implicit (referenced)
+    v: local (assigned, referenced)
+    w: local (assigned, annotated)
+    x: local (assigned, annotated)
+    z: local (assigned, annotated)
+  class C
+    m: local (assigned)
+    function m
+      dict: global implicit (referenced)
+      self: local (parameter, referenced)
+qualnames: C, C.m, f

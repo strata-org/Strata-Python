@@ -731,10 +731,7 @@ def check (modules : Array Module) (specInputs : Array Model.ModelInput := #[])
       rej r "the AST has two nodes at one source position, which the pass can't tell apart"
   let compileErrors := sharedStartErrors ++ modules.flatMap fun m =>
     (StrataPython.Dyn.PyScope.analyze m.stmts).syntaxErrors.map (fun d =>
-      ({ rule := .syntaxError, module := m.name, message := d.message, range := d.range } : Rejection)) ++
-    (debugBindings m.stmts).map fun r =>
-      ({ rule := .syntaxError, module := m.name, range := r,
-         message := "a binding of __debug__, which CPython's compiler refuses" } : Rejection)
+      ({ rule := .syntaxError, module := m.name, message := d.message, range := d.range } : Rejection))
   -- A program module hides an outside module of its name, or of its package's name, but the
   -- rules and PyLate v0 model the outside one: CPython's own modules, the admitted modules, which
   -- PyLate v0 also knows by name, and the spec modules. A program package also hides the spec

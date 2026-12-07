@@ -9,6 +9,7 @@ public import StrataPython.PythonDialect
 public import StrataDDM.Util.SourceRange
 public import Lean.Data.Position
 import StrataPython.Dyn.Termination
+public import StrataPython.AstWalk
 
 set_option autoImplicit false
 
@@ -84,7 +85,7 @@ namespace StrataPython.Dyn.PyScope
 
 open StrataDDM (SourceRange Ann)
 open StrataPython (stmt expr arguments arg alias excepthandler withitem comprehension
-  pattern match_case keyword opt_expr expr_context)
+  pattern match_case keyword opt_expr expr_context type_param)
 
 public section
 
@@ -423,9 +424,11 @@ def importsIn (t : Table) (s : ScopeId) : Array Import :=
   t.imports.filter (·.scope == s)
 
 /-- The compile-time errors, without the rejections: the symbol table's first, then the
-compiler's, as CPython reports them, each in the order the scope pass visits the program.  So
-the first is CPython's, except where two compiler errors meet in one statement that CPython
-compiles in another order, such as `class C((yield 1)): return 1`. -/
+compiler's, as CPython reports them, each in the order the scope pass visits the program, with
+each binding of `__debug__` (`debugBindings`) before the first of the compiler's other errors
+that starts after it.  So the first is CPython's, except where two compiler errors meet in one
+statement that CPython compiles in another order, such as `class C((yield 1)): return 1` or
+`def __debug__(): break`. -/
 def syntaxErrors (t : Table) : Array Diagnostic :=
   t.diagnostics.filter (·.kind == .syntaxError)
 
@@ -488,6 +491,12 @@ private structure CollectState where
   /-- Visiting a loop body of the current function or class body: where `break` and
   `continue` may appear. -/
   inLoop : Bool := false
+  /-- Visiting an annotation that CPython 3.12's compiler doesn't compile, so that none of its
+  errors arise in it: an annotated assignment's annotation in a function body. The compiler
+  doesn't compile any annotation under `from __future__ import annotations` either. CPython's
+  symbol table visits those too, but the pass doesn't, because the translator rejects that
+  import. -/
+  inUncompiled : Bool := false
   hcur : cur < scopes.size
   hord : Ordered Pending.parent Pending.children scopes
 
@@ -543,10 +552,12 @@ private def report (kind : DiagnosticKind) (message : String) (range : SourceRan
 private def syntaxError (message : String) (range : SourceRange) : CollectM Unit :=
   report .syntaxError message range
 
-/-- A syntax error that CPython's compiler, not its symbol table, raises. -/
-private def compilerError (message : String) (range : SourceRange) : CollectM Unit :=
-  let d : Diagnostic := { kind := .syntaxError, message, range, compiler := true }
-  modify fun st => { st with diagnostics := st.diagnostics.push d }
+/-- A syntax error that CPython's compiler, not its symbol table, raises, unless the pass is in
+an annotation that the compiler doesn't compile (`CollectState.inUncompiled`). -/
+private def compilerError (message : String) (range : SourceRange) : CollectM Unit := do
+  unless (← get).inUncompiled do
+    let d : Diagnostic := { kind := .syntaxError, message, range, compiler := true }
+    modify fun st => { st with diagnostics := st.diagnostics.push d }
 
 private def unsupported (message : String) (range : SourceRange) : CollectM Unit :=
   report .unsupported message range
@@ -887,7 +898,9 @@ private def visitExpr (e : expr SourceRange) : CollectM Unit := do
   | .Name sr ⟨_, name⟩ ctx =>
     match ctx with
     | .Load _ =>
-      addDef name { referenced := true } sr
+      -- CPython 3.12 puts `True` in place of every read of `__debug__` before it builds the
+      -- symbol table, so the read refers to no variable.
+      unless name == "__debug__" do addDef name { referenced := true } sr
       -- `super()` reads the implicit `__class__` cell.
       if (← curScope).kind.isFunctionLike && name == "super" then
         addDef "__class__" { referenced := true } sr
@@ -921,10 +934,21 @@ private def visitDefaults (args : arguments SourceRange) : CollectM Unit := do
     | .missing_expr _, _ => pure ()
 termination_by sizeOf args
 
-/-- The annotation of the parameter `a`, if it has one. -/
+/-- Visit `ann`, an annotated assignment's annotation in a function body: CPython 3.12's symbol
+table visits it, but its compiler doesn't compile it, so none of the compiler's errors arise in
+it. -/
+private def visitUncompiled (ann : expr SourceRange) : CollectM Unit := do
+  let outer := (← get).inUncompiled
+  modify fun st => { st with inUncompiled := true }
+  visitExpr ann
+  modify fun st => { st with inUncompiled := outer }
+
+/-- The annotation of the parameter `a`, if it has one. Under `from __future__ import
+annotations`, the pass doesn't visit it. -/
 private def visitArgAnnotation (a : arg SourceRange) : CollectM Unit := do
   let .mk_arg _ _ ⟨_, ann⟩ _ := a
-  if let some t := ann then visitExpr t
+  if let some t := ann then
+    unless (← get).futureAnnotations do visitExpr t
 
 /-- `symtable_handle_comprehension`: the enclosing scope evaluates the outermost iterable;
 everything else is in the comprehension's scope, of kind `kind`. -/
@@ -994,14 +1018,14 @@ private def visitStmt (s : stmt SourceRange) : CollectM Unit := do
     -- In the order of 3.12's symbol table, which records the child scopes in that order.
     visitDefaults args
     for d in decorators.val do visitExpr d
-    unless (← get).futureAnnotations do
-      let .mk_arguments _ ⟨_, posOnly⟩ ⟨_, pos⟩ ⟨_, varPos⟩ ⟨_, kwOnly⟩ _ ⟨_, varKw⟩ _ := args
-      for a in posOnly do visitArgAnnotation a
-      for a in pos do visitArgAnnotation a
-      if let some a := varPos then visitArgAnnotation a
-      if let some a := varKw then visitArgAnnotation a
-      for a in kwOnly do visitArgAnnotation a
-      if let ⟨_, some r⟩ := returns then visitExpr r
+    let .mk_arguments _ ⟨_, posOnly⟩ ⟨_, pos⟩ ⟨_, varPos⟩ ⟨_, kwOnly⟩ _ ⟨_, varKw⟩ _ := args
+    for a in posOnly do visitArgAnnotation a
+    for a in pos do visitArgAnnotation a
+    if let some a := varPos then visitArgAnnotation a
+    if let some a := varKw then visitArgAnnotation a
+    for a in kwOnly do visitArgAnnotation a
+    if let ⟨_, some r⟩ := returns then
+      unless (← get).futureAnnotations do visitExpr r
     enter .function name sr
     visitParams args
     outsideLoop (visitStmts body.val)
@@ -1047,9 +1071,11 @@ private def visitStmt (s : stmt SourceRange) : CollectM Unit := do
       if simple then addDef name { annotated := true, assigned := true } nsr
       else if value.isSome then addDef name { assigned := true } nsr
     | _ => visitExpr target
-    -- `symtable` visits the annotation, then the value; CPython 3.12 evaluates it in a module
-    -- or class body.
-    unless (← get).futureAnnotations do visitExpr ann
+    -- `symtable` visits the annotation, then the value; CPython 3.12 compiles the annotation only
+    -- in a module or class body.
+    unless (← get).futureAnnotations do
+      if (← curScope).kind matches .module | .classBody then visitExpr ann
+      else visitUncompiled ann
     if let some v := value then visitExpr v
   | .For _ t it body orelse _ | .AsyncFor _ t it body orelse _ =>
     visitExpr t
@@ -1392,12 +1418,196 @@ private def qualnames (tree : Array Pending) (htree : Ordered Pending.parent Pen
 
 public section
 
-/-- Whether the module has `from __future__ import annotations`. -/
+/-- Whether `from __future__ import annotations` is among the `from __future__` imports that open
+the module, after an optional docstring. CPython 3.12 sets a feature only for those imports, and
+refuses a later one. -/
 def hasFutureAnnotations (stmts : Array (stmt SourceRange)) : Bool :=
-  stmts.any fun
-    | .ImportFrom _ m aliases _ =>
-      (m.val.map (·.val)) == some "__future__" && aliases.val.any (·.name == "annotations")
+  let body := match stmts.toList with
+    | .Expr _ (.Constant _ (.ConString ..) _) :: rest
+    | .Expr _ (.Constant _ (.ConStringCp ..) _) :: rest => rest
+    | all => all
+  let future : stmt SourceRange → Bool
+    | .ImportFrom _ m _ _ => (m.val.map (·.val)) == some "__future__"
     | _ => false
+  (body.takeWhile future).any fun
+    | .ImportFrom _ _ aliases _ => aliases.val.any (·.name == "annotations")
+    | _ => false
+
+open scoped StrataPython.AstWalk in
+/-- The places where the pattern `p` captures `__debug__`, which CPython 3.12's compiler refuses
+("cannot assign to __debug__"): a capture, a star or an `as` name, a mapping's rest name, and a
+keyword attribute of a class pattern, e.g. `case C(__debug__=x)`. -/
+def debugCaptures (p : pattern SourceRange) : Array SourceRange :=
+  let debug (n : Option (Ann String SourceRange)) : Bool := (n.map (·.val == "__debug__")).getD false
+  match p with
+  | .MatchValue .. | .MatchSingleton .. => #[]
+  | .MatchSequence _ ps => ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q
+  | .MatchOr _ ps => ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q
+  | .MatchMapping sr _ ps rest =>
+    (ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q) ++ (if debug rest.val then #[sr] else #[])
+  | .MatchClass sr _ ps kws kps =>
+    (ps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q) ++
+      (kps.val.attach.flatMap fun ⟨q, _⟩ => debugCaptures q) ++
+      (if kws.val.any (·.val == "__debug__") then #[sr] else #[])
+  | .MatchStar sr n => if debug n.val then #[sr] else #[]
+  | .MatchAs sr inner n =>
+    (match _h : inner.val with
+      | some q => debugCaptures q
+      | none => #[]) ++ (if debug n.val then #[sr] else #[])
+termination_by sizeOf p
+decreasing_by all_goals walk_decreasing
+
+open scoped StrataPython.AstWalk in
+mutual
+
+/-- The nodes of `ss` that CPython 3.12's compiler compiles, appended to `acc` in the order of
+`AstWalk.nodes`: every node except those of an annotation that the compiler doesn't compile. `fn`
+says whether `ss` is in a function body, where the compiler doesn't compile an annotated
+assignment's annotation. `future` says whether the module has `from __future__ import annotations`,
+under which it compiles no annotation. -/
+def compiledStmts (future fn : Bool) (acc : Array (AstWalk.Node SourceRange))
+    (ss : Ann (Array (stmt SourceRange)) SourceRange) : Array (AstWalk.Node SourceRange) :=
+  ss.val.attach.foldl (fun acc ⟨s, _⟩ => compiledStmt future fn acc s) acc
+termination_by sizeOf ss
+decreasing_by walk_decreasing
+
+/-- The nodes of `s` that CPython 3.12's compiler compiles, appended to `acc` (`compiledStmts`). A
+`def`'s body is walked with `fn := true`, and a `class`'s body with `fn := false`. -/
+def compiledStmt (future fn : Bool) (acc : Array (AstWalk.Node SourceRange))
+    (s : stmt SourceRange) : Array (AstWalk.Node SourceRange) :=
+  let acc' := acc.push (.stmt s)
+  match s with
+  | .FunctionDef _ _ args body decos ret _ tps
+  | .AsyncFunctionDef _ _ args body decos ret _ tps =>
+    let acc' := AstWalk.walkTypeParams (AstWalk.walkExprs acc' decos) tps
+    let acc' :=
+      if future then
+        let .mk_arguments _ _ _ _ _ kwDefaults _ defaults := args
+        AstWalk.walkExprs (AstWalk.walkOptExprs acc' kwDefaults) defaults
+      else AstWalk.walkOptExpr (AstWalk.walkArguments acc' args) ret
+    compiledStmts future true acc' body
+  | .ClassDef _ _ bases kws body decos tps =>
+    compiledStmts future false (AstWalk.walkKeywords (AstWalk.walkExprs
+      (AstWalk.walkTypeParams (AstWalk.walkExprs acc' decos) tps) bases) kws) body
+  | .AnnAssign _ t a v _ =>
+    let acc' := AstWalk.walkExpr acc' t
+    AstWalk.walkOptExpr (if future || fn then acc' else AstWalk.walkExpr acc' a) v
+  | .For _ t it body orelse _ | .AsyncFor _ t it body orelse _ =>
+    compiledStmts future fn
+      (compiledStmts future fn (AstWalk.walkExpr (AstWalk.walkExpr acc' t) it) body) orelse
+  | .While _ c body orelse | .If _ c body orelse =>
+    compiledStmts future fn (compiledStmts future fn (AstWalk.walkExpr acc' c) body) orelse
+  | .With _ items body _ | .AsyncWith _ items body _ =>
+    compiledStmts future fn (AstWalk.walkWithitems acc' items) body
+  | .Match _ subject cases => compiledCases future fn (AstWalk.walkExpr acc' subject) cases
+  | .Try _ body handlers orelse final | .TryStar _ body handlers orelse final =>
+    compiledStmts future fn (compiledStmts future fn
+      (compiledHandlers future fn (compiledStmts future fn acc' body) handlers) orelse) final
+  | .Return .. | .Delete .. | .Assign .. | .TypeAlias .. | .AugAssign .. | .Raise .. | .Assert ..
+  | .Expr .. | .Import .. | .ImportFrom .. | .Global .. | .Nonlocal .. | .Pass _ | .Break _
+  | .Continue _ => AstWalk.walkStmt acc s
+termination_by sizeOf s
+decreasing_by all_goals walk_decreasing
+
+/-- The nodes of the `except` clauses `hs` that CPython 3.12's compiler compiles, appended to `acc`
+(`compiledStmts`). -/
+def compiledHandlers (future fn : Bool) (acc : Array (AstWalk.Node SourceRange))
+    (hs : Ann (Array (excepthandler SourceRange)) SourceRange) : Array (AstWalk.Node SourceRange) :=
+  hs.val.attach.foldl (fun acc ⟨h, _⟩ =>
+    match h with
+    | .ExceptHandler _ ty _ body => compiledStmts future fn (AstWalk.walkOptExpr acc ty) body) acc
+termination_by sizeOf hs
+decreasing_by all_goals (simp_wf; have := AstWalk.ann_mem_sizeOf ‹_ ∈ _›; simp at this; omega)
+
+/-- The nodes of the `match` cases `cs` that CPython 3.12's compiler compiles, appended to `acc`
+(`compiledStmts`). -/
+def compiledCases (future fn : Bool) (acc : Array (AstWalk.Node SourceRange))
+    (cs : Ann (Array (match_case SourceRange)) SourceRange) : Array (AstWalk.Node SourceRange) :=
+  cs.val.attach.foldl (fun acc ⟨c, _⟩ =>
+    match c with
+    | .mk_match_case _ p guard body =>
+      compiledStmts future fn (AstWalk.walkOptExpr (AstWalk.walkPattern acc p) guard) body) acc
+termination_by sizeOf cs
+decreasing_by all_goals (simp_wf; have := AstWalk.ann_mem_sizeOf ‹_ ∈ _›; simp at this; omega)
+
+end
+
+/-- The nodes of the module `stmts` that CPython 3.12's compiler compiles, in the order of
+`AstWalk.nodes` (`compiledStmts`). `future` says whether the module has
+`from __future__ import annotations`. -/
+def compiledNodes (future : Bool) (stmts : Array (stmt SourceRange)) :
+    Array (AstWalk.Node SourceRange) :=
+  stmts.foldl (compiledStmt future false) #[]
+
+/-- The places where `stmts` binds or deletes `__debug__`, which CPython 3.12's compiler refuses,
+each with whether it deletes the name: a name that is stored or deleted, also in a tuple or list
+target (`del a, __debug__`), an attribute that is stored (`x.__debug__ = v`), a parameter, a type
+parameter, a keyword argument, an import alias, a function or class name, the name of an `except`
+clause, and a `match` pattern's captures (`debugCaptures`). `del x.__debug__`, `x.__debug__ += v`
+and `import a.__debug__`, which the compiler accepts, aren't among them, and neither is anything
+inside an annotation that the compiler doesn't compile (`compiledNodes`). -/
+def debugBindings (stmts : Array (stmt SourceRange)) : Array (SourceRange × Bool) := Id.run do
+  let debug (s : String) : Bool := s == "__debug__"
+  let argRanges (args : arguments SourceRange) : Array SourceRange :=
+    let .mk_arguments _ posonly ps vararg kwonly _ kwarg _ := args
+    (posonly.val ++ ps.val ++ vararg.val.toArray ++ kwonly.val ++ kwarg.val.toArray).filterMap fun
+      | .mk_arg r n .. => if debug n.val then some r else none
+  let keywordRanges (kws : Ann (Array (keyword SourceRange)) SourceRange) : Array SourceRange :=
+    kws.val.filterMap fun
+      | .mk_keyword r k _ => if (k.val.map (debug ·.val)).getD false then some r else none
+  let typeParamRanges (tps : Ann (Array (type_param SourceRange)) SourceRange) : Array SourceRange :=
+    tps.val.filterMap fun
+      | .TypeVar r n .. | .ParamSpec r n _ | .TypeVarTuple r n _ =>
+        if debug n.val then some r else none
+  -- `import a.b` binds `a`, and `from m import b` binds `b`.
+  let aliasRanges (as : Ann (Array (alias SourceRange)) SourceRange) (dotted : Bool) :
+      Array SourceRange :=
+    as.val.filterMap fun
+      | .mk_alias r n asname =>
+        let bound := match asname.val with
+          | some a => a.val
+          | none => if dotted then (n.val.splitOn ".").headD n.val else n.val
+        if debug bound then some r else none
+  -- The places that a node binds. `aug` says whether the node is an augmented assignment's
+  -- target, whose attribute the compiler doesn't check.
+  let binds (aug : Bool) : AstWalk.Node SourceRange → Array SourceRange := fun
+    | .expr (.Name r x (.Store _)) => if debug x.val then #[r] else #[]
+    | .expr (.Attribute r _ x (.Store _)) => if debug x.val && !aug then #[r] else #[]
+    | .expr (.Lambda _ args _) => argRanges args
+    | .expr (.Call _ _ _ kws) => keywordRanges kws
+    | .stmt (.FunctionDef r n args _ _ _ _ tps) | .stmt (.AsyncFunctionDef r n args _ _ _ _ tps) =>
+      (if debug n.val then #[r] else #[]) ++ argRanges args ++ typeParamRanges tps
+    | .stmt (.ClassDef r n _ kws _ _ tps) =>
+      (if debug n.val then #[r] else #[]) ++ keywordRanges kws ++ typeParamRanges tps
+    | .stmt (.TypeAlias _ _ tps _) => typeParamRanges tps
+    | .stmt (.Match _ _ cases) => cases.val.flatMap fun
+      | .mk_match_case _ p _ _ => debugCaptures p
+    | .stmt (.Import _ as) => aliasRanges as true
+    | .stmt (.ImportFrom _ _ as _) => aliasRanges as false
+    | .stmt (.Try _ _ hs _ _) | .stmt (.TryStar _ _ hs _ _) =>
+      hs.val.filterMap fun
+        | .ExceptHandler r _ n _ => if (n.val.map (debug ·.val)).getD false then some r else none
+    | _ => #[]
+  let mut out : Array (SourceRange × Bool) := #[]
+  -- `compiledNodes` puts an augmented assignment's target right after the statement.
+  let mut afterAug := false
+  for n in compiledNodes (hasFutureAnnotations stmts) stmts do
+    if let .expr (.Name r x (.Del _)) := n then
+      if debug x.val then out := out.push (r, true)
+    out := out ++ (binds afterAug n).map (·, false)
+    afterAug := n matches .stmt (.AugAssign ..)
+  return out
+
+/-- The compiler's errors `cs` with each of `ds` before the first of `cs` that starts after it:
+a merge by start position that keeps the order of `cs` and of `ds`. -/
+private def mergeByStart (cs ds : List Diagnostic) : List Diagnostic :=
+  match cs, ds with
+  | [], ds => ds
+  | cs, [] => cs
+  | c :: cs', d :: ds' =>
+    if d.range.start.byteIdx < c.range.start.byteIdx then d :: mergeByStart (c :: cs') ds'
+    else c :: mergeByStart cs' (d :: ds')
+termination_by cs.length + ds.length
 
 /-- Classify every name of the module `stmts` and resolve its imports. -/
 def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
@@ -1431,6 +1641,14 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
   -- As in CPython, the symbol table's errors, from the walk and then the analysis, come before
   -- the compiler's.
   let (compiler, walk) := st.diagnostics.partition (·.compiler)
+  -- The compiler refuses each binding of `__debug__` where it meets it, so each goes among the
+  -- compiler's other errors by its start.
+  let debugErrors := (debugBindings stmts).toList.map fun (range, del) =>
+    { kind := .syntaxError, range, compiler := true
+      message := if del then "cannot delete __debug__" else "cannot assign to __debug__" :
+      Diagnostic }
+  let debugErrors := debugErrors.mergeSort fun a b => a.range.start.byteIdx ≤ b.range.start.byteIdx
+  let compiler := (mergeByStart compiler.toList debugErrors).toArray
   have ordered : Ordered Scope.parent Scope.children scopes := by
     intro i hi
     have hi' : i < st.scopes.size := by simpa [scopes] using hi

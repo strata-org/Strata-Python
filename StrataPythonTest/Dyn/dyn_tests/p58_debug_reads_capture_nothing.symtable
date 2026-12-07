@@ -1,0 +1,24 @@
+module top
+  __debug__: global explicit (declared_global)
+  h: local (assigned, referenced)
+  k: local (assigned, referenced)
+  len: global implicit (referenced)
+  m: local (assigned, referenced)
+  print: global implicit (referenced)
+  function h
+    _: local (assigned, comp_iter)
+    __debug__: local (assigned)
+    g: local (assigned, referenced)
+    x: local (assigned, annotated)
+    y: local (assigned, annotated)
+    function g
+  function k
+    __debug__: cell (assigned)
+    g: local (assigned, referenced)
+    x: local (assigned, annotated)
+    function g
+      __debug__: free (nonlocal)
+  function m
+    __debug__: global explicit (declared_global)
+    r: local (assigned, referenced)
+qualnames: h, h.<locals>.g, k, k.<locals>.g, m

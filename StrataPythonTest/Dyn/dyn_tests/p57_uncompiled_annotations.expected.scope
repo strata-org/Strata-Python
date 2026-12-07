@@ -1,0 +1,23 @@
+module
+  f: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    params: a
+    a: local (parameter, referenced)
+    x: local (assigned, annotated)
+    dict: global implicit (referenced)
+    z: local (assigned, annotated)
+    w: local (assigned, annotated)
+    v: local (assigned, referenced)
+    __debug__: local (assigned, comp_iter)
+    inlined comprehension f.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __debug__: local (assigned, comp_iter)
+  class C
+    m: local (assigned)
+    function C.m
+      params: self
+      self: local (parameter, referenced)
+      dict: global implicit (referenced)

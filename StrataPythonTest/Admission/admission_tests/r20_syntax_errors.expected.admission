@@ -26,6 +26,7 @@ debug_match_or.py: cannot assign to __debug__ (debug_match_or.py, line 3); on it
 debug_match_rest.py: cannot assign to __debug__ (debug_match_rest.py, line 3); on its AST, the pass rejects it by match, syntax-error
 debug_match_star.py: cannot assign to __debug__ (debug_match_star.py, line 3); on its AST, the pass rejects it by match, syntax-error
 debug_parameter.py: cannot assign to __debug__ (debug_parameter.py, line 1); on its AST, the pass rejects it by syntax-error
+debug_type_alias_name.py: cannot assign to __debug__ (debug_type_alias_name.py, line 1); on its AST, the pass rejects it by syntax-error, type-parameters, unmodelled-builtin, unmodelled-dunder
 debug_type_alias_param.py: cannot assign to __debug__ (debug_type_alias_param.py, line 1); on its AST, the pass rejects it by syntax-error, type-parameters, unmodelled-builtin
 debug_type_param.py: cannot assign to __debug__ (debug_type_param.py, line 1); on its AST, the pass rejects it by syntax-error, type-parameters
 duplicate_parameter.py: duplicate argument 'a' in function definition (duplicate_parameter.py, line 1); on its AST, the pass rejects it by syntax-error

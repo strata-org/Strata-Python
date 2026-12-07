@@ -21,10 +21,6 @@ module bool_invert_runtime_gap {
       %invert.1 : py.Value = py.invert(%not.0) ^propagate.0()
       %a.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "a")
       %set.4 : base.Unit = base.refSet[py.Value](%a.cell.0, %invert.1)
-      %__debug__.0 : py.Value = py.loadGlobal("bool_invert_runtime_gap", "__debug__") ^propagate.0()
-      %invert.2 : py.Value = py.invert(%__debug__.0) ^propagate.0()
-      %c.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "c")
-      %set.5 : base.Unit = base.refSet[py.Value](%c.cell.0, %invert.2)
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

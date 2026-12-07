@@ -1,0 +1,28 @@
+module
+  h: local (assigned, referenced)
+  k: local (assigned, referenced)
+  m: local (assigned, referenced)
+  __debug__: global explicit (declared_global)
+  print: global implicit (referenced)
+  len: global implicit (referenced)
+  function h
+    x: local (assigned, annotated)
+    __debug__: local (assigned)
+    y: local (assigned, annotated)
+    g: local (assigned, referenced)
+    _: local (assigned, comp_iter)
+    inlined comprehension h.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      __debug__: free (assigned, nonlocal)
+    function h.<locals>.g
+  function k
+    x: local (assigned, annotated)
+    __debug__: cell (assigned)
+    g: local (assigned, referenced)
+    function k.<locals>.g
+      __debug__: free (nonlocal)
+  function m
+    r: local (assigned, referenced)
+    __debug__: global explicit (declared_global)

@@ -544,8 +544,11 @@ where
     else build (loadGlobal (← read).module x)
 
 /-- Read the name `name` at `range`; a marker name is rejected, since the only use of one is a
-marker statement (§6.11). -/
+marker statement (§6.11). `__debug__` is the constant `True`: CPython 3.12's compiler puts `True`
+in place of every read of `__debug__`, except under `-O`, which also drops `assert` statements.
+The translator follows the default mode (docs/PythonToDyn.md §6.10, item 1). -/
 def readName (name : String) (range : SourceRange) : TransM ValId := do
+  if name == "__debug__" then return ← build (boolLit true)
   if let some m := (← read).markers then
     if m.has name then return ← unsupportedValue (markerUse name) range
   readPlace name range
@@ -1482,13 +1485,15 @@ def transExpr (e : expr SourceRange) : TransM ValId := withExprFacts e <| withRa
     let a ← transExpr l
     binOp op a (← transExpr r)
   | .UnaryOp _ op x => do
-    -- CPython 3.12's AST optimizer folds `~True` and `~False` into `-2` and `-1` (§6.3). Its
-    -- warning comes during the compile and writes no `__warningregistry__` into the program's
-    -- module. A `~` on a `bool` at run time does write one, so it stays a gap.
+    -- CPython 3.12's AST optimizer folds `~True` and `~False` into `-2` and `-1` (§6.3), and
+    -- `~__debug__` into `-2`, since it reads `__debug__` as `True`. Its warning comes during the
+    -- compile and writes no `__warningregistry__` into the program's module. A `~` on a `bool`
+    -- at run time does write one, so it stays a gap.
     if op matches .Invert _ then
       match x with
       | .Constant _ (.ConTrue _) _ => return ← build (intLit (-2))
       | .Constant _ (.ConFalse _) _ => return ← build (intLit (-1))
+      | .Name _ ⟨_, "__debug__"⟩ _ => return ← build (intLit (-2))
       | _ => pure ()
     let v ← transExpr x
     match op with

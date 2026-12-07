@@ -25,9 +25,6 @@ open StrataDDM (SourceRange)
 
 private def sr : SourceRange := SourceRange.none
 
-/-- The source range from byte `a` to byte `b`. -/
-private def span (a b : Nat) : SourceRange := { start := ⟨a⟩, stop := ⟨b⟩ }
-
 /-- The number `n` as the AST spells it. -/
 private def num (n : Int) : StrataPython.int SourceRange :=
   if n < 0 then .IntNeg sr ⟨sr, n.natAbs⟩ else .IntPos sr ⟨sr, n.toNat⟩
@@ -106,23 +103,5 @@ private def delStarred (ctx : StrataPython.expr_context SourceRange)
     .Tuple sr ⟨sr, #[name "c", .List sr ⟨sr, es⟩ (.Del sr)]⟩ (.Del sr)] ==
     [("unmodelled-syntax", "a starred element of a del target")]
 #guard rejections #[.Delete sr ⟨sr, #[.Name sr ⟨sr, "a"⟩ (.Del sr), .Name sr ⟨sr, "b"⟩ (.Del sr)]⟩] == []
-
--- `debugBindings` finds the bindings of `__debug__` that CPython 3.12's compiler refuses, but not
--- `del x.__debug__` or `import a.__debug__`, which it accepts. The `r20_syntax_errors` refuse test
--- covers the other forms through the parser.
-#guard (debugBindings #[.Delete sr ⟨sr, #[.Attribute sr (name "x") ⟨sr, "__debug__"⟩ (.Del sr)]⟩]).isEmpty
-#guard (debugBindings #[.Import sr ⟨sr, #[.mk_alias sr ⟨sr, "a.__debug__"⟩ ⟨sr, none⟩]⟩]).isEmpty
--- Each binding is reported at its own node: the alias, the attribute, the name.
-#guard debugBindings #[.Import (span 0 20) ⟨sr, #[.mk_alias (span 7 18) ⟨sr, "__debug__.x"⟩ ⟨sr, none⟩]⟩] ==
-  #[span 7 18]
-#guard debugBindings #[.Assign (span 0 20)
-  ⟨sr, #[.Attribute (span 0 11) (name "x") ⟨sr, "__debug__"⟩ (.Store sr)]⟩ (name "v") ⟨sr, none⟩] ==
-  #[span 0 11]
--- CPython 3.12 compiles `x.__debug__ += 1`: it doesn't check an augmented assignment's attribute
--- target. `__debug__ += 1` is refused.
-#guard (debugBindings #[.AugAssign sr (.Attribute sr (name "x") ⟨sr, "__debug__"⟩ (.Store sr))
-  (.Add sr) (name "v")]).isEmpty
-#guard debugBindings #[.AugAssign (span 0 14) (.Name (span 0 9) ⟨sr, "__debug__"⟩ (.Store sr)) (.Add sr)
-  (name "v")] == #[span 0 9]
 
 end StrataPython.Admission.SyntaxTest

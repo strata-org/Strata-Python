@@ -1,0 +1,12 @@
+--- stdout 22
+True True True 1 True
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+h = <function object>
+k = <function object>
+m = <function object>
+--- teardown after 22

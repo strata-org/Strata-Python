@@ -1,0 +1,9 @@
+--- stdout 8
+defined
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+never_called = <function object>

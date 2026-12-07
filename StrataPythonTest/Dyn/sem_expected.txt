@@ -39,6 +39,7 @@ cc30_classdictcell_from_closure | gap | a __classdictcell__ in a class's namespa
 cc31_classdictcell_not_cell | gap | a __classdictcell__ in a class's namespace is not modelled yet
 cc32_class_comp_reads_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 cc33_class_comp_class_agrees | agree
+debug_invert_folded | agree
 dict_direct_path | agree
 dom | agree
 e01_nonlocal_unbound | syntax
@@ -69,6 +70,8 @@ e25_break_outside_loop | syntax
 e26_outside_loop | syntax
 e27_yield_outside_function | syntax
 e28_symtable_error_first | syntax
+e29_debug_binding | syntax
+e30_uncompiled_annotation_errors | syntax
 exc_text_line_break | agree
 exc_type_name_line_break | gap | an exception type whose name has a line break
 fstring_debug_multiline | gap | CPython's output is compared only up to its first 0 characters
@@ -471,8 +474,13 @@ p48_walrus_targets | agree
 p49_super_nested_comp | agree
 p50_free_nested_comp | agree
 p51_comp_clauses | agree
+p52_debug_constant | agree
 p53_classdict_read | gap | the translator does not support a use of a class's __classdict__ cell
 p54_classdict_ordinary | agree
+p55_debug_binding_accepted | agree
+p57_uncompiled_annotations | agree
+p58_debug_reads_capture_nothing | gap | CPython's output is compared only up to its first 22 characters
+p60_walrus_in_local_annotation | agree
 repeat_overflow | agree
 repeat_overflow_gap | gap | a repetition too large to model
 repeat_overflow_gap_bytes | gap | a repetition too large to model

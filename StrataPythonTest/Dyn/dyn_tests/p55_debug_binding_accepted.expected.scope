@@ -1,0 +1,11 @@
+module
+  never_called: local (assigned)
+  __debug__: global explicit (declared_global)
+  print: global implicit (referenced)
+  function never_called
+    params: o, f
+    import a: module a (loads a.__debug__)
+    o: local (parameter, referenced)
+    f: local (parameter, referenced)
+    __debug__: global explicit (declared_global)
+    a: local (imported)
