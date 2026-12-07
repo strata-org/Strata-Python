@@ -63,8 +63,8 @@ info: .toy: the target is not admitted: .core.varGet_g declares another effect t
 program Core;
 
 procedure |.toy.f| (|.b#0| : bool, $dyn.state.g : bool, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     result := $dyn.state.g;
     return;
   }

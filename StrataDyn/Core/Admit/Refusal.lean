@@ -59,6 +59,9 @@ inductive Refusal where
   | notReference (object : String)
   /-- Two generated operations share the name. -/
   | operationTwice (name : Name)
+  /-- The state variable `holder` holds a map keyed by what may hold a float: Dyn's model compares
+  keys by `==`, which no NaN satisfies, and Core's maps compare them by identity. -/
+  | floatKey (holder : String)
   deriving Repr, DecidableEq, Inhabited
 
 /-- `r` as a sentence. -/
@@ -96,6 +99,8 @@ def Refusal.text : Refusal → String
   | .notReference o =>
     s!"the reference type of the object {o} is not one constructor holding an address"
   | .operationTwice n => s!"two generated operations are named {n.escaped}"
+  | .floatKey h => s!"{h} holds a map keyed by a type that holds a Float64, whose keys Dyn \
+      compares by ==, which no NaN satisfies, and Core by identity"
 
 end
 

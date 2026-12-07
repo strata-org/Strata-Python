@@ -47,14 +47,6 @@ structure OpInfo (env : Env Unit) [base ≼ env] [Core.Vocab.env ≼ env] where
   op : Option (Σ sig, Op env sig)
   typed : Bool
 
-/-- What the operation `r` applied to `n` operands is, by the tables `T`, the state variables'
-reads `getters` and the policy. -/
-def opInfo [Core.Target env] (T : Tables env) (getters : Std.HashMap Name (Lower.StateVar env))
-    {isig : InsnSig env} (r : InsnRef env isig) (n : Nat) : OpInfo env :=
-  { kind := Core.AssertKind.of? r.name, why := Core.Justification.of? r.name
-    getter := getters[r.name]?, op := T.classify r n
-    typed := typedByOperands (Core.Target.policy env) r && !unexecutable.contains r.name }
-
 /-- What elaborating, matching and folding a function reads, fixed over it. -/
 structure FnEnv (env : Env Unit) [base ≼ env] [Core.Vocab.env ≼ env] (α : Type) where
   fn : Func env α
@@ -94,10 +86,13 @@ structure FnEnv (env : Env Unit) [base ≼ env] [Core.Vocab.env ≼ env] (α : T
 /-- The Core sort of a type of the module. -/
 @[inline] def FnEnv.sortOf (_ : FnEnv env α) (t : TypeExpr env) : Srt := coreType t
 
-/-- What the operation `r` applied to `n` operands is, by the policy's tables. -/
+/-- What the operation `r` applied to `n` operands is, by the tables, the state variables' reads
+and the policy. -/
 def FnEnv.info [Core.Target env] (E : FnEnv env α) {isig : InsnSig env} (r : InsnRef env isig)
     (n : Nat) : OpInfo env :=
-  opInfo E.T E.getters r n
+  { kind := Core.AssertKind.of? r.name, why := Core.Justification.of? r.name
+    getter := E.getters[r.name]?, op := E.T.classify r n
+    typed := typedByOperands (Core.Target.policy env) r && !unexecutable.contains r.name }
 
 /-- The Core local of the value `v`. -/
 def FnEnv.local (E : FnEnv env α) (v : ValId) : String :=
@@ -215,9 +210,7 @@ def mkFin {Γ : Scope} (S : Sc Γ) (i : Nat) : M (Fin Γ.length) :=
 
 /-- The position of the value `v`. -/
 def posOf {Γ : Scope} (S : Sc Γ) (v : ValId) : M Nat :=
-  match S.find? (Src.value v) with
-  | some i => pure i
-  | none => fail (.internal s!"%{v.id} is not in scope")
+  (S.find? (Src.value v)).getDM (fail (.internal s!"%{v.id} is not in scope"))
 
 /-- The position of the value `v` in `Γ`, as an operand. -/
 def operandAt {Γ : Scope} (S : Sc Γ) (v : ValId) : M (Fin Γ.length) := do
@@ -254,9 +247,7 @@ where
 /-- The operation of `r` applied to `n` operands, by the one table; or no Core form. -/
 def classify [Core.Target env] (E : FnEnv env α) {isig : InsnSig env} (r : InsnRef env isig)
     (n : Nat) : M (Σ sig, Op env sig) :=
-  match (E.info r n).op with
-  | some o => pure o
-  | none => fail (.noCoreForm r.name)
+  (E.info r n).op.getDM (fail (.noCoreForm r.name))
 
 /-! ## Regions -/
 
@@ -289,24 +280,18 @@ def applyShape [Core.Target env] (E : FnEnv env α) (guards : Bool) (b : Block e
     fail (.notExpression r.name)
   if let some sv := i.getter then return .read sv
   if r.name == (Base.refGet.ref (e := env)).name then return .cell
-  match i.op with
-  | some o => return .op o
-  | none => fail (.noCoreForm r.name)
+  return .op (← i.op.getDM (fail (.noCoreForm r.name)))
 
 /-- The sort of a logical binder's index, by the binder: an integer's or a string's. -/
 def indexSort (name : Name) : Option Srt :=
   if name == Core.Vocab.forallStrTrigger.name || name == Core.Vocab.forallStrFree.name then some .string
   else if Core.logicalOwner name then some .int else none
 
-/-- Whether a literal is a float, which has no Core value: unread, the pivot holds its tombstone. -/
-def isFloat : Const → Bool
-  | .float _ => true
-  | _ => false
-
-/-- Whether the pivot holds the literal `c` of `v` as a tombstone: an unread float, or a code
-constant, which a call takes from the constant (`FnEnv.constV?`), never by position. -/
+/-- Whether the pivot holds the literal `c` of `v` as a tombstone: an unread float, which has no
+Core value, or a code constant, which a call takes from the constant (`FnEnv.constV?`), never by
+position. -/
 def tombstone (E : FnEnv env α) (v : ValId) (c : Const) : Bool :=
-  (isFloat c && !E.isUsed v) || c matches .func _
+  (c matches .float _ && !E.isUsed v) || c matches .func _
 
 /-- What a region's elaboration knows of where it is: inside an `ensures` clause, inside a binder
 (whose exit leaves the bracket depth it entered at), whether it guards and is a specification. -/

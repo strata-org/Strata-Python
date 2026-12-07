@@ -38,6 +38,16 @@ with an inventory (`StrataDyn/Lower/Sites.lean`):
   of a selector whose guard is decided, so only the conversion's own statements are obligations;
   `give`'s free clause holds only where its reply is an integer, so `main`'s assertion is not
   proved, whether or not `unboxed`, offered as definable, is a definition;
+* `twoLoops`: `count`'s loop, whose invariant holds, and `other`'s, a copy whose invariant is not
+  maintained, have heads of one name; each loop cut's checks are labelled after its own head, so
+  only `other`'s maintenance is not proved;
+* `seqInvariant`: a loop invariant whose only condition is that the counter is in range for a
+  read (`ConvertTest.seqInvariant`): the cut's checks on entry and at the latch carry the range,
+  and neither is proved, the sequence being any;
+* `foreignBang`: a Core procedure no conversion wrote, whose head and latch hold a `!`: the
+  attribution shows them as they are, where it shows a converted one within its procedure;
+* `seqIndex`: a read at the index just added is proved, and one at an unchecked index is not;
+  each is the read's own check, and Core's total `Sequence.select!` adds no obligation of its own;
 * `keys`: a precondition over the strings, that each key a map holds has a positive value,
   triggered on the map's lookups, proves the value positive at a key held, not at one not held;
   a call with the empty map meets it, one with a key of unknown value does not; and as a model's
@@ -303,6 +313,54 @@ private meta def forallMessage := "module toy {
   }
 }"
 
+/-- `count` of `loop nonNegative`, and `other`, `count` of `loop belowTwo` renamed: two loops whose
+heads are both `head#0`. -/
+private meta def twoLoops : String :=
+  let other := ((loop belowTwo).replace "@toy.count" "@toy.other").drop "module toy {\n".length
+  (loop nonNegative).replace "\n}" ("\n" ++ (other.dropEnd "\n}".length).toString ++ "\n}")
+
+/-- A Core procedure `p` no conversion wrote: a counter loop whose head is `phase!head` and whose
+latch is `retry!body`, each with a `!` that names no procedure of the program. -/
+private meta def foreignBang := "program Core;
+
+procedure |p| (|n| : int, out result : int)
+opaque cfg |entry| {
+  |entry|: {
+    var |i| : int := 0;
+    goto |phase!head|;
+  }
+  @[loopInvariant = ((int.ge(|i|, 0)))] |phase!head|: {
+    assert [|inv|]: int.ge(|i|, 0);
+    branch (int.lt(|i|, |n|)) goto |retry!body| else goto |done|;
+  }
+  |retry!body|: {
+    |i| := int.add(|i|, 1);
+    goto |phase!head|;
+  }
+  |done|: {
+    result := |i|;
+    return;
+  }
+};
+"
+
+/-- `good` reads the element it has just added; `bad` reads at an index it does not check.  Each
+read's one check is the conversion's own, at its index: Core's total `Sequence.select!` adds none. -/
+private meta def seqIndex := "module toy {
+  func @toy.good(%s.0 : base.Sequence(base.Int)) -> base.Int {
+    entry.0(%s.0 : base.Sequence(base.Int)):
+      %e.0 : base.Sequence(base.Int) = core.seqBuild[base.Int](%s.0, 7)
+      %z.0 : base.Int = core.seqLength[base.Int](%s.0)
+      %v.0 : base.Int = core.seqSelect[base.Int](%e.0, %z.0)
+      ret(%v.0)
+  }
+  func @toy.bad(%s.0 : base.Sequence(base.Int), %i.0 : base.Int) -> base.Int {
+    entry.0(%s.0 : base.Sequence(base.Int), %i.0 : base.Int):
+      %v.0 : base.Int = core.seqSelect[base.Int](%s.0, %i.0)
+      ret(%v.0)
+  }
+}"
+
 /-- `need` requires `false`, under a message with `∃`, which its labels write escaped; `main`
 calls it. -/
 private meta def existsMessage := "module toy {
@@ -321,17 +379,14 @@ private meta def existsMessage := "module toy {
   }
 }"
 
-/-- The lines `verify` prints for the module `text` against the inventory `sites`, but the
-options line, which names the solver's version, each `normal` unless `exact`, and its exit
-status.  The invariants `suppliers` names are stated as it says. -/
-private meta def verify (dir : System.FilePath) (name text sites : String)
-    (definable : List String) (suppliers : List (String × Core.Supplier) := [])
+/-- The lines `verify` prints for the Core program `program` with the catalog `catalog`, against
+the inventory `sites`, but the options line, which names the solver's version, each `normal`
+unless `exact`, and its exit status. -/
+private meta def verifyCore (dir : System.FilePath) (name program catalog sites : String)
     (exact : Bool := false) : IO (List String) := do
-  let .ok m ← read text | throw (IO.userError s!"{name}: unread")
-  let c ← IO.ofExcept (toCore m (definable := offered definable) (suppliers := suppliers))
   let core := dir / s!"{name}.core.st"
-  IO.FS.writeFile core (toString c.program)
-  IO.FS.writeFile (dir / s!"{name}.catalog") c.catalogText
+  IO.FS.writeFile core program
+  IO.FS.writeFile (dir / s!"{name}.catalog") catalog
   IO.FS.writeFile (dir / s!"{name}.sites.txt") sites
   let flags : ParsedFlags := { entries := #[("catalog", some (dir / s!"{name}.catalog").toString),
     ("sites", some (dir / s!"{name}.sites.txt").toString)] }
@@ -341,6 +396,15 @@ private meta def verify (dir : System.FilePath) (name text sites : String)
     return ((report.lines.toList.filter (!·.startsWith "OPTIONS")).map
       (if exact then id else normal)) ++ [s!"exit {report.exitCode}"]
 
+/-- `verifyCore` of the module `text` converted, the invariants `suppliers` names stated as it
+says. -/
+private meta def verify (dir : System.FilePath) (name text sites : String)
+    (definable : List String) (suppliers : List (String × Core.Supplier) := [])
+    (exact : Bool := false) : IO (List String) := do
+  let .ok m ← read text | throw (IO.userError s!"{name}: unread")
+  let c ← IO.ofExcept (toCore m (definable := offered definable) (suppliers := suppliers))
+  verifyCore dir name (toString c.program) c.catalogText sites exact
+
 -- Run each case and compare its lines with what is expected.
 #eval show IO Unit from IO.FS.withTempDir fun dir => do
   -- A head's leading assertion follows the cut's assumption of the same invariant, so the verifier
@@ -349,30 +413,58 @@ private meta def verify (dir : System.FilePath) (name text sites : String)
   let cases : List (String × String × String × List String × List String) := [
     ("invariantOfFact", loop nonNegative, "#obligations 3\n", [], [
       "DIRECT_RESULTS 3",
-      s!"RESULT {elim}entry_.head#0_0: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_0: ✅ pass",
       "RESULT .toy.count!fault.inv#0: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_0: ✅ pass",
-      s!"INVARIANT {elim}entry_.head#0_0: entry of .toy.count!fault.inv#0 (fact) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_0: maintained from .body#0 of .toy.count!fault.inv#0 (fact) at .toy.count .head#0",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: ✅ pass",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_0: entry of .toy.count!fault.inv#0 (fact) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: maintained from .body#0 of .toy.count!fault.inv#0 (fact) at .toy.count .head#0",
       "SITES 3 obligations of 3 pinned: OK",
       "exit 0"]),
     ("invariant", loop nonNegative, "#obligations 3\n", [], [
       "DIRECT_RESULTS 3",
-      s!"RESULT {elim}entry_.head#0_0: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_0: ✅ pass",
       "RESULT .toy.count!property.inv#0: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_0: ✅ pass",
-      s!"INVARIANT {elim}entry_.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: ✅ pass",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
       "SITES 3 obligations of 3 pinned: OK",
       "exit 0"]),
-    ("notMaintained", loop belowTwo, s!"#obligations 3\n{elim}maintain_.head#0_.body#0_0\n", [], [
+    ("notMaintained", loop belowTwo, s!"#obligations 3\n{elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0\n", [], [
       "DIRECT_RESULTS 3",
-      s!"RESULT {elim}entry_.head#0_0: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_0: ✅ pass",
       "RESULT .toy.count!property.inv#0: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_0: not proved",
-      s!"INVARIANT {elim}entry_.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
-      s!"SITE {elim}maintain_.head#0_.body#0_0: not proved (expected refuted or unknown) ok",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: not proved",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"SITE {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: not proved (expected refuted or unknown) ok",
+      "SITES 3 obligations of 3 pinned: OK",
+      "exit 0"]),
+    ("twoLoops", twoLoops,
+      s!"#obligations 6\n{elim}maintain_.toy.other!.head#0_.toy.other!.body#0_0\n", [], [
+      "DIRECT_RESULTS 6",
+      s!"RESULT {elim}entry_.toy.count!.head#0_0: ✅ pass",
+      "RESULT .toy.count!property.inv#0: ✅ pass",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: ✅ pass",
+      s!"RESULT {elim}entry_.toy.other!.head#0_0: ✅ pass",
+      "RESULT .toy.other!property.inv#0: ✅ pass",
+      s!"RESULT {elim}maintain_.toy.other!.head#0_.toy.other!.body#0_0: not proved",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}entry_.toy.other!.head#0_0: entry of .toy.other!property.inv#0 (source) at .toy.other .head#0",
+      s!"INVARIANT {elim}maintain_.toy.other!.head#0_.toy.other!.body#0_0: maintained from .body#0 of .toy.other!property.inv#0 (source) at .toy.other .head#0",
+      s!"SITE {elim}maintain_.toy.other!.head#0_.toy.other!.body#0_0: not proved (expected refuted or unknown) ok",
+      "SITES 6 obligations of 6 pinned: OK",
+      "exit 0"]),
+    ("seqInvariant", seqInvariant, s!"#obligations 3\n{elim}entry_.toy.scan!.head#0_0\n\
+        {elim}maintain_.toy.scan!.head#0_.toy.scan!.body#0_0\n", [], [
+      "DIRECT_RESULTS 3",
+      s!"RESULT {elim}entry_.toy.scan!.head#0_0: not proved",
+      "RESULT .toy.scan!property.inv#0: ✅ pass",
+      s!"RESULT {elim}maintain_.toy.scan!.head#0_.toy.scan!.body#0_0: not proved",
+      s!"INVARIANT {elim}entry_.toy.scan!.head#0_0: entry of .toy.scan!property.inv#0 (source) at .toy.scan .head#0",
+      s!"INVARIANT {elim}maintain_.toy.scan!.head#0_.toy.scan!.body#0_0: maintained from .body#0 of .toy.scan!property.inv#0 (source) at .toy.scan .head#0",
+      s!"SITE {elim}entry_.toy.scan!.head#0_0: not proved (expected refuted or unknown) ok",
+      s!"SITE {elim}maintain_.toy.scan!.head#0_.toy.scan!.body#0_0: not proved (expected refuted or unknown) ok",
       "SITES 3 obligations of 3 pinned: OK",
       "exit 0"]),
     ("repeatedTwice", repeated, "#obligations 2\n.toy.once!fault.a#0\n.toy.once!fault.a#0\n", [], [
@@ -398,6 +490,13 @@ private meta def verify (dir : System.FilePath) (name text sites : String)
       "SITE .toy.main!fault^.one#0: not proved (expected refuted or unknown) ok",
       "SITES 3 obligations of 3 pinned: OK",
       "exit 0"]),
+    ("seqIndex", seqIndex, "#obligations 2\n.toy.bad!fault.v#0\n", [], [
+      "DIRECT_RESULTS 2",
+      "RESULT .toy.good!fault.v#0: ✅ pass",
+      "RESULT .toy.bad!fault.v#0: not proved",
+      "SITE .toy.bad!fault.v#0: not proved (expected refuted or unknown) ok",
+      "SITES 2 obligations of 2 pinned: OK",
+      "exit 0"]),
     ("trustingDefined", trusting,
       "#obligations 2\n.toy.main!property.a#0\n.toy.main!fault^.one#0\n", ["unboxed"], [
       "DIRECT_RESULTS 2",
@@ -409,11 +508,11 @@ private meta def verify (dir : System.FilePath) (name text sites : String)
       "exit 0"]),
     ("missing", loop nonNegative, "#obligations 3\nfault.gone#0\n", [], [
       "DIRECT_RESULTS 3",
-      s!"RESULT {elim}entry_.head#0_0: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_0: ✅ pass",
       "RESULT .toy.count!property.inv#0: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_0: ✅ pass",
-      s!"INVARIANT {elim}entry_.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: ✅ pass",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
       "SITE fault.gone#0: missing (expected refuted or unknown) DIFF",
       "SITES 3 obligations of 3 pinned: DIFF 1 site difference(s)",
       "exit 3"]),
@@ -431,30 +530,30 @@ private meta def verify (dir : System.FilePath) (name text sites : String)
     | "mixed" => [("inv.1", .gap), ("inv.2", .fact)]
     | _ => []
   let cases := cases ++ [
-    ("mixed", mixed, s!"#obligations 12\n{elim}entry_.head#0_1\n{elim}maintain_.head#0_.body#0_3\n", [], [
+    ("mixed", mixed, s!"#obligations 12\n{elim}entry_.toy.count!.head#0_1\n{elim}maintain_.toy.count!.head#0_.toy.count!.body#0_3\n", [], [
       "DIRECT_RESULTS 12",
-      s!"RESULT {elim}entry_.head#0_0: ✅ pass",
-      s!"RESULT {elim}entry_.head#0_1: not proved",
-      s!"RESULT {elim}entry_.head#0_2: ✅ pass",
-      s!"RESULT {elim}entry_.head#0_3: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_0: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_1: not proved",
+      s!"RESULT {elim}entry_.toy.count!.head#0_2: ✅ pass",
+      s!"RESULT {elim}entry_.toy.count!.head#0_3: ✅ pass",
       "RESULT .toy.count!property.inv#0: ✅ pass",
       "RESULT .toy.count!unmodelled.inv#1: ✅ pass",
       "RESULT .toy.count!fault.inv#2: ✅ pass",
       "RESULT .toy.count!property.inv#3: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_0: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_1: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_2: ✅ pass",
-      s!"RESULT {elim}maintain_.head#0_.body#0_3: not proved",
-      s!"INVARIANT {elim}entry_.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
-      s!"INVARIANT {elim}entry_.head#0_1: entry of .toy.count!unmodelled.inv#1 (gap) at .toy.count .head#0",
-      s!"INVARIANT {elim}entry_.head#0_2: entry of .toy.count!fault.inv#2 (fact) at .toy.count .head#0",
-      s!"INVARIANT {elim}entry_.head#0_3: entry of .toy.count!property.inv#3 (source) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_1: maintained from .body#0 of .toy.count!unmodelled.inv#1 (gap) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_2: maintained from .body#0 of .toy.count!fault.inv#2 (fact) at .toy.count .head#0",
-      s!"INVARIANT {elim}maintain_.head#0_.body#0_3: maintained from .body#0 of .toy.count!property.inv#3 (source) at .toy.count .head#0",
-      s!"SITE {elim}entry_.head#0_1: not proved (expected refuted or unknown) ok",
-      s!"SITE {elim}maintain_.head#0_.body#0_3: not proved (expected refuted or unknown) ok",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: ✅ pass",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_1: ✅ pass",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_2: ✅ pass",
+      s!"RESULT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_3: not proved",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_0: entry of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_1: entry of .toy.count!unmodelled.inv#1 (gap) at .toy.count .head#0",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_2: entry of .toy.count!fault.inv#2 (fact) at .toy.count .head#0",
+      s!"INVARIANT {elim}entry_.toy.count!.head#0_3: entry of .toy.count!property.inv#3 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_0: maintained from .body#0 of .toy.count!property.inv#0 (source) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_1: maintained from .body#0 of .toy.count!unmodelled.inv#1 (gap) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_2: maintained from .body#0 of .toy.count!fault.inv#2 (fact) at .toy.count .head#0",
+      s!"INVARIANT {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_3: maintained from .body#0 of .toy.count!property.inv#3 (source) at .toy.count .head#0",
+      s!"SITE {elim}entry_.toy.count!.head#0_1: not proved (expected refuted or unknown) ok",
+      s!"SITE {elim}maintain_.toy.count!.head#0_.toy.count!.body#0_3: not proved (expected refuted or unknown) ok",
       "SITES 12 obligations of 12 pinned: OK",
       "exit 0"])]
   let mut failures := #[]
@@ -584,7 +683,21 @@ private meta def verify (dir : System.FilePath) (name text sites : String)
     let got ← verify dir name text sites [] (exact := true)
     unless got == expected do
       failures := failures.push s!"{name}:\n  got {got}\n  expected {expected}"
-  let total := cases.length + 6 + roundTrips.length
+  -- A procedure no conversion wrote, whose head and latch hold a `!` that names no procedure: the
+  -- attribution shows them as they are (the converted ones within their procedure, above).
+  let raw ← verifyCore dir "foreignBang" foreignBang "p\tphase!head\t0\tinv\tsource\n"
+    "#obligations 3\n"
+  let expected := ["DIRECT_RESULTS 3",
+    s!"RESULT {elim}entry_phase!head_0: ✅ pass",
+    "RESULT inv: ✅ pass",
+    s!"RESULT {elim}maintain_phase!head_retry!body_0: ✅ pass",
+    s!"INVARIANT {elim}entry_phase!head_0: entry of inv (source) at p phase!head",
+    s!"INVARIANT {elim}maintain_phase!head_retry!body_0: maintained from retry!body of inv (source) at p phase!head",
+    "SITES 3 obligations of 3 pinned: OK",
+    "exit 0"]
+  unless raw == expected do
+    failures := failures.push s!"foreignBang:\n  got {raw}\n  expected {expected}"
+  let total := cases.length + 7 + roundTrips.length
   IO.println s!"DynCoreVerifyTest: {total - failures.size}/{total} cases"
   unless failures.isEmpty do
     for f in failures do IO.println f

@@ -15,7 +15,7 @@ set_option autoImplicit false
 
 A guard, a downcast taken as known or a bare assumed fact, in a clause, a loop invariant or a
 binder's body: where it blocks, the region is not defined.  A checked clause then fails, a free one
-assumes nothing, a strict binder is not defined and a loop head is violated; nothing is pruned.
+assumes nothing, a strict binder is not defined and a loop head is violated.
 Each case below is printed as Core and run on Core's interpreter, or its clauses and receipts are
 printed.  A run's `DIFFER` is Dyn's engine, which ignores contracts (`docs/Dyn.md`, §5), against
 Core's run, which checks them.
@@ -49,21 +49,20 @@ def toy (last : String) := s!"module toy \{
 }"
 
 /--
-
 info: program Core;
 
 procedure |.toy.g| (out result : int)
 spec {
   requires [|.toy.g!fault$.toy.g$@requires.0|]: false;
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.g!.entry#0| {
+  |.toy.g!.entry#0|: {
     result := 0;
     return;
   }
 };
 procedure |.toy.main| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#1| : int;
     call |.toy.g|(out |.u#1|);
     assert [|.toy.main!property.a#0|]: true;
@@ -79,21 +78,20 @@ main(): dyn returned 0, core failed fault DIFFER
 #eval check (toy "true") [("main", #[])]
 
 /--
-
 info: program Core;
 
 procedure |.toy.g| (out result : int)
 spec {
   requires [|.toy.g!fault$.toy.g$@requires.0|]: false;
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.g!.entry#0| {
+  |.toy.g!.entry#0|: {
     result := 0;
     return;
   }
 };
 procedure |.toy.main| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#1| : int;
     call |.toy.g|(out |.u#1|);
     assert [|.toy.main!property.a#0|]: false;
@@ -128,7 +126,6 @@ def freeTwin := "module toy {
 }"
 
 /--
-
 info: program Core;
 
 datatype $dyn.type.core.Cell {
@@ -142,8 +139,8 @@ spec {
   free ensures [|.toy.g!specification@ensures.0|]: true;
   } ;
 procedure |.toy.main| (inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.r#1| : int;
     call |.toy.g|(inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, inout $dyn.state.count, out |.r#1|);
     assume [|$__externalAssume_.toy.main!.r#1|]: true;
@@ -185,21 +182,20 @@ def binder (binder clause value : String) := s!"module toy \{
 -- A strict binder owes its body's domain at every index: the `requires` fails at the call, with
 -- `true` or `false` as the body's value.
 /--
-
 info: program Core;
 
 procedure |.toy.g| (out result : int)
 spec {
   requires [|.toy.g!fault$.toy.g$@requires.0|]: (forall |.i#0| : int :: int.ge(|.i#0|, 0)) && (forall |.i#0| : int :: true);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.g!.entry#0| {
+  |.toy.g!.entry#0|: {
     result := 0;
     return;
   }
 };
 procedure |.toy.main| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#1| : int;
     call |.toy.g|(out |.u#1|);
     result := |.u#1|;
@@ -214,15 +210,15 @@ program Core;
 procedure |.toy.g| (out result : int)
 spec {
   requires [|.toy.g!fault$.toy.g$@requires.0|]: (forall |.i#0| : int :: int.ge(|.i#0|, 0)) && (forall |.i#0| : int :: false);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.g!.entry#0| {
+  |.toy.g!.entry#0|: {
     result := 0;
     return;
   }
 };
 procedure |.toy.main| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#1| : int;
     call |.toy.g|(out |.u#1|);
     result := |.u#1|;
@@ -242,7 +238,6 @@ main(): dyn returned 0, core failed fault DIFFER
 -- it excludes nothing (`i ≥ 0 ==> i ≥ 0`, which Core's builders print `true`); with `false` it is
 -- defined and false, so its clause excludes every reply.
 /--
-
 info: program Core;
 
 datatype $dyn.type.core.Cell {
@@ -256,8 +251,8 @@ spec {
   free ensures [|.toy.g!specification@ensures.0|]: forall |.i#0| : int :: true;
   } ;
 procedure |.toy.main| (inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#1| : int;
     call |.toy.g|(inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, inout $dyn.state.count, out |.u#1|);
     assume [|$__externalAssume_.toy.main!.u#1|]: true;
@@ -281,8 +276,8 @@ spec {
   free ensures [|.toy.g!specification@ensures.0|]: forall |.i#0| : int :: int.ge(|.i#0|, 0) ==> false;
   } ;
 procedure |.toy.main| (inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#1| : int;
     call |.toy.g|(inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, inout $dyn.state.count, out |.u#1|);
     assume [|$__externalAssume_.toy.main!.u#1|]: true;
@@ -317,12 +312,11 @@ def commandBinder := "module toy {
 }"
 
 /--
-
 info: program Core;
 
 procedure |.toy.f| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!fault.q#0|]: forall |.i#0| : int :: int.ge(|.i#0|, 0);
     var |.q#0| : bool := forall |.i#0| : int :: true;
     result := |.x#0|;
@@ -357,19 +351,18 @@ def factHead := "module toy {
 }"
 
 /--
-
 info: program Core;
 
 procedure |.toy.count| (|.n#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.count!.entry#0| {
+  |.toy.count!.entry#0|: {
+    goto |.toy.count!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.count!.head#0|: {
     assert [|.toy.count!property.inv#0|]: false;
-    branch (|.n#0| == 0) goto |.done#0| else goto |.head#0|;
+    branch (|.n#0| == 0) goto |.toy.count!.done#0| else goto |.toy.count!.head#0|;
   }
-  |.done#0|: {
+  |.toy.count!.done#0|: {
     result := |.n#0|;
     return;
   }
@@ -518,14 +511,13 @@ def atCall := "module toy {
 }"
 
 /--
-
 info: program Core;
 
 procedure |.toy.bump| (inout $dyn.state.count : int, out result : int)
 spec {
   ensures [|.toy.bump!property@ensures.0|]: int.ge(old $dyn.state.count, 0);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.bump!.entry#0| {
+  |.toy.bump!.entry#0|: {
     $dyn.state.count := int.add($dyn.state.count, 1);
     result := 0;
     assert [|.toy.bump!property@ensures.0^.entry#0|]: int.ge(old $dyn.state.count, 0);

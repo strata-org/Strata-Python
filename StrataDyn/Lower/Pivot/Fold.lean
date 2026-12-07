@@ -88,20 +88,18 @@ structure Helper (α : Type) where
   sites : Array (Role × α)
   called : Array Nat
 
-/-- A helper's Core function: always with a body, never with axioms; of a Boolean value, the
-functions of its domain its body applies (`helperOf`); of another, its domain's parts by kind. -/
+/-- A helper's Core function: always with a body, never with axioms or preconditions; of a
+Boolean value, the functions of its domain its body applies (`helperOf`). -/
 structure HelperFn where
   name : String
   inputs : List (Core.CoreIdent × Srt)
   output : Srt
   body : Expr
-  preconditions : List (Core.AssertKind × Expr) := []
   applies : Option (List String) := none
 
 /-- The helper as Core declares it. -/
 def HelperFn.toFunction (h : HelperFn) : Core.Function :=
-  { name := ident h.name, inputs := h.inputs, output := h.output, body := some h.body
-    preconditions := h.preconditions.map fun (_, expr) => { expr, md := dynLoc }, axioms := [] }
+  { name := ident h.name, inputs := h.inputs, output := h.output, body := some h.body, axioms := [] }
 
 /-- What the fold makes besides a value: the helpers, in call order (each after those it calls). -/
 abbrev FM := StateT (Array HelperFn) M
@@ -234,15 +232,16 @@ def paramsOf (nameOf : ValId → String) (slots : List Slot) : Params :=
   { names, ins, vars := (names.zip ins).map fun (n, ty) => var { name := n, ty } }
 
 /-- The domain and value a helper gives at `args`. -/
-def Helper.at (h : Helper α) (args : Array Expr) : Domain α × Option Bound :=
-  let get : Proj → Expr
-    | .const e => e
-    | .param i => args.getD i (boolLit false)
-    | .call f => applySorted f h.ins .bool args.toList
-  ({ conds := h.conds.map fun (k, p) => (k, get p), sites := h.sites, calls := h.called },
-    h.value.map fun p => { expr := match p with
-      | .call f => applySorted f h.ins h.sort args.toList
-      | p => get p })
+def Helper.at (h : Helper α) (args : Array Expr) : M (Domain α × Option Bound) := do
+  let get : Proj → M Expr
+    | .const e => pure e
+    | .param i => found "a helper's argument" args[i]?
+    | .call f => pure (applySorted f h.ins .bool args.toList)
+  let conds ← h.conds.mapM fun (k, p) => return (k, ← get p)
+  let value ← h.value.mapM fun p => return ({ expr := ← match p with
+    | .call f => pure (applySorted f h.ins h.sort args.toList)
+    | p => get p } : Bound)
+  return ({ conds, sites := h.sites, calls := h.called }, value)
 
 /-- **A helper**, named `pfx$name`, over the parameters `ps`, whose reading over them is
 `(d, v)`: each projection a function unless it is a constant or a parameter. -/
@@ -252,8 +251,8 @@ def helperOf (pfx : String) (s : Srt) (name : String) (ps : Params)
   let inputs := (ps.names.zip ps.ins).map fun (n, ty) => (ident n, ty)
   let distinct : Std.HashSet String := .ofList ps.names
   unless distinct.size == ps.names.length do fail (.internal "a helper's parameters share a name")
-  -- A partial operation in a value stays guarded inside its function: a Boolean value is its
-  -- domain and its value, another's function takes its domain as its precondition.
+  -- A Boolean value is its domain and its value; another's function is its value alone, and each
+  -- call asserts its domain's own functions first.
   let emit (suffix : String) (out : Srt) (e : Expr) (guard : List (Core.AssertKind × Expr) := [])
       (applies : Option (List String) := none) : FM Proj :=
     let param := if atomic e then ps.vars.findIdx? (· == e) else none
@@ -261,18 +260,17 @@ def helperOf (pfx : String) (s : Srt) (name : String) (ps : Params)
     | some i => pure (.param i)
     | none => if atomic e && closed e then pure (.const e) else do
       let f := s!"{base}${suffix}"
-      let (body, pre) := if out == .bool then (conj (guard.foldl (conj · ·.2) (boolLit true)) e, [])
-        else (e, guard.filter (·.2 != boolLit true))
-      modify (·.push { name := f, inputs, output := out, body, preconditions := pre
+      let body := if out == .bool then conj (guard.foldl (conj · ·.2) (boolLit true)) e else e
+      modify (·.push { name := f, inputs, output := out, body
                        applies := if out == .bool then applies else none })
       pure (.call f)
   let conds ← d.conds.mapM fun (k, e) => return (k, ← emit k.word .bool e)
   -- The value's guard applies the domain's functions, never restates their bodies.
-  let applied : Proj → Expr
-    | .const e => e
-    | .param i => ps.vars.getD i (boolLit false)
-    | .call f => applySorted f ps.ins .bool ps.vars
-  let guard := conds.map fun (k, proj) => (k, applied proj)
+  let applied : Proj → M Expr
+    | .const e => pure e
+    | .param i => found "a helper's parameter" ps.vars[i]?
+    | .call f => pure (applySorted f ps.ins .bool ps.vars)
+  let guard ← conds.mapM fun (k, proj) => return (k, ← applied proj)
   let domain := conds.filterMap fun
     | (_, .call g) => some g
     | _ => none
@@ -302,25 +300,24 @@ def litExpr (k : Const) : M Expr :=
 
 /-- The value at the level `l` as the cuts below the `f`th read it: bound inside the innermost,
 else its parameter, taken at the first read with its argument as the cut around it reads it. -/
-def WState.lookup (nameOf : ValId → String) (st : WState α) (l : Nat) : Nat → Bound × WState α
-  | 0 => (st.vals.getD l { expr := boolLit false }, st)
-  | f + 1 =>
-    let (base, taken) := match st.frames[f]? with
-      | some fr => (fr.base, fr.params.contains l)
-      | none => (0, false)
-    if l ≥ base then (st.vals.getD l { expr := boolLit false }, st)
-    else
-      let sl := st.slots.getD l default
-      let x : Bound := { expr := var { name := paramName nameOf sl, ty := sl.sort } }
-      if taken then (x, st)
-      else
-        let (outer, st) := st.lookup nameOf l f
-        (x, { st with frames := st.frames.modify f fun fr =>
-          { fr with params := fr.params.insert l (sl, outer.expr) } })
+def WState.lookup (nameOf : ValId → String) (st : WState α) (l : Nat) : Nat → M (Bound × WState α)
+  | 0 => return (← found "a value of the scope" st.vals[l]?, st)
+  | f + 1 => do
+    let fr ← found "a cut's frame" st.frames[f]?
+    if l ≥ fr.base then return (← found "a value of the scope" st.vals[l]?, st)
+    let sl ← found "a local of the scope" st.slots[l]?
+    let x : Bound := { expr := var { name := paramName nameOf sl, ty := sl.sort } }
+    if fr.params.contains l then return (x, st)
+    let (outer, st) ← st.lookup nameOf l f
+    return (x, { st with frames := st.frames.modify f fun fr =>
+      { fr with params := fr.params.insert l (sl, outer.expr) } })
 
 /-- The value at the position `i` of the scope (`WState.lookup`). -/
-def look (R : RdCtx env α) (i : Nat) : WM α Bound :=
-  modifyGet fun st => st.lookup R.nameOf (st.vals.size - 1 - i) st.frames.size
+def look (R : RdCtx env α) (i : Nat) : WM α Bound := do
+  let st ← get
+  unless i < st.vals.size do fail (.internal "a lookup of a position of the scope out of range")
+  let (b, st) ← st.lookup R.nameOf (st.vals.size - 1 - i) st.frames.size
+  set st; pure b
 
 /-- The state with the values `vs` of the slots `sl` bound, each that the tree reads twice and
 is more than a variable or a literal to be cut at (`pending`). -/
@@ -334,7 +331,7 @@ def WState.bindAll (st : WState α) (vs : Array Bound) (sl : Array Slot) : WStat
 
 /-- Whether a read of the positions `is` of the scope is a value to cut at. -/
 def WState.cutsAt (st : WState α) (is : List Nat) : Bool :=
-  is.any fun i => st.pending.contains (st.vals.size - 1 - i)
+  is.any fun i => i < st.vals.size && st.pending.contains (st.vals.size - 1 - i)
 
 /-- The state cut back to `n` values, `nt` tests and `na` assumptions, nothing to cut at. -/
 def WState.cutBack (st : WState α) (n nt na : Nat) : WState α :=
@@ -352,7 +349,7 @@ def cut (R : RdCtx env α) (pfx : String) (s : Srt) (name : String)
   let fr ← modifyGet fun st => (st.frames.back?.getD { base := 0 }, { st with frames := st.frames.pop, path })
   let ps := fr.params.toList.mergeSort (fun a b => a.1 ≤ b.1)
   let h ← helperOf pfx s name (paramsOf R.nameOf (ps.map (·.2.1))) d v
-  let (d, v) := h.at (ps.toArray.map (·.2.2))
+  let (d, v) ← h.at (ps.toArray.map (·.2.2))
   return (d.deciding (Path.decided R path), v)
 
 /-- **A branch's condition `c` stated once**: in a helper whose arms' domains and values differ in
@@ -426,7 +423,7 @@ def Graph.readers (R : RdCtx env α) (pfx : String) {s : Srt} :
           let h ← helperOf pfx s (labelName l.name) ps dr vr
           modify fun st => { saved with helpers := st.helpers.insert t h }
           pure h
-      let (d, v) := Helper.at { h with sites := #[], called := #[] } (args.map (·.expr))
+      let (d, v) ← Helper.at { h with sites := #[], called := #[] } (args.map (·.expr))
       return ({ d.deciding (Path.decided R (← get).path) with calls := #[t] }, v)
 
 /-- **A block's body from its `k`th instruction on**, after the instructions before it needed
@@ -486,16 +483,16 @@ def readRhs (R : RdCtx env α) (pfx : String) (label : Label) (k : Nat) {Γ : Sc
   | rhs, d => do
     let unitB : Bound := { expr := R.unit }
     let vs ← rhs.idxs.foldlM (fun (m : Std.HashMap Nat Bound) i => return m.insert i (← look R i)) {}
-    let val (i : Nat) : Expr := (vs.getD i unitB).expr
+    let val (i : Nat) : FM Expr := return (← found "an instruction's operand" vs[i]?).expr
     let path := (← get).path
     let need (d : Domain α) (kind : Core.AssertKind) (c : Expr) : Domain α :=
       d.needing (Path.decided R path kind c) kind c
     match rhs with
     | .lit c => pure (d, { expr := ← located label k (litExpr (env := env) c) })
-    | .read _ x => pure (d, vs.getD x.val unitB)
-    | .check _ kind c => pure (need d kind (val c.idx), unitB)
+    | .read _ x => pure (d, ← found "an instruction's operand" vs[x.val]?)
+    | .check _ kind c => pure (need d kind (← val c.idx), unitB)
     | .assume _ (.restated _) c | .guard _ (.restated _) c =>
-      let e := val c.idx
+      let e ← val c.idx
       unless path.assumed.contains e && !path.tested.contains (e, true) do
         modify fun st => { st with path := st.path.testing e true }
       -- The check before it establishes a downcast's class, not what the class does not.
@@ -504,14 +501,14 @@ def readRhs (R : RdCtx env α) (pfx : String) (label : Label) (k : Nat) {Γ : Sc
       pure (d, unitB)
     -- A guard is a part of where the region is defined, known past it; a downcast's site a receipt.
     | .assume _ .downcast c | .guard _ .downcast c =>
-      let e := val c.idx
+      let e ← val c.idx
       let (d, role) : Domain α × Role := if rhs matches .guard .. then
         (need d .fault e, .receipt .downcast) else (d, .assumes .downcast)
       modify fun st => { st with path := { st.path with assumed := st.path.assumed.push e } }
       pure (d.withSite (role, R.info label k), unitB)
-    | .assume _ .fact c | .guard _ .fact c => pure (need d .fault (val c.idx), unitB)
+    | .assume _ .fact c | .guard _ .fact c => pure (need d .fault (← val c.idx), unitB)
     | .op name o site =>
-      match o.emit t (Sig.Args.map (fun i => val i.val) site) with
+      match o.emit t (← Sig.Args.mapM (fun i => val i.val) site) with
       | .value e => pure (d, { expr := e })
       | .unit => pure (d, unitB)
       | .guarded g e =>
@@ -528,11 +525,13 @@ def readRhs (R : RdCtx env α) (pfx : String) (label : Label) (k : Nat) {Γ : Sc
       if R.checked && free then located label k (fail .freeInChecked)
       let name := R.nameOf index
       let xb : Bound := { expr := var { name, ty := sort } }
-      let captured := actuals.idxs.toArray.map (vs.getD · unitB)
+      let captured ← actuals.idxs.toArray.mapM fun i => found "a binder's capture" vs[i]?
       if captured.any (reads name ·.expr) then
         located label k (fail (.internal "a binder's index is read by what it captures"))
       let (needs, ret) ← readRegion { R with inBinder := true } pfx body (#[xb] ++ captured) {}
-      let ts ← triggerValues R pfx name sort triggers (vs.getD · { expr := boolLit false })
+      -- A free binder holds where its fault parts do; an unmodelled part is refused anywhere.
+      if free && !needs.total .unmodelled then located label k (fail .freeUnmodelled)
+      let ts ← triggerValues R pfx name sort triggers fun i => found "a trigger's capture" vs[i]?
       let (bn, bv) := quantify free name sort needs ret ts
       pure (d.and bn, bv)
 
@@ -540,11 +539,11 @@ def readRhs (R : RdCtx env α) (pfx : String) (label : Label) (k : Nat) {Γ : Sc
 `index` of the sort `sort` (its body's formal, which the binder closes), the binder's scope read
 by `val`: a trigger's own formal is another value, never bound. -/
 def triggerValues (R : RdCtx env α) (pfx : String) (index : String) (sort : Srt) {Γ : Scope} :
-    Triggers env sort Γ → (Nat → Bound) → FM (List Expr)
+    Triggers env sort Γ → (Nat → FM Bound) → FM (List Expr)
   | .nil, _ => pure []
   | .cons _ _ _ r actuals rest, val => do
     let xb : Bound := { expr := var { name := index, ty := sort } }
-    let captured := actuals.idxs.toArray.map val
+    let captured ← actuals.idxs.toArray.mapM val
     if captured.any (reads index ·.expr) then
       fail (.internal "a binder's index is read by what its trigger captures")
     let ins := #[xb] ++ captured

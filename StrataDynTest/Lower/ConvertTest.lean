@@ -33,6 +33,8 @@ interpreter on the same inputs, and must be seen to do the same.
 * A function offered as definable becomes a Core function with a definition, and its call an
   application after its domain's assertions; one that calls a function left a procedure, here by
   its reading the state, stays a procedure.
+* A sequence read's index range is the antecedent of a free clause and a conjunct of a loop
+  invariant, which the loop cut's checks on entry and at each latch carry.
 -/
 
 namespace Strata.Dyn.ConvertTest
@@ -123,15 +125,15 @@ datatype $dyn.type.core.List {
   $dyn.ctor.core.refList($dyn.field.core.refList.addr : int)
 };
 procedure |.toy.get| (|.c#0| : $dyn.type.core.Cell, $dyn.state.Cell_value : Map $dyn.type.core.Cell int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.get!.entry#0| {
+  |.toy.get!.entry#0|: {
     result := $dyn.state.Cell_value[|.c#0|];
     return;
   }
 };
 procedure |.toy.put| (|.c#0| : $dyn.type.core.Cell, |.v#0| : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, out result : $dyn.type.base.Unit)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.put!.entry#0| {
+  |.toy.put!.entry#0|: {
     $dyn.state.Cell_value[|.c#0|] := |.v#0|;
     var |.u#0| : $dyn.type.base.Unit := $dyn.ctor.base.unit;
     result := |.u#0|;
@@ -139,8 +141,8 @@ opaque cfg |.entry#0| {
   }
 };
 procedure |.toy.main| (|.x#0| : int, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.u#5| : $dyn.type.base.Unit;
     var |.y#0| : int;
     var |.next#0| : int := $dyn.state.next;
@@ -163,7 +165,7 @@ opaque cfg |.entry#0| {
     $dyn.state.count := int.add($dyn.state.count, 1);
     var |.t#0| : Sequence int := $dyn.state.List_elems[|.l#0|];
     assert [|.toy.main!fault.e#0|]: int.le(0, 0) && int.lt(0, Sequence.length(|.t#0|));
-    var |.e#0| : int := Sequence.select(|.t#0|, 0);
+    var |.e#0| : int := Sequence.select!(|.t#0|, 0);
     assert [|.toy.main!fault.a#0|]: ($dyn.state.List_marks[|.l#0|])["seen"];
     result := int.add(int.add(|.e#0|, Sequence.length(|.t#0|)), $dyn.state.count);
     return;
@@ -215,8 +217,8 @@ procedure |.toy.framed| (|.c#0| : $dyn.type.core.Cell, inout $dyn.state.next : i
 procedure |.toy.unframed| (|.c#0| : $dyn.type.core.Cell, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : $dyn.type.base.Unit)
 ;
 procedure |.toy.caller| (|.c#0| : $dyn.type.core.Cell, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.caller!.entry#0| {
+  |.toy.caller!.entry#0|: {
     var |.u#0| : $dyn.type.base.Unit;
     var |.u#1| : $dyn.type.base.Unit;
     call |.toy.framed|(|.c#0|, inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, $dyn.state.count, out |.u#0|);
@@ -277,20 +279,20 @@ public def belowTwo := counterInvariant "lt" 2
 info: program Core;
 
 procedure |.toy.count| (|.n#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.count!.entry#0| {
+  |.toy.count!.entry#0|: {
     var |.i#0| : int := 0;
-    goto |.head#0|;
+    goto |.toy.count!.head#0|;
   }
-  @[loopInvariant = ((int.ge(|.i#0|, 0)))] |.head#0|: {
+  @[loopInvariant = ((int.ge(|.i#0|, 0)))] |.toy.count!.head#0|: {
     assert [|.toy.count!property.inv#0|]: int.ge(|.i#0|, 0);
-    branch (int.lt(|.i#0|, |.n#0|)) goto |.body#0| else goto |.done#0|;
+    branch (int.lt(|.i#0|, |.n#0|)) goto |.toy.count!.body#0| else goto |.toy.count!.done#0|;
   }
-  |.body#0|: {
+  |.toy.count!.body#0|: {
     |.i#0| := int.add(|.i#0|, 1);
-    goto |.head#0|;
+    goto |.toy.count!.head#0|;
   }
-  |.done#0|: {
+  |.toy.count!.done#0|: {
     result := |.i#0|;
     return;
   }
@@ -306,20 +308,20 @@ count(int.neg(2)): dyn returned 0, core returned 0
 info: program Core;
 
 procedure |.toy.count| (|.n#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.count!.entry#0| {
+  |.toy.count!.entry#0|: {
     var |.i#0| : int := 0;
-    goto |.head#0|;
+    goto |.toy.count!.head#0|;
   }
-  @[loopInvariant = ((int.lt(|.i#0|, 2)))] |.head#0|: {
+  @[loopInvariant = ((int.lt(|.i#0|, 2)))] |.toy.count!.head#0|: {
     assert [|.toy.count!property.inv#0|]: int.lt(|.i#0|, 2);
-    branch (int.lt(|.i#0|, |.n#0|)) goto |.body#0| else goto |.done#0|;
+    branch (int.lt(|.i#0|, |.n#0|)) goto |.toy.count!.body#0| else goto |.toy.count!.done#0|;
   }
-  |.body#0|: {
+  |.toy.count!.body#0|: {
     |.i#0| := int.add(|.i#0|, 1);
-    goto |.head#0|;
+    goto |.toy.count!.head#0|;
   }
-  |.done#0|: {
+  |.toy.count!.done#0|: {
     result := |.i#0|;
     return;
   }
@@ -332,11 +334,17 @@ count(3): dyn returned 3, core stopped at the invariant .toy.count!property.inv#
 #guard_msgs in
 #eval check (loop belowTwo) [("count", #[.int 1]), ("count", #[.int 3])]
 
+-- A run's stop at an invariant names the head within its procedure only by the procedure's own
+-- prefix; a head no conversion wrote, whose `!` names no procedure, is named as it is.
+#guard Convert.Exec.invariantCheck ".toy.count" ".toy.count!.head#0" "i" ==
+  "invariant i @.toy.count ^.head#0"
+#guard Convert.Exec.invariantCheck "p" "phase!head" "i" == "invariant i @p ^phase!head"
+
 -- The catalog of the loop's invariant: its procedure, head, position, label and supplier.  A
 -- module read from text states only the source's; the chain's annotation states the analysis's.
 /--
-info: .toy.count	.head#0	0	.toy.count!property.inv#0	source
-.toy.count	.head#0	0	.toy.count!fault.inv#0	fact
+info: .toy.count	.toy.count!.head#0	0	.toy.count!property.inv#0	source
+.toy.count	.toy.count!.head#0	0	.toy.count!fault.inv#0	fact
 -/
 #guard_msgs in
 #eval show IO Unit from do
@@ -389,11 +397,11 @@ public def mixed : String :=
 " ++ counterInvariant "lt" 2 3)
 
 /--
-info:   @[loopInvariant = ((int.ge(|.i#0|, 0))), loopInvariant = ((int.ge(|.n#0|, 0))), loopInvariant = ((int.ge(|.n#0|, 0) ==> int.le(|.i#0|, |.n#0|))), loopInvariant = ((int.lt(|.i#0|, 2)))] |.head#0|: {
-.toy.count	.head#0	0	.toy.count!property.inv#0	source
-.toy.count	.head#0	1	.toy.count!unmodelled.inv#1	gap
-.toy.count	.head#0	2	.toy.count!fault.inv#2	fact
-.toy.count	.head#0	3	.toy.count!property.inv#3	source
+info:   @[loopInvariant = ((int.ge(|.i#0|, 0))), loopInvariant = ((int.ge(|.n#0|, 0))), loopInvariant = ((int.ge(|.n#0|, 0) ==> int.le(|.i#0|, |.n#0|))), loopInvariant = ((int.lt(|.i#0|, 2)))] |.toy.count!.head#0|: {
+.toy.count	.toy.count!.head#0	0	.toy.count!property.inv#0	source
+.toy.count	.toy.count!.head#0	1	.toy.count!unmodelled.inv#1	gap
+.toy.count	.toy.count!.head#0	2	.toy.count!fault.inv#2	fact
+.toy.count	.toy.count!.head#0	3	.toy.count!property.inv#3	source
 round trip: same text
 table matches: true
 count(1): dyn returned 1, core returned 1
@@ -404,7 +412,7 @@ count(3): dyn returned 3, core stopped at the invariant .toy.count!property.inv#
   let .ok m ← read mixed | IO.println "unread"
   match toCore m (suppliers := [("inv.1", .gap), ("inv.2", .fact)]) with
   | .ok c =>
-    let head := (toString c.program).splitOn "\n" |>.filter (·.endsWith "|.head#0|: {")
+    let head := (toString c.program).splitOn "\n" |>.filter (·.endsWith "|.toy.count!.head#0|: {")
     IO.println ("\n".intercalate head)
     IO.print c.catalogText
     IO.println s!"round trip: {← roundTrip c.program}"
@@ -468,8 +476,8 @@ procedure |.toy.quarter| (|.n#0| : int, inout $dyn.state.next : int, inout $dyn.
 spec {
   requires [|.toy.quarter!fault$.toy.quarter$@requires.0: n is a multiple of four|]: (if 4 == 0 then |.n#0| else int.mod(|.n#0|, 4)) == 0;
   ensures [|.toy.quarter!property@ensures.0: the result is a quarter|]: int.mul(result, 4) == |.n#0|;
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.quarter!.entry#0| {
+  |.toy.quarter!.entry#0|: {
     var |.h#0| : int;
     var |.q#0| : int;
     call |.toy.half|(|.n#0|, inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, inout $dyn.state.count, out |.h#0|);
@@ -583,8 +591,8 @@ spec {
   free ensures [|.toy.bump!specification@ensures.0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
   } ;
 procedure |.toy.bumped| (|.x#0| : int, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.bumped!.entry#0| {
+  |.toy.bumped!.entry#0|: {
     var |.u#1| : $dyn.type.base.Unit;
     call |.toy.bump|(inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, inout $dyn.state.count, out |.u#1|);
     assume [|$__externalAssume_.toy.bumped!.u#1|]: true;
@@ -638,18 +646,18 @@ info: program Core;
 
 procedure |.toy.firstOf| (|.s#0| : Sequence int, out result : int)
 spec {
-  requires [|.toy.firstOf!fault$.toy.firstOf$@requires.0: every element is not negative|]: forall |.i#0| : int :: (if int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#0|)) then int.ge(Sequence.select(|.s#0|, |.i#0|), 0) else true);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  requires [|.toy.firstOf!fault$.toy.firstOf$@requires.0: every element is not negative|]: forall |.i#0| : int :: (if int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#0|)) then int.ge(Sequence.select!(|.s#0|, |.i#0|), 0) else true);
+  } opaque cfg |.toy.firstOf!.entry#0| {
+  |.toy.firstOf!.entry#0|: {
     assert [|.toy.firstOf!fault.e#1|]: int.le(0, 0) && int.lt(0, Sequence.length(|.s#0|));
-    var |.e#1| : int := Sequence.select(|.s#0|, 0);
+    var |.e#1| : int := Sequence.select!(|.s#0|, 0);
     result := |.e#1|;
     return;
   }
 };
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.r#0| : int;
     var |.s#0| : Sequence int := Sequence.empty<int>();
     call |.toy.firstOf|(Sequence.build(|.s#0|, |.x#0|), out |.r#0|);
@@ -684,8 +692,8 @@ info: failed fault
 /-! ## A function with a definition -/
 
 /-- `first` reads the first element of a sequence, which must have one; offered as definable, it
-is a Core function, its domain its precondition, and `main`'s call of it is an application after
-the assertion of that domain. -/
+is a Core function without a precondition, and `main`'s call of it is an application after the
+assertion of its domain. -/
 private def definable := "module toy {
   func @toy.first(%s.0 : base.Sequence(base.Int)) -> base.Int {
     entry.0(%s.0 : base.Sequence(base.Int)):
@@ -704,13 +712,12 @@ private def definable := "module toy {
 /--
 info: program Core;
 
-function |.toy.first| (|.s#0| : Sequence int) : int requires int.le(0, 0) && int.lt(0, Sequence.length(|.s#0|));
-   {
-  Sequence.select(|.s#0|, 0)
+function |.toy.first| (|.s#0| : Sequence int) : int {
+  Sequence.select!(|.s#0|, 0)
 }
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.s#0| : Sequence int := Sequence.empty<int>();
     var |.s#1| : Sequence int := Sequence.build(|.s#0|, |.x#0|);
     assert [|.toy.main!fault.e#0|]: int.le(0, 0) && int.lt(0, Sequence.length(|.s#1|));
@@ -752,23 +759,23 @@ private def joined := "module toy {
 info: program Core;
 
 procedure |.toy.clamp| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.clamp!.entry#0| {
+  |.toy.clamp!.entry#0|: {
     var |.c#0| : int := |.x#0|;
-    branch (int.lt(|.x#0|, 0)) goto |.neg#0| else goto |.join#0|;
+    branch (int.lt(|.x#0|, 0)) goto |.toy.clamp!.neg#0| else goto |.toy.clamp!.join#0|;
   }
-  |.neg#0|: {
+  |.toy.clamp!.neg#0|: {
     |.c#0| := 0;
-    goto |.join#0|;
+    goto |.toy.clamp!.join#0|;
   }
-  |.join#0|: {
+  |.toy.clamp!.join#0|: {
     result := |.c#0|;
     return;
   }
 };
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.e#0| : int;
     call |.toy.clamp|(|.x#0|, out |.e#0|);
     result := |.e#0|;
@@ -815,8 +822,8 @@ datatype $dyn.type.core.Cell {
   $dyn.ctor.core.refCell($dyn.field.core.refCell.addr : int)
 };
 procedure |.toy.make| (|.x#0| : int, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, out result : $dyn.type.core.Cell)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.make!.entry#0| {
+  |.toy.make!.entry#0|: {
     var |.next#0| : int := $dyn.state.next;
     var |.c#0| : $dyn.type.core.Cell := $dyn.ctor.core.refCell(|.next#0|);
     $dyn.state.next := int.add(|.next#0|, 1);
@@ -826,8 +833,8 @@ opaque cfg |.entry#0| {
   }
 };
 procedure |.toy.main| (|.x#0| : int, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.c#0| : $dyn.type.core.Cell;
     call |.toy.make|(|.x#0|, inout $dyn.state.next, inout $dyn.state.Cell_value, out |.c#0|);
     result := $dyn.state.Cell_value[|.c#0|];
@@ -884,16 +891,16 @@ function |.toy.a| (|.x#0| : int) : int {
   int.mul(|.toy.b|(|.x#0|), 2)
 }
 procedure |.toy.main| ($dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.r#0| : int := |.toy.a|($dyn.state.count);
     result := |.r#0|;
     return;
   }
 };
 procedure |.toy.run| ($dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.run!.entry#0| {
+  |.toy.run!.entry#0|: {
     var |.r#0| : int;
     call |.toy.main|($dyn.state.count, out |.r#0|);
     result := |.r#0|;
@@ -958,15 +965,15 @@ public def keptCallee : String := "module toy {
 info: program Core;
 
 procedure |.toy.b| (|.x#0| : int, $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.b!.entry#0| {
+  |.toy.b!.entry#0|: {
     result := int.add(|.x#0|, $dyn.state.count);
     return;
   }
 };
 procedure |.toy.a| (|.x#0| : int, $dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.a!.entry#0| {
+  |.toy.a!.entry#0|: {
     var |.y#0| : int;
     call |.toy.b|(|.x#0|, $dyn.state.count, out |.y#0|);
     result := int.mul(|.y#0|, 2);
@@ -974,8 +981,8 @@ opaque cfg |.entry#0| {
   }
 };
 procedure |.toy.run| ($dyn.state.count : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.run!.entry#0| {
+  |.toy.run!.entry#0|: {
     var |.r#0| : int;
     call |.toy.a|(3, $dyn.state.count, out |.r#0|);
     result := |.r#0|;
@@ -1138,9 +1145,7 @@ private def trustedAtHead (use : String) (extra : String := "") := s!"module toy
 }"
 
 /--
-
-info: .toy.pos [.toy.pos] asserts property, domain: entry.0(%x.0 : base.Int):
-.toy.f [.all#0] receipt of downcast, path condition in the command: %d.0 : base.Unit = core.assumeDowncast(%b.0)
+info: .toy.f [.all#0] receipt of downcast, path condition in the command: %d.0 : base.Unit = core.assumeDowncast(%b.0)
 .toy.f [.toy.f!fault.all#0] asserts fault, command: %all.0 : base.Bool = core.forallInt {
 .toy.f [.toy.f!fault.inv#0] asserts fault, invariant of fact: %inv.0 : base.Unit = base.loopInvariant {
 .toy.f [.toy.f!fault.inv#0] receipt of downcast, path condition in the invariant of fact: %d.1 : base.Unit = core.assumeDowncast(%b.1)
@@ -1153,9 +1158,7 @@ info: .toy.pos [.toy.pos] asserts property, domain: entry.0(%x.0 : base.Int):
 #eval statements (trustedAtHead "%all.0") (definable := ["pos"]) (suppliers := [("inv.0", .fact)])
 
 /--
-
-info: .toy.pos [.toy.pos] asserts property, domain: entry.0(%x.0 : base.Int):
-.toy.f [.toy.f!fault.inv#0] asserts fault, invariant of fact: %inv.0 : base.Unit = base.loopInvariant {
+info: .toy.f [.toy.f!fault.inv#0] asserts fault, invariant of fact: %inv.0 : base.Unit = base.loopInvariant {
 .toy.f [.toy.f!fault.inv#0] receipt of downcast, path condition in the invariant of fact: %d.1 : base.Unit = core.assumeDowncast(%b.1)
 .toy.f [.toy.f!fault.inv#0] asserts fault, command: %inv.0 : base.Unit = base.loopInvariant {
 .toy.f [.toy.f!property.a#0] asserts property, command: %a.0 : base.Unit = core.assertProperty(true)
@@ -1167,9 +1170,7 @@ info: .toy.pos [.toy.pos] asserts property, domain: entry.0(%x.0 : base.Int):
 
 -- A second invariant, `true`, reads none of the quantifier's downcasts, so it has no receipt.
 /--
-
-info: .toy.pos [.toy.pos] asserts property, domain: entry.0(%x.0 : base.Int):
-.toy.f [.all#0] receipt of downcast, path condition in the command: %d.0 : base.Unit = core.assumeDowncast(%b.0)
+info: .toy.f [.all#0] receipt of downcast, path condition in the command: %d.0 : base.Unit = core.assumeDowncast(%b.0)
 .toy.f [.toy.f!fault.all#0] asserts fault, command: %all.0 : base.Bool = core.forallInt {
 .toy.f [.toy.f!fault.inv#0] asserts fault, invariant of fact: %inv.0 : base.Unit = base.loopInvariant {
 .toy.f [.toy.f!fault.inv#0] receipt of downcast, path condition in the invariant of fact: %d.1 : base.Unit = core.assumeDowncast(%b.1)
@@ -1441,8 +1442,8 @@ public def chained (write : Bool) : String :=
 info: program Core;
 
 procedure |.toy.f| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     var |.c#0| : int := |.x#0|;
     result := int.add(|.c#0|, 1);
     return;
@@ -1454,8 +1455,8 @@ f(4): dyn returned 5, core returned 5
 program Core;
 
 procedure |.toy.f| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     var |.c#0| : int := |.x#0|;
     var |.w#0| : int := int.add(|.c#0|, 1);
     |.c#0| := 0;
@@ -1534,23 +1535,22 @@ public def headRegions : List (String × String) := [
           ret(true)")]
 
 /--
-
 info: -- false
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -1562,18 +1562,18 @@ f(): dyn returned 0, core stopped at the invariant .toy.f!property.inv#0 @.toy.f
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     assert [|.toy.f!property.u#0|]: false;
     result := 0;
     return;
@@ -1586,18 +1586,18 @@ f(): dyn failed property, core stopped at the invariant .toy.f!property.inv#0 @.
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -1609,18 +1609,18 @@ f(): dyn returned 0, core stopped at the invariant .toy.f!property.inv#0 @.toy.f
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     assert [|.toy.f!property.u#0|]: false;
     result := 0;
     return;
@@ -1633,18 +1633,18 @@ f(): dyn failed property, core stopped at the invariant .toy.f!property.inv#0 @.
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -1656,18 +1656,18 @@ f(): dyn returned 0, core stopped at the invariant .toy.f!property.inv#0 @.toy.f
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     assert [|.toy.f!property.u#0|]: false;
     result := 0;
     return;
@@ -1680,18 +1680,18 @@ f(): dyn failed property, core stopped at the invariant .toy.f!property.inv#0 @.
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = (((forall |.i#0| : int :: false) && (forall |.i#0| : int :: true)))] |.head#0|: {
+  @[loopInvariant = (((forall |.i#0| : int :: false) && (forall |.i#0| : int :: true)))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: (forall |.i#0| : int :: false) && (forall |.i#0| : int :: true);
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -1703,18 +1703,18 @@ f(): dyn returned 0, core stopped at the invariant .toy.f!property.inv#0 @.toy.f
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = (((forall |.i#0| : int :: false) && (forall |.i#0| : int :: true)))] |.head#0|: {
+  @[loopInvariant = (((forall |.i#0| : int :: false) && (forall |.i#0| : int :: true)))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: (forall |.i#0| : int :: false) && (forall |.i#0| : int :: true);
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     assert [|.toy.f!property.u#0|]: false;
     result := 0;
     return;
@@ -1727,18 +1727,18 @@ f(): dyn failed property, core stopped at the invariant .toy.f!property.inv#0 @.
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -1750,18 +1750,18 @@ f(): dyn returned 0, core stopped at the invariant .toy.f!property.inv#0 @.toy.f
 program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((false))] |.head#0|: {
+  @[loopInvariant = ((false))] |.toy.f!.head#0|: {
     assert [|.toy.f!property.inv#0|]: false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     assert [|.toy.f!property.u#0|]: false;
     result := 0;
     return;
@@ -1827,7 +1827,6 @@ public def gapHead := "module toy {
 -- gap's domain, its guard `n ≥ 0` and that `v` is an integer, fails at `n < 0` and where `v` is no
 -- integer, and its value where `v` is negative.
 /--
-
 info: program Core;
 
 datatype $dyn.type.core.Value {
@@ -1836,20 +1835,20 @@ datatype $dyn.type.core.Value {
   $dyn.ctor.core.unit()
 };
 procedure |.toy.f| (|.n#0| : int, |.v#0| : $dyn.type.core.Value, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|))), loopInvariant = ((int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|) ==> int.ge($dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|), 0))), loopInvariant = ((int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|) && int.ge($dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|), 0) ==> int.ge(|.n#0|, 0)))] |.head#0|: {
+  @[loopInvariant = ((int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|))), loopInvariant = ((int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|) ==> int.ge($dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|), 0))), loopInvariant = ((int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|) && int.ge($dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|), 0) ==> int.ge(|.n#0|, 0)))] |.toy.f!.head#0|: {
     assert [|.toy.f!fault.inv#0|]: int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|);
     assert [|.toy.f!unmodelled.inv#0|]: int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|) ==> int.ge($dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|), 0);
     assert [|.toy.f!fault.inv#1|]: int.ge(|.n#0|, 0) && $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|) && int.ge($dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|), 0) ==> int.ge(|.n#0|, 0);
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -1860,9 +1859,9 @@ f(int.neg(1), $dyn.ctor.core.exceptional): dyn returned 0, core stopped at the i
 f(5, $dyn.ctor.core.integer(3)): dyn returned 0, core returned 0
 f(5, $dyn.ctor.core.exceptional): dyn returned 0, core stopped at the invariant .toy.f!fault.inv#0 @.toy.f ^.head#0
 f(5, $dyn.ctor.core.integer(int.neg(2))): dyn returned 0, core stopped at the invariant .toy.f!unmodelled.inv#0 @.toy.f ^.head#0
-.toy.f	.head#0	0	.toy.f!fault.inv#0	lowering
-.toy.f	.head#0	1	.toy.f!unmodelled.inv#0	gap
-.toy.f	.head#0	2	.toy.f!fault.inv#1	fact
+.toy.f	.toy.f!.head#0	0	.toy.f!fault.inv#0	lowering
+.toy.f	.toy.f!.head#0	1	.toy.f!unmodelled.inv#0	gap
+.toy.f	.toy.f!.head#0	2	.toy.f!fault.inv#1	fact
 -/
 #guard_msgs in
 #eval show IO Unit from do
@@ -1909,24 +1908,23 @@ public def gapFirst := "module toy {
 -- The gaps before an item guard it first: the gap's domain is its guard `n ≥ 0`, which fails at
 -- `n < 0`; under the gap the fact's item is `false`, whatever its binder's guards.
 /--
-
 info: program Core;
 
 procedure |.toy.f| (|.n#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.head#0|;
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
+    goto |.toy.f!.head#0|;
   }
-  @[loopInvariant = ((int.ge(|.n#0|, 0))), loopInvariant = ((true)), loopInvariant = ((int.ge(|.n#0|, 0) ==> false))] |.head#0|: {
+  @[loopInvariant = ((int.ge(|.n#0|, 0))), loopInvariant = ((true)), loopInvariant = ((int.ge(|.n#0|, 0) ==> false))] |.toy.f!.head#0|: {
     assert [|.toy.f!fault.inv#0|]: int.ge(|.n#0|, 0);
     assert [|.toy.f!unmodelled.inv#0|]: true;
     assert [|.toy.f!fault.inv#1|]: int.ge(|.n#0|, 0) ==> false;
-    branch (false) goto |.body#0| else goto |.done#0|;
+    branch (false) goto |.toy.f!.body#0| else goto |.toy.f!.done#0|;
   }
-  |.body#0|: {
-    goto |.head#0|;
+  |.toy.f!.body#0|: {
+    goto |.toy.f!.head#0|;
   }
-  |.done#0|: {
+  |.toy.f!.done#0|: {
     result := 0;
     return;
   }
@@ -2001,18 +1999,18 @@ info: program Core;
 procedure |.toy.step| (|.x#0| : int, inout $dyn.state.count : int, out result : int)
 spec {
   ensures [|.toy.step!property@ensures.0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.step!.entry#0| {
+  |.toy.step!.entry#0|: {
     var |.m#0| : int := int.add($dyn.state.count, 1);
-    branch (int.gt(|.x#0|, 0)) goto |.up#0| else goto |.down#0|;
+    branch (int.gt(|.x#0|, 0)) goto |.toy.step!.up#0| else goto |.toy.step!.down#0|;
   }
-  |.up#0|: {
+  |.toy.step!.up#0|: {
     $dyn.state.count := |.m#0|;
     result := 1;
     assert [|.toy.step!property@ensures.0^.up#0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
     return;
   }
-  |.down#0|: {
+  |.toy.step!.down#0|: {
     $dyn.state.count := |.m#0|;
     result := 2;
     assert [|.toy.step!property@ensures.0^.down#0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
@@ -2022,8 +2020,8 @@ spec {
 procedure |.toy.once| (|.x#0| : int, inout $dyn.state.count : int, out result : int)
 spec {
   ensures [|.toy.once!property@ensures.0: step grows the count by one after four|]: $dyn.state.count == int.add(old $dyn.state.count, 5);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.once!.entry#0| {
+  |.toy.once!.entry#0|: {
     var |.r#1| : int;
     $dyn.state.count := int.add($dyn.state.count, 4);
     call |.toy.step|(|.x#0|, inout $dyn.state.count, out |.r#1|);
@@ -2049,18 +2047,18 @@ info: program Core;
 procedure |.toy.step| (|.x#0| : int, inout $dyn.state.count : int, out result : int)
 spec {
   ensures [|.toy.step!property@ensures.0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.step!.entry#0| {
+  |.toy.step!.entry#0|: {
     var |.m#0| : int := int.add($dyn.state.count, 1);
-    branch (int.gt(|.x#0|, 0)) goto |.up#0| else goto |.down#0|;
+    branch (int.gt(|.x#0|, 0)) goto |.toy.step!.up#0| else goto |.toy.step!.down#0|;
   }
-  |.up#0|: {
+  |.toy.step!.up#0|: {
     $dyn.state.count := |.m#0|;
     result := 1;
     assert [|.toy.step!property@ensures.0^.up#0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
     return;
   }
-  |.down#0|: {
+  |.toy.step!.down#0|: {
     result := 2;
     assert [|.toy.step!property@ensures.0^.down#0: the count grows by one|]: $dyn.state.count == int.add(old $dyn.state.count, 1);
     return;
@@ -2069,8 +2067,8 @@ spec {
 procedure |.toy.once| (|.x#0| : int, inout $dyn.state.count : int, out result : int)
 spec {
   ensures [|.toy.once!property@ensures.0: step grows the count by one after four|]: $dyn.state.count == int.add(old $dyn.state.count, 5);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.once!.entry#0| {
+  |.toy.once!.entry#0|: {
     var |.r#1| : int;
     $dyn.state.count := int.add($dyn.state.count, 4);
     call |.toy.step|(|.x#0|, inout $dyn.state.count, out |.r#1|);
@@ -2127,15 +2125,15 @@ spec {
   requires [|.toy.three!fault$.toy.three$@requires.0: not negative|]: int.ge(|.x#0|, 0);
   requires [|.toy.three!fault$.toy.three$@requires.1: above five|]: int.gt(|.x#0|, 5);
   requires [|.toy.three!fault$.toy.three$@requires.2: below a hundred|]: int.lt(|.x#0|, 100);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.three!.entry#0| {
+  |.toy.three!.entry#0|: {
     result := |.x#0|;
     return;
   }
 };
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.r#0| : int;
     call |.toy.three|(|.x#0|, out |.r#0|);
     result := |.r#0|;
@@ -2175,15 +2173,15 @@ spec {
   requires [|.toy.three!fault$.toy.three$@requires.0: not negative|]: int.ge(|.x#0|, 0);
   requires [|.toy.three!fault$.toy.three$@requires.1: above five|]: int.gt(|.x#0|, 5);
   requires [|.toy.three!fault$.toy.three$@requires.2: below a hundred|]: int.lt(|.x#0|, 100);
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.three!.entry#0| {
+  |.toy.three!.entry#0|: {
     result := |.x#0|;
     return;
   }
 };
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.r#0| : int;
     var |.r#1| : int;
     call |.toy.three|(|.x#0|, out |.r#0|);
@@ -2245,8 +2243,8 @@ public def extraction := "module toy {
 info: program Core;
 
 procedure |.toy.f| (|.b#0| : bool, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!property.q#0|]: forall |.i#0| : int :: |.b#0|;
     assert [|.toy.f!fault.q#0|]: forall |.i#0| : int :: !|.b#0|;
     var |.q#0| : bool := forall |.i#0| : int :: true;
@@ -2260,13 +2258,12 @@ f(true): dyn other: Strata.Dyn.Exec.Fault.gap "core.forallInt: a logical formula
 f(false): dyn other: Strata.Dyn.Exec.Fault.gap "core.forallInt: a logical formula does not execute", core failed property DIFFER
 program Core;
 
-function |.toy.first| (|.s#0| : Sequence int) : int requires int.le(0, 0) && int.lt(0, Sequence.length(|.s#0|));
-   {
-  Sequence.select(|.s#0|, 0)
+function |.toy.first| (|.s#0| : Sequence int) : int {
+  Sequence.select!(|.s#0|, 0)
 }
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.e#0| : Sequence int := Sequence.empty<int>();
     assert [|.toy.main!fault.h#1|]: int.le(0, 0) && int.lt(0, Sequence.length(|.e#0|));
     var |.h#1| : int := |.toy.first|(|.e#0|);
@@ -2280,17 +2277,17 @@ main(0): dyn failed fault, core failed fault
 program Core;
 
 procedure |.toy.first| (|.s#0| : Sequence int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.first!.entry#0| {
+  |.toy.first!.entry#0|: {
     assert [|.toy.first!fault.h#0|]: int.le(0, 0) && int.lt(0, Sequence.length(|.s#0|));
-    var |.h#0| : int := Sequence.select(|.s#0|, 0);
+    var |.h#0| : int := Sequence.select!(|.s#0|, 0);
     result := |.h#0|;
     return;
   }
 };
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.h#1| : int;
     var |.e#0| : Sequence int := Sequence.empty<int>();
     call |.toy.first|(|.e#0|, out |.h#1|);
@@ -2332,8 +2329,8 @@ public def unmodelledFirst := "module toy {
 info: program Core;
 
 procedure |.toy.f| (|.b#0| : bool, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!unmodelled.a#0|]: |.b#0|;
     assert [|.toy.f!property.a#1|]: |.b#0|;
     result := 0;
@@ -2341,8 +2338,8 @@ opaque cfg |.entry#0| {
   }
 };
 procedure |.toy.main| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
     var |.r#0| : int;
     call |.toy.f|(int.gt(|.x#0|, 0), out |.r#0|);
     result := |.r#0|;
@@ -2410,8 +2407,8 @@ info: program Core;
 procedure |.toy.f| (|.x#0| : int, out result : int)
 spec {
   ensures [|.toy.f!property@ensures.0|]: true;
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!property.ensures#0|]: true;
     result := |.x#0|;
     assert [|.toy.f!property@ensures.0^.entry#0|]: true;
@@ -2433,8 +2430,8 @@ datatype $dyn.type.base.Unit {
 procedure |.toy.f| (|.x#0| : int, out result : int)
 spec {
   requires [|.toy.f!fault$.toy.f$@requires.0|]: $dyn.ctor.base.unit == $dyn.ctor.base.unit;
-  } opaque cfg |.entry#0| {
-  |.entry#0|: {
+  } opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     result := |.x#0|;
     return;
   }
@@ -2449,8 +2446,8 @@ round trip: same text
 info: program Core;
 
 procedure |.toy.f| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!fault^.entry#0|]: false;
     return;
   }
@@ -2530,35 +2527,35 @@ private def diverging := "module toy {
 info: program Core;
 
 procedure |.toy.spin| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.loop#0|;
+opaque cfg |.toy.spin!.entry#0| {
+  |.toy.spin!.entry#0|: {
+    goto |.toy.spin!.loop#0|;
   }
-  |.loop#0|: {
+  |.toy.spin!.loop#0|: {
     assert [|.toy.spin!fault.a#0|]: true;
-    branch (int.ge(|.x#0|, 0)) goto |.loop#0| else goto |.done#0|;
+    branch (int.ge(|.x#0|, 0)) goto |.toy.spin!.loop#0| else goto |.toy.spin!.done#0|;
   }
-  |.done#0|: {
+  |.toy.spin!.done#0|: {
     result := |.x#0|;
     return;
   }
 };
 procedure |.toy.idle| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.loop#0|;
+opaque cfg |.toy.idle!.entry#0| {
+  |.toy.idle!.entry#0|: {
+    goto |.toy.idle!.loop#0|;
   }
-  |.loop#0|: {
-    branch (int.ge(|.x#0|, 0)) goto |.loop#0| else goto |.done#0|;
+  |.toy.idle!.loop#0|: {
+    branch (int.ge(|.x#0|, 0)) goto |.toy.idle!.loop#0| else goto |.toy.idle!.done#0|;
   }
-  |.done#0|: {
+  |.toy.idle!.done#0|: {
     result := |.x#0|;
     return;
   }
 };
 procedure |.toy.down| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.down!.entry#0| {
+  |.toy.down!.entry#0|: {
     var |.r#0| : int;
     call |.toy.down|(|.x#0|, out |.r#0|);
     result := |.r#0|;
@@ -2613,5 +2610,145 @@ info: [.toy.called, .toy.clause, .toy.main]
   let .ok m ← read idleExterns | throw (.userError "does not read")
   let .ok c := toCore m | throw (.userError "refused")
   IO.println (c.program.decls.filterMap fun | .proc p _ => some p.header.name.name | _ => none)
+
+
+/-! ## A definition's domain, owed by its callers -/
+
+/-- `f`, offered as definable, asserts `x ≥ 0` unmodelled; `main` calls it. -/
+def owedDomain := "module toy {
+  func @toy.f(%x.0 : base.Int) -> base.Int {
+    entry.0(%x.0 : base.Int):
+      %z.0 : base.Int = const 0
+      %p.0 : base.Bool = core.ge(%x.0, %z.0)
+      %t.0 : base.Unit = core.assertUnmodelled(%p.0)
+      ret(%x.0)
+  }
+  func @toy.main(%x.0 : base.Int) -> base.Int {
+    entry.0(%x.0 : base.Int):
+      %y.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.f, %x.0)
+      ret(%y.0)
+  }
+}"
+
+-- The definition declares no precondition, and its caller still asserts its unmodelled domain,
+-- under that kind, before it applies it.
+/-- info: .toy.main [.toy.main!unmodelled.y#0] asserts unmodelled, command: %y.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.f, %x.0)
+program Core;
+
+function |.toy.f| (|.x#0| : int) : int {
+  |.x#0|
+}
+procedure |.toy.main| (|.x#0| : int, out result : int)
+opaque cfg |.toy.main!.entry#0| {
+  |.toy.main!.entry#0|: {
+    assert [|.toy.main!unmodelled.y#0|]: int.ge(|.x#0|, 0);
+    var |.y#0| : int := |.toy.f|(|.x#0|);
+    result := |.y#0|;
+    return;
+  }
+};
+
+round trip: same text
+main(1): dyn returned 1, core returned 1
+main(int.neg(1)): dyn failed unmodelled, core failed unmodelled -/
+#guard_msgs in
+#eval do
+  statements owedDomain (definable := ["f"])
+  check owedDomain [("main", #[.int 1]), ("main", #[.int (-1)])] (definable := ["f"])
+
+/-! ## A sequence read's range in a free clause and in a loop invariant
+
+Strata's total sequence forms carry no check of their own: a read's range is the conversion's.
+In a free clause it is the antecedent, so the clause assumes nothing where the read is out of
+range; in a loop invariant it is a conjunct, which the loop cut asserts on entry and at each latch
+(`StrataPythonTestExtra/DynCoreVerifyTest.lean`, `seqInvariant`). -/
+
+/-- `peek s i`, an extern that assumes its result is at most the element of `s` at `i`. -/
+def freeRead := "module toy {
+  extern func @toy.peek(%s.0 : base.Sequence(base.Int), %i.0 : base.Int) -> base.Int
+    free ensures {
+      post.0(%r.0 : base.Int):
+        %v.0 : base.Int = core.seqSelect[base.Int](%s.0, %i.0)
+        %ok.0 : base.Bool = core.ge(%v.0, %r.0)
+        ret(%ok.0)
+    }
+}"
+
+/-- `scan s n` counts from `0` to `n`; its head reads `s` at the counter, an invariant whose only
+condition is that the counter is in range (the element is at least itself). -/
+public def seqInvariant := "module toy {
+  func @toy.scan(%s.0 : base.Sequence(base.Int), %n.0 : base.Int) -> base.Int {
+    entry.0(%s.0 : base.Sequence(base.Int), %n.0 : base.Int):
+      %i.0 : base.Ref(base.Int) = base.refNew[base.Int](0)
+      jump ^head.0()
+    head.0():
+      %inv.0 : base.Unit = base.loopInvariant {
+        inv.0():
+          %c.0 : base.Int = base.refGet[base.Int](%i.0)
+          %v.0 : base.Int = core.seqSelect[base.Int](%s.0, %c.0)
+          %ok.0 : base.Bool = core.ge(%v.0, %v.0)
+          ret(%ok.0)
+      }
+      %iv.0 : base.Int = base.refGet[base.Int](%i.0)
+      %lt.0 : base.Bool = core.lt(%iv.0, %n.0)
+      branch(%lt.0) ^body.0() ^done.0()
+    body.0():
+      %iv.1 : base.Int = base.refGet[base.Int](%i.0)
+      %iv.2 : base.Int = core.add(%iv.1, 1)
+      %u.0 : base.Unit = base.refSet[base.Int](%i.0, %iv.2)
+      jump ^head.0()
+    done.0():
+      %r.0 : base.Int = base.refGet[base.Int](%i.0)
+      ret(%r.0)
+  }
+}"
+
+-- The free clause's read range is its antecedent; the invariant's, its first conjunct.
+/--
+info: program Core;
+
+datatype $dyn.type.core.Cell {
+  $dyn.ctor.core.refCell($dyn.field.core.refCell.addr : int)
+};
+datatype $dyn.type.core.List {
+  $dyn.ctor.core.refList($dyn.field.core.refList.addr : int)
+};
+procedure |.toy.peek| (|.s#0| : Sequence int, |.i#0| : int, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), inout $dyn.state.count : int, out result : int)
+spec {
+  free ensures [|.toy.peek!specification@ensures.0|]: int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#0|)) ==> int.ge(Sequence.select!(|.s#0|, |.i#0|), result);
+  } ;
+
+round trip: same text
+program Core;
+
+function |.toy.scan$.inv#0$.inv#0$2$value| (|.v#0| : int) : bool {
+  int.ge(|.v#0|, |.v#0|)
+}
+procedure |.toy.scan| (|.s#0| : Sequence int, |.n#0| : int, out result : int)
+opaque cfg |.toy.scan!.entry#0| {
+  |.toy.scan!.entry#0|: {
+    var |.i#0| : int := 0;
+    goto |.toy.scan!.head#0|;
+  }
+  @[loopInvariant = ((int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#0|)) && |.toy.scan$.inv#0$.inv#0$2$value|(Sequence.select!(|.s#0|, |.i#0|))))] |.toy.scan!.head#0|: {
+    assert [|.toy.scan!property.inv#0|]: int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#0|)) && |.toy.scan$.inv#0$.inv#0$2$value|(Sequence.select!(|.s#0|, |.i#0|));
+    branch (int.lt(|.i#0|, |.n#0|)) goto |.toy.scan!.body#0| else goto |.toy.scan!.done#0|;
+  }
+  |.toy.scan!.body#0|: {
+    |.i#0| := int.add(|.i#0|, 1);
+    goto |.toy.scan!.head#0|;
+  }
+  |.toy.scan!.done#0|: {
+    result := |.i#0|;
+    return;
+  }
+};
+
+round trip: same text
+-/
+#guard_msgs in
+#eval do
+  check freeRead
+  check seqInvariant
 
 end Strata.Dyn.ConvertTest

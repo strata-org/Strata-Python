@@ -328,7 +328,8 @@ def mapUseOf (E : FnEnv env α) {isig : InsnSig env} (r : InsnRef env isig) (pos
   else .observed
 
 /-- **Why applying `r` to `args` would say what a map does not hold**, if it would: a map of the
-state at the call or a frozen one lacks objects not yet made, so it is read only at a key (at the
+state at the call lacks objects not yet made, and a frozen one is taken alike, conservatively, so
+it is read only at a key (at the
 call one built from that state, `atCallReadsFresh`; in a clause or the source's invariant none
 built from a quantifier's index) or passed on; any other position observes it whole (`wholeMap`). -/
 def misread? (E : FnEnv env α) (P : ProvCtx) (prov : Std.HashMap ValId Prov) {isig : InsnSig env}
@@ -794,11 +795,6 @@ def valueIn (Λa : Array Slot) (i : Nat) : Option ValId :=
 /-- The sort of the local of `Λa` at a position, `Scope.sortAt` of an array. -/
 def sortIn (Λa : Array Slot) (i : Nat) : Srt := ((Λa[i]?).map (·.sort)).getD .bool
 
-/-- `f` at each of `xs`, the first at the position `k`, in order. -/
-def forFrom {β : Type} (f : Nat → β → MM Unit) : Nat → List β → MM Unit
-  | _, [] => pure ()
-  | k, x :: xs => do f k x; forFrom f (k + 1) xs
-
 /-- **A loop invariant leading a procedure's block is the module block `b`'s instruction at
 `k`**, its result unused, its region read for its maps as its supplier states it. -/
 def matchHead [Core.Target env] (E : FnEnv env α) {Λ : Scope} (b : Block env α) (k : Nat)
@@ -904,8 +900,8 @@ def matchProc [Core.Target env] (E : FnEnv env α) (p : Proc env) : M Unit :=
     let some b := fn.blocks[bi]? | mismatch "other blocks"
     unless bp.label == b.label do mismatch "a block has another label"
     unless b.instrs.size == bp.heads.size + bp.cmds.size do mismatch "a block has other commands"
-    forFrom (matchHead E b) 0 bp.heads.toList
-    forFrom (matchCmd E Λa litSort cells b) bp.heads.size bp.cmds.toList
+    for (hd, k) in bp.heads.zipIdx do matchHead E b k hd
+    for (c, j) in bp.cmds.zipIdx do matchCmd E Λa litSort cells b (bp.heads.size + j) c
     let label (t : Fin p.n) : Label := p.blocks[t].label
     (operandsOK E b.label b.instrs.size
       (b.term.args.toList ++ b.term.succs.toList.flatMap (·.args.toList)) : M _)

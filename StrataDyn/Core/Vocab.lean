@@ -72,7 +72,8 @@ are gone it is in Core's control form; the datatypes a language needs, and their
 * `Map k v` is Core's total map, with `mapSelect` and `mapUpdate`; a sequence is the base's
   `Sequence a`, with `seqEmpty`, `seqLength`, `seqSelect`, `seqUpdate`, `seqBuild`, which
   adds one element at the end, and `seqContains`, whose rule is a gap.  `seqSelect` and `seqUpdate` fault on an index outside
-  `[0, length)`, where Core's have a precondition.  A constant map is not here: a rule cannot
+  `[0, length)`; the conversion asserts the index in range and emits Core's total forms,
+  `Sequence.select!` and `Sequence.update!`.  A constant map is not here: a rule cannot
   ask for the equality of a type parameter, so a map value carries its keys' (`MapVal`), and
   `#dyn_core_env` generates the constant map of each key type a policy uses
   (`StrataDyn/Core/Heap.lean`).

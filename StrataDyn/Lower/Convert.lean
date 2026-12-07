@@ -25,11 +25,12 @@ and returns what the checker returns:
   them, or, when asked (`onlyUsedTypes`), only those the procedures use (`usedDeclarations`).
 * One procedure per function, its name `procedureName`: the function's parameters as inputs,
   one output `outputName` of the return type, and a CFG body with one block per block of the
-  function, labelled by `labelName`.  A function without blocks, an extern function, is a
+  function, labelled by `blockLabel`, its procedure's name first, so no two procedures share
+  a label, nor the checks Core's loop cut names after one.  A function without blocks, an extern function, is a
   procedure without a body.
 * A function the caller offers as definable, and that qualifies, is not a procedure but a Core
-  function with a definition, and a call of it an application after the assertions of its
-  domain (`Convert/Definable.lean`).
+  function with a definition, without preconditions, and a call of it an application after the
+  assertions of its domain (`Convert/Definable.lean`).
 * The function's contract as the procedure's `spec` (`Convert/Reading.lean`, "Contracts"): each
   `requires` clause a precondition and each `ensures` clause a postcondition, `free` if the
   clause is, each one Core expression made of two, where the clause is defined and its value,
@@ -146,21 +147,22 @@ never an argument.
 emits each (`Converted.statements`, `Statement`): each assertion and assumption, a command, a
 clause of a specification or a loop head's invariant, with its procedure, its label, what it
 does (`Role`: asserts under a kind, assumes under a justification) and the annotation of what it
-came from; the parts of the domain of each function with a definition; and each downcast a
+came from; and each downcast a
 function with a definition takes as known on the rest of its path, and the receipt of each that a
 clause, a quantifier's body or an invariant guards (`Role.receipt`), neither a command
 (`Place.pathCondition`).
 `Place` says where the program asserts each and where it assumes it, so what it trusts is read
-off the table (`Statement`), never off a label's text.  The table's commands, clauses and
-domains are the program's, label for label.
+off the table (`Statement`), never off a label's text.  The table's commands and clauses are the
+program's, label for label.
 
 **State variables** (`Lower.StateUse`, what the threading of the heap leaves of it
 and the globals) are Core locals too, but a procedure takes only those it uses: one its
 function reads, itself or through its calls, is an input, and one it writes is `inout`; a call
 passes the callee's.  A read is the local and a write an assignment.  The maps and sequences
 they hold are Core's: `core.mapSelect`, `mapUpdate` and a constant map are `select`, `update`
-and `mapConst`, and the sequence operations are `Sequence.empty`, `length`, `select`, `update`
-and `build`, the index of a `select` or an `update` asserted in range under the kind fault.
+and `mapConst`, and the sequence operations are `Sequence.empty`, `length`, Strata's total
+`select!` and `update!`, and `build`, the index of a read or a write asserted in range under the
+kind fault.
 Nothing here knows of an object type, a field or the allocation counter.
 
 Not here: a theorem relating a Dyn module's runs to its Core program's; the tests run both

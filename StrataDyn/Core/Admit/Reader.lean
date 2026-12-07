@@ -8,6 +8,7 @@ public import StrataDyn.Core.Admit.Desc
 public import StrataDyn.Core.Admit.Refusal
 public import StrataDyn.Core.Heap
 public import StrataDyn.Exec.Link
+public import StrataDyn.Lower.Convert.Reach
 
 set_option autoImplicit false
 
@@ -21,7 +22,9 @@ variables (`Core.Policy.stateVars`), the counter among them, and its object type
 generated operation by the name the policy gives it, with what it is.  It refuses, naming the
 declaration, a mutual group, a datatype the base or the vocabulary names other than the base's
 `Unit` and `Except` (a primitive refined into a datatype), a datatype with parameters, a field
-whose tag is not plain below its datatype's head, and a type without a tag.
+whose tag is not plain below its datatype's head, a type without a tag, and a state variable that
+holds a map keyed by what may hold a float, at any depth of datatypes' fields, whose keys Dyn and
+Core compare differently (`Convert.holdsFloatKeyIn`).
 
 The instruction check (`Desc.refusal?`) says that every instruction of an environment is one of
 the machine's four, an instruction of Core's vocabulary or its ancestors, or a generated operation
@@ -105,6 +108,10 @@ def ofEnv (env : Env Unit) (p : Policy) : Except Refusal Desc := do
   let heapOps := p.objects.toList.zipIdx.flatMap fun (o, oi) =>
     (p.heapOpName o .new, Gen.heapNew oi) :: o.fields.toList.zipIdx.flatMap fun (f, fi) =>
       [(p.heapOpName o (.get f), .heapGet oi fi), (p.heapOpName o (.set f), .heapSet oi fi)]
+  -- Dyn's and Core's key equality agree but at a key that may hold a float.
+  let reach := Convert.Reach.of env
+  if let some g := p.stateVars.find? (Convert.holdsFloatKeyIn reach ·.type) then
+    throw (.floatKey g.name)
   let constOps ← p.mapKeys.toList.mapM fun k => do
     let some n := p.mapConstName? k | throw (.noTag "a map key type with arguments")
     pure (n, Gen.mapConst (← tag (nameStr n) k))

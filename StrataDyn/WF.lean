@@ -478,7 +478,7 @@ contract's. -/
     m.ghosts.toList.flatMap fun g => Region.blocksList g.regions
 
 /-- The listing with nested blocks keeps the blocks it starts from. -/
-private theorem Block.mem_withNestedList {env : Env Unit} {α : Type} {b : Block env α} :
+theorem Block.mem_withNestedList {env : Env Unit} {α : Type} {b : Block env α} :
     ∀ {bs : List (Block env α)}, b ∈ bs → b ∈ Block.withNestedList bs
   | ⟨_, _, ⟨_⟩, _, _⟩ :: _, h => by
     simp only [Block.withNestedList, List.mem_cons, List.mem_append]
@@ -1088,7 +1088,7 @@ private theorem sublist_labels :
     exact (sublist_labels bs).trans (List.sublist_append_right _ _ |>.map _) |>.cons_cons _
 
 /-- A region's blocks, with what is nested in them, are a shorter part of its owner's. -/
-private theorem regionAt_infix {bs : List (Block env α)} {y : Point} {r : Region env α}
+theorem regionAt_infix {bs : List (Block env α)} {y : Point} {r : Region env α}
     (h : Body.RegionAt bs y r) :
     (Block.withNestedList r.blocks.toList).length < (Block.withNestedList bs).length ∧
       (Block.withNestedList r.blocks.toList) <:+: Block.withNestedList bs := by

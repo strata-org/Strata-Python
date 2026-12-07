@@ -89,22 +89,22 @@ datatype $dyn.type.core.E {
   $dyn.ctor.core.wrap($dyn.field.core.wrap.x : $dyn.type.core.D)
 };
 procedure |.shapes.e| (|.d#0| : $dyn.type.core.D, out result : $dyn.type.core.E)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.shapes.e!.entry#0| {
+  |.shapes.e!.entry#0|: {
     result := $dyn.ctor.core.initialD(|.d#0|);
     return;
   }
 };
 procedure |.shapes.w| (|.d#0| : $dyn.type.core.D, out result : $dyn.type.core.E)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.shapes.w!.entry#0| {
+  |.shapes.w!.entry#0|: {
     result := $dyn.ctor.core.wrap(|.d#0|);
     return;
   }
 };
 procedure |.shapes.i| (|.d#0| : $dyn.type.core.D, out result : $dyn.type.core.E)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.shapes.i!.entry#0| {
+  |.shapes.i!.entry#0|: {
     result := $dyn.ctor.core.empty;
     return;
   }

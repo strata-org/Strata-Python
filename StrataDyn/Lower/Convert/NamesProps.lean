@@ -21,8 +21,8 @@ is written in its labels injectively.  The key theorems:
   an `old` copy, and no state variable's local like the output;
 * `escapedChars_head`: an escaped name is empty or starts with a segment marker, the fact the
   disjointness theorems rest on;
-* `escapedChars_append_bang` and `inProcedure_inj`: a procedure's name ends at the first bare `!`
-  after it, so labels are unique across the program;
+* `escapedChars_append_bang`, `inProcedure_inj` and `blockLabel_inj`: a procedure's name ends at
+  the first bare `!` after it, so labels, a block's among them, are unique across the program;
 * `messageText_inj`: two messages have one label text only if they are one.
 
 They are theorems of the names, kept apart from the definitions, which the emitter and the
@@ -296,6 +296,11 @@ theorem inProcedure_inj {f g : Name} {l m : String} (h : inProcedure f l = inPro
   obtain ⟨rfl, -⟩ := escapedChars_append_bang (f := f) (g := g)
     (by simpa [unescapeMessage_cons (show '!' ≠ '%' by decide)] using hd)
   exact ⟨rfl, String.ext (List.append_cancel_left h' |> fun h => by simpa using h)⟩
+
+/-- **Block labels are unique across the program**, and so are the checks Core's loop cut names
+after them: two blocks' labels are one only if their functions and their names are. -/
+theorem blockLabel_inj {f g b c : Name} (h : blockLabel f b = blockLabel g c) : f = g ∧ b = c :=
+  (inProcedure_inj h).imp_right labelName_inj
 
 end Convert
 

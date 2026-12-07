@@ -20,9 +20,8 @@ does not list must be proved.  No entry admits an error of the encoding or the s
 `=incomplete` a timeout: an error or a timeout is a run that did not finish.
 
 An entry speaks of the verifier's results with its label, as the verifier reports them: it
-groups a program's obligations into results, and labels a result as it chooses (the checks of
-the loop cut are labelled uniquely only within their procedure, and a result does not say which
-procedure it is of).  So a label listed `k` times (with one expectation) must have exactly `k`
+groups a program's obligations into results, and labels a result as it chooses (it may give
+several results one label, and a result does not say which procedure it is of).  So a label listed `k` times (with one expectation) must have exactly `k`
 results, whatever the program's assertions under that label; an entry without its results is a
 difference, and `#obligations N` counts results.
 

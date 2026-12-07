@@ -39,6 +39,8 @@ same module without the one feature, which converts.
   with one constructor (`Filled`).
 * `ghosts`: a ghost beside a function.  Twin: the function alone.
 * `floatLiteral`: a `base.Float64` literal returned.  Twin: a parameter returned.
+* `floatKeySignature`, `floatKeyValue`: a map keyed by `base.Float64`, a parameter read at a key
+  and a local chosen, written and read at one.  Twins: the same keyed by `base.Int`.
 * `stringLiteral`: a `base.String` literal at U+30000, the first code point outside SMT-LIB's
   alphabet, returned, and one never used.  Twins: the literals at U+2FFFF, its last.
 * `codeAsValue`: a code constant returned.  Twin: the constant called.  One from outside a loop
@@ -104,6 +106,9 @@ same module without the one feature, which converts.
 * `notExpression`: `core.chooseInt` in a `requires` clause.  Twin: a literal instead.
 * `requiresUnmodelled`: the `requires` clause of a function with a body asserting of kind
   unmodelled.  Twin: without the assertion.
+* `freeUnmodelled`: a free quantifier asserting of kind unmodelled wherever it stands: a body's
+  command, its value assumed or not, inside another binder's body, in a trigger as a command and
+  inside another's body, and in an extern's `free ensures`.  Twins: asserting of kind fault.
 
 What a module that reads and is demoted cannot have is `internal` (a ghost in a body, an edge
 into the entry block or with arguments, a contract region with a cycle), each shown here by the
@@ -647,6 +652,40 @@ converted
   }
 }") .floatLiteral
 
+/-- `f m k`, what the map `m`, keyed by `key`, holds at `k`; or (`local`) `f k`, what a chosen
+map holds at `k` after `1` is written there. -/
+private def floatKeyed (key : String) («local» : Bool) : String :=
+  let map := s!"core.Map({key}, base.Int)"
+  if «local» then s!"module toy \{
+  func @toy.f(%k.0 : {key}) -> base.Int \{
+    entry.0(%k.0 : {key}):
+      %m.0 : {map} = core.choose[{map}]
+      %w.0 : {map} = core.mapUpdate[{key}, base.Int](%m.0, %k.0, 1)
+      %v.0 : base.Int = core.mapSelect[{key}, base.Int](%w.0, %k.0)
+      ret(%v.0)
+  }
+}" else s!"module toy \{
+  func @toy.f(%m.0 : {map}, %k.0 : {key}) -> base.Int \{
+    entry.0(%m.0 : {map}, %k.0 : {key}):
+      %v.0 : base.Int = core.mapSelect[{key}, base.Int](%m.0, %k.0)
+      ret(%v.0)
+  }
+}"
+
+-- A map keyed by floats, whose keys Dyn compares by `==` and Core by identity, is refused in a
+-- signature and as a value: written at a NaN and read there, Dyn's map has no entry and Core's
+-- does.  Twins: the same keyed by the integers.
+/--
+info: .toy.f: a parameter, the result or a state variable of the function has a type that holds a map keyed by a type that holds a Float64, whose keys Dyn compares by == and Core by identity
+.toy.f:.entry#0:0: %.m#0 has a type that holds a map keyed by a type that holds a Float64, whose keys Dyn compares by ==, which no NaN satisfies, and Core by identity
+-/
+#guard_msgs in
+#eval do
+  twins (verdict (floatKeyed "base.Float64" false)) (verdict (floatKeyed "base.Int" false))
+    .floatKeySignature
+  twins (verdict (floatKeyed "base.Float64" true)) (verdict (floatKeyed "base.Int" true))
+    (.floatKeyValue (val "m" 0))
+
 /-- `f` returns the one-character string literal of the code point `cp`. -/
 private def stringLit (cp : Nat) : String := s!"module toy \{
   func @toy.f() -> base.String \{
@@ -1012,8 +1051,8 @@ info: .toy.make:.post#0:3: .core.mapSelect reads a map of the state at the call 
 #eval twins (verdict (snapshot "%r.0")) (verdict (snapshot "%c.0"))
   (.atCallReadsFresh Core.Vocab.mapSelect.name (val "r" 0))
 
-/-- The toy policy with the field of a `Cell` frozen: no call changes it at a cell that exists,
-so a procedure takes its map as an input, which Core reads at the call as it is, not as `old`. -/
+/-- The toy policy with the field of a `Cell` frozen: the module writes it only where it makes
+the cell, and a call of an extern writes its map as any field's. -/
 private def frozenCell : Core.Policy :=
   { toyPolicy with objects := toyPolicy.objects.map fun o =>
       if o.name == "Cell" then { o with frozen := #["value"] } else o }
@@ -1030,6 +1069,59 @@ info: .toy.make:.post#0:3: .core.mapSelect reads a map of the state at the call 
     (.atCallReadsFresh Core.Vocab.mapSelect.name (val "r" 0))
   twins (verdict (made true) frozenCell) (verdict (made false) frozenCell)
     (.atCallReadsFresh Core.Vocab.mapSelect.name (val "r" 0))
+
+/-- `frozenCell` with its global, `count`, frozen too. -/
+private def frozenBoth : Core.Policy :=
+  { frozenCell with globals := toyPolicy.globals.map fun g => { g with frozen := true } }
+
+/-- An extern `make` without a frame, which may make a cell; `main` calls it and ensures what the
+cell's field held at the call; `top` calls `main`. -/
+private def frozenCalls := "module toy {
+  extern func @toy.make(%c.0 : core.Cell) -> core.Cell
+  func @toy.main(%c.0 : core.Cell) -> core.Cell
+    ensures {
+      post.0(%r.0 : core.Cell):
+        %cs.0 : base.Unit = core.callState
+        %m.0 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+        %v.0 : base.Int = core.mapSelect[core.Cell, base.Int](%m.0, %c.0)
+        %w.0 : base.Int = core.atCall[base.Int](%v.0)
+        %ok.0 : base.Bool = core.ge(%w.0, 0)
+        ret(%ok.0)
+    } {
+    entry.0(%c.0 : core.Cell):
+      %d.0 : core.Cell = base.callCode[[core.Cell], core.Cell](@toy.make, %c.0)
+      ret(%d.0)
+  }
+  func @toy.top(%c.0 : core.Cell) -> core.Cell {
+    entry.0(%c.0 : core.Cell):
+      %d.0 : core.Cell = base.callCode[[core.Cell], core.Cell](@toy.main, %c.0)
+      ret(%d.0)
+  }
+}"
+
+-- A call of an extern without a frame writes every field's map, a frozen one included, since it
+-- may make an object, and keeps the frozen global: each caller, the transitive one too, takes the
+-- field's map `inout` and the global as an input, and a clause reads the map at the call as `old`.
+/-- info: procedure |.toy.make| (|.c#0| : $dyn.type.core.Cell, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), $dyn.state.count : int, out result : $dyn.type.core.Cell)
+procedure |.toy.main| (|.c#0| : $dyn.type.core.Cell, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), $dyn.state.count : int, out result : $dyn.type.core.Cell)
+ensures [|.toy.main!property@ensures.0|]: int.ge((old $dyn.state.Cell_value)[|.c#0|], 0);
+call |.toy.make|(|.c#0|, inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, $dyn.state.count, out |.d#0|);
+procedure |.toy.top| (|.c#0| : $dyn.type.core.Cell, inout $dyn.state.next : int, inout $dyn.state.Cell_value : Map $dyn.type.core.Cell int, inout $dyn.state.List_elems : Map $dyn.type.core.List (Sequence int), inout $dyn.state.List_marks : Map $dyn.type.core.List (Map smtString bool), $dyn.state.count : int, out result : $dyn.type.core.Cell)
+call |.toy.main|(|.c#0|, inout $dyn.state.next, inout $dyn.state.Cell_value, inout $dyn.state.List_elems, inout $dyn.state.List_marks, $dyn.state.count, out |.d#0|); -/
+#guard_msgs in
+#eval show IO Unit from do
+  let _ : Core.Target CoreToy.env := ⟨frozenBoth, ⟨⟩⟩
+  let m ← match ← Module.read CoreToy.env frozenCalls "toy.dyn" with
+    | .ok m => pure m
+    | .error e => throw (IO.userError s!"does not read: {e}")
+  if h : DemotedUnder Core.keepsRegions m.raw then
+    match Lower.toCore (.first m h) with
+    | .error e => IO.println e
+    | .ok c =>
+      for l in (toString c.program).splitOn "\n" do
+        let t := l.trimAscii.toString
+        if ["procedure", "call", "ensures"].any (t.startsWith ·) then IO.println t
+  else IO.println "not demoted"
 
 /-- The constant map of the counter at the call, read at `key`. -/
 private def constantAt (key : String) : String :=
@@ -1103,8 +1195,8 @@ private def compared (lhs rhs : String) : String := s!"module toy \{
 }"
 
 -- An equality observes a map at every key: refused of the map at the call, and, under the frozen
--- field, of the current map too, which holds at a cell not yet made what nothing knows; the
--- field compared at the parameter converts, and so does the current map where it is not frozen.
+-- field, of the current map too, conservatively; the field compared at the parameter converts,
+-- and so does the current map where it is not frozen.
 /--
 info: .toy.make:.post#0:8: .core.same observes %.was#0 whole, a map of the state at the call or a frozen one, at objects not yet made
 .toy.make:.post#0:8: .core.same observes %.now#0 whole, a map of the state at the call or a frozen one, at objects not yet made
@@ -1715,8 +1807,8 @@ private def keyDomain := "module toy {
 info: program Core;
 
 procedure |.toy.f| (|.m#0| : Map smtString bool, |.n#0| : Map smtString int, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!fault.all#0|]: forall |.k#0| : smtString ::  { |.m#0|[|.k#0|] }
       |.m#0|[|.k#0|];
     var |.all#0| : bool := forall |.k#0| : smtString ::  { |.m#0|[|.k#0|] }
@@ -1920,6 +2012,58 @@ info: .toy.count:.inv#0:3: a free quantifier in a loop invariant or a checked cl
     (verdict (loop ((quantifiedAsserting "Fault").replace "core.forallInt" "core.forallIntFree")))
     (verdict freeValue) .freeInChecked
 
+/-- `freeValue`'s free quantifier inside a strict one's body: `f` states that every `i` has every
+`j ≥ c` it guards, a body's binder nested in another. -/
+private def nestedFree := "module toy {
+  func @toy.f(%c.0 : base.Int) -> base.Bool {
+    entry.0(%c.0 : base.Int):
+      %all.0 : base.Bool = core.forallInt {
+        p.0(%i.0 : base.Int):
+          %inner.0 : base.Bool = core.forallIntFree {
+            q.0(%j.0 : base.Int):
+              %pj.0 : base.Bool = core.ge(%j.0, %c.0)
+              %aj.0 : base.Unit = core.assertFault(%pj.0)
+              ret(%pj.0)
+          }
+          ret(%inner.0)
+      }
+      ret(%all.0)
+  }
+}"
+
+/-- `freeValue`, its quantifier's value assumed as a fact after it. -/
+private def freeAssumed :=
+  freeValue.replace "      ret(%all.0)" "      %u.0 : base.Unit = core.assumeFact(%all.0)\n      ret(%all.0)"
+
+/-- `f`, a strict quantifier whose trigger is a free one asserting of kind fault: `f`'s command,
+or (`nested`) inside another strict quantifier's body. -/
+private def freeInTrigger (nested : Bool) : String :=
+  let strict (pad : String) := s!"{pad}%s.0 : base.Bool = core.forallIntTrigger[base.Bool] \{
+{pad}  p.0(%k.0 : base.Int):
+{pad}    ret(true)
+{pad}} \{
+{pad}  t.0(%j.0 : base.Int):
+{pad}    %fr.0 : base.Bool = core.forallIntFree \{
+{pad}      q.0(%m.0 : base.Int):
+{pad}        %pm.0 : base.Bool = core.ge(%m.0, %j.0)
+{pad}        %am.0 : base.Unit = core.assertFault(%pm.0)
+{pad}        ret(%pm.0)
+{pad}    }
+{pad}    ret(%fr.0)
+{pad}}
+"
+  let body := if nested then s!"      %all.0 : base.Bool = core.forallInt \{
+        o.0(%i.0 : base.Int):
+{strict "          "}          ret(%s.0)
+      }
+      ret(%all.0)" else s!"{strict "      "}      ret(%s.0)"
+  s!"module toy \{
+  func @toy.f(%c.0 : base.Int) -> base.Bool \{
+    entry.0(%c.0 : base.Int):
+{body}
+  }
+}"
+
 /-- A function with a body that ensures, by a quantifier `binder`, that its result is positive,
 where it is defined; or, `free`, an extern that assumes it after each call. -/
 private def ensuredBy (binder : String) (free : Bool := false) :=
@@ -1951,14 +2095,33 @@ info: .toy.f:.post#0:0: a free quantifier in a loop invariant or a checked claus
   twins (verdict (ensuredBy "core.forallIntFree"))
     (verdict (ensuredBy "core.forallIntFree" (free := true))) .freeInChecked
 
+-- A free quantifier whose body has an unmodelled part, which it would make hold where the lowering
+-- does not model it, is refused wherever it stands, as a `requires` clause with one is: a body's
+-- command, its value assumed or not, inside another binder's body, in a binder's trigger as a
+-- command and inside another's body, and in an extern's `free ensures`.  Twins: the same with a
+-- fault assertion, a part of where the quantifier holds.
+/--
+info: .toy.f:.entry#0:0: a free quantifier whose body needs what the lowering models, which it would make hold where the lowering does not model it
+.toy.f:.entry#0:0: a free quantifier whose body needs what the lowering models, which it would make hold where the lowering does not model it
+.toy.f:.p#0:0: a free quantifier whose body needs what the lowering models, which it would make hold where the lowering does not model it
+.toy.f:.t#0:0: a free quantifier whose body needs what the lowering models, which it would make hold where the lowering does not model it
+.toy.f:.t#0:0: a free quantifier whose body needs what the lowering models, which it would make hold where the lowering does not model it
+.toy.f:.post#0:0: a free quantifier whose body needs what the lowering models, which it would make hold where the lowering does not model it
+-/
+#guard_msgs in
+#eval do
+  for m in [freeValue, freeAssumed, nestedFree, freeInTrigger false, freeInTrigger true,
+      ensuredBy "core.forallIntFree" (free := true)] do
+    twins (verdict (m.replace "assertFault" "assertUnmodelled")) (verdict m) .freeUnmodelled
+
 -- What the free quantifiers that convert become: a free binder holds where its body is defined,
 -- and these bodies return what they assert, so each holds at every index.
 /--
 info: program Core;
 
 procedure |.toy.f| (|.c#0| : int, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     var |.all#0| : bool := forall |.j#0| : int :: true;
     result := |.all#0|;
     return;
@@ -2009,8 +2172,8 @@ private def boundedAbove (binder : String) := s!"module toy \{
 info: program Core;
 
 procedure |.toy.f| (|.c#0| : int, |.k#0| : int, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     var |.all#0| : bool := forall |.j#0| : int :: int.ge(|.j#0|, |.c#0|) ==> int.lt(|.j#0|, |.k#0|);
     result := |.all#0|;
     return;
@@ -2021,8 +2184,8 @@ round trip: same text
 program Core;
 
 procedure |.toy.f| (|.c#0| : int, |.k#0| : int, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     assert [|.toy.f!fault.all#0|]: forall |.j#0| : int :: int.ge(|.j#0|, |.c#0|);
     var |.all#0| : bool := forall |.j#0| : int :: int.lt(|.j#0|, |.k#0|);
     result := |.all#0|;

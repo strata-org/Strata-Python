@@ -23,8 +23,8 @@ a parameter of the procedures that use it, so it needs to know which function us
 
 `Lower.stateUse` says so: the state variables, and for each function those it reads and those it
 writes, itself or through the functions it calls.  A function without a body reads every one and
-writes every one that is not frozen, and, if its `writes` frame names only objects of its
-parameters (`framed`), no global.
+writes every one but the frozen globals, the map of every field included, and, if its `writes`
+frame names only objects of its parameters (`framed`), no global.
 
 Its two theorems stay beside the iteration they are about, so that a consumer reads them with no
 `import all`: an invariant of every step holds after it (`untilStable_inv`), and it stays within a
@@ -182,10 +182,11 @@ instance [Core.Target env] (m : Module.Raw env α) : Decidable (FramesRead m) :=
   inferInstanceAs (Decidable (∀ fn ∈ m.funcs, FrameRead fn))
 
 /-- Whether a function without a body keeps the state variable `v`, which it writes otherwise:
-`v` is frozen, or a global that no frame names where the function's `writes` frame holds at every
-call, with no tests (`always`) (`stateUse`). -/
+`v` is a frozen global, or a global that no frame names where the function's `writes` frame holds
+at every call, with no tests (`always`) (`stateUse`).  It writes the map of every field, a frozen
+one too, since it may make an object of the type. -/
 def externKeeps (policy : Core.Policy) (always : Bool) (v : StateVar env) : Bool :=
-  policy.isFrozenVar v.name || (always && policy.globals.any (·.name == v.name))
+  policy.globals.any fun g => g.name == v.name && (g.frozen || always)
 
 /-- The state variables of `vars` that `fn` itself reads (`write` false) or writes: those it reads
 or writes by their instructions, and, without a body, every one, but the ones a write keeps
@@ -203,19 +204,15 @@ def stateless [Core.Target env] (vars : Array (StateVar env)) (fn : Func env α)
 
 /-- The state variables of the target's policy (`Core.Target`) and what each function of `m`
 reads and writes of them.  A
-function without a body reads every one, and writes every one but the frozen ones
-(`Core.Policy.isFrozenVar`) and, if its `writes` frame can be read (`framed`) and holds at
-every call, with no tests, the other globals, which no frame names: it keeps the
-counter and the maps of the fields that are not frozen, since it may allocate.  Where the
-frame holds only under tests, a call may write the globals where they fail, and what it
-keeps where they hold is the threading of the heap's to state after the call.
-
-The map of a frozen field is not written although the function may make objects of the
-type.  A frozen field is written only where its object is made, and no run reads a field of
-an object before that; so the map the caller has can be taken to hold already, at each
-address not yet handed out, what the object made there will hold, and then no call changes
-it.  The caller knows nothing of the map at such an address.  The havoc of the state
-(`havocState`) leaves those maps alone for the same reason. -/
+function without a body reads every one, and writes every one but the frozen globals
+(`Core.Policy.Global.frozen`) and, if its `writes` frame can be read (`framed`) and holds at
+every call, with no tests, the other globals, which no frame names (`externKeeps`): it writes the
+counter and the map of every field, a frozen one included, since it may make an object of the
+type, and the threading of the heap states after the call what it keeps of them.  Where the
+frame holds only under tests, a call may write the globals where they fail, and what it keeps
+where they hold is the threading of the heap's to state after the call too.  The havoc of the
+state (`havocState`) is the same: threading writes it out as writes of every state variable but
+the frozen globals. -/
 def stateUse [Core.Target env] (m : Module.Raw env α) :
     Except Core.Policy.Global (StateUse env) := do
   let policy := Core.Target.policy env

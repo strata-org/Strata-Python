@@ -242,7 +242,7 @@ def divisions (n : Nat) : String :=
   IO.println s!"divisions: the program at 8 is {if 2 * b ≤ 5 * a then "at most" else "more than"} twice and a half the program at 4"
 
 /-- A function offered as definable whose arms join at `j`, which asserts `x ≥ 0` of the `kind`:
-the join is a helper whose value has a precondition. -/
+the join is a helper, declared, like the definition, without a precondition. -/
 def joinedDefinition (kind : String := "Fault") := s!"module toy \{
   func @toy.f(%x.0 : base.Int) -> base.Int \{
     entry.0(%x.0 : base.Int):
@@ -287,7 +287,7 @@ def deadFirstArm (bothDead : Bool := false) := s!"module toy \{
 }"
 
 /-- info: a definition's join: the table lists each precondition: true
-a definition's unmodelled join: its domain rows assert [unmodelled, unmodelled]
+a definition's unmodelled join: a function declares a precondition: false; its helper owes [unmodelled]
 a dead first arm: downcast receipts 1
 both arms dead: downcast receipts 0 -/
 #guard_msgs in
@@ -297,10 +297,14 @@ both arms dead: downcast receipts 0 -/
   IO.println s!"a definition's join: the table lists each precondition: {tableStatements c == programStatements c.program}"
   let .ok m ← read (joinedDefinition "Unmodelled") | throw (.userError "does not read")
   let .ok c := toCore m (definable := offered ["f"]) | throw (.userError "refused")
-  let kinds := c.statements.toList.filterMap fun st => match st.role, st.place with
-    | .asserts k, .domain => some k.word
-    | _, _ => none
-  IO.println s!"a definition's unmodelled join: its domain rows assert {kinds}"
+  let pre := c.program.decls.any fun | .func f _ => !f.preconditions.isEmpty | _ => false
+  -- The helper's owed part, by kind, is a projection its uses assert: `f$.j#0$unmodelled`.
+  let owed := c.program.decls.filterMap fun
+    | .func f _ => match f.name.name.splitOn "$" with
+      | [_, _, kind] => if kind == "value" then none else some kind
+      | _ => none
+    | _ => none
+  IO.println s!"a definition's unmodelled join: a function declares a precondition: {pre}; its helper owes {owed}"
   for (bothDead, what) in [(false, "a dead first arm"), (true, "both arms dead")] do
     let .ok m ← read (deadFirstArm bothDead) | throw (.userError "does not read")
     let .ok c := toCore m | throw (.userError "refused")

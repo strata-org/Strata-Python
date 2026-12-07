@@ -57,7 +57,7 @@ inductive Definition where
   | value (e : Expr)
   /-- The instruction is a statement, which does what `role` says of `cond`; its result, a
   `base.Unit`, is a formality. -/
-  | stated (role : Role) (cond : Expr)
+  | stated (role : CmdRole) (cond : Expr)
   /-- The result is the expression `e`, which means something only where `guard` holds.  A
   command asserts it, a fault, its instruction's one assertion of that kind (`pointLabel`); a region
   read as an expression needs it where its branches do not decide it (`Ctx.decides`, `Domain`). -/
@@ -250,10 +250,11 @@ def SeqAt.arity : SeqAt → Nat
   | .select => 2
   | .update => 3
 
-/-- The Core operator of a sequence's read or update. -/
+/-- The Core operator of a sequence's read or update: Strata's total form, defined at every index,
+since the conversion asserts the index in range itself (the operation's guard). -/
 def SeqAt.op : SeqAt → String
-  | .select => "Sequence.select"
-  | .update => "Sequence.update"
+  | .select => "Sequence.select!"
+  | .update => "Sequence.update!"
 
 /-- **What an operation takes at its site**: so many values; a cell, then values; a callee, then
 values; a state variable's read, which takes whether it reads the state at the call; an initial
@@ -295,6 +296,16 @@ def Sig.Args.map {β γ : Type} (f : β → γ) : {sig : Sig} → sig.Args env �
 
 instance {sig : Sig} : Functor (Sig.Args env sig) where
   map f x := Sig.Args.map f x
+
+/-- The site's gifts with each value operand mapped by the effect `f`, in order. -/
+def Sig.Args.mapM {m : Type → Type} [Monad m] {β γ : Type} (f : β → m γ) :
+    {sig : Sig} → sig.Args env β → m (sig.Args env γ)
+  | .values _, xs => Vector.mapM f xs
+  | .cell _, (x, xs) => return (x, ← Vector.mapM f xs)
+  | .callee _, (g, xs) => return (g, ← Vector.mapM f xs)
+  | .read, b => pure b
+  | .initial, e => pure e
+  | .made, (x, τ, v) => return (x, τ, ← f v)
 
 /-- The value operands among the site's gifts, in order. -/
 def Sig.Args.operands {β : Type} : {sig : Sig} → sig.Args env β → List β

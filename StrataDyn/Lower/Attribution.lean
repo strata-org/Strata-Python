@@ -30,10 +30,11 @@ namespace Strata.Dyn.Lower
 public section
 
 /-- What a check the loop cut adds is of: the procedure, the head and the invariant's position,
-and the check's role. -/
+and the check's role; the head as the catalog writes it, and as its procedure reads it (`shown`). -/
 structure CutCheck where
   procedure : String
   head : String
+  shown : String
   index : Nat
   role : String
 
@@ -58,8 +59,13 @@ def cutChecks (program : _root_.Core.Program) (verified : String → Bool := fun
     unless verified p.header.name.name do continue
     let .cfg g _ := p.body | continue
     let .ok (_, cut) := _root_.Core.CFGLoopElim.cutLoops p.header.name.name g | continue
-    -- As the catalog writes them (`Convert.siteText`).
+    -- As the catalog writes them (`Convert.siteText`); a label shown within its procedure.
     let procedure := Strata.Dyn.Convert.siteText p.header.name.name
+    let within (l : String) :=
+      Strata.Dyn.Convert.siteText (Strata.Dyn.Convert.labelWithin p.header.name.name l)
+    let check (head lbl role : String) : CutCheck :=
+      { procedure, head := Strata.Dyn.Convert.siteText head, shown := within head
+        index := index lbl, role }
     let original : Std.HashSet String := .ofList (g.blocks.map (·.1))
     let targetsOf (l : String) (cfg : _root_.Core.DetCFG) : List String :=
       match cfg.blocks.lookup l with
@@ -76,12 +82,9 @@ def cutChecks (program : _root_.Core.Program) (verified : String → Bool := fun
         if let .condGoto _ head _ _ := b.transfer then
           for lbl in labels do
             if lbl.startsWith s!"{assertPrefix}entry_" then
-              out := add out lbl
-                { procedure, head := Strata.Dyn.Convert.siteText head, index := index lbl, role := "entry" }
+              out := add out lbl (check head lbl "entry")
             else if lbl.startsWith assumed then
-              out := add out lbl
-                { procedure, head := Strata.Dyn.Convert.siteText head, index := index lbl
-                  role := "assumed after the havoc" }
+              out := add out lbl (check head lbl "assumed after the havoc")
       else
         -- An edge of a latch now ends in a block of the cut's, which checks the head's
         -- invariants.
@@ -92,9 +95,7 @@ def cutChecks (program : _root_.Core.Program) (verified : String → Bool := fun
           for c in back.cmds do
             let .cmd (.assert lbl _ _) := c | continue
             if lbl.startsWith s!"{assertPrefix}maintain_" then
-              out := add out lbl
-                { procedure, head := Strata.Dyn.Convert.siteText before, index := index lbl
-                  role := s!"maintained from {Strata.Dyn.Convert.siteText l}" }
+              out := add out lbl (check before lbl s!"maintained from {within l}")
   return out
 
 /-- The catalog of a converted program's loop invariants, read back from its text
@@ -132,7 +133,7 @@ def attribution (checks : Std.HashMap String (Array CutCheck))
       | some (invariant, supplier) => s!"{invariant} ({supplier})"
       | none => s!"invariant {check.index}"
     let role := if definedness then s!"definedness of the {check.role} check" else check.role
-    s!"{role} of {what} at {check.procedure} {check.head}"
+    s!"{role} of {what} at {check.procedure} {check.shown}"
   match owners.toList with
   | [check] => return describe check
   | owners => return s!"ambiguous, one of: {"; ".intercalate (owners.map describe)}"

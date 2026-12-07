@@ -346,10 +346,10 @@ private def sequenceEval :
   | "Sequence.length" => some fun
     | [s] => (intE ·.length) <$> elements s
     | _ => none
-  | "Sequence.select" => some fun
+  | "Sequence.select" | "Sequence.select!" => some fun
     | [s, .const _ (.intConst i)] => do if 0 ≤ i then (← elements s)[i.toNat]? else none
     | _ => none
-  | "Sequence.update" => some fun
+  | "Sequence.update" | "Sequence.update!" => some fun
     | [s, .const _ (.intConst i), v] => do
       let xs ← elements s
       guard (0 ≤ i ∧ i.toNat < xs.length)
@@ -638,7 +638,7 @@ private def Exec.declaredAhead (ahead : Std.HashMap String (Option Core.Expressi
 procedure `procedure`: a word no other label starts with, then where it is, so that a stop at it
 is told from a failed assertion of the program, of any procedure. -/
 def Exec.invariantCheck (procedure head label : String) : String :=
-  s!"invariant {label} @{procedure} ^{head}"
+  s!"invariant {label} @{procedure} ^{Convert.labelWithin procedure head}"
 
 /-- `p` as a run executes it: each loop head's leading assertions, one for each item of its
 metadata (`Convert.procedure`), labelled where they are (`Exec.invariantCheck`); each universal

@@ -53,10 +53,11 @@ def stepCmds (unitValue : Expr) (f : Name) (inEntry : Bool) (x : String) (res : 
     #[if inEntry then .cmd (.init (ident x) (.forAll [] sort) e md) else setCmd x e]
   let ahead := if inEntry then none else some res
   let procedure := procedureName f
-  let statements (stated : Array (Role × Expr)) : Array Convert.Cmd × Array (Statement α) :=
+  let statements (stated : Array (CmdRole × Expr)) : Array Convert.Cmd × Array (Statement α) :=
     (stated.map fun (r, e) => r.cmd (r.label f x) e,
       pathRows procedure x .command sites ++ stated.map fun (role, _) =>
-        { procedure, label := role.label f x, role, place := .command, origin := info })
+        { procedure, label := role.label f x, role := .command role, place := .command
+          origin := info })
   match defn with
   | .value e => (define (.det e), ahead, #[])
   | .stated role cond =>
@@ -238,7 +239,6 @@ structure ProcCx (env : Env Unit) [base ≼ env] [Core.Vocab.env ≼ env] (α : 
   R : RdCtx env α
   p : Proc env
   name : String
-  labelOf : Array String
   uses : Array Nat
   /-- Each value's literal, the module's (`FnEnv.constV?`). -/
   lits : ValId → Option Const
@@ -251,27 +251,33 @@ def ProcCx.ofProc (E : FnEnv env α) (O : Out α) (blocksOf : Std.HashMap Label 
     (p : Proc env) : ProcCx env α :=
   { E, O, blocksOf, p, name := procedureName E.fn.name
     R := { nameOf := E.local, unit := E.unit, info := infoAt blocksOf E.fn.info }
-    labelOf := p.blocks.toArray.map (labelName ·.label.name), uses := p.uses, exits := #[]
-    lits := E.constV?, slots := p.Λ.toArray }
+    uses := p.uses, exits := #[], lits := E.constV?, slots := p.Λ.toArray }
+
+/-- The Core label of the block `t`. -/
+def ProcCx.labelAt (X : ProcCx env α) (t : Fin X.p.n) : String :=
+  blockLabel X.p.name X.p.blocks[t].label.name
 
 /-- **The operand at the local `j`**, read once where `once` holds: a literal at its use, a pending
 value's expression, else its local; with the entry read in place, if one is, and the map after. -/
 def ProcCx.operand [Core.Target env] (X : ProcCx env α) (P : InPlace) (j : Nat) (once : Bool) :
-    (Expr × Option Nat) × InPlace :=
+    M ((Expr × Option Nat) × InPlace) :=
   match X.slots[j]? with
   | some { src := .value v, sort } => match X.lits v with
     | some k => match Lit.of k with
-      | .ok l => ((l.expr (env := env), none), P)
-      | .error _ => ((boolLit false, none), P)  -- the match refused every literal Core has no value of
+      | .ok l => pure ((l.expr (env := env), none), P)
+      -- The match refused every literal Core has no value of.
+      | .error _ => fail (.internal "an operand literal with no Core value")
     | none => match P.read v once with
-      | (some (e, i), P) => ((e, some i), P)
-      | (none, P) => ((var { name := X.E.local v, ty := sort }, none), { P with plain := P.plain.insert (X.E.local v) })
-  | some { src := .state n _, sort } => ((var { name := stateVarLocal n, ty := sort }, none), P)
-  | _ => ((boolLit false, none), P)
+      | (some (e, i), P) => pure ((e, some i), P)
+      | (none, P) => pure ((var { name := X.E.local v, ty := sort }, none),
+          { P with plain := P.plain.insert (X.E.local v) })
+  | some { src := .state n _, sort } =>
+    pure ((var { name := stateVarLocal n, ty := sort }, none), P)
+  | _ => fail (.internal "an operand of no local")
 
 /-- The locals `js` read where no use reads them once: each pending one leaves pending. -/
-def ProcCx.force [Core.Target env] (X : ProcCx env α) (P : InPlace) (js : List Nat) : InPlace :=
-  js.foldl (fun P j => (X.operand P j false).2) P
+def ProcCx.force [Core.Target env] (X : ProcCx env α) (P : InPlace) (js : List Nat) : M InPlace :=
+  js.foldlM (fun P j => return (← X.operand P j false).2) P
 
 /-- What one step of a body makes: its commands, unfiltered; its rows; its local declared ahead. -/
 structure Slice (env : Env Unit) (α : Type) where
@@ -294,19 +300,19 @@ def cmdStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n)
     let some ins := b.instrs[pos]? | fail (.internal "a command of no instruction")
     let res := ins.result
     let τ := sort
+    -- Each operand's sort at its slot, in constant time: the site's positions are the scope's.
     let counts := readCounts (fun i => ((X.slots[i]?).map (·.sort)).getD .bool) o site τ
     -- Each operand through the map, the ones the form reads once in place.
-    let (built, P, read, locals) := (Sig.Args.operands site).foldl
+    let (built, P, read, locals) ← (Sig.Args.operands site).foldlM
       (init := (({} : Std.HashMap Nat Expr), P, ([] : List Nat), ([] : List String)))
-      fun (built, P, read, locals) j =>
-        if built.contains j.val then (built, P, read, locals)
-        else
-          let ((e, i), P) := X.operand P j.val (counts.getD s!"$operand{j.val}" 0 == 1)
-          let locals := match i, e with
-            | none, .fvar _ y _ => y.name :: locals
-            | _, _ => locals
-          (built.insert j.val e, P, i.toList ++ read, locals)
-    let defn := o.emit τ (Sig.Args.map (fun j => built.getD j.val (boolLit false)) site)
+      fun (built, P, read, locals) j => do
+        if built.contains j.val then return (built, P, read, locals)
+        let ((e, i), P) ← X.operand P j.val (counts.getD s!"$operand{j.val}" 0 == 1)
+        let locals := match i, e with
+          | none, .fvar _ y _ => y.name :: locals
+          | _, _ => locals
+        return (built.insert j.val e, P, i.toList ++ read, locals)
+    let defn := o.emit τ (← Sig.Args.mapM (fun j => found "an operand" built[j.val]?) site)
     let (is, decl, ss) := stepCmds E.unit fn.name inEntry (E.local v) res sort (E.isUsed v) ins.info defn #[]
     let typed := match ins with
       | .apply _ _ r _ args .. => (E.info r args.size).typed
@@ -326,15 +332,16 @@ def cmdStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n)
     let some { src := .value v, .. } := X.slots[dst.val]? | fail (.internal "a binder into no value")
     let some ins := b.instrs[pos]? | fail (.internal "a command of no instruction")
     let res := ins.result
-    let P := X.force P (actuals.idxs ++ triggers.idxs)
-    let operand (j : Nat) : Expr := (X.operand {} j false).1.1
+    let P ← X.force P (actuals.idxs ++ triggers.idxs)
+    let operand (j : Nat) : M Bound := return { expr := (← X.operand {} j false).1.1 }
     let x := E.local index
     let vals := #[({ expr := var { name := x, ty := sort } } : Bound)] ++
-      actuals.idxs.toArray.map fun j => { expr := operand j }
+      (← actuals.idxs.toArray.mapM fun j => operand j)
     let RB : RdCtx env α := { X.R with inBinder := true }
     let (needs, ret) ← located bp.label pos (readRegion RB s!"{X.name}${E.local v}" body vals {})
+    if free && !needs.total .unmodelled then located bp.label pos (fail .freeUnmodelled)
     let ts ← located bp.label pos (triggerValues X.R
-      s!"{X.name}${E.local v}" x sort triggers fun j => { expr := operand j })
+      s!"{X.name}${E.local v}" x sort triggers fun j => operand j)
     let (bn, bv) := quantify free x sort needs ret ts
     let (is, decl, ss) := stepCmds E.unit fn.name inEntry (E.local v) res .bool (E.isUsed v)
       ins.info (.applied bn.parts bv.expr) bn.sites
@@ -352,7 +359,7 @@ def headStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n
   let (needs, ret) ← located bp.label hd.pos do
     readRegion { X.R with source := supplier == .source, checked := true }
       s!"{X.name}${X.E.local hd.result}" hd.region
-      (hd.actuals.idxs.toArray.map fun j => { expr := (X.operand {} j false).1.1 }) {}
+      (← hd.actuals.idxs.toArray.mapM fun j => return { expr := (← X.operand {} j false).1.1 }) {}
   if let some (kind, _) := needs.parts.find? (·.1 != .fault) then
     located bp.label hd.pos (fail (.invariantNeeds ((fn.names[hd.result.id]?).getD .base) kind))
   let d := needs.defined
@@ -372,7 +379,7 @@ def termStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n
   let termInfo := b.term.info
   match bp.term with
   | .ret v =>
-    let ((e, _), P) := X.operand P v.val true
+    let ((e, _), P) ← X.operand P v.val true
     let checked ← X.exits.mapM fun x => return (x, ← labelOr (exitLabel fn x.index bp.label))
     return (#[withMetaData (X.O.origin termInfo) (setCmd outputName (.det e))] ++
         checked.map (fun (x, label) => withMetaData x.md (assertCmd label x.expr)),
@@ -381,15 +388,16 @@ def termStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n
         (pathRows X.name label .command x.sites).push
           { procedure := X.name, label, role := .asserts .property, place := .command, origin := x.origin },
       P)
-  | .goto t => return (#[], .goto (X.labelOf.getD t.val "") md, #[], P)
+  | .goto t => return (#[], .goto (X.labelAt t) md, #[], P)
   | .branch c t f =>
-    let ((e, _), P) := X.operand P c.val true
-    return (#[], .condGoto e (X.labelOf.getD t.val "") (X.labelOf.getD f.val "") md, #[], P)
+    let ((e, _), P) ← X.operand P c.val true
+    return (#[], .condGoto e (X.labelAt t) (X.labelAt f) md, #[], P)
   | .unreachable =>
-    let role : Role := .asserts .fault
+    let role : CmdRole := .asserts .fault
     let site := terminatorLabel fn.name bp.label.name role
     return (#[withMetaData (X.O.origin termInfo) (role.cmd site (boolLit false))], .finish md,
-      #[{ procedure := X.name, label := site, role, place := .command, origin := termInfo }], P)
+      #[{ procedure := X.name, label := site, role := .command role, place := .command
+          origin := termInfo }], P)
 
 /-- **The block's commands but the values' read in place** (`InPlace.dropped`), and their locals. -/
 def dropRead (cmds : Array Convert.Cmd) (dropped : Std.HashSet Nat) :
@@ -424,14 +432,14 @@ def blockStep [Core.Target env] (X : ProcCx env α) (bi : Fin X.p.n) : FM (Block
   let headCmds : Array Convert.Cmd := items.map fun (item, label) =>
     withMetaData (X.O.origin item.info) (assertCmd label item.expr)
   -- The loop invariants read their captures as locals.
-  let P₀ := X.force {} (bp.heads.toList.flatMap (·.actuals.idxs))
+  let P₀ ← X.force {} (bp.heads.toList.flatMap (·.actuals.idxs))
   let (cmds, rows, ahead, P) ← bp.cmds.foldlM (init := (headCmds, #[], #[], P₀))
     fun (cmds, rows, ahead, P) c => do
       let (sl, P) ← cmdStep X bp b inEntry cmds.size P c
       return (cmds ++ sl.cmds, rows ++ sl.rows, ahead ++ sl.ahead.toArray, P)
   let (tcmds, transfer, trows, P) ← termStep X bp b P
   let (cmds, inlined) := dropRead cmds P.dropped
-  let label := X.labelOf.getD bi.val ""
+  let label := X.labelAt bi
   let hrows := items.foldl (init := rows ++ trows) fun acc (item, l) =>
     let role : Role := .asserts item.supplier.kind
     (acc.push { procedure := X.name, label := l, role, place := .invariant item.supplier, origin := item.info }) ++
@@ -469,8 +477,8 @@ def clauseStep [Core.Target env] (X : ProcCx env α) (isEnsures : Bool) (i : Nat
   let clauses := if isEnsures then fn.contract.ensures else fn.contract.requires
   let entryInfo := ((clauses[i]? >>= (·.region.blocks[0]?)).map (·.info)).getD fn.info
   let site := (if isEnsures then "ensures" else "requires") ++ s!".{i}"
-  let args := (c.args.idxs ++ c.caps.idxs).toArray.map fun j =>
-    ({ expr := omegaExpr X.E.local (X.p.Ω.getD j default) } : Bound)
+  let args ← (c.args.idxs ++ c.caps.idxs).toArray.mapM fun j =>
+    return ({ expr := omegaExpr X.E.local (← found "a clause's operand" X.p.Ω[j]?) } : Bound)
   let n₀ := (← get).size
   let (needs, ret) ← readRegion { X.R with checked := !c.free } s!"{X.name}${site}" c.region args {}
   let made := (← get).extract n₀
@@ -540,15 +548,15 @@ def procedure [Core.Target env] (E : FnEnv env α) (O : Out α) (blocksOf : Std.
       spec := { preconditions := req.toList.map (fun (l, c, _) => (l, c)),
                 postconditions := ens.toList.map (fun (l, c, _) => (l, c)) }
       body := match p.blocks.toArray[0]? with
-        | some entry => .cfg { entry := labelName entry.label.name, blocks := blocks.toList } true
+        | some entry => .cfg { entry := blockLabel p.name entry.label.name, blocks := blocks.toList } true
         | none => .abstract }
     invariants := outs.flatMap (·.catalog)
     statements := req.flatMap (·.2.2.1) ++ ens.flatMap (·.2.2.1) ++ outs.flatMap (·.rows)
     ahead := aheadVals }, defaults)
 
 /-- **A function with a definition as Core**: its body read as one expression of its formals,
-its domain its preconditions; its formals and domain for its uses; its rows: each downcast in it is
-a trusted row of the definition (`Place.definition`), taken as known. -/
+without preconditions; its formals and domain for its uses, each of which asserts the domain; its
+rows: each downcast in it is a trusted row of the definition (`Place.definition`), taken as known. -/
 def definition [Core.Target env] (E : FnEnv env α) (blocksOf : Std.HashMap Label (Block env α)) (d : Def env) :
     FM (Core.Function × Defined × Array (Statement α)) := do
   let fn := E.fn
@@ -558,13 +566,9 @@ def definition [Core.Target env] (E : FnEnv env α) (blocksOf : Std.HashMap Labe
   let (needs, ret) ← readRegion R name d.body
     (formals.toArray.map fun (x, ty) => { expr := var { name := x.name, ty } }) {}
   let some body := ret.map (·.expr) | fail (.internal "every path of the body ends in `unreachable`")
-  let entryInfo := ((fn.blocks[0]?).map (·.info)).getD fn.info
-  return ({ name := ident name, inputs := formals, output := d.ret, body := some body
-            preconditions := needs.parts.map fun (_, expr) => { expr, md := dynLoc } },
+  return ({ name := ident name, inputs := formals, output := d.ret, body := some body },
     { formals := formals.map (·.1), domain := needs.parts, ins := formals.map (·.2), ret := d.ret },
-    needs.parts.toArray.map (fun (kind, _) =>
-        { procedure := name, label := name, role := .asserts kind, place := .domain, origin := entryInfo }) ++
-      pathRows name name .definition needs.sites)
+    pathRows name name .definition needs.sites)
 
 /-! ## The program -/
 
@@ -674,9 +678,12 @@ def checks [Core.Target env] (q : Job env α) : Except Error (Checked env α) :=
   unless varNames.size == vars.vars.size do throw (error (.internal "two state variables have one name"))
   let reach := Reach.of env
   for fn in m.funcs do
-    if holdsHandleSig reach vars fn then throw { function := fn.name, reason := .handleSignature }
-    if let some (v, point) := handleValue? reach fn then
-      throw { function := fn.name, point, reason := .handleValue ((fn.names[v.id]?).getD .base) }
+    -- A handle has no Core value; a float-keyed map's keys Dyn and Core compare differently.
+    for (holds, sig, value) in [(holdsHandleIn reach, Reason.handleSignature, Reason.handleValue),
+        (holdsFloatKeyIn reach, .floatKeySignature, .floatKeyValue)] do
+      if heldSig holds vars fn then throw { function := fn.name, reason := sig }
+      if let some (v, point) := heldValue? holds fn then
+        throw { function := fn.name, point, reason := value ((fn.names[v.id]?).getD .base) }
   let state ← vars.vars.mapM fun v => do
     let initial ← (defaultOf policy (policy.initializer env) v.type).run { function := m.name }
     return ({ ident := stateVarLocal v.name, type := coreType v.type, initial } : StateParam)
@@ -746,13 +753,6 @@ def depsAt (T : Tables env) (declared : Std.HashSet String) (used : Std.HashSet 
     (opOwners T r args.size d (used.contains d.id)).all (declared.contains <| CoreTypes.typeName ·)
   | .const .. => true
 
-/-- A row per part of a helper's precondition, of its kind: its value's domain, which each call
-asserts first; placed at the entry block, as a definition's own parts are. -/
-def helperRows (fn : Func env α) (hs : Array HelperFn) : Array (Statement α) :=
-  let origin := ((fn.blocks[0]?).map (·.info)).getD fn.info
-  hs.flatMap fun h => h.preconditions.toArray.map fun (kind, _) =>
-    { procedure := h.name, label := h.name, role := .asserts kind, place := .domain, origin }
-
 /-- The procedure names of the functions some function of the module calls, holding a code
 constant of each (`Func.callees`): at any depth, its contract included. -/
 def calledNames (m : Module.Raw env α) : Std.HashSet String :=
@@ -777,14 +777,13 @@ def fold [Core.Target env] (q : Job env α) (C : Checked env α) (P : Program en
     let some fn := funcs[d.name]? | throw { function := d.name, reason := .internal "the pivot names no function of the module" }
     let ((f, _, rows), helpers) ← runFn fn (definition (fnEnv C fn) (blocksOf fn) d)
     fns := fns ++ (helpers.map HelperFn.toFunction).push f
-    statements := statements ++ rows ++ helperRows fn helpers
+    statements := statements ++ rows
   let mut procs : Array (Procedure α) := #[]
   let mut defaults : Std.HashMap (TypeExpr env) (Option Expr) := {}
   for p in P.procs do
     let some fn := funcs[p.name]? | throw { function := p.name, reason := .internal "the pivot names no function of the module" }
     let ((pc, ds), helpers) ← runFn fn (procedure (fnEnv C fn) q.out (blocksOf fn) defaults p)
     fns := fns ++ helpers.map HelperFn.toFunction
-    statements := statements ++ helperRows fn helpers
     procs := procs.push pc
     defaults := ds
   let cprocs := procs.map (·.procedure)

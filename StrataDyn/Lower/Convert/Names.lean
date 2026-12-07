@@ -51,7 +51,7 @@ open Lambda
 /-- The Core identifier of the Dyn value named `n`: `Name.escaped`, injective. -/
 def valueName (n : Name) : String := n.escaped
 
-/-- The Core label of the Dyn block named `n`: `Name.escaped`, injective. -/
+/-- The Dyn block named `n` as a site of its function: `Name.escaped`, injective. -/
 def labelName (n : Name) : String := n.escaped
 
 /-- The Core procedure of the Dyn function named `n`: `Name.escaped`, injective. -/
@@ -80,23 +80,33 @@ def assertLabel (kind : Core.AssertKind) (site : String) : String := kind.word +
 the site. -/
 def assumeLabel (why : Core.Justification) (site : String) : String := why.word ++ site
 
-/-- What a statement of a converted program does: assert its condition under a kind, assume it
+/-- What a command of a converted program does: assert its condition under a kind, assume it
 under a justification, or mark the call of a model (`marks`): an assumption of `true` right after
 a call of a procedure without a body, Strata's marker of a front end's model of unseen code
 (`Core.externalAssumePrefix`, Strata's), so that a counterexample through the model's contract is not
 reported as a run of the program.  It follows the call, so the call's precondition is checked
-before it; and it trusts nothing.  Or it is the receipt of a downcast a contract region guards,
+before it; and it trusts nothing. -/
+inductive CmdRole where
+  | asserts (kind : Core.AssertKind)
+  | assumes (why : Core.Justification)
+  | marks
+deriving BEq, Repr
+
+/-- What a statement of a converted program does: what a command does (`command`, written as its
+role: `asserts`, `assumes`, `marks`), or the receipt of a downcast a contract region guards,
 justified by `why` (`receipt`): metadata, no command of its own, since the region asserts its
 guard as part of the condition of the statement it is within, so nothing trusts it; the row keeps
 the guard's site for what its class does not establish (a dictionary's keys, an integer's
 number), which a consumer of the table checks.  A guarded fact, which the condition checks
 wholly, leaves none. -/
 inductive Role where
-  | asserts (kind : Core.AssertKind)
-  | assumes (why : Core.Justification)
-  | marks
+  | command (r : CmdRole)
   | receipt (why : Core.Justification)
 deriving BEq, Repr
+
+@[match_pattern] abbrev Role.asserts (kind : Core.AssertKind) : Role := .command (.asserts kind)
+@[match_pattern] abbrev Role.assumes (why : Core.Justification) : Role := .command (.assumes why)
+@[match_pattern] abbrev Role.marks : Role := .command .marks
 
 /-- Whether a label writes the character `c` of a clause's message escaped (`messageText`): the
 escape `%`; `|` and `\`, which a printed label, an SMT-LIB quoted symbol, cannot hold; the
@@ -147,6 +157,10 @@ program**: the procedure's name as a site writes it (`siteText`), `!`, then `l`.
 so the first one ends the procedure's name (`escapedChars_append_bang`). -/
 def inProcedure (f : Name) (l : String) : String := siteText (procedureName f) ++ "!" ++ l
 
+/-- The Core label of the block named `b` of the function `f`: its procedure's name first
+(`inProcedure`), so no two procedures share one, nor the checks Core's loop cut names after it. -/
+def blockLabel (f b : Name) : String := inProcedure f (labelName b)
+
 /-- A statement's label `l` within its procedure (`inProcedure`), if it has one: what follows the
 first `!` that the escape `'` does not precede. -/
 def withinProcedure (l : String) : Option String := go l.toList
@@ -157,14 +171,19 @@ where
   | '!' :: rest => some (String.ofList rest)
   | _ :: rest => go rest
 
-/-- The label of the statement of `r` at `site` in the procedure of `f` (`inProcedure` of
+/-- The label `l` of a block or a statement of the procedure named `p` in Core as a reader within
+`p` reads it: without `p`'s own prefix (`inProcedure`), or as it is, another procedure's or a label
+no conversion wrote. -/
+def labelWithin (p l : String) : String :=
+  ((l.dropPrefix? (siteText p ++ "!")).map (·.toString)).getD l
+
+/-- The label of the command of `r` at `site` in the procedure of `f` (`inProcedure` of
 `assertLabel` or `assumeLabel`); a marker's starts with Strata's prefix, which no other label
 has, since each starts with an escaped name. -/
-def Role.label (f : Name) : Role → String → String
+def CmdRole.label (f : Name) : CmdRole → String → String
   | .asserts kind => fun site => inProcedure f (siteText (assertLabel kind site))
   | .assumes why => fun site => inProcedure f (siteText (assumeLabel why site))
   | .marks => fun site => _root_.Core.externalAssumePrefix ++ inProcedure f (siteText site)
-  | .receipt _ => fun site => inProcedure f (siteText (assertLabel .fault site))
 
 /-- Where a statement is, which says where the program asserts it and where it assumes it.
 
@@ -176,8 +195,6 @@ def Role.label (f : Name) : Role → String → String
   assumed after each call, so nothing checks it for a procedure without a body; a free one
   (`Role.assumes`) is asserted nowhere.  A checked one is also a `command` at each exit
   (`exitLabel`).
-* `domain`: a part of the domain of a function with a definition, its precondition, asserted
-  at each use of the function (a `command` there) and assumed in its definition.
 * `definition`: the definition of a function with one, which holds wherever the function is
   applied.  No statement is placed there, but a path condition is within it: a downcast its
   body takes as known.
@@ -192,14 +209,14 @@ def Role.label (f : Name) : Role → String → String
   In a clause, a quantifier's body of a contract or an invariant, a guarded downcast, which the
   statement asserts: its receipt (`Role.receipt`), trusted nowhere. -/
 inductive Place where
-  | command | precondition | postcondition | domain | definition
+  | command | precondition | postcondition | definition
   | invariant (supplier : Core.Supplier)
   | pathCondition (within : Place)
 deriving BEq, Repr
 
 /-- A statement of a converted program: the procedure or the function with a definition it is
 in, its label, what it does, where it is, and the annotation of the instruction, terminator or
-clause it came from.  A domain's label is its function's name; a path condition's is the label
+clause it came from.  A path condition's label is the label
 of the statement it is within, or the name of the local a command assigns the quantifier to.
 And what each procedure without a body is assumed to leave as it was, the state variables it
 does not take `inout` (`Lower.stateUse`), is its signature's, not a statement.  So what a
@@ -299,13 +316,23 @@ inductive Reason where
   /-- The `requires` clause at this position of a function with a body, which Core assumes where
   nothing checks it, needs what the lowering models in a way its branches do not decide. -/
   | requiresUnmodelled (index : Nat)
+  /-- A free binder, wherever it stands, whose body needs what the lowering models in a way it does
+  not decide: it would hold where the lowering does not model it, as a `requires` clause would be
+  assumed there (`requiresUnmodelled`).  Its fault parts are where it holds. -/
+  | freeUnmodelled
   /-- The value `v` of the function, which Core would hold, has a type that holds a handle, a cell
   or a code pointer (`holdsHandleIn`): Core has no value of one.  A code constant, which only a
-  call reads, and a cell, a local of its contents, are not held (`handleValue?`). -/
+  call reads, and a cell, a local of its contents, are not held (`heldValue?`). -/
   | handleValue (v : Name)
   /-- A parameter or the result of the function, or a state variable it takes, has a type that
   holds a handle (`holdsHandleIn`). -/
   | handleSignature
+  /-- The value `v` of the function, which Core would hold, has a type that holds a map keyed by
+  what may hold a float (`holdsFloatKeyIn`): Dyn compares its keys by `==` and Core by identity. -/
+  | floatKeyValue (v : Name)
+  /-- A parameter or the result of the function, or a state variable it takes, has a type that
+  holds a map keyed by what may hold a float (`holdsFloatKeyIn`). -/
+  | floatKeySignature
   /-- A binder's body applies a function: the contract semantics reads the body as a region,
   which makes no call, while Core's quantifier would apply the function's definition. -/
   | callInBinder
@@ -365,8 +392,15 @@ def Reason.text : Reason → String
   | .notExpression op => s!"{op.escaped} is not an expression, so a contract cannot apply it"
   | .requiresUnmodelled i => s!"the requires clause {i} is assumed where nothing checks it, and \
       its branches do not decide what the lowering models"
+  | .freeUnmodelled => "a free quantifier whose body needs what the lowering models, which it \
+      would make hold where the lowering does not model it"
   | .handleValue v => s!"%{v.escaped} has a type that holds a cell or a code pointer, which has no Core value"
   | .handleSignature => "a parameter, the result or a state variable of the function has a type that holds a cell or a code pointer"
+  | .floatKeyValue v => s!"%{v.escaped} has a type that holds a map keyed by a type that holds a \
+      Float64, whose keys Dyn compares by ==, which no NaN satisfies, and Core by identity"
+  | .floatKeySignature => "a parameter, the result or a state variable of the function has a type \
+      that holds a map keyed by a type that holds a Float64, whose keys Dyn compares by == and \
+      Core by identity"
   | .callInBinder => "a quantifier's body calls a function, which a binder's region cannot"
   | .coreRejects message => s!"the program does not type check: {message}"
   | .internal what => s!"internal: {what}"
@@ -430,12 +464,12 @@ its procedure's, one per clause in the program, shared by every call of it. -/
 def resultSite (fn : Func env α) (res : ValId) : Option String := fn.names[res.id]?.map valueName
 
 /-- The label of the statement of the role `r` of the instruction of `fn` that defines `res`. -/
-def resultLabel (fn : Func env α) (res : ValId) (r : Role) : Option String :=
+def resultLabel (fn : Func env α) (res : ValId) (r : CmdRole) : Option String :=
   (resultSite fn res).map (r.label fn.name)
 
 /-- The label of the statement of the role `r` of the terminator of the block named `b` of the
 function `f`. -/
-def terminatorLabel (f b : Name) (r : Role) : String := r.label f (terminatorSite b)
+def terminatorLabel (f b : Name) (r : CmdRole) : String := r.label f (terminatorSite b)
 
 /-- **The label an assertion of kind `kind` at the point `p` of `fn` would carry**, at any point of
 the function's blocks: at an instruction, what its operation asserts, its guard, the part of that

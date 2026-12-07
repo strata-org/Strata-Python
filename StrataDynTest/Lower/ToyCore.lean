@@ -266,7 +266,7 @@ def programStatements (p : Core.Program) : List String :=
     | _ => []
   all.mergeSort (· ≤ ·)
 
-/-- The statements of `c` that are commands, clauses, domains or loop invariants, as
+/-- The statements of `c` that are commands, clauses or loop invariants, as
 `programStatements` writes them.  A path condition is no item of the program, and is pinned by
 the goldens that print the table. -/
 def tableStatements {α : Type} (c : Converted α) : List String :=
@@ -292,7 +292,6 @@ def placeText : Convert.Place → String
   | .command => "command"
   | .precondition => "precondition"
   | .postcondition => "postcondition"
-  | .domain => "domain"
   | .definition => "definition"
   | .invariant supplier => s!"invariant of {supplier.word}"
   | .pathCondition within => s!"path condition in the {placeText within}"

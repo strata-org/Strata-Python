@@ -219,6 +219,23 @@ error: the target is not admitted: the field x of .core.Held names its own datat
 #dyn_core_env CoreHeldFn for Toy
   (policy := heldPolicy Toy.Value.name (.app Base.Fn.name #[.list #[int], int]))
 
+/-- `heldPolicy` at `ty` with a global map keyed by `core.Held`. -/
+def keyedPolicy (ty : TypeExpr.Raw) : Core.Policy :=
+  let held : TypeExpr.Raw := .app (Core.Policy.targetName { primitives := #[] } "Held") #[]
+  { heldPolicy Toy.Value.name ty with
+    globals := #[{ name := "m", type := Core.Policy.mapType held int }] }
+
+-- A global map keyed by a datatype that holds a float is refused: Dyn compares its keys by the
+-- float's `==`, which no NaN satisfies, and Core by identity.  Twin: the datatype holding an
+-- integer.
+/--
+error: the target is not admitted: m holds a map keyed by a type that holds a Float64, whose keys Dyn compares by ==, which no NaN satisfies, and Core by identity
+-/
+#guard_msgs in
+#dyn_core_env CoreFloatKeyed for Toy (policy := keyedPolicy (.app Base.Float64.name #[]))
+
+#dyn_core_env CoreIntKeyed for Toy (policy := keyedPolicy int)
+
 /-- A source with a primitive and a datatype `Thing`. -/
 environment Things extends Base where
   namespace things

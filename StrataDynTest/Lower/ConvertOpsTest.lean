@@ -43,6 +43,8 @@ be seen to do the same (`runBoth`).
 * Every type of the environment declared (`onlyUsedTypes := false`), for a function that uses
   none.  Otherwise only the types its values have, a value nothing uses included: a datatype that
   only an unused value of a quantifier's body has is declared, and not without the value.
+* Operands: a site's traversal (`Sig.Args.map`) is its effectful one (`Sig.Args.mapM`) at `Id`,
+  at every site, so that read counting and emission take the same operands.
 -/
 
 namespace Strata.Dyn.ConvertOpsTest
@@ -106,48 +108,48 @@ private def ints (a b : Int) : Array Input := #[.int a, .int b]
 info: program Core;
 
 procedure |.toy.arith| (|.a#0| : int, |.b#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.arith!.entry#0| {
+  |.toy.arith!.entry#0|: {
     result := int.neg(int.mul(int.add(|.a#0|, |.b#0|), int.sub(|.a#0|, |.b#0|)));
     return;
   }
 };
 procedure |.toy.quot| (|.a#0| : int, |.b#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.quot!.entry#0| {
+  |.toy.quot!.entry#0|: {
     result := if |.b#0| == 0 then 0 else int.div(|.a#0|, |.b#0|);
     return;
   }
 };
 procedure |.toy.rem| (|.a#0| : int, |.b#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.rem!.entry#0| {
+  |.toy.rem!.entry#0|: {
     result := if |.b#0| == 0 then |.a#0| else int.mod(|.a#0|, |.b#0|);
     return;
   }
 };
 procedure |.toy.cmp| (|.a#0| : int, |.b#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.cmp!.entry#0| {
+  |.toy.cmp!.entry#0|: {
     var |.le#0| : bool := int.le(|.a#0|, |.b#0|);
     var |.eq#0| : bool := |.le#0| && !(int.gt(|.a#0|, |.b#0|));
     var |.lt#1| : bool := int.lt(|.a#0|, |.b#0|);
     assert [|.toy.cmp!property.a#1|]: (|.lt#1| || |.a#0| == |.b#0|) == |.le#0|;
     assert [|.toy.cmp!property.a#2|]: |.lt#1| ==> !(|.a#0| == |.b#0|);
-    branch (!(int.ge(|.a#0|, |.b#0|))) goto |.less#0| else goto |.notLess#0|;
+    branch (!(int.ge(|.a#0|, |.b#0|))) goto |.toy.cmp!.less#0| else goto |.toy.cmp!.notLess#0|;
   }
-  |.less#0|: {
+  |.toy.cmp!.less#0|: {
     result := int.neg(1);
     return;
   }
-  |.notLess#0|: {
-    branch (|.eq#0|) goto |.equal#0| else goto |.greater#0|;
+  |.toy.cmp!.notLess#0|: {
+    branch (|.eq#0|) goto |.toy.cmp!.equal#0| else goto |.toy.cmp!.greater#0|;
   }
-  |.equal#0|: {
+  |.toy.cmp!.equal#0|: {
     result := 0;
     return;
   }
-  |.greater#0|: {
+  |.toy.cmp!.greater#0|: {
     result := 1;
     return;
   }
@@ -199,23 +201,23 @@ private def strings := "module toy {
 info: program Core;
 
 procedure |.toy.str| (|.n#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.str!.entry#0| {
+  |.toy.str!.entry#0|: {
     var |.t#0| : smtString := str.concat(str.from_int(|.n#0|), "!");
-    branch (|.t#0| == "12!") goto |.twelve#0| else goto |.other#0|;
+    branch (|.t#0| == "12!") goto |.toy.str!.twelve#0| else goto |.toy.str!.other#0|;
   }
-  |.twelve#0|: {
+  |.toy.str!.twelve#0|: {
     result := 1;
     return;
   }
-  |.other#0|: {
-    branch (|.t#0| == "!") goto |.empty#0| else goto |.neither#0|;
+  |.toy.str!.other#0|: {
+    branch (|.t#0| == "!") goto |.toy.str!.empty#0| else goto |.toy.str!.neither#0|;
   }
-  |.empty#0|: {
+  |.toy.str!.empty#0|: {
     result := 2;
     return;
   }
-  |.neither#0|: {
+  |.toy.str!.neither#0|: {
     result := 0;
     return;
   }
@@ -288,33 +290,33 @@ datatype $dyn.type.core.Value {
   $dyn.ctor.core.unit()
 };
 procedure |.toy.unbox| (|.v#0| : $dyn.type.core.Value, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.unbox!.entry#0| {
+  |.toy.unbox!.entry#0|: {
     var |.n#0| : int;
-    branch ($dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|)) goto |.int#0| else goto |.other#0|;
+    branch ($dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|)) goto |.toy.unbox!.int#0| else goto |.toy.unbox!.other#0|;
   }
-  |.int#0|: {
+  |.toy.unbox!.int#0|: {
     assert [|.toy.unbox!fault.n#0|]: $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|);
     |.n#0| := $dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|);
     result := |.n#0|;
     return;
   }
-  |.other#0|: {
-    branch ($dyn.type.core.Value..is$dyn.ctor.core.exceptional(|.v#0|)) goto |.exc#0| else goto |.unit#0|;
+  |.toy.unbox!.other#0|: {
+    branch ($dyn.type.core.Value..is$dyn.ctor.core.exceptional(|.v#0|)) goto |.toy.unbox!.exc#0| else goto |.toy.unbox!.unit#0|;
   }
-  |.exc#0|: {
+  |.toy.unbox!.exc#0|: {
     result := int.neg(1);
     return;
   }
-  |.unit#0|: {
+  |.toy.unbox!.unit#0|: {
     assert [|.toy.unbox!fault.a#0|]: $dyn.type.core.Value..is$dyn.ctor.core.unit(|.v#0|);
     result := int.neg(2);
     return;
   }
 };
 procedure |.toy.value| (|.v#0| : $dyn.type.core.Value, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.value!.entry#0| {
+  |.toy.value!.entry#0|: {
     assert [|.toy.value!fault.n#0|]: $dyn.type.core.Value..is$dyn.ctor.core.integer(|.v#0|);
     var |.n#0| : int := $dyn.type.core.Value..$dyn.field.core.integer.value!(|.v#0|);
     result := |.n#0|;
@@ -322,24 +324,24 @@ opaque cfg |.entry#0| {
   }
 };
 procedure |.toy.box| (|.n#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.box!.entry#0| {
+  |.toy.box!.entry#0|: {
     var |.r#0| : int;
     var |.c#0| : $dyn.type.core.Value := $dyn.ctor.core.exceptional;
-    branch (int.ge(|.n#0|, 0)) goto |.int#0| else goto |.small#0|;
+    branch (int.ge(|.n#0|, 0)) goto |.toy.box!.int#0| else goto |.toy.box!.small#0|;
   }
-  |.int#0|: {
+  |.toy.box!.int#0|: {
     |.c#0| := $dyn.ctor.core.integer(|.n#0|);
-    goto |.call#0|;
+    goto |.toy.box!.call#0|;
   }
-  |.small#0|: {
-    branch (int.lt(|.n#0|, int.neg(1))) goto |.unit#0| else goto |.call#0|;
+  |.toy.box!.small#0|: {
+    branch (int.lt(|.n#0|, int.neg(1))) goto |.toy.box!.unit#0| else goto |.toy.box!.call#0|;
   }
-  |.unit#0|: {
+  |.toy.box!.unit#0|: {
     |.c#0| := $dyn.ctor.core.unit;
-    goto |.call#0|;
+    goto |.toy.box!.call#0|;
   }
-  |.call#0|: {
+  |.toy.box!.call#0|: {
     call |.toy.unbox|(|.c#0|, out |.r#0|);
     result := |.r#0|;
     return;
@@ -385,8 +387,8 @@ private def checks := "module toy {
 info: program Core;
 
 procedure |.toy.checks| (|.k#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.checks!.entry#0| {
+  |.toy.checks!.entry#0|: {
     var |.nn#0| : bool := int.ge(|.k#0|, 0);
     assume [|.toy.checks!fact.f#0|]: |.nn#0|;
     assume [|.toy.checks!lowering.l#0|]: |.nn#0|;
@@ -440,18 +442,18 @@ datatype $dyn.type.core.Value {
   $dyn.ctor.core.unit()
 };
 procedure |.toy.pick| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.pick!.entry#0| {
+  |.toy.pick!.entry#0|: {
     var |.n#0| : int;
     var |.b#0| : bool;
     assert [|.toy.pick!property.a#0|]: $dyn.type.core.Value..is$dyn.ctor.core.exceptional($dyn.ctor.core.exceptional);
-    branch (|.b#0|) goto |.up#0| else goto |.down#0|;
+    branch (|.b#0|) goto |.toy.pick!.up#0| else goto |.toy.pick!.down#0|;
   }
-  |.up#0|: {
+  |.toy.pick!.up#0|: {
     result := int.add(|.x#0|, |.n#0|);
     return;
   }
-  |.down#0|: {
+  |.toy.pick!.down#0|: {
     result := int.sub(|.x#0|, |.n#0|);
     return;
   }
@@ -517,41 +519,41 @@ private def collections := "module toy {
 info: program Core;
 
 procedure |.toy.marks| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.marks!.entry#0| {
+  |.toy.marks!.entry#0|: {
     var |.m#0| : Map smtString bool := mapConst<smtString>(false);
     var |.m#1| : Map smtString bool := |.m#0|["pos":=int.gt(|.x#0|, 0)];
-    branch (|.m#1|["pos"] || |.m#1|["other"]) goto |.yes#0| else goto |.no#0|;
+    branch (|.m#1|["pos"] || |.m#1|["other"]) goto |.toy.marks!.yes#0| else goto |.toy.marks!.no#0|;
   }
-  |.yes#0|: {
+  |.toy.marks!.yes#0|: {
     result := 1;
     return;
   }
-  |.no#0|: {
+  |.toy.marks!.no#0|: {
     result := 0;
     return;
   }
 };
 procedure |.toy.seq| (|.i#0| : int, |.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.seq!.entry#0| {
+  |.toy.seq!.entry#0|: {
     var |.e#0| : Sequence int := Sequence.empty<int>();
     var |.s#2| : Sequence int := Sequence.build(Sequence.build(|.e#0|, 10), 20);
     assert [|.toy.seq!fault.s#3|]: int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#2|));
-    var |.s#3| : Sequence int := Sequence.update(|.s#2|, |.i#0|, |.x#0|);
+    var |.s#3| : Sequence int := Sequence.update!(|.s#2|, |.i#0|, |.x#0|);
     assert [|.toy.seq!fault.v#0|]: int.le(0, 1) && int.lt(1, Sequence.length(|.s#3|));
-    var |.v#0| : int := Sequence.select(|.s#3|, 1);
+    var |.v#0| : int := Sequence.select!(|.s#3|, 1);
     result := int.add(|.v#0|, Sequence.length(|.s#3|));
     return;
   }
 };
 procedure |.toy.at| (|.i#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.at!.entry#0| {
+  |.toy.at!.entry#0|: {
     var |.e#0| : Sequence int := Sequence.empty<int>();
     var |.s#1| : Sequence int := Sequence.build(|.e#0|, 10);
     assert [|.toy.at!fault.v#0|]: int.le(0, |.i#0|) && int.lt(|.i#0|, Sequence.length(|.s#1|));
-    var |.v#0| : int := Sequence.select(|.s#1|, |.i#0|);
+    var |.v#0| : int := Sequence.select!(|.s#1|, |.i#0|);
     result := |.v#0|;
     return;
   }
@@ -622,18 +624,18 @@ private def control := "module toy {
 info: program Core;
 
 procedure |.toy.term| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
-    goto |.test#0|;
+opaque cfg |.toy.term!.entry#0| {
+  |.toy.term!.entry#0|: {
+    goto |.toy.term!.test#0|;
   }
-  |.test#0|: {
-    branch (int.ge(|.x#0|, 0)) goto |.pos#0| else goto |.neg#0|;
+  |.toy.term!.test#0|: {
+    branch (int.ge(|.x#0|, 0)) goto |.toy.term!.pos#0| else goto |.toy.term!.neg#0|;
   }
-  |.pos#0|: {
+  |.toy.term!.pos#0|: {
     result := |.x#0|;
     return;
   }
-  |.neg#0|: {
+  |.toy.term!.neg#0|: {
     assert [|.toy.term!fault^.neg#0|]: false;
     return;
   }
@@ -676,19 +678,19 @@ datatype $dyn.type.core.Value {
   $dyn.ctor.core.unit()
 };
 procedure |.toy.gaps| (|.x#0| : int, out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.gaps!.entry#0| {
+  |.toy.gaps!.entry#0|: {
     var |.e#0| : Sequence int := Sequence.empty<int>();
     var |.h#0| : bool := Sequence.contains(Sequence.build(|.e#0|, |.x#0|), 3);
     var |.v#0| : $dyn.type.core.Value;
     var |.i#0| : int;
-    branch (|.h#0| && |.v#0| == $dyn.ctor.core.integer(|.x#0|)) goto |.yes#0| else goto |.no#0|;
+    branch (|.h#0| && |.v#0| == $dyn.ctor.core.integer(|.x#0|)) goto |.toy.gaps!.yes#0| else goto |.toy.gaps!.no#0|;
   }
-  |.yes#0|: {
+  |.toy.gaps!.yes#0|: {
     result := 1;
     return;
   }
-  |.no#0|: {
+  |.toy.gaps!.no#0|: {
     result := 0;
     return;
   }
@@ -725,8 +727,8 @@ datatype $dyn.type.core.Value {
   $dyn.ctor.core.unit()
 };
 procedure |.toy.zero| (out result : int)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.zero!.entry#0| {
+  |.toy.zero!.entry#0|: {
     result := 0;
     return;
   }
@@ -767,8 +769,8 @@ datatype $dyn.type.core.Value {
   $dyn.ctor.core.unit()
 };
 procedure |.toy.f| (|.n#0| : int, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     var |.all#0| : bool := forall |.i#0| : int :: int.ge(|.i#0|, |.n#0|);
     result := |.all#0|;
     return;
@@ -779,8 +781,8 @@ round trip: same text
 program Core;
 
 procedure |.toy.f| (|.n#0| : int, out result : bool)
-opaque cfg |.entry#0| {
-  |.entry#0|: {
+opaque cfg |.toy.f!.entry#0| {
+  |.toy.f!.entry#0|: {
     var |.all#0| : bool := forall |.i#0| : int :: int.ge(|.i#0|, |.n#0|);
     result := |.all#0|;
     return;
@@ -793,5 +795,16 @@ round trip: same text
 #eval do
   check (unusedValue true)
   check (unusedValue false)
+
+-- A site's traversal is its effectful one at `Id`, at every site and every map.
+example {env : Env Unit} [base ≼ env] [Core.Vocab.env ≼ env] {β γ : Type} (f : β → γ)
+    {sig : Convert.Sig} (x : sig.Args env β) :
+    Convert.Sig.Args.map f x = Id.run (Convert.Sig.Args.mapM (pure ∘ f) x) := by
+  have vec {n : Nat} (xs : Vector β n) : xs.map f = Id.run (xs.mapM (pure ∘ f)) := by
+    apply Vector.toArray_inj.mp
+    have h := congrArg Id.run (Vector.toArray_mapM (m := Id) (f := pure ∘ f) (xs := xs))
+    simp only [Id.run_map, Array.idRun_mapM] at h
+    rw [h]; rfl
+  cases sig <;> simp [Convert.Sig.Args.map, Convert.Sig.Args.mapM, vec]
 
 end Strata.Dyn.ConvertOpsTest

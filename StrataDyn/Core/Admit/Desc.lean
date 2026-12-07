@@ -44,7 +44,8 @@ structure Desc.Data where
   ctors : List Desc.Ctor
   deriving DecidableEq, Repr
 
-/-- A state variable: its name, its tag, and whether no call or havoc changes it. -/
+/-- A state variable: its name, its tag, and whether the policy freezes it (a frozen global no call
+or havoc changes; a frozen field's map a call writes, as any field's). -/
 structure Desc.Var where
   name : String
   tag : Ty

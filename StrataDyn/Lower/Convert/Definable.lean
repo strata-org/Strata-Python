@@ -26,9 +26,9 @@ taken (`Domain`, read as a clause's is); a guarded selector's or a called functi
 the branches on the path do not decide it, likewise.  A path that ends in `unreachable` has
 no value, and the definition is what the other paths return; the path is outside the domain,
 by the kind of the first assertion of `false` on it, the gap's `unmodelled` on an unmodelled
-path, or else by `fault`.  The function carries its domain as preconditions,
-and each use asserts each part under its kind, at the arguments, before it applies the
-function (`Definition.applied`).
+path, or else by `fault`.  The function is declared without preconditions; each use asserts
+each part of its domain under its kind, at the arguments, before it applies the function
+(`Definition.applied`): the checks are the conversion's own.
 
 The parts are asserted in the order of the kinds, not in the order the body reaches them, so
 where two parts fail at one call the use would report the earlier kind's, and the body's run

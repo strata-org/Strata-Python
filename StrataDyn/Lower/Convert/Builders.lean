@@ -137,9 +137,9 @@ def assertCmd (label : String) (c : Expr) : Cmd := .cmd (.assert label c md)
 
 def assumeCmd (label : String) (c : Expr) : Cmd := .cmd (.assume label c md)
 
-/-- The command of the statement of `r` labelled `label`, of the condition `c`. -/
-def Role.cmd : Role → String → Expr → Cmd
-  | .asserts _, label, c | .receipt _, label, c => assertCmd label c
+/-- The command of the role `r` labelled `label`, of the condition `c`. -/
+def CmdRole.cmd : CmdRole → String → Expr → Cmd
+  | .asserts _, label, c => assertCmd label c
   | .assumes _, label, c | .marks, label, c => assumeCmd label c
 
 /-- A command with the metadata `md`. -/

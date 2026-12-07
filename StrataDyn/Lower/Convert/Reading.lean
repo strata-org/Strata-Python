@@ -160,8 +160,8 @@ def Domain.needing (d : Domain α) (decided : Bool) (kind : Core.AssertKind) (co
 /-- What a value of a region read as an expression is built from, as far as reading a map that
 lacks objects needs: `atCall`, a read of the state at the call; `fresh`, what that state may
 lack, the call's result, a read of the state after the call, or an address made into a
-reference; `frozen`, a read of a frozen field's map, which holds at an address not yet handed
-out what the object made there will hold, of which nothing is known; `indices`, the quantifiers'
+reference; `frozen`, a read of a frozen field's map, of which nothing is known at an address not
+yet handed out; `indices`, the quantifiers'
 indices, each ranging over every address, those not yet handed out too.  A value is built from what
 its operands are, and from what its operation itself reads (the match's `opReads`): the join of
 them, so no operation, a map read or a constructor say, loses where a part came from.  Parameters

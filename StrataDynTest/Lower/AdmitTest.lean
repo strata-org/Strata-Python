@@ -258,6 +258,13 @@ vocabulary under a global's type that applies `base.Int` to an argument. -/
   some (.stateIllFormed "n")
 #guard refusal Core.Vocab.env { primitives := #[], globals := #[{ name := "n", type := int }] } ==
   none
+-- A state variable of a map keyed by floats, whose keys Dyn compares by `==` and Core by identity;
+-- its twin, keyed by the integers.
+#guard refusal Core.Vocab.env { primitives := #[], globals :=
+    #[{ name := "m", type := .app Core.Vocab.Map.name #[.app Base.Float64.name #[], int] }] } ==
+  some (.floatKey "m")
+#guard refusal Core.Vocab.env { primitives := #[], globals :=
+    #[{ name := "m", type := .app Core.Vocab.Map.name #[int, int] }] } == none
 -- A policy's datatype that is not the environment's.
 #guard refusal CoreToy.env { toyPolicy with
     primitives := #[(Toy.Value.name, .datatype { name := "Value", ctors := #[{ name := "unit" }] })]

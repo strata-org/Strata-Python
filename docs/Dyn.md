@@ -1862,7 +1862,12 @@ conversion, the run, and the comparison of the verifier's outcomes with an inven
 program's sites. No theorem relates a Dyn module's runs to its Core program's yet: the tests run
 both on the same inputs and compare what each does. Such a theorem is about the `Core.Program`
 the conversion returns (`Lower.toCoreWith`, the entry the others are instances of), read by
-Strata Core's semantics; what `pydyn verify-core` does is outside it (below).
+Strata Core's semantics; what `pydyn verify-core` does is outside it (below). Such a theorem is
+of partial correctness: it speaks of the runs that end, by completing or failing, and of none that
+does not. A source whose runs stop at a depth limit with an error a handler can catch, as Python's
+`RecursionError`, must make that limit explicit before the conversion, as a depth its functions
+count and check: a Core procedure recurses without a limit, so a limit left implicit is not yet
+supported.
 
 ### The target environment
 
@@ -1877,8 +1882,10 @@ the state the policy declares: object types with typed fields, and globals
 is *state variables*, read by `varGet` and written by `varSet`: the allocation counter, one
 map per field from references to values, and each global. The generator and the conversion refuse a target the admission does not cover: a
 mutual group of datatypes, a datatype with parameters, a field that names its own datatype, a field
-or a state variable that holds a reference or a closure, an object's field without an initial
-value, and the admission's other checks; a refused target, or one a later step fails to make, leaves
+or a state variable that holds a reference or a closure, a state variable that holds a map keyed by
+what may hold a float (Dyn compares such keys by `==`, which no NaN satisfies, and Core by
+identity), an object's field without an initial value, and the admission's other checks; a
+refused target, or one a later step fails to make, leaves
 no declaration. The generator also refuses, before it declares anything, a name the policy would
 declare twice and a field that names a datatype declared after its group. The conversion admits the
 target it is given again, before it plans. Every instruction has a rule; those
@@ -1912,13 +1919,16 @@ boundary's control form; its contracts, frames and environment are decided there
 
 - One procedure per function but an idle extern (below), its parameters inputs and one output,
   its body one block per block. An extern function is a procedure without a body. A function of the module the caller
-  names as *definable* becomes a Core function with a definition, its domain its precondition,
-  and a call of it an application after its domain's assertions; one whose paths join with a
+  names as *definable* becomes a Core function with a definition, declared without a
+  precondition, and a call of it an application after its domain's assertions, the conversion's
+  own; one whose paths join with a
   value, which its demoted body keeps in a cell, or none of whose paths returns, stays a
   procedure.
 - One command, or a few, per instruction: Core's operators for the vocabulary's, a guarded
   selector as the tester's assertion then Core's unsafe destructor (the guard is the
-  conversion's to state, so Core checks none of its own), an assertion and an assumption with
+  conversion's to state, so Core checks none of its own), a sequence's read or update as the
+  index's assertion then Core's total `Sequence.select!` or `Sequence.update!`, likewise, a
+  helper's function without a precondition, its callers asserting its domain, an assertion and an assumption with
   their kind or justification in the label, a choice as a havoc, a datatype's initial value as
   the constructor its rule returns, a cell as a local, a call as a `call`. `jump` is `goto`, `branch` a conditional `goto`, `unreachable` a false assertion,
   and a return assigns the output, then asserts each checked `ensures` clause, the postcondition's
@@ -1927,22 +1937,25 @@ boundary's control form; its contracts, frames and environment are decided there
   each exit; it stays in the `spec`, which callers assume and Strata's verifier also checks.
 - A procedure takes the state variables its function uses, itself or through its calls
   (`Lower.stateUse`): an input if it only reads one, `inout` if it writes one. An extern writes
-  every state variable but the frozen ones, and no global if its `writes` frame names only
-  objects of its parameters.
+  every state variable but the frozen globals, every field's map included, since it may make an
+  object, and no global if its `writes` frame names only objects of its parameters; what a call
+  keeps of the field maps is the heap threading's to state after it.
 - A contract becomes the procedure's `spec`: each clause one expression, a branch an `if`,
   "defined and value" where checked, "defined implies value" where free. An assumption in a
   clause, a downcast or a bare fact, is a guard: part of where the clause is defined, read as
   known only past it, so a checked clause fails where a guard on its path fails and a free one
   assumes nothing there. A strict quantifier owes its body's guards at every index; a tolerant
-  one holds where they do; a trigger, and any region in it, takes its assumptions as known. The label says what it
+  one holds where they do, its fault parts its antecedent, and one whose body needs what the
+  lowering models is refused wherever it stands; a trigger, and any region in it, takes its
+  assumptions as known. The label says what it
   is: `property` for an extern's `requires`, `fault` for the premise of a function with a body,
   `specification` for a `free ensures`; its site, `@requires.0` or `@ensures.0`, is no value's,
   and a `requires` label names its procedure between two `$` before it
   (`fault$.toy.f$@requires.0`), since a call raises the callee's label in the caller's run.
   An `ensures` clause reads the state at the call between `core.callState` and `core.atCall`,
   as its path runs, across branches and joins, but never a map of that state at the call's
-  result, which it does not have. A map of that state, or a frozen field's map, is only read at
-  a key or passed on, never compared or used as a key, which would observe it at every key; in
+  result, which it does not have. A map of that state, or, conservatively, a frozen field's map,
+  is only read at a key or passed on, never compared or used as a key, which would observe it at every key; in
   a clause, nor read at a key built from a quantifier's index, which ranges over every address.
 - A local is declared where its block defines it in the entry block, and ahead of the entry
   block without a value elsewhere, and for a call's result in the entry block too. A run gives
@@ -1982,8 +1995,8 @@ labels are unique within it, and a `requires` label is one per clause in the pro
 by every call of that clause.
 
 The program comes with the table of its statements (`Converted.statements`): every assertion
-and assumption, as a command, a precondition, a postcondition, a part of a definition's
-domain or a loop head's invariant, every downcast a definition takes as known on the rest of its
+and assumption, as a command, a precondition, a postcondition or a loop head's invariant, every
+downcast a definition takes as known on the rest of its
 path, and a receipt of every downcast a clause, a quantifier's body or an invariant guards,
 neither a command of its own. A receipt is trusted nowhere, the region asserting its guard, but
 keeps the cast's site for what its class does not establish (a dictionary's keys, an integer's
@@ -2001,11 +2014,13 @@ function and a point: an operation with no Core form, a float literal, a string 
 code point at or above U+30000, which an SMT-LIB string cannot hold, a code pointer or a cell
 used as a value, a parameter, a result, a state variable or any value a function holds (a choice,
 an initial value, a local of its body or of a region, but a code constant called and a cell made)
-of a type that holds a cell or a code pointer (neither has a Core value), a module with ghosts, a function
+of a type that holds a cell or a code pointer (neither has a Core value), or a map keyed by what
+may hold a float, at any depth of datatypes' fields, a module with ghosts, a function
 with a body and a `writes` frame, an extern's `writes` frame of another form than the one the
 conversion reads (each entry one block of testers of parameters, `fault` assertions of them and
 the base's literals, returning `core.noLoc` or `core.objLoc` of a parameter), a quantifier's body
-that calls a function (a binder's region makes no call), a branch arm that leaves the function,
+that calls a function (a binder's region makes no call), a free quantifier whose body needs what
+the lowering models, a branch arm that leaves the function,
 a loop invariant in a block that is the entry or no loop's head, or whose region needs a
 condition of another kind than a fault's to be defined, a region read as an expression with a cycle, a terminator other than a jump, a
 branch or `unreachable`, or no value, an operation in a clause that has no expression, the
@@ -2048,10 +2063,10 @@ of each check of the loop cut which invariant it is of, on entry or maintained f
 (`StrataDyn/Lower/Attribution.lean`). With `--sites`, an *inventory* of the program's sites
 (`StrataDyn/Lower/Sites.lean`), it compares the outcomes with what the inventory expects: a bare
 label not proved, `+label` proved, `=STATUS label` that status, and every obligation it does
-not list proved; `#obligations N` pins how many there are. The conversion's labels are unique across the program, but the checks Strata's loop cut adds
-are labelled uniquely only within their procedure and the verifier's result does not say whose
-one is, so an entry speaks of all the
-obligations with its label: listed `k` times, the label must have exactly `k`, each as
+not list proved; `#obligations N` pins how many there are. The conversion's labels, and those of
+the checks Strata's loop cut adds, named after a head that names its procedure, are unique across
+the program; but the verifier may give several results one label, and a result does not say
+whose it is, so an entry speaks of all the obligations with its label: listed `k` times, the label must have exactly `k`, each as
 expected. The verifier's run is a report (`Verify.Report`: the options, each result or the
 error, the attributions, the comparison and its verdict), which the command prints; the exit
 status says whether the outcomes match.
