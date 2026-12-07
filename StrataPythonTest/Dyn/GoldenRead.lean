@@ -13,6 +13,7 @@ public meta import StrataPython.Dyn.Canonical
 public meta import StrataDynTest.Unforward
 public meta import StrataDyn.Env.WF
 public meta import StrataPythonTest.Dyn.TestUtil
+public meta import StrataPythonTest.Dyn.ClassNameParts
 
 /-! # Reading the translator goldens back
 
@@ -28,6 +29,8 @@ the diagnostic lines before its module read as comments, and checks both printed
   byte;
 * in full, printing, reading and printing again gives the same text;
 * no name read has a `.` inside a segment;
+* `dotParts`, which splits a class name for `ClassName.parse`, gives every string constant the
+  parts `String.splitOn "."` gives it (`StrataPythonTest/Dyn/ClassNameParts.lean`);
 * `PyCanonical.runModule` puts every function in Python's canonical form, and undoing the forwarding
   blocks it added gives back the module read (`Unforward.moduleUndoesTo`);
 * in every translator golden but four, every function's entry block only binds the arguments
@@ -268,6 +271,8 @@ private meta def check (path : System.FilePath) : IO (Option String) := do
   | .ok m =>
     unless (dottedNames m.raw).isEmpty do
       return some s!"{path}: a name has a `.` inside a segment: {(dottedNames m.raw).map ToDDM.nameText}"
+    if let some s := ClassNameParts.disagreement? m.raw then
+      return some s!"{path}: dotParts and String.splitOn differ on {s.quote}"
     if let some d := firstDiff (toString m) text then
       return some s!"{path}: reprints differently at {d}"
     if path.toString.endsWith ".expected.dyn" then

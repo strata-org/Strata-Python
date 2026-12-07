@@ -397,6 +397,24 @@ module poisoned {
       %o.0 : base.Except(py.Value, py.Value) = base.callCode[[], base.Except(py.Value, py.Value)](@poisoned.heldCode)
       ret(%o.0)
   }
+  func @poisoned.unboundLocal(%v.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%v.0 : py.Value):
+      %w.0 : py.Value = py.requireDefined(%v.0, "x", "UnboundLocalError", "name 'x' is not defined") ^raised.0()
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%w.0)
+      ret(%r.0)
+    raised.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
+  }
+  func @poisoned.dictUnbound(%v.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%v.0 : py.Value):
+      %w.0 : py.Value = py.requireDefined(%v.0, "x", "dict", "name 'x' is not defined") ^raised.0()
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%w.0)
+      ret(%r.0)
+    raised.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
+  }
   func @poisoned.appends(%l.0 : pyc.ListRef) -> base.Except(py.Value, py.Value) {
     entry.0(%l.0 : pyc.ListRef):
       %list.0 : pyc.ListRef = pyc.listComp(%l.0) ^propagate.0() {

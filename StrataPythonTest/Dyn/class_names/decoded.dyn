@@ -1,0 +1,17 @@
+-- Class names that only the reader finds as a typed module names them: one after a function whose
+-- quoted name holds a quote, which a scan of the text's quotes takes for the start of a string,
+-- one with an escaped tab, which the reader decodes, and one in a function's attribute.
+module decoded {
+  func @|decoded.f"x|(%v.0 : py.Value) -> base.Bool {
+    entry.0(%v.0 : py.Value):
+      %x.0 : base.Bool = pyc.typeIs(%v.0, "Quoted.C")
+      ret(%x.0)
+  }
+  func @|decoded.g|(%v.0 : py.Value) -> base.Bool {
+    #[py.fields = [{name = "f", trustedType = "Attr.C"}]]
+
+    entry.0(%v.0 : py.Value):
+      %x.0 : base.Bool = pyc.typeIs(%v.0, "Tab\tbed.C")
+      ret(%x.0)
+  }
+}

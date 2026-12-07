@@ -74,7 +74,8 @@ It reads the blocks of each function and ghost as lists, each block with its pla
 (`funcBlocks`, `ghostBlocks`), so that what it decides of the sites is also a statement,
 `TypedModule`, which a `Checked` module carries for proofs (`Checked.typed`): every operation
 admitted where it is applied, every call of a body to a code constant, every class operand a
-string naming a class its operation takes.
+string naming a class its operation takes.  So every row a body applies admits it anywhere
+(`TypedModule.body_admit`), and no body applies `pyc.isFresh` (`TypedModule.body_ne_isFresh`).
 -/
 
 namespace StrataPython.Dyn.PyCoreEnv
@@ -874,14 +875,26 @@ private theorem typed_of_siteRefusals {m : Module PyCoreEnv.env α} (h : siteRef
   · intro f hfm pb hpb ke hke x hx
     exact (hf' f hfm).2.2.2.2.2.2.2.2.2 pb hpb ke hke x hx
 
-/-- An operation for contracts only, such as `pyc.listAll`, occurs in no body of a typed module. -/
-theorem TypedModule.not_contracts_only {m : Module PyCoreEnv.env α} (h : TypedModule m)
+/-- Every operation with a row that a body of a typed module applies is admitted anywhere: no
+body applies an operation for contracts only (`pyc.listAll`) or for one kind of clause
+(`pyc.isFresh`, `pyc.isInitialClass`). -/
+theorem TypedModule.body_admit {m : Module PyCoreEnv.env α} (h : TypedModule m)
     {f : Func PyCoreEnv.env α} (hf : f ∈ m.raw.funcs) {b : Block PyCoreEnv.env α}
     (hb : b ∈ Block.withNestedList f.blocks.toList) {a : Applied} (ha : a ∈ applications b)
-    {o : Operation} (ho : Operation.ofName? a.op = some o) : o.row.admit ≠ .only .contracts := by
-  intro hadmit
-  have := h.bodies f hf b hb a ha
-  simp [opRefusal, ho, hadmit, Scope.holds] at this
+    {o : Operation} (ho : Operation.ofName? a.op = some o) : o.row.admit = .anywhere := by
+  have hbody := h.bodies f hf b hb a ha
+  cases hadm : o.row.admit with
+  | anywhere => rfl
+  | only s => cases s <;> simp [opRefusal, ho, hadm, Scope.holds] at hbody
+
+/-- No body of a typed module applies `pyc.isFresh`, which reads the state a call started in. -/
+theorem TypedModule.body_ne_isFresh {m : Module PyCoreEnv.env α} (h : TypedModule m)
+    {f : Func PyCoreEnv.env α} (hf : f ∈ m.raw.funcs) {b : Block PyCoreEnv.env α}
+    (hb : b ∈ Block.withNestedList f.blocks.toList) {a : Applied} (ha : a ∈ applications b) :
+    Operation.ofName? a.op ≠ some .isFresh := fun ho => by
+  have hadmit := h.body_admit hf hb ha ho
+  rw [Operation.isFresh_admit] at hadmit
+  nomatch hadmit
 
 /-- A typed module, and which of its functions are helpers: only `Checked.check` makes one. -/
 structure Checked (α : Type) where private mk ::

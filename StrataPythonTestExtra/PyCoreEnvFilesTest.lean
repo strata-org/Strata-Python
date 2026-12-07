@@ -113,7 +113,10 @@ private meta def poisonedSites : List (String × String × Nat × Refusal) :=
    ("reloadPush", "entry.0", 8, .notCaught Py.pushExcInfo.name),
    ("formalError", "entry.0", 0, .notCaught Base.Except.error.name),
    ("wideString", "entry.0", 0, .unheldString),
-   ("heldCode", "entry.0", 1, .codeNotCallee)]
+   ("heldCode", "entry.0", 1, .codeNotCallee),
+   -- No row: a typed body raises through no `py.requireDefined`, whatever class it names.
+   ("unboundLocal", "entry.0", 3, .noRow Py.requireDefined.name),
+   ("dictUnbound", "entry.0", 3, .noRow Py.requireDefined.name)]
 
 /-- The functions of `poisoned.pycore.dyn` whose comprehensions break their shape, after the
 functions with refused sites, with the first rule the check names. -/

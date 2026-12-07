@@ -236,41 +236,6 @@ private meta def probe : String := "module probe {
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tv.0)
       ret(%r.0)
   }
-  func @probe.metaclass() -> base.Except(py.Value, py.Value) {
-    entry.0():
-      %m.0 : base.String = const \"probe\"
-      %n.0 : base.String = const \"type\"
-      %type.0 : py.Value = py.loadGlobal(%m.0, %n.0) ^raised.0()
-      %n.1 : base.String = const \"Exception\"
-      %exc.0 : py.Value = py.loadGlobal(%m.0, %n.1) ^raised.0()
-      %s.0 : base.String = const \"M\"
-      %sv.0 : py.Value = py.strLit(%s.0)
-      %b.0 : py.Value = py.mkTuple(%type.0)
-      %mk.0 : base.String = const \"__module__\"
-      %mkv.0 : py.Value = py.strLit(%mk.0)
-      %mv.0 : py.Value = py.strLit(%m.0)
-      %d.0 : py.Value = py.mkDict(%mkv.0, %mv.0) ^raised.0()
-      %a.0 : py.Value = py.mkTuple(%sv.0, %b.0, %d.0)
-      %k.0 : py.Value = py.mkKwargs
-      %meta.0 : py.Value = py.call(%type.0, %a.0, %k.0) ^raised.0()
-      %s.1 : base.String = const \"E\"
-      %sv.1 : py.Value = py.strLit(%s.1)
-      %b.1 : py.Value = py.mkTuple(%exc.0)
-      %d.1 : py.Value = py.mkDict(%mkv.0, %mv.0) ^raised.0()
-      %a.1 : py.Value = py.mkTuple(%sv.1, %b.1, %d.1)
-      %cls.0 : py.Value = py.call(%meta.0, %a.1, %k.0) ^raised.0()
-      %c.0 : base.Bool = pyc.isClass(%cls.0)
-      %t.0 : base.Bool = pyc.typeIs(%cls.0, \"type\")
-      %cv.0 : py.Value = py.boolLit(%c.0)
-      %tv.0 : py.Value = py.boolLit(%t.0)
-      %u.0 : pyc.TupleRef = pyc.tupleNew(%cv.0, %tv.0)
-      %w.0 : py.Value = pyc.tupleVal(%u.0)
-      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%w.0)
-      ret(%r.0)
-    raised.0(%e.0 : py.Value):
-      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
-      ret(%r.1)
-  }
   func @probe.unknownAfter(%v.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%v.0 : py.Value):
       %t.0 : base.Bool = pyc.typeIs(%v.0, \"int\", \"probe.Nope\")
@@ -506,12 +471,10 @@ private meta def Arg.toArg : Arg → PyCoreSem.model.Arg
   | .str s => PyCoreSem.model.arg s
   | .val v => PyCoreSem.model.arg v
 
-/-- A probe that makes a metaclass `M` of the module `probe`, a class `%cls.0` of it, and the
-`int` `%five.0`, then returns `pyc.typeIs(test)`. -/
-private meta def metaclassNamed (name test : String) : String :=
-  s!"  func @probe.{name}() -> base.Except(py.Value, py.Value) \{
-    entry.0():
-      %m.0 : base.String = const \"probe\"
+/-- The instructions that make a metaclass `M` of the module `probe` (`%meta.0`) and a class `E`
+of it (`%cls.0`), for a probe whose raising instructions go to `raised.0`. -/
+private meta def metaclassSetup : String :=
+"      %m.0 : base.String = const \"probe\"
       %n.0 : base.String = const \"type\"
       %type.0 : py.Value = py.loadGlobal(%m.0, %n.0) ^raised.0()
       %n.1 : base.String = const \"Exception\"
@@ -532,7 +495,33 @@ private meta def metaclassNamed (name test : String) : String :=
       %d.1 : py.Value = py.mkDict(%mkv.0, %mv.0) ^raised.0()
       %a.1 : py.Value = py.mkTuple(%sv.1, %b.1, %d.1)
       %cls.0 : py.Value = py.call(%meta.0, %a.1, %k.0) ^raised.0()
-      %n.2 : base.String = const \"M\"
+"
+
+/-- A probe that makes a metaclass `M` and a class `%cls.0` of it, then returns
+`(pyc.isClass(%cls.0), pyc.typeIs(%cls.0, "type"))`. -/
+private meta def metaclassProbe : String :=
+  s!"  func @probe.metaclass() -> base.Except(py.Value, py.Value) \{
+    entry.0():
+{metaclassSetup}      %c.0 : base.Bool = pyc.isClass(%cls.0)
+      %t.0 : base.Bool = pyc.typeIs(%cls.0, \"type\")
+      %cv.0 : py.Value = py.boolLit(%c.0)
+      %tv.0 : py.Value = py.boolLit(%t.0)
+      %u.0 : pyc.TupleRef = pyc.tupleNew(%cv.0, %tv.0)
+      %w.0 : py.Value = pyc.tupleVal(%u.0)
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%w.0)
+      ret(%r.0)
+    raised.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
+  }
+"
+
+/-- A probe that makes a metaclass `M` of the module `probe`, a class `%cls.0` of it, and the
+`int` `%five.0`, then returns `pyc.typeIs(test)`. -/
+private meta def metaclassNamed (name test : String) : String :=
+  s!"  func @probe.{name}() -> base.Except(py.Value, py.Value) \{
+    entry.0():
+{metaclassSetup}      %n.2 : base.String = const \"M\"
       %cell.0 : base.Ref(py.Value) = py.globalCell(%m.0, %n.2)
       %set.0 : base.Unit = base.refSet[py.Value](%cell.0, %meta.0)
       %five.0 : py.Value = py.intLit(5)
@@ -727,7 +716,7 @@ test's of objects of each kind. -/
 private meta def generatedProbes : String :=
   kind "userInstance" "object" true "probe.K" ++ kind "subListAsList" "list" true "list" ++
     kind "objectItself" "object" false "int" ++
-    genericAlias ++
+    genericAlias ++ metaclassProbe ++
   metaclassNamed "metaclassNamed" "%cls.0, \"probe.M\"" ++
     metaclassNamed "metaclassAfter" "%five.0, \"int\", \"probe.M\"" ++
     metaclassNamed "metaclassBefore" "%five.0, \"probe.M\", \"int\"" ++

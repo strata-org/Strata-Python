@@ -532,6 +532,16 @@ module typed {
       %o.0 : base.Except(py.Value, py.Value) = base.callCode[[], base.Except(py.Value, py.Value)](@typed.heldCode)
       ret(%o.0)
   }
+  func @typed.unboundLocal(%v.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%v.0 : py.Value):
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+  }
+  func @typed.dictUnbound(%v.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%v.0 : py.Value):
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+  }
   func @typed.appends(%l.0 : pyc.ListRef) -> base.Except(py.Value, py.Value) {
     entry.0(%l.0 : pyc.ListRef):
       %list.0 : pyc.ListRef = pyc.listComp(%l.0) ^propagate.0() {

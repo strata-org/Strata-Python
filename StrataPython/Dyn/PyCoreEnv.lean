@@ -369,10 +369,18 @@ public inductive ClassName where
   | model (module name : String)
 deriving DecidableEq, Repr
 
+/-- The parts of `s` between its dots.  It splits the characters, not the string, since
+`String.splitOn`'s well-founded recursion does not reduce in the kernel; a test, not a proof,
+checks that the parts are those of `s.splitOn "."`
+(`StrataPythonTestExtra/PyCoreEnvClassNameTest.lean`). -/
+@[expose] public def dotParts (s : String) : List String := (s.toList.splitOn '.').map String.ofList
+
 /-- The class `s` names: a model's where it has a dot, its module before the last one, else a
-builtin's; `none` where a dotted part is empty. -/
+builtin's; `none` where a dotted part is empty.  The kernel evaluates it in a module that also
+imports the bodies of `List.splitOn` and `String.intercalate`
+(`StrataPythonTest/Dyn/PyCoreEnvKernelTest.lean`). -/
 @[expose] public def ClassName.parse (s : String) : Option ClassName :=
-  let parts := s.splitOn "."
+  let parts := dotParts s
   if parts.any (·.isEmpty) then none
   else match parts.reverse with
     | [name] => some (.builtin name)
