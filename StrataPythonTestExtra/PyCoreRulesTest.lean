@@ -48,8 +48,8 @@ is read off its row.  The cases, which the fixtures do not reach:
 * a dict comprehension keeps a key's first position and takes its last value, and raises its key
   region's error; a later `for` clause walks each inner list, and `len` counts what it appended;
 * `==` with a `str` of a value of each class `pyc.strEqual` takes, an `int` whose number the
-  model does not know among them, is a comparison, and of a list or a `bytes`, outside them, a
-  failure.
+  model does not know among them, is a comparison, also at the C recursion limit, and of a list or
+  a `bytes`, outside them, a failure.
 
 And every row's operation has a rule exactly where its row says it is executable, but the call,
 which the machine runs, and one without a rule is for contracts only. -/
@@ -892,6 +892,15 @@ private meta def outcomeLine (o : Outcome PyCoreSem.model) : String :=
   let atLimit := outcomeLine (runPrepared hw i #[(Arg.int (-12)).toArg Run] 1000000 (fun _ => 0) deep)
   if atLimit != "('-12', True)" then
     failures := failures.push s!"probe.format at the C recursion limit: expected ('-12', True), got {atLimit}"
+  -- So does `pyc.strEqual`, which is `pure`: it reads no depth either.
+  let .ok ⟨_, hwe, ie⟩ := prepare PyCoreSem.model m (.str (.str .base "probe") "strEqual")
+    | throw <| IO.userError "probe.strEqual: does not link"
+  for (v, want) in (Value.ofString "ACTIVE", "True") :: scalarProbes.toList.filterMap fun
+      | (_, #[.val v], w) => some (v, w)
+      | _ => none do
+    let got := outcomeLine (runPrepared hwe ie #[(Arg.val v).toArg Run] 1000000 (fun _ => 0) deep)
+    if got != want then
+      failures := failures.push s!"probe.strEqual at the C recursion limit: expected {want}, got {got}"
   unless failures.isEmpty do
     for f in failures do IO.println f
     throw <| IO.userError s!"PyCoreRulesTest: {failures.size} failure(s)"

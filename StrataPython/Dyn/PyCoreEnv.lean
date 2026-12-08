@@ -24,9 +24,10 @@ specification language of contracts, and declares its own operations under `pyc`
 One approximation holds of every operation: the typed environment does not count the recursion
 depth as the Python semantics does (`docs/PythonToDyn.md` §13).  A call between a typed module's
 functions counts no Python frame, and a typed rule need not stop where the Python operation it
-specialises stops with its depth gap.  So past CPython's limits, where CPython raises
-`RecursionError`, a typed operation or call may still give its result, and every row's meaning,
-an exact one included, holds below those limits.
+specialises stops with its depth gap.  So past CPython's limits, where CPython may raise
+`RecursionError` (for its frames, or for its C depth inside one operation, as `1 == s` can), a
+typed operation or call may still give its result, and every row's meaning, an exact one
+included, holds below those limits.
 
 ## Bodies and contracts
 
@@ -195,8 +196,10 @@ public environment PyCoreEnv extends Py where
   /-- `lhs == rhs`, on `str`s: whether they have the same characters. -/
   pure insn strEq (lhs rhs : String) : Bool
   /-- `v == s` for a `v` that is exactly `None`, a `bool`, an `int`, a `float` or a `str`:
-  whether `v` is a `str` with the characters of `s`.  On those classes `==` runs no user code and
-  raises nothing.  A fault where `v` is of another class. -/
+  whether `v` is a `str` with the characters of `s`.  On those classes `==` runs no user code, and
+  below CPython's recursion limit it raises nothing: at C-depth exhaustion CPython may raise
+  `RecursionError` where this answers false (the approximation in the module doc).  A fault where
+  `v` is of another class. -/
   pure insn strEqual (v : Value) (s : String) : Bool
 
   -- Dicts by `str` key.  The key and every key of the dict are exactly `str`s, so a lookup runs

@@ -220,12 +220,12 @@ def eqScalar : Value → Bool
 @[dyn_sem PyCoreEnv.strEqual] def strEqual (v : Value) (s : String) : Sem ε E Bool := do
   unless eqScalar v do
     semanticFailure "pyc.strEqual: the value is not exactly None, a bool, an int, a float or a str"
-  match v with
-  -- An `int` whose number the model does not know, a hash, is no `str`: the generic comparison
-  -- asks its number, which `==` with a `str` never reads.
-  | .symHash _ => pure false
-  | _ => runTotalFree "pyc.strEqual" #[] (do
-    Proto.truthy (← Proto.richCompareV .eq v (Value.ofString s)) : PyM σ .calls true Bool)
+  -- Python's `==` on these operands below CPython's recursion limit: two `str`s are equal when
+  -- their characters are, and a `str` equals no `None`, `bool`, `int` or `float`, an `int` whose
+  -- number the model does not know included.  So the rule reads nothing, as its declaration says.
+  -- At C-depth exhaustion CPython may raise `RecursionError` where the rule answers `false`: the
+  -- typed environment's approximation of the depth (`PyCoreEnv`'s module doc).
+  pure (match v with | .str x => x.s == s | _ => false)
 
 /-! ## Dicts by `str` key -/
 
