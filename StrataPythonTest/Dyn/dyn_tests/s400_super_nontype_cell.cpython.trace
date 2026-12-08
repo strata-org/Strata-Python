@@ -1,0 +1,24 @@
+--- stdout 532
+RuntimeError super(): __class__ is not a type (int)
+RuntimeError super(): __class__ is not a type (int)
+RuntimeError super(): arg[0] deleted
+UnboundLocalError cannot access local variable 'self' where it is not associated with a value
+RuntimeError super(): __class__ is not a type (int)
+RuntimeError super(): __class__ is not a type (int)
+super(): __class__ is not a type (X)
+super(): __class__ is not a type (AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore)
+super(): __class__ is not a type (dict)
+B super B B
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore = <class 'AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore'>
+B = <class 'B'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+a = <A object>
+meth = <method object>
+v = {}

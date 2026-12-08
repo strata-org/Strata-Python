@@ -126,6 +126,13 @@ def classTpName [PyReads m V] (c : V) : m String := do
 def typeName [PyReads m V] (v : V) : m String := do
   classTpName (← PyReads.classOf v)
 
+/-- `cls`, the value of a zero-argument `super()`'s `__class__` cell, if it is a class; else
+CPython's `RuntimeError` from `super_init_without_args`, which names the `tp_name` of the value's
+class in full (CPython formats it with `%s`, so a long name isn't cut). -/
+def requireSuperClass [PyReads m V] (cls : V) : m V := do
+  if ← isType cls then return cls
+  raiseBuiltin "RuntimeError" s!"super(): __class__ is not a type ({← tpNameOf (← PyReads.classOf cls)})"
+
 /-- The name of `v`'s type as Argument Clinic's `_PyArg_BadArgument` gives it: `None` for `None`. -/
 def argTypeName [PyReads m V] (v : V) : m String := do
   if (← PyPure.immView v) matches some .none then pure "None" else typeName v

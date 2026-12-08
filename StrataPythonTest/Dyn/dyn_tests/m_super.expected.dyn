@@ -270,7 +270,8 @@ module m_super {
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.4)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.4)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %m.1 : py.Value = py.attr(%super.1, "m") ^propagate.0()
@@ -317,7 +318,8 @@ module m_super {
               %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.2()
               %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
               %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.2()
-              %args.1 : py.Value = py.mkTuple(%__class__.1, %self.4)
+              %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.2()
+              %args.1 : py.Value = py.mkTuple(%__class__.2, %self.4)
               %kwargs.2 : py.Value = py.mkKwargs
               %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.2) ^propagate.2()
               %m.2 : py.Value = py.attr(%super.1, "m") ^propagate.2()
@@ -339,9 +341,9 @@ module m_super {
           %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
           ret(%exc.3)
       }
-      %__class__.2 : py.Value = base.refGet[py.Value](%__class__.cell.0)
-      %__class__.3 : py.Value = py.requireDefined(%__class__.2, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%list.0, %__class__.3)
+      %__class__.3 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.4 : py.Value = py.requireDefined(%__class__.3, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%list.0, %__class__.4)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.2)
       ret(%ret.0)
     propagate.0(%exc.4 : py.Value):
@@ -397,7 +399,8 @@ module m_super {
       %self.7 : py.Value = py.requireDefined(%self.6, "self", "RuntimeError", "super(): arg[0] deleted") ^propagate.0()
       %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "RuntimeError", "super(): empty __class__ cell") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.7)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%super.1)
@@ -426,7 +429,8 @@ module m_super {
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.6 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.7 : py.Value = py.requireDefined(%self.6, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.7)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %m.1 : py.Value = py.attr(%super.1, "m") ^propagate.0()
@@ -460,11 +464,12 @@ module m_super {
       %self.7 : py.Value = py.requireDefined(%self.6, "self", "RuntimeError", "super(): arg[0] deleted") ^propagate.0()
       %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "RuntimeError", "super(): empty __class__ cell") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.7)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
-      %__class__.2 : py.Value = py.attr(%super.1, "__class__") ^propagate.0()
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.2)
+      %__class__.3 : py.Value = py.attr(%super.1, "__class__") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.3)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -491,16 +496,18 @@ module m_super {
       %self.7 : py.Value = py.requireDefined(%self.6, "self", "RuntimeError", "super(): arg[0] deleted") ^propagate.0()
       %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "RuntimeError", "super(): empty __class__ cell") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.7)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %x.0 : base.Unit = py.setAttr(%super.1, "x", %int.0) ^propagate.0()
       %super.2 : py.Value = py.loadGlobal("m_super", "super") ^propagate.0()
       %self.8 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.9 : py.Value = py.requireDefined(%self.8, "self", "RuntimeError", "super(): arg[0] deleted") ^propagate.0()
-      %__class__.2 : py.Value = base.refGet[py.Value](%__class__.cell.0)
-      %__class__.3 : py.Value = py.requireDefined(%__class__.2, "__class__", "RuntimeError", "super(): empty __class__ cell") ^propagate.0()
-      %args.2 : py.Value = py.mkTuple(%__class__.3, %self.9)
+      %__class__.3 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.4 : py.Value = py.requireDefined(%__class__.3, "__class__", "RuntimeError", "super(): empty __class__ cell") ^propagate.0()
+      %__class__.5 : py.Value = py.requireSuperClass(%__class__.4) ^propagate.0()
+      %args.2 : py.Value = py.mkTuple(%__class__.5, %self.9)
       %kwargs.2 : py.Value = py.mkKwargs
       %super.3 : py.Value = py.call(%super.2, %args.2, %kwargs.2) ^propagate.0()
       %y.0 : base.Unit = py.delAttr(%super.3, "y") ^propagate.0()
@@ -535,7 +542,8 @@ module m_super {
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.4)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.4)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %m.1 : py.Value = py.attr(%super.1, "m") ^propagate.0()
@@ -556,11 +564,12 @@ module m_super {
           %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
             elt.0():
               %super.2 : py.Value = py.loadGlobal("m_super", "super") ^propagate.2()
-              %__class__.2 : py.Value = base.refGet[py.Value](%__class__.cell.0)
-              %__class__.3 : py.Value = py.requireDefined(%__class__.2, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.2()
+              %__class__.3 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+              %__class__.4 : py.Value = py.requireDefined(%__class__.3, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.2()
               %self.6 : py.Value = base.refGet[py.Value](%self.cell.1)
               %self.7 : py.Value = py.requireDefined(%self.6, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.2()
-              %args.2 : py.Value = py.mkTuple(%__class__.3, %self.7)
+              %__class__.5 : py.Value = py.requireSuperClass(%__class__.4) ^propagate.2()
+              %args.2 : py.Value = py.mkTuple(%__class__.5, %self.7)
               %kwargs.4 : py.Value = py.mkKwargs
               %super.3 : py.Value = py.call(%super.2, %args.2, %kwargs.4) ^propagate.2()
               %m.4 : py.Value = py.attr(%super.3, "m") ^propagate.2()
@@ -605,7 +614,8 @@ module m_super {
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.4)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.4)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %m.1 : py.Value = py.attr(%super.1, "m") ^propagate.0()

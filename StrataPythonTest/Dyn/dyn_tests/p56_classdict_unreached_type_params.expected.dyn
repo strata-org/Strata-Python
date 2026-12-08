@@ -322,7 +322,8 @@ module p56_classdict_unreached_type_params {
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %mcls.3 : py.Value = base.refGet[py.Value](%mcls.cell.0)
       %mcls.4 : py.Value = py.requireDefined(%mcls.3, "mcls", "UnboundLocalError", "cannot access local variable 'mcls' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %mcls.4)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %mcls.4)
       %kwargs.2 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.2) ^propagate.0()
       %__new__.0 : py.Value = py.attr(%super.1, "__new__") ^propagate.0()

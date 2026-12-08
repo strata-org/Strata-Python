@@ -903,7 +903,8 @@ module s372_type_mro {
       %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %cls.4 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %cls.4)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %cls.4)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %mro.0 : py.Value = py.attr(%super.1, "mro") ^propagate.0()

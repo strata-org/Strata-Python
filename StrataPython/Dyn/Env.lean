@@ -211,6 +211,10 @@ public environment Py extends Base where
   check without a branch.  `excType` names a built-in exception class.  A `NameError` carries
   `name` as its `name`. -/
   reads insn requireDefined (val : Value) (name excType msg : String) (^err (exc : Value)) : Value
+  /-- `cls`, the value of the `__class__` cell that a zero-argument `super()` reads, if it is a
+  class; else a raised `RuntimeError("super(): __class__ is not a type (T)")`, `T` the `tp_name`
+  of the value's class: CPython's check in `super_init_without_args`. -/
+  reads insn requireSuperClass (cls : Value) (^err (exc : Value)) : Value
 
   -- Literals: a base constant, boxed into a Python value.
 

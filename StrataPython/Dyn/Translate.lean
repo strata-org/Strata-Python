@@ -2163,8 +2163,10 @@ def zeroArgSuper? (f : expr SourceRange) (args : Array (expr SourceRange))
 /-- `super()` at `sr` with no arguments: `super(__class__, first)`, `first` being the first
 positional parameter of the enclosing function.  `super().x` (`attr`) is CPython's
 `LOAD_SUPER_ATTR`, which reads the cell, then `first`; a bare `super()` is a call, which checks
-`first`, then the cell, raising `RuntimeError`.  CPython also uses a plain call for
-`super().__class__`, and for every `super().x` in a module whose symbol table names `super`.
+`first`, then the cell, raising `RuntimeError`.  Both forms then check, with
+`py.requireSuperClass`, that the cell holds a class, as CPython's zero-argument `super()` does.
+CPython also uses a plain call for `super().__class__`, and for every `super().x` in a module whose
+symbol table names `super`.
 Where CPython raises `RuntimeError` at run time instead, with no `__class__` cell or no
 positional parameter, it is rejected, and so it is if the module may rebind `super`. -/
 def superCall (sr : SourceRange) (attr : Bool) : TransM ValId := do
@@ -2182,6 +2184,7 @@ def superCall (sr : SourceRange) (attr : Bool) : TransM ValId := do
       let self ← requireDefined v first "RuntimeError" "super(): arg[0] deleted"
       let k ← build (readSlot c (stem "__class__"))
       pure (← requireDefined k "__class__" "RuntimeError" "super(): empty __class__ cell", self)
+  let cls ← build (emitFailing (stem "__class__") Py.requireSuperClass.ref #[cls])
   let t ← build (emitTotal (.str .base "args") Py.mkTuple.ref #[cls, self])
   let d ← build (emitTotal (.str .base "kwargs") Py.mkKwargs.ref #[])
   build (emitFailing (.str .base "super") Py.call.ref #[fv, t, d])

@@ -822,6 +822,7 @@ s397_super_init_messages | reject | computed-base, dynamic-code, unmodelled-buil
 s398_super_bind_empty_instance | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s399_super_bind_empty_meta | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s39_len_overflow | admit
+s400_super_nontype_cell | reject | dynamic-code, global-nonlocal, unmodelled-builtin, unmodelled-dunder
 s40_len_index | admit
 s41_list_in_mutation | reject | slice, user-equality
 s424_del_implicit_weakref | reject | class-body, rigid-shapes, unmodelled-dunder

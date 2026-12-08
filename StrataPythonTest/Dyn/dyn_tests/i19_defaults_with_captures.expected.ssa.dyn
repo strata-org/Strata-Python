@@ -421,7 +421,8 @@ module i19_defaults_with_captures {
       %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.3 : py.Value = py.requireDefined(%self.1, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.3)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.3)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %m.1 : py.Value = py.attr(%super.1, "m") ^propagate.0()
@@ -430,9 +431,9 @@ module i19_defaults_with_captures {
       %kwargs.2 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%m.1, %tuple.0, %kwargs.2) ^propagate.0()
       %y.3 : py.Value = py.requireDefined(%y.1, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.0()
-      %__class__.2 : py.Value = base.refGet[py.Value](%__class__.cell.0)
-      %__class__.3 : py.Value = py.requireDefined(%__class__.2, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %__name__.0 : py.Value = py.attr(%__class__.3, "__name__") ^propagate.0()
+      %__class__.3 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.4 : py.Value = py.requireDefined(%__class__.3, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%__class__.4, "__name__") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple(%call.0, %y.3, %__name__.0)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.1)
       ret(%ret.0)

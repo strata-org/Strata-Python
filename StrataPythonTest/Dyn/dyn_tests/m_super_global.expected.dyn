@@ -159,7 +159,8 @@ module m_super_global {
       %self.7 : py.Value = py.requireDefined(%self.6, "self", "RuntimeError", "super(): arg[0] deleted") ^propagate.0()
       %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "RuntimeError", "super(): empty __class__ cell") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.7)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
       %m.1 : py.Value = py.attr(%super.1, "m") ^propagate.0()

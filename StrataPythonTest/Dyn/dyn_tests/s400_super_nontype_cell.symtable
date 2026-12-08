@@ -1,0 +1,63 @@
+module top
+  A: local (assigned, referenced)
+  AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore: local (assigned, referenced)
+  B: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  RuntimeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  a: local (assigned, referenced)
+  e: local (assigned, referenced)
+  meth: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  v: local (assigned, referenced)
+  class B
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class A
+    attr: local (assigned)
+    bare: local (assigned)
+    f: local (assigned)
+    h: local (assigned)
+    lam: local (assigned)
+    nested: local (assigned)
+    setc: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function h
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function bare
+      __class__: free (referenced)
+      self: local (parameter, assigned)
+      super: global implicit (referenced)
+    function attr
+      __class__: free (referenced)
+      self: local (parameter, assigned)
+      super: global implicit (referenced)
+    function nested
+      __class__: free
+      g: local (assigned, referenced)
+      self: local (parameter, referenced)
+      function g
+        __class__: free (referenced)
+        super: global implicit (referenced)
+        x: local (parameter)
+    function lam
+      __class__: free
+      self: local (parameter, referenced)
+      function lambda
+        __class__: free (referenced)
+        super: global implicit (referenced)
+        y: local (parameter)
+    function setc
+      __class__: free (assigned, nonlocal)
+      self: local (parameter)
+      v: local (parameter, referenced)
+  class X
+  class AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore
+qualnames: A, A.attr, A.bare, A.f, A.h, A.lam, A.lam.<locals>.<lambda>, A.nested, A.nested.<locals>.g, A.setc, AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore, B, B.f, X

@@ -139,7 +139,8 @@ module s545_module_annotations_rebound {
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %args.1 : py.Value = py.mkTuple(%__class__.1, %self.4)
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.4)
       %kwargs.2 : py.Value = py.mkKwargs
       %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.2) ^propagate.0()
       %__setitem__.0 : py.Value = py.attr(%super.1, "__setitem__") ^propagate.0()

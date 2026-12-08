@@ -1,0 +1,72 @@
+module
+  B: local (assigned, referenced)
+  A: local (assigned, referenced)
+  X: local (assigned, referenced)
+  AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore: local (assigned, referenced)
+  a: local (assigned, referenced)
+  meth: local (assigned, referenced)
+  print: global implicit (referenced)
+  Exception: global implicit (referenced)
+  e: local (assigned, referenced)
+  type: global implicit (referenced)
+  v: local (assigned, referenced)
+  RuntimeError: global implicit (referenced)
+  class B
+    f: local (assigned)
+    function B.f
+      params: self
+      self: local (parameter)
+  class A (needs __class__ cell)
+    f: local (assigned)
+    h: local (assigned)
+    bare: local (assigned)
+    attr: local (assigned)
+    nested: local (assigned)
+    lam: local (assigned)
+    setc: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function A.h
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function A.bare
+      params: self
+      self: local (parameter, assigned)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function A.attr
+      params: self
+      self: local (parameter, assigned)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function A.nested
+      params: self
+      self: local (parameter, referenced)
+      g: local (assigned, referenced)
+      __class__: free
+      function A.nested.<locals>.g
+        params: x
+        x: local (parameter)
+        super: global implicit (referenced)
+        __class__: free (referenced)
+    function A.lam
+      params: self
+      self: local (parameter, referenced)
+      __class__: free
+      lambda A.lam.<locals>.<lambda>
+        params: y
+        y: local (parameter)
+        super: global implicit (referenced)
+        __class__: free (referenced)
+    function A.setc
+      params: self, v
+      self: local (parameter)
+      v: local (parameter, referenced)
+      __class__: free (assigned, nonlocal)
+  class X
+  class AVeryLongClassNameThatIsMuchLongerThanFiftyBytesInTotalLengthAndMore

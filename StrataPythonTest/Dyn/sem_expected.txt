@@ -822,6 +822,7 @@ s397_super_init_messages | agree
 s398_super_bind_empty_instance | gap | binding an empty super object is not modelled yet
 s399_super_bind_empty_meta | gap | binding an empty super object is not modelled yet
 s39_len_overflow | agree
+s400_super_nontype_cell | agree
 s40_len_index | agree
 s41_list_in_mutation | agree
 s424_del_implicit_weakref | gap | the __weakref__ that a user class's namespace holds is not modelled yet

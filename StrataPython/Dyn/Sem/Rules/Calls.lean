@@ -14,9 +14,9 @@ set_option autoImplicit false
 /-!
 # Calls and modules
 
-Calls of function objects and of `print`, the lowering of call arguments, references into the
-`builtins` module, the imports of `builtins` (`Proto/Calls.lean`), and the dict operations of a
-translated function's argument prologue.
+Calls of function objects and of `print`, zero-argument `super()`'s check of its `__class__` cell,
+the lowering of call arguments, references into the `builtins` module, the imports of `builtins`
+(`Proto/Calls.lean`), and the dict operations of a translated function's argument prologue.
 -/
 
 namespace StrataPython.Dyn.Sem.Rules
@@ -31,6 +31,10 @@ variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
     (st : Option (List (PyLoopState Value))) (again : Again E (List (PyLoopState Value))) :
     Sem ε E Value :=
   runLoopFree err again st #[] (Proto.callStep (m := PyM σ .writes true) func args kwargs)
+
+@[dyn_sem Py.requireSuperClass] def requireSuperClass (cls : Value) (err : Target E [Value]) :
+    Sem ε E Value :=
+  runRuleFree err #[] (Proto.requireSuperClass (m := PyM σ .reads true) cls)
 
 @[dyn_sem Py.qualifiedRef] def qualifiedRef (moduleName name : String) (err : Target E [Value]) :
     Sem ε E Value :=

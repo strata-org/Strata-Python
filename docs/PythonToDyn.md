@@ -1065,13 +1065,16 @@ reads the cell, and `super()` is `super(__class__, p)`, `p` the first positional
 `super().x` reads the cell, then `p`, as CPython's `LOAD_SUPER_ATTR` does. A bare `super()`
 is a call in CPython, which checks `p` first, then the cell, and raises `RuntimeError`
 ("super(): arg[0] deleted", "super(): empty __class__ cell"); it is lowered in that order,
-with those errors. CPython also compiles `super().__class__`, and every `super().x` in a
-module whose symbol table names `super` (`s = super`, or `global super` in any function), as
-such a call, and so does the translator. Where CPython raises
-`RuntimeError` at run time, `super()` in a function with no positional parameter, in a class
-body or outside a class, it is rejected. It is rejected too if the module may rebind `super`,
-which CPython would then call with no arguments. A class nested in a method has two
-`__class__` cells: its own, which its methods capture, and the method's, which its body
+with those errors. In both forms, `py.requireSuperClass` then checks that the cell holds a
+class, before the call `super(__class__, p)`. A cell that holds another value, e.g. after
+`nonlocal __class__; __class__ = 5` in a method, raises CPython's `RuntimeError` ("super():
+__class__ is not a type (int)"), where the call's own check would raise `TypeError`. CPython also
+compiles `super().__class__`, and every `super().x` in a module whose symbol table names `super`
+(`s = super`, or `global super` in any function), as such a call, and so does the translator.
+Where CPython raises `RuntimeError` at run time, `super()` in a function with no positional
+parameter, in a class body or outside a class, it is rejected. It is rejected too if the module
+may rebind `super`, which CPython would then call with no arguments. A class nested in a method
+has two `__class__` cells: its own, which its methods capture, and the method's, which its body
 reads.
 
 This differs from CPython in one way. CPython's body stores the cell as

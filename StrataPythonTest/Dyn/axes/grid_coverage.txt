@@ -540,6 +540,7 @@ observed | py.qualifiedRef
 observed | py.rShift
 observed | py.repr
 observed | py.requireDefined
+observed | py.requireSuperClass
 observed | py.setAdd
 observed | py.setAttr
 observed | py.setCause

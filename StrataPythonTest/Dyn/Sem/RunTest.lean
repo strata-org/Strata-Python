@@ -217,6 +217,23 @@ def mainTotal (body : String) : String := s!"module m \{
 #eval run (main "      %u.0 : py.Value = py.undef(\"__class__\")
       %v.0 : py.Value = py.requireDefined(%u.0, \"__class__\", \"RuntimeError\", \"super(): empty __class__ cell\") ^err.0()")
 
+-- `requireSuperClass` gives a class back, and raises `RuntimeError` for any other value, with the
+-- `tp_name` of the value's class.
+/-- info: int -/
+#guard_msgs in
+#eval run (main "      %c.0 : py.Value = py.loadGlobal(\"m\", \"int\") ^err.0()
+      %v.0 : py.Value = py.requireSuperClass(%c.0) ^err.0()")
+
+/-- info: exception RuntimeError('super(): __class__ is not a type (int)',), context None, traceback <traceback>, fields [] -/
+#guard_msgs in
+#eval run (main "      %i.0 : py.Value = py.intLit(5)
+      %v.0 : py.Value = py.requireSuperClass(%i.0) ^err.0()")
+
+/-- info: exception RuntimeError('super(): __class__ is not a type (dict)',), context None, traceback <traceback>, fields [] -/
+#guard_msgs in
+#eval run (main "      %d.0 : py.Value = py.mkDict() ^err.0()
+      %v.0 : py.Value = py.requireSuperClass(%d.0) ^err.0()")
+
 -- `bindArgs` binds as CPython 3.12 does: `def f(a, b=2, *r, c, d=4, **k)` called as
 -- `f(1, 5, 6, c=3, e=7)` gives `a=1, b=5, c=3, d=4, r=(6,), k={'e': 7}`.
 /-- info: (1, 5, 3, 4, (6,)) -/
