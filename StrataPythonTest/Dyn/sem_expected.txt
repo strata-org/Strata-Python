@@ -791,6 +791,7 @@ s368_sym_hash_member | gap | arithmetic on a hash whose number the model does no
 s369_sym_hash_member_second | gap | arithmetic on a hash whose number the model does not know is not modelled yet
 s36_rich_twice | agree
 s370_long_class_name_write | agree
+s372_type_mro | gap | the message of a wrong call of type.mro depends on how it is called
 s37_rich_once | agree
 s38_seq_order_raw | agree
 s39_len_overflow | agree

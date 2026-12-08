@@ -1,0 +1,40 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  bool: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  int: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+  class B
+  function lambda
+    type: global implicit (referenced)
+  function lambda
+    type: global implicit (referenced)
+  class X
+  class Y
+  class Z
+  class D
+  class M
+    via_super: local (assigned)
+    function via_super
+      __class__: free (referenced)
+      cls: local (parameter)
+      super: global implicit (referenced)
+  class C
+  function lambda
+    M: global implicit (referenced)
+  function lambda
+    type: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, A, B, C, D, M, M.via_super, X, Y, Z

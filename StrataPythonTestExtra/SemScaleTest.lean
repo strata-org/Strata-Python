@@ -63,8 +63,8 @@ steps do.
 The list `classPrograms` runs class statements with 8 MB: a class with 100,000 `__slots__`, an
 instance of it, and a write and a read of its last slot; the errors of an item of `__slots__` after
 50,000 names (an `int`, a name that is not an identifier, a second `__dict__`, and a class variable
-that the last name names); a chain of 300 classes with an instance and an attribute; and a class
-with 300 bases.
+that the last name names); a chain of 300 classes with an instance and an attribute; a class
+with 300 bases; and a class with two bases, the first at the end of a chain of 300 classes.
 
 When `SEM_SCALE` is set, it also runs `slowPrograms` with 8 MB, each of which takes from 6 seconds
 to two minutes of CPU time: `<` of two tuples nested 8,999 deep, below the model's C depth limit; the
@@ -258,7 +258,10 @@ private meta def classPrograms : List (String × String × String) := [
     "r = \"'a49999' in __slots__ conflicts with class variable\""),
   ("a chain of 300 classes, an instance and an attribute", chainOf 300, "r = (301, 1)"),
   ("a class with 300 bases", "bs = []\nfor i in range(300):\n    class K:\n        pass\n    \
-    bs.append(K)\nclass C(*bs):\n    pass\nr = len(C.__mro__)\ndel bs\n", "r = 302")]
+    bs.append(K)\nclass C(*bs):\n    pass\nr = len(C.__mro__)\ndel bs\n", "r = 302"),
+  ("a class with two bases, the first at the end of a chain of 300 classes",
+    "B = object\nfor j in range(300):\n    class C(B):\n        pass\n    B = C\nclass K:\n    pass\n\
+    class D(B, K):\n    pass\nr = len(D.__mro__)\n", "r = 303")]
 
 /-- The runs of one operation over one large value, each with the native stack size (KB) it must fit
 in and the line its run's output must hold. -/

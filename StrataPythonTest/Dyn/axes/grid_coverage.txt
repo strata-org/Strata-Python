@@ -730,6 +730,7 @@ observed | type.__new__
 observed | type.__or__
 observed | type.__repr__
 observed | type.__ror__
+observed | type.mro
 observed | typing.Any.__new__
 observed | typing.ForwardRef.__eq__
 observed | typing.ForwardRef.__or__
@@ -1665,6 +1666,7 @@ cell | type.__new__ @ direct
 cell | type.__or__ @ direct
 cell | type.__repr__ @ direct
 cell | type.__ror__ @ direct
+cell | type.mro @ direct
 cell | typing._namedtuple_mro_entries @ natives
 cell | typing._overload_dummy @ natives
 cell | typing.cast @ A1

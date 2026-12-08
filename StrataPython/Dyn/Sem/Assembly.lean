@@ -98,6 +98,7 @@ def opsImpls : Impls where
     | .type, "__new__" => some fun {_} {_} [_] [_] => Builtins.typeNew
     | .type, "__init__" => some fun {_} {_} [_] [_] => Builtins.typeInit
     | .type, "__call__" => some fun {_} {_} [_] [_] => Builtins.typeCallBody
+    | .type, "mro" => some fun {_} {_} [_] [_] => Builtins.typeMro
     | .object, "__new__" => some fun {_} {_} [_] [_] => Builtins.objectNew
     | .object, "__init__" => some fun {_} {_} [_] [_] => Builtins.objectInit
     | .object, "__init_subclass__" => some fun {_} {_} [_] [_] => Builtins.objectInitSubclass

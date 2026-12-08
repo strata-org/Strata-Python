@@ -589,6 +589,7 @@ s665_reflected_meta_dunder_gap | yes |
 s666_reflected_callable_mul_gap | yes |
 s667_reflected_seq_wrapper_gap | yes |
 s668_reflected_right_history_gap | yes |
+s372_type_mro | yes |
 s334_comp_clauses_calls | yes |
 s335_comp_functions_calls | yes |
 s129_iter_builtins | yes |

@@ -1,0 +1,889 @@
+module s372_type_mro {
+  func @|s372_type_mro.<module>|() -> base.Except(py.Value, py.Value) {
+    #[py.loops = [{head = "head.0", done = "done.0"}, {head = "head.1", done = "done.1"}]]
+
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s372_type_mro")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s372_type_mro.A.<body>|, "<body>", "s372_type_mro")
+      %str.1 : py.Value = py.strLit("A")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "A")
+      %set.2 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s372_type_mro.B.<body>|, "<body>", "s372_type_mro")
+      %str.2 : py.Value = py.strLit("B")
+      %A.1 : py.Value = py.loadGlobal("s372_type_mro", "A") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %A.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %B.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "B")
+      %set.3 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %print.0 : py.Value = py.loadGlobal("s372_type_mro", "print") ^propagate.0()
+      %B.1 : py.Value = py.loadGlobal("s372_type_mro", "B") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%B.1, "mro") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%mro.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %list.0 : py.Value = py.listComp(%call.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %set.4 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.0)
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %k.1 : py.Value = base.refGet[py.Value](%k.cell.0)
+              %k.2 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.2()
+              %__name__.0 : py.Value = py.attr(%k.2, "__name__") ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.0)
+              ret(%ok.0)
+            propagate.2(%exc.0 : py.Value):
+              %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%exc.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.2 : py.Value):
+          %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+          ret(%exc.3)
+      }
+      %int.0 : py.Value = py.loadGlobal("s372_type_mro", "int") ^propagate.0()
+      %mro.1 : py.Value = py.attr(%int.0, "mro") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%mro.1, %tuple.3, %kwargs.3) ^propagate.0()
+      %k.3 : py.Value = py.undef("k")
+      %k.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%k.3)
+      %list.1 : py.Value = py.listComp(%call.1) ^propagate.0() {
+        each.1(%out.1 : py.ListAcc, %item.1 : py.Value):
+          %set.5 : base.Unit = base.refSet[py.Value](%k.cell.1, %item.1)
+          %append.1 : base.Unit = py.compAppend(%out.1) ^propagate.3() {
+            elt.1():
+              %k.4 : py.Value = base.refGet[py.Value](%k.cell.1)
+              %k.5 : py.Value = py.requireDefined(%k.4, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.4()
+              %__name__.1 : py.Value = py.attr(%k.5, "__name__") ^propagate.4()
+              %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.1)
+              ret(%ok.2)
+            propagate.4(%exc.4 : py.Value):
+              %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+              ret(%exc.5)
+          }
+          %unit.1 : base.Unit = base.unit
+          %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+          ret(%ok.3)
+        propagate.3(%exc.6 : py.Value):
+          %exc.7 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.6)
+          ret(%exc.7)
+      }
+      %tuple.4 : py.Value = py.mkTuple(%list.0, %list.1)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.4, %kwargs.4) ^propagate.0()
+      %print.1 : py.Value = py.loadGlobal("s372_type_mro", "print") ^propagate.0()
+      %type.0 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %B.2 : py.Value = py.loadGlobal("s372_type_mro", "B") ^propagate.0()
+      %mro.2 : py.Value = py.attr(%B.2, "mro") ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%mro.2, %tuple.5, %kwargs.5) ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%call.3)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%type.0, %tuple.6, %kwargs.6) ^propagate.0()
+      %__name__.2 : py.Value = py.attr(%call.4, "__name__") ^propagate.0()
+      %B.3 : py.Value = py.loadGlobal("s372_type_mro", "B") ^propagate.0()
+      %mro.3 : py.Value = py.attr(%B.3, "mro") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%mro.3, %tuple.7, %kwargs.7) ^propagate.0()
+      %B.4 : py.Value = py.loadGlobal("s372_type_mro", "B") ^propagate.0()
+      %mro.4 : py.Value = py.attr(%B.4, "mro") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%mro.4, %tuple.8, %kwargs.8) ^propagate.0()
+      %is.0 : py.Value = py.is(%call.5, %call.6)
+      %tuple.9 : py.Value = py.mkTuple(%__name__.2, %is.0)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.7 : py.Value = py.call(%print.1, %tuple.9, %kwargs.9) ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s372_type_mro.<lambda>|, "<lambda>", "s372_type_mro")
+      %clo.3 : py.Value = py.mkClosure[[]](@|s372_type_mro.<lambda>.1|, "<lambda>", "s372_type_mro")
+      %tuple.10 : py.Value = py.mkTuple(%clo.2, %clo.3)
+      %iter.0 : py.Value = py.getIter(%tuple.10) ^propagate.0()
+      jump ^head.0()
+    head.0():
+      %item.2 : py.Value = py.next(%iter.0) ^stop.0()
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "f")
+      %set.6 : base.Unit = base.refSet[py.Value](%f.cell.0, %item.2)
+      %f.0 : py.Value = py.loadGlobal("s372_type_mro", "f") ^catch.0()
+      %tuple.11 : py.Value = py.mkTuple
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%f.0, %tuple.11, %kwargs.10) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.8 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.8)
+      %TypeError.0 : py.Value = py.loadGlobal("s372_type_mro", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.8, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.8)
+      %print.2 : py.Value = py.loadGlobal("s372_type_mro", "print") ^clear.0()
+      %str.3 : py.Value = py.strLit("TypeError")
+      %e.2 : py.Value = py.loadGlobal("s372_type_mro", "e") ^clear.0()
+      %tuple.12 : py.Value = py.mkTuple(%str.3, %e.2)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.9 : py.Value = py.call(%print.2, %tuple.12, %kwargs.11) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.3 : py.Value = py.undef("e")
+      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.3)
+      jump ^join.0()
+    clear.0(%exc.9 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.4)
+      jump ^unwind.0(%exc.9)
+    next.0():
+      jump ^unwind.0(%exc.8)
+    unwind.0(%exc.10 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^raised.0(%exc.10)
+    join.0():
+      jump ^head.0()
+    stop.0(%exc.11 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.11)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.11)
+    normal.0():
+      %comp.0 : py.Completion = py.completionNormal
+      jump ^done.0(%comp.0)
+    raised.0(%exc.12 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.12)
+      jump ^done.0(%comp.1)
+    done.0(%comp.2 : py.Completion):
+      py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
+    unreachable.0(%val.0 : py.Value):
+      unreachable
+    unreachable.1():
+      unreachable
+    unreachable.2():
+      unreachable
+    exit.0():
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|s372_type_mro.X.<body>|, "<body>", "s372_type_mro")
+      %str.4 : py.Value = py.strLit("X")
+      %tuple.13 : py.Value = py.mkTuple(%clo.4, %str.4)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %X.0 : py.Value = py.call(%__build_class__.2, %tuple.13, %kwargs.12) ^propagate.0()
+      %X.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "X")
+      %set.10 : base.Unit = base.refSet[py.Value](%X.cell.0, %X.0)
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s372_type_mro.Y.<body>|, "<body>", "s372_type_mro")
+      %str.5 : py.Value = py.strLit("Y")
+      %X.1 : py.Value = py.loadGlobal("s372_type_mro", "X") ^propagate.0()
+      %tuple.14 : py.Value = py.mkTuple(%clo.5, %str.5, %X.1)
+      %kwargs.13 : py.Value = py.mkKwargs
+      %Y.0 : py.Value = py.call(%__build_class__.3, %tuple.14, %kwargs.13) ^propagate.0()
+      %Y.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "Y")
+      %set.11 : base.Unit = base.refSet[py.Value](%Y.cell.0, %Y.0)
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|s372_type_mro.Z.<body>|, "<body>", "s372_type_mro")
+      %str.6 : py.Value = py.strLit("Z")
+      %X.2 : py.Value = py.loadGlobal("s372_type_mro", "X") ^propagate.0()
+      %tuple.15 : py.Value = py.mkTuple(%clo.6, %str.6, %X.2)
+      %kwargs.14 : py.Value = py.mkKwargs
+      %Z.0 : py.Value = py.call(%__build_class__.4, %tuple.15, %kwargs.14) ^propagate.0()
+      %Z.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "Z")
+      %set.12 : base.Unit = base.refSet[py.Value](%Z.cell.0, %Z.0)
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|s372_type_mro.D.<body>|, "<body>", "s372_type_mro")
+      %str.7 : py.Value = py.strLit("D")
+      %Y.1 : py.Value = py.loadGlobal("s372_type_mro", "Y") ^propagate.0()
+      %Z.1 : py.Value = py.loadGlobal("s372_type_mro", "Z") ^propagate.0()
+      %tuple.16 : py.Value = py.mkTuple(%clo.7, %str.7, %Y.1, %Z.1)
+      %kwargs.15 : py.Value = py.mkKwargs
+      %D.0 : py.Value = py.call(%__build_class__.5, %tuple.16, %kwargs.15) ^propagate.0()
+      %D.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "D")
+      %set.13 : base.Unit = base.refSet[py.Value](%D.cell.0, %D.0)
+      %print.3 : py.Value = py.loadGlobal("s372_type_mro", "print") ^propagate.0()
+      %D.1 : py.Value = py.loadGlobal("s372_type_mro", "D") ^propagate.0()
+      %mro.5 : py.Value = py.attr(%D.1, "mro") ^propagate.0()
+      %tuple.17 : py.Value = py.mkTuple
+      %kwargs.16 : py.Value = py.mkKwargs
+      %call.10 : py.Value = py.call(%mro.5, %tuple.17, %kwargs.16) ^propagate.0()
+      %k.6 : py.Value = py.undef("k")
+      %k.cell.2 : base.Ref(py.Value) = base.refNew[py.Value](%k.6)
+      %list.2 : py.Value = py.listComp(%call.10) ^propagate.0() {
+        each.2(%out.2 : py.ListAcc, %item.3 : py.Value):
+          %set.14 : base.Unit = base.refSet[py.Value](%k.cell.2, %item.3)
+          %append.2 : base.Unit = py.compAppend(%out.2) ^propagate.5() {
+            elt.2():
+              %k.7 : py.Value = base.refGet[py.Value](%k.cell.2)
+              %k.8 : py.Value = py.requireDefined(%k.7, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.6()
+              %__name__.3 : py.Value = py.attr(%k.8, "__name__") ^propagate.6()
+              %ok.4 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.3)
+              ret(%ok.4)
+            propagate.6(%exc.13 : py.Value):
+              %exc.14 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.13)
+              ret(%exc.14)
+          }
+          %unit.2 : base.Unit = base.unit
+          %ok.5 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.2)
+          ret(%ok.5)
+        propagate.5(%exc.15 : py.Value):
+          %exc.16 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.15)
+          ret(%exc.16)
+      }
+      %D.2 : py.Value = py.loadGlobal("s372_type_mro", "D") ^propagate.0()
+      %mro.6 : py.Value = py.attr(%D.2, "mro") ^propagate.0()
+      %tuple.18 : py.Value = py.mkTuple
+      %kwargs.17 : py.Value = py.mkKwargs
+      %call.11 : py.Value = py.call(%mro.6, %tuple.18, %kwargs.17) ^propagate.0()
+      %list.3 : py.Value = py.loadGlobal("s372_type_mro", "list") ^propagate.0()
+      %D.3 : py.Value = py.loadGlobal("s372_type_mro", "D") ^propagate.0()
+      %__mro__.0 : py.Value = py.attr(%D.3, "__mro__") ^propagate.0()
+      %tuple.19 : py.Value = py.mkTuple(%__mro__.0)
+      %kwargs.18 : py.Value = py.mkKwargs
+      %call.12 : py.Value = py.call(%list.3, %tuple.19, %kwargs.18) ^propagate.0()
+      %eq.0 : py.Value = py.eq(%call.11, %call.12) ^propagate.0()
+      %tuple.20 : py.Value = py.mkTuple(%list.2, %eq.0)
+      %kwargs.19 : py.Value = py.mkKwargs
+      %call.13 : py.Value = py.call(%print.3, %tuple.20, %kwargs.19) ^propagate.0()
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %__class__.0 : py.Value = py.undef("__class__")
+      %__class__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.0)
+      %clo.8 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s372_type_mro.M.<body>|, "<body>", "s372_type_mro", %__class__.cell.0)
+      %str.8 : py.Value = py.strLit("M")
+      %type.1 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %tuple.21 : py.Value = py.mkTuple(%clo.8, %str.8, %type.1)
+      %kwargs.20 : py.Value = py.mkKwargs
+      %M.0 : py.Value = py.call(%__build_class__.6, %tuple.21, %kwargs.20) ^propagate.0()
+      %set.15 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %M.0)
+      %M.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "M")
+      %set.16 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.9 : py.Value = py.mkClosure[[]](@|s372_type_mro.C.<body>|, "<body>", "s372_type_mro")
+      %str.9 : py.Value = py.strLit("C")
+      %D.4 : py.Value = py.loadGlobal("s372_type_mro", "D") ^propagate.0()
+      %tuple.22 : py.Value = py.mkTuple(%clo.9, %str.9, %D.4)
+      %str.10 : py.Value = py.strLit("metaclass")
+      %M.1 : py.Value = py.loadGlobal("s372_type_mro", "M") ^propagate.0()
+      %kwargs.21 : py.Value = py.mkKwargs(%str.10, %M.1)
+      %C.0 : py.Value = py.call(%__build_class__.7, %tuple.22, %kwargs.21) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "C")
+      %set.17 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %print.4 : py.Value = py.loadGlobal("s372_type_mro", "print") ^propagate.0()
+      %C.1 : py.Value = py.loadGlobal("s372_type_mro", "C") ^propagate.0()
+      %mro.7 : py.Value = py.attr(%C.1, "mro") ^propagate.0()
+      %tuple.23 : py.Value = py.mkTuple
+      %kwargs.22 : py.Value = py.mkKwargs
+      %call.14 : py.Value = py.call(%mro.7, %tuple.23, %kwargs.22) ^propagate.0()
+      %k.9 : py.Value = py.undef("k")
+      %k.cell.3 : base.Ref(py.Value) = base.refNew[py.Value](%k.9)
+      %list.4 : py.Value = py.listComp(%call.14) ^propagate.0() {
+        each.3(%out.3 : py.ListAcc, %item.4 : py.Value):
+          %set.18 : base.Unit = base.refSet[py.Value](%k.cell.3, %item.4)
+          %append.3 : base.Unit = py.compAppend(%out.3) ^propagate.7() {
+            elt.3():
+              %k.10 : py.Value = base.refGet[py.Value](%k.cell.3)
+              %k.11 : py.Value = py.requireDefined(%k.10, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.8()
+              %__name__.4 : py.Value = py.attr(%k.11, "__name__") ^propagate.8()
+              %ok.6 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.4)
+              ret(%ok.6)
+            propagate.8(%exc.17 : py.Value):
+              %exc.18 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.17)
+              ret(%exc.18)
+          }
+          %unit.3 : base.Unit = base.unit
+          %ok.7 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.3)
+          ret(%ok.7)
+        propagate.7(%exc.19 : py.Value):
+          %exc.20 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.19)
+          ret(%exc.20)
+      }
+      %M.2 : py.Value = py.loadGlobal("s372_type_mro", "M") ^propagate.0()
+      %mro.8 : py.Value = py.attr(%M.2, "mro") ^propagate.0()
+      %C.2 : py.Value = py.loadGlobal("s372_type_mro", "C") ^propagate.0()
+      %tuple.24 : py.Value = py.mkTuple(%C.2)
+      %kwargs.23 : py.Value = py.mkKwargs
+      %call.15 : py.Value = py.call(%mro.8, %tuple.24, %kwargs.23) ^propagate.0()
+      %k.12 : py.Value = py.undef("k")
+      %k.cell.4 : base.Ref(py.Value) = base.refNew[py.Value](%k.12)
+      %list.5 : py.Value = py.listComp(%call.15) ^propagate.0() {
+        each.4(%out.4 : py.ListAcc, %item.5 : py.Value):
+          %set.19 : base.Unit = base.refSet[py.Value](%k.cell.4, %item.5)
+          %append.4 : base.Unit = py.compAppend(%out.4) ^propagate.9() {
+            elt.4():
+              %k.13 : py.Value = base.refGet[py.Value](%k.cell.4)
+              %k.14 : py.Value = py.requireDefined(%k.13, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.10()
+              %__name__.5 : py.Value = py.attr(%k.14, "__name__") ^propagate.10()
+              %ok.8 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.5)
+              ret(%ok.8)
+            propagate.10(%exc.21 : py.Value):
+              %exc.22 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.21)
+              ret(%exc.22)
+          }
+          %unit.4 : base.Unit = base.unit
+          %ok.9 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.4)
+          ret(%ok.9)
+        propagate.9(%exc.23 : py.Value):
+          %exc.24 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.23)
+          ret(%exc.24)
+      }
+      %tuple.25 : py.Value = py.mkTuple(%list.4, %list.5)
+      %kwargs.24 : py.Value = py.mkKwargs
+      %call.16 : py.Value = py.call(%print.4, %tuple.25, %kwargs.24) ^propagate.0()
+      %print.5 : py.Value = py.loadGlobal("s372_type_mro", "print") ^propagate.0()
+      %C.3 : py.Value = py.loadGlobal("s372_type_mro", "C") ^propagate.0()
+      %via_super.0 : py.Value = py.attr(%C.3, "via_super") ^propagate.0()
+      %tuple.26 : py.Value = py.mkTuple
+      %kwargs.25 : py.Value = py.mkKwargs
+      %call.17 : py.Value = py.call(%via_super.0, %tuple.26, %kwargs.25) ^propagate.0()
+      %k.15 : py.Value = py.undef("k")
+      %k.cell.5 : base.Ref(py.Value) = base.refNew[py.Value](%k.15)
+      %list.6 : py.Value = py.listComp(%call.17) ^propagate.0() {
+        each.5(%out.5 : py.ListAcc, %item.6 : py.Value):
+          %set.20 : base.Unit = base.refSet[py.Value](%k.cell.5, %item.6)
+          %append.5 : base.Unit = py.compAppend(%out.5) ^propagate.11() {
+            elt.5():
+              %k.16 : py.Value = base.refGet[py.Value](%k.cell.5)
+              %k.17 : py.Value = py.requireDefined(%k.16, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.12()
+              %__name__.6 : py.Value = py.attr(%k.17, "__name__") ^propagate.12()
+              %ok.10 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.6)
+              ret(%ok.10)
+            propagate.12(%exc.25 : py.Value):
+              %exc.26 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.25)
+              ret(%exc.26)
+          }
+          %unit.5 : base.Unit = base.unit
+          %ok.11 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.5)
+          ret(%ok.11)
+        propagate.11(%exc.27 : py.Value):
+          %exc.28 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.27)
+          ret(%exc.28)
+      }
+      %tuple.27 : py.Value = py.mkTuple(%list.6)
+      %kwargs.26 : py.Value = py.mkKwargs
+      %call.18 : py.Value = py.call(%print.5, %tuple.27, %kwargs.26) ^propagate.0()
+      %print.6 : py.Value = py.loadGlobal("s372_type_mro", "print") ^propagate.0()
+      %bool.0 : py.Value = py.loadGlobal("s372_type_mro", "bool") ^propagate.0()
+      %mro.9 : py.Value = py.attr(%bool.0, "mro") ^propagate.0()
+      %tuple.28 : py.Value = py.mkTuple
+      %kwargs.27 : py.Value = py.mkKwargs
+      %call.19 : py.Value = py.call(%mro.9, %tuple.28, %kwargs.27) ^propagate.0()
+      %k.18 : py.Value = py.undef("k")
+      %k.cell.6 : base.Ref(py.Value) = base.refNew[py.Value](%k.18)
+      %list.7 : py.Value = py.listComp(%call.19) ^propagate.0() {
+        each.6(%out.6 : py.ListAcc, %item.7 : py.Value):
+          %set.21 : base.Unit = base.refSet[py.Value](%k.cell.6, %item.7)
+          %append.6 : base.Unit = py.compAppend(%out.6) ^propagate.13() {
+            elt.6():
+              %k.19 : py.Value = base.refGet[py.Value](%k.cell.6)
+              %k.20 : py.Value = py.requireDefined(%k.19, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.14()
+              %__name__.7 : py.Value = py.attr(%k.20, "__name__") ^propagate.14()
+              %ok.12 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.7)
+              ret(%ok.12)
+            propagate.14(%exc.29 : py.Value):
+              %exc.30 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.29)
+              ret(%exc.30)
+          }
+          %unit.6 : base.Unit = base.unit
+          %ok.13 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.6)
+          ret(%ok.13)
+        propagate.13(%exc.31 : py.Value):
+          %exc.32 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.31)
+          ret(%exc.32)
+      }
+      %type.2 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %mro.10 : py.Value = py.attr(%type.2, "mro") ^propagate.0()
+      %type.3 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %tuple.29 : py.Value = py.mkTuple(%type.3)
+      %kwargs.28 : py.Value = py.mkKwargs
+      %call.20 : py.Value = py.call(%mro.10, %tuple.29, %kwargs.28) ^propagate.0()
+      %k.21 : py.Value = py.undef("k")
+      %k.cell.7 : base.Ref(py.Value) = base.refNew[py.Value](%k.21)
+      %list.8 : py.Value = py.listComp(%call.20) ^propagate.0() {
+        each.7(%out.7 : py.ListAcc, %item.8 : py.Value):
+          %set.22 : base.Unit = base.refSet[py.Value](%k.cell.7, %item.8)
+          %append.7 : base.Unit = py.compAppend(%out.7) ^propagate.15() {
+            elt.7():
+              %k.22 : py.Value = base.refGet[py.Value](%k.cell.7)
+              %k.23 : py.Value = py.requireDefined(%k.22, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.16()
+              %__name__.8 : py.Value = py.attr(%k.23, "__name__") ^propagate.16()
+              %ok.14 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.8)
+              ret(%ok.14)
+            propagate.16(%exc.33 : py.Value):
+              %exc.34 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.33)
+              ret(%exc.34)
+          }
+          %unit.7 : base.Unit = base.unit
+          %ok.15 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.7)
+          ret(%ok.15)
+        propagate.15(%exc.35 : py.Value):
+          %exc.36 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.35)
+          ret(%exc.36)
+      }
+      %tuple.30 : py.Value = py.mkTuple(%list.7, %list.8)
+      %kwargs.29 : py.Value = py.mkKwargs
+      %call.21 : py.Value = py.call(%print.6, %tuple.30, %kwargs.29) ^propagate.0()
+      %clo.10 : py.Value = py.mkClosure[[]](@|s372_type_mro.<lambda>.2|, "<lambda>", "s372_type_mro")
+      %clo.11 : py.Value = py.mkClosure[[]](@|s372_type_mro.<lambda>.3|, "<lambda>", "s372_type_mro")
+      %tuple.31 : py.Value = py.mkTuple(%clo.10, %clo.11)
+      %iter.1 : py.Value = py.getIter(%tuple.31) ^propagate.0()
+      jump ^head.1()
+    head.1():
+      %item.9 : py.Value = py.next(%iter.1) ^stop.1()
+      %f.cell.1 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "f")
+      %set.23 : base.Unit = base.refSet[py.Value](%f.cell.1, %item.9)
+      %f.1 : py.Value = py.loadGlobal("s372_type_mro", "f") ^catch.1()
+      %tuple.32 : py.Value = py.mkTuple
+      %kwargs.30 : py.Value = py.mkKwargs
+      %call.22 : py.Value = py.call(%f.1, %tuple.32, %kwargs.30) ^catch.1()
+      jump ^join.1()
+    catch.1(%exc.37 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.37)
+      %TypeError.1 : py.Value = py.loadGlobal("s372_type_mro", "TypeError") ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.37, %TypeError.1) ^unwind.1()
+      branch(%match.1) ^except.1() ^next.1()
+    except.1():
+      %e.cell.3 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.24 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.37)
+      %print.7 : py.Value = py.loadGlobal("s372_type_mro", "print") ^clear.1()
+      %str.11 : py.Value = py.strLit("TypeError")
+      %e.11 : py.Value = py.loadGlobal("s372_type_mro", "e") ^clear.1()
+      %tuple.33 : py.Value = py.mkTuple(%str.11, %e.11)
+      %kwargs.31 : py.Value = py.mkKwargs
+      %call.23 : py.Value = py.call(%print.7, %tuple.33, %kwargs.31) ^clear.1()
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %e.12 : py.Value = py.undef("e")
+      %e.cell.4 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.25 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.12)
+      jump ^join.1()
+    clear.1(%exc.38 : py.Value):
+      %e.13 : py.Value = py.undef("e")
+      %e.cell.5 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.26 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.13)
+      jump ^unwind.1(%exc.38)
+    next.1():
+      jump ^unwind.1(%exc.37)
+    unwind.1(%exc.39 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^raised.1(%exc.39)
+    join.1():
+      jump ^head.1()
+    stop.1(%exc.40 : py.Value):
+      %done.1 : base.Bool = py.isStopIteration(%exc.40)
+      branch(%done.1) ^normal.1() ^raised.1(%exc.40)
+    normal.1():
+      %comp.3 : py.Completion = py.completionNormal
+      jump ^done.1(%comp.3)
+    raised.1(%exc.41 : py.Value):
+      %comp.4 : py.Completion = py.completionRaise(%exc.41)
+      jump ^done.1(%comp.4)
+    done.1(%comp.5 : py.Completion):
+      py.Completion.case(%comp.5) ^exit.1() ^unreachable.3() ^propagate.0() ^unreachable.4() ^unreachable.5()
+    unreachable.3(%val.1 : py.Value):
+      unreachable
+    unreachable.4():
+      unreachable
+    unreachable.5():
+      unreachable
+    exit.1():
+      %B.5 : py.Value = py.loadGlobal("s372_type_mro", "B") ^catch.2()
+      %mro.11 : py.Value = py.attr(%B.5, "mro") ^catch.2()
+      %int.1 : py.Value = py.intLit(1)
+      %tuple.34 : py.Value = py.mkTuple(%int.1)
+      %kwargs.32 : py.Value = py.mkKwargs
+      %call.24 : py.Value = py.call(%mro.11, %tuple.34, %kwargs.32) ^catch.2()
+      jump ^join.2()
+    catch.2(%exc.42 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.42)
+      %TypeError.2 : py.Value = py.loadGlobal("s372_type_mro", "TypeError") ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.42, %TypeError.2) ^unwind.2()
+      branch(%match.2) ^except.2() ^next.2()
+    except.2():
+      %e.cell.6 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.27 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.42)
+      %print.8 : py.Value = py.loadGlobal("s372_type_mro", "print") ^clear.2()
+      %str.12 : py.Value = py.strLit("TypeError")
+      %e.14 : py.Value = py.loadGlobal("s372_type_mro", "e") ^clear.2()
+      %tuple.35 : py.Value = py.mkTuple(%str.12, %e.14)
+      %kwargs.33 : py.Value = py.mkKwargs
+      %call.25 : py.Value = py.call(%print.8, %tuple.35, %kwargs.33) ^clear.2()
+      %pop.4 : base.Unit = py.popExcept(%prev.2)
+      %e.15 : py.Value = py.undef("e")
+      %e.cell.7 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.28 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.15)
+      jump ^join.2()
+    clear.2(%exc.43 : py.Value):
+      %e.16 : py.Value = py.undef("e")
+      %e.cell.8 : base.Ref(py.Value) = py.globalCell("s372_type_mro", "e")
+      %set.29 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.16)
+      jump ^unwind.2(%exc.43)
+    next.2():
+      jump ^unwind.2(%exc.42)
+    unwind.2(%exc.44 : py.Value):
+      %pop.5 : base.Unit = py.popExcept(%prev.2)
+      jump ^propagate.0(%exc.44)
+    join.2():
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.45 : py.Value):
+      %exc.46 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.45)
+      ret(%exc.46)
+  }
+  func @|s372_type_mro.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["A"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%mro.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.<lambda>.1|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%mro.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.X.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("X")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.Y.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["X"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Y")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.Z.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["X"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Z")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.D.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["Y", "Z"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.M.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "via_super", binding = "def"}]]
+
+    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("M")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s372_type_mro.M.via_super, "via_super", "s372_type_mro", %__class__.cell.0)
+      %str.4 : py.Value = py.strLit("via_super")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__class__.0 : py.Value = py.undef(".class being created")
+      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["D"]]
+    #[py.keywords = [{name = "metaclass", value = "M"}]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s372_type_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.<lambda>.2|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %M.0 : py.Value = py.loadGlobal("s372_type_mro", "M") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%M.0, "mro") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%mro.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s372_type_mro.<lambda>.3|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s372_type_mro", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%int.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.1 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.1)
+      %call.0 : py.Value = py.call(%mro.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s372_type_mro.M.via_super(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "M.via_super", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%cls.cell.0, %cls.2)
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s372_type_mro", "super") ^propagate.0()
+      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %cls.3 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.4 : py.Value = py.requireDefined(%cls.3, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.1, %cls.4)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
+      %mro.0 : py.Value = py.attr(%super.1, "mro") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%mro.0, %tuple.0, %kwargs.2) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

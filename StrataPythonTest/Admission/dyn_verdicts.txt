@@ -791,6 +791,7 @@ s368_sym_hash_member | reject | unmodelled-dunder
 s369_sym_hash_member_second | reject | unmodelled-dunder
 s36_rich_twice | reject | global-nonlocal, unmodelled-builtin, user-equality
 s370_long_class_name_write | admit
+s372_type_mro | reject | computed-base, dynamic-code, identity, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s37_rich_once | reject | global-nonlocal, unmodelled-builtin, user-equality
 s38_seq_order_raw | admit
 s39_len_overflow | admit

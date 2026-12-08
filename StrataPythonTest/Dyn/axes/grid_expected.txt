@@ -4245,7 +4245,7 @@ d_type___or__ | agree
 d_type___repr__ | agree
 d_type___ror__ | agree
 d_type___setattr__ | gap | built-in method type.__setattr__ is not modelled yet
-d_type_mro | gap | built-in method type.mro is not modelled yet
+d_type_mro | agree
 d_zip___getattribute__ | gap | built-in method zip.__getattribute__ is not modelled yet
 d_zip___iter__ | agree
 d_zip___next__ | agree

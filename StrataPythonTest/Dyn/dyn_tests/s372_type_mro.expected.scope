@@ -1,0 +1,72 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  print: global implicit (referenced)
+  int: global implicit (referenced)
+  type: global implicit (referenced)
+  f: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  X: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  D: local (assigned, referenced)
+  list: global implicit (referenced)
+  M: local (assigned, referenced)
+  C: local (assigned, referenced)
+  bool: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+  class B
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  lambda <lambda>
+    type: global implicit (referenced)
+  lambda <lambda>
+    type: global implicit (referenced)
+  class X
+  class Y
+  class Z
+  class D
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  class M (needs __class__ cell)
+    via_super: local (assigned)
+    function M.via_super
+      params: cls
+      cls: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class C
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  lambda <lambda>
+    M: global implicit (referenced)
+  lambda <lambda>
+    type: global implicit (referenced)

@@ -4566,12 +4566,14 @@ An instance's slot values are made by `Prim.slotValues`, which compiles to a loo
 of the classes (`c3Tail`) finds a class among the classes numbered so far with the record's
 `segFirstFalseIdxA` and `PyPure.identicalFast?`, and numbers the classes of each base's MRO and the
 bases with `segFoldA`; a base that is not in its own MRO stops with a gap, so its step is never
-taken by the fold's loop. So a class with 100,000 `__slots__` and an instance of it, a chain of 999
-classes (the longest that the model follows) and a class with 300 bases run within 8 MB of native
-stack. SemScaleTest runs the class with 100,000 slots, the four errors of an item of `__slots__`
-after 50,000 names, a chain of 300 classes and the class with 300 bases with 8 MB, and the chain of
-999 classes when `SEM_SCALE` is set. The numbering still takes time quadratic in the length of the
-MRO for each class statement.
+taken by the fold's loop. A class with one base takes its base's MRO without numbering it; only a
+class with two or more bases is numbered. So a class with 100,000 `__slots__` and an instance of
+it, a chain of 999 classes (the longest that the model follows), a class with 300 bases, and a
+class with two bases whose first base ends a chain of 300 classes run within 8 MB of native stack.
+SemScaleTest runs the class with 100,000 slots, the four errors of an item of `__slots__` after
+50,000 names, a chain of 300 classes, the class with 300 bases and the class with two bases with
+8 MB, and the chain of 999 classes when `SEM_SCALE` is set. The numbering still takes time
+quadratic in the length of the MRO for each class statement with two or more bases.
 
 Other loops of the rules over a large value, whose steps make no request, may still use native
 stack for each member and overflow 8 MB, e.g. a loop over the MRO that the call `C()` runs when

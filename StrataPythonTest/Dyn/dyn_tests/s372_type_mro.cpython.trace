@@ -1,0 +1,27 @@
+--- stdout 550
+['B', 'A', 'object'] ['int', 'object']
+list False
+TypeError descriptor 'mro' for 'type' objects doesn't apply to a 'int' object
+TypeError unbound method type.mro() needs an argument
+['D', 'Y', 'Z', 'X', 'object'] True
+['C', 'D', 'Y', 'Z', 'X', 'object'] ['C', 'D', 'Y', 'Z', 'X', 'object']
+['C', 'D', 'Y', 'Z', 'X', 'object']
+['bool', 'int', 'object'] ['type', 'object']
+TypeError unbound method type.mro() needs an argument
+TypeError descriptor 'mro' for 'type' objects doesn't apply to a 'int' object
+TypeError B.mro() takes no arguments (1 given)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+X = <class 'X'>
+Y = <class 'Y'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
