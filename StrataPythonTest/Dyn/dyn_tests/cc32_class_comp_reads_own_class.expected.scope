@@ -1,0 +1,49 @@
+module
+  __class__: local (assigned)
+  C: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  class C
+    a: local (assigned)
+    b: local (assigned)
+    UnboundLocalError: global implicit (referenced)
+    e: local (assigned)
+    __class__: cell (assigned, comp_iter, comp_cell)
+    _: local (assigned, comp_iter)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __class__: cell (assigned, comp_iter)
+      lambda C.<lambda>
+        __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+  function f
+    params: __class__
+    __class__: cell (parameter)
+    D: local (assigned, referenced)
+    class f.<locals>.D
+      z: local (assigned)
+      __class__: free (referenced)
+      xs: local (assigned)
+      ys: local (assigned)
+      _: local (assigned, comp_iter)
+      inlined comprehension f.<locals>.D.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+      inlined comprehension f.<locals>.D.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        inlined comprehension f.<locals>.D.<listcomp>.<listcomp>
+          params: .0
+          .0: local (parameter)
+          _: local (assigned, comp_iter)
+          __class__: free (referenced)
+diagnostics:
+  unsupported at 9:12-9:37: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported
+  unsupported at 16:13-16:38: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported
+  unsupported at 17:13-17:54: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported

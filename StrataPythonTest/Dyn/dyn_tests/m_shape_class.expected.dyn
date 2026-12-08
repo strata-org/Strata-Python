@@ -590,21 +590,20 @@ module m_shape_class {
   }
   func @m_shape_class.Point.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.cell.0 : py.CellObj = py.mkCell
       %x.0 : py.Value = py.undef("x")
       %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
       %y.0 : py.Value = py.undef("y")
       %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
       %later.0 : py.Value = py.undef("later")
       %later.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%later.0)
-      %self.1 : py.Value = py.undef("self")
+      %self.0 : py.Value = py.undef("self")
       %x.1 : py.Value = py.undef("x")
       %y.1 : py.Value = py.undef("y")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %x.1, %y.1)
+      %defaults.0 : py.Value = py.mkTuple(%self.0, %x.1, %y.1)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Point.__init__", 0, 3, false, false, "self", "x", "y") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
       %x.2 : py.Value = py.tupleGet(%bound.0, 1)
       %set.1 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.2)
       %y.2 : py.Value = py.tupleGet(%bound.0, 2)
@@ -613,9 +612,9 @@ module m_shape_class {
     start.0():
       %x.3 : py.Value = base.refGet[py.Value](%x.cell.0)
       %x.4 : py.Value = py.requireDefined(%x.3, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.5 : base.Unit = py.setAttr(%self.4, "x", %x.4) ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.5 : base.Unit = py.setAttr(%self.3, "x", %x.4) ^propagate.0()
       %y.3 : py.Value = base.refGet[py.Value](%y.cell.0)
       %y.4 : py.Value = py.requireDefined(%y.3, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.0()
       %float.0 : py.Value = py.floatLit(0.0)
@@ -624,26 +623,26 @@ module m_shape_class {
       %tuple.1 : py.Value = py.mkTuple(%y.4, %tuple.0)
       %unpack.0 : py.Value = py.unpackSeq(%tuple.1, 2) ^propagate.0()
       %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
-      %self.5 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.6 : py.Value = py.requireDefined(%self.5, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %y.5 : base.Unit = py.setAttr(%self.6, "y", %elem.0) ^propagate.0()
+      %self.4 : py.Value = py.cellGet(%self.cell.0)
+      %self.5 : py.Value = py.requireDefined(%self.4, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %y.5 : base.Unit = py.setAttr(%self.5, "y", %elem.0) ^propagate.0()
       %elem.1 : py.Value = py.tupleGet(%unpack.0, 1)
       %unpack.1 : py.Value = py.unpackSeq(%elem.1, 2) ^propagate.0()
       %elem.2 : py.Value = py.tupleGet(%unpack.1, 0)
-      %self.7 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.8 : py.Value = py.requireDefined(%self.7, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %z.0 : base.Unit = py.setAttr(%self.8, "z", %elem.2) ^propagate.0()
+      %self.6 : py.Value = py.cellGet(%self.cell.0)
+      %self.7 : py.Value = py.requireDefined(%self.6, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %z.0 : base.Unit = py.setAttr(%self.7, "z", %elem.2) ^propagate.0()
       %elem.3 : py.Value = py.tupleGet(%unpack.1, 1)
-      %self.9 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.10 : py.Value = py.requireDefined(%self.9, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %_Point__tag.0 : base.Unit = py.setAttr(%self.10, "_Point__tag", %elem.3) ^propagate.0()
-      %self.11 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.12 : py.Value = py.requireDefined(%self.11, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.6 : py.Value = py.attr(%self.12, "x") ^propagate.0()
+      %self.8 : py.Value = py.cellGet(%self.cell.0)
+      %self.9 : py.Value = py.requireDefined(%self.8, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %_Point__tag.0 : base.Unit = py.setAttr(%self.9, "_Point__tag", %elem.3) ^propagate.0()
+      %self.10 : py.Value = py.cellGet(%self.cell.0)
+      %self.11 : py.Value = py.requireDefined(%self.10, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.6 : py.Value = py.attr(%self.11, "x") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %iAdd.0 : py.Value = py.iAdd(%x.6, %int.0) ^propagate.0()
-      %x.7 : base.Unit = py.setAttr(%self.12, "x", %iAdd.0) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m_shape_class.Point.__init__.later, "later", "m_shape_class", %self.cell.0)
+      %x.7 : base.Unit = py.setAttr(%self.11, "x", %iAdd.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@m_shape_class.Point.__init__.later, "later", "m_shape_class", %self.cell.0)
       %set.3 : base.Unit = base.refSet[py.Value](%later.cell.0, %clo.0)
       %later.1 : py.Value = base.refGet[py.Value](%later.cell.0)
       %later.2 : py.Value = py.requireDefined(%later.1, "later", "UnboundLocalError", "cannot access local variable 'later' where it is not associated with a value") ^propagate.0()
@@ -733,22 +732,21 @@ module m_shape_class {
   }
   func @m_shape_class.More.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.cell.0 : py.CellObj = py.mkCell
       %later.0 : py.Value = py.undef("later")
       %later.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%later.0)
-      %self.1 : py.Value = py.undef("self")
-      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %self.0 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "More.__init__", 0, 1, false, false, "self") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(1)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %_More__hidden.0 : base.Unit = py.setAttr(%self.4, "_More__hidden", %int.0) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m_shape_class.More.__init__.later, "later", "m_shape_class", %self.cell.0)
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %_More__hidden.0 : base.Unit = py.setAttr(%self.3, "_More__hidden", %int.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@m_shape_class.More.__init__.later, "later", "m_shape_class", %self.cell.0)
       %set.1 : base.Unit = base.refSet[py.Value](%later.cell.0, %clo.0)
       %later.1 : py.Value = base.refGet[py.Value](%later.cell.0)
       %later.2 : py.Value = py.requireDefined(%later.1, "later", "UnboundLocalError", "cannot access local variable 'later' where it is not associated with a value") ^propagate.0()
@@ -845,14 +843,14 @@ module m_shape_class {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_class.Point.__init__.later(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_class.Point.__init__.later(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Point.__init__.<locals>.later", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(1)
-      %self.0 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.0 : py.Value = py.cellGet(%self.cell.0)
       %self.1 : py.Value = py.requireDefined(%self.0, "self", "NameError", "cannot access free variable 'self' where it is not associated with a value in enclosing scope") ^propagate.0()
       %w.0 : base.Unit = py.setAttr(%self.1, "w", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
@@ -862,14 +860,14 @@ module m_shape_class {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_class.More.__init__.later(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_class.More.__init__.later(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "More.__init__.<locals>.later", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(2)
-      %self.0 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.0 : py.Value = py.cellGet(%self.cell.0)
       %self.1 : py.Value = py.requireDefined(%self.0, "self", "NameError", "cannot access free variable 'self' where it is not associated with a value in enclosing scope") ^propagate.0()
       %w.0 : base.Unit = py.setAttr(%self.1, "w", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit

@@ -13,22 +13,47 @@ def f(n, flag):
         loop_invariant(lambda: i <= n)
         while i < n:
             i += 1
+    else:
+        loop_invariant(lambda: i <= n)
+        while i < n:
+            i += 1
     try:
         loop_invariant(lambda: i >= 0)
         while i > 0:
             i -= 1
+        if flag:
+            raise ValueError
+    except ValueError:
+        loop_invariant(lambda: i <= n)
+        while i < n:
+            i += 1
+    else:
+        loop_invariant(lambda: i <= n)
+        while i < n:
+            i += 1
     finally:
-        pass
+        loop_invariant(lambda: i == n)
+        while i > n:
+            i -= 1
     with Ctx():
         loop_invariant(lambda: i <= n)
         while i < n:
             i += 1
     for k in range(1):
-        pass
+        loop_invariant(lambda: i <= n)
+        while i < n:
+            i += 1
+    else:
+        loop_invariant(lambda: i == n)
+        while i < n:
+            i += 1
+    j = 0
+    while j < 1:
+        j += 1
     else:
         loop_invariant(lambda: i == n)
         while i < n:
             i += 1
     return i
 
-print(f(2, True))
+print(f(2, True), f(2, False))

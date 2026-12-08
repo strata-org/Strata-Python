@@ -5,6 +5,32 @@ c4_continue_finally | agree
 c5_body_finally_vs_loop_exit | agree
 c6_body_raise | agree
 c7_with_return | agree
+cc01_cell_sharing | agree
+cc02_empty_cells | agree
+cc03_except_as | agree
+cc04_comp_cells | agree
+cc05_local_named_class | agree
+cc06_class_comp_cells | agree
+cc10_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc11_comp_rebinds_free_inner | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc12_comp_rebinds_nonlocal | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc13_comp_rebinds_free_method | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc14_comp_rebinds_free_class | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc15_nested_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc16_nested_comp_rebinds_free_outer | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc18_comp_rebinds_free_agrees | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc20_class_comp_cell_method | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc21_class_comp_cell_lambda | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc22_class_comp_cell_nested_class | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc23_class_comp_cell_method_first | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc24_class_comp_cell_method_inner | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc25_class_comp_cell_nonlocal | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc26_class_two_comps | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
+cc27_classdict_closure | gap | the translator does not support a use of a class's __classdict__ cell
+cc28_class_comp_lambda_class | gap | the translator does not support reading '__class__' or 'super' in a scope nested in a class-body comprehension
+cc29_class_comp_lambda_class_param | gap | the translator does not support reading '__class__' or 'super' in a scope nested in a class-body comprehension
+cc32_class_comp_reads_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
+cc33_class_comp_class_agrees | agree
 dict_direct_path | agree
 dom | agree
 e01_nonlocal_unbound | syntax
@@ -425,6 +451,8 @@ p48_walrus_targets | agree
 p49_super_nested_comp | agree
 p50_free_nested_comp | agree
 p51_comp_clauses | agree
+p53_classdict_read | gap | the translator does not support a use of a class's __classdict__ cell
+p54_classdict_ordinary | agree
 rr01_handler_param | agree
 rr02_merges | agree
 rr03_frame_lambda | gap | CPython's output is compared only up to its first 0 characters

@@ -1,0 +1,22 @@
+--- stdout 605
+NameError cannot access free variable 'x' where it is not associated with a value in enclosing scope
+1
+UnboundLocalError cannot access local variable 'x' where it is not associated with a value
+2
+NameError cannot access free variable 'x' where it is not associated with a value in enclosing scope
+UnboundLocalError cannot access local variable 'x' where it is not associated with a value
+4
+NameError cannot access free variable 'y' where it is not associated with a value in enclosing scope
+UnboundLocalError cannot access local variable 'y' where it is not associated with a value
+(2, (2,), 6, {'z': 7})
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+deleted = <function object>
+free_read = <function object>
+nonlocal_del = <function object>
+own_read = <function object>
+param = <function object>

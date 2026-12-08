@@ -14,8 +14,10 @@ module top
       self: local (parameter)
   function f
     Ctx: global implicit (referenced)
+    ValueError: global implicit (referenced)
     flag: local (parameter, referenced)
     i: cell (assigned, referenced)
+    j: local (assigned, referenced)
     k: local (assigned)
     loop_invariant: global implicit (referenced)
     n: cell (parameter, referenced)
@@ -25,10 +27,28 @@ module top
       n: free (referenced)
     function lambda
       i: free (referenced)
+      n: free (referenced)
+    function lambda
+      i: free (referenced)
     function lambda
       i: free (referenced)
       n: free (referenced)
     function lambda
       i: free (referenced)
       n: free (referenced)
-qualnames: Ctx, Ctx.__enter__, Ctx.__exit__, f, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>
+    function lambda
+      i: free (referenced)
+      n: free (referenced)
+    function lambda
+      i: free (referenced)
+      n: free (referenced)
+    function lambda
+      i: free (referenced)
+      n: free (referenced)
+    function lambda
+      i: free (referenced)
+      n: free (referenced)
+    function lambda
+      i: free (referenced)
+      n: free (referenced)
+qualnames: Ctx, Ctx.__enter__, Ctx.__exit__, f, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>

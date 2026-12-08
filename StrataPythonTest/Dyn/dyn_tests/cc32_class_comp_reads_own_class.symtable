@@ -1,0 +1,24 @@
+module top
+  C: local (assigned, referenced)
+  __class__: local (assigned)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  class C
+    UnboundLocalError: global implicit (referenced)
+    _: local (assigned, comp_iter)
+    __class__: cell (assigned, comp_iter, comp_cell)
+    a: local (assigned)
+    b: local (assigned)
+    e: local (assigned)
+    function lambda
+      __class__: free (referenced)
+  function f
+    D: local (assigned, referenced)
+    __class__: cell (parameter)
+    class D
+      _: local (assigned, comp_iter)
+      __class__: free (referenced)
+      xs: local (assigned)
+      ys: local (assigned)
+      z: local (assigned)
+qualnames: C, C.<lambda>, f, f.<locals>.D

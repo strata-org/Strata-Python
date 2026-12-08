@@ -1,0 +1,24 @@
+module
+  test: local (assigned, referenced)
+  function test
+    params: __class__
+    __class__: local (parameter)
+    C: local (assigned, referenced)
+    print: global implicit (referenced)
+    class test.<locals>.C (needs __class__ cell)
+      m: local (assigned)
+      fs: local (assigned)
+      _: local (assigned, comp_iter)
+      __class__: global implicit
+      function test.<locals>.C.m
+        params: self
+        self: local (parameter)
+        __class__: free (referenced)
+      inlined comprehension test.<locals>.C.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        lambda test.<locals>.C.<lambda>
+          __class__: free (referenced)
+diagnostics:
+  unsupported at 7:13-7:46: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported

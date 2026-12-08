@@ -22,14 +22,34 @@ module
     flag: local (parameter, referenced)
     i: cell (assigned, referenced)
     loop_invariant: global implicit (referenced)
+    ValueError: global implicit (referenced)
     Ctx: global implicit (referenced)
     k: local (assigned)
     range: global implicit (referenced)
+    j: local (assigned, referenced)
     lambda f.<locals>.<lambda>
       i: free (referenced)
       n: free (referenced)
     lambda f.<locals>.<lambda>
       i: free (referenced)
+      n: free (referenced)
+    lambda f.<locals>.<lambda>
+      i: free (referenced)
+    lambda f.<locals>.<lambda>
+      i: free (referenced)
+      n: free (referenced)
+    lambda f.<locals>.<lambda>
+      i: free (referenced)
+      n: free (referenced)
+    lambda f.<locals>.<lambda>
+      i: free (referenced)
+      n: free (referenced)
+    lambda f.<locals>.<lambda>
+      i: free (referenced)
+      n: free (referenced)
+    lambda f.<locals>.<lambda>
+      i: free (referenced)
+      n: free (referenced)
     lambda f.<locals>.<lambda>
       i: free (referenced)
       n: free (referenced)

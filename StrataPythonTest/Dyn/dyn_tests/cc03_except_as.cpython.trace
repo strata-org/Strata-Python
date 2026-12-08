@@ -1,0 +1,15 @@
+--- stdout 428
+('NameError', "cannot access free variable 'e' where it is not associated with a value in enclosing scope")
+('ValueError', ('NameError', "cannot access free variable 'e' where it is not associated with a value in enclosing scope"))
+('UnboundLocalError', "cannot access local variable 'e' where it is not associated with a value")
+('UnboundLocalError', "cannot access local variable 'e' where it is not associated with a value")
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+h = <function object>
+outer = <function object>
+outer2 = <function object>

@@ -1,0 +1,57 @@
+module
+  binds: local (assigned, referenced)
+  print: global implicit (referenced)
+  x: global explicit (assigned, declared_global)
+  declares_global: local (assigned, referenced)
+  C: local (assigned, referenced)
+  function binds
+    x: cell (assigned)
+    C: local (assigned, referenced)
+    class binds.<locals>.C
+      fs: local (assigned)
+      range: global implicit (referenced)
+      x: local (assigned, free_class, comp_cell)
+      m: local (assigned)
+      inlined comprehension binds.<locals>.C.<listcomp>
+        params: .0
+        .0: local (parameter)
+        x: cell (assigned, comp_iter)
+        lambda binds.<locals>.C.<lambda>
+          x: free (referenced)
+      function binds.<locals>.C.m
+        params: self
+        self: local (parameter)
+        x: free (referenced)
+  function declares_global
+    x: cell (assigned, referenced)
+    C: local (assigned, referenced)
+    class declares_global.<locals>.C
+      x: global explicit (declared_global, free_class, comp_cell)
+      fs: local (assigned)
+      range: global implicit (referenced)
+      m: local (assigned)
+      inlined comprehension declares_global.<locals>.C.<listcomp>
+        params: .0
+        .0: local (parameter)
+        x: cell (assigned, comp_iter)
+        lambda declares_global.<locals>.C.<lambda>
+          x: free (referenced)
+      function declares_global.<locals>.C.m
+        params: self
+        self: local (parameter)
+        x: free (referenced)
+  class C
+    fs: local (assigned)
+    range: global implicit (referenced)
+    m: local (assigned)
+    x: cell (assigned, comp_iter, comp_cell)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      x: cell (assigned, comp_iter)
+      lambda C.<lambda>
+        x: free (referenced)
+    function C.m
+      params: self
+      self: local (parameter)
+      x: global implicit (referenced)

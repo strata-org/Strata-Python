@@ -1,0 +1,47 @@
+module top
+  f: local (assigned, referenced)
+  fs: local (assigned, referenced)
+  nested: local (assigned, referenced)
+  print: global implicit (referenced)
+  range: global implicit (referenced)
+  reads_itself: local (assigned, referenced)
+  runs: local (assigned, referenced)
+  x: local (assigned, referenced, comp_cell)
+  function f
+    fs: local (assigned, referenced)
+    g: local (assigned, referenced)
+    h: local (assigned, referenced, comp_iter)
+    range: global implicit (referenced)
+    x: cell (assigned, referenced, comp_cell)
+    function lambda
+      x: free (referenced)
+    function lambda
+      x: free (referenced)
+  function runs
+    h: local (assigned, referenced, comp_iter)
+    i: local (assigned, referenced)
+    out: local (assigned, referenced)
+    r: local (assigned, referenced, comp_iter)
+    range: global implicit (referenced)
+    y: cell (assigned, comp_iter, comp_cell)
+    function lambda
+      y: free (referenced)
+  function nested
+    r: local (assigned, referenced)
+    range: global implicit (referenced)
+    x: cell (assigned, comp_iter, comp_cell)
+    function lambda
+      x: free (referenced)
+  function reads_itself
+    Exception: global implicit (referenced)
+    _: local (assigned, comp_iter)
+    e: local (assigned, referenced)
+    print: global implicit (referenced)
+    range: global implicit (referenced)
+    type: global implicit (referenced)
+    x: cell (assigned, referenced, comp_iter, comp_cell)
+    function lambda
+      x: free (referenced)
+  function lambda
+    x: free (referenced)
+qualnames: <lambda>, f, f.<locals>.<lambda>, f.<locals>.<lambda>, nested, nested.<locals>.<lambda>, reads_itself, reads_itself.<locals>.<lambda>, runs, runs.<locals>.<lambda>

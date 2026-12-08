@@ -33,8 +33,14 @@ li_nested_function 0 compared, 4 evaluations, 4 True
 li_closure_cell 0 compared, 4 evaluations, 4 True
 li_in_if_try_with 0 compared, 3 evaluations, 3 True
 li_in_if_try_with 1 compared, 3 evaluations, 3 True
-li_in_if_try_with 2 compared, 3 evaluations, 3 True
-li_in_if_try_with 3 compared, 1 evaluations, 1 True
+li_in_if_try_with 2 compared, 6 evaluations, 6 True
+li_in_if_try_with 3 compared, 3 evaluations, 3 True
+li_in_if_try_with 4 compared, 3 evaluations, 3 True
+li_in_if_try_with 5 compared, 2 evaluations, 2 True
+li_in_if_try_with 6 compared, 2 evaluations, 2 True
+li_in_if_try_with 7 compared, 2 evaluations, 2 True
+li_in_if_try_with 8 compared, 2 evaluations, 2 True
+li_in_if_try_with 9 compared, 2 evaluations, 2 True
 li_docstring_future 0 compared, 0 evaluations, 0 True, up to a gap
 li_only_loop_invariant 0 compared, 3 evaluations, 3 True
 li_e_false_entries 0 compared, 4 evaluations, 2 True

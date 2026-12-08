@@ -36,18 +36,17 @@ module li_nested_function {
   }
   func @li_nested_function.outer(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %n.1 : py.Value = py.undef("n")
-      %n.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%n.1)
+      %n.cell.0 : py.CellObj = py.mkCell
       %inner.0 : py.Value = py.undef("inner")
       %inner.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%inner.0)
-      %n.4 : py.Value = py.undef("n")
-      %defaults.0 : py.Value = py.mkTuple(%n.4)
+      %n.2 : py.Value = py.undef("n")
+      %defaults.0 : py.Value = py.mkTuple(%n.2)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "outer", 0, 1, false, false, "n") ^propagate.0()
-      %n.5 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%n.cell.0, %n.5)
+      %n.3 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%n.cell.0, %n.3)
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@li_nested_function.outer.inner, "inner", "li_nested_function", %n.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@li_nested_function.outer.inner, "inner", "li_nested_function", %n.cell.0)
       %set.1 : base.Unit = base.refSet[py.Value](%inner.cell.0, %clo.0)
       %inner.1 : py.Value = base.refGet[py.Value](%inner.cell.0)
       %inner.2 : py.Value = py.requireDefined(%inner.1, "inner", "UnboundLocalError", "cannot access local variable 'inner' where it is not associated with a value") ^propagate.0()
@@ -60,10 +59,10 @@ module li_nested_function {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @li_nested_function.outer.inner(%n.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @li_nested_function.outer.inner(%n.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
-    entry.0(%n.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%n.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %i.0 : py.Value = py.undef("i")
       %i.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%i.0)
       %defaults.0 : py.Value = py.mkTuple
@@ -89,7 +88,7 @@ module li_nested_function {
           %cond.0 : base.Bool = py.truthy(%ltE.0) ^fail.0()
           branch(%cond.0) ^cmp.0() ^fails.0()
         cmp.0():
-          %n.2 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.2 : py.Value = py.cellGet(%n.cell.0)
           %n.3 : py.Value = py.requireDefined(%n.2, "n", "NameError", "cannot access free variable 'n' where it is not associated with a value in enclosing scope") ^fail.0()
           %ltE.1 : py.Value = py.ltE(%i.2, %n.3) ^fail.0()
           %cond.1 : base.Bool = py.truthy(%ltE.1) ^fail.0()
@@ -103,7 +102,7 @@ module li_nested_function {
       }
       %i.3 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.4 : py.Value = py.requireDefined(%i.3, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
-      %n.4 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.4 : py.Value = py.cellGet(%n.cell.0)
       %n.5 : py.Value = py.requireDefined(%n.4, "n", "NameError", "cannot access free variable 'n' where it is not associated with a value in enclosing scope") ^raised.0()
       %lt.0 : py.Value = py.lt(%i.4, %n.5) ^raised.0()
       %cond.2 : base.Bool = py.truthy(%lt.0) ^raised.0()

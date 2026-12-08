@@ -25,10 +25,10 @@ py.isImmutableScalar | a contract operation: it appears only in contract clauses
 py.dictKeysWithin | a contract operation: it appears only in contract clauses, such as those of PySpec models, and in loop invariants' regions, and no grid case loads a PySpec model or states a loop invariant
 py.allIn | a contract operation: it appears only in contract clauses, such as those of PySpec models, and in loop invariants' regions, and no grid case loads a PySpec model or states a loop invariant
 py.anyIn | a contract operation: it appears only in contract clauses, such as those of PySpec models, and in loop invariants' regions, and no grid case loads a PySpec model or states a loop invariant
-py.mkCell | the translator doesn't emit it for Python source (no golden of the corpus has it)
-py.cellGet | the translator doesn't emit it for Python source (no golden of the corpus has it)
-py.cellSet | the translator doesn't emit it for Python source (no golden of the corpus has it)
-py.cellDel | the translator doesn't emit it for Python source (no golden of the corpus has it)
+py.mkCell | the translator emits it only for a variable that a closure captures, and no grid case captures a variable (the corpus programs cc01 to cc06 in dyn_tests run it)
+py.cellGet | the translator emits it only for a variable that a closure captures, and no grid case captures a variable (the corpus programs cc01 to cc06 in dyn_tests run it)
+py.cellSet | the translator emits it only for a variable that a closure captures, and no grid case captures a variable (the corpus programs cc01 to cc06 in dyn_tests run it)
+py.cellDel | the translator emits it only for a variable that a closure captures, and no grid case captures a variable (the corpus programs cc02 and cc03 in dyn_tests run it)
 base.callCode | the translator doesn't emit it for Python source (no golden of the corpus has it)
 base.cellLoc | the translator doesn't emit it for Python source (no golden of the corpus has it)
 base.old | it appears only in ensures clauses, such as those of PySpec models, and in loop invariants' regions, and no grid case loads a PySpec model or states a loop invariant

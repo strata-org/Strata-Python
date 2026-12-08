@@ -188,8 +188,9 @@ public environment Py extends Base where
   abbrev raising (a) := Except Value a
   /-- Raise, or produce a Python value: what a translated Python function returns. -/
   abbrev failing := raising Value
-  /-- A cell holding a Python value: what a local is, and what a closure captures.  It is
-  written with `refSet` and read with `refGet`. -/
+  /-- A machine cell holding a Python value: what a local that no closure captures is, and a
+  default cell or a class's `__class__` cell, which a closure captures.  It is written with
+  `refSet` and read with `refGet`.  A captured variable is a `CellObj` instead. -/
   abbrev cell := Ref Value
 
   -- Definedness and checks.

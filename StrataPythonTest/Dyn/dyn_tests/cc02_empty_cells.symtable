@@ -1,0 +1,57 @@
+module top
+  deleted: local (assigned, referenced)
+  free_read: local (assigned, referenced)
+  nonlocal_del: local (assigned, referenced)
+  own_read: local (assigned, referenced)
+  param: local (assigned, referenced)
+  print: global implicit (referenced)
+  function free_read
+    NameError: global implicit (referenced)
+    e: local (assigned, referenced)
+    g: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    x: cell (assigned)
+    function g
+      x: free (referenced)
+  function own_read
+    UnboundLocalError: global implicit (referenced)
+    e: local (assigned, referenced)
+    g: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    x: cell (assigned, referenced)
+    function g
+      x: free (referenced)
+  function deleted
+    NameError: global implicit (referenced)
+    UnboundLocalError: global implicit (referenced)
+    e: local (assigned, referenced)
+    g: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    x: cell (assigned)
+    function g
+      x: free (referenced)
+  function nonlocal_del
+    NameError: global implicit (referenced)
+    UnboundLocalError: global implicit (referenced)
+    e: local (assigned, referenced)
+    k: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    y: cell (assigned, referenced)
+    function k
+      y: free (assigned, nonlocal)
+  function param
+    a: cell (parameter, assigned, referenced)
+    g: local (assigned, referenced)
+    kw: cell (parameter)
+    more: cell (parameter)
+    rest: cell (parameter)
+    function g
+      a: free (referenced)
+      kw: free (referenced)
+      more: free (referenced)
+      rest: free (referenced)
+qualnames: deleted, deleted.<locals>.g, free_read, free_read.<locals>.g, nonlocal_del, nonlocal_del.<locals>.k, own_read, own_read.<locals>.g, param, param.<locals>.g

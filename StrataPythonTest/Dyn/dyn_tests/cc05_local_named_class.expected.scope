@@ -1,0 +1,39 @@
+module
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  C: local (assigned, referenced)
+  h: local (assigned, referenced)
+  function f
+    __class__: cell (assigned)
+    g: local (assigned, referenced)
+    function f.<locals>.g
+      __class__: free (referenced)
+  class C (needs __class__ cell)
+    m: local (assigned)
+    n: local (assigned)
+    function C.m
+      params: self
+      self: local (parameter)
+      __class__: cell (assigned)
+      g: local (assigned, referenced)
+      function C.m.<locals>.g
+        __class__: free (referenced)
+    function C.n
+      params: self
+      self: local (parameter)
+      g: local (assigned, referenced)
+      __class__: free
+      function C.n.<locals>.g
+        __class__: free (referenced)
+  function h
+    __class__: cell (assigned)
+    int: global implicit (referenced)
+    D: local (assigned, referenced)
+    class h.<locals>.D (needs __class__ cell)
+      z: local (assigned)
+      __class__: free (referenced)
+      k: local (assigned)
+      function h.<locals>.D.k
+        params: self
+        self: local (parameter)
+        __class__: free (referenced)

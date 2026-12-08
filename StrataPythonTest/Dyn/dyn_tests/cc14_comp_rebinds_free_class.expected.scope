@@ -1,0 +1,18 @@
+module
+  outer: local (assigned)
+  function outer
+    x: cell (assigned)
+    C: local (assigned, referenced)
+    class outer.<locals>.C
+      y: local (assigned)
+      x: free (referenced, comp_cell)
+      fs: local (assigned)
+      range: global implicit (referenced)
+      inlined comprehension outer.<locals>.C.<listcomp>
+        params: .0
+        .0: local (parameter)
+        x: cell (assigned, comp_iter)
+        lambda outer.<locals>.C.<lambda>
+          x: free (referenced)
+diagnostics:
+  unsupported at 7:13-7:42: binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x' is not supported

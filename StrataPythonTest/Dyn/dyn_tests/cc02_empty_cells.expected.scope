@@ -1,0 +1,57 @@
+module
+  free_read: local (assigned, referenced)
+  print: global implicit (referenced)
+  own_read: local (assigned, referenced)
+  deleted: local (assigned, referenced)
+  nonlocal_del: local (assigned, referenced)
+  param: local (assigned, referenced)
+  function free_read
+    g: local (assigned, referenced)
+    NameError: global implicit (referenced)
+    e: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    x: cell (assigned)
+    function free_read.<locals>.g
+      x: free (referenced)
+  function own_read
+    g: local (assigned, referenced)
+    print: global implicit (referenced)
+    x: cell (assigned, referenced)
+    UnboundLocalError: global implicit (referenced)
+    e: local (assigned, referenced)
+    type: global implicit (referenced)
+    function own_read.<locals>.g
+      x: free (referenced)
+  function deleted
+    x: cell (assigned)
+    g: local (assigned, referenced)
+    NameError: global implicit (referenced)
+    e: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    UnboundLocalError: global implicit (referenced)
+    function deleted.<locals>.g
+      x: free (referenced)
+  function nonlocal_del
+    y: cell (assigned, referenced)
+    k: local (assigned, referenced)
+    NameError: global implicit (referenced)
+    e: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    UnboundLocalError: global implicit (referenced)
+    function nonlocal_del.<locals>.k
+      y: free (assigned, nonlocal)
+  function param
+    params: a, *rest, kw, **more
+    a: cell (parameter, assigned, referenced)
+    kw: cell (parameter)
+    rest: cell (parameter)
+    more: cell (parameter)
+    g: local (assigned, referenced)
+    function param.<locals>.g
+      a: free (referenced)
+      rest: free (referenced)
+      kw: free (referenced)
+      more: free (referenced)

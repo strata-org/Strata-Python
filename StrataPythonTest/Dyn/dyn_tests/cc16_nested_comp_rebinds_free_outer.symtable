@@ -1,0 +1,14 @@
+module top
+  outer: local (assigned, referenced)
+  print: global implicit (referenced)
+  function outer
+    g: local (assigned, referenced)
+    x: cell (assigned, referenced)
+    function g
+      _: local (assigned, comp_iter)
+      r: local (assigned, referenced)
+      range: global implicit (referenced)
+      x: free (referenced, comp_cell)
+      function lambda
+        x: free (referenced)
+qualnames: outer, outer.<locals>.g, outer.<locals>.g.<locals>.<lambda>

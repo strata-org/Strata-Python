@@ -115,8 +115,7 @@ module p22_comprehensions {
       %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.0)
       %d.0 : py.Value = py.undef("d")
       %d.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%d.0)
-      %k.0 : py.Value = py.undef("k")
-      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %k.cell.0 : py.CellObj = py.mkCell
       %y.0 : py.Value = py.undef("y")
       %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
       %xs.1 : py.Value = py.undef("xs")
@@ -236,6 +235,7 @@ module p22_comprehensions {
       %str.0 : py.Value = py.strLit("generator expression")
       %unsupported.0 : py.Value = py.unsupported(%str.0)
       %int.0 : py.Value = py.intLit(2)
+      %set.11 : base.Unit = py.cellSet(%k.cell.0, %int.0)
       %a.2 : py.Value = py.requireDefined(%list.0, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
       %b.2 : py.Value = py.requireDefined(%dict.0, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^propagate.0()
       %c.13 : py.Value = py.requireDefined(%set.7, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()

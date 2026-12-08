@@ -1,0 +1,47 @@
+module
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  h: local (assigned, referenced)
+  outer: local (assigned, referenced)
+  outer2: local (assigned, referenced)
+  function f
+    g: local (assigned, referenced)
+    ValueError: global implicit (referenced)
+    e: cell (assigned)
+    NameError: global implicit (referenced)
+    err: local (assigned, referenced)
+    str: global implicit (referenced)
+    lambda f.<locals>.<lambda>
+      e: free (referenced)
+  function h
+    ValueError: global implicit (referenced)
+    e: cell (assigned)
+    k: local (assigned, referenced)
+    r1: local (assigned, referenced)
+    r2: local (assigned, referenced)
+    NameError: global implicit (referenced)
+    err: local (assigned, referenced)
+    str: global implicit (referenced)
+    type: global implicit (referenced)
+    lambda h.<locals>.<lambda>
+      e: free (referenced)
+  function outer
+    e: cell (assigned, referenced)
+    f: local (assigned, referenced)
+    NameError: global implicit (referenced)
+    err: local (assigned, referenced)
+    type: global implicit (referenced)
+    str: global implicit (referenced)
+    function outer.<locals>.f
+      e: free (assigned, nonlocal)
+      ValueError: global implicit (referenced)
+  function outer2
+    e: cell (assigned, referenced)
+    C: local (assigned)
+    NameError: global implicit (referenced)
+    err: local (assigned, referenced)
+    type: global implicit (referenced)
+    str: global implicit (referenced)
+    class outer2.<locals>.C
+      e: free (assigned, nonlocal)
+      ValueError: global implicit (referenced)

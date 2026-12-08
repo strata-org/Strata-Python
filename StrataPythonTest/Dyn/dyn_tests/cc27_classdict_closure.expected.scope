@@ -1,0 +1,10 @@
+module
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class C (needs __classdict__ cell)
+    m: local (assigned)
+    function C.m
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)

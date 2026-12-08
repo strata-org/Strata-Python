@@ -1,0 +1,10 @@
+--- stdout 17
+True B True True
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'

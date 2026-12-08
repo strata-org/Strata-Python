@@ -4,7 +4,8 @@
 For every `NAME.py` in `DIR`, by default `dyn_tests/` beside this script, writes
 `NAME.symtable`: each scope's names, with the scope and the flags CPython's `symtable` module
 records for them, then the `__qualname__` of every code object, then of every generator
-function, if there is one (a generator expression always is one, and is left out).
+function, if there is one (a generator expression always is one, and is left out), then of every
+class body that makes the implicit `__classdict__` cell, if there is one.
 `StrataPythonTestExtra/PyScopeTest.lean` compares these files with
 `PyScope.Table.symtableFormat`.
 
@@ -78,13 +79,24 @@ def scope_lines(table, depth, out):
 GENERATOR = inspect.CO_GENERATOR | inspect.CO_ASYNC_GENERATOR
 
 
-def qualnames(code, out, gens):
+def makes_classdict_cell(code):
+    """Whether `code` is a class body that makes the implicit `__classdict__` cell, which the
+    nested scopes that read `__classdict__` capture: the body stores it as `__classdictcell__`.
+    A class body's `co_cellvars` alone isn't enough: a comprehension in the body whose iteration
+    variable `__classdict__` a lambda captures puts the name there too."""
+    return (not code.co_flags & inspect.CO_NEWLOCALS and "__classdict__" in code.co_cellvars
+            and "__classdictcell__" in code.co_names)
+
+
+def qualnames(code, out, gens, classdicts):
     for const in code.co_consts:
         if hasattr(const, "co_qualname"):
             out.append(const.co_qualname)
             if const.co_flags & GENERATOR and const.co_name != "<genexpr>":
                 gens.append(const.co_qualname)
-            qualnames(const, out, gens)
+            if makes_classdict_cell(const):
+                classdicts.append(const.co_qualname)
+            qualnames(const, out, gens, classdicts)
 
 
 def describe(path):
@@ -111,10 +123,13 @@ def describe(path):
         return f"error: {err.msg} (line {err.lineno})\n"
     names = []
     gens = []
-    qualnames(code, names, gens)
+    classdicts = []
+    qualnames(code, names, gens, classdicts)
     out.append("qualnames: " + ", ".join(sorted(names)))
     if gens:
         out.append("generators: " + ", ".join(sorted(gens)))
+    if classdicts:
+        out.append("classdict cells: " + ", ".join(sorted(classdicts)))
     return "\n".join(out) + "\n"
 
 

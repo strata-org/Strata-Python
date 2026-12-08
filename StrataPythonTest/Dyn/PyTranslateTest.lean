@@ -159,6 +159,56 @@ private def noGenerator : Result :=
 #guard noGenerator.diagnostics.map (·.message) = #["list comprehension without a generator"]
 #guard noGenerator.diagnostics.all (·.kind == .internal)
 
+/-! ## Classes that use their `__classdict__` cell, in shapes that CPython's compiler refuses
+
+CPython 3.12's compiler fails on these three programs, so no `.py` test can bring them, but an Ion
+AST can. The scope pass marks a class whose nested scopes or whose body's comprehensions use
+`__classdict__`, and the translator rejects that class. -/
+
+/-- `[__classdict__ for _ in ()]`. -/
+private def classdictComp : expr SourceRange :=
+  .ListComp none' (load "__classdict__") ⟨none', #[.mk_comprehension none' (store "_")
+    (.Tuple none' ⟨none', #[]⟩ (.Load none')) ⟨none', #[]⟩ (.IntPos none' ⟨none', 0⟩)]⟩
+
+/-- `class name:` with `body` at bytes `n` to `n + 1`, and no bases, keywords, decorators or type
+parameters.  The translator finds a statement's scope by its range, so sibling scopes need
+distinct ranges. -/
+private def classOf (n : Nat) (name : String) (body : Array (stmt SourceRange)) :
+    stmt SourceRange :=
+  .ClassDef (rangeAt n (n + 1)) ⟨none', name⟩ ⟨none', #[]⟩ ⟨none', #[]⟩ ⟨none', body⟩ ⟨none', #[]⟩ ⟨none', #[]⟩
+
+/-- `def name():` with `body` at bytes `n` to `n + 1`. -/
+private def funcOf (n : Nat) (name : String) (body : Array (stmt SourceRange)) :
+    stmt SourceRange :=
+  let args : StrataPython.arguments SourceRange :=
+    .mk_arguments none' ⟨none', #[]⟩ ⟨none', #[]⟩ ⟨none', none⟩ ⟨none', #[]⟩ ⟨none', #[]⟩
+      ⟨none', none⟩ ⟨none', #[]⟩
+  .FunctionDef (rangeAt n (n + 1)) ⟨none', name⟩ args ⟨none', body⟩ ⟨none', #[]⟩ ⟨none', none⟩ ⟨none', none⟩
+    ⟨none', #[]⟩
+
+/-- The diagnostics' messages of translating `stmts` as the module `m`. -/
+private def messagesOf (stmts : Array (stmt SourceRange)) : Array String :=
+  (translate "m" stmts).diagnostics.map (·.message)
+
+/-- The translator's rejection of a class that uses its `__classdict__` cell. -/
+private def classdictRejection : String := "a use of a class's __classdict__ cell is not supported"
+
+-- A comprehension in the body of a class that no class encloses (CPython: SystemError).
+#guard messagesOf #[classOf 0 "A" #[assign "xs" classdictComp]] == #[classdictRejection]
+
+-- The same in a class `C` in a class `A` whose body reads the `__classdict__` of the function
+-- around it (CPython: SystemError): the translator rejects `C`, not `A`.
+#guard ((translate "m" #[funcOf 0 "f" #[assign "__classdict__" (int 1),
+    classOf 1 "A" #[assign "a" (load "__classdict__"), classOf 2 "C" #[assign "xs" classdictComp]]]]
+  ).diagnostics.map fun d => (d.message, d.range)) == #[(classdictRejection, rangeAt 2 3)]
+
+-- A class that binds `__classdict__` and reads it in a comprehension, in a function whose
+-- `__classdict__` is a cell (CPython: the compiler crashes).
+#guard messagesOf #[funcOf 0 "f" #[assign "__classdict__" (int 1),
+    funcOf 1 "g" #[.Return none' ⟨none', some (load "__classdict__")⟩],
+    classOf 2 "A" #[assign "__classdict__" (int 2), assign "ys" classdictComp]]] ==
+  #[classdictRejection]
+
 /-! ## The argument-binding prologue
 
     def f(a, b=2, /, x=3, *rest, y, z=5, **kw):
@@ -452,6 +502,7 @@ private def orphanScope : Scope where
   range := .none
   privateName := none
   needsClassCell := false
+  needsClassDict := false
 
 /-- A table whose only scope is `orphanScope`. -/
 private def orphanTable : Table :=

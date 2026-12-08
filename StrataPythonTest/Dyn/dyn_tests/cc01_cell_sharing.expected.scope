@@ -1,0 +1,40 @@
+module
+  pair: local (assigned, referenced)
+  add: local (assigned, referenced)
+  get: local (assigned, referenced)
+  reset: local (assigned, referenced)
+  print: global implicit (referenced)
+  add2: local (assigned, referenced)
+  get2: local (assigned, referenced)
+  _: local (assigned)
+  counter: local (assigned, referenced)
+  n: local (assigned, referenced)
+  inc: local (assigned, referenced)
+  outer: local (assigned, referenced)
+  function pair
+    x: cell (assigned)
+    add: local (assigned, referenced)
+    get: local (assigned, referenced)
+    reset: local (assigned, referenced)
+    function pair.<locals>.add
+      params: v
+      v: local (parameter, referenced)
+      x: free (referenced)
+    function pair.<locals>.get
+      x: free (referenced)
+    function pair.<locals>.reset
+      x: free (assigned, nonlocal)
+  function counter
+    n: cell (assigned, referenced)
+    inc: local (assigned, referenced)
+    function counter.<locals>.inc
+      n: free (assigned, referenced, nonlocal)
+  function outer
+    x: cell (assigned)
+    middle: local (assigned, referenced)
+    f: local (assigned, referenced)
+    function outer.<locals>.middle
+      inner: local (assigned, referenced)
+      x: free
+      function outer.<locals>.middle.<locals>.inner
+        x: free (referenced)

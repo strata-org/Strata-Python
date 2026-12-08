@@ -63,8 +63,8 @@ the caller. -/
 private def f : Built :=
   buildFunc (Py.pn "f") #["x"] () fun args => do
     let y ← declareLocal "y"
-    let _ ← writeCell y (← emitFailing (.str .base "sum") Py.add.ref #[args[0], ← intLit 1])
-    emitReturn (← readCell y (stem "y"))
+    let _ ← writeSlot y (← emitFailing (.str .base "sum") Py.add.ref #[args[0], ← intLit 1])
+    emitReturn (← readSlot y (stem "y"))
 
 #guard f.isOk
 
@@ -303,24 +303,24 @@ private def supersededPassesExc (fn : Func Py.env Unit) : Bool :=
       return inner
 
 `inner` is a function of the module: `emitFunc` names it, and the module's check verifies
-that the module defines it.  It takes the cell it captures, then `args` and `kwargs`, as every
-translated function does.  `mkClosure` pairs the code with the cell holding `x`.  The two
-functions are printed as a module. -/
+that the module defines it.  It takes the cell object it captures, then `args` and `kwargs`, as
+every translated function does.  `mkClosure` pairs the code with the cell object holding `x`.  The
+two functions are printed as a module. -/
 
 private def inner : Built :=
   buildFuncTyped (Py.pn "inner")
-      #[(cellStem "x", Py.cell), (stem "args", Py.Value), (stem "kwargs", Py.Value)] ()
+      #[(cellStem "x", Py.CellObj), (stem "args", Py.Value), (stem "kwargs", Py.Value)] ()
       fun args => do
-    emitReturn (← readCell args[0] (stem "x"))
+    emitReturn (← readSlot { id := args[0], kind := .cellObj } (stem "x"))
 
-/-- `outer`, whose closure names `target` and captures the cell holding `x`, or `x` itself if
-`byValue`. -/
+/-- `outer`, whose closure names `target` and captures the cell object holding `x`, or `x` itself
+if `byValue`. -/
 private def outerWith (target : Name) (byValue : Bool) : Built :=
   buildFunc (Py.pn "outer") #["x"] () fun args => do
-    let cell ← declareLocal "x"
-    let _ ← writeCell cell args[0]
-    emitReturn (← mkClosure (← emitFunc target #[Py.cell, Py.Value, Py.Value]) #[Py.cell]
-      #[if byValue then args[0] else cell] "inner" "m")
+    let cell ← declareLocal "x" .cellObj
+    let _ ← writeSlot cell args[0]
+    emitReturn (← mkClosure (← emitFunc target #[Py.CellObj, Py.Value, Py.Value]) #[Py.CellObj]
+      #[if byValue then args[0] else cell.id] "inner" "m")
 
 /-- The module of `outer`, whose closure names `target` and captures `x` as `outerWith` does,
 and `inner`. -/
@@ -338,16 +338,15 @@ private def closures : Except (FailedFunc Py.env Unit Unit) (Module.Raw Py.env U
 /-- info: module py.closures {
   func @py.outer(%x.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%x.0 : py.Value):
-      %x.1 : py.Value = py.undef("x")
-      %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.1)
-      %set.0 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.0)
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@py.inner, "inner", "m", %x.cell.0)
+      %x.cell.0 : py.CellObj = py.mkCell
+      %set.0 : base.Unit = py.cellSet(%x.cell.0, %x.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@py.inner, "inner", "m", %x.cell.0)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%clo.0)
       ret(%ret.0)
   }
-  func @py.inner(%x.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%x.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
-      %x.0 : py.Value = base.refGet[py.Value](%x.cell.0)
+  func @py.inner(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.0)
       ret(%ret.0)
   }
@@ -375,7 +374,7 @@ its own, and the module names the one with the dangling reference. -/
     | .ok _ => false
   | _, _ => false
 
--- A closure captures cells, so that a late read sees a late write.  Passing the value
+-- A closure captures cell objects, so that a late read sees a late write.  Passing the value
 -- instead is ill typed.
 #guard rejected (outerWith (Py.pn "inner") true)
 
@@ -481,7 +480,7 @@ private def errors (body : Vector ValId 1 → PyM Unit Unit) : Array String :=
 private def writeAfterReturn (args : Vector ValId 1) : PyM Unit Unit := do
   let y ← declareLocal "y"
   emitReturnNone
-  let _ ← writeCell y args[0]
+  let _ ← writeSlot y args[0]
 
 /-- info: #["instruction %6 emitted with no block open"] -/
 #guard_msgs in
@@ -490,7 +489,7 @@ private def writeAfterReturn (args : Vector ValId 1) : PyM Unit Unit := do
 /-- A body that never closes the entry block: the handler would open over it. -/
 private def entryLeftOpen (args : Vector ValId 1) : PyM Unit Unit := do
   let y ← declareLocal "y"
-  let _ ← writeCell y args[0]
+  let _ ← writeSlot y args[0]
 
 /-- info: #["block propagate.0 opened while block entry.0 is open"] -/
 #guard_msgs in

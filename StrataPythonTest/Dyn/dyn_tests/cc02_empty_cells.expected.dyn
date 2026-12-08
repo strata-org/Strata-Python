@@ -1,0 +1,546 @@
+module cc02_empty_cells {
+  func @|cc02_empty_cells.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("cc02_empty_cells")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@cc02_empty_cells.free_read, "free_read", "cc02_empty_cells")
+      %free_read.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "free_read")
+      %set.2 : base.Unit = base.refSet[py.Value](%free_read.cell.0, %clo.0)
+      %print.0 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^propagate.0()
+      %free_read.0 : py.Value = py.loadGlobal("cc02_empty_cells", "free_read") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%free_read.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%call.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@cc02_empty_cells.own_read, "own_read", "cc02_empty_cells")
+      %own_read.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "own_read")
+      %set.3 : base.Unit = base.refSet[py.Value](%own_read.cell.0, %clo.1)
+      %print.1 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^propagate.0()
+      %own_read.0 : py.Value = py.loadGlobal("cc02_empty_cells", "own_read") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%own_read.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%call.2)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.1, %tuple.3, %kwargs.3) ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@cc02_empty_cells.deleted, "deleted", "cc02_empty_cells")
+      %deleted.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "deleted")
+      %set.4 : base.Unit = base.refSet[py.Value](%deleted.cell.0, %clo.2)
+      %print.2 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^propagate.0()
+      %deleted.0 : py.Value = py.loadGlobal("cc02_empty_cells", "deleted") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%deleted.0, %tuple.4, %kwargs.4) ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%call.4)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%print.2, %tuple.5, %kwargs.5) ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@cc02_empty_cells.nonlocal_del, "nonlocal_del", "cc02_empty_cells")
+      %nonlocal_del.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "nonlocal_del")
+      %set.5 : base.Unit = base.refSet[py.Value](%nonlocal_del.cell.0, %clo.3)
+      %nonlocal_del.0 : py.Value = py.loadGlobal("cc02_empty_cells", "nonlocal_del") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%nonlocal_del.0, %tuple.6, %kwargs.6) ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@cc02_empty_cells.param, "param", "cc02_empty_cells")
+      %param.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "param")
+      %set.6 : base.Unit = base.refSet[py.Value](%param.cell.0, %clo.4)
+      %print.3 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^propagate.0()
+      %param.0 : py.Value = py.loadGlobal("cc02_empty_cells", "param") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %int.1 : py.Value = py.intLit(2)
+      %tuple.7 : py.Value = py.mkTuple(%int.0, %int.1)
+      %str.1 : py.Value = py.strLit("kw")
+      %int.2 : py.Value = py.intLit(6)
+      %str.2 : py.Value = py.strLit("z")
+      %int.3 : py.Value = py.intLit(7)
+      %kwargs.7 : py.Value = py.mkKwargs(%str.1, %int.2, %str.2, %int.3)
+      %call.7 : py.Value = py.call(%param.0, %tuple.7, %kwargs.7) ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple(%call.7)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%print.3, %tuple.8, %kwargs.8) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc02_empty_cells.free_read(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %g.0 : py.Value = py.undef("g")
+      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %x.cell.0 : py.CellObj = py.mkCell
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "free_read", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@cc02_empty_cells.free_read.g, "g", "cc02_empty_cells", %x.cell.0)
+      %set.0 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
+      %g.1 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.2 : py.Value = py.requireDefined(%g.1, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%g.2, %tuple.0, %kwargs.1) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %NameError.0 : py.Value = py.loadGlobal("cc02_empty_cells", "NameError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %NameError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %set.1 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.0 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^clear.0()
+      %type.0 : py.Value = py.loadGlobal("cc02_empty_cells", "type") ^clear.0()
+      %e.2 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.1 : py.Value = py.mkTuple(%e.4)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%type.0, %tuple.1, %kwargs.2) ^clear.0()
+      %__name__.0 : py.Value = py.attr(%call.1, "__name__") ^clear.0()
+      %e.5 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%__name__.0, %e.7)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.2, %kwargs.3) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.8 : py.Value = py.undef("e")
+      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.8)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.9 : py.Value = py.undef("e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.9)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %int.0 : py.Value = py.intLit(1)
+      %set.4 : base.Unit = py.cellSet(%x.cell.0, %int.0)
+      %g.3 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.4 : py.Value = py.requireDefined(%g.3, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%g.4, %tuple.3, %kwargs.4) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.3)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @cc02_empty_cells.own_read(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %g.0 : py.Value = py.undef("g")
+      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
+      %x.cell.0 : py.CellObj = py.mkCell
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "own_read", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@cc02_empty_cells.own_read.g, "g", "cc02_empty_cells", %x.cell.0)
+      %set.0 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
+      %print.0 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^catch.0()
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple(%x.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %UnboundLocalError.0 : py.Value = py.loadGlobal("cc02_empty_cells", "UnboundLocalError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %UnboundLocalError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %set.1 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.1 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^clear.0()
+      %type.0 : py.Value = py.loadGlobal("cc02_empty_cells", "type") ^clear.0()
+      %e.2 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.1 : py.Value = py.mkTuple(%e.4)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%type.0, %tuple.1, %kwargs.2) ^clear.0()
+      %__name__.0 : py.Value = py.attr(%call.1, "__name__") ^clear.0()
+      %e.5 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%__name__.0, %e.7)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.1, %tuple.2, %kwargs.3) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.8 : py.Value = py.undef("e")
+      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.8)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.9 : py.Value = py.undef("e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.9)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %int.0 : py.Value = py.intLit(2)
+      %set.4 : base.Unit = py.cellSet(%x.cell.0, %int.0)
+      %g.1 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.2 : py.Value = py.requireDefined(%g.1, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%g.2, %tuple.3, %kwargs.4) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.3)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @cc02_empty_cells.deleted(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.cell.0 : py.CellObj = py.mkCell
+      %g.0 : py.Value = py.undef("g")
+      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "deleted", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(3)
+      %set.0 : base.Unit = py.cellSet(%x.cell.0, %int.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@cc02_empty_cells.deleted.g, "g", "cc02_empty_cells", %x.cell.0)
+      %set.1 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
+      %del.0 : base.Unit = py.cellDel(%x.cell.0)
+      %g.1 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.2 : py.Value = py.requireDefined(%g.1, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%g.2, %tuple.0, %kwargs.1) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %NameError.0 : py.Value = py.loadGlobal("cc02_empty_cells", "NameError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %NameError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.0 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^clear.0()
+      %type.0 : py.Value = py.loadGlobal("cc02_empty_cells", "type") ^clear.0()
+      %e.3 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.5 : py.Value = py.requireDefined(%e.3, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.1 : py.Value = py.mkTuple(%e.5)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%type.0, %tuple.1, %kwargs.2) ^clear.0()
+      %__name__.0 : py.Value = py.attr(%call.1, "__name__") ^clear.0()
+      %e.6 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.8 : py.Value = py.requireDefined(%e.6, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%__name__.0, %e.8)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.2, %kwargs.3) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.9 : py.Value = py.undef("e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.9)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.10 : py.Value = py.undef("e")
+      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.10)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %x.2 : py.Value = py.cellGet(%x.cell.0)
+      %x.3 : py.Value = py.requireDefined(%x.2, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^catch.1()
+      %del.1 : base.Unit = py.cellDel(%x.cell.0)
+      jump ^join.1()
+    catch.1(%exc.3 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+      %UnboundLocalError.0 : py.Value = py.loadGlobal("cc02_empty_cells", "UnboundLocalError") ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.3, %UnboundLocalError.0) ^unwind.1()
+      branch(%match.1) ^except.1() ^next.1()
+    except.1():
+      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.3)
+      %print.1 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^clear.1()
+      %type.1 : py.Value = py.loadGlobal("cc02_empty_cells", "type") ^clear.1()
+      %e.12 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.14 : py.Value = py.requireDefined(%e.12, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.1()
+      %tuple.3 : py.Value = py.mkTuple(%e.14)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%type.1, %tuple.3, %kwargs.4) ^clear.1()
+      %__name__.1 : py.Value = py.attr(%call.3, "__name__") ^clear.1()
+      %e.15 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.17 : py.Value = py.requireDefined(%e.15, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.1()
+      %tuple.4 : py.Value = py.mkTuple(%__name__.1, %e.17)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%print.1, %tuple.4, %kwargs.5) ^clear.1()
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %e.18 : py.Value = py.undef("e")
+      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.18)
+      jump ^join.1()
+    clear.1(%exc.4 : py.Value):
+      %e.19 : py.Value = py.undef("e")
+      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.19)
+      jump ^unwind.1(%exc.4)
+    next.1():
+      jump ^unwind.1(%exc.3)
+    unwind.1(%exc.5 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^propagate.0(%exc.5)
+    join.1():
+      %int.1 : py.Value = py.intLit(4)
+      %set.8 : base.Unit = py.cellSet(%x.cell.0, %int.1)
+      %g.3 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.4 : py.Value = py.requireDefined(%g.3, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%g.4, %tuple.5, %kwargs.6) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.5)
+      ret(%ret.0)
+    propagate.0(%exc.6 : py.Value):
+      %exc.7 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.6)
+      ret(%exc.7)
+  }
+  func @cc02_empty_cells.nonlocal_del(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %y.cell.0 : py.CellObj = py.mkCell
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "nonlocal_del", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(1)
+      %set.0 : base.Unit = py.cellSet(%y.cell.0, %int.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@cc02_empty_cells.nonlocal_del.k, "k", "cc02_empty_cells", %y.cell.0)
+      %set.1 : base.Unit = base.refSet[py.Value](%k.cell.0, %clo.0)
+      %k.1 : py.Value = base.refGet[py.Value](%k.cell.0)
+      %k.2 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%k.2, %tuple.0, %kwargs.1) ^propagate.0()
+      %k.3 : py.Value = base.refGet[py.Value](%k.cell.0)
+      %k.4 : py.Value = py.requireDefined(%k.3, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^catch.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%k.4, %tuple.1, %kwargs.2) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %NameError.0 : py.Value = py.loadGlobal("cc02_empty_cells", "NameError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %NameError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.0 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^clear.0()
+      %type.0 : py.Value = py.loadGlobal("cc02_empty_cells", "type") ^clear.0()
+      %e.3 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.5 : py.Value = py.requireDefined(%e.3, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%e.5)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%type.0, %tuple.2, %kwargs.3) ^clear.0()
+      %__name__.0 : py.Value = py.attr(%call.2, "__name__") ^clear.0()
+      %e.6 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.8 : py.Value = py.requireDefined(%e.6, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.3 : py.Value = py.mkTuple(%__name__.0, %e.8)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.0, %tuple.3, %kwargs.4) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.9 : py.Value = py.undef("e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.9)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.10 : py.Value = py.undef("e")
+      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.10)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %print.1 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^catch.1()
+      %y.0 : py.Value = py.cellGet(%y.cell.0)
+      %y.1 : py.Value = py.requireDefined(%y.0, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^catch.1()
+      %tuple.4 : py.Value = py.mkTuple(%y.1)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%print.1, %tuple.4, %kwargs.5) ^catch.1()
+      jump ^join.1()
+    catch.1(%exc.3 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+      %UnboundLocalError.0 : py.Value = py.loadGlobal("cc02_empty_cells", "UnboundLocalError") ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.3, %UnboundLocalError.0) ^unwind.1()
+      branch(%match.1) ^except.1() ^next.1()
+    except.1():
+      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.3)
+      %print.2 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^clear.1()
+      %type.1 : py.Value = py.loadGlobal("cc02_empty_cells", "type") ^clear.1()
+      %e.12 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.14 : py.Value = py.requireDefined(%e.12, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.1()
+      %tuple.5 : py.Value = py.mkTuple(%e.14)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%type.1, %tuple.5, %kwargs.6) ^clear.1()
+      %__name__.1 : py.Value = py.attr(%call.5, "__name__") ^clear.1()
+      %e.15 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.17 : py.Value = py.requireDefined(%e.15, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.1()
+      %tuple.6 : py.Value = py.mkTuple(%__name__.1, %e.17)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%print.2, %tuple.6, %kwargs.7) ^clear.1()
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %e.18 : py.Value = py.undef("e")
+      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.18)
+      jump ^join.1()
+    clear.1(%exc.4 : py.Value):
+      %e.19 : py.Value = py.undef("e")
+      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.19)
+      jump ^unwind.1(%exc.4)
+    next.1():
+      jump ^unwind.1(%exc.3)
+    unwind.1(%exc.5 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^propagate.0(%exc.5)
+    join.1():
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.6 : py.Value):
+      %exc.7 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.6)
+      ret(%exc.7)
+  }
+  func @cc02_empty_cells.param(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %a.cell.0 : py.CellObj = py.mkCell
+      %kw.cell.0 : py.CellObj = py.mkCell
+      %rest.cell.0 : py.CellObj = py.mkCell
+      %more.cell.0 : py.CellObj = py.mkCell
+      %g.0 : py.Value = py.undef("g")
+      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
+      %a.0 : py.Value = py.undef("a")
+      %int.0 : py.Value = py.intLit(5)
+      %defaults.0 : py.Value = py.mkTuple(%a.0, %int.0)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "param", 0, 1, true, true, "a", "kw") ^propagate.0()
+      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%a.cell.0, %a.1)
+      %kw.0 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%kw.cell.0, %kw.0)
+      %rest.0 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = py.cellSet(%rest.cell.0, %rest.0)
+      %more.0 : py.Value = py.tupleGet(%bound.0, 3)
+      %set.3 : base.Unit = py.cellSet(%more.cell.0, %more.0)
+      jump ^start.0()
+    start.0():
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj, py.CellObj, py.CellObj]](@cc02_empty_cells.param.g, "g", "cc02_empty_cells", %a.cell.0, %kw.cell.0, %more.cell.0, %rest.cell.0)
+      %set.4 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
+      %a.2 : py.Value = py.cellGet(%a.cell.0)
+      %a.3 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %add.0 : py.Value = py.add(%a.3, %int.1) ^propagate.0()
+      %set.5 : base.Unit = py.cellSet(%a.cell.0, %add.0)
+      %g.1 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.2 : py.Value = py.requireDefined(%g.1, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%g.2, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc02_empty_cells.free_read.g(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "free_read.<locals>.g", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "cannot access free variable 'x' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc02_empty_cells.own_read.g(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "own_read.<locals>.g", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "cannot access free variable 'x' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc02_empty_cells.deleted.g(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "deleted.<locals>.g", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "cannot access free variable 'x' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc02_empty_cells.nonlocal_del.k(%y.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%y.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "nonlocal_del.<locals>.k", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %y.0 : py.Value = py.cellGet(%y.cell.0)
+      %y.1 : py.Value = py.requireDefined(%y.0, "y", "NameError", "cannot access free variable 'y' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %del.0 : base.Unit = py.cellDel(%y.cell.0)
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc02_empty_cells.param.g(%a.cell.0 : py.CellObj, %kw.cell.0 : py.CellObj, %more.cell.0 : py.CellObj, %rest.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%a.cell.0 : py.CellObj, %kw.cell.0 : py.CellObj, %more.cell.0 : py.CellObj, %rest.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "param.<locals>.g", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %a.0 : py.Value = py.cellGet(%a.cell.0)
+      %a.1 : py.Value = py.requireDefined(%a.0, "a", "NameError", "cannot access free variable 'a' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %rest.0 : py.Value = py.cellGet(%rest.cell.0)
+      %rest.1 : py.Value = py.requireDefined(%rest.0, "rest", "NameError", "cannot access free variable 'rest' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %kw.0 : py.Value = py.cellGet(%kw.cell.0)
+      %kw.1 : py.Value = py.requireDefined(%kw.0, "kw", "NameError", "cannot access free variable 'kw' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %more.0 : py.Value = py.cellGet(%more.cell.0)
+      %more.1 : py.Value = py.requireDefined(%more.0, "more", "NameError", "cannot access free variable 'more' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%a.1, %rest.1, %kw.1, %more.1)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

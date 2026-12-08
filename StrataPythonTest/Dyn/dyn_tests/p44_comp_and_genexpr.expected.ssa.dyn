@@ -20,8 +20,7 @@ module p44_comp_and_genexpr {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       %xs.0 : py.Value = py.undef("xs")
       %xs.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%xs.0)
-      %y.0 : py.Value = py.undef("y")
-      %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
+      %y.cell.0 : py.CellObj = py.mkCell
       %a.0 : py.Value = py.undef("a")
       %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
       %b.0 : py.Value = py.undef("b")
@@ -29,11 +28,12 @@ module p44_comp_and_genexpr {
       %x.0 : py.Value = py.undef("x")
       %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
       %xs.1 : py.Value = py.undef("xs")
-      %y.1 : py.Value = py.undef("y")
-      %defaults.0 : py.Value = py.mkTuple(%xs.1, %y.1)
+      %y.0 : py.Value = py.undef("y")
+      %defaults.0 : py.Value = py.mkTuple(%xs.1, %y.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 2, false, false, "xs", "y") ^propagate.0()
       %xs.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %y.2 : py.Value = py.tupleGet(%bound.0, 1)
+      %y.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%y.cell.0, %y.1)
       jump ^start.0()
     start.0():
       %xs.4 : py.Value = py.requireDefined(%xs.2, "xs", "UnboundLocalError", "cannot access local variable 'xs' where it is not associated with a value") ^propagate.0()
@@ -44,8 +44,9 @@ module p44_comp_and_genexpr {
           %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
             elt.0():
               %x.3 : py.Value = py.requireDefined(%item.0, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.2()
-              %y.4 : py.Value = py.requireDefined(%y.2, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.2()
-              %add.0 : py.Value = py.add(%x.3, %y.4) ^propagate.2()
+              %y.2 : py.Value = py.cellGet(%y.cell.0)
+              %y.3 : py.Value = py.requireDefined(%y.2, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.2()
+              %add.0 : py.Value = py.add(%x.3, %y.3) ^propagate.2()
               %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.0)
               ret(%ok.0)
             propagate.2(%exc.0 : py.Value):

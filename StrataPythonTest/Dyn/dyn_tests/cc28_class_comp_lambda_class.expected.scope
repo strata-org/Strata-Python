@@ -1,0 +1,61 @@
+module
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class B
+    who: local (assigned)
+    function B.who
+      params: self
+      self: local (parameter)
+  class C (needs __class__ cell)
+    m: local (assigned)
+    fs: local (assigned)
+    gs: local (assigned)
+    hs: local (assigned)
+    ks: local (assigned)
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    function C.m
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda C.<lambda>
+        __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda C.<lambda>
+        params: self
+        self: local (parameter)
+        super: global implicit (referenced)
+        __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda C.<lambda>
+        _: local (assigned, comp_iter)
+        __class__: free (referenced)
+        inlined comprehension C.<lambda>.<locals>.<listcomp>
+          params: .0
+          .0: local (parameter)
+          _: local (assigned, comp_iter)
+          __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda C.<lambda>
+        __class__: free
+        lambda C.<lambda>.<locals>.<lambda>
+          __class__: free (referenced)
+diagnostics:
+  unsupported at 11:9-11:42: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported
+  unsupported at 12:9-12:51: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported
+  unsupported at 13:9-13:58: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported
+  unsupported at 14:9-14:50: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported

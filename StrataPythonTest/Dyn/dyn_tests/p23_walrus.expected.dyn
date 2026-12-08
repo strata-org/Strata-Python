@@ -61,8 +61,7 @@ module p23_walrus {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       %xs.0 : py.Value = py.undef("xs")
       %xs.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%xs.0)
-      %hit.0 : py.Value = py.undef("hit")
-      %hit.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%hit.0)
+      %hit.cell.0 : py.CellObj = py.mkCell
       %last.0 : py.Value = py.undef("last")
       %last.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%last.0)
       %x.0 : py.Value = py.undef("x")
@@ -83,9 +82,9 @@ module p23_walrus {
       %cond.0 : base.Bool = py.truthy(%call.0) ^propagate.0()
       branch(%cond.0) ^then.0() ^else.0()
     then.0():
-      %hit.1 : py.Value = base.refGet[py.Value](%hit.cell.0)
-      %hit.2 : py.Value = py.requireDefined(%hit.1, "hit", "UnboundLocalError", "cannot access local variable 'hit' where it is not associated with a value") ^propagate.0()
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%hit.2)
+      %hit.0 : py.Value = py.cellGet(%hit.cell.0)
+      %hit.1 : py.Value = py.requireDefined(%hit.0, "hit", "UnboundLocalError", "cannot access local variable 'hit' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%hit.1)
       ret(%ret.0)
     else.0():
       jump ^join.0()

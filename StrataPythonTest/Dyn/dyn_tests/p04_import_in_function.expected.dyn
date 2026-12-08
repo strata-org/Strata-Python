@@ -47,8 +47,7 @@ module p04_import_in_function {
   }
   func @p04_import_in_function.g(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %json.0 : py.Value = py.undef("json")
-      %json.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%json.0)
+      %json.cell.0 : py.CellObj = py.mkCell
       %h.0 : py.Value = py.undef("h")
       %h.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%h.0)
       %defaults.0 : py.Value = py.mkTuple
@@ -56,8 +55,8 @@ module p04_import_in_function {
       jump ^start.0()
     start.0():
       %mod.0 : py.Value = py.importModule("json") ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%json.cell.0, %mod.0)
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@p04_import_in_function.g.h, "h", "p04_import_in_function", %json.cell.0)
+      %set.0 : base.Unit = py.cellSet(%json.cell.0, %mod.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p04_import_in_function.g.h, "h", "p04_import_in_function", %json.cell.0)
       %set.1 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
       %h.1 : py.Value = base.refGet[py.Value](%h.cell.0)
       %h.2 : py.Value = py.requireDefined(%h.1, "h", "UnboundLocalError", "cannot access local variable 'h' where it is not associated with a value") ^propagate.0()
@@ -67,13 +66,13 @@ module p04_import_in_function {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p04_import_in_function.g.h(%json.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%json.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @p04_import_in_function.g.h(%json.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%json.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "g.<locals>.h", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %json.0 : py.Value = base.refGet[py.Value](%json.cell.0)
+      %json.0 : py.Value = py.cellGet(%json.cell.0)
       %json.1 : py.Value = py.requireDefined(%json.0, "json", "NameError", "cannot access free variable 'json' where it is not associated with a value in enclosing scope") ^propagate.0()
       %dumps.0 : py.Value = py.attr(%json.1, "dumps") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)

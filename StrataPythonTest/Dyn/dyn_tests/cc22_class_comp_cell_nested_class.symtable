@@ -1,0 +1,19 @@
+module top
+  NameError: global implicit (referenced)
+  e: local (assigned, referenced)
+  outer: local (assigned, referenced)
+  print: global implicit (referenced)
+  function outer
+    C: local (assigned, referenced)
+    x: cell (assigned)
+    class C
+      D: local (assigned)
+      fs: local (assigned)
+      range: global implicit (referenced)
+      x: cell (assigned, comp_iter, free_class, comp_cell)
+      function lambda
+        x: free (referenced)
+      class D
+        x: free (referenced)
+        y: local (assigned)
+qualnames: outer, outer.<locals>.C, outer.<locals>.C.<lambda>, outer.<locals>.C.D

@@ -5,6 +5,32 @@ c4_continue_finally | admit
 c5_body_finally_vs_loop_exit | admit
 c6_body_raise | admit
 c7_with_return | admit
+cc01_cell_sharing | reject | global-nonlocal
+cc02_empty_cells | reject | dynamic-code, global-nonlocal, unmodelled-dunder
+cc03_except_as | reject | class-body, class-namespace, dynamic-code, global-nonlocal, nested-class, unmodelled-dunder
+cc04_comp_cells | reject | comprehension-shape, dynamic-code, unmodelled-dunder
+cc05_local_named_class | reject | class-body, identity, nested-class, unmodelled-builtin, unmodelled-dunder
+cc06_class_comp_cells | reject | class-body, global-nonlocal, nested-class
+cc10_comp_rebinds_free | admit
+cc11_comp_rebinds_free_inner | reject | comprehension-shape, dynamic-code, unmodelled-dunder
+cc12_comp_rebinds_nonlocal | reject | global-nonlocal
+cc13_comp_rebinds_free_method | reject | nested-class
+cc14_comp_rebinds_free_class | reject | class-body, nested-class
+cc15_nested_comp_rebinds_free | admit
+cc16_nested_comp_rebinds_free_outer | admit
+cc18_comp_rebinds_free_agrees | admit
+cc20_class_comp_cell_method | reject | class-body, nested-class
+cc21_class_comp_cell_lambda | reject | class-body, nested-class
+cc22_class_comp_cell_nested_class | reject | class-body, nested-class
+cc23_class_comp_cell_method_first | reject | class-body, nested-class
+cc24_class_comp_cell_method_inner | reject | class-body, nested-class
+cc25_class_comp_cell_nonlocal | reject | class-body, global-nonlocal, nested-class
+cc26_class_two_comps | reject | class-body, nested-class
+cc27_classdict_closure | reject | dynamic-code, unmodelled-dunder
+cc28_class_comp_lambda_class | reject | class-body, identity, unmodelled-builtin, unmodelled-dunder
+cc29_class_comp_lambda_class_param | reject | class-body, dynamic-code, identity, nested-class, unmodelled-dunder
+cc32_class_comp_reads_own_class | reject | class-body, class-namespace, nested-class, unmodelled-dunder
+cc33_class_comp_class_agrees | reject | class-body, class-namespace, identity, unmodelled-dunder
 dict_direct_path | admit
 dom | admit
 e01_nonlocal_unbound | reject | global-nonlocal, syntax-error
@@ -425,6 +451,8 @@ p48_walrus_targets | reject | global-nonlocal, walrus
 p49_super_nested_comp | reject | unmodelled-builtin
 p50_free_nested_comp | admit
 p51_comp_clauses | reject | comprehension-shape, dynamic-code, unmodelled-dunder, walrus
+p53_classdict_read | reject | class-body, dynamic-code, global-nonlocal, nested-class, rigid-shapes, unmodelled-dunder
+p54_classdict_ordinary | reject | annotations, class-body, global-nonlocal, lambda-parameters, nested-class, unmodelled-dunder
 rr01_handler_param | admit
 rr02_merges | admit
 rr03_frame_lambda | reject | dynamic-code

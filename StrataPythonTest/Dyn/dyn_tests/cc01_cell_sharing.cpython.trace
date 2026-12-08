@@ -1,0 +1,23 @@
+--- stdout 27
+[1, 2]
+[3]
+[3] [9]
+2 3 4
+2
+
+--- outcome
+ok
+--- globals
+_ = <function object>
+__doc__ = None
+__name__ = '__main__'
+add = <function object>
+add2 = <function object>
+counter = <function object>
+get = <function object>
+get2 = <function object>
+inc = <function object>
+n = 2
+outer = <function object>
+pair = <function object>
+reset = <function object>

@@ -1,0 +1,9 @@
+--- stdout 116
+(2, ('NameError', "cannot access free variable 'x' where it is not associated with a value in enclosing scope"), 0)
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+outer = <function object>

@@ -1,0 +1,14 @@
+--- stdout 24
+(2, 0, 5)
+(2, 0, 0)
+2 0
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+binds = <function object>
+declares_global = <function object>
+x = 0

@@ -1,0 +1,191 @@
+module cc21_class_comp_cell_lambda {
+  func @|cc21_class_comp_cell_lambda.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("cc21_class_comp_cell_lambda")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc21_class_comp_cell_lambda", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc21_class_comp_cell_lambda", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@cc21_class_comp_cell_lambda.outer, "outer", "cc21_class_comp_cell_lambda")
+      %outer.cell.0 : base.Ref(py.Value) = py.globalCell("cc21_class_comp_cell_lambda", "outer")
+      %set.2 : base.Unit = base.refSet[py.Value](%outer.cell.0, %clo.0)
+      %print.0 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "print") ^propagate.0()
+      %outer.0 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "outer") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%outer.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%call.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc21_class_comp_cell_lambda.outer(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.cell.0 : py.CellObj = py.mkCell
+      %C.0 : py.Value = py.undef("C")
+      %C.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%C.0)
+      %r.0 : py.Value = py.undef("r")
+      %r.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%r.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "outer", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %set.0 : base.Unit = py.cellSet(%x.cell.0, %int.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|cc21_class_comp_cell_lambda.outer.C.<body>|, "<body>", "cc21_class_comp_cell_lambda", %x.cell.0)
+      %str.0 : py.Value = py.strLit("C")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %C.1 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %C.3 : py.Value = py.requireDefined(%C.1, "C", "UnboundLocalError", "cannot access local variable 'C' where it is not associated with a value") ^catch.0()
+      %h.0 : py.Value = py.attr(%C.3, "h") ^catch.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%h.0, %tuple.1, %kwargs.2) ^catch.0()
+      jump ^join.0(%call.0)
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %NameError.0 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "NameError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %NameError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.1 : py.Value = py.strLit("NameError")
+      %str.2 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "str") ^clear.0()
+      %e.4 : py.Value = py.requireDefined(%exc.0, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%e.4)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%str.2, %tuple.2, %kwargs.3) ^clear.0()
+      %tuple.3 : py.Value = py.mkTuple(%str.1, %call.1)
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.5 : py.Value = py.undef("e")
+      jump ^join.0(%tuple.3)
+    clear.0(%exc.1 : py.Value):
+      %e.6 : py.Value = py.undef("e")
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0(%r.3 : py.Value):
+      %C.5 : py.Value = py.requireDefined(%C.1, "C", "UnboundLocalError", "cannot access local variable 'C' where it is not associated with a value") ^propagate.0()
+      %fs.0 : py.Value = py.attr(%C.5, "fs") ^propagate.0()
+      %int.1 : py.Value = py.intLit(0)
+      %item.0 : py.Value = py.getItem(%fs.0, %int.1) ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%item.0, %tuple.4, %kwargs.4) ^propagate.0()
+      %r.2 : py.Value = py.requireDefined(%r.3, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%call.2, %r.2)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.5)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|cc21_class_comp_cell_lambda.outer.C.<body>|(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "fs", value = {expr = "ListComp"}}, {name = "h", value = {expr = "Lambda"}}]]
+
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("outer.<locals>.C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("range")
+      %range.0 : py.Value = py.undef("range")
+      %range.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %range.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%range.1)
+      branch(%found.1) ^join.1(%range.1) ^absent.1()
+    absent.1():
+      %range.2 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "range") ^propagate.0()
+      jump ^join.1(%range.2)
+    join.1(%range.3 : py.Value):
+      %int.1 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%int.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%range.3, %tuple.0, %kwargs.1) ^propagate.0()
+      %x.cell.1 : py.CellObj = py.mkCell
+      %list.0 : py.Value = py.listComp(%call.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %set.0 : base.Unit = py.cellSet(%x.cell.1, %item.0)
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|cc21_class_comp_cell_lambda.outer.C.<lambda>|, "<lambda>", "cc21_class_comp_cell_lambda", %x.cell.1)
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%clo.0)
+              ret(%ok.0)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.0 : py.Value):
+          %exc.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.0)
+          ret(%exc.1)
+      }
+      %str.5 : py.Value = py.strLit("fs")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %list.0) ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[py.CellObj]](@|cc21_class_comp_cell_lambda.outer.C.<lambda>.1|, "<lambda>", "cc21_class_comp_cell_lambda", %x.cell.0)
+      %str.6 : py.Value = py.strLit("h")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %clo.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.2 : py.Value):
+      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%exc.3)
+  }
+  func @|cc21_class_comp_cell_lambda.outer.C.<lambda>|(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "outer.<locals>.C.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "cannot access free variable 'x' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|cc21_class_comp_cell_lambda.outer.C.<lambda>.1|(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "outer.<locals>.C.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "cannot access free variable 'x' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

@@ -1,5 +1,5 @@
---- stdout 2
-2
+--- stdout 4
+2 2
 
 --- outcome
 ok

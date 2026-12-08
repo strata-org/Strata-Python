@@ -1,0 +1,18 @@
+--- stdout 137
+(0, 0, [2, 2, 2])
+[[1, 1], [2, 2]]
+(1, 1)
+UnboundLocalError cannot access local variable 'x' where it is not associated with a value
+7 2
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+fs = [<function object>, <function object>, <function object>]
+nested = <function object>
+reads_itself = <function object>
+runs = <function object>
+x = 7

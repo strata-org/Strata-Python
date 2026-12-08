@@ -33,10 +33,10 @@ must be one of:
 * control, results and constants: `jump`, `branch`, `unreachable`, the returns, `base.ok`,
   `base.error`, `base.unit`;
 * new values: the literals, `py.undef`, `py.mkTuple`, `py.mkList`, `py.mkDict`, `py.mkKwargs`,
-  `base.refNew`;
+  `base.refNew`, `py.mkCell`;
 * reads and operations on values: `py.requireDefined`, `py.tupleGet`, `py.unpackSeq`,
   `py.getItem`, `py.attr`, `py.truthy`, `py.not`, the comparisons, `py.in`, `py.notIn`, `py.add`,
-  `base.refGet`;
+  `base.refGet`, `py.cellGet`;
 * `py.is` and `py.isNot`, only with an operand made by `py.noneLit`;
 * `py.loadGlobal`, unless the global is a function of the module;
 * `py.excMatch` of a built-in class or a tuple of them;
@@ -69,8 +69,9 @@ script makes (so no special method of the script can run), every write of a modu
 every way to reach a namespace other than a plain name or a member `M.n` of an imported module
 (`globals()`, `vars()`, `locals()`, `__import__`, `__builtins__`, a module's `__dict__`,
 `sys.modules`). Then the instructions of the list change no object that the script can read, except
-a comprehension's own additions to its result, as long as every value that they read or work on is
-of exactly one of the types tuple, list, dict, str, int, float, bool and None: the values that a
+a comprehension's own additions to its result, as long as every value that they read or work on,
+other than the cell object that a `py.cellGet` reads, which no other instruction of the list takes,
+is of exactly one of the types tuple, list, dict, str, int, float, bool and None: the values that a
 comprehension or one of its `for` clauses loops over; the operands of `in`, `not in`, a comparison,
 `+`, `not` and a truth test; the tuple that an unpacking reads; the object and the key of an item
 read; the object whose attribute is read; the object whose `get` is called, and its arguments; and
@@ -123,7 +124,7 @@ private def compNames : List Name :=
 /-- The instructions that the rule allows inside a comprehension without a condition. -/
 private def plainNames : List Name :=
   [nm Base.Except.ok.ref, nm Base.Except.error.ref, nm Base.Unit.unit.ref,
-   nm Base.refNew.ref, nm Base.refGet.ref,
+   nm Base.refNew.ref, nm Base.refGet.ref, nm Py.mkCell.ref, nm Py.cellGet.ref,
    nm Py.strLit.ref, nm Py.intLit.ref, nm Py.floatLit.ref, nm Py.boolLit.ref, nm Py.noneLit.ref,
    nm Py.undef.ref, nm Py.mkTuple.ref, nm Py.mkList.ref, nm Py.mkDict.ref, nm Py.mkKwargs.ref,
    nm Py.requireDefined.ref, nm Py.tupleGet.ref, nm Py.unpackSeq.ref, nm Py.getItem.ref,

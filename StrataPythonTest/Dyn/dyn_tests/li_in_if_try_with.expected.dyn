@@ -33,9 +33,15 @@ module li_in_if_try_with {
       %tuple.1 : py.Value = py.mkTuple(%int.0, %bool.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%f.0, %tuple.1, %kwargs.1) ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%call.0)
+      %f.1 : py.Value = py.loadGlobal("li_in_if_try_with", "f") ^propagate.0()
+      %int.1 : py.Value = py.intLit(2)
+      %bool.1 : py.Value = py.boolLit(false)
+      %tuple.2 : py.Value = py.mkTuple(%int.1, %bool.1)
       %kwargs.2 : py.Value = py.mkKwargs
-      %call.1 : py.Value = py.call(%print.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %call.1 : py.Value = py.call(%f.1, %tuple.2, %kwargs.2) ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%call.0, %call.1)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
@@ -80,7 +86,7 @@ module li_in_if_try_with {
       ret(%exc.1)
   }
   func @li_in_if_try_with.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.loops = [{head = "head.0", done = "done.0"}, {head = "head.1", done = "done.1"}, {head = "head.2", done = "done.2"}, {head = "head.3", done = "done.3"}, {head = "head.4", done = "done.4"}]]
+    #[py.loops = [{head = "head.0", done = "done.0"}, {head = "head.1", done = "done.1"}, {head = "head.2", done = "done.2"}, {head = "head.3", done = "done.3"}, {head = "head.4", done = "done.4"}, {head = "head.5", done = "done.5"}, {head = "head.6", done = "done.6"}, {head = "head.8", done = "done.8"}, {head = "head.7", done = "done.7"}, {head = "head.9", done = "done.9"}, {head = "head.10", done = "done.10"}, {head = "head.11", done = "done.11"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       %n.1 : py.Value = py.undef("n")
@@ -91,12 +97,14 @@ module li_in_if_try_with {
       %i.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%i.0)
       %k.0 : py.Value = py.undef("k")
       %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
-      %n.6 : py.Value = py.undef("n")
+      %j.0 : py.Value = py.undef("j")
+      %j.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%j.0)
+      %n.7 : py.Value = py.undef("n")
       %flag.1 : py.Value = py.undef("flag")
-      %defaults.0 : py.Value = py.mkTuple(%n.6, %flag.1)
+      %defaults.0 : py.Value = py.mkTuple(%n.7, %flag.1)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 2, false, false, "n", "flag") ^propagate.0()
-      %n.8 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%n.cell.0, %n.8)
+      %n.9 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%n.cell.0, %n.9)
       %flag.2 : py.Value = py.tupleGet(%bound.0, 1)
       %set.1 : base.Unit = base.refSet[py.Value](%flag.cell.0, %flag.2)
       jump ^start.0()
@@ -120,9 +128,9 @@ module li_in_if_try_with {
         inv.0():
           %i.1 : py.Value = base.refGet[py.Value](%i.cell.0)
           %i.2 : py.Value = py.requireDefined(%i.1, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.0()
-          %n.10 : py.Value = base.refGet[py.Value](%n.cell.0)
-          %n.11 : py.Value = py.requireDefined(%n.10, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.0()
-          %ltE.0 : py.Value = py.ltE(%i.2, %n.11) ^fail.0()
+          %n.11 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.12 : py.Value = py.requireDefined(%n.11, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.0()
+          %ltE.0 : py.Value = py.ltE(%i.2, %n.12) ^fail.0()
           %cond.1 : base.Bool = py.truthy(%ltE.0) ^fail.0()
           branch(%cond.1) ^holds.0() ^fails.0()
         holds.0():
@@ -134,9 +142,9 @@ module li_in_if_try_with {
       }
       %i.3 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.4 : py.Value = py.requireDefined(%i.3, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
-      %n.12 : py.Value = base.refGet[py.Value](%n.cell.0)
-      %n.13 : py.Value = py.requireDefined(%n.12, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.0()
-      %lt.0 : py.Value = py.lt(%i.4, %n.13) ^raised.0()
+      %n.13 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.14 : py.Value = py.requireDefined(%n.13, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.0()
+      %lt.0 : py.Value = py.lt(%i.4, %n.14) ^raised.0()
       %cond.2 : base.Bool = py.truthy(%lt.0) ^raised.0()
       branch(%cond.2) ^body.0() ^normal.0()
     body.0():
@@ -163,9 +171,7 @@ module li_in_if_try_with {
     exit.0():
       jump ^join.0()
     else.0():
-      jump ^join.0()
-    join.0():
-      %loop_invariant.1 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^finRaise.0()
+      %loop_invariant.1 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^propagate.0()
       %isMarker.1 : base.Bool = py.isMarker(%loop_invariant.1)
       branch(%isMarker.1) ^guarded.1() ^notMarker.1()
     notMarker.1():
@@ -177,29 +183,31 @@ module li_in_if_try_with {
         inv.1():
           %i.7 : py.Value = base.refGet[py.Value](%i.cell.0)
           %i.8 : py.Value = py.requireDefined(%i.7, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.1()
-          %int.2 : py.Value = py.intLit(0)
-          %gtE.0 : py.Value = py.gtE(%i.8, %int.2) ^fail.1()
-          %cond.3 : base.Bool = py.truthy(%gtE.0) ^fail.1()
+          %n.16 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.17 : py.Value = py.requireDefined(%n.16, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.1()
+          %ltE.1 : py.Value = py.ltE(%i.8, %n.17) ^fail.1()
+          %cond.3 : base.Bool = py.truthy(%ltE.1) ^fail.1()
           branch(%cond.3) ^holds.1() ^fails.1()
         holds.1():
           ret(true)
         fails.1():
           ret(false)
-        fail.1(%e.8 : py.Value):
+        fail.1(%e.9 : py.Value):
           ret(false)
       }
       %i.9 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.10 : py.Value = py.requireDefined(%i.9, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.1()
-      %int.3 : py.Value = py.intLit(0)
-      %gt.0 : py.Value = py.gt(%i.10, %int.3) ^raised.1()
-      %cond.4 : base.Bool = py.truthy(%gt.0) ^raised.1()
+      %n.18 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.19 : py.Value = py.requireDefined(%n.18, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.1()
+      %lt.1 : py.Value = py.lt(%i.10, %n.19) ^raised.1()
+      %cond.4 : base.Bool = py.truthy(%lt.1) ^raised.1()
       branch(%cond.4) ^body.1() ^normal.1()
     body.1():
       %i.11 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.12 : py.Value = py.requireDefined(%i.11, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.1()
-      %int.4 : py.Value = py.intLit(1)
-      %iSub.0 : py.Value = py.iSub(%i.12, %int.4) ^raised.1()
-      %set.4 : base.Unit = base.refSet[py.Value](%i.cell.0, %iSub.0)
+      %int.2 : py.Value = py.intLit(1)
+      %iAdd.1 : py.Value = py.iAdd(%i.12, %int.2) ^raised.1()
+      %set.4 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.1)
       jump ^head.1()
     normal.1():
       %comp.3 : py.Completion = py.completionNormal
@@ -208,7 +216,7 @@ module li_in_if_try_with {
       %comp.4 : py.Completion = py.completionRaise(%exc.1)
       jump ^done.1(%comp.4)
     done.1(%comp.5 : py.Completion):
-      py.Completion.case(%comp.5) ^exit.1() ^unreachable.3() ^finRaise.0() ^unreachable.4() ^unreachable.5()
+      py.Completion.case(%comp.5) ^exit.1() ^unreachable.3() ^propagate.0() ^unreachable.4() ^unreachable.5()
     unreachable.3(%val.1 : py.Value):
       unreachable
     unreachable.4():
@@ -216,33 +224,9 @@ module li_in_if_try_with {
     unreachable.5():
       unreachable
     exit.1():
-      %comp.6 : py.Completion = py.completionNormal
-      jump ^fin.0(%comp.6)
-    finRaise.0(%exc.2 : py.Value):
-      %comp.7 : py.Completion = py.completionRaise(%exc.2)
-      jump ^fin.0(%comp.7)
-    fin.0(%pending.0 : py.Completion):
-      %prev.0 : py.Value = py.pushPending(%pending.0)
-      %pop.0 : base.Unit = py.popExcept(%prev.0)
-      py.Completion.case(%pending.0) ^join.1() ^ret.0() ^propagate.0() ^unreachable.6() ^unreachable.7()
-    ret.0(%val.2 : py.Value):
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%val.2)
-      ret(%ret.0)
-    unreachable.6():
-      unreachable
-    unreachable.7():
-      unreachable
-    join.1():
-      %Ctx.0 : py.Value = py.loadGlobal("li_in_if_try_with", "Ctx") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple
-      %kwargs.1 : py.Value = py.mkKwargs
-      %call.0 : py.Value = py.call(%Ctx.0, %tuple.0, %kwargs.1) ^propagate.0()
-      %enter.0 : py.Value = py.enterMethod(%call.0) ^propagate.0()
-      %exit.0 : py.Value = py.exitMethod(%call.0) ^propagate.0()
-      %args.1 : py.Value = py.mkTuple
-      %kwargs.2 : py.Value = py.mkKwargs
-      %entered.0 : py.Value = py.call(%enter.0, %args.1, %kwargs.2) ^propagate.0()
-      %loop_invariant.2 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^wexc.0()
+      jump ^join.0()
+    join.0():
+      %loop_invariant.2 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^catch.0()
       %isMarker.2 : base.Bool = py.isMarker(%loop_invariant.2)
       branch(%isMarker.2) ^guarded.2() ^notMarker.2()
     notMarker.2():
@@ -254,165 +238,570 @@ module li_in_if_try_with {
         inv.2():
           %i.13 : py.Value = base.refGet[py.Value](%i.cell.0)
           %i.14 : py.Value = py.requireDefined(%i.13, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.2()
-          %n.17 : py.Value = base.refGet[py.Value](%n.cell.0)
-          %n.18 : py.Value = py.requireDefined(%n.17, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.2()
-          %ltE.1 : py.Value = py.ltE(%i.14, %n.18) ^fail.2()
-          %cond.5 : base.Bool = py.truthy(%ltE.1) ^fail.2()
+          %int.3 : py.Value = py.intLit(0)
+          %gtE.0 : py.Value = py.gtE(%i.14, %int.3) ^fail.2()
+          %cond.5 : base.Bool = py.truthy(%gtE.0) ^fail.2()
           branch(%cond.5) ^holds.2() ^fails.2()
         holds.2():
           ret(true)
         fails.2():
           ret(false)
-        fail.2(%e.13 : py.Value):
+        fail.2(%e.14 : py.Value):
           ret(false)
       }
       %i.15 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.16 : py.Value = py.requireDefined(%i.15, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.2()
-      %n.19 : py.Value = base.refGet[py.Value](%n.cell.0)
-      %n.20 : py.Value = py.requireDefined(%n.19, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.2()
-      %lt.1 : py.Value = py.lt(%i.16, %n.20) ^raised.2()
-      %cond.6 : base.Bool = py.truthy(%lt.1) ^raised.2()
+      %int.4 : py.Value = py.intLit(0)
+      %gt.0 : py.Value = py.gt(%i.16, %int.4) ^raised.2()
+      %cond.6 : base.Bool = py.truthy(%gt.0) ^raised.2()
       branch(%cond.6) ^body.2() ^normal.2()
     body.2():
       %i.17 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.18 : py.Value = py.requireDefined(%i.17, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.2()
       %int.5 : py.Value = py.intLit(1)
-      %iAdd.1 : py.Value = py.iAdd(%i.18, %int.5) ^raised.2()
-      %set.5 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.1)
+      %iSub.0 : py.Value = py.iSub(%i.18, %int.5) ^raised.2()
+      %set.5 : base.Unit = base.refSet[py.Value](%i.cell.0, %iSub.0)
       jump ^head.2()
     normal.2():
-      %comp.8 : py.Completion = py.completionNormal
-      jump ^done.2(%comp.8)
-    raised.2(%exc.4 : py.Value):
-      %comp.9 : py.Completion = py.completionRaise(%exc.4)
-      jump ^done.2(%comp.9)
-    done.2(%comp.10 : py.Completion):
-      py.Completion.case(%comp.10) ^exit.2() ^unreachable.8() ^wexc.0() ^unreachable.9() ^unreachable.10()
-    unreachable.8(%val.3 : py.Value):
+      %comp.6 : py.Completion = py.completionNormal
+      jump ^done.2(%comp.6)
+    raised.2(%exc.2 : py.Value):
+      %comp.7 : py.Completion = py.completionRaise(%exc.2)
+      jump ^done.2(%comp.7)
+    done.2(%comp.8 : py.Completion):
+      py.Completion.case(%comp.8) ^exit.2() ^unreachable.6() ^catch.0() ^unreachable.7() ^unreachable.8()
+    unreachable.6(%val.2 : py.Value):
       unreachable
-    unreachable.9():
+    unreachable.7():
       unreachable
-    unreachable.10():
+    unreachable.8():
       unreachable
     exit.2():
-      %comp.11 : py.Completion = py.completionNormal
-      jump ^fin.1(%comp.11)
-    wexc.0(%exc.5 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
-      %exited.0 : py.Value = py.exitWithExc(%exit.0, %exc.5) ^unwind.0()
-      %cond.7 : base.Bool = py.truthy(%exited.0) ^unwind.0()
-      branch(%cond.7) ^suppress.0() ^unwind.0(%exc.5)
-    suppress.0():
-      %pop.2 : base.Unit = py.popExcept(%prev.1)
-      jump ^join.2()
-    unwind.0(%exc.6 : py.Value):
-      %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.6)
-    fin.1(%pending.1 : py.Completion):
-      %none.0 : py.Value = py.noneLit
-      %args.2 : py.Value = py.mkTuple(%none.0, %none.0, %none.0)
-      %kwargs.3 : py.Value = py.mkKwargs
-      %exited.1 : py.Value = py.call(%exit.0, %args.2, %kwargs.3) ^propagate.0()
-      py.Completion.case(%pending.1) ^join.2() ^ret.1() ^propagate.0() ^unreachable.11() ^unreachable.12()
-    ret.1(%val.4 : py.Value):
-      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%val.4)
-      ret(%ret.1)
-    unreachable.11():
-      unreachable
-    unreachable.12():
-      unreachable
-    join.2():
-      %range.0 : py.Value = py.loadGlobal("li_in_if_try_with", "range") ^propagate.0()
-      %int.6 : py.Value = py.intLit(1)
-      %tuple.1 : py.Value = py.mkTuple(%int.6)
-      %kwargs.4 : py.Value = py.mkKwargs
-      %call.1 : py.Value = py.call(%range.0, %tuple.1, %kwargs.4) ^propagate.0()
-      %iter.0 : py.Value = py.getIter(%call.1) ^propagate.0()
-      jump ^head.3()
-    head.3():
-      %item.0 : py.Value = py.next(%iter.0) ^stop.0()
-      %set.6 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.0)
-      jump ^head.3()
-    stop.0(%exc.7 : py.Value):
-      %done.0 : base.Bool = py.isStopIteration(%exc.7)
-      branch(%done.0) ^normal.3() ^raised.3(%exc.7)
-    normal.3():
-      %comp.12 : py.Completion = py.completionNormal
-      jump ^done.3(%comp.12)
-    raised.3(%exc.8 : py.Value):
-      %comp.13 : py.Completion = py.completionRaise(%exc.8)
-      jump ^done.3(%comp.13)
-    done.3(%comp.14 : py.Completion):
-      py.Completion.case(%comp.14) ^else.1() ^unreachable.13() ^propagate.0() ^unreachable.14() ^unreachable.15()
-    unreachable.13(%val.5 : py.Value):
-      unreachable
-    unreachable.14():
-      unreachable
-    unreachable.15():
-      unreachable
+      %flag.5 : py.Value = base.refGet[py.Value](%flag.cell.0)
+      %flag.6 : py.Value = py.requireDefined(%flag.5, "flag", "UnboundLocalError", "cannot access local variable 'flag' where it is not associated with a value") ^catch.0()
+      %cond.7 : base.Bool = py.truthy(%flag.6) ^catch.0()
+      branch(%cond.7) ^then.1() ^else.1()
+    then.1():
+      %ValueError.0 : py.Value = py.loadGlobal("li_in_if_try_with", "ValueError") ^catch.0()
+      %exc.3 : py.Value = py.toException(%ValueError.0) ^catch.0()
+      jump ^catch.0(%exc.3)
     else.1():
-      %loop_invariant.3 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^propagate.0()
+      jump ^join.3()
+    join.3():
+      %loop_invariant.3 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^finRaise.0()
       %isMarker.3 : base.Bool = py.isMarker(%loop_invariant.3)
       branch(%isMarker.3) ^guarded.3() ^notMarker.3()
     notMarker.3():
       unreachable
     guarded.3():
-      jump ^head.4()
-    head.4():
+      jump ^head.3()
+    head.3():
       %inv.3 : base.Unit = base.loopInvariant {
         inv.3():
           %i.19 : py.Value = base.refGet[py.Value](%i.cell.0)
           %i.20 : py.Value = py.requireDefined(%i.19, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.3()
           %n.23 : py.Value = base.refGet[py.Value](%n.cell.0)
           %n.24 : py.Value = py.requireDefined(%n.23, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.3()
-          %eq.0 : py.Value = py.eq(%i.20, %n.24) ^fail.3()
-          %cond.8 : base.Bool = py.truthy(%eq.0) ^fail.3()
+          %ltE.2 : py.Value = py.ltE(%i.20, %n.24) ^fail.3()
+          %cond.8 : base.Bool = py.truthy(%ltE.2) ^fail.3()
           branch(%cond.8) ^holds.3() ^fails.3()
         holds.3():
           ret(true)
         fails.3():
           ret(false)
-        fail.3(%e.19 : py.Value):
+        fail.3(%e.20 : py.Value):
           ret(false)
       }
       %i.21 : py.Value = base.refGet[py.Value](%i.cell.0)
-      %i.22 : py.Value = py.requireDefined(%i.21, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.4()
+      %i.22 : py.Value = py.requireDefined(%i.21, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.3()
       %n.25 : py.Value = base.refGet[py.Value](%n.cell.0)
-      %n.26 : py.Value = py.requireDefined(%n.25, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.4()
-      %lt.2 : py.Value = py.lt(%i.22, %n.26) ^raised.4()
-      %cond.9 : base.Bool = py.truthy(%lt.2) ^raised.4()
-      branch(%cond.9) ^body.3() ^normal.4()
+      %n.26 : py.Value = py.requireDefined(%n.25, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.3()
+      %lt.2 : py.Value = py.lt(%i.22, %n.26) ^raised.3()
+      %cond.9 : base.Bool = py.truthy(%lt.2) ^raised.3()
+      branch(%cond.9) ^body.3() ^normal.3()
     body.3():
       %i.23 : py.Value = base.refGet[py.Value](%i.cell.0)
-      %i.24 : py.Value = py.requireDefined(%i.23, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.4()
+      %i.24 : py.Value = py.requireDefined(%i.23, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.3()
+      %int.6 : py.Value = py.intLit(1)
+      %iAdd.2 : py.Value = py.iAdd(%i.24, %int.6) ^raised.3()
+      %set.6 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.2)
+      jump ^head.3()
+    normal.3():
+      %comp.9 : py.Completion = py.completionNormal
+      jump ^done.3(%comp.9)
+    raised.3(%exc.4 : py.Value):
+      %comp.10 : py.Completion = py.completionRaise(%exc.4)
+      jump ^done.3(%comp.10)
+    done.3(%comp.11 : py.Completion):
+      py.Completion.case(%comp.11) ^exit.3() ^unreachable.9() ^finRaise.0() ^unreachable.10() ^unreachable.11()
+    unreachable.9(%val.3 : py.Value):
+      unreachable
+    unreachable.10():
+      unreachable
+    unreachable.11():
+      unreachable
+    exit.3():
+      jump ^join.2()
+    catch.0(%exc.5 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.5)
+      %ValueError.1 : py.Value = py.loadGlobal("li_in_if_try_with", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.5, %ValueError.1) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %loop_invariant.4 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^unwind.0()
+      %isMarker.4 : base.Bool = py.isMarker(%loop_invariant.4)
+      branch(%isMarker.4) ^guarded.4() ^notMarker.4()
+    notMarker.4():
+      unreachable
+    guarded.4():
+      jump ^head.4()
+    head.4():
+      %inv.4 : base.Unit = base.loopInvariant {
+        inv.4():
+          %i.25 : py.Value = base.refGet[py.Value](%i.cell.0)
+          %i.26 : py.Value = py.requireDefined(%i.25, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.4()
+          %n.29 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.30 : py.Value = py.requireDefined(%n.29, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.4()
+          %ltE.3 : py.Value = py.ltE(%i.26, %n.30) ^fail.4()
+          %cond.10 : base.Bool = py.truthy(%ltE.3) ^fail.4()
+          branch(%cond.10) ^holds.4() ^fails.4()
+        holds.4():
+          ret(true)
+        fails.4():
+          ret(false)
+        fail.4(%e.26 : py.Value):
+          ret(false)
+      }
+      %i.27 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.28 : py.Value = py.requireDefined(%i.27, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.4()
+      %n.31 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.32 : py.Value = py.requireDefined(%n.31, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.4()
+      %lt.3 : py.Value = py.lt(%i.28, %n.32) ^raised.4()
+      %cond.11 : base.Bool = py.truthy(%lt.3) ^raised.4()
+      branch(%cond.11) ^body.4() ^normal.4()
+    body.4():
+      %i.29 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.30 : py.Value = py.requireDefined(%i.29, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.4()
       %int.7 : py.Value = py.intLit(1)
-      %iAdd.2 : py.Value = py.iAdd(%i.24, %int.7) ^raised.4()
-      %set.7 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.2)
+      %iAdd.3 : py.Value = py.iAdd(%i.30, %int.7) ^raised.4()
+      %set.7 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.3)
       jump ^head.4()
     normal.4():
+      %comp.12 : py.Completion = py.completionNormal
+      jump ^done.4(%comp.12)
+    raised.4(%exc.6 : py.Value):
+      %comp.13 : py.Completion = py.completionRaise(%exc.6)
+      jump ^done.4(%comp.13)
+    done.4(%comp.14 : py.Completion):
+      py.Completion.case(%comp.14) ^exit.4() ^unreachable.12() ^unwind.0() ^unreachable.13() ^unreachable.14()
+    unreachable.12(%val.4 : py.Value):
+      unreachable
+    unreachable.13():
+      unreachable
+    unreachable.14():
+      unreachable
+    exit.4():
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      jump ^join.2()
+    next.0():
+      jump ^unwind.0(%exc.5)
+    unwind.0(%exc.7 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^finRaise.0(%exc.7)
+    join.2():
       %comp.15 : py.Completion = py.completionNormal
-      jump ^done.4(%comp.15)
-    raised.4(%exc.9 : py.Value):
-      %comp.16 : py.Completion = py.completionRaise(%exc.9)
-      jump ^done.4(%comp.16)
-    done.4(%comp.17 : py.Completion):
-      py.Completion.case(%comp.17) ^exit.4() ^unreachable.16() ^propagate.0() ^unreachable.17() ^unreachable.18()
-    unreachable.16(%val.6 : py.Value):
+      jump ^fin.0(%comp.15)
+    finRaise.0(%exc.8 : py.Value):
+      %comp.16 : py.Completion = py.completionRaise(%exc.8)
+      jump ^fin.0(%comp.16)
+    fin.0(%pending.0 : py.Completion):
+      %prev.1 : py.Value = py.pushPending(%pending.0)
+      %loop_invariant.5 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^superseded.0()
+      %isMarker.5 : base.Bool = py.isMarker(%loop_invariant.5)
+      branch(%isMarker.5) ^guarded.5() ^notMarker.5()
+    notMarker.5():
+      unreachable
+    guarded.5():
+      jump ^head.5()
+    head.5():
+      %inv.5 : base.Unit = base.loopInvariant {
+        inv.5():
+          %i.31 : py.Value = base.refGet[py.Value](%i.cell.0)
+          %i.32 : py.Value = py.requireDefined(%i.31, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.5()
+          %n.34 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.35 : py.Value = py.requireDefined(%n.34, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.5()
+          %eq.0 : py.Value = py.eq(%i.32, %n.35) ^fail.5()
+          %cond.12 : base.Bool = py.truthy(%eq.0) ^fail.5()
+          branch(%cond.12) ^holds.5() ^fails.5()
+        holds.5():
+          ret(true)
+        fails.5():
+          ret(false)
+        fail.5(%e.32 : py.Value):
+          ret(false)
+      }
+      %i.33 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.34 : py.Value = py.requireDefined(%i.33, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.5()
+      %n.36 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.37 : py.Value = py.requireDefined(%n.36, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.5()
+      %gt.1 : py.Value = py.gt(%i.34, %n.37) ^raised.5()
+      %cond.13 : base.Bool = py.truthy(%gt.1) ^raised.5()
+      branch(%cond.13) ^body.5() ^normal.5()
+    body.5():
+      %i.35 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.36 : py.Value = py.requireDefined(%i.35, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.5()
+      %int.8 : py.Value = py.intLit(1)
+      %iSub.1 : py.Value = py.iSub(%i.36, %int.8) ^raised.5()
+      %set.8 : base.Unit = base.refSet[py.Value](%i.cell.0, %iSub.1)
+      jump ^head.5()
+    normal.5():
+      %comp.17 : py.Completion = py.completionNormal
+      jump ^done.5(%comp.17)
+    raised.5(%exc.9 : py.Value):
+      %comp.18 : py.Completion = py.completionRaise(%exc.9)
+      jump ^done.5(%comp.18)
+    done.5(%comp.19 : py.Completion):
+      py.Completion.case(%comp.19) ^exit.5() ^unreachable.15() ^superseded.0() ^unreachable.16() ^unreachable.17()
+    unreachable.15(%val.5 : py.Value):
+      unreachable
+    unreachable.16():
       unreachable
     unreachable.17():
       unreachable
+    exit.5():
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      py.Completion.case(%pending.0) ^join.1() ^ret.0() ^propagate.0() ^unreachable.18() ^unreachable.19()
+    ret.0(%val.6 : py.Value):
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%val.6)
+      ret(%ret.0)
     unreachable.18():
       unreachable
-    exit.4():
-      jump ^exit.3()
-    exit.3():
-      %i.25 : py.Value = base.refGet[py.Value](%i.cell.0)
-      %i.26 : py.Value = py.requireDefined(%i.25, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^propagate.0()
-      %ret.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%i.26)
+    unreachable.19():
+      unreachable
+    superseded.0(%exc.10 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^propagate.0(%exc.10)
+    join.1():
+      %Ctx.0 : py.Value = py.loadGlobal("li_in_if_try_with", "Ctx") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%Ctx.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %enter.0 : py.Value = py.enterMethod(%call.0) ^propagate.0()
+      %exit.0 : py.Value = py.exitMethod(%call.0) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %entered.0 : py.Value = py.call(%enter.0, %args.1, %kwargs.2) ^propagate.0()
+      %loop_invariant.6 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^wexc.0()
+      %isMarker.6 : base.Bool = py.isMarker(%loop_invariant.6)
+      branch(%isMarker.6) ^guarded.6() ^notMarker.6()
+    notMarker.6():
+      unreachable
+    guarded.6():
+      jump ^head.6()
+    head.6():
+      %inv.6 : base.Unit = base.loopInvariant {
+        inv.6():
+          %i.37 : py.Value = base.refGet[py.Value](%i.cell.0)
+          %i.38 : py.Value = py.requireDefined(%i.37, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.6()
+          %n.40 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.41 : py.Value = py.requireDefined(%n.40, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.6()
+          %ltE.4 : py.Value = py.ltE(%i.38, %n.41) ^fail.6()
+          %cond.14 : base.Bool = py.truthy(%ltE.4) ^fail.6()
+          branch(%cond.14) ^holds.6() ^fails.6()
+        holds.6():
+          ret(true)
+        fails.6():
+          ret(false)
+        fail.6(%e.38 : py.Value):
+          ret(false)
+      }
+      %i.39 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.40 : py.Value = py.requireDefined(%i.39, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.6()
+      %n.42 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.43 : py.Value = py.requireDefined(%n.42, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.6()
+      %lt.4 : py.Value = py.lt(%i.40, %n.43) ^raised.6()
+      %cond.15 : base.Bool = py.truthy(%lt.4) ^raised.6()
+      branch(%cond.15) ^body.6() ^normal.6()
+    body.6():
+      %i.41 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.42 : py.Value = py.requireDefined(%i.41, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.6()
+      %int.9 : py.Value = py.intLit(1)
+      %iAdd.4 : py.Value = py.iAdd(%i.42, %int.9) ^raised.6()
+      %set.9 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.4)
+      jump ^head.6()
+    normal.6():
+      %comp.20 : py.Completion = py.completionNormal
+      jump ^done.6(%comp.20)
+    raised.6(%exc.11 : py.Value):
+      %comp.21 : py.Completion = py.completionRaise(%exc.11)
+      jump ^done.6(%comp.21)
+    done.6(%comp.22 : py.Completion):
+      py.Completion.case(%comp.22) ^exit.6() ^unreachable.20() ^wexc.0() ^unreachable.21() ^unreachable.22()
+    unreachable.20(%val.7 : py.Value):
+      unreachable
+    unreachable.21():
+      unreachable
+    unreachable.22():
+      unreachable
+    exit.6():
+      %comp.23 : py.Completion = py.completionNormal
+      jump ^fin.1(%comp.23)
+    wexc.0(%exc.12 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.12)
+      %exited.0 : py.Value = py.exitWithExc(%exit.0, %exc.12) ^unwind.1()
+      %cond.16 : base.Bool = py.truthy(%exited.0) ^unwind.1()
+      branch(%cond.16) ^suppress.0() ^unwind.1(%exc.12)
+    suppress.0():
+      %pop.4 : base.Unit = py.popExcept(%prev.2)
+      jump ^join.4()
+    unwind.1(%exc.13 : py.Value):
+      %pop.5 : base.Unit = py.popExcept(%prev.2)
+      jump ^propagate.0(%exc.13)
+    fin.1(%pending.1 : py.Completion):
+      %none.0 : py.Value = py.noneLit
+      %args.2 : py.Value = py.mkTuple(%none.0, %none.0, %none.0)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %exited.1 : py.Value = py.call(%exit.0, %args.2, %kwargs.3) ^propagate.0()
+      py.Completion.case(%pending.1) ^join.4() ^ret.1() ^propagate.0() ^unreachable.23() ^unreachable.24()
+    ret.1(%val.8 : py.Value):
+      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%val.8)
+      ret(%ret.1)
+    unreachable.23():
+      unreachable
+    unreachable.24():
+      unreachable
+    join.4():
+      %range.0 : py.Value = py.loadGlobal("li_in_if_try_with", "range") ^propagate.0()
+      %int.10 : py.Value = py.intLit(1)
+      %tuple.1 : py.Value = py.mkTuple(%int.10)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%range.0, %tuple.1, %kwargs.4) ^propagate.0()
+      %iter.0 : py.Value = py.getIter(%call.1) ^propagate.0()
+      jump ^head.7()
+    head.7():
+      %item.0 : py.Value = py.next(%iter.0) ^stop.0()
+      %set.10 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.0)
+      %loop_invariant.7 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^raised.7()
+      %isMarker.7 : base.Bool = py.isMarker(%loop_invariant.7)
+      branch(%isMarker.7) ^guarded.7() ^notMarker.7()
+    notMarker.7():
+      unreachable
+    guarded.7():
+      jump ^head.8()
+    head.8():
+      %inv.7 : base.Unit = base.loopInvariant {
+        inv.7():
+          %i.43 : py.Value = base.refGet[py.Value](%i.cell.0)
+          %i.44 : py.Value = py.requireDefined(%i.43, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.7()
+          %n.46 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.47 : py.Value = py.requireDefined(%n.46, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.7()
+          %ltE.5 : py.Value = py.ltE(%i.44, %n.47) ^fail.7()
+          %cond.17 : base.Bool = py.truthy(%ltE.5) ^fail.7()
+          branch(%cond.17) ^holds.7() ^fails.7()
+        holds.7():
+          ret(true)
+        fails.7():
+          ret(false)
+        fail.7(%e.44 : py.Value):
+          ret(false)
+      }
+      %i.45 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.46 : py.Value = py.requireDefined(%i.45, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.8()
+      %n.48 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.49 : py.Value = py.requireDefined(%n.48, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.8()
+      %lt.5 : py.Value = py.lt(%i.46, %n.49) ^raised.8()
+      %cond.18 : base.Bool = py.truthy(%lt.5) ^raised.8()
+      branch(%cond.18) ^body.7() ^normal.8()
+    body.7():
+      %i.47 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.48 : py.Value = py.requireDefined(%i.47, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.8()
+      %int.11 : py.Value = py.intLit(1)
+      %iAdd.5 : py.Value = py.iAdd(%i.48, %int.11) ^raised.8()
+      %set.11 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.5)
+      jump ^head.8()
+    normal.8():
+      %comp.24 : py.Completion = py.completionNormal
+      jump ^done.8(%comp.24)
+    raised.8(%exc.14 : py.Value):
+      %comp.25 : py.Completion = py.completionRaise(%exc.14)
+      jump ^done.8(%comp.25)
+    done.8(%comp.26 : py.Completion):
+      py.Completion.case(%comp.26) ^exit.8() ^unreachable.25() ^raised.7() ^unreachable.26() ^unreachable.27()
+    unreachable.25(%val.9 : py.Value):
+      unreachable
+    unreachable.26():
+      unreachable
+    unreachable.27():
+      unreachable
+    exit.8():
+      jump ^head.7()
+    stop.0(%exc.15 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.15)
+      branch(%done.0) ^normal.7() ^raised.7(%exc.15)
+    normal.7():
+      %comp.27 : py.Completion = py.completionNormal
+      jump ^done.7(%comp.27)
+    raised.7(%exc.16 : py.Value):
+      %comp.28 : py.Completion = py.completionRaise(%exc.16)
+      jump ^done.7(%comp.28)
+    done.7(%comp.29 : py.Completion):
+      py.Completion.case(%comp.29) ^else.2() ^unreachable.28() ^propagate.0() ^unreachable.29() ^unreachable.30()
+    unreachable.28(%val.10 : py.Value):
+      unreachable
+    unreachable.29():
+      unreachable
+    unreachable.30():
+      unreachable
+    else.2():
+      %loop_invariant.8 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^propagate.0()
+      %isMarker.8 : base.Bool = py.isMarker(%loop_invariant.8)
+      branch(%isMarker.8) ^guarded.8() ^notMarker.8()
+    notMarker.8():
+      unreachable
+    guarded.8():
+      jump ^head.9()
+    head.9():
+      %inv.8 : base.Unit = base.loopInvariant {
+        inv.8():
+          %i.49 : py.Value = base.refGet[py.Value](%i.cell.0)
+          %i.50 : py.Value = py.requireDefined(%i.49, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.8()
+          %n.51 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.52 : py.Value = py.requireDefined(%n.51, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.8()
+          %eq.1 : py.Value = py.eq(%i.50, %n.52) ^fail.8()
+          %cond.19 : base.Bool = py.truthy(%eq.1) ^fail.8()
+          branch(%cond.19) ^holds.8() ^fails.8()
+        holds.8():
+          ret(true)
+        fails.8():
+          ret(false)
+        fail.8(%e.50 : py.Value):
+          ret(false)
+      }
+      %i.51 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.52 : py.Value = py.requireDefined(%i.51, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.9()
+      %n.53 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.54 : py.Value = py.requireDefined(%n.53, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.9()
+      %lt.6 : py.Value = py.lt(%i.52, %n.54) ^raised.9()
+      %cond.20 : base.Bool = py.truthy(%lt.6) ^raised.9()
+      branch(%cond.20) ^body.8() ^normal.9()
+    body.8():
+      %i.53 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.54 : py.Value = py.requireDefined(%i.53, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.9()
+      %int.12 : py.Value = py.intLit(1)
+      %iAdd.6 : py.Value = py.iAdd(%i.54, %int.12) ^raised.9()
+      %set.12 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.6)
+      jump ^head.9()
+    normal.9():
+      %comp.30 : py.Completion = py.completionNormal
+      jump ^done.9(%comp.30)
+    raised.9(%exc.17 : py.Value):
+      %comp.31 : py.Completion = py.completionRaise(%exc.17)
+      jump ^done.9(%comp.31)
+    done.9(%comp.32 : py.Completion):
+      py.Completion.case(%comp.32) ^exit.9() ^unreachable.31() ^propagate.0() ^unreachable.32() ^unreachable.33()
+    unreachable.31(%val.11 : py.Value):
+      unreachable
+    unreachable.32():
+      unreachable
+    unreachable.33():
+      unreachable
+    exit.9():
+      jump ^exit.7()
+    exit.7():
+      %int.13 : py.Value = py.intLit(0)
+      %set.13 : base.Unit = base.refSet[py.Value](%j.cell.0, %int.13)
+      jump ^head.10()
+    head.10():
+      %j.1 : py.Value = base.refGet[py.Value](%j.cell.0)
+      %j.2 : py.Value = py.requireDefined(%j.1, "j", "UnboundLocalError", "cannot access local variable 'j' where it is not associated with a value") ^raised.10()
+      %int.14 : py.Value = py.intLit(1)
+      %lt.7 : py.Value = py.lt(%j.2, %int.14) ^raised.10()
+      %cond.21 : base.Bool = py.truthy(%lt.7) ^raised.10()
+      branch(%cond.21) ^body.9() ^normal.10()
+    body.9():
+      %j.3 : py.Value = base.refGet[py.Value](%j.cell.0)
+      %j.4 : py.Value = py.requireDefined(%j.3, "j", "UnboundLocalError", "cannot access local variable 'j' where it is not associated with a value") ^raised.10()
+      %int.15 : py.Value = py.intLit(1)
+      %iAdd.7 : py.Value = py.iAdd(%j.4, %int.15) ^raised.10()
+      %set.14 : base.Unit = base.refSet[py.Value](%j.cell.0, %iAdd.7)
+      jump ^head.10()
+    normal.10():
+      %comp.33 : py.Completion = py.completionNormal
+      jump ^done.10(%comp.33)
+    raised.10(%exc.18 : py.Value):
+      %comp.34 : py.Completion = py.completionRaise(%exc.18)
+      jump ^done.10(%comp.34)
+    done.10(%comp.35 : py.Completion):
+      py.Completion.case(%comp.35) ^else.3() ^unreachable.34() ^propagate.0() ^unreachable.35() ^unreachable.36()
+    unreachable.34(%val.12 : py.Value):
+      unreachable
+    unreachable.35():
+      unreachable
+    unreachable.36():
+      unreachable
+    else.3():
+      %loop_invariant.9 : py.Value = py.loadGlobal("li_in_if_try_with", "loop_invariant") ^propagate.0()
+      %isMarker.9 : base.Bool = py.isMarker(%loop_invariant.9)
+      branch(%isMarker.9) ^guarded.9() ^notMarker.9()
+    notMarker.9():
+      unreachable
+    guarded.9():
+      jump ^head.11()
+    head.11():
+      %inv.9 : base.Unit = base.loopInvariant {
+        inv.9():
+          %i.55 : py.Value = base.refGet[py.Value](%i.cell.0)
+          %i.56 : py.Value = py.requireDefined(%i.55, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.9()
+          %n.56 : py.Value = base.refGet[py.Value](%n.cell.0)
+          %n.57 : py.Value = py.requireDefined(%n.56, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^fail.9()
+          %eq.2 : py.Value = py.eq(%i.56, %n.57) ^fail.9()
+          %cond.22 : base.Bool = py.truthy(%eq.2) ^fail.9()
+          branch(%cond.22) ^holds.9() ^fails.9()
+        holds.9():
+          ret(true)
+        fails.9():
+          ret(false)
+        fail.9(%e.58 : py.Value):
+          ret(false)
+      }
+      %i.57 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.58 : py.Value = py.requireDefined(%i.57, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.11()
+      %n.58 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.59 : py.Value = py.requireDefined(%n.58, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.11()
+      %lt.8 : py.Value = py.lt(%i.58, %n.59) ^raised.11()
+      %cond.23 : base.Bool = py.truthy(%lt.8) ^raised.11()
+      branch(%cond.23) ^body.10() ^normal.11()
+    body.10():
+      %i.59 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.60 : py.Value = py.requireDefined(%i.59, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.11()
+      %int.16 : py.Value = py.intLit(1)
+      %iAdd.8 : py.Value = py.iAdd(%i.60, %int.16) ^raised.11()
+      %set.15 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.8)
+      jump ^head.11()
+    normal.11():
+      %comp.36 : py.Completion = py.completionNormal
+      jump ^done.11(%comp.36)
+    raised.11(%exc.19 : py.Value):
+      %comp.37 : py.Completion = py.completionRaise(%exc.19)
+      jump ^done.11(%comp.37)
+    done.11(%comp.38 : py.Completion):
+      py.Completion.case(%comp.38) ^exit.11() ^unreachable.37() ^propagate.0() ^unreachable.38() ^unreachable.39()
+    unreachable.37(%val.13 : py.Value):
+      unreachable
+    unreachable.38():
+      unreachable
+    unreachable.39():
+      unreachable
+    exit.11():
+      jump ^exit.10()
+    exit.10():
+      %i.61 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.62 : py.Value = py.requireDefined(%i.61, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^propagate.0()
+      %ret.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%i.62)
       ret(%ret.2)
-    propagate.0(%exc.10 : py.Value):
-      %exc.11 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.10)
-      ret(%exc.11)
+    propagate.0(%exc.20 : py.Value):
+      %exc.21 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.20)
+      ret(%exc.21)
   }
   func @li_in_if_try_with.Ctx.__enter__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

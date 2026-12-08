@@ -1,0 +1,17 @@
+module top
+  test: local (assigned, referenced)
+  function test
+    C: local (assigned, referenced)
+    __class__: local (parameter)
+    print: global implicit (referenced)
+    class C
+      _: local (assigned, comp_iter)
+      __class__: global implicit
+      fs: local (assigned)
+      m: local (assigned)
+      function m
+        __class__: free (referenced)
+        self: local (parameter)
+      function lambda
+        __class__: free (referenced)
+qualnames: test, test.<locals>.C, test.<locals>.C.<lambda>, test.<locals>.C.m

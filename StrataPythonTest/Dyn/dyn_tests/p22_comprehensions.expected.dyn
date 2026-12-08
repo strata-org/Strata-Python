@@ -123,8 +123,7 @@ module p22_comprehensions {
       %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.0)
       %d.0 : py.Value = py.undef("d")
       %d.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%d.0)
-      %k.0 : py.Value = py.undef("k")
-      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %k.cell.0 : py.CellObj = py.mkCell
       %y.0 : py.Value = py.undef("y")
       %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
       %xs.1 : py.Value = py.undef("xs")
@@ -263,7 +262,7 @@ module p22_comprehensions {
       %unsupported.0 : py.Value = py.unsupported(%str.0)
       %set.10 : base.Unit = base.refSet[py.Value](%d.cell.0, %unsupported.0)
       %int.0 : py.Value = py.intLit(2)
-      %set.11 : base.Unit = base.refSet[py.Value](%k.cell.0, %int.0)
+      %set.11 : base.Unit = py.cellSet(%k.cell.0, %int.0)
       %a.1 : py.Value = base.refGet[py.Value](%a.cell.0)
       %a.2 : py.Value = py.requireDefined(%a.1, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
       %b.1 : py.Value = base.refGet[py.Value](%b.cell.0)

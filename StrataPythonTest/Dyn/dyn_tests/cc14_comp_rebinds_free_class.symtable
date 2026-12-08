@@ -1,0 +1,13 @@
+module top
+  outer: local (assigned)
+  function outer
+    C: local (assigned, referenced)
+    x: cell (assigned)
+    class C
+      fs: local (assigned)
+      range: global implicit (referenced)
+      x: free (referenced, comp_cell)
+      y: local (assigned)
+      function lambda
+        x: free (referenced)
+qualnames: outer, outer.<locals>.C, outer.<locals>.C.<lambda>

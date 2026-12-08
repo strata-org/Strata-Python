@@ -1,0 +1,13 @@
+--- stdout 31
+5
+7 True
+(<class 'int'>, True)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+h = <function object>

@@ -1,0 +1,11 @@
+module top
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class C
+    m: local (assigned)
+    function m
+      __classdict__: free (referenced)
+      self: local (parameter)
+qualnames: C, C.m
+classdict cells: C

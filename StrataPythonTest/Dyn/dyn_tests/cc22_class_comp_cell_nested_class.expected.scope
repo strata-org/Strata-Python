@@ -1,0 +1,24 @@
+module
+  outer: local (assigned, referenced)
+  print: global implicit (referenced)
+  NameError: global implicit (referenced)
+  e: local (assigned, referenced)
+  function outer
+    x: cell (assigned)
+    C: local (assigned, referenced)
+    class outer.<locals>.C
+      fs: local (assigned)
+      range: global implicit (referenced)
+      D: local (assigned)
+      x: cell (assigned, comp_iter, free_class, comp_cell)
+      inlined comprehension outer.<locals>.C.<listcomp>
+        params: .0
+        .0: local (parameter)
+        x: cell (assigned, comp_iter)
+        lambda outer.<locals>.C.<lambda>
+          x: free (referenced)
+      class outer.<locals>.C.D
+        y: local (assigned)
+        x: free (referenced)
+diagnostics:
+  unsupported at 5:13-5:42: binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x' is not supported

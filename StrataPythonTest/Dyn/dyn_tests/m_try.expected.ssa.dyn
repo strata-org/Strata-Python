@@ -396,8 +396,7 @@ module m_try {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       %f.0 : py.Value = py.undef("f")
       %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
-      %e.0 : py.Value = py.undef("e")
-      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %e.cell.0 : py.CellObj = py.mkCell
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
       %f.1 : py.Value = py.undef("f")
@@ -417,17 +416,15 @@ module m_try {
       %match.0 : base.Bool = py.excMatch(%exc.0, %KeyError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %set.1 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m_try.closure.g, "g", "m_try", %e.cell.0)
+      %set.1 : base.Unit = py.cellSet(%e.cell.0, %exc.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@m_try.closure.g, "g", "m_try", %e.cell.0)
       %g.2 : py.Value = py.requireDefined(%clo.0, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
-      %e.3 : py.Value = py.undef("e")
-      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.3)
+      %del.0 : base.Unit = py.cellDel(%e.cell.0)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%g.2)
       ret(%ret.0)
     clear.0(%exc.1 : py.Value):
-      %e.4 : py.Value = py.undef("e")
-      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.4)
+      %del.1 : base.Unit = py.cellDel(%e.cell.0)
       jump ^unwind.0(%exc.1)
     next.0():
       jump ^unwind.0(%exc.0)
@@ -716,13 +713,13 @@ module m_try {
       %exc.14 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.13)
       ret(%exc.14)
   }
-  func @m_try.closure.g(%e.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%e.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_try.closure.g(%e.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%e.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "closure.<locals>.g", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %e.0 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.0 : py.Value = py.cellGet(%e.cell.0)
       %e.2 : py.Value = py.requireDefined(%e.0, "e", "NameError", "cannot access free variable 'e' where it is not associated with a value in enclosing scope") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%e.2)
       ret(%ret.0)

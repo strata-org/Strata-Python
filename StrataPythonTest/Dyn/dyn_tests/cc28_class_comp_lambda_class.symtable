@@ -1,0 +1,33 @@
+module top
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class B
+    who: local (assigned)
+    function who
+      self: local (parameter)
+  class C
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    fs: local (assigned)
+    gs: local (assigned)
+    hs: local (assigned)
+    ks: local (assigned)
+    m: local (assigned)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+    function lambda
+      __class__: free (referenced)
+    function lambda
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function lambda
+      _: local (assigned, comp_iter)
+      __class__: free (referenced)
+    function lambda
+      __class__: free
+      function lambda
+        __class__: free (referenced)
+qualnames: B, B.who, C, C.<lambda>, C.<lambda>, C.<lambda>, C.<lambda>, C.<lambda>.<locals>.<lambda>, C.m

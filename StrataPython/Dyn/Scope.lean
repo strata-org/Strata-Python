@@ -238,6 +238,11 @@ structure Scope where
   /-- For a class body: a nested function reads `__class__` or calls `super`, so the class
   needs an implicit `__class__` cell. -/
   needsClassCell : Bool
+  /-- For a class body: a scope nested in it, with no other class body in between, reads
+  `__classdict__` or declares it `nonlocal`, and neither that scope nor a function in between
+  binds the name or declares it `global`. CPython 3.12 then gives the class an implicit
+  `__classdict__` cell, which holds the class's namespace. -/
+  needsClassDict : Bool
   /-- For a function or `lambda` that is a generator: its first `yield` or `yield from` in
   source order, as CPython 3.12 sets `CO_GENERATOR` from any `yield` the function evaluates. -/
   generator : Option SourceRange := none
@@ -292,6 +297,9 @@ structure Diagnostic where
   /-- A syntax error that CPython's compiler raises, which it reaches only once its symbol
   table has accepted the program. -/
   compiler : Bool := false
+  /-- A rejection that only the scope pass finds, which the translator reports as it is; the
+  translator finds every other rejected construct again where it lowers it. -/
+  passOn : Bool := false
   deriving Repr, Inhabited
 
 /-- How a diagnostic of this kind is labelled: `syntax error`, `unsupported` or
@@ -336,7 +344,8 @@ structure Table where
 /-- A module scope with no names. -/
 def Scope.emptyModule : Scope :=
   { kind := .module, name := "<module>", qualname := "", parent := none, children := #[]
-    params := #[], symbols := #[], range := .none, privateName := none, needsClassCell := false }
+    params := #[], symbols := #[], range := .none, privateName := none, needsClassCell := false
+    needsClassDict := false }
 
 instance : Inhabited Table :=
   ⟨{ scopes := #[Scope.emptyModule], imports := #[], diagnostics := #[]
@@ -350,6 +359,11 @@ instance : Inhabited Table :=
 theorem Table.parent_lt (t : Table) {i : Nat} (h : i < t.scopes.size) {q : Nat}
     (hq : t.scopes[i].parent = some q) : q < i :=
   (t.ordered i h).1 q hq
+
+/-- A scope's children come after it in the table, and are in it. -/
+theorem Table.child_lt (t : Table) {i : Nat} (h : i < t.scopes.size) {c : Nat}
+    (hc : c ∈ t.scopes[i].children) : i < c ∧ c < t.scopes.size :=
+  (t.ordered i h).2 c hc
 
 /-- `name` mangled inside a class whose name is `privateName`: `__x` in class `_C` is
 `_C__x`.  Names ending in `__`, dotted names, and names in classes named only with
@@ -414,6 +428,11 @@ the first is CPython's, except where two compiler errors meet in one statement t
 compiles in another order, such as `class C((yield 1)): return 1`. -/
 def syntaxErrors (t : Table) : Array Diagnostic :=
   t.diagnostics.filter (·.kind == .syntaxError)
+
+/-- The rejections that only the scope pass finds (`Diagnostic.passOn`): every consumer of the
+table that rejects what the translator rejects reports them, as the translator does. -/
+def passedOn (t : Table) : Array Diagnostic :=
+  t.diagnostics.filter (·.passOn)
 
 end Table
 
@@ -1137,6 +1156,7 @@ private structure Analysis (n : Nat) where
   passThrough : Vector (Array String) n
   freeClass : Vector (Std.HashSet String) n
   needsClassCell : Vector Bool n
+  needsClassDict : Vector Bool n
   diagnostics : Array Diagnostic := #[]
 
 private abbrev AnalyzeM (n : Nat) := StateM (Analysis n)
@@ -1161,7 +1181,8 @@ termination_by tree.size - s
 
 /-- Merge the names of the inlined comprehension `c`, just classified, into its parent `s`.
 `scopes` is the classification of `s` so far and `compFree` the free names of `c`; return
-both updated, with the names `c` makes cells added to `cells`.
+both updated, with the names `c` makes cells added to `cells`, and those of them that `cells` didn't
+hold, in the order of `c`'s names.
 
 A name new to `s` is added with the comprehension's flags and classification.  A free
 name that `s` binds is no longer free, unless a scope nested in `c` uses it or `s` is a
@@ -1171,7 +1192,7 @@ private def inlineComprehension (tree : Array Pending)
     (scopes : Std.HashMap String NameScope)
     (compFree cells : Std.HashSet String) :
     AnalyzeM tree.size
-      (Std.HashMap String NameScope × Std.HashSet String × Std.HashSet String) := do
+      (Std.HashMap String NameScope × Std.HashSet String × Std.HashSet String × Array String) := do
   let a ← get
   let comp := a.pending[c]
   let compScopes := a.scopes[c]
@@ -1180,14 +1201,31 @@ private def inlineComprehension (tree : Array Pending)
   let mut scopes := scopes
   let mut compFree := compFree
   let mut cells := cells
+  let mut added : Array String := #[]
   let mut dropClass := false
   for k in comp.names ++ a.passThrough[c] do
     let flags := (comp.uses[k]?).getD {}
     if flags.param then continue
     let mut scope := (compScopes[k]?).getD .globalImplicit
-    if scope == .cell || flags.compCell then cells := cells.insert k
-    -- `__class__` is never free in a class body.
+    if (scope == .cell || flags.compCell) && !cells.contains k then
+      cells := cells.insert k
+      added := added.push k
+    -- A comprehension's free `__class__` doesn't stay free in a class body: the comprehension
+    -- reads a global instead, or the scope pass rejects it below.
     if scope == .free && parentKind == .classBody && k == "__class__" then
+      -- CPython 3.12 gives a scope nested in the comprehension the class's `__class__` cell, and
+      -- the comprehension's own read the class body's `__class__` if the class body has one.
+      let nestedReads := nested.any fun m => a.scopes[m]["__class__"]? == some .free
+      let classHas := scopes["__class__"]? == some .cell || scopes["__class__"]? == some .free
+      if nestedReads || classHas then
+        let message := if nestedReads then
+            "reading '__class__' or 'super' in a scope nested in a class-body comprehension"
+          else
+            "reading '__class__' in a class-body comprehension whose class body has its own " ++
+              "'__class__'"
+        let message := message ++ " is not supported"
+        let d : Diagnostic := { kind := .unsupported, message, range := comp.range, passOn := true }
+        modify fun a => { a with diagnostics := a.diagnostics.push d }
       scope := .globalImplicit
       compFree := compFree.erase k
       dropClass := true
@@ -1206,7 +1244,7 @@ private def inlineComprehension (tree : Array Pending)
         { p with names := p.names.erase "__class__", uses := p.uses.erase "__class__" }
       scopes := modifyAt a.scopes c (·.erase "__class__")
       passThrough := modifyAt a.passThrough c (·.erase "__class__") }
-  return (scopes, compFree, cells)
+  return (scopes, compFree, cells, added)
 
 /-- Classify the names of scope `s` and its descendants.  `bound` is the set of names the
 enclosing functions bind, `none` for the module.  Return the free names of `s` and its
@@ -1219,6 +1257,9 @@ private def analyzeBlock (tree : Array Pending)
     let err (msg : String) (name : String) : AnalyzeM tree.size Unit :=
       let range := (p.directives[name]?).getD p.range
       let d : Diagnostic := { kind := .syntaxError, message := msg, range }
+      modify fun a => { a with diagnostics := a.diagnostics.push d }
+    let unsupported (msg : String) (range : SourceRange) : AnalyzeM tree.size Unit :=
+      let d : Diagnostic := { kind := .unsupported, message := msg, range, passOn := true }
       modify fun a => { a with diagnostics := a.diagnostics.push d }
     let mut result : Std.HashMap String NameScope := {}
     let mut locals : Std.HashSet String := {}
@@ -1246,14 +1287,17 @@ private def analyzeBlock (tree : Array Pending)
         free := free.insert name
       else
         result := result.insert name .globalImplicit
-    -- A class body's bindings are invisible to nested scopes.
+    -- A class body's bindings are invisible to nested scopes, except its implicit cells
+    -- `__class__` and `__classdict__`.
     let newBound : Std.HashSet String :=
-      if p.kind == .classBody then (bound.getD {}).insert "__class__"
+      if p.kind == .classBody then ((bound.getD {}).insert "__class__").insert "__classdict__"
       else
         let outer := boundHere.getD {}
         if p.kind.isFunctionLike then locals.fold (·.insert ·) outer else outer
     let mut childFree : Std.HashSet String := {}
     let mut cells : Std.HashSet String := {}
+    -- The comprehension that first binds each name of `cells`.
+    let mut cellComp : Std.HashMap String SourceRange := {}
     -- Phase 2 never changes the links, so the children are those of phase 1's tree.
     for hc : c in tree[s].children do
       have hlt := (htree s hs).2 c hc
@@ -1262,7 +1306,15 @@ private def analyzeBlock (tree : Array Pending)
         let r ← inlineComprehension tree htree ⟨s, hs⟩ ⟨c, hlt.2⟩ result f cells
         result := r.1
         f := r.2.1
-        cells := r.2.2
+        for name in r.2.2.2 do
+          cellComp := cellComp.insert name tree[c].range
+          -- CPython 3.12 runs such a comprehension with the cell in the scope's free slot, which
+          -- stays there after it (a cell of a cell); in a class body it crashes.  A nested
+          -- comprehension is checked where it merges into a function or a class body.
+          if p.kind != .inlinedComprehension && result[name]? == some .free then
+            unsupported (s!"binding the free variable '{name}' as a cell in a comprehension in " ++
+              s!"which a nested scope captures '{name}' is not supported") tree[c].range
+        cells := r.2.2.1
       childFree := f.fold (·.insert ·) childFree
     -- The names of inlined comprehensions are now names of `s`.
     let p := (← get).pending[s]
@@ -1272,9 +1324,13 @@ private def analyzeBlock (tree : Array Pending)
         then
           result := result.insert name .cell
           childFree := childFree.erase name
-    else if p.kind == .classBody && childFree.contains "__class__" then
-      childFree := childFree.erase "__class__"
-      modify fun a => { a with needsClassCell := a.needsClassCell.set s true }
+    else if p.kind == .classBody then
+      if childFree.contains "__class__" then
+        childFree := childFree.erase "__class__"
+        modify fun a => { a with needsClassCell := a.needsClassCell.set s true }
+      if childFree.contains "__classdict__" then
+        childFree := childFree.erase "__classdict__"
+        modify fun a => { a with needsClassDict := a.needsClassDict.set s true }
     let markCell (us : Std.HashMap String Uses) (n : String) :=
       us.modify n fun u => { u with compCell := true }
     let p := { p with uses := cells.fold markCell p.uses }
@@ -1291,6 +1347,12 @@ private def analyzeBlock (tree : Array Pending)
       if !(boundHere.map (·.contains name)).getD false then continue
       extra := extra.push name
       result := result.insert name .free
+    -- CPython 3.12 closes such a scope over the class body's cell, not the function's variable.
+    for name in freeClass.toArray.qsort (· < ·) do
+      if cells.contains name && result[name]? == some .cell then
+        unsupported (s!"binding '{name}' as a cell in a class-body comprehension while a nested " ++
+          s!"scope reads the enclosing function's '{name}' is not supported")
+          ((cellComp[name]?).getD p.range)
     let resultFinal := result
     modify fun a => { a with scopes := a.scopes.set s resultFinal
                              passThrough := a.passThrough.set s extra
@@ -1348,7 +1410,7 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
   let init : Analysis n :=
     { pending := ⟨st.scopes, rfl⟩, scopes := Vector.replicate n {}
       passThrough := Vector.replicate n #[], freeClass := Vector.replicate n {}
-      needsClassCell := Vector.replicate n false }
+      needsClassCell := Vector.replicate n false, needsClassDict := Vector.replicate n false }
   let (_, a) := (analyzeBlock st.scopes st.hord 0 none).run init
   -- Phase 2 does not change the `kind`, `name`, `privateName` or `parent` that `qualnames` reads.
   let quals := qualnames st.scopes st.hord a.scopes
@@ -1364,6 +1426,7 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
     { kind := p.kind, name := p.name, qualname := quals[i], parent := t.parent
       children := t.children, params := p.params, symbols, range := p.range
       privateName := p.privateName, needsClassCell := a.needsClassCell[i]
+      needsClassDict := a.needsClassDict[i]
       generator := p.generator : Scope }
   -- As in CPython, the symbol table's errors, from the walk and then the analysis, come before
   -- the compiler's.
@@ -1442,7 +1505,8 @@ private def scopeLines (t : Table) (s : ScopeId) (hs : s < t.scopes.size) (inden
     Array String := Id.run do
   let sc := t.scopes[s]
   let title := if sc.kind == .module then "module" else s!"{sc.kind.text} {sc.qualname}"
-  let cell := if sc.needsClassCell then " (needs __class__ cell)" else ""
+  let cell := (if sc.needsClassCell then " (needs __class__ cell)" else "") ++
+    (if sc.needsClassDict then " (needs __classdict__ cell)" else "")
   let mut out := #[indent ++ title ++ cell]
   let inner := indent ++ "  "
   if !sc.params.isEmpty then
@@ -1498,7 +1562,8 @@ termination_by t.scopes.size - s
 
 /-- What CPython 3.12's `symtable` module records, in the format of
 `StrataPythonTest/Dyn/scope_symtable.py`: each scope with its symbols sorted by name, then
-the sorted `__qualname__`s of the code objects, then of the generators if there are any.
+the sorted `__qualname__`s of the code objects, then of the generators if there are any, then
+of the class bodies that make the implicit `__classdict__` cell if there are any.
 Inlined comprehensions are not scopes there.  If CPython rejects the program, only its first
 error, with the line `fileMap` gives. -/
 public def symtableFormat (t : Table) (fileMap : Option Lean.FileMap := none) : String :=
@@ -1516,6 +1581,9 @@ public def symtableFormat (t : Table) (fileMap : Option Lean.FileMap := none) : 
       |>.push s!"qualnames: {", ".intercalate quals.toList}"
     let lines := if gens.isEmpty then lines
       else lines.push s!"generators: {", ".intercalate gens.toList}"
+    let dicts := (t.scopes.filter (·.needsClassDict)).map (·.qualname) |>.qsort (· < ·)
+    let lines := if dicts.isEmpty then lines
+      else lines.push s!"classdict cells: {", ".intercalate dicts.toList}"
     "\n".intercalate lines.toList ++ "\n"
 
 end Table

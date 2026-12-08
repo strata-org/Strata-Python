@@ -49,6 +49,24 @@ abbrev PyVal := Val Py.env
 /-- A typed target in a Python function. -/
 abbrev PyTarget := Target Py.env
 
+/-- What holds a local: a machine cell (`Py.cell`), or a cell object (`py.CellObj`), as for a
+variable that a nested function captures. -/
+inductive SlotKind where
+  | ref
+  | cellObj
+  deriving DecidableEq, Repr, Inhabited
+
+/-- The IR type of a slot of kind `k`. -/
+def SlotKind.type : SlotKind → TypeExpr Py.env
+  | .ref => Py.cell
+  | .cellObj => Py.CellObj
+
+/-- The slot of a local: the value that holds it, and its kind. -/
+structure Slot where
+  id : ValId
+  kind : SlotKind
+  deriving Inhabited
+
 /-- What Python carries on top of the generic builder. -/
 structure Frame where
   /-- Where a failing operation transfers, which takes the exception.  Never absent:
@@ -57,8 +75,8 @@ structure Frame where
   handler : PyTarget [Py.Value]
   /-- The function's exit, which returns a `Py.failing`. -/
   exit : PyTarget [Py.failing]
-  /-- The cell holding each local in scope. -/
-  locals : Build.StrMap ValId := ∅
+  /-- The slot holding each local in scope. -/
+  locals : Build.StrMap Slot := ∅
 
 /-- Emitting a Python function, with `α` the annotation a front end threads through —
 `Info` in the translator, `Unit` in a test. -/
@@ -301,27 +319,35 @@ def funcValue (target : Name) (name module : String) (info : Option α := none) 
 
 /-! ## Locals
 
-A local is a cell: an assignment writes it and a read reads it.  A cell holds `undef` until
-its first assignment, so a read before assignment can be checked. -/
+A local lives in a slot: a machine cell, or a cell object if a nested function captures it.  An
+assignment writes the slot and a read reads it.  A machine cell holds `undef` and a cell object
+is empty until the first assignment, so a read before assignment can be checked. -/
 
-/-- The cell of a local in scope, if it is one. -/
-def cellOf? (name : String) : PyM α (Option ValId) := (·.locals.find? name) <$> get
+/-- The slot of a local in scope, if it is one. -/
+def cellOf? (name : String) : PyM α (Option Slot) := (·.locals.find? name) <$> get
 
 /-- A fresh cell holding `v`, named after `name`. -/
 def newCell (name : Name) (v : ValId) (info : Option α := none) : PyM α ValId :=
   Build.emitApply (env := Py.env) name Py.cell Base.refNew.ref #[v] (info := info)
 
-/-- Make a cell for `name`, holding "not yet assigned", and record it. -/
-def declareLocal (name : String) (info : Option α := none) : PyM α ValId := do
-  let nameConst ← emitConst (.str .base "n") (.str name) info
-  let undef ← emitTotal (stem name) Py.undef.ref #[nameConst] info
-  let cell ← newCell (cellStem name) undef info
-  modify fun e => { e with locals := e.locals.insert name cell }
-  return cell
+/-- Make a slot of kind `kind` for `name`, without a value, and record it: a machine cell holding
+"not yet assigned", or an empty cell object. -/
+def declareLocal (name : String) (kind : SlotKind := .ref) (info : Option α := none) :
+    PyM α Slot := do
+  let id ← match kind with
+    | .ref =>
+      let nameConst ← emitConst (.str .base "n") (.str name) info
+      let undef ← emitTotal (stem name) Py.undef.ref #[nameConst] info
+      newCell (cellStem name) undef info
+    | .cellObj =>
+      Build.emitApply (env := Py.env) (cellStem name) Py.CellObj Py.mkCell.ref #[] (info := info)
+  let slot := { id, kind }
+  modify fun e => { e with locals := e.locals.insert name slot }
+  return slot
 
-/-- Record `cell`, a captured cell the function takes as a parameter, as the cell of `name`. -/
-def captureCell (name : String) (cell : ValId) : PyM α Unit :=
-  modify fun e => { e with locals := e.locals.insert name cell }
+/-- Record `slot`, a captured slot the function takes as a parameter, as the slot of `name`. -/
+def captureCell (name : String) (slot : Slot) : PyM α Unit :=
+  modify fun e => { e with locals := e.locals.insert name slot }
 
 /-- Read a cell.  `name` is only what the result is called. -/
 def readCell (cell : ValId) (name : Name) (info : Option α := none) : PyM α ValId :=
@@ -331,6 +357,28 @@ def readCell (cell : ValId) (name : Name) (info : Option α := none) : PyM α Va
 def writeCell (cell : ValId) (v : ValId) (info : Option α := none) : PyM α ValId :=
   Build.emitApply (env := Py.env) (.str .base "set") Base.Unit Base.refSet.ref #[cell, v]
     (info := info) (typeArgs := ta[Py.Value])
+
+/-- Read the slot `slot`; an empty cell object reads as an unassigned value.  `name` is only what
+the result is called. -/
+def readSlot (slot : Slot) (name : Name) (info : Option α := none) : PyM α ValId :=
+  match slot.kind with
+  | .ref => readCell slot.id name info
+  | .cellObj => Build.emitApply (env := Py.env) name Py.Value Py.cellGet.ref #[slot.id] (info := info)
+
+/-- Write `v` to the slot `slot`. -/
+def writeSlot (slot : Slot) (v : ValId) (info : Option α := none) : PyM α ValId :=
+  match slot.kind with
+  | .ref => writeCell slot.id v info
+  | .cellObj => emitEffect (.str .base "set") Py.cellSet.ref #[slot.id, v] info
+
+/-- Unassign the slot `slot` of the local `name`: write "not yet assigned" to a machine cell, and
+empty a cell object. -/
+def clearSlot (slot : Slot) (name : String) (info : Option α := none) : PyM α ValId :=
+  match slot.kind with
+  | .ref => do
+    let nameConst ← emitConst (.str .base "n") (.str name) info
+    writeCell slot.id (← emitTotal (stem name) Py.undef.ref #[nameConst] info) info
+  | .cellObj => emitEffect (.str .base "del") Py.cellDel.ref #[slot.id] info
 
 /-! ## Globals and imports
 

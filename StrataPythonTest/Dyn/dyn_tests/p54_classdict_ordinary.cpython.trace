@@ -1,0 +1,18 @@
+--- stdout 125
+A name '__classdict__' is not defined
+top name '__classdict__' is not defined
+B g g g g
+C ('g', 'g') (2, 2)
+outer f
+E [2, 2]
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'
+outer = <function object>
+top = <function object>

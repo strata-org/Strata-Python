@@ -1,0 +1,33 @@
+--- stdout 309
+C1 dict
+C2 dict
+C3 dict
+C4 7
+C5 dict 5
+C7 dict
+C8 dict dict
+C9 dict
+comprehension in a nested class (['f'], 'dict')
+comprehension with a function's cell ['f']
+lambda in a comprehension: UnboundLocalError cannot access local variable '__classdict__' where it is not associated with a value
+C13 g dict
+C14 dict
+
+--- outcome
+ok
+--- globals
+C1 = <class 'C1'>
+C13 = <class 'C13'>
+C14 = <class 'C14'>
+C2 = <class 'C2'>
+C3 = <class 'C3'>
+C4 = <class 'C4'>
+C5 = <class 'C5'>
+C7 = <class 'C7'>
+C8 = <class 'C8'>
+C9 = <class 'C9'>
+__doc__ = None
+__name__ = '__main__'
+f10 = <function object>
+f11 = <function object>
+f12 = <function object>

@@ -1,0 +1,340 @@
+-- unsupported: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported at 9:12-9:37
+-- unsupported: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported at 16:13-16:38
+-- unsupported: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported at 17:13-17:54
+module cc32_class_comp_reads_own_class {
+  func @|cc32_class_comp_reads_own_class.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("cc32_class_comp_reads_own_class")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc32_class_comp_reads_own_class", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc32_class_comp_reads_own_class", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.1 : py.Value = py.strLit("g")
+      %__class__.cell.0 : base.Ref(py.Value) = py.globalCell("cc32_class_comp_reads_own_class", "__class__")
+      %set.2 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %str.1)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|cc32_class_comp_reads_own_class.C.<body>|, "<body>", "cc32_class_comp_reads_own_class")
+      %str.2 : py.Value = py.strLit("C")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.2)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %C.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("cc32_class_comp_reads_own_class", "C")
+      %set.3 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %clo.1 : py.Value = py.mkClosure[[]](@cc32_class_comp_reads_own_class.f, "f", "cc32_class_comp_reads_own_class")
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("cc32_class_comp_reads_own_class", "f")
+      %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.1)
+      %print.0 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "print") ^propagate.0()
+      %C.1 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "C") ^propagate.0()
+      %b.0 : py.Value = py.attr(%C.1, "b") ^propagate.0()
+      %f.0 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "f") ^propagate.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.1 : py.Value = py.mkTuple(%int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%b.0, %call.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|cc32_class_comp_reads_own_class.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "a", value = {expr = "ListComp"}}, {name = "b", value = {expr = "ListComp"}, conditional = true}, {name = "e", binding = "except", conditional = true}, {name = "b", value = {str = "UnboundLocalError"}, conditional = true}, {name = "e", binding = "del", conditional = true}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %tuple.0 : py.Value = py.mkTuple(%int.1)
+      %__class__.cell.0 : py.CellObj = py.mkCell
+      %list.0 : py.Value = py.listComp(%tuple.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %set.0 : base.Unit = py.cellSet(%__class__.cell.0, %item.0)
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|cc32_class_comp_reads_own_class.C.<lambda>|, "<lambda>", "cc32_class_comp_reads_own_class", %__class__.cell.0)
+              %list.1 : py.Value = py.mkList(%clo.0)
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%list.1)
+              ret(%ok.0)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.0 : py.Value):
+          %exc.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.0)
+          ret(%exc.1)
+      }
+      %str.4 : py.Value = py.strLit("a")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %list.0) ^propagate.0()
+      %int.2 : py.Value = py.intLit(1)
+      %tuple.1 : py.Value = py.mkTuple(%int.2)
+      %_.0 : py.Value = py.undef("_")
+      %_.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%_.0)
+      %list.2 : py.Value = py.listComp(%tuple.1) ^catch.0() {
+        each.1(%out.1 : py.ListAcc, %item.1 : py.Value):
+          %set.1 : base.Unit = base.refSet[py.Value](%_.cell.0, %item.1)
+          %append.1 : base.Unit = py.compAppend(%out.1) ^propagate.3() {
+            elt.1():
+              %__class__.0 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "__class__") ^propagate.4()
+              %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+              ret(%ok.2)
+            propagate.4(%exc.2 : py.Value):
+              %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+              ret(%exc.3)
+          }
+          %unit.1 : base.Unit = base.unit
+          %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+          ret(%ok.3)
+        propagate.3(%exc.4 : py.Value):
+          %exc.5 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.4)
+          ret(%exc.5)
+      }
+      %str.5 : py.Value = py.strLit("b")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %list.2) ^catch.0()
+      jump ^join.1()
+    catch.0(%exc.6 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.6)
+      %str.6 : py.Value = py.strLit("UnboundLocalError")
+      %UnboundLocalError.0 : py.Value = py.undef("UnboundLocalError")
+      %UnboundLocalError.1 : py.Value = py.getOptionalItem(%ns.0, %str.6, %UnboundLocalError.0) ^unwind.0()
+      %found.1 : base.Bool = py.isDefined(%UnboundLocalError.1)
+      branch(%found.1) ^join.2(%UnboundLocalError.1) ^absent.1()
+    absent.1():
+      %UnboundLocalError.2 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "UnboundLocalError") ^unwind.0()
+      jump ^join.2(%UnboundLocalError.2)
+    join.2(%UnboundLocalError.3 : py.Value):
+      %match.0 : base.Bool = py.excMatch(%exc.6, %UnboundLocalError.3) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.7 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%ns.0, %str.7, %exc.6) ^unwind.0()
+      %str.8 : py.Value = py.strLit("UnboundLocalError")
+      %str.9 : py.Value = py.strLit("b")
+      %store.5 : base.Unit = py.setItem(%ns.0, %str.9, %str.8) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.0 : py.Value = py.noneLit
+      %str.10 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%ns.0, %str.10, %none.0) ^propagate.0()
+      %str.11 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%ns.0, %str.11) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.7 : py.Value):
+      %e.0 : py.Value = py.undef("e")
+      %e.2 : py.Value = py.requireDefined(%e.0, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      jump ^join.1()
+    clear.0(%exc.8 : py.Value):
+      %none.1 : py.Value = py.noneLit
+      %str.12 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%ns.0, %str.12, %none.1) ^unwind.0()
+      %str.13 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%ns.0, %str.13) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.9 : py.Value):
+      %e.3 : py.Value = py.undef("e")
+      %e.5 : py.Value = py.requireDefined(%e.3, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.8)
+    next.0():
+      jump ^unwind.0(%exc.6)
+    unwind.0(%exc.10 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.10)
+    join.1():
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
+      ret(%ret.0)
+    propagate.0(%exc.11 : py.Value):
+      %exc.12 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.11)
+      ret(%exc.12)
+  }
+  func @cc32_class_comp_reads_own_class.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %__class__.cell.0 : py.CellObj = py.mkCell
+      %D.0 : py.Value = py.undef("D")
+      %D.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%D.0)
+      %__class__.0 : py.Value = py.undef("__class__")
+      %defaults.0 : py.Value = py.mkTuple(%__class__.0)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 1, false, false, "__class__") ^propagate.0()
+      %__class__.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%__class__.cell.0, %__class__.1)
+      jump ^start.0()
+    start.0():
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|cc32_class_comp_reads_own_class.f.D.<body>|, "<body>", "cc32_class_comp_reads_own_class", %__class__.cell.0)
+      %str.0 : py.Value = py.strLit("D")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %D.1 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %set.1 : base.Unit = base.refSet[py.Value](%D.cell.0, %D.1)
+      %D.2 : py.Value = base.refGet[py.Value](%D.cell.0)
+      %D.3 : py.Value = py.requireDefined(%D.2, "D", "UnboundLocalError", "cannot access local variable 'D' where it is not associated with a value") ^propagate.0()
+      %z.0 : py.Value = py.attr(%D.3, "z") ^propagate.0()
+      %D.4 : py.Value = base.refGet[py.Value](%D.cell.0)
+      %D.5 : py.Value = py.requireDefined(%D.4, "D", "UnboundLocalError", "cannot access local variable 'D' where it is not associated with a value") ^propagate.0()
+      %xs.0 : py.Value = py.attr(%D.5, "xs") ^propagate.0()
+      %D.6 : py.Value = base.refGet[py.Value](%D.cell.0)
+      %D.7 : py.Value = py.requireDefined(%D.6, "D", "UnboundLocalError", "cannot access local variable 'D' where it is not associated with a value") ^propagate.0()
+      %ys.0 : py.Value = py.attr(%D.7, "ys") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%z.0, %xs.0, %ys.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|cc32_class_comp_reads_own_class.C.<lambda>|(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|cc32_class_comp_reads_own_class.f.D.<body>|(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "z", value = "__class__"}, {name = "xs", value = {expr = "ListComp"}}, {name = "ys", value = {expr = "ListComp"}}]]
+
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("f.<locals>.D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("__class__")
+      %__class__.0 : py.Value = py.undef("__class__")
+      %__class__.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %__class__.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%__class__.1)
+      branch(%found.1) ^join.1(%__class__.1) ^absent.1()
+    absent.1():
+      %__class__.2 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.3 : py.Value = py.requireDefined(%__class__.2, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      jump ^join.1(%__class__.3)
+    join.1(%__class__.4 : py.Value):
+      %str.5 : py.Value = py.strLit("z")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__class__.4) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %tuple.0 : py.Value = py.mkTuple(%int.1)
+      %_.0 : py.Value = py.undef("_")
+      %_.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%_.0)
+      %list.0 : py.Value = py.listComp(%tuple.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %set.0 : base.Unit = base.refSet[py.Value](%_.cell.0, %item.0)
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %__class__.5 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "__class__") ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.5)
+              ret(%ok.0)
+            propagate.2(%exc.0 : py.Value):
+              %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%exc.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.2 : py.Value):
+          %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+          ret(%exc.3)
+      }
+      %str.6 : py.Value = py.strLit("xs")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %list.0) ^propagate.0()
+      %int.2 : py.Value = py.intLit(1)
+      %tuple.1 : py.Value = py.mkTuple(%int.2)
+      %_.1 : py.Value = py.undef("_")
+      %_.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%_.1)
+      %list.1 : py.Value = py.listComp(%tuple.1) ^propagate.0() {
+        each.1(%out.1 : py.ListAcc, %item.1 : py.Value):
+          %set.1 : base.Unit = base.refSet[py.Value](%_.cell.1, %item.1)
+          %append.1 : base.Unit = py.compAppend(%out.1) ^propagate.3() {
+            elt.1():
+              %int.3 : py.Value = py.intLit(1)
+              %tuple.2 : py.Value = py.mkTuple(%int.3)
+              %_.2 : py.Value = py.undef("_")
+              %_.cell.2 : base.Ref(py.Value) = base.refNew[py.Value](%_.2)
+              %list.2 : py.Value = py.listComp(%tuple.2) ^propagate.4() {
+                each.2(%out.2 : py.ListAcc, %item.2 : py.Value):
+                  %set.2 : base.Unit = base.refSet[py.Value](%_.cell.2, %item.2)
+                  %append.2 : base.Unit = py.compAppend(%out.2) ^propagate.5() {
+                    elt.2():
+                      %__class__.6 : py.Value = py.loadGlobal("cc32_class_comp_reads_own_class", "__class__") ^propagate.6()
+                      %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.6)
+                      ret(%ok.2)
+                    propagate.6(%exc.4 : py.Value):
+                      %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+                      ret(%exc.5)
+                  }
+                  %unit.1 : base.Unit = base.unit
+                  %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+                  ret(%ok.3)
+                propagate.5(%exc.6 : py.Value):
+                  %exc.7 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.6)
+                  ret(%exc.7)
+              }
+              %ok.4 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%list.2)
+              ret(%ok.4)
+            propagate.4(%exc.8 : py.Value):
+              %exc.9 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.8)
+              ret(%exc.9)
+          }
+          %unit.2 : base.Unit = base.unit
+          %ok.5 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.2)
+          ret(%ok.5)
+        propagate.3(%exc.10 : py.Value):
+          %exc.11 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.10)
+          ret(%exc.11)
+      }
+      %str.7 : py.Value = py.strLit("ys")
+      %store.4 : base.Unit = py.setItem(%ns.0, %str.7, %list.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.12 : py.Value):
+      %exc.13 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.12)
+      ret(%exc.13)
+  }
+}
+

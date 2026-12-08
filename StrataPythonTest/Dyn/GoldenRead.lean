@@ -35,8 +35,8 @@ the diagnostic lines before its module read as comments, and checks both printed
   blocks it added gives back the module read (`Unforward.moduleUndoesTo`);
 * in every translator golden but four, every function's entry block only binds the arguments
   (`docs/PythonToDyn.md` §5.4): each `base.refSet` writes a cell that a `base.refNew` of the same
-  block made, each `py.uSub` negates a literal of the same block, and its other operations are
-  the binding's.  `py.bindArgs` takes the block's last two parameters and one default per name,
+  block made, each `py.cellSet` a cell object that a `py.mkCell` of the same block made, each
+  `py.uSub` negates a literal of the same block, and its other operations are the binding's.  `py.bindArgs` takes the block's last two parameters and one default per name,
   and has the names, counts and flags of the function's signature in the program's scope golden,
   `NAME.expected.scope`.  Each write gives a parameter's new cell the slot of the `py.bindArgs`
   result that binds that parameter, once, and the block makes one new cell per name.  Which default
@@ -45,7 +45,10 @@ the diagnostic lines before its module read as comments, and checks both printed
   with the same qualified name may be checked against the stub's signature.  The four are programs
   that the translator rejects because a parameter is declared global or nonlocal, or is named
   twice: their entry blocks write the global cell, or the enclosing function's cell, of that
-  name, or one cell twice.
+  name, or one cell twice;
+* in every translator golden, each machine cell (`base.Ref(py.Value)`) that a `py.mkClosure`
+  captures is a default cell or a class's `__class__` cell: every captured variable is a cell
+  object (`docs/PythonToDyn.md` §6.6).
 
 Nothing is excluded from the read-back checks: the goldens' floats print as the shortest
 decimals that read back exactly.  No Python is needed. -/
@@ -74,8 +77,8 @@ private meta def moduleText (golden : String) : String :=
 private meta def literalOps : List String :=
   ["py.intLit", "py.strLit", "py.floatLit", "py.boolLit", "py.noneLit"]
 
-/-- The other operations of an argument binding, besides `base.refNew`, `base.refSet` and
-`py.uSub`. -/
+/-- The other operations of an argument binding, besides `base.refNew`, `base.refSet`,
+`py.mkCell`, `py.cellSet` and `py.uSub`. -/
 private meta def bindingOps : List String :=
   ["py.undef", "py.bindArgs", "py.tupleGet", "py.mkTuple", "base.refGet"] ++ literalOps
 
@@ -86,13 +89,14 @@ private meta def notBinding : List (String × List String) :=
   [("e02_global_param.expected.dyn", ["e02_global_param.f runs py.globalCell"]),
    ("e09_duplicate_argument.expected.dyn",
     ["e09_duplicate_argument.f: the cell of a is written twice"]),
-   ("e11_nonlocal_param.expected.dyn", ["e11_nonlocal_param.f.g runs base.refSet"]),
+   ("e11_nonlocal_param.expected.dyn", ["e11_nonlocal_param.f.g runs py.cellSet"]),
    ("e28_symtable_error_first.expected.dyn",
     ["e28_symtable_error_first.f: the cell of a is written twice"])]
 
 /-- The first instruction of the function's entry block that does more than bind the arguments:
-a `base.refSet` of a cell that no `base.refNew` of the block made, a `py.uSub` of a value that is
-not a literal of the block, or another operation than the binding's. -/
+a `base.refSet` of a cell that no `base.refNew` of the block made, a `py.cellSet` of a cell object
+that no `py.mkCell` of the block made, a `py.uSub` of a value that is not a literal of the block,
+or another operation than the binding's. -/
 private meta def entryNotBinding? {α : Type} (fn : Func Py.env α) : Option String :=
   fn.blocks[0]?.bind fun e =>
     let opName (i : Instruction Py.env α) : Option String :=
@@ -102,10 +106,12 @@ private meta def entryNotBinding? {α : Type} (fn : Func Py.env α) : Option Str
     let madeBy (ops : List String) := e.instrs.toList.filterMap fun i =>
       if (opName i).any ops.contains then some i.result.id else none
     let cells := madeBy ["base.refNew"]
+    let cellObjs := madeBy ["py.mkCell"]
     let literals := madeBy literalOps
     (e.instrs.toList.find? fun i => match opName i with
-      | some "base.refNew" => false
+      | some "base.refNew" | some "py.mkCell" => false
       | some "base.refSet" => !(i.args[0]?).any cells.contains
+      | some "py.cellSet" => !(i.args[0]?).any cellObjs.contains
       | some "py.uSub" => !(i.args[0]?).any literals.contains
       | some n => !bindingOps.contains n
       | none => false).bind opName
@@ -146,7 +152,7 @@ keyword arguments, which follow the cells that a closure captures, and a tuple o
 name, and its names, counts and flags must be those of the function's signature.  Each write must
 give a parameter's new cell the slot of the result that binds that parameter: slot `k` binds the
 `k`-th name, then `*args`, then `**kw`.  A parameter's cell is a `base.refNew` of `py.undef` of
-its name, made once.  Each slot must be written once.  A block that writes no cell needs no
+its name, or a `py.mkCell` whose value the function names after it (`%x.cell`), made once.  Each slot must be written once.  A block that writes no cell needs no
 `py.bindArgs`.  Gives the index in `sigs` of the signature that the binding has, if it binds the
 arguments. -/
 private meta def entryMisbinds? {α : Type} (sigs : List (String × Sig)) (fn : Func Py.env α) :
@@ -177,10 +183,14 @@ private meta def entryMisbinds? {α : Type} (sigs : List (String × Sig)) (fn : 
     let cellOf (c : ValId) : Option String :=
       if applies "base.refNew" c then (argOf c 0).bind fun u =>
         if applies "py.undef" u then (argOf u 0).bind strOf else none
+      else if applies "py.mkCell" c then match fn.names[c.id]? with
+        | some (.num (.str (.str .base x) "cell") _) | some (.str (.str .base x) "cell") => some x
+        | _ => none
       else none
     let cells := instrs.filterMap fun i =>
-      if opName i == some "base.refNew" then cellOf i.result.id else none
-    let sets := instrs.filter (opName · == some "base.refSet")
+      if opName i == some "base.refNew" || opName i == some "py.mkCell" then cellOf i.result.id
+      else none
+    let sets := instrs.filter fun i => opName i == some "base.refSet" || opName i == some "py.cellSet"
     if let some c := cells.find? (cells.count · > 1) then .error s!"it makes two new cells of {c}"
     else match instrs.filter (opName · == some "py.bindArgs") with
     | [] => if sets.isEmpty then .ok none else .error "it writes a cell, but binds no arguments"
@@ -241,6 +251,27 @@ private meta def entryMisbinds? {α : Type} (sigs : List (String × Sig)) (fn : 
       | none, none => .error s!"its binding does not match the signature of {q} in the scope golden"
     | _ => .error "it binds the arguments twice"
 
+/-- The name `x.kind`, or `x.kind.N`, as `(x, kind)`. -/
+private meta def stemOf : Name → Option (String × String)
+  | .num (.str (.str .base x) k) _ | .str (.str .base x) k => some (x, k)
+  | _ => none
+
+/-- The machine cells that the closures of `fn` capture, other than default cells and a class's
+`__class__` cell, by name. -/
+private meta def machineCaptures {α : Type} (fn : Func Py.env α) : List String :=
+  let blocks := fn.allBlocks
+  let decls := blocks.flatMap fun b => b.params.toList ++ b.instrs.toList.map (·.result)
+  let isMachineCell (v : ValId) := (decls.find? (·.id == v)).any (·.type == Py.cell)
+  let allowed (v : ValId) := match (fn.names[v.id]?).bind stemOf with
+    | some ("__class__", "cell") | some (_, "default") => true
+    | _ => false
+  blocks.flatMap fun b => b.instrs.toList.flatMap fun
+    | .apply _ _ r _ args _ _ =>
+      if ToDDM.nameText r.name != "py.mkClosure" then []
+      else (args.toList.filter fun v => isMachineCell v && !allowed v).map fun v =>
+        ((fn.names[v.id]?).map ToDDM.nameText).getD s!"%{v.id}"
+    | .const .. => []
+
 /-- The signatures of the scope golden of the translator golden at `path`. -/
 private meta def sigsAt (path : System.FilePath) : IO (List (String × Sig)) :=
   return sigsOf (← IO.FS.readFile (path.toString.replace ".expected.dyn" ".expected.scope"))
@@ -282,6 +313,10 @@ private meta def check (path : System.FilePath) : IO (Option String) := do
           return some s!"{path}: the checks of its entry blocks say {bad}, not {want}"
       else if let some why := bad.head? then
         return some s!"{path}: an entry block does more than bind its arguments: {why}"
+      for f in m.raw.funcs do
+        let caps := machineCaptures f
+        unless caps.isEmpty do
+          return some s!"{path}: {ToDDM.nameText f.name} captures the machine cells {caps}"
     let full := m.format .full
     match ← Module.read Py.env full s!"{path} (full)" with
     | .error e => return some s!"{path}: the full form does not read back:\n{e}"
@@ -395,6 +430,35 @@ private meta def runMisbind : IO Unit := do
       unless got == why do
         throw <| IO.userError s!"DynReadTest: with {new}, the checks say {got}, not {why}"
 
+/-- A module whose `main` makes a closure of `@m.g` that captures the machine cell named `cell`
+(`%c.cell.0`, `%c.default.0`, `%__class__.cell.0`). -/
+private meta def captureModule (cell : String) : String := s!"module m \{
+  func @m.g(%{cell} : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) \{
+    entry.0(%{cell} : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+      %n.0 : py.Value = py.noneLit()
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
+      ret(%r.0)
+  }
+  func @m.main() -> py.Value \{
+    entry.0():
+      %u.0 : py.Value = py.undef(\"c\")
+      %{cell} : base.Ref(py.Value) = base.refNew[py.Value](%u.0)
+      %f.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m.g, \"g\", \"m\", %{cell})
+      ret(%f.0)
+  }
+}"
+
+/-- `machineCaptures` finds a captured variable's machine cell, and lets a default cell and a
+class's `__class__` cell pass. -/
+private meta def runCaptures : IO Unit := do
+  for (cell, want) in [("c.cell.0", ["c.cell.0"]), ("c.default.0", []), ("__class__.cell.0", [])] do
+    match ← Module.read Py.env (captureModule cell) "captureModule" with
+    | .error e => throw <| IO.userError s!"DynReadTest: the module capturing %{cell} does not read:\n{e}"
+    | .ok m =>
+      let got := m.raw.funcs.toList.flatMap machineCaptures
+      unless got == want do
+        throw <| IO.userError s!"DynReadTest: with %{cell}, machineCaptures gives {got}, not {want}"
+
 /-- The goldens of `goldenDirs`, each directory's sorted by file name. -/
 public meta def goldenFiles : IO (Array IO.FS.DirEntry) := do
   let mut goldens := #[]
@@ -420,6 +484,7 @@ private meta def runGoldens : IO Unit := do
 and throw if any fails. -/
 public meta def runAll : IO Unit := do
   let misbind ← try runMisbind; pure none catch e => do IO.println e; pure (some e)
+  runCaptures
   runGoldens
   if let some e := misbind then throw e
 

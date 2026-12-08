@@ -243,6 +243,13 @@ are in `StrataPython/Dyn/Build.lean`.
   planned admission pass must reject the programs that use them before ref-to-reg runs. Until it
   exists, ref-to-reg is wrong on such programs (the corpus test pins the golden functions that
   call them).
+- **Cell objects.** A variable that a closure captures lives in a `py.CellObj`, CPython's cell
+  object, instead of a cell: `py.mkCell` makes an empty one, `py.cellSet` stores a value in it,
+  `py.cellGet` reads it and `py.cellDel` empties it. An empty cell object reads as `py.undef ""`,
+  so `requireDefined` raises after the read, as for a cell. A cell object is an object of the
+  semantics' store, not a machine cell, so ref-to-reg leaves it alone, and the closures that
+  capture it share it with the function that made it. `py.cellSet` never stores an unassigned
+  value: `del x` and the end of `except … as x` use `py.cellDel`.
 - **Globals.** `py.globalCell module name` is the cell of a module global: the same cell for
   the same arguments, read and written like a local's. It holds `undef` until the first
   assignment, and `del` writes `undef` back. `module` is always fully qualified (`"a.b"`).
@@ -270,7 +277,8 @@ are in `StrataPython/Dyn/Build.lean`.
 - **Closures.** `const @m.f` is a `base.Fn(as, base.Except(py.Value, py.Value))`, with `as`
   `m.f`'s parameter types: its cells, then `args` and `kwargs`. `py.mkClosure[cs] code name
   module cells…` pairs it with the cells it captures, one operand per element of `cs` (the
-  cells' types), to make a callable `py.Value`. Its `__name__` is `name`. Its globals are those
+  cells' types), to make a callable `py.Value`. A captured variable is a `py.CellObj`; a default
+  cell (§5.3) and a class's `__class__` cell (§6.7) are `base.Ref(py.Value)`. Its `__name__` is `name`. Its globals are those
   of the module `module`, and its `__module__` is the value of that module's `__name__` global
   when it is made:
   `reads insn mkClosure [(cs : list)] (code : Fn [*cs, Value, Value] failing) (name module : String)
@@ -345,7 +353,9 @@ result with a diagnostic is failed (`Result.ok` is false). A rejected expression
 well formed. A rejected statement emits nothing. A rejected function (a generator or
 `async def`) is emitted as a stub whose entry block returns `py.unsupported`. Consumers must
 not analyse a failed result. A compile-time error that the scope pass reports (§5.1) is
-handled the same way.
+handled the same way, and so are the comprehension shapes that the scope pass rejects
+(§6.8), which it marks `passOn`, because the translator's lowering doesn't detect these shapes
+itself.
 
 **Internal errors.** A misuse of the builder, a function that is not well formed, a function
 whose comprehensions break a shape rule (§6.8), and a function name emitted twice are each an
@@ -423,8 +433,8 @@ cell variables (`cellVars`), free variables (`freeVars`), whether it is a genera
 | Kind | Meaning |
 |---|---|
 | `local` | bound in this scope (assignment, augmented assignment, `for`/`with`/`except … as` target, `def`, `class`, `import`, parameter, walrus, `del`) and not declared `global` or `nonlocal`. At module level a `local` is a module global |
-| `cell` | a function's `local` that a nested scope uses. It is the same cell, captured |
-| `free` | bound in an enclosing function, or declared `nonlocal`. It arrives as a captured cell parameter. A function between the binding and the use gets the name as `free` too, and passes the cell on |
+| `cell` | a function's `local` that a nested scope uses. Its slot is a cell object (`py.CellObj`), the same object in every closure that captures it. A `cell` that only the `lambda` of a loop invariant reads (§6.11) keeps a machine cell, a `base.Ref(py.Value)`: the translator lowers that `lambda` inline and makes no closure for it |
+| `free` | bound in an enclosing function, declared `nonlocal`, or resolved to an enclosing class's implicit `__class__` or `__classdict__` cell. It arrives as a captured parameter, of the slot type of the scope that binds it. A function between the binding and the use gets the name as `free` too, and passes the slot on |
 | `globalExplicit` | declared `global` |
 | `globalImplicit` | bound in no enclosing function: a module global or a builtin. Which one is decided at run time |
 
@@ -435,6 +445,11 @@ The pass also:
   mangled name;
 - sets `Scope.needsClassCell` on a class body when a method reads `__class__` or `super`
   (any load of the name, not only a zero-argument call);
+- sets `Scope.needsClassDict` on a class body when a scope nested in it, with no other class
+  body in between, reads `__classdict__` or declares it `nonlocal`, and neither that scope nor a
+  function in between binds the name or declares it `global` (§6.7). CPython binds
+  `__classdict__` for the class's nested scopes, as it binds `__class__`; unlike `__class__`, this
+  also holds for a list, set or dict comprehension in the class body;
 - reports CPython's compile-time scope errors (`nonlocal` with no binding, a name used before
   its `global` declaration, a duplicate parameter, the walrus restrictions in
   comprehensions, `'yield' inside list/set/dict comprehension` and `'yield' inside
@@ -444,7 +459,8 @@ The pass also:
   'except:' must be last`, `'break' outside loop` and `'continue' not properly in loop`, as
   `syntaxError` diagnostics;
 - rejects relative imports, `import *`, `match`, `type` statements and type parameters with
-  `unsupported` diagnostics;
+  `unsupported` diagnostics, and three comprehension shapes in which CPython 3.12 passes a cell
+  into or out of a comprehension in a way that the translation doesn't model (§6.8);
 - lists every import in `Table.imports`, separately from the symbols. Each `Import` holds
   the bound name, its fully qualified target (`module "a.b"` or `member "a.b" "x"`), and the
   module the statement loads.
@@ -483,7 +499,7 @@ read in:
 
 | Kind, scope | Lowering | Exception if unassigned |
 |---|---|---|
-| `local`, `cell`, `free`, in a function | `refGet` the cell, then `requireDefined` | `UnboundLocalError: cannot access local variable 'x' where it is not associated with a value`; for `free`, `NameError: cannot access free variable 'x' …` |
+| `local`, `cell`, `free`, in a function | `refGet` the cell (`cellGet` for a cell object), then `requireDefined` | `UnboundLocalError: cannot access local variable 'x' where it is not associated with a value`; for `free`, `NameError: cannot access free variable 'x' …` |
 | `globalExplicit`, `globalImplicit`, or `local` at module level | `py.loadGlobal m "x"`: the cell `globalCell m "x"` if it is defined, else the entry `"x"` of the `builtins` module's dict | `NameError: name 'x' is not defined` |
 | any kind, in a class body | §6.7 | |
 
@@ -504,8 +520,8 @@ decided at each read, so a global assigned from another module and a builtin add
 ```
 
 `requireDefined` is emitted on every read of a local. Removing redundant checks is a later pass.
-**Writing** a name is `refSet` on its cell: `writeCell` for a function's cell, `writeGlobal m
-"x"` for a global or a module-level `local`. In a class body, writing is
+**Writing** a name is `refSet` on its cell: `writeCell` for a function's cell (`cellSet` for a
+cell object), `writeGlobal m "x"` for a global or a module-level `local`. In a class body, writing is
 `py.setItem ns "x" v` (§6.7).
 
 ### 5.2 Module body
@@ -541,8 +557,8 @@ At the definition site, in source order:
 7. Write the result to the name's cell (a `lambda` is an expression and has no name).
 
 ```
-    %21 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m.outer.inner, "inner", "m", %3)
-      -- %3: outer's cell for x
+    %21 : py.Value = py.mkClosure[[py.CellObj]](@m.outer.inner, "inner", "m", %3)
+      -- %3: outer's cell object for x
     %22 : base.Unit = base.refSet[py.Value](%4, %21)  -- inner = …
 ```
 
@@ -550,7 +566,7 @@ The annotations are evaluated in the enclosing scope, as in CPython 3.12, which 
 changes (§9, Q11).
 
 **Python semantics to preserve:** defaults are evaluated once, at definition time, in the
-enclosing scope. Free variables are bound late: a read sees the latest write to the cell.
+enclosing scope. Free variables are bound late: a read sees the latest write to the cell object.
 
 ### 5.4 The argument-binding prologue
 
@@ -564,8 +580,8 @@ function jump to `start.0` at once. So do a PySpec model's module body, class bo
 class invariants' predicates (§12).
 
 The prologue only binds the arguments. The entry block makes a new cell for every local, parameters
-included, and the prologue writes the bound value into each parameter's cell and into no other
-cell. `StrataPythonTestExtra/DynReadTest.lean` checks this on every translator golden except those
+included (a cell object for a captured one), and the prologue writes the bound value into each
+parameter's cell and into no other cell. `StrataPythonTestExtra/DynReadTest.lean` checks this on every translator golden except those
 of four programs that the translator rejects with a scope error (`e02_global_param`,
 `e09_duplicate_argument`, `e11_nonlocal_param` and `e28_symtable_error_first`). It checks that
 `py.bindArgs` takes the entry block's last two parameters, the positional tuple and the keyword
@@ -862,16 +878,17 @@ does not count inside a nested `def` or `class`, or in its own `else`.
 ### 6.6 Closures
 
 A nested `def` or `lambda` becomes a separate function of the module (§5.3). Its leading
-parameters are the cells it captures, then its default cells. The captured cells are in
-`capturedVars` order: `Scope.freeVars`, the free names the scope uses, in order of first use,
-then the names it only passes on to nested scopes, sorted by name. A class body also
-captures its `free_class` names (§6.7), in the same order of first use. The `mkClosure` at the definition
-site passes the same cells in the same order.
+parameters are the slots it captures, then its default cells. The captured slots are in
+`capturedVars` order: its free names, with a class body's `free_class` names (§6.7), sorted
+by name, as CPython sorts `co_freevars`, then a class body's `__class__` cell. The `mkClosure`
+at the definition site passes the same slots in the same order. Each slot has the type that
+the function binding the name gives it: a `py.CellObj` for a captured variable, a
+`base.Ref(py.Value)` for a class's `__class__` cell.
 
 Capture emits no extra instructions. The inner function reads and writes the outer
-function's own cell, which gives `nonlocal` and late binding. `mkClosure` takes one cell operand
-per element of its type argument, each a `base.Ref(py.Value)`, so capturing a value is a type
-error. A `const @m.f` naming a
+function's own cell object, which gives `nonlocal` and late binding. `mkClosure` takes one
+operand per element of its type argument, each a `py.CellObj` or a `base.Ref(py.Value)`, so
+capturing a value is a type error. A `const @m.f` naming a
 function the module does not define fails `Module.Raw.WF`.
 
 ### 6.7 Classes
@@ -895,11 +912,11 @@ body closure with the namespace `__prepare__` returns as the only positional arg
 | `local` | `py.setItem ns (strLit "x") v` | `getOptionalItem ns "x" (undef "x")`, `isDefined`, branch; if absent, the global read of §5.1 (`LOAD_NAME`) |
 | `globalImplicit` | | the same as `local` |
 | `globalExplicit` | `writeGlobal` | the global read of §5.1 |
-| `free` | `writeCell` (`nonlocal`) | `getOptionalItem ns`, then the captured cell if absent (`LOAD_FROM_DICT_OR_DEREF`) |
+| `free` | `cellSet` on the captured cell object (`nonlocal`) | `getOptionalItem ns`, then the captured cell object if absent (`LOAD_FROM_DICT_OR_DEREF`) |
 
 - Methods are closures (§6.6). They never capture class-scope names. A name the body binds
   that a method reads from an enclosing function is `free_class` (`Uses.freeClass`): the body
-  captures that function's cell only to pass it on.
+  captures that function's cell object only to pass it on.
 - The body returns `None`.
 - Before the first statement, the body stores `__module__` (a read of `__name__`) and
   `__qualname__`, sets up `__annotations__` if it holds an annotated assignment (§6.1), and
@@ -939,6 +956,16 @@ cell after `__build_class__` returns. The semantics stops with a gap in two case
 - `__build_class__` with a metaclass other than `type` when the body returns the mark, since
   user code could then see the namespace without `__classcell__`, or get the cell another
   value (`s195` to `s198`).
+
+**`__classdict__`.** CPython 3.12 gives a class an implicit cell, as for `__class__`, when a
+scope nested in it (a method, a lambda, a nested class body, a comprehension in the body), with
+no other class body in between, reads `__classdict__` or declares it `nonlocal`, and neither that
+scope nor a function in between binds the name or declares it `global`. The cell holds the namespace during the body and the class's own dict
+after `type.__new__`, and the body stores it in the namespace as `__classdictcell__`. The
+translator doesn't model that cell: it rejects every class that the scope pass marks with
+`needsClassDict` ("a use of a class's __classdict__ cell"). A read of `__classdict__` that no
+class's cell resolves, e.g. in the body of a class that no class encloses or in a function outside
+any class, is an ordinary name.
 
 **Declared shapes.** Each class body's function states the class's declarations as
 attributes (`docs/Dyn.md` §2), which `StrataPython/Dyn/Shape.lean` computes, for Pylate to
@@ -1076,7 +1103,8 @@ operations to Core must not use the single run for such a comprehension.
 `[e for x in xs if c for y in ys]` lowers to:
 
 1. Evaluate `xs` in the enclosing scope, under the enclosing handler.
-2. One cell per iteration variable (`x`, `y`): `refNew (undef "x")`. These cells belong to
+2. One cell per iteration variable (`x`, `y`): `refNew (undef "x")`, or `py.mkCell` for a
+   variable that a closure made in the comprehension captures. These cells belong to
    the comprehension. Inside it they shadow the enclosing scope's names, and they are not
    in `Frame.locals` afterwards. There is one cell per variable per evaluation, so closures
    created in the comprehension share it, as in CPython, and a filter that reads the variable
@@ -1101,6 +1129,37 @@ operations to Core must not use the single run for such a comprehension.
 - In a class body, a free name inside the comprehension skips the class dict and resolves
   as in the scope enclosing the class. The outermost iterable is evaluated by the class
   body and sees the class's names.
+
+The scope pass rejects three shapes, in which CPython 3.12 passes a cell into or out of a
+comprehension in a way that the translation doesn't model:
+- A comprehension binds, as a cell, a name that the scope it runs in has as a free variable.
+  CPython puts the comprehension's cell into the scope's free slot, and the slot keeps it after
+  the comprehension. In `def f(): before = x; fs = [lambda: x for x in range(3)]; return x`,
+  with `x = 0` in the enclosing function, `f` returns 2. In a class body, CPython crashes. The
+  message is "binding the free variable 'x' as a cell in a comprehension in which a nested scope
+  captures 'x'".
+- A class-body comprehension binds a cell `x` while a method or another nested scope reads the
+  enclosing function's `x`. CPython closes the method over the class body's cell, which is empty,
+  so the method raises `NameError`. The message is "binding 'x' as a cell in a class-body
+  comprehension while a nested scope reads the enclosing function's 'x'".
+- A class-body comprehension reads `__class__`, and CPython reads a variable of the class there,
+  where the translation drops `__class__` from the comprehension and reads a global. This happens
+  in two cases:
+  - A scope nested in the comprehension reads `__class__`, or `super`, which reads it. CPython
+    gives that scope the class's `__class__` cell. When no method of the class reads `__class__`
+    or `super`, CPython's compiler fails with a `SystemError` instead. The message is "reading
+    '__class__' or 'super' in a scope nested in a class-body comprehension".
+  - The comprehension itself reads `__class__`, and the class body has its own `__class__`: a
+    cell that an earlier comprehension of the body binds, or a free variable of the class body.
+    The message is "reading '__class__' in a class-body comprehension whose class body has its
+    own '__class__'".
+
+These checks also reject some programs on which CPython and the translation agree, e.g. a
+function that reads its free `x` only before the comprehension that rebinds it (`cc18`), or two
+comprehensions in one class body, the second one's `lambda` reading `x` (`cc26`).
+The corpus programs `cc10` to `cc16`, `cc18`, `cc20` to `cc26`, `cc28`, `cc29` and `cc32` pin the
+rejections, and `cc33` pins class-body comprehensions whose `__class__` is not the class's cell,
+which the scope pass accepts.
 
 Generator expressions keep their own scope. They and generator functions (any `yield` the
 function evaluates, which the scope pass records in `Scope.generator`) are **rejected**. The planned route is an opaque `py.mkGenerator` over a lifted function (§8).
@@ -1905,8 +1964,9 @@ doesn't support it yet.
 | `for` / `else` | §6.4 | specified; implemented |  |
 | closures | §6.6 | specified; implemented |  |
 | `class`, bases, keywords, decorators | §6.7 | specified; implemented |  |
-| zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6) |  |
-| list, set and dict comprehensions | §6.8 | specified; implemented |  |
+| zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6), except in a class-body comprehension (§6.8) |  |
+| a class's `__classdict__` cell | §6.7 | unsupported (rejected by the translator) | not yet |
+| list, set and dict comprehensions | §6.8 | specified; implemented, except the three shapes of §6.8 | the three shapes: rejected |
 | generator expressions, `yield` | §6.8 | unsupported; a generator function is a stub | not yet |
 | `raise`, `raise … from` | §7.1 | specified; implemented |  |
 | bare `raise` | §7.1 | specified; implemented |  |
@@ -1919,7 +1979,8 @@ doesn't support it yet.
 The admission pass (`StrataPython/Admission.lean`) decides whether PyHard admits a whole
 program, and rejects by default: a module, a member, a builtin or a dunder that no list admits is
 rejected as "not yet". A program that the pass admits can still fail translation: the
-translator rejects as "not yet" the constructs that the table above marks unsupported. The pass's
+translator rejects as "not yet" the constructs that the table above marks unsupported, and the
+comprehension shapes of §6.8. The pass's
 rules follow, generated from `Rule.all` and `AnalysisRule.all` (the
 test `StrataPythonTestExtra/AdmissionDocsTest.lean` keeps the tables equal to them).
 The "Source" column gives where a rule comes from: restriction IDs of

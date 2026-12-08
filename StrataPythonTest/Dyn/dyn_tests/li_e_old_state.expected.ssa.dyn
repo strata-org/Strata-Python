@@ -39,18 +39,17 @@ module li_e_old_state {
   }
   func @li_e_old_state.outer(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %c.0 : py.Value = py.undef("c")
-      %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.0)
+      %c.cell.0 : py.CellObj = py.mkCell
       %f.0 : py.Value = py.undef("f")
       %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
-      %c.1 : py.Value = py.undef("c")
-      %defaults.0 : py.Value = py.mkTuple(%c.1)
+      %c.0 : py.Value = py.undef("c")
+      %defaults.0 : py.Value = py.mkTuple(%c.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "outer", 0, 1, false, false, "c") ^propagate.0()
-      %c.9 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%c.cell.0, %c.9)
+      %c.8 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%c.cell.0, %c.8)
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@li_e_old_state.outer.f, "f", "li_e_old_state", %c.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@li_e_old_state.outer.f, "f", "li_e_old_state", %c.cell.0)
       %f.2 : py.Value = py.requireDefined(%clo.0, "f", "UnboundLocalError", "cannot access local variable 'f' where it is not associated with a value") ^propagate.0()
       %int.0 : py.Value = py.intLit(2)
       %int.1 : py.Value = py.intLit(1)
@@ -64,10 +63,10 @@ module li_e_old_state {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @li_e_old_state.outer.f(%c.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @li_e_old_state.outer.f(%c.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
-    entry.0(%c.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%c.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %a.0 : py.Value = py.undef("a")
       %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
       %xs.0 : py.Value = py.undef("xs")
@@ -97,11 +96,11 @@ module li_e_old_state {
       %add.1 : py.Value = py.add(%g.0, %int.3) ^propagate.0()
       %g.cell.0 : base.Ref(py.Value) = py.globalCell("li_e_old_state", "g")
       %set.4 : base.Unit = base.refSet[py.Value](%g.cell.0, %add.1)
-      %c.13 : py.Value = base.refGet[py.Value](%c.cell.0)
+      %c.13 : py.Value = py.cellGet(%c.cell.0)
       %c.14 : py.Value = py.requireDefined(%c.13, "c", "NameError", "cannot access free variable 'c' where it is not associated with a value in enclosing scope") ^propagate.0()
       %int.4 : py.Value = py.intLit(1)
       %add.2 : py.Value = py.add(%c.14, %int.4) ^propagate.0()
-      %set.5 : base.Unit = base.refSet[py.Value](%c.cell.0, %add.2)
+      %set.5 : base.Unit = py.cellSet(%c.cell.0, %add.2)
       %loop_invariant.0 : py.Value = py.loadGlobal("li_e_old_state", "loop_invariant") ^propagate.0()
       %isMarker.0 : base.Bool = py.isMarker(%loop_invariant.0)
       branch(%isMarker.0) ^guarded.0() ^notMarker.0()
@@ -222,11 +221,11 @@ module li_e_old_state {
           %cond.2 : base.Bool = py.truthy(%eq.2) ^fail.2()
           branch(%cond.2) ^and.0() ^fails.2()
         and.0():
-          %c.35 : py.Value = base.refGet[py.Value](%c.cell.0)
+          %c.35 : py.Value = py.cellGet(%c.cell.0)
           %c.36 : py.Value = py.requireDefined(%c.35, "c", "NameError", "cannot access free variable 'c' where it is not associated with a value in enclosing scope") ^fail.2()
           %old.3 : py.Value = base.old[py.Value, py.Value] ^fail.2() {
             old.3():
-              %c.37 : py.Value = base.refGet[py.Value](%c.cell.0)
+              %c.37 : py.Value = py.cellGet(%c.cell.0)
               %c.38 : py.Value = py.requireDefined(%c.37, "c", "NameError", "cannot access free variable 'c' where it is not associated with a value in enclosing scope") ^propagate.4()
               %int.8 : py.Value = py.intLit(1)
               %add.6 : py.Value = py.add(%c.38, %int.8) ^propagate.4()

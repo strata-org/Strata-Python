@@ -59,15 +59,14 @@ module m_attr_mangle {
   }
   func @m_attr_mangle.C.m(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.cell.0 : py.CellObj = py.mkCell
       %h.0 : py.Value = py.undef("h")
       %h.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%h.0)
-      %self.1 : py.Value = py.undef("self")
-      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %self.0 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C.m", 0, 1, false, false, "self") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
       jump ^start.0()
     start.0():
       %f.0 : py.Value = py.loadGlobal("m_attr_mangle", "f") ^propagate.0()
@@ -76,14 +75,14 @@ module m_attr_mangle {
       %int.0 : py.Value = py.intLit(1)
       %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.0)
       %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.1) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m_attr_mangle.C.m.h, "h", "m_attr_mangle", %self.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@m_attr_mangle.C.m.h, "h", "m_attr_mangle", %self.cell.0)
       %set.1 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %_C__a.0 : py.Value = py.attr(%self.4, "_C__a") ^propagate.0()
-      %self.5 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.6 : py.Value = py.requireDefined(%self.5, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %__a__.0 : py.Value = py.attr(%self.6, "__a__") ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %_C__a.0 : py.Value = py.attr(%self.3, "_C__a") ^propagate.0()
+      %self.4 : py.Value = py.cellGet(%self.cell.0)
+      %self.5 : py.Value = py.requireDefined(%self.4, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %__a__.0 : py.Value = py.attr(%self.5, "__a__") ^propagate.0()
       %h.1 : py.Value = base.refGet[py.Value](%h.cell.0)
       %h.2 : py.Value = py.requireDefined(%h.1, "h", "UnboundLocalError", "cannot access local variable 'h' where it is not associated with a value") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple
@@ -96,13 +95,13 @@ module m_attr_mangle {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_attr_mangle.C.m.h(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_attr_mangle.C.m.h(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C.m.<locals>.h", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %self.0 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.0 : py.Value = py.cellGet(%self.cell.0)
       %self.1 : py.Value = py.requireDefined(%self.0, "self", "NameError", "cannot access free variable 'self' where it is not associated with a value in enclosing scope") ^propagate.0()
       %_C__b.0 : py.Value = py.attr(%self.1, "_C__b") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%_C__b.0)

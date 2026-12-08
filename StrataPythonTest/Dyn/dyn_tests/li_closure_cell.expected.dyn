@@ -42,21 +42,20 @@ module li_closure_cell {
       %n.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%n.1)
       %fs.0 : py.Value = py.undef("fs")
       %fs.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%fs.0)
-      %i.0 : py.Value = py.undef("i")
-      %i.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%i.0)
+      %i.cell.0 : py.CellObj = py.mkCell
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
-      %n.6 : py.Value = py.undef("n")
-      %defaults.0 : py.Value = py.mkTuple(%n.6)
+      %n.5 : py.Value = py.undef("n")
+      %defaults.0 : py.Value = py.mkTuple(%n.5)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 1, false, false, "n") ^propagate.0()
-      %n.7 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%n.cell.0, %n.7)
+      %n.6 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%n.cell.0, %n.6)
       jump ^start.0()
     start.0():
       %list.0 : py.Value = py.mkList
       %set.1 : base.Unit = base.refSet[py.Value](%fs.cell.0, %list.0)
       %int.0 : py.Value = py.intLit(0)
-      %set.2 : base.Unit = base.refSet[py.Value](%i.cell.0, %int.0)
+      %set.2 : base.Unit = py.cellSet(%i.cell.0, %int.0)
       %loop_invariant.0 : py.Value = py.loadGlobal("li_closure_cell", "loop_invariant") ^propagate.0()
       %isMarker.0 : base.Bool = py.isMarker(%loop_invariant.0)
       branch(%isMarker.0) ^guarded.0() ^notMarker.0()
@@ -70,9 +69,9 @@ module li_closure_cell {
           %fs.1 : py.Value = base.refGet[py.Value](%fs.cell.0)
           %fs.2 : py.Value = py.requireDefined(%fs.1, "fs", "UnboundLocalError", "cannot access local variable 'fs' where it is not associated with a value") ^fail.0()
           %len.0 : py.Value = py.len(%fs.2) ^fail.0()
-          %i.1 : py.Value = base.refGet[py.Value](%i.cell.0)
-          %i.2 : py.Value = py.requireDefined(%i.1, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.0()
-          %eq.0 : py.Value = py.eq(%len.0, %i.2) ^fail.0()
+          %i.0 : py.Value = py.cellGet(%i.cell.0)
+          %i.1 : py.Value = py.requireDefined(%i.0, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^fail.0()
+          %eq.0 : py.Value = py.eq(%len.0, %i.1) ^fail.0()
           %cond.0 : base.Bool = py.truthy(%eq.0) ^fail.0()
           branch(%cond.0) ^holds.0() ^fails.0()
         holds.0():
@@ -82,26 +81,26 @@ module li_closure_cell {
         fail.0(%e.2 : py.Value):
           ret(false)
       }
-      %i.3 : py.Value = base.refGet[py.Value](%i.cell.0)
-      %i.4 : py.Value = py.requireDefined(%i.3, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
-      %n.9 : py.Value = base.refGet[py.Value](%n.cell.0)
-      %n.10 : py.Value = py.requireDefined(%n.9, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.0()
-      %lt.0 : py.Value = py.lt(%i.4, %n.10) ^raised.0()
+      %i.2 : py.Value = py.cellGet(%i.cell.0)
+      %i.3 : py.Value = py.requireDefined(%i.2, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
+      %n.8 : py.Value = base.refGet[py.Value](%n.cell.0)
+      %n.9 : py.Value = py.requireDefined(%n.8, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^raised.0()
+      %lt.0 : py.Value = py.lt(%i.3, %n.9) ^raised.0()
       %cond.1 : base.Bool = py.truthy(%lt.0) ^raised.0()
       branch(%cond.1) ^body.0() ^normal.0()
     body.0():
       %fs.3 : py.Value = base.refGet[py.Value](%fs.cell.0)
       %fs.4 : py.Value = py.requireDefined(%fs.3, "fs", "UnboundLocalError", "cannot access local variable 'fs' where it is not associated with a value") ^raised.0()
       %append.0 : py.Value = py.attr(%fs.4, "append") ^raised.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|li_closure_cell.f.<lambda>|, "<lambda>", "li_closure_cell", %i.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|li_closure_cell.f.<lambda>|, "<lambda>", "li_closure_cell", %i.cell.0)
       %tuple.0 : py.Value = py.mkTuple(%clo.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%append.0, %tuple.0, %kwargs.1) ^raised.0()
-      %i.5 : py.Value = base.refGet[py.Value](%i.cell.0)
-      %i.6 : py.Value = py.requireDefined(%i.5, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
+      %i.4 : py.Value = py.cellGet(%i.cell.0)
+      %i.5 : py.Value = py.requireDefined(%i.4, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
       %int.1 : py.Value = py.intLit(1)
-      %iAdd.0 : py.Value = py.iAdd(%i.6, %int.1) ^raised.0()
-      %set.3 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.0)
+      %iAdd.0 : py.Value = py.iAdd(%i.5, %int.1) ^raised.0()
+      %set.3 : base.Unit = py.cellSet(%i.cell.0, %iAdd.0)
       jump ^head.0()
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
@@ -151,13 +150,13 @@ module li_closure_cell {
       %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
       ret(%exc.6)
   }
-  func @|li_closure_cell.f.<lambda>|(%i.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%i.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @|li_closure_cell.f.<lambda>|(%i.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%i.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f.<locals>.<lambda>", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %i.0 : py.Value = base.refGet[py.Value](%i.cell.0)
+      %i.0 : py.Value = py.cellGet(%i.cell.0)
       %i.1 : py.Value = py.requireDefined(%i.0, "i", "NameError", "cannot access free variable 'i' where it is not associated with a value in enclosing scope") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%i.1)
       ret(%ret.0)

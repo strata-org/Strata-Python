@@ -1,0 +1,43 @@
+module top
+  C: local (assigned, referenced)
+  binds: local (assigned, referenced)
+  declares_global: local (assigned, referenced)
+  print: global implicit (referenced)
+  x: global explicit (assigned, declared_global)
+  function binds
+    C: local (assigned, referenced)
+    x: cell (assigned)
+    class C
+      fs: local (assigned)
+      m: local (assigned)
+      range: global implicit (referenced)
+      x: local (assigned, free_class, comp_cell)
+      function lambda
+        x: free (referenced)
+      function m
+        self: local (parameter)
+        x: free (referenced)
+  function declares_global
+    C: local (assigned, referenced)
+    x: cell (assigned, referenced)
+    class C
+      fs: local (assigned)
+      m: local (assigned)
+      range: global implicit (referenced)
+      x: global explicit (declared_global, free_class, comp_cell)
+      function lambda
+        x: free (referenced)
+      function m
+        self: local (parameter)
+        x: free (referenced)
+  class C
+    fs: local (assigned)
+    m: local (assigned)
+    range: global implicit (referenced)
+    x: cell (assigned, comp_iter, comp_cell)
+    function lambda
+      x: free (referenced)
+    function m
+      self: local (parameter)
+      x: global implicit (referenced)
+qualnames: C, C.<lambda>, C.m, binds, binds.<locals>.C, binds.<locals>.C.<lambda>, binds.<locals>.C.m, declares_global, declares_global.<locals>.C, declares_global.<locals>.C.<lambda>, declares_global.<locals>.C.m

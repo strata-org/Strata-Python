@@ -1,0 +1,54 @@
+module top
+  A: local (assigned)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  E: local (assigned, referenced)
+  NameError: global implicit (referenced)
+  __classdict__: global explicit (assigned, declared_global)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced, comp_iter)
+  outer: local (assigned, referenced)
+  print: global implicit (referenced)
+  top: local (assigned, referenced)
+  class A
+    __classdict__: global implicit (referenced)
+    x: local (assigned)
+  function top
+    __classdict__: global implicit (referenced)
+  class B
+    __classdict__: global implicit (referenced)
+    f: local (assigned)
+    lam: local (assigned)
+    x: local (assigned)
+    function f
+      d: local (parameter, referenced)
+      self: local (parameter)
+    function lambda
+      d: local (parameter, referenced)
+  class C
+    f: local (assigned)
+    h: local (assigned)
+    function f
+      __classdict__: global explicit (referenced, declared_global)
+      g: local (assigned, referenced)
+      self: local (parameter)
+      function g
+        __classdict__: global implicit (referenced)
+    function h
+      __classdict__: cell (assigned, referenced)
+      g: local (assigned, referenced)
+      self: local (parameter)
+      function g
+        __classdict__: free (referenced)
+  function outer
+    D: local (assigned, referenced)
+    __classdict__: cell (assigned)
+    class D
+      __classdict__: free (referenced)
+      x: local (assigned)
+  class E
+    __classdict__: cell (assigned, comp_iter, comp_cell)
+    fs: local (assigned)
+    function lambda
+      __classdict__: free (referenced)
+qualnames: A, B, B.<lambda>, B.f, C, C.f, C.f.<locals>.g, C.h, C.h.<locals>.g, E, E.<lambda>, outer, outer.<locals>.D, top

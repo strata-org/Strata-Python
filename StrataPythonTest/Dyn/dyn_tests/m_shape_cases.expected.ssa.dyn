@@ -2187,31 +2187,29 @@ module m_shape_cases {
   }
   func @m_shape_cases.R3.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
-      %other.0 : py.Value = py.undef("other")
-      %other.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%other.0)
+      %self.cell.0 : py.CellObj = py.mkCell
+      %other.cell.0 : py.CellObj = py.mkCell
       %f.0 : py.Value = py.undef("f")
       %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
-      %self.1 : py.Value = py.undef("self")
-      %other.1 : py.Value = py.undef("other")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %other.1)
+      %self.0 : py.Value = py.undef("self")
+      %other.0 : py.Value = py.undef("other")
+      %defaults.0 : py.Value = py.mkTuple(%self.0, %other.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "R3.__init__", 0, 2, false, false, "self", "other") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %other.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%other.cell.0, %other.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
+      %other.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%other.cell.0, %other.1)
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.R3.__init__.f, "f", "m_shape_cases", %self.cell.0, %other.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.R3.__init__.f, "f", "m_shape_cases", %other.cell.0, %self.cell.0)
       %f.2 : py.Value = py.requireDefined(%clo.0, "f", "UnboundLocalError", "cannot access local variable 'f' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%f.2, %tuple.0, %kwargs.1) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -2434,31 +2432,29 @@ module m_shape_cases {
   }
   func @m_shape_cases.Two.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
-      %other.0 : py.Value = py.undef("other")
-      %other.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%other.0)
+      %self.cell.0 : py.CellObj = py.mkCell
+      %other.cell.0 : py.CellObj = py.mkCell
       %f.0 : py.Value = py.undef("f")
       %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
-      %self.1 : py.Value = py.undef("self")
-      %other.1 : py.Value = py.undef("other")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %other.1)
+      %self.0 : py.Value = py.undef("self")
+      %other.0 : py.Value = py.undef("other")
+      %defaults.0 : py.Value = py.mkTuple(%self.0, %other.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Two.__init__", 0, 2, false, false, "self", "other") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %other.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%other.cell.0, %other.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
+      %other.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%other.cell.0, %other.1)
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.Two.__init__.f, "f", "m_shape_cases", %other.cell.0, %self.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.Two.__init__.f, "f", "m_shape_cases", %other.cell.0, %self.cell.0)
       %f.2 : py.Value = py.requireDefined(%clo.0, "f", "UnboundLocalError", "cannot access local variable 'f' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%f.2, %tuple.0, %kwargs.1) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -2468,31 +2464,29 @@ module m_shape_cases {
   }
   func @m_shape_cases.Chain.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
-      %other.0 : py.Value = py.undef("other")
-      %other.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%other.0)
+      %self.cell.0 : py.CellObj = py.mkCell
+      %other.cell.0 : py.CellObj = py.mkCell
       %f.0 : py.Value = py.undef("f")
       %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
-      %self.1 : py.Value = py.undef("self")
-      %other.1 : py.Value = py.undef("other")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %other.1)
+      %self.0 : py.Value = py.undef("self")
+      %other.0 : py.Value = py.undef("other")
+      %defaults.0 : py.Value = py.mkTuple(%self.0, %other.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Chain.__init__", 0, 2, false, false, "self", "other") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %other.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%other.cell.0, %other.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
+      %other.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%other.cell.0, %other.1)
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.Chain.__init__.f, "f", "m_shape_cases", %self.cell.0, %other.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.Chain.__init__.f, "f", "m_shape_cases", %other.cell.0, %self.cell.0)
       %f.2 : py.Value = py.requireDefined(%clo.0, "f", "UnboundLocalError", "cannot access local variable 'f' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%f.2, %tuple.0, %kwargs.1) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -2502,24 +2496,22 @@ module m_shape_cases {
   }
   func @m_shape_cases.ViaClass.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
-      %other.0 : py.Value = py.undef("other")
-      %other.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%other.0)
+      %self.cell.0 : py.CellObj = py.mkCell
+      %other.cell.0 : py.CellObj = py.mkCell
       %K.0 : py.Value = py.undef("K")
       %K.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%K.0)
-      %self.1 : py.Value = py.undef("self")
-      %other.1 : py.Value = py.undef("other")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %other.1)
+      %self.0 : py.Value = py.undef("self")
+      %other.0 : py.Value = py.undef("other")
+      %defaults.0 : py.Value = py.mkTuple(%self.0, %other.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "ViaClass.__init__", 0, 2, false, false, "self", "other") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %other.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%other.cell.0, %other.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
+      %other.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%other.cell.0, %other.1)
       jump ^start.0()
     start.0():
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@|m_shape_cases.ViaClass.__init__.K.<body>|, "<body>", "m_shape_cases", %other.cell.0, %self.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@|m_shape_cases.ViaClass.__init__.K.<body>|, "<body>", "m_shape_cases", %other.cell.0, %self.cell.0)
       %str.0 : py.Value = py.strLit("K")
       %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
       %kwargs.1 : py.Value = py.mkKwargs
@@ -2533,9 +2525,9 @@ module m_shape_cases {
       %kwargs.3 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%m.1, %tuple.2, %kwargs.3) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -2545,31 +2537,29 @@ module m_shape_cases {
   }
   func @m_shape_cases.ViaClassBody.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
-      %other.0 : py.Value = py.undef("other")
-      %other.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%other.0)
+      %self.cell.0 : py.CellObj = py.mkCell
+      %other.cell.0 : py.CellObj = py.mkCell
       %f.0 : py.Value = py.undef("f")
       %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
-      %self.1 : py.Value = py.undef("self")
-      %other.1 : py.Value = py.undef("other")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %other.1)
+      %self.0 : py.Value = py.undef("self")
+      %other.0 : py.Value = py.undef("other")
+      %defaults.0 : py.Value = py.mkTuple(%self.0, %other.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "ViaClassBody.__init__", 0, 2, false, false, "self", "other") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %other.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%other.cell.0, %other.2)
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %self.1)
+      %other.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = py.cellSet(%other.cell.0, %other.1)
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.ViaClassBody.__init__.f, "f", "m_shape_cases", %other.cell.0, %self.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.ViaClassBody.__init__.f, "f", "m_shape_cases", %other.cell.0, %self.cell.0)
       %f.2 : py.Value = py.requireDefined(%clo.0, "f", "UnboundLocalError", "cannot access local variable 'f' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%f.2, %tuple.0, %kwargs.1) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
+      %self.2 : py.Value = py.cellGet(%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -2823,15 +2813,15 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.R3.__init__.f(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.R3.__init__.f(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "R3.__init__.<locals>.f", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %other.0 : py.Value = base.refGet[py.Value](%other.cell.0)
+      %other.0 : py.Value = py.cellGet(%other.cell.0)
       %other.1 : py.Value = py.requireDefined(%other.0, "other", "NameError", "cannot access free variable 'other' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %other.1)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %other.1)
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -2893,8 +2883,7 @@ module m_shape_cases {
   }
   func @m_shape_cases.R6.__init__.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %self.0 : py.Value = py.undef("self")
-      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.cell.0 : py.CellObj = py.mkCell
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
       %defaults.0 : py.Value = py.mkTuple
@@ -2902,8 +2891,8 @@ module m_shape_cases {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(1)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %int.0)
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m_shape_cases.R6.__init__.f.g, "g", "m_shape_cases", %self.cell.0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %int.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@m_shape_cases.R6.__init__.f.g, "g", "m_shape_cases", %self.cell.0)
       %g.2 : py.Value = py.requireDefined(%clo.0, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
@@ -2915,15 +2904,15 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.Two.__init__.f(%other.cell.0 : base.Ref(py.Value), %self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%other.cell.0 : base.Ref(py.Value), %self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.Two.__init__.f(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Two.__init__.<locals>.f", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.Two.__init__.f.g, "g", "m_shape_cases", %self.cell.0, %other.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.Two.__init__.f.g, "g", "m_shape_cases", %other.cell.0, %self.cell.0)
       %g.2 : py.Value = py.requireDefined(%clo.0, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
@@ -2935,15 +2924,15 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.Chain.__init__.f(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.Chain.__init__.f(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Chain.__init__.<locals>.f", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.Chain.__init__.f.g, "g", "m_shape_cases", %self.cell.0, %other.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.Chain.__init__.f.g, "g", "m_shape_cases", %other.cell.0, %self.cell.0)
       %g.2 : py.Value = py.requireDefined(%clo.0, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
@@ -2955,11 +2944,11 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|m_shape_cases.ViaClass.__init__.K.<body>|(%other.cell.0 : base.Ref(py.Value), %self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|m_shape_cases.ViaClass.__init__.K.<body>|(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]
     #[py.bindings = [{name = "m", binding = "def"}]]
 
-    entry.0(%other.cell.0 : base.Ref(py.Value), %self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
@@ -2978,7 +2967,7 @@ module m_shape_cases {
       %str.2 : py.Value = py.strLit("ViaClass.__init__.<locals>.K")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@m_shape_cases.ViaClass.__init__.K.m, "m", "m_shape_cases", %self.cell.0, %other.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@m_shape_cases.ViaClass.__init__.K.m, "m", "m_shape_cases", %other.cell.0, %self.cell.0)
       %str.4 : py.Value = py.strLit("m")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
@@ -2988,8 +2977,8 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.ViaClassBody.__init__.f(%other.cell.0 : base.Ref(py.Value), %self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%other.cell.0 : base.Ref(py.Value), %self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.ViaClassBody.__init__.f(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %K.0 : py.Value = py.undef("K")
       %K.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%K.0)
       %defaults.0 : py.Value = py.mkTuple
@@ -2997,7 +2986,7 @@ module m_shape_cases {
       jump ^start.0()
     start.0():
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value)]](@|m_shape_cases.ViaClassBody.__init__.f.K.<body>|, "<body>", "m_shape_cases", %self.cell.0, %other.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj]](@|m_shape_cases.ViaClassBody.__init__.f.K.<body>|, "<body>", "m_shape_cases", %other.cell.0, %self.cell.0)
       %str.0 : py.Value = py.strLit("K")
       %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
       %kwargs.1 : py.Value = py.mkKwargs
@@ -3089,14 +3078,14 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.R6.__init__.f.g(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.R6.__init__.f.g(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "R6.__init__.<locals>.f.<locals>.g", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(2)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %int.0)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %int.0)
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -3104,15 +3093,15 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.Two.__init__.f.g(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.Two.__init__.f.g(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Two.__init__.<locals>.f.<locals>.g", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %other.0 : py.Value = base.refGet[py.Value](%other.cell.0)
+      %other.0 : py.Value = py.cellGet(%other.cell.0)
       %other.1 : py.Value = py.requireDefined(%other.0, "other", "NameError", "cannot access free variable 'other' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %other.1)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %other.1)
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -3120,15 +3109,15 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.Chain.__init__.f.g(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.Chain.__init__.f.g(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Chain.__init__.<locals>.f.<locals>.g", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %other.0 : py.Value = base.refGet[py.Value](%other.cell.0)
+      %other.0 : py.Value = py.cellGet(%other.cell.0)
       %other.1 : py.Value = py.requireDefined(%other.0, "other", "NameError", "cannot access free variable 'other' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %other.1)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %other.1)
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -3136,8 +3125,8 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @m_shape_cases.ViaClass.__init__.K.m(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m_shape_cases.ViaClass.__init__.K.m(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %_.0 : py.Value = py.undef("_")
       %_.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%_.0)
       %_.1 : py.Value = py.undef("_")
@@ -3146,9 +3135,9 @@ module m_shape_cases {
       %_.2 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():
-      %other.0 : py.Value = base.refGet[py.Value](%other.cell.0)
+      %other.0 : py.Value = py.cellGet(%other.cell.0)
       %other.1 : py.Value = py.requireDefined(%other.0, "other", "NameError", "cannot access free variable 'other' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %set.1 : base.Unit = base.refSet[py.Value](%self.cell.0, %other.1)
+      %set.1 : base.Unit = py.cellSet(%self.cell.0, %other.1)
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -3156,10 +3145,10 @@ module m_shape_cases {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|m_shape_cases.ViaClassBody.__init__.f.K.<body>|(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|m_shape_cases.ViaClassBody.__init__.f.K.<body>|(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]
 
-    entry.0(%self.cell.0 : base.Ref(py.Value), %other.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%other.cell.0 : py.CellObj, %self.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
@@ -3184,11 +3173,11 @@ module m_shape_cases {
       %found.1 : base.Bool = py.isDefined(%other.1)
       branch(%found.1) ^join.1(%other.1) ^absent.1()
     absent.1():
-      %other.2 : py.Value = base.refGet[py.Value](%other.cell.0)
+      %other.2 : py.Value = py.cellGet(%other.cell.0)
       %other.3 : py.Value = py.requireDefined(%other.2, "other", "NameError", "cannot access free variable 'other' where it is not associated with a value in enclosing scope") ^propagate.0()
       jump ^join.1(%other.3)
     join.1(%other.4 : py.Value):
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %other.4)
+      %set.0 : base.Unit = py.cellSet(%self.cell.0, %other.4)
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)

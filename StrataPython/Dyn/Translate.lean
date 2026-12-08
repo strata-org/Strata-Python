@@ -34,11 +34,12 @@ A result with a diagnostic is a failure.
 
 * The module body is the function `m.<module>`, with no parameters.  It first writes
   `__name__` and `__doc__`.  A `def` is a function named after its `__qualname__`, `m.f.g` for
-  `f.<locals>.g`.  Its parameters are the cells it captures, then `args` (a tuple) and
-  `kwargs` (a dict).
-* Names are classified by `PyScope.analyze`.  A function's locals are cells declared in its
-  entry block.  A module global is the cell `py.globalCell m x`, and a read of it is
-  `py.loadGlobal m x`, which falls back to the builtin `x` at run time.
+  `f.<locals>.g`.  Its parameters are the slots it captures (cell objects, and machine cells
+  for a class's `__class__`), then its default cells, then `args` (a tuple) and `kwargs` (a dict).
+* Names are classified by `PyScope.analyze`.  A function's locals are machine cells declared in
+  its entry block, or cell objects for the ones that a closure captures.  A module global is the
+  cell `py.globalCell m x`, and a read of it is `py.loadGlobal m x`, which falls back to the
+  builtin `x` at run time.
 * Every instruction carries the source range of the Python node it lowers.
 * A construct outside the supported subset is a diagnostic at its range.  A rejected
   expression is `py.unsupported`, a rejected statement emits nothing, and a rejected
@@ -156,6 +157,8 @@ structure FuncJob where
   stub : Option String
   /-- For a class body, what its declared shape needs besides the body. -/
   classParts : Option ClassParts := none
+  /-- The kind of each captured slot, in `capturedVars` order, as the defining frame holds it. -/
+  captureKinds : Array SlotKind := #[]
 
 /-- A parameter, with its default. -/
 structure ParamWithDefault where
@@ -371,17 +374,17 @@ def branch (c : ValId) (t f : PyTarget []) : TransM Unit := do
 
 /-- Where a name lives in the current scope. -/
 inductive Place where
-  /-- A local or cell variable of the function, held in this cell. -/
-  | cell (c : ValId)
+  /-- A local or cell variable of the function, held in this slot. -/
+  | cell (c : Slot)
   /-- A module global, or a builtin. -/
   | global
-  /-- A variable of an enclosing function, held in this captured cell. -/
-  | free (c : ValId)
+  /-- A variable of an enclosing function, held in this captured slot. -/
+  | free (c : Slot)
   /-- In a class body, a name of its namespace `ns`, else a global (`LOAD_NAME`). -/
   | nsName (ns : ValId)
   /-- In a class body, a name of its namespace `ns`, else the free variable in the captured
-  cell `c` (`LOAD_FROM_DICT_OR_DEREF`). -/
-  | nsFree (ns c : ValId)
+  slot `c` (`LOAD_FROM_DICT_OR_DEREF`). -/
+  | nsFree (ns : ValId) (c : Slot)
   /-- A local or free variable with no cell in the frame. -/
   | unresolved
 
@@ -479,9 +482,9 @@ def requireDefined (v : ValId) (name excType msg : String) : TransM ValId := do
   let m ← build (emitConst (.str .base "msg") (.str msg))
   build (emitFailing (stem name) Py.requireDefined.ref #[v, n, e, m])
 
-/-- Read the local `name`'s cell `c`, raising `UnboundLocalError` if it is unassigned. -/
-def readLocal (c : ValId) (name : String) : TransM ValId := do
-  let v ← build (readCell c (stem name))
+/-- Read the local `name`'s slot `c`, raising `UnboundLocalError` if it is unassigned. -/
+def readLocal (c : Slot) (name : String) : TransM ValId := do
+  let v ← build (readSlot c (stem name))
   requireDefined v name "UnboundLocalError"
     s!"cannot access local variable '{name}' where it is not associated with a value"
 
@@ -499,10 +502,10 @@ def unmodelled (x : String) : TransM Bool := do
   let annotated := ctx.moduleAnnotations || (ctx.classNs.isSome && ctx.classAnnotations)
   return moduleDunders.contains x && !(x == "__annotations__" && annotated)
 
-/-- Read the free variable `name`'s captured cell `c`, raising `NameError` if it is
+/-- Read the free variable `name`'s captured slot `c`, raising `NameError` if it is
 unassigned. -/
-def readFree (c : ValId) (name : String) : TransM ValId := do
-  let v ← build (readCell c (stem name))
+def readFree (c : Slot) (name : String) : TransM ValId := do
+  let v ← build (readSlot c (stem name))
   requireDefined v name "NameError" (s!"cannot access free variable '{name}' where it is " ++
     "not associated with a value in enclosing scope")
 
@@ -549,7 +552,7 @@ def readName (name : String) (range : SourceRange) : TransM ValId := do
 def writeName (name : String) (v : ValId) (range : SourceRange) : TransM Unit := do
   let name ← mangled name
   match ← place name with
-  | .cell c | .free c | .nsFree _ c => discard <| build (writeCell c v)
+  | .cell c | .free c | .nsFree _ c => discard <| build (writeSlot c v)
   | .global =>
     -- Rebinding `__builtins__` changes the builtins of the functions defined after it.
     if name == "__builtins__" then reject s!"module attribute {name}" range
@@ -569,7 +572,7 @@ def deleteName (name : String) (range : SourceRange) : TransM Unit := do
   match ← place name with
   | .cell c =>
     discard <| readLocal c name
-    discard <| build (writeCell c (← undef))
+    discard <| build (clearSlot c name)
   | .global =>
     if ← unmodelled name then reject s!"module attribute {name}" range
     else
@@ -578,7 +581,7 @@ def deleteName (name : String) (range : SourceRange) : TransM Unit := do
       discard <| build (writeGlobal m name (← undef))
   | .free c | .nsFree _ c =>
     discard <| readFree c name
-    discard <| build (writeCell c (← undef))
+    discard <| build (clearSlot c name)
   | .nsName ns =>
     -- As CPython's `DELETE_NAME`, any failure of `del ns[name]` raises `NameError`.
     let key ← build (strLit name)
@@ -834,6 +837,43 @@ termination_by sizeOf s
 
 end
 
+mutual
+
+/-- The ranges of the `lambda`s of the loop invariants in the statements, outside nested
+functions and classes, in a module that imports the markers `ms`.  The translator lowers each
+one's `P` in the frame of the scope that holds it (§6.11), so it captures no cell. -/
+def invariantLambdas (ms : Option PyMarkers.Markers) (ss : Array (stmt SourceRange)) :
+    Array SourceRange :=
+  ss.attach.flatMap fun ⟨s, h⟩ =>
+    have _hmem := Array.sizeOf_lt_of_mem h
+    invariantLambdasIn ms s
+termination_by sizeOf ss
+
+/-- The ranges of the loop invariants' `lambda`s in the statement `s`, as `invariantLambdas`. -/
+def invariantLambdasIn (ms : Option PyMarkers.Markers) (s : stmt SourceRange) :
+    Array SourceRange :=
+  match s with
+  | .Expr .. => match markerStmt? ms s with
+    | some (.invariant lsr _) => #[lsr]
+    | _ => #[]
+  | .For _ _ _ b o _ | .AsyncFor _ _ _ b o _ | .While _ _ b o | .If _ _ b o =>
+    invariantLambdas ms b.val ++ invariantLambdas ms o.val
+  | .With _ _ b _ | .AsyncWith _ _ b _ => invariantLambdas ms b.val
+  | .Try _ b hs o f | .TryStar _ b hs o f =>
+    invariantLambdas ms b.val ++
+      hs.val.attach.flatMap (fun ⟨.ExceptHandler _ _ _ hb, h⟩ =>
+        have _hmem := Array.sizeOf_lt_of_mem h
+        invariantLambdas ms hb.val) ++
+      invariantLambdas ms o.val ++ invariantLambdas ms f.val
+  | .Match _ _ cases =>
+    cases.val.attach.flatMap fun ⟨.mk_match_case _ _ _ b, h⟩ =>
+      have _hmem := Array.sizeOf_lt_of_mem h
+      invariantLambdas ms b.val
+  | _ => #[]
+termination_by sizeOf s
+
+end
+
 /-! ## Functions
 
 A `def` is bound where it runs, and its function is emitted after the current one, from a
@@ -967,12 +1007,46 @@ body reads. -/
 def classCellKey : String := ".__class__"
 
 /-- The cells a scope's closure captures: its free variables, and in a class body also the
-names it binds that a method reads from an enclosing function (`free_class`), in order of
-first use, then the class's `__class__` cell if a method needs it. -/
+names it binds that a method reads from an enclosing function (`free_class`), sorted by name as
+CPython sorts `co_freevars`, then the class's `__class__` cell if a method needs it. -/
 def capturedVars (s : Scope) : Array String :=
-  let vars := s.symbols.filterMap fun sym =>
-    if sym.scope == .free || sym.uses.freeClass then some sym.name else none
+  let vars := (s.symbols.filterMap fun sym =>
+    if sym.scope == .free || sym.uses.freeClass then some sym.name else none).qsort (· < ·)
   if s.kind == .classBody && s.needsClassCell then vars.push classCellKey else vars
+
+/-- The variables of scope `s` that a closure made in it captures: those that a child scope
+captures, other than a scope in `lambdas`.  An inlined comprehension makes no closure itself: it
+runs in the frame of `s`, and it counts as capturing a variable of `s` when a scope nested in it
+captures that variable. -/
+def closureCaptured (t : Table) (lambdas : Std.HashSet ScopeId) (s : ScopeId)
+    (hs : s < t.scopes.size) : Std.HashSet String :=
+  t.scopes[s].children.attach.foldl (init := {}) fun acc ⟨c, hc⟩ =>
+    have hlt := t.child_lt hs hc
+    let ch : Scope := t.scopes[c]
+    if ch.kind == PyScope.ScopeKind.inlinedComprehension then
+      (closureCaptured t {} c hlt.2).fold (init := acc) fun acc x =>
+        if (ch.symbol? x).any (fun (sym : PyScope.Symbol) => sym.scope == NameScope.free) then
+          acc.insert x
+        else acc
+    else if lambdas.contains c then acc
+    else ch.symbols.foldl (init := acc) fun acc (sym : PyScope.Symbol) =>
+      if sym.scope == NameScope.free || sym.uses.freeClass then acc.insert sym.name else acc
+termination_by t.scopes.size - s
+
+/-- The variables of the current scope that a closure made in it captures (`closureCaptured`):
+the lambdas of the loop invariants in `body`, the scope's statements, make no closure. -/
+def capturedHere (body : Array (stmt SourceRange)) : TransM (Std.HashSet String) := do
+  let ctx ← read
+  if hs : ctx.scope < ctx.table.scopes.size then
+    let lambdas := (invariantLambdas ctx.markers body).filterMap (ctx.table.childAt? ctx.scope ·)
+    return closureCaptured ctx.table (Std.HashSet.ofArray lambdas) ctx.scope hs
+  else return {}
+
+/-- The kind of slot that the scope `s` holds its local `x` in: a cell object if a closure
+captures it (`captured`, from `capturedHere`), a machine cell otherwise.  A variable that only a
+loop invariant's `lambda` reads is a cell in CPython (`.cell`), but no closure captures it here. -/
+def slotKind (s : Scope) (captured : Std.HashSet String) (x : String) : SlotKind :=
+  if (s.symbol? x).any (·.scope == .cell) && captured.contains x then .cellObj else .ref
 
 /-- Whether some scope may rebind the global `super`: then CPython calls it with no arguments.
 A module-level comprehension variable named `super` counts too, on the safe side. -/
@@ -1014,19 +1088,20 @@ def funcDefaults : Option (arguments SourceRange) → Array String
   | none => #[]
 
 /-- The cell parameters of the function of scope `cur` with arguments `args`, a class body's
-if `none`: the cells it captures, in `capturedVars` order, then its default cells.  A class's
-own `__class__` cell is captured under `classCellKey`, named like any cell. -/
-def funcCells (cur : Scope) (args : Option (arguments SourceRange)) :
+if `none`: the slots it captures, in `capturedVars` order, each of the kind in `kinds` that its
+defining frame gives it, then its default cells.  A class's own `__class__` cell is captured under
+`classCellKey`, named like any cell. -/
+def funcCells (cur : Scope) (args : Option (arguments SourceRange)) (kinds : Array SlotKind) :
     Array (Name × TypeExpr Py.env) :=
-  (capturedVars cur).map (fun x => (cellStem (if x == classCellKey then "__class__" else x),
-      Py.cell)) ++
+  ((capturedVars cur).zip kinds).map (fun (x, k) =>
+      (cellStem (if x == classCellKey then "__class__" else x), k.type)) ++
     (funcDefaults args).map (defaultStem ·, Py.cell)
 
-/-- The parameters of the function of scope `cur` with arguments `args`: its cells
-(`funcCells`), then `args` and `kwargs`. -/
-def funcParams (cur : Scope) (args : Option (arguments SourceRange)) :
+/-- The parameters of the function of scope `cur` with arguments `args` and captures of the kinds
+`kinds`: its cells (`funcCells`), then `args` and `kwargs`. -/
+def funcParams (cur : Scope) (args : Option (arguments SourceRange)) (kinds : Array SlotKind) :
     Array (Name × TypeExpr Py.env) :=
-  funcCells cur args ++ #[(stem "args", Py.Value), (stem "kwargs", Py.Value)]
+  funcCells cur args kinds ++ #[(stem "args", Py.Value), (stem "kwargs", Py.Value)]
 
 /-- Queue the function of scope `cur` at `sr` and return its closure, capturing the cells of
 `capturedVars cur` from the frame, then `extra`.  A class body is named `m.C.<body>`.  Each
@@ -1038,23 +1113,31 @@ def queueFunc (sr : SourceRange) (scope : ScopeId) (cur : Scope)
     (classParts : Option ClassParts := none) :
     TransM (Option ValId) := do
   let mut cells := #[]
+  let mut kinds := #[]
   let here ← curScope
   for x in capturedVars cur do
     -- A method's `__class__` is its class's own cell.
     let key := if x == "__class__" && here.kind == .classBody && here.needsClassCell then
       classCellKey else x
     match ← build (cellOf? key) with
-    | some c => cells := cells.push c
+    | some c =>
+      cells := cells.push c.id
+      kinds := kinds.push c.kind
     | none =>
-      -- An unbound `nonlocal` is free with no cell; the scope pass already reported it.
-      if (← read).table.syntaxErrors.isEmpty then
+      -- An unbound `nonlocal` is free with no cell, and so is a name of a scope inside code that
+      -- the scope pass rejects; the scope pass already reported both.
+      let t := (← read).table
+      let rejected := t.passedOn.any fun d =>
+        d.range.start.byteIdx ≤ sr.start.byteIdx && sr.stop.byteIdx ≤ d.range.stop.byteIdx
+      if t.syntaxErrors.isEmpty && !rejected then
         internalError s!"no cell for the free variable '{x}'" sr
       return none
   let fname ← allocName (if args.isNone then s!"{cur.qualname}.<body>" else cur.qualname)
-  let job : FuncJob := { name := fname, scope, cur, args, body, range := sr, stub, classParts }
+  let job : FuncJob :=
+    { name := fname, scope, cur, args, body, range := sr, stub, classParts, captureKinds := kinds }
   modify fun s => { s with pending := s.pending.push job }
-  let params := (funcParams cur args).map (·.2)
-  let cellTypes := (funcCells cur args).map (·.2)
+  let params := (funcParams cur args kinds).map (·.2)
+  let cellTypes := (funcCells cur args kinds).map (·.2)
   -- A class body is named `<body>`, which no `def` can be, so that `__build_class__` knows it.
   some <$> build (mkClosure (← build (emitFunc fname params)) cellTypes (cells ++ extra)
     (if args.isNone then "<body>" else cur.name) (← read).module)
@@ -2005,7 +2088,8 @@ def compExpr (sr : SourceRange) (kind : CompKind) (elt : expr SourceRange)
   let it ← iterOperand iter0
   let saved := (← build (get : PyM Info PyBuild.Frame)).locals
   let r ← withReader ({ · with scope, cur, classNs := none }) do
-    for x in cur.regionLocals do discard <| build (declareLocal x)
+    let captured ← capturedHere #[]
+    for x in cur.regionLocals do discard <| build (declareLocal x (slotKind cur captured x))
     have hlist := sizeOf_toList_lt gens
     let comp := match kind with
       | .list => listComp | .set => setComp | .dict => dictComp
@@ -2080,9 +2164,9 @@ def superCall (sr : SourceRange) (attr : Bool) : TransM ValId := do
       let cls ← readFree c "__class__"
       pure (cls, ← readLocal p first)
     else do
-      let v ← build (readCell p (stem first))
+      let v ← build (readSlot p (stem first))
       let self ← requireDefined v first "RuntimeError" "super(): arg[0] deleted"
-      let k ← build (readCell c (stem "__class__"))
+      let k ← build (readSlot c (stem "__class__"))
       pure (← requireDefined k "__class__" "RuntimeError" "super(): empty __class__ cell", self)
   let t ← build (emitTotal (.str .base "args") Py.mkTuple.ref #[cls, self])
   let d ← build (emitTotal (.str .base "kwargs") Py.mkKwargs.ref #[])
@@ -2199,7 +2283,8 @@ def defStmt (sr : SourceRange) (name : String) (args : arguments SourceRange)
 /-- `class name(bases, kws): body` at `sr` (§6.7): `__build_class__` called on the closure
 of the body's function, the name, the bases and the keywords, then the decorators, evaluated
 first, applied to the class.  If a method needs `__class__`, its cell is made here, captured
-by the body, and set to the class before the decorators run. -/
+by the body, and set to the class before the decorators run.  A class that needs the implicit
+`__classdict__` cell is rejected: the translator doesn't model that cell. -/
 def classDef (sr : SourceRange) (name : String) (bases : Array (expr SourceRange))
     (kws : Array (keyword SourceRange)) (body : Array (stmt SourceRange))
     (decorators : Array (expr SourceRange)) (hasTypeParams : Bool) : TransM Unit := do
@@ -2208,6 +2293,7 @@ def classDef (sr : SourceRange) (name : String) (bases : Array (expr SourceRange
   let some scope ← childScope? sr | return ← reject "class without a scope" sr
   let some cur := ctx.table.scopes[scope]?
     | return ← internalError s!"scope {scope} is not in the table" sr
+  if cur.needsClassDict then return ← reject "a use of a class's __classdict__ cell" sr
   let decs ← decorators.mapM transExpr
   let m ← build (emitConst (.str .base "m") (.str "builtins"))
   let n ← build (emitConst (.str .base "n") (.str "__build_class__"))
@@ -2219,7 +2305,7 @@ def classDef (sr : SourceRange) (name : String) (bases : Array (expr SourceRange
     else pure none
   -- The body captures the cell under `classCellKey`, for this closure only.
   let saved := (← build (get : PyM Info PyBuild.Frame)).locals
-  if let some c := classCell then build (captureCell classCellKey c)
+  if let some c := classCell then build (captureCell classCellKey { id := c, kind := .ref })
   -- The body's function states the class's declared shape (§6.7).
   let f? ← queueFunc sr scope cur none body none #[]
     (some { outerPrivate := ctx.cur.privateName, bases, keywords := kws, decorators })
@@ -2246,14 +2332,16 @@ def importAlias (a : alias SourceRange) : TransM Unit := do
   writeName imp.name v a.ann
 
 /-- Unbind `name`, bound at `range`, as leaving `except … as name` does with `name = None`,
-then `del name`.  That leaves a cell unassigned.  In a class namespace, it stores `None`, then
-deletes the key, as CPython's `STORE_NAME` and `DELETE_NAME` do. -/
+then `del name`, which can't fail there.  That leaves the name's slot unassigned (`clearSlot`), and
+a global holding `undef`.  In a class namespace, it stores `None`, then deletes the key, as
+CPython's `STORE_NAME` and `DELETE_NAME` do. -/
 def unbindName (name : String) (range : SourceRange) : TransM Unit := do
   let m ← mangled name
   match ← place m with
   | .nsName _ =>
     writeName name (← build noneLit) range
     deleteName name range
+  | .cell c | .free c | .nsFree _ c => discard <| build (clearSlot c m)
   | _ =>
     let n ← build (emitConst (.str .base "n") (.str m))
     writeName name (← build (emitTotal (stem m) Py.undef.ref #[n])) range
@@ -2874,7 +2962,7 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
   let ctx := { ctx with scope := job.scope, cur := job.cur }
   let free := capturedVars job.cur
   let defaults := funcDefaults job.args
-  let (fn, st) := builtFunc job.name (funcParams job.cur job.args) job.range fun ps =>
+  let (fn, st) := builtFunc job.name (funcParams job.cur job.args job.captureKinds) job.range fun ps =>
     runBody ctx st job.range do
       match job.stub with
       | some what =>
@@ -2882,7 +2970,8 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
         build (emitReturn (← standIn what))
       | none =>
         let sc ← curScope
-        for (x, c) in free.zip ps do build (captureCell x c)
+        for ((x, c), kind) in (free.zip ps).zip job.captureKinds do
+          build (captureCell x { id := c, kind })
         let defaultCells := defaults.zip (ps.extract free.size (free.size + defaults.size))
         let #[args, kwargs] := ps.extract (free.size + defaults.size)
           | internalError "a function without its args and kwargs parameters" job.range
@@ -2907,12 +2996,16 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
               | internalError "a class body without its __class__ cell" job.range
             let n ← build (emitConst (.str .base "n") (.str Py.classCreating))
             let mark ← build (emitTotal (stem "__class__") Py.undef.ref #[n])
-            discard <| build (writeCell c mark)
+            -- The mark is an unassigned value, which a cell object never holds.
+            let .ref := c.kind
+              | internalError "a class body whose __class__ cell is a cell object" job.range
+            discard <| build (writeCell c.id mark)
             build (emitReturn mark)
         | some a =>
+          let captured ← capturedHere job.body
           for sym in sc.symbols do
             if sym.scope == .«local» || sym.scope == .cell then
-              discard <| build (declareLocal sym.name)
+              discard <| build (declareLocal sym.name (slotKind sc captured sym.name))
           prologue (params a) defaultCells args kwargs
           startBody
           withReader ({ · with binding := some (params a, defaultCells, args, kwargs) })
@@ -3043,8 +3136,9 @@ def translate (moduleName : String) (stmts : Array (stmt SourceRange)) (facts : 
   let (module, ds) := assemble mname funcs range
   -- The scope pass's internal errors are bugs, reported like the translator's.
   let internal := table.diagnostics.filter (·.kind == .internal)
-  let diagnostics := (table.syntaxErrors ++ internal ++ markerDiags ++ st.diagnostics ++ ds).insertionSort
-    fun a b => a.range.start.byteIdx < b.range.start.byteIdx
+  let diagnostics :=
+    (table.syntaxErrors ++ internal ++ table.passedOn ++ markerDiags ++ st.diagnostics ++ ds)
+      |>.insertionSort fun a b => a.range.start.byteIdx < b.range.start.byteIdx
   return { module, diagnostics }
 
 end -- public section

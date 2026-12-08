@@ -1,0 +1,11 @@
+--- stdout 28
+NameError [5] 6 True 1 True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+D = <class 'D'>
+__doc__ = None
+__name__ = '__main__'

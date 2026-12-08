@@ -28,35 +28,32 @@ module p39_nested_sample {
   }
   func @p39_nested_sample.make(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %prefix.0 : py.Value = py.undef("prefix")
-      %prefix.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%prefix.0)
-      %json.0 : py.Value = py.undef("json")
-      %json.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%json.0)
-      %count.0 : py.Value = py.undef("count")
-      %count.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%count.0)
+      %prefix.cell.0 : py.CellObj = py.mkCell
+      %json.cell.0 : py.CellObj = py.mkCell
+      %count.cell.0 : py.CellObj = py.mkCell
       %Box.0 : py.Value = py.undef("Box")
       %Box.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%Box.0)
       %total.0 : py.Value = py.undef("total")
       %total.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%total.0)
-      %prefix.1 : py.Value = py.undef("prefix")
-      %defaults.0 : py.Value = py.mkTuple(%prefix.1)
+      %prefix.0 : py.Value = py.undef("prefix")
+      %defaults.0 : py.Value = py.mkTuple(%prefix.0)
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "make", 0, 1, false, false, "prefix") ^propagate.0()
-      %prefix.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%prefix.cell.0, %prefix.2)
+      %prefix.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%prefix.cell.0, %prefix.1)
       jump ^start.0()
     start.0():
       %mod.0 : py.Value = py.importModule("json") ^propagate.0()
-      %set.1 : base.Unit = base.refSet[py.Value](%json.cell.0, %mod.0)
+      %set.1 : base.Unit = py.cellSet(%json.cell.0, %mod.0)
       %int.0 : py.Value = py.intLit(0)
-      %set.2 : base.Unit = base.refSet[py.Value](%count.cell.0, %int.0)
+      %set.2 : base.Unit = py.cellSet(%count.cell.0, %int.0)
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value), base.Ref(py.Value)]](@|p39_nested_sample.make.Box.<body>|, "<body>", "p39_nested_sample", %prefix.cell.0, %count.cell.0, %json.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj, py.CellObj]](@|p39_nested_sample.make.Box.<body>|, "<body>", "p39_nested_sample", %count.cell.0, %json.cell.0, %prefix.cell.0)
       %str.0 : py.Value = py.strLit("Box")
       %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %Box.1 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.1) ^propagate.0()
       %set.3 : base.Unit = base.refSet[py.Value](%Box.cell.0, %Box.1)
-      %clo.1 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@p39_nested_sample.make.total, "total", "p39_nested_sample", %count.cell.0)
+      %clo.1 : py.Value = py.mkClosure[[py.CellObj]](@p39_nested_sample.make.total, "total", "p39_nested_sample", %count.cell.0)
       %set.4 : base.Unit = base.refSet[py.Value](%total.cell.0, %clo.1)
       %Box.2 : py.Value = base.refGet[py.Value](%Box.cell.0)
       %Box.3 : py.Value = py.requireDefined(%Box.2, "Box", "UnboundLocalError", "cannot access local variable 'Box' where it is not associated with a value") ^propagate.0()
@@ -69,11 +66,11 @@ module p39_nested_sample {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|p39_nested_sample.make.Box.<body>|(%prefix.cell.0 : base.Ref(py.Value), %count.cell.0 : base.Ref(py.Value), %json.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|p39_nested_sample.make.Box.<body>|(%count.cell.0 : py.CellObj, %json.cell.0 : py.CellObj, %prefix.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]
     #[py.bindings = [{name = "label", value = "prefix"}, {name = "show", binding = "def"}]]
 
-    entry.0(%prefix.cell.0 : base.Ref(py.Value), %count.cell.0 : base.Ref(py.Value), %json.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%count.cell.0 : py.CellObj, %json.cell.0 : py.CellObj, %prefix.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
@@ -98,13 +95,13 @@ module p39_nested_sample {
       %found.1 : base.Bool = py.isDefined(%prefix.1)
       branch(%found.1) ^join.1(%prefix.1) ^absent.1()
     absent.1():
-      %prefix.2 : py.Value = base.refGet[py.Value](%prefix.cell.0)
+      %prefix.2 : py.Value = py.cellGet(%prefix.cell.0)
       %prefix.3 : py.Value = py.requireDefined(%prefix.2, "prefix", "NameError", "cannot access free variable 'prefix' where it is not associated with a value in enclosing scope") ^propagate.0()
       jump ^join.1(%prefix.3)
     join.1(%prefix.4 : py.Value):
       %str.5 : py.Value = py.strLit("label")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %prefix.4) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value), base.Ref(py.Value), base.Ref(py.Value)]](@p39_nested_sample.make.Box.show, "show", "p39_nested_sample", %count.cell.0, %json.cell.0, %prefix.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj, py.CellObj]](@p39_nested_sample.make.Box.show, "show", "p39_nested_sample", %count.cell.0, %json.cell.0, %prefix.cell.0)
       %str.6 : py.Value = py.strLit("show")
       %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %clo.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
@@ -114,21 +111,21 @@ module p39_nested_sample {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p39_nested_sample.make.total(%count.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%count.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @p39_nested_sample.make.total(%count.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%count.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "make.<locals>.total", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|p39_nested_sample.make.total.<lambda>|, "<lambda>", "p39_nested_sample", %count.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|p39_nested_sample.make.total.<lambda>|, "<lambda>", "p39_nested_sample", %count.cell.0)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%clo.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p39_nested_sample.make.Box.show(%count.cell.0 : base.Ref(py.Value), %json.cell.0 : base.Ref(py.Value), %prefix.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%count.cell.0 : base.Ref(py.Value), %json.cell.0 : base.Ref(py.Value), %prefix.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @p39_nested_sample.make.Box.show(%count.cell.0 : py.CellObj, %json.cell.0 : py.CellObj, %prefix.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%count.cell.0 : py.CellObj, %json.cell.0 : py.CellObj, %prefix.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %self.1 : py.Value = py.undef("self")
@@ -138,17 +135,17 @@ module p39_nested_sample {
       %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
       jump ^start.0()
     start.0():
-      %count.0 : py.Value = base.refGet[py.Value](%count.cell.0)
+      %count.0 : py.Value = py.cellGet(%count.cell.0)
       %count.1 : py.Value = py.requireDefined(%count.0, "count", "NameError", "cannot access free variable 'count' where it is not associated with a value in enclosing scope") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %iAdd.0 : py.Value = py.iAdd(%count.1, %int.0) ^propagate.0()
-      %set.1 : base.Unit = base.refSet[py.Value](%count.cell.0, %iAdd.0)
-      %json.0 : py.Value = base.refGet[py.Value](%json.cell.0)
+      %set.1 : base.Unit = py.cellSet(%count.cell.0, %iAdd.0)
+      %json.0 : py.Value = py.cellGet(%json.cell.0)
       %json.1 : py.Value = py.requireDefined(%json.0, "json", "NameError", "cannot access free variable 'json' where it is not associated with a value in enclosing scope") ^propagate.0()
       %dumps.0 : py.Value = py.attr(%json.1, "dumps") ^propagate.0()
-      %prefix.0 : py.Value = base.refGet[py.Value](%prefix.cell.0)
+      %prefix.0 : py.Value = py.cellGet(%prefix.cell.0)
       %prefix.1 : py.Value = py.requireDefined(%prefix.0, "prefix", "NameError", "cannot access free variable 'prefix' where it is not associated with a value in enclosing scope") ^propagate.0()
-      %count.2 : py.Value = base.refGet[py.Value](%count.cell.0)
+      %count.2 : py.Value = py.cellGet(%count.cell.0)
       %count.3 : py.Value = py.requireDefined(%count.2, "count", "NameError", "cannot access free variable 'count' where it is not associated with a value in enclosing scope") ^propagate.0()
       %label.0 : py.Value = py.loadGlobal("p39_nested_sample", "label") ^propagate.0()
       %list.0 : py.Value = py.mkList(%prefix.1, %count.3, %label.0)
@@ -161,13 +158,13 @@ module p39_nested_sample {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|p39_nested_sample.make.total.<lambda>|(%count.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%count.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @|p39_nested_sample.make.total.<lambda>|(%count.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%count.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "make.<locals>.total.<locals>.<lambda>", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %count.0 : py.Value = base.refGet[py.Value](%count.cell.0)
+      %count.0 : py.Value = py.cellGet(%count.cell.0)
       %count.1 : py.Value = py.requireDefined(%count.0, "count", "NameError", "cannot access free variable 'count' where it is not associated with a value in enclosing scope") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%count.1)
       ret(%ret.0)
