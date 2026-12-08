@@ -116,7 +116,7 @@ private def small : Core.Expression.Expr :=
 -- At the policy's key, the constant map of the value's initial value.
 /--
 info: ahead .clash.put .n#0: mapConst<int>(0)
-run: returned (mapConst<int>(0))[3:=1]
+run: returned (mapConst<int>(0))[3 := 1]
 -/
 #guard_msgs in
 #eval converted "base.Int" (.intConst Convert.execLoc 3)

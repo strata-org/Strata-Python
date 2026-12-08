@@ -522,7 +522,7 @@ procedure |.toy.marks| (|.x#0| : int, out result : int)
 opaque cfg |.toy.marks!.entry#0| {
   |.toy.marks!.entry#0|: {
     var |.m#0| : Map smtString bool := mapConst<smtString>(false);
-    var |.m#1| : Map smtString bool := |.m#0|["pos":=int.gt(|.x#0|, 0)];
+    var |.m#1| : Map smtString bool := |.m#0|["pos" := int.gt(|.x#0|, 0)];
     branch (|.m#1|["pos"] || |.m#1|["other"]) goto |.toy.marks!.yes#0| else goto |.toy.marks!.no#0|;
   }
   |.toy.marks!.yes#0|: {

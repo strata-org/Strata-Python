@@ -159,9 +159,9 @@ opaque cfg |.toy.main!.entry#0| {
     call |.toy.put|(|.c#0|, |.x#0|, inout $dyn.state.Cell_value, out |.u#5|);
     call |.toy.get|(|.c#0|, $dyn.state.Cell_value, out |.y#0|);
     var |.es#2| : Map $dyn.type.core.List (Sequence int) := $dyn.state.List_elems;
-    $dyn.state.List_elems := |.es#2|[|.l#0|:=Sequence.build(|.es#2|[|.l#0|], |.y#0|)];
+    $dyn.state.List_elems := |.es#2|[|.l#0| := Sequence.build(|.es#2|[|.l#0|], |.y#0|)];
     var |.ms#2| : Map $dyn.type.core.List (Map smtString bool) := $dyn.state.List_marks;
-    $dyn.state.List_marks := |.ms#2|[|.l#0|:=(|.ms#2|[|.l#0|])["seen":=true]];
+    $dyn.state.List_marks := |.ms#2|[|.l#0| := (|.ms#2|[|.l#0|])["seen" := true]];
     $dyn.state.count := int.add($dyn.state.count, 1);
     var |.t#0| : Sequence int := $dyn.state.List_elems[|.l#0|];
     assert [|.toy.main!fault.e#0|]: int.le(0, 0) && int.lt(0, Sequence.length(|.t#0|));
