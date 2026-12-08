@@ -10,6 +10,8 @@ import all StrataPython.Dyn.Translate
 import all StrataDyn.FloatText
 -- So that Lake builds it before this test: `#fuel_loops` needs its theorems.
 import StrataPython.Dyn.TranslateProps
+-- So that Lake builds it before this test: `#opaque_reach` reads the conversion's cycle check.
+import StrataDyn.Lower.Convert
 public meta import Lean.Elab.Command
 
 set_option autoImplicit false
@@ -45,7 +47,9 @@ the compiled code runs instead of a definition.  A theorem proves each such repl
 to the definition it replaces.
 
 The goal is that `translate` reaches only Lean's own constants, and that every fuel it uses is
-proved enough.
+proved enough.  So does the conversion's check of a cycle of calls, which its acceptance of a
+module reaches (`Convert.recursion?`): a depth-first search by well-founded recursion, and the
+check of its order.
 
 All three import `M` afresh with every module's private data.  Without it, a definition whose
 module does not expose its body appears as an axiom, and the walk would stop there.
@@ -217,6 +221,15 @@ info: 6:
 -/
 #guard_msgs in
 #opaque_reach StrataPython.Dyn.Translate StrataPython.Dyn.PyTranslate.translate
+
+/--
+info: 3:
+  String.hash
+  System.Platform.getNumBits
+  mixHash
+-/
+#guard_msgs in
+#opaque_reach StrataDyn.Lower.Convert Strata.Dyn.Convert.recursion?
 
 /--
 info: 9:

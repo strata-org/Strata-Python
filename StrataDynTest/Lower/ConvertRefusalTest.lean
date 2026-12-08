@@ -38,6 +38,18 @@ same module without the one feature, which converts.
   (`Hollow`), a global of a type `CoreToy` lacks.  Twins: the toy policy; `CoreToy`; the datatype
   with one constructor (`Filled`).
 * `ghosts`: a ghost beside a function.  Twin: the function alone.
+* `callCycle`: a function that calls itself, `f` of `n`, `0` at `0` and `f (n - 1)` elsewhere,
+  whose `ensures` clause says its result is `0`, and which `main` calls at `5000`, where Python
+  raises `RecursionError`; two functions that call each other, the cycle named in order.  Twins:
+  the same modules on a stage that declares that its functions count their depth
+  (`Lower.Stage.countingDepth`).  Three functions in a cycle, reached past a call in none and a
+  function without calls, the cycle named from where the search enters it, in order.  A function
+  that holds its own code constant but does not call it is no cycle: refused for the constant in
+  a contract's, a loop invariant's or a binder's region (`codeInContract`, `codeInBinder`, below)
+  and where its body reads it as a value (`codeAsValue`, below), converted where its body holds it
+  unread.
+* `callOrder`: where the search finds no cycle, its order of the functions is checked; one that
+  puts `main` before `f`, which it calls, is refused at the module.  Twin: the search's own order.
 * `floatLiteral`: a `base.Float64` literal returned.  Twin: a parameter returned.
 * `floatKeySignature`, `floatKeyValue`: a map keyed by `base.Float64`, a parameter read at a key
   and a local chosen, written and read at one.  Twins: the same keyed by `base.Int`.
@@ -159,25 +171,29 @@ private instance : ToString Verdict where
     | .converted => "converted"
 
 /-- The verdict on the module `text` over `env`, converted under `policy`: the target's own,
-or another only where a test asks for one the generator would not make. -/
+or another only where a test asks for one the generator would not make; on a stage that declares
+that the module's functions count their depth where `countsDepth`. -/
 private def verdictOver (env : Env Unit) [base ≼ env] [Core.Vocab.env ≼ env]
-    (policy : Core.Policy) (text : String) (definable : List String := []) : IO Verdict := do
+    (policy : Core.Policy) (text : String) (definable : List String := [])
+    (countsDepth : Bool := false) : IO Verdict := do
   let _ : Core.Target env := ⟨policy, ⟨⟩⟩
   match ← Module.read env text "toy.dyn" with
   | .error e => return .unread (toString e)
   | .ok m =>
     if h : DemotedUnder Core.keepsRegions m.raw then
-      return match Lower.toCore (.first m h)
+      let s := Lower.Stage.first m h
+      return match Lower.toCore (if countsDepth then s.countingDepth else s)
           (definable := offered definable) with
         | .error e => .refused e
         | .ok _ => .converted
     else return .notDemoted
 
 /-- The verdict on the module `text` over `CoreToy`, under `policy`, the functions `definable`
-offered as definable. -/
+offered as definable, on a stage that declares that its functions count their depth where
+`countsDepth`. -/
 private def verdict (text : String) (policy : Core.Policy := toyPolicy)
-    (definable : List String := []) : IO Verdict :=
-  verdictOver CoreToy.env policy text definable
+    (definable : List String := []) (countsDepth : Bool := false) : IO Verdict :=
+  verdictOver CoreToy.env policy text definable countsDepth
 
 /-- Fail unless `refused` is refused for `reason` and `twin` converts; print the refusal. -/
 private def twins (refused twin : IO Verdict) (reason : Convert.Reason) : IO Unit := do
@@ -636,6 +652,120 @@ converted
       ret(%x.0)
   }
 }") (verdict plain) .ghosts
+
+/-- `f`, which returns `0` at `0` and calls itself at `n - 1` elsewhere, and ensures its result
+is `0`, and `main`, which asserts that `f` returns `0` at `5000`, where Python's `f` raises
+`RecursionError`. -/
+private def recursive := "module toy {
+  func @toy.f(%n.0 : base.Int) -> base.Int
+    ensures \"the result is 0\" {
+      post.0(%res.0 : base.Int):
+        %e.0 : base.Bool = core.eq(%res.0, 0)
+        ret(%e.0)
+    } {
+    entry.0(%n.0 : base.Int):
+      %z.0 : base.Bool = core.eq(%n.0, 0)
+      branch(%z.0) ^done.0() ^step.0()
+    done.0():
+      ret(0)
+    step.0():
+      %m.0 : base.Int = core.sub(%n.0, 1)
+      %r.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.f, %m.0)
+      ret(%r.0)
+  }
+  func @toy.main() -> base.Int {
+    entry.0():
+      %x.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.f, 5000)
+      %p.0 : base.Bool = core.eq(%x.0, 0)
+      %a.0 : base.Unit = core.assertProperty(%p.0)
+      ret(%x.0)
+  }
+}"
+
+/-- `even` and `odd`, each of which calls the other. -/
+private def callEachOther := "module toy {
+  func @toy.even(%n.0 : base.Int) -> base.Bool {
+    entry.0(%n.0 : base.Int):
+      %z.0 : base.Bool = core.eq(%n.0, 0)
+      branch(%z.0) ^done.0() ^step.0()
+    done.0():
+      ret(true)
+    step.0():
+      %m.0 : base.Int = core.sub(%n.0, 1)
+      %r.0 : base.Bool = base.callCode[[base.Int], base.Bool](@toy.odd, %m.0)
+      ret(%r.0)
+  }
+  func @toy.odd(%n.0 : base.Int) -> base.Bool {
+    entry.0(%n.0 : base.Int):
+      %z.0 : base.Bool = core.eq(%n.0, 0)
+      branch(%z.0) ^done.0() ^step.0()
+    done.0():
+      ret(false)
+    step.0():
+      %m.0 : base.Int = core.sub(%n.0, 1)
+      %r.0 : base.Bool = base.callCode[[base.Int], base.Bool](@toy.even, %m.0)
+      ret(%r.0)
+  }
+}"
+
+/-- `a`, which calls nothing; `b`, which calls `c`; and `c`, `d` and `e`, each of which calls
+the next, `e` calling `c`. -/
+private def pastAPath :=
+  let calling (f g : String) := s!"  func @toy.{f}(%n.0 : base.Int) -> base.Int \{
+    entry.0(%n.0 : base.Int):
+      %r.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.{g}, %n.0)
+      ret(%r.0)
+  }
+"
+  "module toy {
+  func @toy.a(%n.0 : base.Int) -> base.Int {
+    entry.0(%n.0 : base.Int):
+      ret(%n.0)
+  }
+" ++ calling "b" "c" ++ calling "c" "d" ++ calling "d" "e" ++ calling "e" "c" ++ "}"
+
+/--
+info: .toy.f: the calls @.toy.f → @.toy.f form a cycle, and the stage does not declare that the module's functions count the depth of their calls
+.toy.even: the calls @.toy.even → @.toy.odd → @.toy.even form a cycle, and the stage does not declare that the module's functions count the depth of their calls
+.toy.c: the calls @.toy.c → @.toy.d → @.toy.e → @.toy.c form a cycle, and the stage does not declare that the module's functions count the depth of their calls
+-/
+#guard_msgs in
+#eval do
+  twins (verdict recursive) (verdict recursive (countsDepth := true)) (.callCycle [nm ["toy", "f"]])
+  twins (verdict callEachOther) (verdict callEachOther (countsDepth := true))
+    (.callCycle [nm ["toy", "even"], nm ["toy", "odd"]])
+  twins (verdict pastAPath) (verdict pastAPath (countsDepth := true))
+    (.callCycle [nm ["toy", "c"], nm ["toy", "d"], nm ["toy", "e"]])
+
+/-- `main`, which calls `f`, and `f`, which calls nothing. -/
+private def callsOnce := "module toy {
+  func @toy.main() -> base.Int {
+    entry.0():
+      %x.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.f, 1)
+      ret(%x.0)
+  }
+  func @toy.f(%n.0 : base.Int) -> base.Int {
+    entry.0(%n.0 : base.Int):
+      ret(%n.0)
+  }
+}"
+
+-- The search's answer that there is no cycle is checked: its own order of `callsOnce`, `f` then
+-- `main`, passes; one that puts `main` before `f`, which it calls, is refused at the module.
+/--
+info: none
+.toy: the search for a cycle of calls found none, but its order of the functions fails the check that each comes once and after every function it calls, and the stage does not declare that the module's functions count the depth of their calls
+-/
+#guard_msgs in
+#eval do
+  let .ok m ← Module.read CoreToy.env callsOnce "toy.dyn" | throw (IO.userError "unread")
+  let g := Convert.callGraph m.raw
+  let shown (found : Body.CycleSearch) : String :=
+    match Convert.recursionGiven? m.raw g found with
+    | some (f, r) => s!"{f.escaped}: {r.text}"
+    | none => "none"
+  IO.println (shown (Body.findCycle g))
+  IO.println (shown (.order #[0, 1]))
 
 /-- info: .toy.f:.entry#0:1: a float literal has no Core form -/
 #guard_msgs in

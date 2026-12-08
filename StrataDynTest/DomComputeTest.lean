@@ -17,6 +17,8 @@ meta import StrataDyn.Build
 meta import StrataDynTest.DSLTest
 meta import StrataDynTest.DomRef
 import StrataDynTest.DomRef
+import StrataDyn.DomCompute
+meta import StrataDyn.DomCompute
 
 set_option autoImplicit false
 
@@ -369,5 +371,25 @@ private def chain (n : Nat) (joinFirst : Bool) :
 #guard match chain 100 true with
   | .ok f => f.1.blocks.size == 301 && (DomRef.idomMismatches f.1.blocks).isEmpty
   | .error _ => false
+
+/-! `Body.findCycle`: a successor outside the graph, the root's number among them, is passed
+over, and fails the order's check; a cycle is found past a node without successors and a path in
+no cycle, its nodes from where the search enters it, each a successor of the one before; a graph
+without one is ordered, each node after its successors, which the check passes.  The check fails
+an order with a node before one of its successors, without a node, or with a node twice, and
+every order of a cycle. -/
+
+#guard Body.findCycle #[#[1]] == Body.CycleSearch.order #[0]
+#guard !Body.isReverseTopological #[#[1]] #[0]
+#guard Body.findCycle #[#[7], #[]] == Body.CycleSearch.order #[0, 1]
+#guard Body.findCycle #[#[0]] == Body.CycleSearch.cycle #[0]
+#guard Body.findCycle #[#[], #[2], #[3], #[4], #[2]] == Body.CycleSearch.cycle #[2, 3, 4]
+#guard Body.findCycle #[#[1, 2], #[3], #[3], #[]] == Body.CycleSearch.order #[3, 1, 2, 0]
+#guard Body.isReverseTopological #[#[1, 2], #[3], #[3], #[]] #[3, 1, 2, 0]
+#guard !Body.isReverseTopological #[#[1, 2], #[3], #[3], #[]] #[3, 2, 0, 1]
+#guard !Body.isReverseTopological #[#[1], #[]] #[1]
+#guard !Body.isReverseTopological #[#[1], #[]] #[1, 1]
+#guard !Body.isReverseTopological #[#[1], #[0]] #[1, 0]
+#guard !Body.isReverseTopological #[#[1], #[0]] #[0, 1]
 
 end Strata.Dyn.DomComputeTest

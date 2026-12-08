@@ -44,6 +44,13 @@ and terminator, regions and contract included. -/
 def Func.usedValues (fn : Func env α) : Std.HashSet ValId :=
   fn.allBlocks.foldl (init := {}) fun used b => b.uses.foldl (·.insert ·) used
 
+/-- The function each code constant among the instructions of the blocks `bs` names, by the
+value it defines; their regions' are not among them. -/
+def codeConstants (bs : List (Block env α)) : Std.HashMap ValId Name :=
+  bs.foldl (init := {}) fun s b => b.instrs.foldl (init := s) fun s i => match i with
+    | .const _ d (.func f) => s.insert d.id f
+    | _ => s
+
 /-- The functions `fn` holds a code constant of. -/
 def Func.callees (fn : Func env α) : List Name :=
   fn.allBlocks.flatMap fun b => b.instrs.toList.filterMap fun

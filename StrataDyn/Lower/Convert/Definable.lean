@@ -66,11 +66,7 @@ calls only such functions, and blocks a run only at a downcast, which the defini
 known on the rest of its path (`Place.definition`): trusted, and not checked by a run of the
 definition. -/
 def unfoldableGiven (defined : Array Name) (fn : Func env α) : Bool :=
-  let callee : Std.HashMap ValId Name := fn.blocks.foldl (init := {}) fun acc b =>
-    b.instrs.foldl (init := acc) fun acc i =>
-      match i with
-      | .const _ d (.func f) => acc.insert d.id f
-      | _ => acc
+  let callee := codeConstants fn.blocks.toList
   let value (vs : Array ValId) : Bool := vs.any (callee.contains ·)
   let effectFree {isig : InsnSig env} (_ : InsnRef env isig) : Bool := isig.effect == .pure
   -- An assumption blocks a run where it fails, which an expression cannot: only one that

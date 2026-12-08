@@ -2492,7 +2492,10 @@ info: boolToInt(∀ i, i < 0 ∨ i ≥ 0): returned 1
 A loop that never leaves and a recursion that never returns: each runs out of fuel on both
 sides, Dyn's after its steps and Core's after its steps or its nested calls, `idle`'s loop that
 records no event included.  (Where Core's run stops at an expression, the run tries again with
-twice the fuel, and a stop the larger fuel gets past is reported as running out: `Exec.run`.) -/
+twice the fuel, and a stop the larger fuel gets past is reported as running out: `Exec.run`.)  The
+stage declares that the module's functions count their depth, so that `down`, which calls itself,
+converts: the declaration is false of `down`, and the comparison of runs that do not end does not
+rest on it. -/
 
 /-- `spin x` loops while `x` is not negative, asserting `true` each time, and `idle x` without
 asserting anything; `down x` calls itself. -/
@@ -2572,6 +2575,7 @@ down(1): dyn exhausted, core exhausted
 #guard_msgs in
 #eval check diverging
   [("spin", #[.int 1]), ("spin", #[.int (-1)]), ("idle", #[.int 1]), ("down", #[.int 1])]
+  (countsDepth := true)
 
 
 /-! ## Idle procedures -/

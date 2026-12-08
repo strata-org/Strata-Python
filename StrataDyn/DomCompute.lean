@@ -855,6 +855,70 @@ not reach is dropped, with its transfers. -/
 def dropUnreached (bs : List (Block env α)) : List (Block env α) :=
   (search bs.toArray).1.toList
 
+/-- What a search of a graph for a cycle finds: a cycle, its nodes each a successor of the one
+before and the first a successor of the last; or, where it finds none, the nodes in the order it
+finished them, each after the successors it entered from it. -/
+inductive CycleSearch where
+  | cycle (nodes : Array Nat)
+  | order (nodes : Array Nat)
+deriving BEq, Repr
+
+/-- The depth-first search behind `findCycle`, with `dfs`'s stack and measure: `seen` marks the
+nodes entered, `onStack` those whose frame is on the stack, and `post` lists those finished, in
+order.  A successor on the stack closes a cycle: the nodes of the frames from its own up, each a
+successor of the one below it. -/
+private def cycleDfs (succs : Array (Array Nat)) (seen onStack : Array Bool) (post : Array Nat)
+    (stack : Array (Nat × Nat)) : CycleSearch :=
+  match _hb : stack.back? with
+  | none => .order post
+  | some (i, k) =>
+    match hk : (succs[i]?.getD #[])[k]? with
+    | none => cycleDfs succs seen (onStack.setIfInBounds i false) (post.push i) stack.pop
+    | some t =>
+      if onStack.getD t false then
+        let nodes := stack.map (·.1)
+        .cycle (nodes.extract ((nodes.findIdx? (· == t)).getD 0) nodes.size)
+      else
+        let stack' := stack.pop.push (i, k + 1)
+        if _hs : seen.getD t true = false then
+          cycleDfs succs (seen.setIfInBounds t true) (onStack.setIfInBounds t true) post
+            (stack'.push (t, 0))
+        else cycleDfs succs seen onStack post stack'
+termination_by (unseen seen, left succs stack)
+decreasing_by
+  · exact Prod.Lex.right _ (left_pop succs stack i k _hb)
+  · exact Prod.Lex.left _ _ (unseen_set seen t _hs)
+  · have hk' : k < (succs[i]?.getD #[]).size := by
+      rcases Nat.lt_or_ge k (succs[i]?.getD #[]).size with h | h
+      · exact h
+      · simp [Array.getElem?_eq_none h] at hk
+    have hleft := left_pop_push succs stack i k _hb hk'
+    exact Prod.Lex.right _ (by omega)
+
+/-- A cycle of the graph whose node `i` has the successors `succs[i]`, if the search finds one,
+else its nodes in postorder.  The search starts from every node in turn, through a root that
+precedes them all, so it reaches each; the root, finished last, is not in the order.  The root is
+seen but never on the stack, so a successor outside the graph, the root's own number among them,
+is passed over.  Its answer that there is no cycle is not trusted: `isReverseTopological` checks
+the order. -/
+def findCycle (succs : Array (Array Nat)) : CycleSearch :=
+  let n := succs.size
+  match cycleDfs (succs.push (Array.range n)) ((Array.replicate (n + 1) false).setIfInBounds n true)
+      (Array.replicate (n + 1) false) #[] #[(n, 0)] with
+  | .order post => .order post.pop
+  | found => found
+
+/-- Whether `order` lists each node of the graph whose node `i` has the successors `succs[i]`
+exactly once, and each after every one of its successors, so that no successor is outside the
+graph and the graph has no cycle. -/
+def isReverseTopological (succs : Array (Array Nat)) (order : Array Nat) : Bool :=
+  let rank : Array (Option Nat) := order.zipIdx.foldl (init := Array.replicate succs.size none)
+    fun r (v, k) => r.setIfInBounds v (some k)
+  order.size == succs.size && rank.all Option.isSome &&
+    succs.zipIdx.all fun (ts, i) => ts.all fun t => match rank[t]?.join, rank[i]?.join with
+      | some rt, some ri => rt < ri
+      | _, _ => false
+
 end Body
 
 end

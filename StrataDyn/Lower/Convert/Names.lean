@@ -256,6 +256,16 @@ inductive Reason where
   | stateVarType (name : String)
   /-- The module has ghosts. -/
   | ghosts
+  /-- The functions `functions` call each other in a cycle, each the next and the last the
+  first, and the stage does not declare that the module's functions count the depth of their
+  calls (`Lower.Stage.countingDepth`): a Core procedure recurses without a limit, where the
+  source's runs may stop at one. -/
+  | callCycle (functions : List Name)
+  /-- The search for a cycle of calls finds none, but its order of the functions fails the check
+  that each comes once and after every function it calls (`Body.isReverseTopological`), so that
+  there is none is not shown, and the stage does not declare that the module's functions count
+  the depth of their calls. -/
+  | callOrder
   /-- A `float` literal. -/
   | floatLiteral
   /-- A string literal with a code point Core's strings, SMT-LIB strings, cannot hold (one at or
@@ -356,6 +366,13 @@ def Reason.text : Reason → String
   | .target r => s!"the target is not admitted: {r.text}"
   | .stateVarType name => s!"the type of the state variable {name} is not a type of the environment"
   | .ghosts => "ghosts are not converted"
+  | .callCycle fs =>
+    let chain := " → ".intercalate ((fs ++ fs.take 1).map fun f => s!"@{f.escaped}")
+    s!"the calls {chain} form a cycle, and the stage does not declare that the module's \
+      functions count the depth of their calls"
+  | .callOrder => "the search for a cycle of calls found none, but its order of the functions \
+      fails the check that each comes once and after every function it calls, and the stage does \
+      not declare that the module's functions count the depth of their calls"
   | .floatLiteral => "a float literal has no Core form"
   | .stringLiteral => "a string literal has a code point a Core string cannot hold"
   | .codeAsValue f => s!"the code pointer @{f.escaped} is used as a value"

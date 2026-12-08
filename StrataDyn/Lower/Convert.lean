@@ -131,7 +131,10 @@ parameter, a result or a state variable, or any value a function holds (a choice
 value, a local of its body or of a region, but a code constant called and a cell made), of a type
 that holds a cell or a code pointer (`holdsHandleIn`), a quantifier's body that calls a function
 (the contract semantics reads it as a region, which makes no call), a branch arm that leaves the function, a `float` literal, a string
-literal SMT-LIB's strings cannot hold, wherever it is (`Convert.unheldString?`), a module with ghosts, a loop invariant in a block that is the entry or no loop's head, or one whose
+literal SMT-LIB's strings cannot hold, wherever it is (`Convert.unheldString?`), a module with
+ghosts, a cycle of calls unless the stage declares that the module's functions count their depth
+(`Convert.recursion?`, `Lower.Stage.countingDepth`), a loop invariant in a block that is the
+entry or no loop's head, or one whose
 region needs a condition of another kind than a fault's to be defined; and of a contract, a clause that applies what is not
 an expression, the state at the call asked outside an `ensures` clause or read at the call's
 result, which that state does not have, a `requires` clause Core would assume where the
@@ -189,6 +192,43 @@ used or not, since the contract semantics gives such a literal no value. -/
         else some { function := fn.name, point := some ⟨b.label, k⟩ }
       | _ => none
 
+/-- The functions `fn` calls: the code constant each of its `base.callCode`s applies, at any
+depth.  A code constant held but not called is no call.  The conversion refuses it elsewhere
+in a contract's, a loop invariant's or a binder's region (`codeInContract`, `codeInBinder`) and in
+a body where it is read as a value (`codeAsValue`); in a body it converts where it is not read. -/
+def calls {env : Env Unit} [base ≼ env] {α : Type} (fn : Func env α) : List Name :=
+  let codes := codeConstants fn.allBlocks
+  fn.allBlocks.flatMap fun b => b.instrs.toList.filterMap fun
+    | .apply _ _ r _ args _ _ =>
+      if r.name == Base.callCode.name then args[0]? >>= codes.get? else none
+    | _ => none
+
+/-- The calls of `m`'s functions as a graph: function `i` of `m` has an edge to each function
+it calls, by its number. -/
+def callGraph {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) :
+    Array (Array Nat) :=
+  let pos : Std.HashMap Name Nat := m.funcs.zipIdx.foldl (init := {}) fun p (fn, i) =>
+    if p.contains fn.name then p else p.insert fn.name i
+  m.funcs.map fun fn => ((calls fn).filterMap pos.get?).toArray
+
+/-- Why `m`'s functions may recurse, given what a search of its call graph `g` found, if they
+may: a cycle, at its first function, its functions each called by the one before and the first
+by the last; or no cycle, at the module, where the search's order fails its check
+(`Body.isReverseTopological`), since only an order that passes shows that there is none. -/
+def recursionGiven? {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α)
+    (g : Array (Array Nat)) : Body.CycleSearch → Option (Name × Reason)
+  | .cycle c => match c.toList.filterMap fun i => m.funcs[i]?.map (·.name) with
+    | fs@(f :: _) => some (f, .callCycle fs)
+    | [] => some (m.name, .callOrder)
+  | .order o => if Body.isReverseTopological g o then none else some (m.name, .callOrder)
+
+/-- **Why `m`'s functions may recurse**, if they may: what a depth-first search of its call
+graph from every function finds (`Body.findCycle`), checked (`recursionGiven?`). -/
+def recursion? {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) :
+    Option (Name × Reason) :=
+  let g := callGraph m
+  recursionGiven? m g (Body.findCycle g)
+
 end Convert
 
 /-- Whose word a stage's loop invariants are taken at: the source's, for any stage (`source`,
@@ -205,7 +245,8 @@ inductive Lower.Sealed {env : Env Unit} [base ≼ env] :
       Sealed s (·.supplier)
 
 /-- **The stage `s` at the boundary** (`Convert.Boundary`), the target admitted (`Core.Ref.admit`),
-or why it is not: a module with ghosts,
+or why it is not: a module with ghosts, a cycle of calls in a module the stage does not declare
+to count their depth (`Stage.countingDepth`),
 a string literal SMT-LIB's strings cannot hold, a contract or a frame the conversion does not read,
 a type the adapter does not declare. -/
 private def Lower.boundary {env : Env Unit} [base ≼ env] [Core.Vocab.env ≼ env] [Core.Target env]
@@ -216,6 +257,8 @@ private def Lower.boundary {env : Env Unit} [base ≼ env] [Core.Vocab.env ≼ e
   if let .error r := Core.Ref.admit env (Core.Target.policy env) then
     throw (error m.name (.target r))
   unless m.ghosts.isEmpty do throw (error m.name .ghosts)
+  unless s.countsDepth do
+    if let some (f, r) := Convert.recursion? m then throw (error f r)
   if let some site := Convert.unheldString? m then throw { toSite := site, reason := .stringLiteral }
   if hc : ContractsPlain m then
     if hf : Lower.FramesRead m then

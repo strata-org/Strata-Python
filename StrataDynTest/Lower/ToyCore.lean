@@ -155,20 +155,22 @@ def supplied (suppliers : List (String × Core.Supplier)) (m : Module CoreToy.en
 
 /-- The module `m` as a Core program, its boundary decided (`DemotedUnder`, then
 `Lower.toCore`, or `Lower.toCoreSupplied` with the loop invariants `suppliers` names stated as it
-says), or why not; for verification only if `approximate`. -/
+says), or why not; for verification only if `approximate`, on a stage that declares that its
+functions count their depth if `countsDepth`. -/
 def toCore (m : Module CoreToy.env Info) (onlyUsedTypes : Bool := true)
     (definable : Name → Bool := fun _ => false) (approximate : Bool := false)
-    (suppliers : List (String × Core.Supplier) := []) : Except String (Converted Info) :=
+    (suppliers : List (String × Core.Supplier) := []) (countsDepth : Bool := false) :
+    Except String (Converted Info) :=
   if suppliers.isEmpty then
     if h : DemotedUnder Core.keepsRegions m.raw then
-      (Lower.toCore { module := m, shape := h, approximate } onlyUsedTypes definable).mapError
-        toString
+      (Lower.toCore { module := m, shape := h, approximate, countsDepth } onlyUsedTypes
+        definable).mapError toString
     else .error "the module is not demoted"
   else do
     let m ← supplied suppliers m
     if h : DemotedUnder Core.keepsRegions m.raw then
-      (Lower.toCoreSupplied { module := m, shape := h, approximate } onlyUsedTypes definable).mapError
-        toString
+      (Lower.toCoreSupplied { module := m, shape := h, approximate, countsDepth } onlyUsedTypes
+        definable).mapError toString
     else .error "the module is not demoted"
 
 /-- Whether a function is one of the toy's `names`. -/
@@ -333,14 +335,16 @@ def runBoth (m : Module CoreToy.env Info) (c : Converted Info) (f : String) (inp
   IO.println s!"{f}({shown}): dyn {dyn}, core {core}{if agree then "" else " DIFFER"}"
 
 /-- Read `text`, convert it, print the Core program, its round trip and any label repeated in a
-procedure, and run each `(f, inputs)` of `runs` on both sides. -/
+procedure, and run each `(f, inputs)` of `runs` on both sides; on a stage that declares that its
+functions count their depth if `countsDepth`. -/
 def check (text : String) (runs : List (String × Array Input) := [])
     (definable : List String := []) (onlyUsedTypes : Bool := true)
-    (suppliers : List (String × Core.Supplier) := []) : IO Unit := do
+    (suppliers : List (String × Core.Supplier) := []) (countsDepth : Bool := false) : IO Unit := do
   match ← read text with
   | .error e => IO.println e
   | .ok m =>
-    match toCore m onlyUsedTypes (offered definable) (suppliers := suppliers) with
+    match toCore m onlyUsedTypes (offered definable) (suppliers := suppliers)
+        (countsDepth := countsDepth) with
     | .error e => IO.println e
     | .ok c =>
       IO.println (toString c.program)
