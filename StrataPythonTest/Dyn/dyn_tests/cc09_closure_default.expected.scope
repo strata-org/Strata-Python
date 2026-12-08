@@ -1,0 +1,11 @@
+module
+  make: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function make
+    params: n
+    n: local (parameter, referenced)
+    f: local (assigned, referenced)
+    function make.<locals>.f
+      params: k
+      k: local (parameter, referenced)

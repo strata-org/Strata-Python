@@ -1,0 +1,10 @@
+module top
+  f: local (assigned, referenced)
+  make: local (assigned, referenced)
+  print: global implicit (referenced)
+  function make
+    f: local (assigned, referenced)
+    n: local (parameter, referenced)
+    function f
+      k: local (parameter, referenced)
+qualnames: make, make.<locals>.f

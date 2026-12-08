@@ -243,6 +243,9 @@ cc03_except_as | yes |
 cc04_comp_cells | yes |
 cc05_local_named_class | yes |
 cc06_class_comp_cells | yes |
+cc07_closure | yes |
+cc08_closure_class_cell | yes |
+cc09_closure_default | yes |
 cc10_comp_rebinds_free | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc11_comp_rebinds_free_inner | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc12_comp_rebinds_nonlocal | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
@@ -250,6 +253,7 @@ cc13_comp_rebinds_free_method | yes | binding the free variable 'x' as a cell in
 cc14_comp_rebinds_free_class | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc15_nested_comp_rebinds_free | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc16_nested_comp_rebinds_free_outer | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc17_closure_super_forms | yes |
 cc18_comp_rebinds_free_agrees | yes | binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc20_class_comp_cell_method | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc21_class_comp_cell_lambda | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
@@ -261,6 +265,8 @@ cc26_class_two_comps | yes | binding 'x' as a cell in a class-body comprehension
 cc27_classdict_closure | yes | a use of a class's __classdict__ cell
 cc28_class_comp_lambda_class | yes | reading '__class__' or 'super' in a scope nested in a class-body comprehension, reading '__class__' or 'super' in a scope nested in a class-body comprehension, reading '__class__' or 'super' in a scope nested in a class-body comprehension, reading '__class__' or 'super' in a scope nested in a class-body comprehension
 cc29_class_comp_lambda_class_param | yes | reading '__class__' or 'super' in a scope nested in a class-body comprehension
+cc30_classdictcell_from_closure | yes |
+cc31_classdictcell_not_cell | yes |
 cc32_class_comp_reads_own_class | yes | reading '__class__' in a class-body comprehension whose class body has its own '__class__', reading '__class__' in a class-body comprehension whose class body has its own '__class__', reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 cc33_class_comp_class_agrees | yes |
 s01_print | yes |

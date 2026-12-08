@@ -41,6 +41,7 @@ def pycTags (σ : Type) [Store σ] : @Tags σ _ ⟨PyCoreSem.interp σ⟩ :=
   letI : Decode σ := ⟨PyCoreSem.interp σ⟩
   ⟨⟨PyCoreSem.T.py.Value, rfl⟩, ⟨Ty.ref PyCoreSem.T.py.Value, rfl⟩,
     ⟨PyCoreSem.T.base.Except PyCoreSem.T.py.Value PyCoreSem.T.py.Value, rfl⟩,
+    ⟨PyCoreSem.T.py.CellObj, rfl⟩,
     [PyCoreSem.T.py.Value, PyCoreSem.T.py.ListAcc, PyCoreSem.T.py.SetAcc, PyCoreSem.T.py.DictAcc,
       PyCoreSem.T.py.CellObj]⟩
 

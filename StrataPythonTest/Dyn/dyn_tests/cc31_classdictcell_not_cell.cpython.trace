@@ -1,0 +1,8 @@
+--- stdout 71
+TypeError __classdictcell__ must be a nonlocal cell, not <class 'int'>
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'

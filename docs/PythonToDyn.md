@@ -249,7 +249,12 @@ are in `StrataPython/Dyn/Build.lean`.
   so `requireDefined` raises after the read, as for a cell. A cell object is an object of the
   semantics' store, not a machine cell, so ref-to-reg leaves it alone, and the closures that
   capture it share it with the function that made it. `py.cellSet` never stores an unassigned
-  value: `del x` and the end of `except … as x` use `py.cellDel`.
+  value: `del x` and the end of `except … as x` use `py.cellDel`. A function's `__closure__` is
+  the tuple of its cell objects, in the order of its free variables' names (CPython's
+  `co_freevars`), or `None` when it captures nothing. `cell_contents` reads a cell object, and
+  raises `ValueError` when it is empty. The `__closure__` of a function that captures a machine
+  cell (a class's `__class__` cell, or a default's cell), and a write or a delete of
+  `cell_contents`, stop with a gap.
 - **Globals.** `py.globalCell module name` is the cell of a module global: the same cell for
   the same arguments, read and written like a local's. It holds `undef` until the first
   assignment, and `del` writes `undef` back. `module` is always fully qualified (`"a.b"`).
@@ -965,7 +970,9 @@ after `type.__new__`, and the body stores it in the namespace as `__classdictcel
 translator doesn't model that cell: it rejects every class that the scope pass marks with
 `needsClassDict` ("a use of a class's __classdict__ cell"). A read of `__classdict__` that no
 class's cell resolves, e.g. in the body of a class that no class encloses or in a function outside
-any class, is an ordinary name.
+any class, is an ordinary name. A `__classdictcell__` that the program puts into a namespace
+itself, such as a cell object from a function's `__closure__`, stops `type.__new__` with a gap, as
+a `__classcell__` does (`cc30`, `cc31`).
 
 **Declared shapes.** Each class body's function states the class's declarations as
 attributes (`docs/Dyn.md` §2), which `StrataPython/Dyn/Shape.lean` computes, for Pylate to
@@ -3146,12 +3153,13 @@ The exceptions are the trusted modeling assumptions of §12.9.
   these locations, each as one frame region: `py.instanceState` first, then
   `py.reachLoc(%args.0)` and `py.reachLoc(%kwargs.0)`, then the locations of its `@modifies`
   targets.
-  * `py.instanceState` holds every attribute, other than `__class__` and a closure cell's
+  * `py.instanceState` holds every attribute, other than `__class__` and a cell object's
     `cell_contents`, of every object that is neither a class nor a module, and `py.reachLoc` of
     the value of each such attribute, at the call.
   * `py.reachLoc(obj)` holds every location, other than a `__class__`, of `obj` and of every
     object that `obj` reaches at the call through what objects store, but no attribute of a
-    class or a module (§2).
+    class or a module (§2), and it neither holds nor follows the contents of a cell object,
+    however the cell object is reached.
   * So the two argument regions hold everything that an argument reaches, the receiver
     included, such as the position of a file or of an iterator that the call receives. An
     `int`, a `str` or another immutable scalar reaches nothing, so it adds nothing.
@@ -3428,15 +3436,15 @@ some of them.
   exhaustive is the attribute `f`, even if the class has an unlisted `__getitem__` (§12.4).
 * The model frame. A model call changes only `py.instanceState`, what its arguments reach, as
   `py.reachLoc` of `%args.0` and of `%kwargs.0` says, and the locations of its `@modifies`
-  targets. `py.instanceState` holds every attribute, other than `__class__` and a closure cell's
+  targets. `py.instanceState` holds every attribute, other than `__class__` and a cell object's
   `cell_contents`, of every object that is neither a class nor a module, and everything that
   such an attribute reaches at the call, as `py.reachLoc` says. So a model call changes none of
   the following, unless `@modifies` lists it:
   * an attribute of a class or a module (a module global), however it is reached;
   * an object's `__class__`;
   * a ghost;
-  * a local variable, or a variable that a closure captures. The model frame holds no closure
-    cell's contents, so no argument and no attribute reaches such a variable, not even through a
+  * a local variable, or a variable that a closure captures. The model frame holds no cell
+    object's contents, so no argument and no attribute reaches such a variable, not even through a
     function's `__closure__`;
   * an element, a key or a value that an object stores, unless an argument, or an attribute of
     an object that is neither a class nor a module, reaches that object at the call.
@@ -3459,10 +3467,11 @@ some of them.
   a class attribute or a closure cell, which the model frame says the call doesn't change. It can
   also give the library values of other types: for `class S(str)` whose `lower` returns `5`,
   `norm(S("A")) -> str`, which returns `s.lower()`, returns `5`. No stage checks this half yet.
-* A library changes no state through a weak reference, a memoryview or a function's
-  `__closure__` cells. Through `__closure__`, a library can change the variables
-  that a closure captures without calling the closure. The model frame holds no closure cell's
-  contents, so it doesn't allow this change.
+* A library changes no state through a weak reference, a memoryview or a cell object, however it
+  reaches the cell object (through a function's `__closure__`, or as an argument), and it changes
+  no object that it reaches only through a cell object's contents. Through a cell object, a library can
+  change a variable that a closure captures without calling the closure. The model frame holds
+  no cell object's contents, so it doesn't allow this change.
 * A library changes no program function's `__defaults__`, `__kwdefaults__` or `__code__`, which
   the translated function does not read (§5.4).
 * An overload stub's `@modifies` targets describe only the calls that select the stub (§12.1).

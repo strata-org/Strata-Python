@@ -10,6 +10,7 @@ public import StrataDyn.Exec.EffectsProps
 public import StrataPython.Dyn.Sem.Invariant
 public import StrataPython.Dyn.Sem.WorldProps
 public import StrataDyn.Util.ListM
+public import StrataPython.Dyn.Sem.PyTypes
 
 set_option autoImplicit false
 
@@ -50,7 +51,8 @@ open Strata.Dyn.Exec Strata.Dyn.Exec.Effects
 @[expose] public section
 
 /-- Python's capabilities: the parts of the world, the global cells, the calls of translated
-functions, and the tags of `Value`, of a global cell and of a function's result. -/
+functions, and the tags of `Value`, of a global cell, of a function's result and of a cell
+object. -/
 @[dyn_lang] class PyLang (σ : outParam Type) [Store σ] [Decode σ] (ε : Eff) where
   store : HasPart ε.W (ObjStore σ)
   modules : HasPart ε.W (Modules σ)
@@ -64,6 +66,7 @@ functions, and the tags of `Value`, of a global cell and of a function's result.
   tagValue : TagOf σ Value
   tagCell : TagOf σ (Ref σ Value)
   tagExcept : TagOf σ (Except Value Value)
+  tagCellObj : TagOf σ CellObj
 
 /-- The operation's regions, each adapted to values, in operand order. -/
 abbrev Handles (ε : Eff) (E : Type) : Type := Array (Array Value → Sem ε E (Except Value Value))
@@ -116,6 +119,7 @@ structure Tags (σ : Type) [Store σ] [Decode σ] where
   value : TagOf σ Value
   cell : TagOf σ (Ref σ Value)
   exc : TagOf σ (Except Value Value)
+  cellObj : TagOf σ CellObj
   /-- The tags of types whose values hold no ref: a region whose parameters all have one of them
   may run on any arguments (`PyCertLaws.region`). -/
   noRef : List Ty
@@ -124,7 +128,7 @@ structure Tags (σ : Type) [Store σ] [Decode σ] where
 @[reducible] def bInst (rs : List (List Ty × Ty)) (tg : Tags σ) : PyLang σ (BEff σ rs) :=
   PyLang.mk inferInstance inferInstance inferInstance inferInstance inferInstance inferInstance
     (HasHeap.mreq (I := Dec σ)) (HasCall.mreq (I := Dec σ)) (HasBracket.mreq (I := Dec σ))
-    tg.value tg.cell tg.exc
+    tg.value tg.cell tg.exc tg.cellObj
 
 /-- A tree at the engine boundary. -/
 abbrev BTree (σ : Type) [Store σ] [Decode σ] (rs : List (List Ty × Ty)) (ps : List (List Ty))

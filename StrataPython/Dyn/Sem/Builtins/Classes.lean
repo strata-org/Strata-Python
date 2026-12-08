@@ -315,9 +315,11 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     -- A layout conflict with an earlier base comes before the next base's checks.
     discard <| bestBase (bases.extract 0 (i + 1))
   let best ← bestBase bases
-  -- A `__classcell__` that the class body didn't set (it sets none) must be a cell.
-  if (← dictFindStr ns0 "__classcell__").isSome then
-    PyPure.gap "a __classcell__ in a class's namespace is not modelled yet"
+  -- A `__classcell__` or `__classdictcell__` that the class body didn't set (it sets neither)
+  -- must be a cell, which `type.__new__` fills.
+  for n in ["__classcell__", "__classdictcell__"] do
+    if (← dictFindStr ns0 n).isSome then
+      PyPure.gap s!"a {n} in a class's namespace is not modelled yet"
   -- The namespace is a copy of the dict given, as `type_new` makes it.
   let ns ← PyReads.dictCopy ns0
   if (← dictFindStr ns "__module__").isNone then
@@ -434,7 +436,7 @@ def buildClass [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let some func := xs[0]? | raiseBuiltin "TypeError" "__build_class__: not enough arguments"
   let some nameV := xs[1]? | raiseBuiltin "TypeError" "__build_class__: not enough arguments"
   match ← PyReads.objView func with
-  | some (.func _ _ _ body) =>
+  | some (.func _ _ _ body _) =>
     -- CPython runs a function's code with the namespace as its locals; a translated class body
     -- takes it as its argument instead, and any other function stops with a gap.
     if !body then PyPure.gap "__build_class__ of a function that is not a class body is not modelled yet"
@@ -828,7 +830,7 @@ def wrapperInit [PyWrites m V] (static : Bool) (self args kwargs : V) : m V := d
       setAttr self k (some (str v))
   | some _ => PyPure.gap s!"a {n} of a built-in method is not modelled yet"
   | none => match ← PyReads.objView f with
-    | some (.func name mo _ _) =>
+    | some (.func name mo _ _ _) =>
       setAttr self "__module__" (some mo)
       setAttr self "__name__" (some (str name))
     | _ =>

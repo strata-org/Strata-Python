@@ -114,6 +114,10 @@ structure FuncObj (σ : Type) [Store σ] where
   closure : FnRef σ [Value, Value] (Except Value Value)
   name : String
   module : Value
+  /-- Its captures as `__closure__` shows them: `some #[]` when it captures nothing, `some cs`
+  when every capture is a cell object, with `cs` their objects in capture order, and `none` when
+  some capture is a machine cell. -/
+  freeCells : Option (Array Value)
   /-- Its `__annotations__`, once a value is set. -/
   annotations : Option Value := none
   /-- Whether it is a translated class body, which `__build_class__` runs on a namespace: set when

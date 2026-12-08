@@ -1,0 +1,8 @@
+module
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class C
+    __classdictcell__: local (assigned)

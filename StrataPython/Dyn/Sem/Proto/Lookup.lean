@@ -401,7 +401,7 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
     | none => gapIt
   -- A native function that a piece makes (`NativeKind.function`) has its names as data.
   | .function, "__name__" => match ← PyReads.objView obj with
-    | some (.func n _ _ _) => return PyPure.imm (m := m) (.str (.ofString n))
+    | some (.func n _ _ _ _) => return PyPure.imm (m := m) (.str (.ofString n))
     | some (.native { kind := .function, name, .. }) => return PyPure.imm (m := m) (.str (.ofString name))
     | _ => gapIt
   | .function, "__qualname__" => match ← PyReads.objView obj with
@@ -409,16 +409,33 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
       return PyPure.imm (m := m) (.str (.ofString qualname))
     | _ => gapIt
   | .function, "__module__" => match ← PyReads.objView obj with
-    | some (.func _ mo _ _) => pure mo
+    | some (.func _ mo _ _ _) => pure mo
     | some (.native { kind := .function, «module», .. }) =>
       return PyPure.imm (m := m) (.str (.ofString «module»))
     | _ => gapIt
   | .function, "__annotations__" => match ← PyReads.objView obj with
-    | some (.func _ _ (some a) _) => pure a
+    | some (.func _ _ (some a) _ _) => pure a
     | _ => PyPure.gap "the __annotations__ of a function that has none set is not modelled yet"
   | .function, "__dict__" => match ← PyReads.objDict obj with
     | some d => pure d
     | none => PyPure.gap "the __dict__ of a function that has none yet is not modelled yet"
+  -- The read-only member `__closure__` (`func_memberlist`): `None` for a function that captures
+  -- nothing, else the tuple of its cells.
+  | .function, "__closure__" => match ← PyReads.objView obj with
+    | some (.func _ _ _ _ (some cs)) =>
+      if cs.isEmpty then return PyPure.imm (m := m) .none
+      for c in cs do
+        unless (← PyReads.objView c) matches some (.cell _) do
+          PyPure.modelInvariant "a function's __closure__ holds an object that is not a cell"
+      return PyPure.imm (m := m) (.tuple cs)
+    | some (.func _ _ _ _ none) =>
+      PyPure.gap "the attribute function.__closure__ of a function that captures a machine cell is not modelled yet"
+    | _ => gapIt
+  -- `cell_get_contents`.
+  | .cell, "cell_contents" => match ← PyReads.objView obj with
+    | some (.cell (some v)) => pure v
+    | some (.cell none) => raiseBuiltin "ValueError" "Cell is empty"
+    | _ => gapIt
   | t, name =>
     -- An exception's state, and the member fields of its class (`None` until set).
     if !t.info.mro.contains .BaseException then gapIt else

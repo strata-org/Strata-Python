@@ -140,9 +140,10 @@ inductive ObjView (V : Type) where
   /-- An instance of a user class, or of a subclass of a built-in type. -/
   | inst
   | cls (c : ClassData V)
-  /-- A translated function: its `__name__`, its `__module__`, its `__annotations__` once set, and
-  whether it is a class body; never its closure. -/
+  /-- A translated function: its `__name__`, its `__module__`, its `__annotations__` once set,
+  whether it is a class body, and its captures' objects (`FuncObj.freeCells`); never its closure. -/
   | func (name : String) (module : V) (annotations : Option V) (classBody : Bool)
+      (freeCells : Option (Array V))
   | native (f : NativeData V)
   | exc (e : ExcData V)
   | iter (it : IterStateG V)

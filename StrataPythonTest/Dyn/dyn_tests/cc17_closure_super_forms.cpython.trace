@@ -1,0 +1,11 @@
+--- stdout 8
+1
+False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 8

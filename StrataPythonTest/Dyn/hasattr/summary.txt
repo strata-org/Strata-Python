@@ -4,9 +4,9 @@ d | 78 agree | 1 gap
 D | 68 agree | 11 gap
 c | 78 agree | 1 gap
 C | 68 agree | 11 gap
-f | 68 agree | 11 gap
-c.m | 66 agree | 13 gap
-C.cm | 66 agree | 13 gap
+f | 69 agree | 10 gap
+c.m | 67 agree | 12 gap
+C.cm | 67 agree | 12 gap
 K | 68 agree | 11 gap
 K() | 78 agree | 1 gap
 pr | 74 agree | 5 gap

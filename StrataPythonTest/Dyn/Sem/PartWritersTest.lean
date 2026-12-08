@@ -83,7 +83,7 @@ def Match.ops [inst : PyLang σ ε] : List (Sem ε E Unit) := [viaMatch inst]
 /-- By `PyLang.casesOn`. -/
 def viaCases (inst : PyLang σ ε) : Sem ε E Unit :=
   PyLang.casesOn (motive := fun _ => Sem ε E Unit) inst
-    fun _ _ _ d _ _ _ _ _ _ _ _ => @modifyThe Depth _ (@Sem.instMonadStateOf _ _ _ d) raise
+    fun _ _ _ d _ _ _ _ _ _ _ _ _ => @modifyThe Depth _ (@Sem.instMonadStateOf _ _ _ d) raise
 def Cases.ops [inst : PyLang σ ε] : List (Sem ε E Unit) := [viaCases inst]
 
 /-- By a `let` pattern. -/
@@ -95,7 +95,7 @@ def LetPat.ops [inst : PyLang σ ε] : List (Sem ε E Unit) := [viaLetPat inst]
 /-- By `PyLang.rec`, which has no compiled code. -/
 noncomputable def viaRec (inst : PyLang σ ε) : Sem ε E Unit :=
   PyLang.rec (motive := fun _ => Sem ε E Unit)
-    (fun _ _ _ d _ _ _ _ _ _ _ _ => @modifyThe Depth _ (@Sem.instMonadStateOf _ _ _ d) raise) inst
+    (fun _ _ _ d _ _ _ _ _ _ _ _ _ => @modifyThe Depth _ (@Sem.instMonadStateOf _ _ _ d) raise) inst
 noncomputable def Rec.ops [inst : PyLang σ ε] : List (Sem ε E Unit) := [viaRec inst]
 
 /-- By a raw projection. -/
@@ -111,9 +111,9 @@ an operand whose head is the forbidden `PyLang.depth`. -/
       { get := fun w => (PyLang.depth (self := inst)).get w
         set := fun w d => (PyLang.depth (self := inst)).set w (raise d) }
       PyLang.guard PyLang.out PyLang.heap PyLang.call PyLang.bracket (PyLang.tagValue ε) (PyLang.tagCell ε)
-      (PyLang.tagExcept ε)))
+      (PyLang.tagExcept ε) (PyLang.tagCellObj ε)))
     PyLang.guard PyLang.out PyLang.heap PyLang.call PyLang.bracket (PyLang.tagValue ε) (PyLang.tagCell ε)
-    (PyLang.tagExcept ε)
+    (PyLang.tagExcept ε) (PyLang.tagCellObj ε)
 def viaMk [inst : PyLang σ ε] : Sem ε E Unit :=
   @Subtype.val _ _ (Prim.withDepth (σ := σ) (e := .calls) (fr := true) (by decide) 0 (PyM.pure' ()))
     ε E (sneakyInst (inst := inst)) #[] ⟨0⟩ Unit pure (fun _ => pure ())

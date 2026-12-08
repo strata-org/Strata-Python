@@ -11,6 +11,9 @@ cc03_except_as | agree
 cc04_comp_cells | agree
 cc05_local_named_class | agree
 cc06_class_comp_cells | agree
+cc07_closure | gap | CPython's output is compared only up to its first 143 characters
+cc08_closure_class_cell | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
+cc09_closure_default | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
 cc10_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc11_comp_rebinds_free_inner | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc12_comp_rebinds_nonlocal | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
@@ -18,6 +21,7 @@ cc13_comp_rebinds_free_method | gap | the translator does not support binding th
 cc14_comp_rebinds_free_class | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc15_nested_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc16_nested_comp_rebinds_free_outer | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
+cc17_closure_super_forms | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
 cc18_comp_rebinds_free_agrees | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc20_class_comp_cell_method | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc21_class_comp_cell_lambda | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
@@ -29,6 +33,8 @@ cc26_class_two_comps | gap | the translator does not support binding 'x' as a ce
 cc27_classdict_closure | gap | the translator does not support a use of a class's __classdict__ cell
 cc28_class_comp_lambda_class | gap | the translator does not support reading '__class__' or 'super' in a scope nested in a class-body comprehension
 cc29_class_comp_lambda_class_param | gap | the translator does not support reading '__class__' or 'super' in a scope nested in a class-body comprehension
+cc30_classdictcell_from_closure | gap | a __classdictcell__ in a class's namespace is not modelled yet
+cc31_classdictcell_not_cell | gap | a __classdictcell__ in a class's namespace is not modelled yet
 cc32_class_comp_reads_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 cc33_class_comp_class_agrees | agree
 dict_direct_path | agree

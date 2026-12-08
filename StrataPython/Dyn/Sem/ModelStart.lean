@@ -77,7 +77,7 @@ def adapterObj (i : Nat) (f : String) : Obj Run :=
   let closure : FnRef Run [Value, Value] (Except Value Value) := ⟨⟨i, 0, trivial⟩⟩
   ⟨.builtin .function, none, #[],
     .func { closure, name := f, «module» := Value.ofString ModelModules.adapters,
-            classBody := f == "<body>" }⟩
+            freeCells := some #[], classBody := f == "<body>" }⟩
 
 /-- The first object id that the start gives an adapter: the objects of the initial world come
 first. -/

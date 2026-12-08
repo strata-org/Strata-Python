@@ -671,7 +671,7 @@ test_fstring.TestCase.test_with_two_underscore_in_format_specifier | gap | impor
 test_fstring.TestCase.test_yield | gap | the translator does not support generator function
 test_fstring.TestCase.test_yield_send | gap | the translator does not support generator function
 test_funcattrs.BuiltinFunctionPropertiesTest.test_builtin__qualname__ | gap | import of module time is not modelled yet
-test_funcattrs.CellTest.test_comparison | gap | the attribute function.__closure__ is not modelled yet
+test_funcattrs.CellTest.test_comparison | gap | the operators of this built-in type are not modelled yet
 test_funcattrs.StaticMethodAttrsTest.test_func_attribute | gap | the attribute classmethod.__func__ is not modelled yet
 test_generator_stop.TestPEP479.test_stopiteration_wrapping | gap | the translator does not support generator function
 test_generator_stop.TestPEP479.test_stopiteration_wrapping_context | gap | the translator does not support generator function
@@ -1059,9 +1059,9 @@ test_richcmp.MiscTest.test_not | gap | import of module operator is not modelled
 test_richcmp.NumberTest.test_basic | gap | import of module test is not modelled yet
 test_richcmp.NumberTest.test_values | gap | import of module test is not modelled yet
 test_scope.ScopeTests.testBoundAndFree | agree
-test_scope.ScopeTests.testCellIsArgAndEscapes | gap | the attribute function.__closure__ is not modelled yet
+test_scope.ScopeTests.testCellIsArgAndEscapes | gap | CPython's output is compared only up to its first 0 characters
 test_scope.ScopeTests.testCellIsKwonlyArg | agree
-test_scope.ScopeTests.testCellIsLocalAndEscapes | gap | the attribute function.__closure__ is not modelled yet
+test_scope.ScopeTests.testCellIsLocalAndEscapes | gap | CPython's output is compared only up to its first 0 characters
 test_scope.ScopeTests.testCellLeak | gap | import of module weakref is not modelled yet
 test_scope.ScopeTests.testExtraNesting | agree
 test_scope.ScopeTests.testLambdas | agree
@@ -1214,7 +1214,7 @@ test_subclassinit.Test.test_set_name | agree
 test_subclassinit.Test.test_set_name_lookup | agree
 test_subclassinit.Test.test_type | gap | a class made without __module__ in its namespace is not modelled yet
 test_super.TestSuper.test_basics_working | agree
-test_super.TestSuper.test_cell_as_self | gap | the attribute function.__closure__ is not modelled yet
+test_super.TestSuper.test_cell_as_self | gap | CPython's output is compared only up to its first 0 characters
 test_super.TestSuper.test_class_getattr_working | agree
 test_super.TestSuper.test_class_methods_still_working | agree
 test_super.TestSuper.test_obscure_super_errors | gap | the translator does not support super() without a positional parameter

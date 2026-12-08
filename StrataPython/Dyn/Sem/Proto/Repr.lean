@@ -198,7 +198,7 @@ def builtinRepr [PyCalls m V] : Nat → Builtin → V → m (Option String)
         | _ => PyPure.modelInvariant "the repr of a value that is not a classmethod or a staticmethod"
       let some f := f? | PyPure.gap "the repr of an unset classmethod or staticmethod is not modelled yet"
       return some s!"<{b.info.name}({← textOf (← reprN n f)})>"
-    | .object | .function | .module =>
+    | .object | .function | .module | .cell =>
       PyPure.gap "a repr that shows an object's address is not modelled yet"
     | _ => return none
 

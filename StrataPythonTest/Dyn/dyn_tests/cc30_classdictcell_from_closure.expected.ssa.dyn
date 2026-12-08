@@ -1,0 +1,120 @@
+module cc30_classdictcell_from_closure {
+  func @|cc30_classdictcell_from_closure.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("cc30_classdictcell_from_closure")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc30_classdictcell_from_closure", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc30_classdictcell_from_closure", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@cc30_classdictcell_from_closure.f, "f", "cc30_classdictcell_from_closure")
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("cc30_classdictcell_from_closure", "f")
+      %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %f.0 : py.Value = py.loadGlobal("cc30_classdictcell_from_closure", "f") ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %tuple.0 : py.Value = py.mkTuple(%none.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @cc30_classdictcell_from_closure.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.cell.0 : py.CellObj = py.mkCell
+      %C.0 : py.Value = py.undef("C")
+      %C.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%C.0)
+      %x.0 : py.Value = py.undef("x")
+      %defaults.0 : py.Value = py.mkTuple(%x.0)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 1, false, false, "x") ^propagate.0()
+      %x.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%x.cell.0, %x.1)
+      jump ^start.0()
+    start.0():
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|cc30_classdictcell_from_closure.f.C.<body>|, "<body>", "cc30_classdictcell_from_closure", %x.cell.0)
+      %str.0 : py.Value = py.strLit("C")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %C.1 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("cc30_classdictcell_from_closure", "print") ^propagate.0()
+      %isinstance.0 : py.Value = py.loadGlobal("cc30_classdictcell_from_closure", "isinstance") ^propagate.0()
+      %x.2 : py.Value = py.cellGet(%x.cell.0)
+      %x.3 : py.Value = py.requireDefined(%x.2, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
+      %dict.0 : py.Value = py.loadGlobal("cc30_classdictcell_from_closure", "dict") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%x.3, %dict.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%isinstance.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %hasattr.0 : py.Value = py.loadGlobal("cc30_classdictcell_from_closure", "hasattr") ^propagate.0()
+      %C.3 : py.Value = py.requireDefined(%C.1, "C", "UnboundLocalError", "cannot access local variable 'C' where it is not associated with a value") ^propagate.0()
+      %str.1 : py.Value = py.strLit("__classdictcell__")
+      %tuple.2 : py.Value = py.mkTuple(%C.3, %str.1)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%hasattr.0, %tuple.2, %kwargs.3) ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%call.0, %call.1)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.3, %kwargs.4) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|cc30_classdictcell_from_closure.f.C.<body>|(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__classdictcell__", value = {name = {expr = "Attribute"}, args = [0]}}]]
+
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("cc30_classdictcell_from_closure", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("f.<locals>.C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|cc30_classdictcell_from_closure.f.C.<lambda>|, "<lambda>", "cc30_classdictcell_from_closure", %x.cell.0)
+      %__closure__.0 : py.Value = py.attr(%clo.0, "__closure__") ^propagate.0()
+      %int.1 : py.Value = py.intLit(0)
+      %item.0 : py.Value = py.getItem(%__closure__.0, %int.1) ^propagate.0()
+      %str.4 : py.Value = py.strLit("__classdictcell__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %item.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|cc30_classdictcell_from_closure.f.C.<lambda>|(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%x.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f.<locals>.C.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.cellGet(%x.cell.0)
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "cannot access free variable 'x' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

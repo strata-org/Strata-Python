@@ -14,8 +14,9 @@ set_option autoImplicit false
 
 `mkClosure` binds a translated function's code to its cells and makes the function object that
 holds the closure, its `__name__` and its `__module__`, which it reads from the module's
-`__name__` global, as CPython's `MAKE_FUNCTION` does.  It is the one rule that binds cells into a
-closure, so it is written directly in `Sem`, with its own proofs.
+`__name__` global, as CPython's `MAKE_FUNCTION` does, and the objects of its captures, which its
+`__closure__` shows (`closureValues`).  It is the one rule that binds cells into a closure, so it
+is written directly in `Sem`, with its own proofs.
 -/
 
 namespace StrataPython.Dyn.Sem.Rules
@@ -26,12 +27,39 @@ open Strata.Dyn.Exec
 
 variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
 
-/-- The function object of the closure `f`, named `name`, whose `__module__` is `modName`; a class
-body if its name is `<body>`, which no `def` can have. -/
-def funcObj (f : FnRef σ [Value, Value] (Except Value Value)) (name : String) (modName : Value) :
-    Obj σ :=
+/-- The function object of the closure `f`, named `name`, whose `__module__` is `modName` and
+whose captures are `freeCells` (`FuncObj.freeCells`); a class body if its name is `<body>`, which
+no `def` can have. -/
+def funcObj (f : FnRef σ [Value, Value] (Except Value Value)) (name : String) (modName : Value)
+    (freeCells : Option (Array Value)) : Obj σ :=
   ⟨.builtin .function, none, #[],
-    .func { closure := f, name, «module» := modName, classBody := name == "<body>" }⟩
+    .func { closure := f, name, «module» := modName, freeCells, classBody := name == "<body>" }⟩
+
+/-- The object of the capture `x`, whose tag is `t`, if `t` is the tag `tc` of a cell object, and
+`none` for a capture of any other type. -/
+def cellValue? (tc : TagOf σ CellObj) {a : Type} (t : TagOf σ a) (x : a) : Option Value :=
+  if h : t.tag = tc.tag then
+    let c : CellObj := cast (t.ok.symm.trans ((congrArg (Decode.decode σ) h).trans tc.ok)) x
+    some c.obj
+  else none
+
+/-- The objects of the captures `cells` of the types `cs` (with their tags `ts`), in their order,
+when every capture is a cell object (of the tag `tc`); `none` when some capture is of another
+type. -/
+def closureList (tc : TagOf σ CellObj) : (cs : List Type) → TagsOf σ cs → Payload cs →
+    Option (List Value)
+  | [], _, _ => some []
+  | [_], ts, x => (cellValue? tc ts.head x).map ([·])
+  | _ :: _ :: cs, ts, (x, rest) => do
+    let v ← cellValue? tc ts.head x
+    let vs ← closureList tc (_ :: cs) ts.tail rest
+    pure (v :: vs)
+
+/-- `FuncObj.freeCells` of a function whose captures are `cells`: their objects, in capture order,
+when all are cell objects; `none` when one is a machine cell. -/
+def closureValues (tc : TagOf σ CellObj) (cs : List Type) [ts : TagsOf σ cs] (cells : Payload cs) :
+    Option (Array Value) :=
+  (closureList tc cs ts cells).map List.toArray
 
 /-- The value of the global `__name__` of `module`: `None` if it has no cell, or its cell is
 unassigned. -/
@@ -50,7 +78,8 @@ def moduleName (module : String) : Sem ε E Value := do
     (cells : Payload cs) : Sem ε E Value := do
   let f ← bindAll cs code cells
   let m ← moduleName module
-  modifyGetThe (ObjStore σ) fun st => (Value.obj st.size, (st.alloc (funcObj f name m)).1)
+  let free := closureValues (PyLang.tagCellObj ε) cs cells
+  modifyGetThe (ObjStore σ) fun st => (Value.obj st.size, (st.alloc (funcObj f name m free)).1)
 
 end
 

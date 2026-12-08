@@ -773,13 +773,14 @@ public environment Py extends Base where
   no attribute of a class or a module, however it is reached, such as an entry of a module's
   `__dict__` or of a class's namespace, and it reaches nothing further from them.  A field that
   cannot be set, such as a function's `__globals__` or `__closure__`, is not a location, and it is
-  not followed.  A closure cell's `cell_contents` is not an attribute here either: the IR holds a
-  cell's contents in a `base.Ref`, whose location is `base.cellLoc`, and `reachLoc` neither holds
-  that location nor follows it. -/
+  not followed.  Nor are the contents of a cell object, its `cell_contents`, however the cell
+  object is reached (as a function's capture, as an element of a list, or as the value of an
+  attribute): `reachLoc` neither holds them nor follows them. -/
   reads insn reachLoc (obj : Value) : Loc
   /-- Every attribute, other than `__class__`, of every object that is neither a class nor a module,
-  and `reachLoc` of the value of each such attribute, at the call.  A closure cell's `cell_contents`
-  is not such an attribute (see `reachLoc`), so `instanceState` holds no cell. -/
+  and `reachLoc` of the value of each such attribute, at the call.  A cell object's `cell_contents`
+  is not such an attribute (see `reachLoc`), so `instanceState` holds the contents of no cell
+  object. -/
   reads insn instanceState : Loc
   end py
 

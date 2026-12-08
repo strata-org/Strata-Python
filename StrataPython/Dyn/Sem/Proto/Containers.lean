@@ -245,7 +245,8 @@ def seqGetItem [PyCalls m V] (s : Seq V) (key : V) : m V := do
     | _ => raiseBuiltin "TypeError" s!"{s.typeName} indices must be integers or slices, not {t}"
 
 /-- The built-in types whose instances CPython can't hash. -/
-def unhashableTypes : List String := ["list", "dict", "set", "bytearray", "dict_keys", "dict_items"]
+def unhashableTypes : List String :=
+  ["list", "dict", "set", "bytearray", "dict_keys", "dict_items", "cell"]
 
 /-- The hash that `hashN fuel v` gives when the record knows it without a request: an immediate's
 hash, which `hashN` gives at once while it has fuel. -/

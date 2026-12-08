@@ -2140,7 +2140,8 @@ def ptEffect : String → Effects.Level
 def ptTags (σ : Type) [Store σ] : @Tags σ _ ⟨PyTSem.interp σ⟩ :=
   letI : Decode σ := ⟨PyTSem.interp σ⟩
   ⟨⟨PyTSem.T.py.Value, rfl⟩, ⟨Ty.ref PyTSem.T.py.Value, rfl⟩,
-    ⟨PyTSem.T.base.Except PyTSem.T.py.Value PyTSem.T.py.Value, rfl⟩, [PyTSem.T.py.Value]⟩
+    ⟨PyTSem.T.base.Except PyTSem.T.py.Value PyTSem.T.py.Value, rfl⟩, ⟨PyTSem.T.py.CellObj, rfl⟩,
+    [PyTSem.T.py.Value]⟩
 
 /--
 error: #py_rule_theorems: the rule of pt.direct is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.direct and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.direct, and is not proved from its parts (`py_within`, which proves `writes`)

@@ -1,0 +1,15 @@
+module
+  f: local (assigned, referenced)
+  function f
+    params: x
+    x: cell (parameter, referenced)
+    C: local (assigned, referenced)
+    print: global implicit (referenced)
+    isinstance: global implicit (referenced)
+    dict: global implicit (referenced)
+    hasattr: global implicit (referenced)
+    class f.<locals>.C
+      __classdictcell__: local (assigned)
+      x: free
+      lambda f.<locals>.C.<lambda>
+        x: free (referenced)

@@ -54,11 +54,12 @@ open Strata.Dyn.Exec Strata.Dyn.Exec.Effects
 local instance : Decode Run := ⟨Ty.decode Run fun
   | 2, _ => Value
   | 3, _ => Except Value Value
+  | 4, _ => CellObj
   | _, _ => Unit⟩
 
 private def walkTags : Tags Run :=
   let v : Ty := .app 2 []
-  ⟨⟨v, rfl⟩, ⟨Ty.ref v, rfl⟩, ⟨.app 3 [], rfl⟩, [v]⟩
+  ⟨⟨v, rfl⟩, ⟨Ty.ref v, rfl⟩, ⟨.app 3 [], rfl⟩, ⟨.app 4 [], rfl⟩, [v]⟩
 
 private def exceptionWorld (contexts : Array Value) (handled : Value := .none) : World Run :=
   { store := { objs := contexts.map fun context =>

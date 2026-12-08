@@ -71,7 +71,8 @@ def pyNoRef : List Ty :=
 def pyTags (σ : Type) [Store σ] : @Tags σ _ ⟨PySem.interp σ⟩ :=
   letI : Decode σ := ⟨PySem.interp σ⟩
   ⟨⟨PySem.T.py.Value, rfl⟩, ⟨Ty.ref PySem.T.py.Value, rfl⟩,
-    ⟨PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value, rfl⟩, pyNoRef⟩
+    ⟨PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value, rfl⟩, ⟨PySem.T.py.CellObj, rfl⟩,
+    pyNoRef⟩
 
 /-- Where the refs of a value of Python's tag `t` are: heads `0` and `1` are a ref's and a
 closure's, `7` is Base's `Sequence` and `8` its `Except`; every other head, `py.Value` and
@@ -328,15 +329,15 @@ theorem mkClosure_implOK (targs : Vector Ty PySem.impl.py.mkClosure.typeArgc)
       RefsOK (σ := Run) G w.store ∧ RefsOK (σ := Run) G w.modules := fun G w =>
     Typing.allValid_append
   -- The function object of a valid closure keeps the store valid.
-  have halloc : ∀ G₂ (g : FnRef Run [Value, Value] (Except Value Value)) m,
+  have halloc : ∀ G₂ (g : FnRef Run [Value, Value] (Except Value Value)) m fc,
       G₂.CapValid g.captured →
       (pyAccounts.spec [] [] StOK).Sat (fun S₁ x => pyAccounts.ResOK S₁ (some PySem.T.py.Value) x) G₂
-        (modifyGetThe (ObjStore Run) fun st => (Value.obj st.size, (st.alloc (Rules.funcObj g a1 m)).fst)) := by
-    intro G₂ g m hg
+        (modifyGetThe (ObjStore Run) fun st => (Value.obj st.size, (st.alloc (Rules.funcObj g a1 m fc)).fst)) := by
+    intro G₂ g m fc hg
     rw [modifyGetThe_eq (ε := MEff (PySem.interp Run) Run (World Run) []) (P := ObjStore Run)]
     refine Spec.sat_update.mpr fun w' hw' => ⟨(hworld G₂ _).mpr ⟨fun l hl => ?_, ((hworld G₂ w').mp hw').2⟩,
       Spec.sat_ret.mpr (valOK_value _ _)⟩
-    change l ∈ Refs.refs (σ := Run) ((HasPart.get w' : ObjStore Run).alloc (Rules.funcObj g a1 m)).1 at hl
+    change l ∈ Refs.refs (σ := Run) ((HasPart.get w' : ObjStore Run).alloc (Rules.funcObj g a1 m fc)).1 at hl
     rw [refs_alloc, List.mem_append] at hl
     rcases hl with hl | hl
     · exact ((hworld G₂ w').mp hw').1 l hl
@@ -358,8 +359,8 @@ theorem mkClosure_implOK (targs : Vector Ty PySem.impl.py.mkClosure.typeArgc)
       have hv := valid_of_cell? (pyTags Run).value ((hworld G₁ w).mp hw).2 hr
       refine Spec.sat_vis.mpr ⟨hv, fun G₂ he _ _ => ?_⟩
       simp only [Sem.bind]
-      split <;> exact halloc G₂ g _ (Typing.CapValid.mono he hg)
-    · exact halloc G₁ g _ hg
+      split <;> exact halloc G₂ g _ _ (Typing.CapValid.mono he hg)
+    · exact halloc G₁ g _ _ hg
 
 /-- `mkClosure` stays within its declared effect: its binds change nothing that `Within` counts, and
 the function object that it allocates is new. -/
@@ -414,7 +415,7 @@ their monad (`#py_rule_shapes`) are not among them.  The walk, and its choice of
 are below the rule monad, are trusted: no theorem proves that it misses no write or read of the
 marker. -/
 /--
-info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 208 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
+info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 209 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
 StrataPython.Dyn.Sem.BEff
 StrataPython.Dyn.Sem.BTree
 StrataPython.Dyn.Sem.ContOK
@@ -565,6 +566,7 @@ StrataPython.Dyn.Sem.PyLang.heap
 StrataPython.Dyn.Sem.PyLang.modules
 StrataPython.Dyn.Sem.PyLang.out
 StrataPython.Dyn.Sem.PyLang.store
+StrataPython.Dyn.Sem.PyLang.tagCellObj
 StrataPython.Dyn.Sem.PyLang.tagExcept
 StrataPython.Dyn.Sem.PyLang.tagValue
 StrataPython.Dyn.Sem.PyM

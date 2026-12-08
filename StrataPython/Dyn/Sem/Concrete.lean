@@ -1697,11 +1697,11 @@ def viewOf : PayloadData → ObjView Value
   | .cell c => .cell c
   | _ => .inst
 
-/-- What the store object `o` is, other than a container; a translated function shows its name
-and module only, never its closure. -/
+/-- What the store object `o` is, other than a container; a translated function shows its name,
+its module and its captures' objects, never its closure. -/
 def viewOfObj (o : Obj σ) : ObjView Value :=
   match o.payload with
-  | .func f => .func f.name f.module f.annotations f.classBody
+  | .func f => .func f.name f.module f.annotations f.classBody f.freeCells
   | p => (p.data?.map viewOf).getD .inst
 
 /-- What the object `v` is, other than a container. -/

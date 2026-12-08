@@ -1,0 +1,68 @@
+module top
+  K: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  cell: local (assigned, referenced, comp_iter)
+  e: local (assigned, referenced)
+  empty: local (assigned, referenced)
+  g: local (assigned, referenced)
+  get: local (assigned, referenced)
+  get2: local (assigned, referenced)
+  hash: global implicit (referenced)
+  inner: local (assigned, referenced)
+  len: global implicit (referenced)
+  mid: local (assigned, referenced)
+  order: local (assigned, referenced)
+  plain: local (assigned, referenced)
+  print: global implicit (referenced)
+  put: local (assigned, referenced)
+  put2: local (assigned)
+  shared: local (assigned, referenced)
+  through: local (assigned, referenced)
+  type: global implicit (referenced)
+  function order
+    a: cell (assigned)
+    b: cell (assigned)
+    c: cell (assigned)
+    g: local (assigned, referenced)
+    function g
+      a: free (referenced)
+      b: free (referenced)
+      c: free (referenced)
+  function shared
+    get: local (assigned, referenced)
+    put: local (assigned, referenced)
+    x: cell (assigned)
+    function get
+      x: free (referenced)
+    function put
+      v: local (parameter, referenced)
+      x: free (assigned, nonlocal)
+  function through
+    mid: local (assigned, referenced)
+    y: cell (assigned)
+    function mid
+      inner: local (assigned, referenced)
+      y: free
+      function inner
+        y: free (referenced)
+  class K
+    m: local (assigned)
+    function m
+      _K__x: cell (assigned)
+      _L: cell (assigned)
+      h: local (assigned, referenced)
+      self: local (parameter)
+      function h
+        _K__x: free (referenced)
+        _L: free (referenced)
+  function plain
+  function empty
+    ValueError: global implicit (referenced)
+    cell: local (assigned, referenced)
+    e: local (assigned, referenced)
+    h: local (assigned, referenced)
+    print: global implicit (referenced)
+    z: cell (assigned)
+    function h
+      z: free (referenced)
+qualnames: K, K.m, K.m.<locals>.h, empty, empty.<locals>.h, order, order.<locals>.g, plain, shared, shared.<locals>.get, shared.<locals>.put, through, through.<locals>.mid, through.<locals>.mid.<locals>.inner

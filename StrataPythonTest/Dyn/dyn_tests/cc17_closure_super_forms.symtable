@@ -1,0 +1,27 @@
+module top
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    bare: local (assigned)
+    comp: local (assigned)
+    dead: local (assigned)
+    f: local (assigned)
+    function bare
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function comp
+      _: local (assigned, comp_iter)
+      __class__: free (referenced)
+      range: global implicit (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function dead
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function lambda
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+qualnames: A, A.<lambda>, A.bare, A.comp, A.dead

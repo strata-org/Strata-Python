@@ -1,0 +1,36 @@
+module
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A (needs __class__ cell)
+    bare: local (assigned)
+    comp: local (assigned)
+    dead: local (assigned)
+    f: local (assigned)
+    function A.bare
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function A.comp
+      params: self
+      self: local (parameter)
+      range: global implicit (referenced)
+      _: local (assigned, comp_iter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+      inlined comprehension A.comp.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        super: global implicit (referenced)
+        __class__: free (referenced)
+    function A.dead
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    lambda A.<lambda>
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
