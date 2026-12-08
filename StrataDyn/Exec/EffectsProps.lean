@@ -12,7 +12,8 @@ set_option autoImplicit false
 # Properties of the effects of rules
 
 Key theorems: `Within.lift` (a lower level implies a higher one) and `Within.bind`, which make
-`Within` compose as a rule's computation does; `pure_reads_alike`: two readings of a `pure` tree
+`Within` compose as a rule's computation does; `Within.writes_any`: at `writes`, with no
+post-condition, `Within` is the same from every start; `pure_reads_alike`: two readings of a `pure` tree
 from the same heap and from worlds that `immEq` relates end alike; `bindAll_within`: the binds of
 a closure's arguments change nothing that `Within` counts; `Within.callBracket`: a tree inside a
 call bracket (`callBracket`) is within `calls`; `sat_callBracket`: the call bracket keeps every
@@ -67,6 +68,9 @@ theorem Level.calls_up {e e' : Level} (h : e.le e') (h' : e = .calls ∨ e = .wr
 theorem Level.writes_up {e e' : Level} (h : e.le e') (h' : e = .writes) : e' = .writes := by
   cases e <;> cases e' <;> simp_all [Level.le, Level.rank]
 
+/-- Every level is at most `writes`. -/
+theorem Level.le_writes (e : Level) : e.le .writes := by cases e <;> decide
+
 mutual
 /-- `Within` lifts to a higher level. -/
 theorem Within.lift {sp : WorldSpec W St} {s : St} {e e' : Level} {post : Cells → R → Prop}
@@ -97,6 +101,34 @@ theorem Within.after_lift {sp : WorldSpec W St} {s : St} {e e' : Level} {post : 
     ∀ (p : W × Tree I σ W rs ps S R) {N : Cells}, Within.after sp s e post N p →
       Within.after sp s e' post N p
   | (_, t), _, h => Within.lift he t h
+end
+
+mutual
+/-- **At `writes`, with no post-condition, `Within` is the same from every start and cells**: it
+asks only that every update be a `step`. -/
+theorem Within.writes_any {sp : WorldSpec W St} {s s' : St} :
+    ∀ (t : Tree I σ W rs ps S R) {N N' : Cells},
+      Within sp s .writes (fun _ _ => True) N t → Within sp s' .writes (fun _ _ => True) N' t
+  | .ret _, _, _, _ => trivial
+  | .stop _, _, _, _ => trivial
+  | .choose k, _, _, h => ⟨h.1, fun i => Within.writes_any (k i) (h.2 i)⟩
+  | .update f, _, _, h => ⟨fun h' => absurd rfl h', (fun h' => nomatch h'), h.2.2.1,
+      fun w => Within.after_writes_any (f w) (h.2.2.2 w)⟩
+  | .vis (.region _ _) k, _, _, h => fun o => Within.writes_any (k o) (h o)
+  | .vis (.call _ _ _ _) k, _, _, h => ⟨h.1, fun o => Within.writes_any (k o) (h.2 o)⟩
+  | .vis (.new _ _) k, _, _, h => fun r => Within.writes_any (k r) (h r)
+  | .vis (.get _ _) k, _, _, h =>
+      ⟨(fun h' => nomatch h'), fun v => Within.writes_any (k v) (h.2 v)⟩
+  | .vis (.set _ _ _) k, _, _, h => ⟨.inl rfl, fun u => Within.writes_any (k u) (h.2 u)⟩
+  | .vis (.modify _ _ _) k, _, _, h => ⟨.inl rfl, fun u => Within.writes_any (k u) (h.2 u)⟩
+  | .vis (.bind _ _ _ _ _) k, _, _, h => fun g => Within.writes_any (k g) (h g)
+
+/-- `Within.after` at `writes` is the same from every start and cells, as `Within` is. -/
+theorem Within.after_writes_any {sp : WorldSpec W St} {s s' : St} :
+    ∀ (p : W × Tree I σ W rs ps S R) {N N' : Cells},
+      Within.after sp s .writes (fun _ _ => True) N p →
+      Within.after sp s' .writes (fun _ _ => True) N' p
+  | (_, t), _, _, h => Within.writes_any t h
 end
 
 /-- An update's new world is not changed by what follows it. -/

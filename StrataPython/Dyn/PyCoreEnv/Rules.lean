@@ -41,8 +41,10 @@ A failure (`Fault.failure`) of a downcast or of a total form off its domain is a
 well-defined typed module does not have.  A failed `pyc.assert` is a failure too, but a finding:
 an obligation that nothing established does not hold, which a theorem about typed runs may not
 excuse as a run the module does not have.  The rules
-run at Python's levels of effect, which may be above an operation's declared effect: that each
-rule stays within its declaration is not proved here.  The two predicates only a contract
+run at Python's levels of effect, which may be above an operation's declared effect:
+`PyCoreEnv/TableCert.lean` proves that each that is not a pure function stays within `writes`,
+which bounds every update, so that none changes an existing object's class or a tuple's contents,
+but not that it stays within its declaration.  The two predicates only a contract
 applies, `pyc.isFresh` and `pyc.isInitialClass`, have no rule: contracts do not run.  The list
 quantifier `pyc.listAll`, which its row admits in contracts only, has one, `py.allIn`'s loop over the list's
 elements, so that its meaning runs where a body applies it.

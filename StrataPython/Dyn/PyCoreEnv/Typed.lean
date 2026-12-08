@@ -58,8 +58,9 @@ function of the module with a body and no contract, not even an empty frame, sin
 checks a helper's contract and its callers would assume it; reached by calls from a function
 that is no helper, since a helper is library code, checked only where it is used; and on no
 cycle of calls among helpers, so that inlining helpers ends.  The check has no notion of an
-entry: that no entry of the module is among its helpers, and that an entry takes `py.Value`s, as
-a caller outside passes them, are premises on the module's producer.
+entry, so two premises on the module's entries are its producer's: no entry is among its helpers,
+and a run starts only at an admitted entry, whose arguments have the entry's parameter types and
+whose contract holds (`Admitted`, `StrataDyn/ContractSem/Allowed.lean`).
 
 `Checked.check` decides both, names every site, every function whose comprehensions break their
 shape and every helper it refuses, and is the only way to make a `Checked` module: the
@@ -896,7 +897,10 @@ theorem TypedModule.body_ne_isFresh {m : Module PyCoreEnv.env α} (h : TypedModu
   rw [Operation.isFresh_admit] at hadmit
   nomatch hadmit
 
-/-- A typed module, and which of its functions are helpers: only `Checked.check` makes one. -/
+/-- A typed module, and which of its functions are helpers: only `Checked.check` makes one.  A
+consumer also relies on two premises on the module's entries, which the check does not know and
+the module's producer owes: no entry is a helper, and a run starts only at an admitted entry,
+whose arguments have the entry's parameter types and whose contract holds. -/
 structure Checked (α : Type) where private mk ::
   module : Module PyCoreEnv.env α
   /-- The helpers, by name. -/

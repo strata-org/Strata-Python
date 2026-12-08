@@ -28,8 +28,9 @@ runs a `PyM` computation through `runRule`, `runTotal`, `runRuleFree`, `runTotal
 `runRuleIf`, or that loops through `runLoop` or `runLoopFree` (both its first and its later
 activations), at an effect no higher than the declared one, with no handles or with the
 `regionHandle`s of regions whose parameters hold no ref (`py_handles_ok`), is proved by their
-lemmas.  A rule with its own lemmas `T.okOf.<instruction>` and `T.certOf.<instruction>` is proved by them.  Any other
-rule fails the build.
+lemmas.  A rule with its own lemmas `T.okOf.<instruction>` and `T.certOf.<instruction>` is proved by them.
+Without accounts, a rule that is neither gets `T.ok.<instruction>` alone, if `py_within` proves it
+within `writes` from its parts.  Any other rule fails the build.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -57,6 +58,73 @@ macro "py_handles_ok " hc:term : tactic => `(tactic| (
 the handles goal that `t` leaves by `py_handles_ok hc`. -/
 macro "py_lift_ok " hc:term:max t:term:max : tactic =>
   `(tactic| (refine RuleOK.lift (of_decide_eq_true rfl) $t; py_handles_ok $hc))
+
+open Tactic in
+/-- `py_any_step tg` takes one step towards a goal `AnyStart .writes t`, by the head of the tree
+`t`: a result, a stop, a bind, a map, a runner (its lemma at `pySpec tg`), a start-free run with a
+failure for its exception (`AnyStart.free`), or an update whose new world has the old one's store by
+definition or is the world itself, each by its lemma; an `if` or a `match` by `split`; and any other
+definition by unfolding it once.  An update at the head of the tree that changes the store fails,
+whatever it changes, so no update at the head of a tree that `py_within` proves changes the store.
+An update outside `PyM` whose store is definitionally unchanged at the head, such as
+`{w with out := …}`, passes whatever it does to the rest of the world (the output, the module
+table, the handled exception), since `writes` bounds only the store; one that keeps the store only
+by a proof, such as `if b then {w with out := …} else w`, fails.  An update inside a runner or a
+`PyM` run is bounded by `Frozen` alone, which keeps a class and a tuple's contents but not a
+list's. -/
+elab "py_any_step " tg:term:max : tactic => withMainContext do
+  let g ← getMainGoal
+  let tgt ← instantiateMVars (← g.getType)
+  unless tgt.isAppOf ``AnyStart do throwError "py_any_step: the goal is no `AnyStart`"
+  let t := tgt.appArg!.headBeta
+  let run (s : TSyntax `tactic) : TacticM Unit := evalTactic s
+  let runner (s : TSyntax `term) : TacticM Unit := do
+    run (← `(tactic| (refine AnyStart.of_ruleOK $s; py_handles_ok (pySpec_laws $tg))))
+  let replace (t' : Expr) : TacticM Unit := do
+    replaceMainGoal [← g.replaceTargetDefEq (mkApp tgt.appFn! t')]
+  let laws ← `(pySpec_laws $tg)
+  let tt ← `(fun _ _ => True)
+  let triv ← `(fun _ _ => trivial)
+  match t.getAppFn with
+  | .const n _ =>
+    if n == ``Strata.Dyn.Exec.Sem.ret then run (← `(tactic| exact AnyStart.ret _))
+    else if n == ``Pure.pure then run (← `(tactic| exact AnyStart.pure _))
+    else if n == ``Strata.Dyn.Exec.Sem.stop then run (← `(tactic| exact AnyStart.stop _))
+    else if n == ``Bind.bind || n == ``Strata.Dyn.Exec.Sem.bind then
+      run (← `(tactic| refine AnyStart.bind ?_ fun _ => ?_))
+    else if n == ``Functor.map then run (← `(tactic| refine AnyStart.map _ ?_))
+    else if n == ``Strata.Dyn.Exec.Sem.update then run (← `(tactic|
+      (refine AnyStart.update (fun _ => ?_) (fun _ => ?_)
+       first | exact Frozen.refl _ | exact Frozen.of_store rfl)))
+    else if n == ``Subtype.val then run (← `(tactic| exact AnyStart.free _ $tg _))
+    else if n == ``runRule then runner (← `(runRule_ok _ _ $laws $tt $triv $triv _ _ ?_))
+    else if n == ``runTotal then runner (← `(runTotal_ok _ _ _ $laws $tt $triv _ ?_))
+    else if n == ``runRuleFree then runner (← `(runRuleFree_ok _ _ $laws $tt $triv $triv _ _ ?_))
+    else if n == ``runTotalFree then runner (← `(runTotalFree_ok _ _ _ $laws $tt $triv _ ?_))
+    else if n == ``runRuleIf then runner (← `(runRuleIf_ok _ _ _ _ $laws $tt $triv $triv _ _ ?_))
+    else if n == ``runLoop then runner (← `(runLoop_ok _ _ $laws $tt $triv $triv _ _ _ _ ?_))
+    else if n == ``runLoopFree then
+      runner (← `(runLoopFree_ok _ _ $laws $tt $triv $triv _ _ _ _ ?_))
+    else if n == ``ite || n == ``dite || (← isMatcherApp t) then run (← `(tactic| split))
+    else
+      let some t' ← unfoldDefinition? t | throwError "py_any_step: can't unfold {n}"
+      replace t'
+  | _ =>
+    let t' ← whnfCore t
+    if t' == t then throwError "py_any_step: no step for {t}"
+    replace t'
+
+/-- `py_within interp tags` proves `ImplWithin interp .writes T.impl.<instruction>` from the parts
+of the rule's tree, by `py_any_step` at the tags `tags σ`, for every activation of a looping
+rule. -/
+macro "py_within " interp:term:max tags:term:max : tactic => `(tactic| (
+  intro σ _ _
+  letI : Decode σ := ⟨$interp σ⟩
+  repeat intro
+  first
+    | (refine .inr ?_; (repeat' py_any_step ($tags σ)); done)
+    | (refine ⟨?_, ?_⟩ <;> (repeat intro) <;> refine .inr ?_ <;>
+        (repeat' py_any_step ($tags σ)) <;> done)))
 
 syntax (name := pyRuleTheorems) "#py_rule_theorems " ident " for " ident
   " (" &"effects" " := " term ")" " (" &"tags" " := " term ")"
@@ -93,7 +161,16 @@ elab_rules : command
       let exitCons := mkIdent `Strata.Dyn.Exec.Accounts.exitOK_cons
       let argsNil := mkIdent `Strata.Dyn.Exec.Accounts.argsOK_nil
       let argsCons := mkIdent `Strata.Dyn.Exec.Accounts.argsOK_cons
-      let okDoc := mkDoc s!"The rule of `{o.envName}` stays within its declared effect."
+      -- Name an explicit level without unfolding the ordinary definition of a declared-effect table.
+      let lvl ← liftTermElabM do
+        let e ← Term.elabTermEnsuringType (← `($eff $nameLit))
+          (mkConst ``Strata.Dyn.Exec.Effects.Level)
+        Term.synthesizeSyntheticMVarsNoPostponing
+        let e ← whnfR (← instantiateMVars e)
+        if let some c := e.constName? then
+          if env.isConstructor c then return s!"`{c.getString!}`"
+        return "its declared effect"
+      let okDoc := mkDoc s!"The rule of `{o.envName}` stays within {lvl}."
       let certDoc := mkDoc s!"The rule of `{o.envName}` reaches only the cells and closures it is \
         given: the certificate of it, at every position of the table."
       let cmds ← if hasOwn then
@@ -105,7 +182,7 @@ elab_rules : command
         | none => pure #[okCmd]
       else
         let implDoc := mkDoc s!"The rule of `{o.envName}` satisfies every spec that has the laws, \
-          and stays within its declared effect."
+          and stays within {lvl}."
         let base := #[← `(command| $implDoc:docComment theorem $implOKId : ImplOK $interpId $tags
             ($eff $nameLit) $implId := by
           intro σ _ _
@@ -136,22 +213,33 @@ elab_rules : command
                   | apply $exitCons $acc G
                   | apply $argsCons $acc G
                   | (intro _; rfl))))
-      let msgs := (← get).messages
-      withoutModifyingEnv do
-        for cmd in cmds do
-          elabCommand (← `(command| set_option Elab.async false in $cmd))
-      let errors (m : MessageLog) := (m.toList.filter (·.severity == .error)).length
-      let failed := errors (← get).messages > errors msgs
-      modify fun st => { st with messages := msgs }
-      if failed then
+      -- Whether `cs` elaborate without an error; the environment and the messages stay as they were.
+      let elaborates (cs : Array (TSyntax `command)) : CommandElabM Bool := do
+        let msgs := (← get).messages
+        withoutModifyingEnv do
+          for cmd in cs do
+            elabCommand (← `(command| set_option Elab.async false in $cmd))
+        let errors (m : MessageLog) := (m.toList.filter (·.severity == .error)).length
+        let failed := errors (← get).messages > errors msgs
+        modify fun st => { st with messages := msgs }
+        return !failed
+      let fromParts := !hasOwn && acc?.isNone
+      let chosen? ← if ← elaborates cmds then pure (some cmds)
+        else if fromParts then do
+          let within ← `(command| $okDoc:docComment theorem $okId :
+              ImplWithin $interpId ($eff $nameLit) $implId := by py_within $interpId $tags)
+          pure (if ← elaborates #[within] then some #[within] else none)
+        else pure none
+      match chosen? with
+      | some cs => for cmd in cs do elabCommand cmd
+      | none =>
+        let parts := if fromParts then m!", and is not proved from its parts (`py_within`, which \
+          proves `writes`)" else m!""
         logErrorAt tbl m!"#py_rule_theorems: the rule of {o.envName} is not a `runRule`, \
           `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` \
           wrapper at an effect no higher than its declared one, whose results and exits hold no ref \
           and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no \
-          lemmas {tblNs ++ `okOf ++ o.envName} and {tblNs ++ `certOf ++ o.envName}"
-      else
-        for cmd in cmds do
-          elabCommand cmd
+          lemmas {tblNs ++ `okOf ++ o.envName} and {tblNs ++ `certOf ++ o.envName}{parts}"
 
 /-- `py_op_cert` closes a goal `M.OpCertified A k T.impl.<op>` by the command's certificate
 `T.cert.<op>`, when the command made one. -/

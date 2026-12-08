@@ -21,6 +21,10 @@ set_option autoImplicit false
   of its own, fails `#py_rule_theorems`; so does a `PyM` rule above its declared effect, and one
   that runs a region whose parameter is a ref (`pt.regionCell`; `pt.regionValue`, its twin on a
   `Value`, gets its theorem).
+* At `writes`, a rule written directly in `Sem` gets its theorem from its parts when its updates
+  keep the store (`pt.readClass`), and fails when one changes an object's class (`pt.reclass`),
+  which no proof could give it the theorem: its tree is not within `writes`
+  (`reclass_not_within`).
 
 This module also defines `run`, `runText` and `runModule'`, which run a program on Dyn's machine
 with `PyT`'s rules.  The runs are in `RuleTheoremsTest/Runs1.lean` to `Runs3.lean`, and new runs go
@@ -39,6 +43,8 @@ public environment PyT extends Py where
   insn good (x : Value) : Value
   insn direct (x : Value) : Value
   insn tooHigh (x : Value) : Value
+  insn reclass (v c : Value) : base.Unit
+  insn readClass (v : Value) : base.Unit
   insn callNew (f : Value) (^err (exc : Value)) : Value
   insn raiseIn (x : Value) (^err (exc : Value)) : Value
   insn classOfNew (x : Value) (^err (exc : Value)) : Value
@@ -146,6 +152,36 @@ variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
 /-- `x`, after writing to the output, through `PyM` at `writes`. -/
 @[dyn_sem PyT.tooHigh, expose] public def tooHigh (x : Value) : Sem ε E Value :=
   runTotalFree "pt.tooHigh" #[] (do PyWrites.write "x"; pure x : PyM σ .writes true Value)
+
+/-- `c` made the class of the object `v`, directly in `Sem`: an update that changes an existing
+object's class, which no rule may make (`Frozen`, the effects' `step`). -/
+@[dyn_sem PyT.reclass, expose] public def reclass (v c : Value) : Sem ε E Unit :=
+  match v with
+  | .obj id => modifyThe (ObjStore σ) fun st => st.update id fun o => { o with cls := c }
+  | _ => pure ()
+
+/-- `reclass`'s twin, which reads the store and keeps it. -/
+@[dyn_sem PyT.readClass, expose] public def readClass (v : Value) : Sem ε E Unit :=
+  match v with
+  | .obj _ => do let _ ← getThe (ObjStore σ); pure ()
+  | _ => pure ()
+
+/-- A world whose only object is a tuple. -/
+def oneTuple : World σ := { store := ⟨#[⟨.builtin .tuple, none, #[], .tuple #[]⟩]⟩ }
+
+/-- **No proof gives `reclass` the `Within` of its theorem**, at any tags and any regions,
+successors and state: from a world whose object `0` is a tuple, its update makes the object's
+class `None`, which no `step` allows; so its tree is within `writes` neither from every start nor
+from the world at its start. -/
+theorem reclass_not_within (tg : Tags σ) {rs : List (List Ty × Ty)} {ps : List (List Ty)}
+    {S : Type} :
+    ¬ (StartWithin .writes (@reclass σ _ _ (BEff σ rs) (Out (Dec σ) ps S) (bInst rs tg) (.obj 0) .none) ∨
+      AnyStart .writes (@reclass σ _ _ (BEff σ rs) (Out (Dec σ) ps S) (bInst rs tg) (.obj 0) .none)) :=
+  fun h => by
+    have hf := (AnyStart.of_within h ⟨0⟩ (fun _ => False)).2.2.1 oneTuple
+    obtain ⟨_, ho, hc, -⟩ := hf 0 _ rfl
+    cases Option.some.inj ho.symm
+    cases hc
 
 /-- A new `()` and `{}`, then `f((), {})`: an allocation, then a call one Python call deeper. -/
 @[dyn_sem PyT.callNew, expose]
@@ -2077,6 +2113,7 @@ end
 def ptEffect : String → Effects.Level
   | "pt.callNew" => .calls
   | "pt.raiseIn" => .writes
+  | "pt.reclass" | "pt.readClass" => .writes
   | "pt.classOfNew" | "pt.dictWalkSub" => .reads
   | "pt.nativeWrite" | "pt.immutableWrite" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" | "pt.mergeKwargsOrder" => .writes
   | "pt.probeCase" => .reads
@@ -2106,11 +2143,13 @@ def ptTags (σ : Type) [Store σ] : @Tags σ _ ⟨PyTSem.interp σ⟩ :=
     ⟨PyTSem.T.base.Except PyTSem.T.py.Value PyTSem.T.py.Value, rfl⟩, [PyTSem.T.py.Value]⟩
 
 /--
-error: #py_rule_theorems: the rule of pt.direct is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.direct and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.direct
+error: #py_rule_theorems: the rule of pt.direct is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.direct and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.direct, and is not proved from its parts (`py_within`, which proves `writes`)
 ---
-error: #py_rule_theorems: the rule of pt.tooHigh is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.tooHigh and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.tooHigh
+error: #py_rule_theorems: the rule of pt.tooHigh is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.tooHigh and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.tooHigh, and is not proved from its parts (`py_within`, which proves `writes`)
 ---
-error: #py_rule_theorems: the rule of pt.regionCell is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.regionCell and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.regionCell
+error: #py_rule_theorems: the rule of pt.reclass is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.reclass and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.reclass, and is not proved from its parts (`py_within`, which proves `writes`)
+---
+error: #py_rule_theorems: the rule of pt.regionCell is not a `runRule`, `runTotal`, `runRuleFree`, `runTotalFree`, `runRuleIf`, `runLoop` or `runLoopFree` wrapper at an effect no higher than its declared one, whose results and exits hold no ref and whose handles are `regionHandle`s of regions whose parameters hold no ref, and has no lemmas StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.okOf.pt.regionCell and StrataPython.Dyn.Sem.RuleTheoremsTest.PyTSem.certOf.pt.regionCell, and is not proved from its parts (`py_within`, which proves `writes`)
 -/
 #guard_msgs in
 #py_rule_theorems PyTSem for PyT (effects := ptEffect) (tags := ptTags)
@@ -2131,6 +2170,7 @@ example : ImplOK PyTSem.interp ptTags .pure PyTSem.impl.pt.setOld := PyTSem.impl
 example : ImplWithin PyTSem.interp .calls PyTSem.impl.pt.eqVal := PyTSem.ok.pt.eqVal
 example : ImplOK PyTSem.interp ptTags .calls PyTSem.impl.pt.eqVal := PyTSem.implOK.pt.eqVal
 example : ImplWithin PyTSem.interp .writes PyTSem.impl.pt.setAny := PyTSem.ok.pt.setAny
+example : ImplWithin PyTSem.interp .writes PyTSem.impl.pt.readClass := PyTSem.ok.pt.readClass
 example : ImplOK PyTSem.interp ptTags .writes PyTSem.impl.pt.setAny := PyTSem.implOK.pt.setAny
 example : ImplOK PyTSem.interp ptTags .pure PyTSem.impl.pt.regionValue :=
   PyTSem.implOK.pt.regionValue

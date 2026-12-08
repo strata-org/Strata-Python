@@ -3771,8 +3771,9 @@ the `writes` level that runs without the start, and the body of every built-in, 
 `callBuiltin` runs there even for a rule that read its start.
 
 Each rule stays within its operation's declared effect (`docs/Dyn.md` §1), which
-`#py_rule_theorems` proves in `StrataPython/Dyn/Sem/TableCert.lean`. At every level, no update of
-a rule changes an existing object's class or a tuple's contents (`Frozen`, the effects' `step`): a
+`#py_rule_theorems` proves in `StrataPython/Dyn/Sem/TableCert.lean`; the typed operations' rules
+that are not pure functions (§14.3) are proved within `writes`. At every level, no update of a
+rule changes an existing object's class or a tuple's contents (`Frozen`, the effects' `step`): a
 primitive that changes a payload takes a proof that it keeps a tuple's, which `keeps_tuples` gives
 by default. So the semantics never reassigns an existing object's `__class__`, which CPython
 allows. `Frozen` is one relation for every update of every rule: modelling that assignment means
@@ -4490,8 +4491,9 @@ each arm.  A checked module carries the set of its helpers, given to the check, 
 by name: each is a function with a body and no contract, not even an empty frame (no entry checks
 it, so its callers would assume it), reached by calls from a function that is no helper, and on
 no cycle of calls among helpers, so that inlining them ends.  The check has no notion of an
-entry: that no entry of the module is among the helpers, and that an entry takes `py.Value`s, as
-a caller outside passes them, are premises on the producer.
+entry, so two premises on the module's entries are the producer's: no entry is among the
+helpers, and a run starts only at an admitted entry, whose arguments have the entry's parameter
+types and whose contract holds.
 
 ### 14.3 Executable rules
 
@@ -4508,12 +4510,16 @@ excuse; a
 class test with a name that designates no class object, or a model's class that is a metaclass
 or a builtin class, is a failure whatever the other names and their order.  An instance object is
 an exception, or an object, itself no class, whose class is no builtin, whatever its payload.  `StrataPythonTestExtra/PyCoreRulesTest.lean` runs the rules where CPython does
-something particular, against CPython's outcome.
+something particular, against CPython's outcome.  `PyCoreEnv/TableCert.lean` proves bounds at
+`writes` on the typed table itself: for its own rules that are not pure functions and for the
+five inherited Python rules and six Base rules that typed bodies may use. No update of one
+changes an existing object's class or a tuple's contents.
 
 ### 14.4 What it does not say
 
 No theorem relates a typed rule to the `Py` operation it specialises beyond their shared
-computation, and that each rule stays within its declared effect is not proved.  The meanings of
-the approximations, and whether an analysis can justify each typed form, are agreed with the
-analysis's owners, not checked here.
+computation. The bounds at `writes` do not show that a typed rule stays within its operation's
+declared effect when the declaration is stricter.
+The meanings of the approximations, and whether an analysis can justify each typed form, are
+agreed with the analysis's owners, not checked here.
 

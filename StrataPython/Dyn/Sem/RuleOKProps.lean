@@ -16,9 +16,10 @@ Key theorems: `runRule_ok`, `runTotal_ok`, `runRuleFree_ok`, `runTotalFree_ok`,
 `runRuleIf_ok`, `runLoop_ok` and `runLoopFree_ok`, which give `RuleOK` for every rule that runs a
 `PyM` computation, each activation of a looping rule from its own start; `RuleOK.lift`, which
 lifts `RuleOK` to a higher effect; `treeOK_handle` and `handlesOK_toArray`, which prove a rule's
-handles when each is a `regionHandle` of a region whose parameters hold no ref; and
+handles when each is a `regionHandle` of a region whose parameters hold no ref;
 `ImplOK.within`, which gives `ImplWithin` from `ImplOK`, at the spec `pySpec`, which has the laws
-(`pySpec_laws`).
+(`pySpec_laws`); and `AnyStart.bind` and its siblings, which give `AnyStart .writes` of a tree
+from its parts.
 
 The definitions are in `RuleOK.lean`: `RuleOK`, with `StartWithin` and `AnyStart`, `ImplOK`,
 `ImplWithin` and `pySpec`.
@@ -262,6 +263,89 @@ theorem ImplOK.within {interp : Interp} {tags : (σ : Type) → [Store σ] → @
   | sem f => exact FnAll.imp fun _ => VarAll.imp fun _ h => h.2
   | loop f g => exact fun ⟨h₁, h₂⟩ => ⟨FnAll.imp (fun _ => VarAll.imp fun _ h => h.2) h₁,
       FnAll.imp (fun _ => VarAll.imp fun _ h st => (h st).2) h₂⟩
+
+/-! ## Within `writes`, from a tree's parts
+
+At `writes`, `Within` asks only that every update be a `step` (`Frozen`: every object of the world
+it updates is still there, with its class, and a tuple with its items), whatever the start
+(`Within.writes_any`), so `AnyStart .writes` is proved part by part: it holds of a result and a
+stop, of a bind and a map of trees that have it, of every runner, by its lemma at `pySpec`, of a
+start-free `PyM` computation run with a failure for its exception, and of an update whose new
+worlds are `step`s.  `py_within` (`RuleTheorems.lean`) takes a rule's tree apart by them. -/
+
+section
+variable {σ : Type} [Store σ] [Decode σ] {rs : List (List Ty × Ty)} {ps : List (List Ty)}
+  {S R : Type}
+
+/-- A tree within any level, from the world at its start or from every start, is within `writes`
+from every start. -/
+theorem AnyStart.of_within {e : Level} {t : BTree σ rs ps S R}
+    (h : StartWithin e t ∨ AnyStart e t) : AnyStart .writes t := by
+  rcases h with ⟨k, rfl, -, hk⟩ | h
+  · intro s N
+    exact ⟨fun h' => absurd rfl h', (fun h' => nomatch h'), fun w => spec.step_refl w,
+      fun w => Within.writes_any (k w) (Within.lift (Level.le_writes e) (k w) (hk w N))⟩
+  · exact fun s N => Within.lift (Level.le_writes e) t (h s N)
+
+/-- If a tree satisfies its specification and result condition from every typing, and respects
+its effect bound from the world at its start or from every start, then it is within `writes`
+from every start. -/
+theorem AnyStart.of_ruleOK {V : Spec Typing (BEff σ rs) (Out (Dec σ) ps S)}
+    {Q : Typing → R → Prop} {e : Level} {t : BTree σ rs ps S R} (h : RuleOK V Q e t) :
+    AnyStart .writes t :=
+  AnyStart.of_within h.2
+
+/-- A result, `Sem.ret a`, is within `writes` from every start. -/
+theorem AnyStart.ret (a : R) : AnyStart .writes (Sem.ret a : BTree σ rs ps S R) :=
+  fun _ _ => trivial
+
+/-- `pure a` is within `writes` from every start. -/
+theorem AnyStart.pure (a : R) : AnyStart .writes (pure a : BTree σ rs ps S R) :=
+  fun _ _ => trivial
+
+/-- A stop, `Sem.stop x`, is within `writes` from every start. -/
+theorem AnyStart.stop (x : Stop (Out (Dec σ) ps S)) :
+    AnyStart .writes (Sem.stop x : BTree σ rs ps S R) :=
+  fun _ _ => trivial
+
+/-- A bind `x >>= f` is within `writes` from every start when `x` and every `f a` are. -/
+theorem AnyStart.bind {R' : Type} {x : BTree σ rs ps S R} {f : R → BTree σ rs ps S R'}
+    (hx : AnyStart .writes x) (hf : ∀ a, AnyStart .writes (f a)) : AnyStart .writes (x >>= f) :=
+  fun s N => Within.bind (mid := fun _ _ => True) (fun N a _ => hf a s N) x (hx s N)
+
+/-- A map `f <$> x` is within `writes` from every start when `x` is. -/
+theorem AnyStart.map {R' : Type} {x : BTree σ rs ps S R} (f : R → R')
+    (hx : AnyStart .writes x) : AnyStart .writes (f <$> x) :=
+  AnyStart.bind hx fun a => AnyStart.ret (f a)
+
+/-- An update `Sem.update f` is within `writes` from every start when, for every world `w`, the
+new world `(f w).1` keeps every object of `w`, with its class, and a tuple with its items, though
+the rest of an object, a list's items included, may change (`Frozen w (f w).1`, the effects'
+`step`), and the tree `(f w).2` is within `writes` from every start. -/
+theorem AnyStart.update {f : World σ → World σ × BTree σ rs ps S R}
+    (hf : ∀ w, Frozen w (f w).1) (hk : ∀ w, AnyStart .writes (f w).2) :
+    AnyStart .writes (Sem.update f : BTree σ rs ps S R) :=
+  fun s N => ⟨fun h' => absurd rfl h', (fun h' => nomatch h'), hf, fun w => by
+    rw [Within.after_eq]; exact hk w s N⟩
+
+/-- A start-free computation `m`, run from the start `⟨0⟩` with no handles, its result returned
+and its exception a failure, as a total form's rule runs it, is within `writes` from every
+start. -/
+theorem AnyStart.free {e : Level} {α : Type} (m : PyM σ e true α) (tg : Tags σ) (msg : String) :
+    AnyStart .writes
+      (@m.1 (BEff σ rs) (Out (Dec σ) ps S) (bInst rs tg) #[] ⟨0⟩ _ Pure.pure
+        fun _ => semanticFailure msg) := by
+  intro s N
+  have h2 : StartFree @m.1 := m.2.2 rfl
+  unfold StartFree at h2
+  rw [@h2 (BEff σ rs) (Out (Dec σ) ps S) (bInst rs tg) #[] ⟨0⟩ s _ Pure.pure
+    fun _ => semanticFailure msg]
+  exact (m.2.1 rs ps S tg (pySpec tg rs ps S) (pySpec_laws tg) s #[] (handlesOK_nil s) .writes
+    (Level.le_writes e) (fun _ _ => True) (fun _ _ => True) Pure.pure (fun _ => semanticFailure msg)
+    (fun _ => ⟨fun _ => Spec.sat_ret.mpr trivial, fun _ => trivial⟩)
+    (fun _ => ContOK.fault _)).2 N
+
+end
 
 end
 

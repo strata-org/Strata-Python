@@ -5,10 +5,11 @@
 -/
 module
 
--- Every model module, so that the walk below sees each declaration and each call that makes a class.
-import StrataPython.Dyn.Sem.Assembly
+-- Assembly supplies every model module and the public twin of the maker below.
+public import StrataPython.Dyn.Sem.Assembly
 -- The registry's theorems, which the checks below restate.
 import StrataPython.Dyn.Sem.Modules.ModelClassesProps
+import StrataPythonTest.Dyn.Sem.Modules.ModelClassesMissingBodyFixture
 -- The `#guard`s below run as compiled code, and the walk reads the environment.
 meta import StrataPython.Dyn.Sem.Modules.ModelClasses
 meta import StrataPython.Dyn.Sem.Modules.Names
@@ -19,12 +20,16 @@ set_option autoImplicit false
 /-!
 # The registry of the models' classes
 
-`ModelClassDecl.all` is what the library makes: every declaration of the environment is in it,
-only the maker calls `modelClassWith`, and every class a call site makes is a registered
-declaration's. Its classes are those of CPython's inventory (`classNames`), its trees are closed
-(`ModelClassDecl.all_closed`), and two of its declarations and a missing name are pinned to
-CPython's facts. Twins show that the closure and the inventory catch a wrong nested base and a
-missing class.
+The audit reads the library's implementation bodies, private ones included. It checks that the
+registry lists every model class declaration, that only the reader and writer use the reserved
+key helper, and that only the maker and its compiler auxiliaries call `modelClassWith`.
+The literal key form `<the model's class ...>` is reserved to the writer; the audit does not
+catch keys computed at run time. Every call to the declaration maker must name a registered
+declaration.
+
+The registry's names match CPython's inventory (`classNames`), its trees are closed
+(`ModelClassDecl.all_closed`), and two declarations and a missing name are pinned to CPython's
+facts. Twins also check that the audit rejects bypasses and unavailable bodies.
 -/
 
 namespace StrataPython.Dyn.Sem.Modules.ModelClassesTest
@@ -42,29 +47,54 @@ private meta def names (ds : List ModelClassDecl) : List String :=
 
 /-! ## What the library makes -/
 
-/-- The walk of the constants that `inScope` admits: each constant of type `ModelClassDecl` is in
-the registry, only the maker calls `modelClassWith`, and every class a definition makes is a
-registered declaration's, `d.make` of a registered constant `d`: any other use of
-`ModelClassDecl.make`, and any use of `ModelClassRef.make` or `ModelClassRef.makeAll`, fails.
-The counts of declarations and of call sites. -/
-private meta def walk (inScope : Name → Bool) : CommandElabM (Nat × Nat) := do
-  let env ← getEnv
-  let some allInfo := env.find? ``ModelClassDecl.all | throwError "no registry"
-  let registered := allInfo.value!.getUsedConstants
+/-- The two mutual makers and their exact compiler auxiliaries. A nested declaration is not
+part of the maker merely because its name starts the same way. -/
+private meta def refMakerNames : List Name :=
+  [``ModelClassRef.make, ``ModelClassRef.makeAll].flatMap fun n =>
+    [n, .str n "_f", .str n "_sunfold", Compiler.mkUnsafeRecName n]
+
+/-- A complete reserved key spelled literally anywhere in a body. Checking the body rather than
+just an argument of `moduleAdd` catches aliases and other table-writing operations. -/
+private meta def hasReservedKeyLiteral (body : Expr) : Bool :=
+  (body.find? fun e => match e with
+    | .lit (.strVal s) => s.startsWith "<the model's class " && s.endsWith ">"
+    | _ => false).isSome
+
+/-- Audit the selected definitions for reserved keys and maker references, and count registered
+class declarations and call sites. An implementation selected by `mustRead` may not be opaque
+to the walk. -/
+private meta def walkIn (env : Environment) (inScope mustRead : Name → Bool) :
+    CommandElabM (Nat × Nat) := do
+  let some allBody := (env.find? ``ModelClassDecl.all).bind (·.value?) |
+    throwError "the registry has no body to audit"
+  let some common := env.getModuleIdx? `StrataPython.Dyn.Sem.Modules.Common |
+    throwError "the model class maker's module is not imported"
+  let registered := allBody.getUsedConstants
   let mut decls := 0
   let mut sites := 0
   for (n, ci) in env.constants.toList do
     unless inScope n do continue
+    match ci with
+    | .thmInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ | .quotInfo _ => continue
+    | _ => pure ()
     if ci.type.isConstOf ``ModelClassDecl then
       decls := decls + 1
       unless registered.contains n do throwError m!"{privateToUserName n} is not in ModelClassDecl.all"
-    let some v := ci.value? (allowOpaque := true) | continue
+    let some v := ci.value? (allowOpaque := true) | do
+      if mustRead n then throwError m!"{privateToUserName n} has no body to audit"
+      continue
     let used := v.getUsedConstants
-    -- The maker, and the definitions the compiler makes from it.
-    let maker := (``ModelClassRef.make).isPrefixOf n || (``ModelClassRef.makeAll).isPrefixOf n
+    let fromCommon := env.getModuleIdxFor? n == some common
+    let writer := fromCommon && n == ``modelClassWith
+    let keyOwner := writer || (fromCommon && n == ``modelClass?)
+    if used.contains ``modelClassModule && !keyOwner then
+      throwError m!"{privateToUserName n} uses the reserved model class key"
+    if !writer && hasReservedKeyLiteral v then
+      throwError m!"{privateToUserName n} uses a literal of reserved form <the model's class ...>"
+    let maker := fromCommon && refMakerNames.contains n
     if used.contains ``modelClassWith && !maker then
       throwError m!"{privateToUserName n} calls modelClassWith, not through a declaration"
-    if maker || n == ``ModelClassDecl.make then continue
+    if maker || (fromCommon && n == ``ModelClassDecl.make) then continue
     let bad ← IO.mkRef false
     let count ← IO.mkRef 0
     v.forEach' fun e => do
@@ -75,20 +105,27 @@ private meta def walk (inScope : Name → Bool) : CommandElabM (Nat × Nat) := d
             count.modify (· + 1)
             return false
           bad.set true
-        if f == ``ModelClassRef.make || f == ``ModelClassRef.makeAll then bad.set true
+        if refMakerNames.contains f then bad.set true
       return true
     if ← bad.get then throwError m!"{privateToUserName n} makes a class not from a registered declaration"
     sites := sites + (← count.get)
   return (decls, sites)
 
-/-- Whether `n` is one of the twins below, which the walk of the library leaves out. -/
-private meta def isTwin (n : Name) : Bool :=
-  (`StrataPython.Dyn.Sem.Modules.ModelClassesTest.Twins).isPrefixOf (privateToUserName n)
+/-- Audit a twin in the ordinary test environment, requiring every selected body. -/
+private meta def walk (inScope : Name → Bool) : CommandElabM (Nat × Nat) := do
+  walkIn (← getEnv) inScope inScope
 
 /-- info: 24 declarations, all in the registry; modelClassWith called by the maker only; 42 classes made at call sites, each from a registered declaration -/
 #guard_msgs in
 run_cmd do
-  let (decls, sites) ← walk (!isTwin ·)
+  -- The ordinary imports hide some bodies and omit private declarations altogether.
+  let env ← liftM (m := IO) <| importModules #[
+    { module := `StrataPython.Dyn.Sem.Assembly },
+    { module := `StrataPython.Dyn.Sem.Modules.ModelClasses }] {} (level := .private)
+  let inLibrary (n : Name) : Bool :=
+    let mod := env.getModuleIdxFor? n >>= (env.header.moduleNames[·.toNat]?)
+    mod.any (`StrataPython.Dyn.Sem).isPrefixOf
+  let (decls, sites) ← walkIn env (fun _ => true) inLibrary
   logInfo m!"{decls} declarations, all in the registry; modelClassWith called by the maker only; \
     {sites} classes made at call sites, each from a registered declaration"
 
@@ -118,6 +155,26 @@ def viaPartial (ds : List ModelClassDecl) : m (List V) := ds.mapM ModelClassDecl
 /-- Classes made from inline references through the list half of the maker. -/
 def viaAll : m (List V) := ModelClassRef.makeAll [.model finalSpec (.builtin .type) [.builtin .tuple]]
 
+/-- Replace the cache entry for a model's class without calling its maker. -/
+def manualIntern : m V := do
+  let key := modelClassModule finalSpec.module finalSpec.qualname
+  let mod ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .module))
+    (.module key #[] true #[("class", PyPure.imm (m := m) (.builtin .tuple))])
+  PyReads.moduleAdd key mod
+  finalDecl.make
+
+/-- The same write as `manualIntern`, with the reserved key spelled as a literal. -/
+def literalIntern : m V := do
+  let key := "<the model's class typing._Final>"
+  let mod ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .module))
+    (.module key #[] true #[("class", PyPure.imm (m := m) (.builtin .tuple))])
+  PyReads.moduleAdd key mod
+  finalDecl.make
+
+/-- A direct call named under the maker, but not part of its implementation. -/
+@[expose] public def _root_.StrataPython.Dyn.Sem.Modules.ModelClassRef.make.adhoc : m V :=
+  modelClassWith finalSpec (PyPure.imm (m := m) (.builtin .type)) #[PyPure.imm (m := m) (.builtin .tuple)]
+
 end
 
 end Twins
@@ -145,6 +202,22 @@ run_cmd discard <| walk (· == ``Twins.viaPartial)
 /-- error: StrataPython.Dyn.Sem.Modules.ModelClassesTest.Twins.viaAll makes a class not from a registered declaration -/
 #guard_msgs in
 run_cmd discard <| walk (· == ``Twins.viaAll)
+
+/-- error: StrataPython.Dyn.Sem.Modules.ModelClassesTest.Twins.manualIntern uses the reserved model class key -/
+#guard_msgs in
+run_cmd discard <| walk (· == ``Twins.manualIntern)
+
+/-- error: StrataPython.Dyn.Sem.Modules.ModelClassesTest.Twins.literalIntern uses a literal of reserved form <the model's class ...> -/
+#guard_msgs in
+run_cmd discard <| walk (· == ``Twins.literalIntern)
+
+/-- error: StrataPython.Dyn.Sem.Modules.ModelClassRef.make.adhoc calls modelClassWith, not through a declaration -/
+#guard_msgs in
+run_cmd discard <| walk (· == ``ModelClassRef.make.adhoc)
+
+/-- error: StrataPython.Dyn.Sem.Modules.ModelClassesMissingBodyFixture.hidden has no body to audit -/
+#guard_msgs in
+run_cmd discard <| walk (· == ``ModelClassesMissingBodyFixture.hidden)
 
 /-! ## The registry against CPython -/
 
