@@ -236,6 +236,23 @@ info: StrataPython.Dyn.Sem.Value.tuple
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.mroWrites(3) ^err.0()"
 
+-- `type.__new__` and the model's classes link each class under its bases, and a class linked again
+-- goes to the end; `type.__new__` knows whether its instances take weak references when every base
+-- is `object` or such a class.
+/--
+info: StrataPython.Dyn.Sem.Value.str
+  { s := "A [B C T] True; B [D] True; C [E D] True; D [] True; E [] True; S [T] False; T [] True; I [] None; _Final [ForwardRef] None; ForwardRef [] None; weakrefsOf (S, A) with __slots__: True",
+    ascii := true,
+    ascii_eq := _ }
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.classLinks(0) ^err.0()"
+
+-- A built-in type keeps no links, so it can't be linked under a base.
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.classLinks(1) ^err.0()"
+
 -- A walk into a dict subclass instance reads its dict part.
 /-- info: StrataPython.Dyn.Sem.Value.none -/
 #guard_msgs in

@@ -98,6 +98,8 @@ structure ClassData (V : Type) where
   asBase : BaseRule := .allowed
   cType : Bool := false
   numDundersDeleted : List String := []
+  subclasses : Array V := #[]
+  weakrefs : Option Bool := none
 
 /-- Whether the model holds the class's namespace as CPython holds the class's dict, so that a name
 missing there is missing in CPython too, and a write there is CPython's: not a C type, not an
@@ -781,6 +783,8 @@ class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V whe
   /-- Record that the dunder `name`, one of `__add__`, `__radd__`, `__mul__` and `__rmul__`, was
   deleted from the namespace of the class `c` (`ClassObj.numDundersDeleted`). -/
   classNoteNumDelete : V → String → m Unit
+  /-- Move the class `c`'s links from the classes of `old` to those of `new`. -/
+  classRelink : V → Array V → Array V → m Unit
   /-- Set the `__name__` of the function `f`. -/
   funcSetName : V → String → m Unit
   /-- Set the `__annotations__` of the function `f`; `none` empties it, as CPython's `NULL`. -/

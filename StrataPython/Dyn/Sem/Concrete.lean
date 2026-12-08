@@ -1753,7 +1753,8 @@ def setSlotAt (s : Value) (i : Nat) : PyM σ .reads true (SlotAt Value) := do
 /-! ## Objects other than containers -/
 
 /-- The payload of a new object with the contents `o`, if its references are objects where
-they must be (a class's namespace). -/
+they must be (a class's namespace). A new class has no subclasses yet: only `classRelink` adds
+links. -/
 def newPayload : NewObj Value → Option PayloadData
   | .cls c => match c.ns with
     | .obj n => some <| .cls
@@ -1762,7 +1763,7 @@ def newPayload : NewObj Value → Option PayloadData
           instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
           gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
           tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
-          numDundersDeleted := c.numDundersDeleted }
+          numDundersDeleted := c.numDundersDeleted, weakrefs := c.weakrefs }
     | _ => none
   | .native f => some <| .native
       { key := f.key, kind := f.kind, captured := f.captured, name := f.name,
@@ -1792,7 +1793,7 @@ def classDataOf (c : ClassObj) : ClassData Value :=
     instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
     gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
     tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
-    numDundersDeleted := c.numDundersDeleted }
+    numDundersDeleted := c.numDundersDeleted, subclasses := c.subclasses, weakrefs := c.weakrefs }
 
 /-- What the payload `p` is, other than a container. -/
 def viewOf : PayloadData → ObjView Value
@@ -1944,6 +1945,26 @@ def classNoteNumDelete (c : Value) (name : String) : PyM σ .writes true Unit :=
           else name :: k.numDundersDeleted }
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a class that is not an object"
+
+/-- Remove the class `c` from the links of a class payload, or add it at their end; any other
+payload is kept. -/
+def withLink (c : Value) (add : Bool) : ObjPayload σ → ObjPayload σ
+  | .cls k => .cls { k with subclasses := if add then k.subclasses.push c else k.subclasses.erase c }
+  | p => p
+
+/-- Move the class `c`'s links from the classes of `old` to those of `new`: remove `c` from each
+class of `old`'s links, then add it at the end of each class of `new`'s (CPython's
+`remove_all_subclasses`, then `add_all_subclasses`). Built-in types keep no links. -/
+def classRelink (c : Value) (old new : Array Value) : PyM σ .writes true Unit := do
+  let .obj _ := c | PyM.failure "a class that is not an object"
+  for (bs, add) in [(old, false), (new, true)] do
+    for b in bs do
+      match b with
+      | .builtin _ => pure ()
+      | .obj id => match ← (objGet id).lift (by decide) with
+        | some { payload := .cls _, .. } => modifyPayload id (withLink c add) (by keeps_closures)
+        | _ => PyM.failure s!"object {id} is not a class"
+      | _ => PyM.failure "a base that is not a class"
 
 /-- Set the `__annotations__` of the function `f`; `none` empties it. -/
 def funcSetAnnotations (f : Value) (a : Option Value) : PyM σ .writes true Unit :=
@@ -2481,6 +2502,7 @@ calls it knows (`PyCalls.typePlan?`), which meets its law by `hplan`. -/
   slotDel o i := (Prim.slotPut o i (.undef "")).relax
   classSetName c n q := (Prim.classSetName c n q).relax
   classNoteNumDelete c name := (Prim.classNoteNumDelete c name).relax
+  classRelink c o n := (Prim.classRelink c o n).relax
   funcSetName f n := (Prim.funcSetName f n).relax
   stateSet v st := (Prim.stateSet v st).relax
   excSet e p := (Prim.excSet e p).relax

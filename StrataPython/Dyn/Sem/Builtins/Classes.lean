@@ -191,6 +191,33 @@ def instanceDictOf [PyReads m V] (c : V) : m Bool := do
     | some (.builtin b) => pure b.info.instanceDict
     | _ => pure false
 
+/-- `best_base`'s checks of the class `bases[i]` as a base, in CPython's order: a type that can't be
+subclassed, then a lay-out conflict with an earlier base. -/
+def checkBaseAt [PyReads m V] (bases : Array V) (i : Nat) : m Unit := do
+  let some b := bases[i]? | PyPure.modelInvariant "a base check past the end of the bases"
+  if let some (.builtin bt) ← PyPure.immView b then
+    if !bt.info.basetype then
+      raiseBuiltin "TypeError" s!"type '{bt.info.name}' is not an acceptable base type"
+  if let some cd ← classData? b then
+    match cd.asBase with
+    | .allowed => pure ()
+    | .notAcceptable =>
+      raiseBuiltin "TypeError" s!"type '{cd.tpName.getD cd.name}' is not an acceptable base type"
+    | .gap => PyPure.gap s!"a subclass of {cd.tpName.getD cd.name} is not modelled yet"
+  discard <| bestBase (bases.extract 0 (i + 1))
+
+/-- Whether the instances of a new class over `bases` take weak references, when the model knows it
+for every base (`object`, or a class whose `weakrefs` is set). Without `__slots__` (`slotsGiven`
+false) they always do. With `__slots__` they do when the instances of some base do, whether it is
+the best base or another one (a `__weakref__` slot is a gap before this). -/
+def weakrefsOf [PyReads m V] (bases : Array V) (slotsGiven : Bool) : m (Option Bool) := do
+  let mut fromBase := false
+  for b in bases do
+    if (← PyPure.immView b) matches some (.builtin .object) then continue
+    let some { weakrefs := some w, .. } ← classData? b | return none
+    fromBase := fromBase || w
+  return some (!slotsGiven || fromBase)
+
 /-- **`type.__new__(mcls, name, bases, ns, **kwds)`**: a new class. -/
 def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let xs ← tupleItems args
@@ -216,19 +243,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   if (← PyPure.identical winner mcls) != .yes then
     PyPure.gap "a class whose metaclass is derived from its bases' is not modelled yet"
   for h : i in [:bases.size] do
-    let b := bases[i]
-    if !(← isType b) then raiseBuiltin "TypeError" "bases must be types"
-    if let some (.builtin bt) ← PyPure.immView b then
-      if !bt.info.basetype then
-        raiseBuiltin "TypeError" s!"type '{bt.info.name}' is not an acceptable base type"
-    if let some cd ← classData? b then
-      match cd.asBase with
-      | .allowed => pure ()
-      | .notAcceptable =>
-        raiseBuiltin "TypeError" s!"type '{cd.tpName.getD cd.name}' is not an acceptable base type"
-      | .gap => PyPure.gap s!"a subclass of {cd.tpName.getD cd.name} is not modelled yet"
-    -- A layout conflict with an earlier base comes before the next base's checks.
-    discard <| bestBase (bases.extract 0 (i + 1))
+    if !(← isType bases[i]) then raiseBuiltin "TypeError" "bases must be types"
+    checkBaseAt bases i
   let best ← bestBase bases
   -- For a nonempty dict subclass without dict's iterator, PyDict_Copy can call the program's
   -- keys() and __getitem__ instead of copying the backing table.
@@ -253,7 +269,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   -- check them, in their order.  The instances get the best base's dict; a dict from another base
   -- is a gap.
   let baseDict ← instanceDictOf best
-  let (slots, instanceDict) ← match ← dictFindStr ns "__slots__" with
+  let slotsV ← dictFindStr ns "__slots__"
+  let (slots, instanceDict) ← match slotsV with
     | some sv =>
       let items ← slotItems sv
       -- A base other than the best base may give the instances a dict that the best base doesn't.
@@ -315,9 +332,10 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let modName ← match ← dictFindStr ns "__module__" with
     | some mv => pure ((← strArg? "a class __module__" mv).getD "")
     | none => pure ""
+  let weakrefs ← weakrefsOf bases slotsV.isSome
   let cls ← PyPure.allocObj mcls <| .cls
     { name, qualname, «module» := modName, bases, mro := if own?.isSome then .readying else .c3 tail,
-      ns, solidBase := solid, instanceDict, slots }
+      ns, solidBase := solid, instanceDict, slots, weakrefs }
   -- CPython's `type_new_set_classcell` runs here, before `mro()`; the model fills the `__class__`
   -- cell after `__build_class__` returns.
   -- The class's own `mro()`, which leaves the class failed when it raises.
@@ -344,7 +362,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   -- A class that defines `__eq__` and not `__hash__` is unhashable, as `type_ready` sets it.
   if (← dictFindStr ns "__eq__").isSome && (← dictFindStr ns "__hash__").isNone then
     PyWrites.dictSet ns (strKey (m := m) "__hash__") (PyPure.imm (m := m) .none) none fun _ => pure false
-  -- CPython's `add_subclass` links the class to its bases here; the model keeps no such links.
+  -- `type_ready_add_subclasses`: the class joins the links of each of its bases.
+  PyWrites.classRelink cls #[] bases
   -- `__set_name__` on the namespace's values, in order; an exception gets CPython 3.12's note.
   for (k, v, _) in ← PyReads.dictEntries ns do
     if let some setName ← lookupType (← PyReads.classOf v) "__set_name__" then

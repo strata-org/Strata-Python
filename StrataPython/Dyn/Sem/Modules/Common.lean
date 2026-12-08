@@ -442,6 +442,7 @@ def modelClassWith [PyWrites m V] [PyNew m V] (spec : ClassSpec) (mcls : V) (bas
           PyPure.modelInvariant s!"the model's class {spec.qualname} has no {other} yet"
         pure v
     PyNew.dictSetNew ns (strKey (m := m) e.name) v none fun _ => pure false
+  PyWrites.classRelink c #[] bases
   let mod ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .module))
     (.module key #[] true #[("class", c)])
   PyReads.moduleAdd key mod

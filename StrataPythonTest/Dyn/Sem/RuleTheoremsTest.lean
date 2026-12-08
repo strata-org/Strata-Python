@@ -96,6 +96,7 @@ public environment PyT extends Py where
   insn mroWritesNew (k : base.Int) (^err (exc : Value)) : Value
   insn mroWrites (k : base.Int) (^err (exc : Value)) : Value
   insn mroWriteOld (c : Value) (^err (exc : Value)) : Value
+  insn classLinks (k : base.Int) (^err (exc : Value)) : Value
   insn dictWalkSub (k : base.Int) (^err (exc : Value)) : Value
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
   insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
@@ -668,6 +669,48 @@ public def mroWriteOld (c : Value) (err : Target E [Value]) : Sem ε E Value :=
   runRule err #[] (do
     PyNew.classSetMroNew c (.c3 #[Value.builtin .object])
     return Value.none
+    : PyM σ .writes false Value)
+
+/-- `k = 0`: the links and the weak-reference flags of the classes that `type.__new__` makes for
+`A`, `B(A)`, `C(A)`, `D(B, C)`, `E(C)`, `S` with `__slots__ = ()`, `T(A, S)` with `__slots__ = ()`
+and `I(int)`, after `D` is linked again under `B` and `C`; then those of the model's classes
+`typing._Final` and its subclass `typing.ForwardRef`; then `weakrefsOf` for the bases `(S, A)` with
+`__slots__`, where only `A`, which isn't the best base, gives weak references. `k = 1`: a link
+of the built-in `int`. -/
+@[dyn_sem PyT.classLinks, expose]
+public def classLinks (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    if k == 1 then
+      PyWrites.classRelink (.builtin .int) #[] #[.builtin .object]
+      return Value.none
+    let mk (name : String) (bases : Array Value) (slots : Bool) : PyM σ .writes false Value := do
+      let ns ← PyPure.allocDict
+      PyWrites.dictSet ns (.ofString "__module__") (.ofString "m") none fun _ => pure false
+      if slots then PyWrites.dictSet ns (.ofString "__slots__") (.tuple #[]) none fun _ => pure false
+      Builtins.typeNew (.builtin .type) (.tuple #[.builtin .type, .ofString name, .tuple bases, ns])
+        (← PyPure.allocDict)
+    let a ← mk "A" #[] false
+    let b ← mk "B" #[a] false
+    let c ← mk "C" #[a] false
+    let d ← mk "D" #[b, c] false
+    let e ← mk "E" #[c] false
+    PyWrites.classRelink d #[b, c] #[b, c]
+    let s ← mk "S" #[] true
+    let t ← mk "T" #[a, s] true
+    let i ← mk "I" #[.builtin .int] false
+    let fwd ← Modules.forwardRefDecl.make
+    let some fd ← Proto.classData? fwd | return Value.ofString "not a class"
+    let flag : Option Bool → String
+      | some true => "True" | some false => "False" | none => "None"
+    let mut out := ""
+    for x in [a, b, c, d, e, s, t, i] ++ fd.bases.toList ++ [fwd] do
+      let some cd ← Proto.classData? x | return Value.ofString "not a class"
+      let subs ← cd.subclasses.toList.mapM fun y => do
+        let some yd ← Proto.classData? y | pure "?"
+        pure yd.name
+      out := out ++ s!"{cd.name} [{" ".intercalate subs}] {flag cd.weakrefs}; "
+    let w ← Builtins.weakrefsOf #[s, a] true
+    pure (Value.ofString s!"{out}weakrefsOf (S, A) with __slots__: {flag w}")
     : PyM σ .writes false Value)
 
 /-- A signature for the binder's tests. -/
@@ -2317,7 +2360,7 @@ def ptEffect : String → Effects.Level
   | "pt.oldPrims" | "pt.frozenSeal" | "pt.nativeDepth" | "pt.nativeGapped" | "pt.nextView" | "pt.setUpdateSub" | "pt.classDescr" | "pt.startCheck" | "pt.hooks" | "pt.partHooks" | "pt.staticDescr" | "pt.heapAttrs" | "pt.dictProxyCase" | "pt.viewOps" | "pt.viewBare" | "pt.cTypeStep" | "pt.stubHooks" | "pt.stubIssubclass" => .writes
   | "pt.sequenceCheckProxy" => .writes
   | "pt.callableOpaque" | "pt.callableTpNew" => .reads
-  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" => .writes
+  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" => .writes
   | "pt.frozenWalk" | "pt.frozenMerge" | "pt.subclassOps" => .calls
   | "pt.subclassContainers" | "pt.seqSlotSub" | "pt.seqSlotCleared" | "pt.strSetSubOps" | "pt.callInst" | "pt.callLevelStep" | "pt.resumeCase" | "pt.resumeDirect" | "pt.resumeNoFit"
   | "pt.foreignIter" | "pt.foreignLen" | "pt.strSubIter" | "pt.iterBounds" | "pt.zipNext"

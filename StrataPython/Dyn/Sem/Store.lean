@@ -133,10 +133,20 @@ structure ClassObj where
   namespace after the class was made: CPython may then keep a number slot that the namespace no
   longer shows (`update_one_slot`). -/
   numDundersDeleted : List String := []
+  /-- The classes that have this class as a base, in the order in which they were linked; a class
+  linked again goes to the end. For a class that `type.__new__` makes, this is CPython's order of
+  `tp_subclasses`. A model's class is made at its first use in a run, so it doesn't have CPython's
+  links: it has only the classes made since, in the order the run made them. -/
+  subclasses : Array Value := #[]
+  /-- Whether its instances take weak references (CPython's `tp_weaklistoffset ≠ 0`). Only
+  `type.__new__` sets it, for its classes over `object` and over such classes, whose lay-out facts
+  the model knows. `none` means that the model doesn't know it, so two `none`s are no evidence that
+  two classes agree. -/
+  weakrefs : Option Bool := none
 
 instance : Inhabited ClassObj :=
   ⟨⟨"", "", "", #[], .c3 #[], 0, .none, true, #[], false, #[], false,
-  false, none, false, .allowed, false, []⟩⟩
+  false, none, false, .allowed, false, [], #[], none⟩⟩
 
 /-- The code of a translated function, with its cells bound in, and the defaults that its calls
 pass to it.  The defaults exist only in the constructor whose code takes them. -/
