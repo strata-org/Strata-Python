@@ -1,0 +1,50 @@
+--- stdout 1412
+list TypeError can only assign tuple to C.__bases__, not list
+empty TypeError can only assign non-empty tuple to C.__bases__, not ()
+nonclass TypeError C.__bases__ must be tuple of classes, not 'int'
+cycle TypeError a __bases__ item causes an inheritance cycle
+self TypeError a __bases__ item causes an inheritance cycle
+dup TypeError duplicate base class B
+c3 TypeError Cannot create a consistent method resolution
+order (MRO) for bases A, X
+del TypeError cannot delete '__bases__' attribute of immutable type 'C'
+int TypeError cannot set '__bases__' attribute of immutable type 'int'
+delint TypeError cannot set '__bases__' attribute of immutable type 'int'
+objbase TypeError __bases__ assignment: 'A' deallocator differs from 'object'
+toobject TypeError __bases__ assignment: 'object' deallocator differs from 'A'
+['C', 'A', 'object'] ['A']
+slots_diff TypeError __bases__ assignment: 'S3' object layout differs from 'S1'
+slots_toplain TypeError __bases__ assignment: 'A' object layout differs from 'S1'
+emptyslots_to_plain TypeError __bases__ assignment: 'A' object layout differs from 'E0'
+dictslot_to_plain TypeError __bases__ assignment: 'A' object layout differs from 'DS'
+plain_to_dictslot TypeError __bases__ assignment: 'DS' object layout differs from 'A'
+chain_dictslot TypeError __bases__ assignment: 'A' object layout differs from 'M1'
+layout TypeError multiple bases have instance lay-out conflict
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+C2 = <class 'C2'>
+CA = <class 'CA'>
+CD = <class 'CD'>
+CE = <class 'CE'>
+CM = <class 'CM'>
+CS = <class 'CS'>
+D = <class 'D'>
+DS = <class 'DS'>
+E0 = <class 'E0'>
+M1 = <class 'M1'>
+P = <class 'P'>
+S1 = <class 'S1'>
+S3 = <class 'S3'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+delete = <function object>
+delete_int = <function object>
+t = <function object>
+write = <function object>
+write_int = <function object>

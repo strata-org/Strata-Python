@@ -1,0 +1,112 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  C2: local (assigned)
+  CA: local (assigned)
+  CD: local (assigned)
+  CE: local (assigned)
+  CM: local (assigned)
+  CS: local (assigned)
+  D: local (assigned, referenced)
+  DS: local (assigned, referenced)
+  E0: local (assigned, referenced)
+  M1: local (assigned, referenced)
+  P: local (assigned)
+  S1: local (assigned, referenced)
+  S3: local (assigned)
+  X: local (assigned)
+  delete: local (assigned, referenced)
+  delete_int: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  t: local (assigned, referenced)
+  write: local (assigned, referenced)
+  write_int: local (assigned, referenced)
+  function t
+    TypeError: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    label: local (parameter, referenced)
+    print: global implicit (referenced)
+  class A
+  class B
+  class C
+  class D
+  function write
+    f: local (assigned, referenced)
+    v: cell (parameter)
+    function f
+      C: global implicit (referenced)
+      v: free (referenced)
+  class X
+  class C2
+  function lambda
+    B: global implicit (referenced)
+    C2: global implicit (referenced)
+    setattr: global implicit (referenced)
+  function lambda
+    A: global implicit (referenced)
+    C2: global implicit (referenced)
+    X: global implicit (referenced)
+    setattr: global implicit (referenced)
+  function delete
+    C: global implicit (referenced)
+  function write_int
+    int: global implicit (referenced)
+    object: global implicit (referenced)
+  function delete_int
+    int: global implicit (referenced)
+  class P
+  function lambda
+    A: global implicit (referenced)
+    P: global implicit (referenced)
+    setattr: global implicit (referenced)
+  function lambda
+    C: global implicit (referenced)
+    object: global implicit (referenced)
+    setattr: global implicit (referenced)
+  class S1
+    __slots__: local (assigned)
+  class S3
+    __slots__: local (assigned)
+  class CS
+  function lambda
+    CS: global implicit (referenced)
+    S3: global implicit (referenced)
+    setattr: global implicit (referenced)
+  function lambda
+    A: global implicit (referenced)
+    CS: global implicit (referenced)
+    setattr: global implicit (referenced)
+  class E0
+    __slots__: local (assigned)
+  class CE
+  function lambda
+    A: global implicit (referenced)
+    CE: global implicit (referenced)
+    setattr: global implicit (referenced)
+  class DS
+    __slots__: local (assigned)
+  class CD
+  function lambda
+    A: global implicit (referenced)
+    CD: global implicit (referenced)
+    setattr: global implicit (referenced)
+  class CA
+  function lambda
+    CA: global implicit (referenced)
+    DS: global implicit (referenced)
+    setattr: global implicit (referenced)
+  class M1
+  class CM
+  function lambda
+    A: global implicit (referenced)
+    CM: global implicit (referenced)
+    setattr: global implicit (referenced)
+  function lambda
+    C: global implicit (referenced)
+    S1: global implicit (referenced)
+    S3: global implicit (referenced)
+    setattr: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, A, B, C, C2, CA, CD, CE, CM, CS, D, DS, E0, M1, P, S1, S3, X, delete, delete_int, t, write, write.<locals>.f, write_int

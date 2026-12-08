@@ -1,0 +1,16 @@
+--- stdout 71
+TypeError C() takes no arguments
+N.__new__ C (1,)
+C
+P.__new__ C (2,)
+C
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+N = <class 'N'>
+O = <class 'O'>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'

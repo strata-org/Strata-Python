@@ -1,0 +1,51 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  M: local (assigned, referenced)
+  M2: local (assigned, referenced)
+  NamedTuple: local (imported, referenced)
+  P: local (assigned, referenced)
+  S: local (assigned, referenced)
+  S2: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  int: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  x: local (assigned, referenced)
+  class P
+    a: local (assigned, annotated)
+    int: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    x: global implicit (referenced)
+    function mro
+      cls: local (parameter, referenced)
+      getattr: global implicit (referenced)
+      object: global implicit (referenced)
+      type: global implicit (referenced)
+      x: local (parameter, referenced)
+  class A
+  class B
+  class C
+  class M2
+    mro: local (assigned)
+    function mro
+      cls: local (parameter, referenced)
+      getattr: global implicit (referenced)
+      int: global implicit (referenced)
+      object: global implicit (referenced)
+      str: global implicit (referenced)
+      type: global implicit (referenced)
+  class S
+    __slots__: local (assigned)
+  class D
+    __slots__: local (assigned)
+  class S2
+    __slots__: local (assigned)
+qualnames: A, B, C, D, M, M.mro, M2, M2.mro, P, S, S2

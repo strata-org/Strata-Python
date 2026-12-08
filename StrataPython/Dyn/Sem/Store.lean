@@ -86,8 +86,9 @@ def ClassMro.isReadying {V : Type} : ClassMro V → Bool
   | .readying => true
   | .c3 _ | .custom _ | .failed => false
 
-/-- Whether a class whose MRO is `old` may get the MRO `new`: only from `readying`, to a state
-other than `readying`. -/
+/-- Whether `classSetMro` may finish a class whose MRO is `old` with the MRO `new`: only from
+`readying`, to a state other than `readying`.  A write to `__bases__` replaces a finished MRO with
+`classSetMroState` instead. -/
 def ClassMro.finishes {V : Type} (old new : ClassMro V) : Bool := old.isReadying && !new.isReadying
 
 /-- A class made by `__build_class__` or by a module's builder.  Its metaclass is the object's
@@ -97,8 +98,10 @@ structure ClassObj where
   qualname : String
   module : String
   bases : Array Value
-  /-- Its method resolution order after the class itself, written at most once after its
-  allocation, from `readying`. -/
+  /-- Its method resolution order after the class itself.  It is set when the class is allocated,
+  except for a class whose metaclass has its own `mro()`: that class is `readying` until
+  `classSetMro` finishes it once, when the `mro()` call returns or raises.  After that, only a write
+  to the class's own `__bases__` changes it. -/
   mro : ClassMro Value
   /-- Its namespace: a dict object, which no rule hands to Python code (`C.__dict__` is a
   mappingproxy over it). A piece that makes a class puts into it, or gaps, the entries that
@@ -143,10 +146,29 @@ structure ClassObj where
   the model knows. `none` means that the model doesn't know it, so two `none`s are no evidence that
   two classes agree. -/
   weakrefs : Option Bool := none
+  /-- How many running writes to a class's `__bases__` have this class in the MRO of one of their
+  new bases. A write that would change this class's MRO meanwhile gaps. It is not Python state. -/
+  newBaseOf : Nat := 0
+  /-- How many classes with this class as a base are in their metaclass's own `mro()` call at their
+  creation, before `type.__new__` links them under their bases. A write to this class's `__bases__`
+  meanwhile gaps. It is not Python state. -/
+  readyingSubclasses : Nat := 0
+  /-- The class whose running write to `__bases__` holds this class, if one does; a class's own
+  write holds it while that write runs. It keeps that class rather than a flag, so that a write that
+  also holds other classes can tell the classes that it holds from those that another write holds.
+  It is not Python state. -/
+  basesWrite : Option Value := none
+  /-- How many reasons there are why CPython's write to this class may not reach the method cache
+  of a class below it: each is a write to `__bases__` of a class below it, during which Python code
+  may have given that class CPython's method-cache tag through its new bases, while its lookups
+  walked its old MRO. Every write to this class's namespace meanwhile gaps: an attribute write, a
+  read of its never-set `__annotations__`, which writes the namespace, and a module port's write of
+  its `__module__` or `__doc__`. It is not Python state. -/
+  cacheCuts : Nat := 0
 
 instance : Inhabited ClassObj :=
   ⟨⟨"", "", "", #[], .c3 #[], 0, .none, true, #[], false, #[], false,
-  false, none, false, .allowed, false, [], #[], none⟩⟩
+  false, none, false, .allowed, false, [], #[], none, 0, 0, none, 0⟩⟩
 
 /-- The code of a translated function, with its cells bound in, and the defaults that its calls
 pass to it.  The defaults exist only in the constructor whose code takes them. -/

@@ -1,0 +1,13 @@
+--- stdout 73
+TypeError can't apply this __setattr__ to MU object
+['K', 'U', 'object']
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+MU = <class 'MU'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'

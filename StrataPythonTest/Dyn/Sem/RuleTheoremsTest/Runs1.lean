@@ -248,6 +248,76 @@ info: StrataPython.Dyn.Sem.Value.str
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.classLinks(0) ^err.0()"
 
+-- A write to `__bases__` changes a class's bases, its finished MRO, its mark and its counts; an
+-- unfinished MRO on either side, a count below 0 and a built-in type are refused.
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.int)],
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "custom", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.tuple
+          #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.int),
+            StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]],
+    StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.int 1, StrataPython.Dyn.Sem.Value.int 2,
+    StrataPython.Dyn.Sem.Value.int 3]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(0) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write to the class 3 from or to an unfinished MRO" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(1) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write to the class 3 from or to an unfinished MRO" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(2) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a count of running __bases__ writes below 0 for the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(3) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(4) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write to the class 3 from or to an unfinished MRO" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(5) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(6) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(7) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(8) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(9) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a __bases__ write over the class R, whose layout the model doesn't know, is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(10) ^err.0()"
+/--
+info: fault: Strata.Dyn.Exec.Fault.gap
+  "a __bases__ write whose layout check reads an unknown weak-reference flag is not modelled yet"
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(11) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a count of classes in their mro() call below 0 for the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(12) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(13) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(14) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a count of method-cache cuts below 0 for the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(15) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(16) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.basesPrims(17) ^err.0()"
+
 -- A built-in type keeps no links, so it can't be linked under a base.
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
 #guard_msgs in

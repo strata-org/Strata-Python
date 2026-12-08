@@ -97,6 +97,7 @@ public environment PyT extends Py where
   insn mroWrites (k : base.Int) (^err (exc : Value)) : Value
   insn mroWriteOld (c : Value) (^err (exc : Value)) : Value
   insn classLinks (k : base.Int) (^err (exc : Value)) : Value
+  insn basesPrims (k : base.Int) (^err (exc : Value)) : Value
   insn dictWalkSub (k : base.Int) (^err (exc : Value)) : Value
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
   insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
@@ -711,6 +712,103 @@ public def classLinks (k : Int) (err : Target E [Value]) : Sem ε E Value :=
       out := out ++ s!"{cd.name} [{" ".intercalate subs}] {flag cd.weakrefs}; "
     let w ← Builtins.weakrefsOf #[s, a] true
     pure (Value.ofString s!"{out}weakrefsOf (S, A) with __slots__: {flag w}")
+    : PyM σ .writes false Value)
+
+/-- The primitives of a write to `__bases__`, on a new class `R` over `object` whose MRO is `mro`:
+`k = 0` writes `R`'s bases, its finished MRO, its mark and its three counts, and reads them back;
+`1` and `2` write an MRO from a readying one and to a readying one; `3` takes 1 from a count of 0
+of running writes; `4` writes the bases of the built-in `int`; `5` writes a failed MRO; `6` and `7`
+write the MRO and the count of `int`; `8` and `9` write the MRO and the count of a dict; `10` and
+`11` read the layout facts of `R`, which no `weakrefs` flag gives; `12` takes 1 from a count of 0
+of classes in their `mro()` call, and `13` and `14` write that count for `int` and for a dict;
+`15` takes 1 from a count of 0 of method-cache cuts, and `16` and `17` write that count for `int`
+and for a dict. -/
+@[dyn_sem PyT.basesPrims, expose]
+public def basesPrims (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    let object := Value.builtin .object
+    let mk (mro : ClassMro Value) : PyM σ .writes false Value := do
+      PyPure.allocObj (.builtin .type) (.cls
+        { name := "R", qualname := "R", «module» := "m", bases := #[object], mro,
+          ns := ← PyPure.allocDict, solidBase := object })
+    if k == 1 then
+      PyWrites.classSetMroState (← mk .readying) (.c3 #[object])
+      return Value.none
+    if k == 2 then
+      PyWrites.classSetMroState (← mk (.c3 #[object])) .readying
+      return Value.none
+    if k == 3 then
+      PyWrites.classCountNewBase (← mk (.c3 #[object])) false
+      return Value.none
+    if k == 4 then
+      PyWrites.classSetBases (.builtin .int) #[object]
+      return Value.none
+    if k == 5 then
+      PyWrites.classSetMroState (← mk (.c3 #[object])) .failed
+      return Value.none
+    if k == 6 then
+      PyWrites.classSetMroState (.builtin .int) (.c3 #[object])
+      return Value.none
+    if k == 7 then
+      PyWrites.classCountNewBase (.builtin .int) true
+      return Value.none
+    if k == 8 then
+      PyWrites.classSetMroState (← PyPure.allocDict) (.c3 #[object])
+      return Value.none
+    if k == 9 then
+      PyWrites.classCountNewBase (← PyPure.allocDict) true
+      return Value.none
+    if k == 10 then
+      Builtins.checkLayoutKnown #[← mk (.c3 #[object]), object]
+      return Value.none
+    if k == 11 then
+      discard <| Builtins.layoutFlags (← mk (.c3 #[object]))
+      return Value.none
+    if k == 12 then
+      PyWrites.classCountReadying (← mk (.c3 #[object])) false
+      return Value.none
+    if k == 13 then
+      PyWrites.classCountReadying (.builtin .int) true
+      return Value.none
+    if k == 14 then
+      PyWrites.classCountReadying (← PyPure.allocDict) true
+      return Value.none
+    if k == 15 then
+      PyWrites.classCountCacheCut (← mk (.c3 #[object])) false
+      return Value.none
+    if k == 16 then
+      PyWrites.classCountCacheCut (.builtin .int) true
+      return Value.none
+    if k == 17 then
+      PyWrites.classCountCacheCut (← PyPure.allocDict) true
+      return Value.none
+    let r ← mk (.c3 #[object])
+    PyWrites.classSetBases r #[.builtin .int]
+    PyWrites.classSetMroState r (.custom #[.builtin .int, object])
+    PyWrites.classMarkWrite r (some r)
+    PyWrites.classCountNewBase r true
+    PyWrites.classCountNewBase r true
+    PyWrites.classCountNewBase r false
+    PyWrites.classCountReadying r true
+    PyWrites.classCountReadying r true
+    PyWrites.classCountReadying r true
+    PyWrites.classCountReadying r false
+    PyWrites.classCountCacheCut r true
+    PyWrites.classCountCacheCut r true
+    PyWrites.classCountCacheCut r false
+    PyWrites.classCountCacheCut r true
+    PyWrites.classCountCacheCut r true
+    let some rd ← Proto.classData? r | return Value.ofString "not a class"
+    let mro : Value := match rd.mro with
+      | .c3 t => .tuple #[.ofString "c3", .tuple t]
+      | .custom t => .tuple #[.ofString "custom", .tuple t]
+      | .readying => .ofString "readying"
+      | .failed => .ofString "failed"
+    let marked := match rd.basesWrite with
+      | some w => w == r
+      | none => false
+    pure (Value.tuple #[.tuple rd.bases, mro, .bool marked, .int rd.newBaseOf,
+      .int rd.readyingSubclasses, .int rd.cacheCuts])
     : PyM σ .writes false Value)
 
 /-- A signature for the binder's tests. -/
@@ -2360,7 +2458,7 @@ def ptEffect : String → Effects.Level
   | "pt.oldPrims" | "pt.frozenSeal" | "pt.nativeDepth" | "pt.nativeGapped" | "pt.nextView" | "pt.setUpdateSub" | "pt.classDescr" | "pt.startCheck" | "pt.hooks" | "pt.partHooks" | "pt.staticDescr" | "pt.heapAttrs" | "pt.dictProxyCase" | "pt.viewOps" | "pt.viewBare" | "pt.cTypeStep" | "pt.stubHooks" | "pt.stubIssubclass" => .writes
   | "pt.sequenceCheckProxy" => .writes
   | "pt.callableOpaque" | "pt.callableTpNew" => .reads
-  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" => .writes
+  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" | "pt.basesPrims" => .writes
   | "pt.frozenWalk" | "pt.frozenMerge" | "pt.subclassOps" => .calls
   | "pt.subclassContainers" | "pt.seqSlotSub" | "pt.seqSlotCleared" | "pt.strSetSubOps" | "pt.callInst" | "pt.callLevelStep" | "pt.resumeCase" | "pt.resumeDirect" | "pt.resumeNoFit"
   | "pt.foreignIter" | "pt.foreignLen" | "pt.strSubIter" | "pt.iterBounds" | "pt.zipNext"

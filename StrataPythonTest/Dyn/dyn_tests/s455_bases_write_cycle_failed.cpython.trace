@@ -1,0 +1,15 @@
+--- stdout 90
+ValueError no
+TypeError a __bases__ item causes an inheritance cycle
+['C', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+keep = [<class 'X'>]

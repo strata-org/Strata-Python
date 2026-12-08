@@ -1,0 +1,25 @@
+module top
+  AttributeError: global implicit (referenced)
+  C: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  N: local (assigned, referenced)
+  O1: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  flag: local (assigned)
+  i: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+    mro: local (assigned)
+    function mro
+      AttributeError: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      flag: global implicit (referenced)
+      i: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class O1
+  class N
+  class C
+qualnames: C, Meta, Meta.mro, N, O1

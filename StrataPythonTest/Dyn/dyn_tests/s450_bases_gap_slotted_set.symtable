@@ -1,0 +1,12 @@
+module top
+  C: local (assigned, referenced)
+  S1: local (assigned, referenced)
+  S2: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  class S1
+    __slots__: local (assigned)
+  class S2
+    __slots__: local (assigned)
+  class C
+qualnames: C, S1, S2

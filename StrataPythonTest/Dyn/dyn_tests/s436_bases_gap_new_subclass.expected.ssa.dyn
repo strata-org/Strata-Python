@@ -1,0 +1,409 @@
+module s436_bases_gap_new_subclass {
+  func @|s436_bases_gap_new_subclass.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s436_bases_gap_new_subclass")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.1 : py.Value = py.strLit("go")
+      %bool.0 : py.Value = py.boolLit(false)
+      %str.2 : py.Value = py.strLit("made")
+      %none.1 : py.Value = py.noneLit
+      %dict.0 : py.Value = py.mkDict(%str.1, %bool.0, %str.2, %none.1) ^propagate.0()
+      %state.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "state")
+      %set.2 : base.Unit = base.refSet[py.Value](%state.cell.0, %dict.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s436_bases_gap_new_subclass.M.<body>|, "<body>", "s436_bases_gap_new_subclass")
+      %str.3 : py.Value = py.strLit("M")
+      %type.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "type") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3, %type.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %M.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %M.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "M")
+      %set.3 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s436_bases_gap_new_subclass.B.<body>|, "<body>", "s436_bases_gap_new_subclass")
+      %str.4 : py.Value = py.strLit("B")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.4)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %B.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "B")
+      %set.4 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s436_bases_gap_new_subclass.A.<body>|, "<body>", "s436_bases_gap_new_subclass")
+      %str.5 : py.Value = py.strLit("A")
+      %B.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "B") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.5, %B.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "A")
+      %set.5 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s436_bases_gap_new_subclass.C.<body>|, "<body>", "s436_bases_gap_new_subclass")
+      %str.6 : py.Value = py.strLit("C")
+      %A.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "A") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.6, %A.1)
+      %str.7 : py.Value = py.strLit("metaclass")
+      %M.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "M") ^propagate.0()
+      %kwargs.3 : py.Value = py.mkKwargs(%str.7, %M.1)
+      %C.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "C")
+      %set.6 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %bool.1 : py.Value = py.boolLit(true)
+      %state.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "state") ^propagate.0()
+      %str.8 : py.Value = py.strLit("go")
+      %store.0 : base.Unit = py.setItem(%state.0, %str.8, %bool.1) ^propagate.0()
+      %B.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "B") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%B.2)
+      %C.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "C") ^propagate.0()
+      %__bases__.0 : base.Unit = py.setAttr(%C.1, "__bases__", %tuple.4) ^propagate.0()
+      %state.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "state") ^propagate.0()
+      %str.9 : py.Value = py.strLit("made")
+      %item.0 : py.Value = py.getItem(%state.1, %str.9) ^propagate.0()
+      %D.cell.0 : base.Ref(py.Value) = py.globalCell("s436_bases_gap_new_subclass", "D")
+      %set.7 : base.Unit = base.refSet[py.Value](%D.cell.0, %item.0)
+      %print.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "print") ^propagate.0()
+      %C.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "C") ^propagate.0()
+      %__mro__.0 : py.Value = py.attr(%C.2, "__mro__") ^propagate.0()
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %list.0 : py.Value = py.listComp(%__mro__.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.1 : py.Value):
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %k.2 : py.Value = py.requireDefined(%item.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.2()
+              %__name__.0 : py.Value = py.attr(%k.2, "__name__") ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.0)
+              ret(%ok.0)
+            propagate.2(%exc.0 : py.Value):
+              %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%exc.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.2 : py.Value):
+          %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+          ret(%exc.3)
+      }
+      %tuple.5 : py.Value = py.mkTuple(%list.0)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.5, %kwargs.4) ^propagate.0()
+      %print.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "print") ^propagate.0()
+      %D.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "D") ^propagate.0()
+      %__mro__.1 : py.Value = py.attr(%D.0, "__mro__") ^propagate.0()
+      %k.3 : py.Value = py.undef("k")
+      %k.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%k.3)
+      %list.1 : py.Value = py.listComp(%__mro__.1) ^propagate.0() {
+        each.1(%out.1 : py.ListAcc, %item.2 : py.Value):
+          %append.1 : base.Unit = py.compAppend(%out.1) ^propagate.3() {
+            elt.1():
+              %k.5 : py.Value = py.requireDefined(%item.2, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.4()
+              %__name__.1 : py.Value = py.attr(%k.5, "__name__") ^propagate.4()
+              %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.1)
+              ret(%ok.2)
+            propagate.4(%exc.4 : py.Value):
+              %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+              ret(%exc.5)
+          }
+          %unit.1 : base.Unit = base.unit
+          %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+          ret(%ok.3)
+        propagate.3(%exc.6 : py.Value):
+          %exc.7 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.6)
+          ret(%exc.7)
+      }
+      %tuple.6 : py.Value = py.mkTuple(%list.1)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.1, %tuple.6, %kwargs.5) ^propagate.0()
+      %print.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "print") ^propagate.0()
+      %D.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "D") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%D.1, %tuple.7, %kwargs.6) ^propagate.0()
+      %f.0 : py.Value = py.attr(%call.2, "f") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%f.0, %tuple.8, %kwargs.7) ^propagate.0()
+      %issubclass.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "issubclass") ^propagate.0()
+      %D.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "D") ^propagate.0()
+      %A.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "A") ^propagate.0()
+      %tuple.9 : py.Value = py.mkTuple(%D.2, %A.2)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%issubclass.0, %tuple.9, %kwargs.8) ^propagate.0()
+      %tuple.10 : py.Value = py.mkTuple(%call.3, %call.4)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%print.2, %tuple.10, %kwargs.9) ^propagate.0()
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
+      ret(%ret.0)
+    propagate.0(%exc.8 : py.Value):
+      %exc.9 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.8)
+      ret(%exc.9)
+  }
+  func @|s436_bases_gap_new_subclass.M.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "mro", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("M")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s436_bases_gap_new_subclass.M.mro, "mro", "s436_bases_gap_new_subclass")
+      %str.4 : py.Value = py.strLit("mro")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s436_bases_gap_new_subclass.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s436_bases_gap_new_subclass.B.f, "f", "s436_bases_gap_new_subclass")
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s436_bases_gap_new_subclass.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["B"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s436_bases_gap_new_subclass.A.f, "f", "s436_bases_gap_new_subclass")
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s436_bases_gap_new_subclass.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["A"]]
+    #[py.keywords = [{name = "metaclass", value = "M"}]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s436_bases_gap_new_subclass.M.mro(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %D.0 : py.Value = py.undef("D")
+      %D.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%D.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "M.mro", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("mro")
+      %cls.4 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%cls.4, "__name__") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%str.0, %__name__.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %state.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "state") ^propagate.0()
+      %str.1 : py.Value = py.strLit("go")
+      %item.0 : py.Value = py.getItem(%state.0, %str.1) ^propagate.0()
+      %cond.0 : base.Bool = py.truthy(%item.0) ^propagate.0()
+      branch(%cond.0) ^and.0() ^else.0()
+    and.0():
+      %state.1 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "state") ^propagate.0()
+      %str.2 : py.Value = py.strLit("made")
+      %item.1 : py.Value = py.getItem(%state.1, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %is.0 : py.Value = py.is(%item.1, %none.0)
+      %cond.1 : base.Bool = py.truthy(%is.0) ^propagate.0()
+      branch(%cond.1) ^then.0() ^else.0()
+    then.0():
+      %int.0 : py.Value = py.intLit(1)
+      %state.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "state") ^propagate.0()
+      %str.3 : py.Value = py.strLit("made")
+      %store.0 : base.Unit = py.setItem(%state.2, %str.3, %int.0) ^propagate.0()
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s436_bases_gap_new_subclass.M.mro.D.<body>|, "<body>", "s436_bases_gap_new_subclass")
+      %str.4 : py.Value = py.strLit("D")
+      %cls.6 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.0, %str.4, %cls.6)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %D.1 : py.Value = py.call(%__build_class__.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %D.3 : py.Value = py.requireDefined(%D.1, "D", "UnboundLocalError", "cannot access local variable 'D' where it is not associated with a value") ^propagate.0()
+      %state.3 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "state") ^propagate.0()
+      %str.5 : py.Value = py.strLit("made")
+      %store.1 : base.Unit = py.setItem(%state.3, %str.5, %D.3) ^propagate.0()
+      jump ^join.0()
+    else.0():
+      jump ^join.0()
+    join.0():
+      %type.0 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %cls.8 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%cls.8)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%mro.0, %tuple.2, %kwargs.3) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s436_bases_gap_new_subclass.B.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "B.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("B")
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%str.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s436_bases_gap_new_subclass.A.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "A.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("A")
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%str.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s436_bases_gap_new_subclass.M.mro.D.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["cls"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s436_bases_gap_new_subclass", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("M.mro.<locals>.D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

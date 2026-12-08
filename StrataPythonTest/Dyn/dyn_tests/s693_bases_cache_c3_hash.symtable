@@ -1,0 +1,27 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  K: local (assigned, referenced)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  U: local (assigned, referenced)
+  armed: local (assigned)
+  e: local (assigned, referenced)
+  len: global implicit (referenced)
+  print: global implicit (referenced)
+  seen: local (assigned, referenced)
+  type: global implicit (referenced)
+  class M
+    __hash__: local (assigned)
+    function __hash__
+      K: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      id: global implicit (referenced)
+      seen: global implicit (referenced)
+  class U
+    foo: local (assigned)
+  class A
+  class B
+  class K
+qualnames: A, B, K, M, M.__hash__, U

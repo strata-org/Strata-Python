@@ -1,0 +1,22 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function mro
+      cls: local (parameter, referenced)
+      getattr: global implicit (referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class A
+  class X
+  class C
+qualnames: A, C, M, M.mro, X

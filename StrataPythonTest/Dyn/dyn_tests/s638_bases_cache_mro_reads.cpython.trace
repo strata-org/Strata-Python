@@ -1,0 +1,13 @@
+--- stdout 22
+TypeError refused
+1 2
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+M = <class 'M'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'

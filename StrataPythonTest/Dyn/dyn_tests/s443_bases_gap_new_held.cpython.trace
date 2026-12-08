@@ -1,0 +1,14 @@
+--- stdout 30
+inside
+C
+['C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

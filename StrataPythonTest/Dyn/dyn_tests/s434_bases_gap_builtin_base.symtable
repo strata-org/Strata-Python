@@ -1,0 +1,11 @@
+module top
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  E: local (assigned, referenced)
+  dict: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  class D
+  class C
+  class E
+qualnames: C, D, E

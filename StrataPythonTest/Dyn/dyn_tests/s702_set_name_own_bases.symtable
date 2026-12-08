@@ -1,0 +1,36 @@
+module top
+  C: local (assigned, referenced)
+  E: local (assigned, referenced)
+  ToX: local (assigned)
+  ToY: local (assigned)
+  X: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  class X
+    __init_subclass__: local (assigned)
+    function __init_subclass__
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class Y
+  class ToX
+    __set_name__: local (assigned)
+    function __set_name__
+      X: global implicit (referenced)
+      name: local (parameter)
+      owner: local (parameter, referenced)
+      self: local (parameter)
+  class ToY
+    __set_name__: local (assigned)
+    function __set_name__
+      Y: global implicit (referenced)
+      name: local (parameter)
+      owner: local (parameter, referenced)
+      self: local (parameter)
+  class C
+    ToX: global implicit (referenced)
+    d: local (assigned)
+  class E
+    ToY: global implicit (referenced)
+    d: local (assigned)
+qualnames: C, E, ToX, ToX.__set_name__, ToY, ToY.__set_name__, X, X.__init_subclass__, Y

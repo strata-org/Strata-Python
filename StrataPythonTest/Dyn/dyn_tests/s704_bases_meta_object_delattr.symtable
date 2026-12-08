@@ -1,0 +1,15 @@
+module top
+  K: local (assigned, referenced)
+  MD: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  U: local (assigned, referenced)
+  c: local (assigned, referenced, comp_iter)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class MD
+    __delattr__: local (assigned)
+    object: global implicit (referenced)
+  class U
+  class K
+qualnames: K, MD, U

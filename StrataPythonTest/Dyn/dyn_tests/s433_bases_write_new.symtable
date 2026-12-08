@@ -1,0 +1,34 @@
+module top
+  C: local (assigned, referenced)
+  N: local (assigned, referenced)
+  O: local (assigned, referenced)
+  P: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class O
+  class N
+    __init__: local (assigned)
+    __new__: local (assigned)
+    function __new__
+      args: local (parameter, referenced)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+    function __init__
+      args: local (parameter)
+      self: local (parameter)
+  class P
+    __init__: local (assigned)
+    __new__: local (assigned)
+    function __new__
+      args: local (parameter, referenced)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+    function __init__
+      args: local (parameter)
+      self: local (parameter)
+  class C
+qualnames: C, N, N.__init__, N.__new__, O, P, P.__init__, P.__new__

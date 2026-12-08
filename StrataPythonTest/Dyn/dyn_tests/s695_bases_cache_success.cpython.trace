@@ -1,0 +1,16 @@
+--- stdout 17
+in mro 1
+1
+2 2
+3
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+M = <class 'M'>
+U = <class 'U'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+armed = False

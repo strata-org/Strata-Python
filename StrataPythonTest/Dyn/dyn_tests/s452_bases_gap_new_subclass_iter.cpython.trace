@@ -1,0 +1,17 @@
+--- stdout 35
+before
+['D', 'C', 'B', 'object']
+B
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+state = {'go': True, 'made': <class 'D'>}

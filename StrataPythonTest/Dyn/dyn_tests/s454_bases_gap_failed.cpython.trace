@@ -1,0 +1,15 @@
+--- stdout 35
+ValueError no
+before
+ValueError no
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+keep = [<class 'X'>, <class 'X'>]

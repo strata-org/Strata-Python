@@ -1,0 +1,22 @@
+module top
+  A: local (assigned, referenced)
+  A0: local (assigned, referenced)
+  A1: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  C1: local (assigned, referenced)
+  D: local (assigned, referenced)
+  E: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  class A
+  class B
+  class C
+  class D
+  class A0
+  class A1
+  class C1
+  class E
+qualnames: A, A0, A1, B, C, C1, D, E

@@ -1,0 +1,17 @@
+--- stdout 52
+before
+bound C
+bound C
+bound C
+['C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+Binder = <class 'Binder'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

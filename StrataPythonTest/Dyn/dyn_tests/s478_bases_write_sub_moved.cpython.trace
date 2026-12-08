@@ -1,0 +1,18 @@
+--- stdout 141
+['C', 'B', 'object'] ['B']
+TypeError __bases__ assignment: 'D' deallocator differs from 'object'
+['A1', 'E', 'object'] ['C1', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+A0 = <class 'A0'>
+A1 = <class 'A1'>
+B = <class 'B'>
+C = <class 'C'>
+C1 = <class 'C1'>
+D = <class 'D'>
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'

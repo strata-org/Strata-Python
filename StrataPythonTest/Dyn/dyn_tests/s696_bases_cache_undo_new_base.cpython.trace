@@ -1,0 +1,16 @@
+--- stdout 25
+ValueError stop
+1 20
+3
+1
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+M = <class 'M'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'
+armed = False

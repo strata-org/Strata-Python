@@ -1,0 +1,16 @@
+module
+  T: local (assigned, referenced)
+  tuple: global implicit (referenced)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class T
+  class A
+  class B
+  class C
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

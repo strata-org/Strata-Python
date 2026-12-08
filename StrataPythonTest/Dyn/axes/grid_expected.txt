@@ -3670,6 +3670,7 @@ c_ValueError | agree
 c_Warning | agree
 c_ZeroDivisionError | agree
 call_all | agree
+call_bases_write | agree
 call_bytes_new | agree
 call_callable | agree
 call_callable_iterator | agree

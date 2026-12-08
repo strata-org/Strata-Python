@@ -1,0 +1,17 @@
+--- stdout 96
+TypeError: duplicate base class X
+ValueError: no
+done ['C', 'A', 'object'] ['D', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+D = <class 'D'>
+K = <class 'K'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

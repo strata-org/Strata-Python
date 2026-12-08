@@ -1,0 +1,15 @@
+--- stdout 45
+K.__eq__ runs
+done ['C', 'X', 'Y', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+K = <class 'K'>
+X = <class 'X'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
+loud = False

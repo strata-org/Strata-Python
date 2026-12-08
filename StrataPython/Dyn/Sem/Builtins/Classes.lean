@@ -239,6 +239,10 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
         raiseBuiltin "TypeError" "type() doesn't support MRO entry resolution; use types.new_class()"
   -- `type_new_get_bases`: the metaclass first, then `best_base`, one base at a time.
   let bases := if bases0.isEmpty then #[PyPure.imm (m := m) (.builtin .object)] else bases0
+  -- A running write to a base's `__bases__` computes the new class's MRO again at its end.
+  for b in bases do
+    if let some { basesWrite := some _, .. } ← classData? b then
+      PyPure.gap "a class over a class whose __bases__ write is running is not modelled yet"
   let winner ← calculateMeta mcls bases
   if (← PyPure.identical winner mcls) != .yes then
     PyPure.gap "a class whose metaclass is derived from its bases' is not modelled yet"
@@ -339,15 +343,21 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   -- CPython's `type_new_set_classcell` runs here, before `mro()`; the model fills the `__class__`
   -- cell after `__build_class__` returns.
   -- The class's own `mro()`, which leaves the class failed when it raises.
-  let final ← match own? with
-    | none => pure tail
+  match own? with
+    | none => pure ()
     | some f => do
+      -- The class is linked under its bases only after its `mro()`, so a write to a base's
+      -- `__bases__` meanwhile wouldn't reach it: `typeSetBases` gaps on this count.
+      let counted ← bases.filterM fun b => do return (← classData? b).isSome
+      let uncount : m Unit := do for b in counted do PyWrites.classCountReadying b false
+      for b in counted do PyWrites.classCountReadying b true
       let mro ← tryCatch (customMro f cls mcls tail) fun x => do
+        uncount
         PyNew.classSetMroNew cls .failed
         throw x
+      uncount
       PyNew.classSetMroNew cls mro
       mroRebindGap mcls
-      mro.tailOrGap
   -- A `member` descriptor for each slot, at its index in the instances' layout, which puts the
   -- slots of the classes after this one in the MRO first.  `type_add_members` adds it only when
   -- the namespace has no entry of its name, which the class's `mro()` may have written.
@@ -376,8 +386,10 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
           let note := s!"Error calling __set_name__ on '{← typeName v}' instance {← checkRepr k} in '{shown}'"
           addNoteTo x (PyPure.imm (m := m) (.str (.ofString note)))
           throw x
-  -- The parent's `__init_subclass__` along the installed MRO, with the keywords.
-  match ← lookupMro final.toList "__init_subclass__" with
+  -- The parent's `__init_subclass__`, with the keywords. `super(cls, cls)` reads the class's MRO
+  -- as it is now, which a `__set_name__` may have changed by a write to the class's `__bases__`.
+  let some now ← classData? cls | PyPure.modelInvariant "a class that type.__new__ made is not a class"
+  match ← lookupMro (← now.mro.tailOrGap).toList "__init_subclass__" with
   | some f =>
     -- `super(cls, cls).__init_subclass__`: `super_getattro` binds with no object.
     let g ← descrGetN dispatchDepth f none cls
@@ -420,6 +432,8 @@ def typeAnnotationsGet [PyWrites m V] (cls _args _kwargs : V) : m V := do
     | none =>
       if !cd.nsFollowsCPython then
         PyPure.gap "the __annotations__ of a class whose namespace has none is not modelled yet"
+      -- CPython writes the new dict into the namespace, which its method cache may not see.
+      cacheCutGap cd
       let d ← PyPure.allocDict
       PyWrites.dictSet cd.ns (strKey (m := m) "__annotations__") d none fun _ =>
         PyPure.gap "a namespace key that runs user code"

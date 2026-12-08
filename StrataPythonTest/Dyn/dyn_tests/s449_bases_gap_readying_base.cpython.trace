@@ -1,0 +1,14 @@
+--- stdout 95
+inside
+TypeError __bases__ assignment: 'C' object layout differs from 'A'
+['D', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

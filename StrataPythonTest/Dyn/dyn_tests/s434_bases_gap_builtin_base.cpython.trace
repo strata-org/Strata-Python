@@ -1,0 +1,12 @@
+--- stdout 36
+before
+['C', 'E', 'dict', 'object']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,25 @@
+module
+  armed: local (assigned)
+  seen: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  U: local (assigned, referenced)
+  A: local (assigned, referenced)
+  K: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  len: global implicit (referenced)
+  class M
+    __name__: local (assigned)
+    property: global implicit (referenced)
+    function M.__name__
+      params: cls
+      cls: local (parameter)
+      armed: global implicit (referenced)
+      seen: global implicit (referenced)
+      K: global implicit (referenced)
+  class U
+    foo: local (assigned)
+  class A
+  class K

@@ -1,0 +1,16 @@
+--- stdout 72
+['E', 'A', 'object'] Meta True False
+['F', 'S2', 'object'] ['S2'] False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+D = <class 'D'>
+E = <class 'E'>
+F = <class 'F'>
+Meta = <class 'Meta'>
+S1 = <class 'S1'>
+S2 = <class 'S2'>
+__doc__ = None
+__name__ = '__main__'

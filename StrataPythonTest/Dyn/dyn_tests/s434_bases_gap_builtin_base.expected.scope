@@ -1,0 +1,14 @@
+module
+  D: local (assigned, referenced)
+  dict: global implicit (referenced)
+  C: local (assigned, referenced)
+  E: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class D
+  class C
+  class E
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

@@ -100,6 +100,10 @@ structure ClassData (V : Type) where
   numDundersDeleted : List String := []
   subclasses : Array V := #[]
   weakrefs : Option Bool := none
+  newBaseOf : Nat := 0
+  readyingSubclasses : Nat := 0
+  basesWrite : Option V := none
+  cacheCuts : Nat := 0
 
 /-- Whether the model holds the class's namespace as CPython holds the class's dict, so that a name
 missing there is missing in CPython too, and a write there is CPython's: not a C type, not an
@@ -785,6 +789,22 @@ class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V whe
   classNoteNumDelete : V → String → m Unit
   /-- Move the class `c`'s links from the classes of `old` to those of `new`. -/
   classRelink : V → Array V → Array V → m Unit
+  /-- Set the bases of the class `c`. -/
+  classSetBases : V → Array V → m Unit
+  /-- Set the class of the running write to `__bases__` that holds the class `c`, or clear it
+  (`none`). -/
+  classMarkWrite : V → Option V → m Unit
+  /-- Add 1 to (`true`) or take 1 from (`false`) the count of running writes to `__bases__` whose
+  new bases' MROs hold the class `c`. -/
+  classCountNewBase : V → Bool → m Unit
+  /-- Add 1 to (`true`) or take 1 from (`false`) the count of classes over the class `c` whose
+  metaclass's own `mro()` call at their creation runs. -/
+  classCountReadying : V → Bool → m Unit
+  /-- Add 1 to (`true`) or take 1 from (`false`) the count of reasons why CPython's write to the
+  class `c` may not reach the method cache of a class below it. -/
+  classCountCacheCut : V → Bool → m Unit
+  /-- Replace the finished MRO of the class `c`, as a write to `__bases__` does. -/
+  classSetMroState : V → ClassMro V → m Unit
   /-- Set the `__name__` of the function `f`. -/
   funcSetName : V → String → m Unit
   /-- Set the `__annotations__` of the function `f`; `none` empties it, as CPython's `NULL`. -/
@@ -832,6 +852,12 @@ has an attribute, named by the second argument, that differs from the first argu
 which the generic slot function (`slot_nb_add`) asks before it tries a subclass's reflected dunder
 first. -/
 def methodOverloadedHook : String := "<method_is_overloaded>"
+
+/-- The method name of `type`'s body for a write to a class's `__bases__` through `type`'s own
+`__bases__` descriptor (CPython's `type_set_bases`): `type.__setattr__` calls it with the class as
+`self` and the new value as its one argument.  A call of the descriptor itself resolves to the
+plain name, so it never reaches this body. -/
+def typeSetBasesHook : String := "<a write to a class's __bases__>"
 
 /-- The method name under which a piece gives the body of the getset `name` of a dict view's class
 (`mapping`): the value that reading it on an instance gives.  A call of the getset descriptor

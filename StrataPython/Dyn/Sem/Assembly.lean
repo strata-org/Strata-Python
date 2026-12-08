@@ -8,6 +8,7 @@ public import StrataPython.Dyn.Sem.Concrete
 public import StrataPython.Dyn.Sem.Proto.Calls
 public import StrataPython.Dyn.Sem.Proto.Repr
 public import StrataPython.Dyn.Sem.Builtins.Classes
+public import StrataPython.Dyn.Sem.Builtins.BasesWrite
 public import StrataPython.Dyn.Sem.Builtins.Dunders
 public import StrataPython.Dyn.Sem.Builtins.Exceptions
 public import StrataPython.Dyn.Sem.Builtins.Iter
@@ -126,7 +127,8 @@ def opsImpls : Impls where
     | .function, "<getset __annotations__>" => some fun {_} {_} [_] [_] => Builtins.funcAnnotationsGet
     | .type, "<getset __annotations__>" => some fun {_} {_} [_] [_] => Builtins.typeAnnotationsGet
     | t, name =>
-      if t.info.mro.contains .BaseException then excImpl t name
+      if t == .type && name == typeSetBasesHook then some fun {_} {_} [_] [_] => Builtins.typeSetBases
+      else if t.info.mro.contains .BaseException then excImpl t name
       else ((Builtins.iterImpl t name).orElse fun _ => Builtins.stringImpl t name).orElse fun _ =>
         Builtins.dunderImpl t name
 
@@ -171,17 +173,17 @@ def Assembly.implsWith (t : ModelTable) : Impls :=
   Assembly.impls.join (Modules.modelImports t.modules)
 
 /-- The keys that two of `parts` both fill: the built-in functions, the names of every built-in
-type's attribute table, the hooks `typeGetItemHook`, `unionArgsHook` and `methodOverloadedHook`,
-and the getset hook
-(`getsetHook`) of every getset of those tables.  A native
-function's key and a module's import hook (`importHook`) belong to the piece that makes them,
-since their names can't be listed here. -/
+type's attribute table, the hooks `typeGetItemHook`, `typeSetBasesHook`, `unionArgsHook` and
+`methodOverloadedHook`, and the getset hook (`getsetHook`) of every getset of those tables.  A
+native function's key and a module's import hook (`importHook`) belong to the piece that makes
+them, since their names can't be listed here. -/
 def Impls.overlaps (parts : List Impls) : List String :=
   let count (f : Impls → Bool) := (parts.filter f).length
   let fns := Builtin.allConstants.toList.filterMap fun b =>
     if count (fun p => (p.function b).isSome) > 1 then some b.info.name else none
   let keys := Builtin.allConstants.toList.flatMap (fun t => t.ownNames.toList.map (t, ·.1)) ++
-    [(.type, typeGetItemHook), (.object, unionArgsHook), (.type, methodOverloadedHook)] ++
+    [(.type, typeGetItemHook), (.type, typeSetBasesHook), (.object, unionArgsHook),
+      (.type, methodOverloadedHook)] ++
     Builtin.allConstants.toList.flatMap fun t =>
       (t.ownNames.toList.filter (·.2 == .getset)).map fun (n, _) => (t, getsetHook n)
   let methods := keys.filterMap fun (t, n) =>

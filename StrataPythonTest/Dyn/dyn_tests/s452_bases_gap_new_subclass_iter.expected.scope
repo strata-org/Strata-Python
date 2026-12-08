@@ -1,0 +1,47 @@
+module
+  state: local (assigned, referenced)
+  R: local (assigned)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  B: local (assigned, referenced)
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  D: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  class R
+    __init__: local (assigned)
+    __iter__: local (assigned)
+    function R.__init__
+      params: self, items, cls
+      self: local (parameter, referenced)
+      items: local (parameter, referenced)
+      cls: local (parameter, referenced)
+    function R.__iter__
+      params: self
+      self: local (parameter, referenced)
+      state: global implicit (referenced)
+      type: global implicit (referenced)
+      iter: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      R: global implicit (referenced)
+      type: global implicit (referenced)
+  class B
+    f: local (assigned)
+    function B.f
+      params: self
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class C
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

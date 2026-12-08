@@ -1,0 +1,26 @@
+--- stdout 450
+GenericAlias TypeError mro() returned base with unsuitable layout ('types.GenericAlias')
+['C', 'A', 'object'] ['A']
+UnionType TypeError mro() returned base with unsuitable layout ('types.UnionType')
+['C', 'A', 'object'] ['A']
+_tuplegetter TypeError mro() returned base with unsuitable layout ('collections._tuplegetter')
+['C', 'A', 'object'] ['A']
+D TypeError mro() returned base with unsuitable layout ('types.UnionType')
+['D', 'S', 'object'] ['S']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+M2 = <class 'M2'>
+NamedTuple = <function object>
+P = <class 'P'>
+S = <class 'S'>
+S2 = <class 'S2'>
+__doc__ = None
+__name__ = '__main__'
+x = <class '_tuplegetter'>

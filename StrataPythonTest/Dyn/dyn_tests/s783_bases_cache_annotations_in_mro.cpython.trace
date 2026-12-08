@@ -1,0 +1,16 @@
+--- stdout 18
+miss1
+miss2
+miss3
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Meta = <class 'Meta'>
+N = <class 'N'>
+O1 = <class 'O1'>
+__doc__ = None
+__name__ = '__main__'
+flag = False
+i = <C object>

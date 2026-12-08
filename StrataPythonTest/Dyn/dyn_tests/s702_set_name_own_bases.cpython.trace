@@ -1,0 +1,16 @@
+--- stdout 51
+X hook C
+['C', 'X', 'object']
+['E', 'Y', 'object']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+E = <class 'E'>
+ToX = <class 'ToX'>
+ToY = <class 'ToY'>
+X = <class 'X'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'

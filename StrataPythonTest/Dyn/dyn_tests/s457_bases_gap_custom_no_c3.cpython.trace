@@ -1,0 +1,15 @@
+--- stdout 35
+mro C
+before
+mro C
+['C', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

@@ -468,10 +468,18 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
       PyPure.gap "an instance dict whose keys run user code is not modelled yet"
     if r.isNone then noAttr
 
+/-- A gap when CPython's write to the class `cd` may not reach the method cache of a class below
+it (`cd.cacheCuts`, which a write to `__bases__` counts): CPython may then keep finding the old
+value on that class, while the model finds the new one. -/
+def cacheCutGap [PyPure m V] (cd : ClassData V) : m Unit := do
+  if cd.cacheCuts > 0 then
+    PyPure.gap "an attribute write that CPython's method cache may not see is not modelled yet"
+
 /-- An attribute write or deletion on the class `cls`, as `type.__setattr__` does it: an immutable
 type refuses, and a built-in type that isn't immutable gaps; a class whose namespace the model
-doesn't hold as CPython's dict (`ClassData.nsFollowsCPython`) gaps, and so does a name that the
-model doesn't follow there; else the namespace. -/
+doesn't hold as CPython's dict (`ClassData.nsFollowsCPython`) gaps; `type`'s own `__bases__`
+descriptor runs `type_set_bases`; a name that the model doesn't follow there gaps, and so does a
+class whose writes CPython's method cache may not see (`cacheCutGap`); else the namespace. -/
 def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Unit := do
   match ← PyPure.immView cls with
   | some (.builtin b) =>
@@ -488,6 +496,19 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
   noMroImplicitGap "write or deletion" name cls
   -- `type.__setattr__` is the generic write on the class: a data descriptor of the metaclass first.
   if let some d ← lookupType (← PyReads.classOf cls) name then
+    -- `type`'s own `__bases__` runs `type_set_bases`, whose body is the method table's
+    -- (`typeSetBasesHook`); its `check_set_special_type_attr` refuses a deletion first.
+    if (← PyPure.immView d) matches some (.descr .type "__bases__" .getset) then
+      -- When the metaclass may write its classes by `object`'s own write (`objectHookOnMeta`),
+      -- CPython may refuse this write with hackcheck's TypeError, but `setAttr` takes those hooks
+      -- for `type`'s own and comes here (`docs/PythonToDyn.md` §13.5).
+      if ← objectHookOnMeta (← PyReads.classOf cls) then
+        PyPure.gap "a __bases__ write on a class whose metaclass may use object's own write is not modelled yet"
+      let some x := val |
+        raiseBuiltin "TypeError" s!"cannot delete '__bases__' attribute of immutable type '{← classTpName cls}'"
+      discard <| PyCalls.callBuiltin (PyPure.imm (m := m) (.bound cls .type typeSetBasesHook .getset))
+        (PyPure.imm (m := m) (.tuple #[x])) (← PyPure.allocDict)
+      return
     -- `type`'s own `__annotations__` writes the class's namespace, as the code below does.
     if (← isDataDescr d) && !((← PyPure.immView d) matches some (.descr .type "__annotations__" _)) then
       PyPure.gap "a class attribute write through the metaclass's data descriptor is not modelled yet"
@@ -504,6 +525,7 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
   | .failed =>
     if name.length > 4 && name.startsWith "__" && name.endsWith "__" then
       PyPure.gap "a write of a special attribute to a class whose mro() raised is not modelled yet"
+  cacheCutGap cd
   let k := strKey (m := m) name
   match val with
   | some x => PyWrites.dictSet cd.ns k x none fun _ => PyPure.gap "a namespace key that runs user code"

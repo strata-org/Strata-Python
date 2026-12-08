@@ -4158,7 +4158,18 @@ is recorded as caught.
   `__set_name__` and `__init_subclass__`; instances made by `object.__new__`; `super`,
   `property`, `classmethod`, `staticmethod` and `isinstance`. A write or a deletion of a class's
   `__new__` after its creation stops with a gap: it changes the class's `tp_new` by rules that
-  depend on the class's history, so a class's creation decides its `tp_new` in the model.
+  depend on the class's history, so in the model a class's `tp_new` is set only at its creation;
+  a write to its `__bases__` keeps the class's `__new__` as CPython finds it, or stops with a gap.
+  A write to the `__bases__` of a class without subclasses checks the new bases and computes the
+  new MRO as CPython does; on a class with subclasses it stops with a gap, and so it does where the
+  metaclass may write the class by `object`'s own `__setattr__` or `__delattr__`, and where a class
+  of the new MRO has a namespace key whose type isn't `str`, since CPython's update of the class's
+  slots may run that key's `__eq__`. The metaclass's own
+  `mro()` may give the class CPython's method-cache tag through its new bases only, so CPython's
+  writes to the classes of its old MRO may then not reach the class's cache. So from the call of
+  such an `mro()` until the `__bases__` write ends, and for good if that write raised, a write to
+  the namespace of a class of the old MRO stops with a gap: an attribute write, or a read of its
+  never-set `__annotations__`, which writes the namespace.
   A class whose methods use `__class__` or `super()` stops with a gap when a metaclass other
   than `type` makes it, or when the cell is read while the class is created (§6.7).
 - Attributes: descriptors, instance dicts and slots, and a user `__getattribute__`,
@@ -4427,6 +4438,14 @@ These give a wrong result. Each is pinned by a program of the differential test 
   The model writes or deletes as the target's own write does. Pinned by
   `s595_object_setattr_on_class`, `s597_object_delattr_on_class`, `s598_type_setattr_on_instance`
   and `s599_type_delattr_on_instance`.
+- A write of a special method's name to a class, such as `D.__delattr__ = f`, where a class of
+  `D`'s MRO has a namespace key whose own `__eq__` is user code, such as an instance of a `str`
+  subclass with the hash of `"__setattr__"`. CPython then looks up `__setattr__` and `__delattr__`,
+  the two names of the slot that `__delattr__` fills, along `D`'s MRO, and the key's `__eq__` runs.
+  The model looks up neither name along `D`'s MRO, so the key's `__eq__` doesn't run. The creation
+  of a class `D` whose base has such a key gives the same wrong result, because CPython looks up the
+  name of each of `D`'s slots along `D`'s MRO, `__setattr__` among them. Pinned by
+  `s780_special_write_ns_key_known` and `s781_class_create_ns_key_known`.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was
@@ -4452,6 +4471,14 @@ same loop with the plain step only.
 
 Most of an attribute read's cost is per class of the MRO: three namespace lookups of a `str` key
 for each class, about 5 µs a class. The cost of `o.x = i` is in the table of loop costs below.
+
+Each class keeps the list of its subclasses that CPython keeps in `tp_subclasses`, and keeping it
+never scans the whole object store. Making N subclasses of one base adds their links in time linear
+in N. A write to a class's `__bases__` moves the class from its old bases' lists to its new bases'
+lists, in time at most linear in their length, where CPython's removal takes constant time. Each
+list also keeps the subclasses that the program can no longer reach, which CPython drops when its
+garbage collector frees them. `StrataPythonTest/Dyn/Sem/LinkScaleTest.lean` checks, with
+`DYN_SCALE_TIME=1`, that adding and removing links takes time linear in their number.
 
 `StrataPythonTestExtra/SemLoopsTest.lean` runs eight loops (`print`, a `try` whose `except`
 catches, `l += [i]`, `d[i] = i`, `del d[i]`, `o.x = i`, a call of a Python function and a list

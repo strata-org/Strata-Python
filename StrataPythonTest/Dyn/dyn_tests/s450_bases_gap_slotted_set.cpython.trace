@@ -1,0 +1,12 @@
+--- stdout 29
+before
+['C', 'S2', 'object']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S1 = <class 'S1'>
+S2 = <class 'S2'>
+__doc__ = None
+__name__ = '__main__'

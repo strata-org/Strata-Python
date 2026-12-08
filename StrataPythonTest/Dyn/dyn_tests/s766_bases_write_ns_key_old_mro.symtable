@@ -1,0 +1,25 @@
+module top
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  X: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  loud: local (assigned)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  class K
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    function __hash__
+      hash: global implicit (referenced)
+      self: local (parameter)
+    function __eq__
+      loud: global implicit (referenced)
+      other: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+  class B
+  class C
+qualnames: B, C, K, K.__eq__, K.__hash__

@@ -1,0 +1,30 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  K: local (assigned, referenced)
+  K2: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  c: local (assigned, referenced, comp_iter)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __new__: local (assigned)
+    object: global implicit (referenced)
+  class B
+    __new__: local (assigned)
+    function __new__
+      __class__: free (referenced)
+      args: local (parameter)
+      cls: local (parameter, referenced)
+      super: global implicit (referenced)
+  class K
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+  class K2
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+qualnames: A, B, B.__new__, K, K.__init__, K2, K2.__init__

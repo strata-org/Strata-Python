@@ -1,0 +1,38 @@
+module
+  import dataclass: member dataclass of dataclasses
+  dataclass: local (imported, referenced)
+  flag: global explicit (assigned, declared_global)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  Doc: local (assigned)
+  O1: local (assigned, referenced)
+  N: local (assigned)
+  C: local (assigned, referenced)
+  i: local (assigned, referenced)
+  print: global implicit (referenced)
+  class Meta
+    mro: local (assigned)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      flag: global implicit (referenced)
+      i: global implicit (referenced)
+      AttributeError: global implicit (referenced)
+      print: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      type: global implicit (referenced)
+  class Doc
+    __bool__: local (assigned)
+    function Doc.__bool__
+      params: self
+      self: local (parameter)
+      flag: global explicit (assigned, declared_global)
+      C: global implicit (referenced)
+      N: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      print: global implicit (referenced)
+  class O1
+    __doc__: local (assigned)
+    Doc: global implicit (referenced)
+  class N
+  class C

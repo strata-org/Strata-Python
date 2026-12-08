@@ -1,0 +1,24 @@
+--- stdout 266
+mro C ['A'] []
+write
+mro C ['B'] ['C', 'A', 'object']
+['C', 'B', 'object'] ['B']
+mro C ['Bad'] ['C', 'B', 'object']
+ValueError no
+['C', 'B', 'object'] ['B']
+TypeError mro() returned a non-class ('int')
+['G', 'A', 'object'] ['A']
+['G', 'B', 'A', 'object'] ['A', 'B']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+Bad = <class 'Bad'>
+C = <class 'C'>
+F = <class 'F'>
+G = <class 'G'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

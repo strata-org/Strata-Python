@@ -1,0 +1,36 @@
+module top
+  C: local (assigned, referenced)
+  Doc: local (assigned)
+  Meta: local (assigned, referenced)
+  N: local (assigned)
+  O1: local (assigned, referenced)
+  dataclass: local (imported, referenced)
+  flag: global explicit (assigned, declared_global)
+  i: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+    mro: local (assigned)
+    function mro
+      AttributeError: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      flag: global implicit (referenced)
+      i: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class Doc
+    __bool__: local (assigned)
+    function __bool__
+      C: global implicit (referenced)
+      N: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      flag: global explicit (assigned, declared_global)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class O1
+    Doc: global implicit (referenced)
+    __doc__: local (assigned)
+  class N
+  class C
+qualnames: C, Doc, Doc.__bool__, Meta, Meta.mro, N, O1

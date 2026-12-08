@@ -1,0 +1,16 @@
+module
+  S: local (assigned, referenced)
+  P: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class S
+    __slots__: local (assigned)
+  class P
+  class C
+    __slots__: local (assigned)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

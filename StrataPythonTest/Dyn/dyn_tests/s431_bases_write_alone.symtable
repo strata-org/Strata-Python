@@ -1,0 +1,33 @@
+module top
+  A: local (assigned, referenced)
+  A0: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  c: local (assigned, referenced)
+  e: local (assigned, referenced)
+  isinstance: global implicit (referenced)
+  issubclass: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  class A0
+  class A
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class B
+    f: local (assigned)
+    g: local (assigned)
+    function f
+      self: local (parameter)
+    function g
+      self: local (parameter)
+  class C
+  class Z
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class D
+qualnames: A, A.f, A0, B, B.f, B.g, C, D, Z, Z.f

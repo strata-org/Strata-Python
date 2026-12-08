@@ -1,0 +1,20 @@
+--- stdout 43
+miss1
+raised
+after dataclass
+O1()
+NoneType
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Doc = <class 'Doc'>
+Meta = <class 'Meta'>
+N = <class 'N'>
+O1 = <class 'O1'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+flag = False
+i = <C object>

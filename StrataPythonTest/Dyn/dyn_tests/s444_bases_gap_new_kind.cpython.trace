@@ -1,0 +1,13 @@
+--- stdout 99
+N.__new__ C (1,)
+C
+TypeError object.__new__() takes exactly one argument (the type to instantiate)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+N = <class 'N'>
+O = <class 'O'>
+__doc__ = None
+__name__ = '__main__'

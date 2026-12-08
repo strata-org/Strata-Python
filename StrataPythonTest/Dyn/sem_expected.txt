@@ -826,10 +826,44 @@ s40_len_index | agree
 s41_list_in_mutation | agree
 s429_super_bind_empty_lookup | gap | binding an empty super object is not modelled yet
 s42_list_eq_mutation | agree
+s430_bases_write_errors | agree
+s431_bases_write_alone | agree
+s432_bases_write_mro_alone | agree
+s433_bases_write_new | agree
+s434_bases_gap_builtin_base | gap | a __bases__ write with the built-in base dict is not modelled yet
+s435_bases_gap_descriptor_set | gap | the attribute type.__dict__ is not modelled yet
+s436_bases_gap_new_subclass | gap | a class over a class whose __bases__ write is running is not modelled yet
+s437_bases_gap_instance_dict | gap | a __bases__ write that brings an instance dict from a base other than the best base is not modelled yet
+s438_bases_gap_metaclass | gap | a __bases__ write with a new base whose metaclass is not a base class of the class's metaclass is not modelled yet
+s439_bases_gap_mro_binding | gap | a metaclass's mro whose __get__ runs Python code is not modelled yet
 s43_iadd_iterable | gap | a looping built-in was reached inside an operation
+s440_bases_gap_mro_order | gap | an mro() result that puts a class before one of its subclasses is not modelled yet
+s441_bases_gap_nested_held | gap | a __bases__ write to a class that a running __bases__ write holds is not modelled yet
+s442_bases_gap_nested_newbase | gap | a __bases__ write to a class in the MRO of a new base of a running __bases__ write is not modelled yet
+s443_bases_gap_new_held | gap | an instance creation of a class during a write to its __bases__ is not modelled yet
+s444_bases_gap_new_kind | gap | a __bases__ write that changes how a class's __new__ is found is not modelled yet
+s445_bases_gap_new_nested | gap | a __bases__ write to a class in the MRO of a new base of a running __bases__ write is not modelled yet
+s446_bases_gap_new_owner | gap | a __bases__ write that changes how a class's __new__ is found is not modelled yet
+s447_bases_gap_new_tpbase | gap | a __bases__ write that changes how a class's __new__ is found is not modelled yet
+s448_bases_gap_readying | gap | a __bases__ write to a class whose mro() has not returned yet is not modelled yet
+s449_bases_gap_readying_base | gap | a __bases__ write with a new base whose mro() has not returned yet is not modelled yet
 s44_call_instance | agree
+s450_bases_gap_slotted_set | gap | a __bases__ write that changes the classes with slots of their own in the MRO is not modelled yet
+s451_bases_gap_tuple_subclass | gap | a __bases__ write of an instance of a subclass of tuple is not modelled yet
+s452_bases_gap_new_subclass_iter | gap | a class over a class whose __bases__ write is running is not modelled yet
+s453_bases_gap_subclasses | gap | a __bases__ write on a class with subclasses is not modelled yet
+s454_bases_gap_failed | gap | a __bases__ write to a class whose mro() raised is not modelled yet
+s455_bases_write_cycle_failed | agree
+s456_bases_write_cycle_readying | agree
+s457_bases_gap_custom_no_c3 | gap | a metaclass's own mro() for bases without a C3 order is not modelled yet
+s458_bases_gap_long_chain | gap | a chain of bases longer than the model follows
+s459_bases_gap_readying_subclass | gap | a __bases__ write to a base of a class whose mro() has not returned yet is not modelled yet
 s45_getattr_instance | agree
+s460_bases_write_failed_sub_chain | agree
 s46_super_class | agree
+s476_bases_write_mro_ctype | agree
+s477_bases_write_meta_and_slots | gap | the __dict__ that a user class's namespace holds is not modelled yet
+s478_bases_write_sub_moved | agree
 s479_super_bind_empty_classmethod | gap | the attribute super.__doc__ is not modelled yet
 s47_set_only_descr | agree
 s48_dict_assign | gap | assigning or deleting an instance's __dict__ is not modelled yet
@@ -868,6 +902,9 @@ s633_object_delattr_meta_hooks | gap | object.__delattr__ on a class whose metac
 s634_object_setattr_stale_meta_slot | known | a wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and __delattr__, where the model raises TypeError and CPython writes (docs/PythonToDyn.md §13.5)
 s635_object_delattr_meta_delattr_only | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
 s636_object_setattr_stale_meta_init | known | a wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and __delattr__, where the model calls a class's new __init__ and CPython doesn't (docs/PythonToDyn.md §13.5)
+s637_bases_cache_undo_read | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s638_bases_cache_mro_reads | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s639_bases_cache_inside_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
 s64_contains_none | agree
 s650_reflected_dunder_lookup | agree
@@ -893,7 +930,21 @@ s668_reflected_right_history_gap | gap | a number slot of the class R that CPyth
 s66_type_two_args | agree
 s67_property_setter | agree
 s68_mro_override | gap | an mro() result with other classes than C3's is not modelled yet
+s690_bases_cache_write_above | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s691_bases_cache_delete | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s692_bases_cache_mro_deletes_itself | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s693_bases_cache_c3_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s694_bases_cache_dup_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s695_bases_cache_success | agree
+s696_bases_cache_undo_new_base | agree
+s697_bases_cache_c3_undo | agree
+s698_bases_cache_c3_user_meta | agree
+s699_bases_cache_c3_eq | agree
 s69_del_unset_slot | agree
+s701_bases_cache_c3_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s702_set_name_own_bases | agree
+s703_bases_meta_object_setattr | gap | a __bases__ write on a class whose metaclass may use object's own write is not modelled yet
+s704_bases_meta_object_delattr | gap | a __bases__ write on a class whose metaclass may use object's own write is not modelled yet
 s70_set_nonslot | agree
 s710_c3_error_meta_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s711_c3_error_meta_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
@@ -916,6 +967,12 @@ s744_c3_error_inherited_hash | gap | an MRO error whose message a metaclass's ow
 s745_c3_error_conflict_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s74_getattr_side | agree
 s75_init_subclass_explicit | agree
+s764_bases_write_ns_key_new_base | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
+s765_bases_write_ns_key_own | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
+s766_bases_write_ns_key_old_mro | agree
+s767_bases_write_ns_key_grandbase | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
+s768_bases_write_ns_key_failed | agree
+s769_bases_write_ns_int_key | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
 s76_eq_list_member_user | agree
 s770_meta_mro_del_next_base | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
 s771_meta_mro_del_body_next | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
@@ -925,6 +982,16 @@ s774_meta_mro_write_next_del_len | agree
 s775_meta_mro_del_next_missing | agree
 s776_meta_mro_del_base_next | agree
 s77_depth_margin_600 | agree
+s780_special_write_ns_key_known | known | a wrong result of a special-name write to a class whose MRO holds a namespace key whose own __eq__ is user code, where CPython runs that __eq__ and the model doesn't (docs/PythonToDyn.md §13.5)
+s781_class_create_ns_key_known | known | a wrong result of the creation of a class whose base's namespace has a key whose own __eq__ is user code, where CPython runs that __eq__ and the model doesn't (docs/PythonToDyn.md §13.5)
+s782_bases_cache_annotations_read | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s783_bases_cache_annotations_in_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s784_bases_cache_annotations_hasattr | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s785_bases_cache_annotations_getattr_default | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s786_bases_cache_annotations_super | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s787_bases_cache_annotations_init_subclass | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s788_bases_cache_annotations_set_name | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s789_bases_cache_dataclass_doc | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s78_depth_margin_850 | gap | a C recursion depth over 9000
 s79_nokeys_850 | gap | a C recursion depth over 9000
 s80_keysonly | agree

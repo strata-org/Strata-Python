@@ -1,0 +1,21 @@
+--- stdout 247
+['C', 'D', 'B', 'S', 'object']
+before: 1
+nested write done: ['NB', 'S', 'P', 'object']
+['C', 'D', 'NB', 'S', 'P', 'object']
+after: 1
+fresh class over the same bases: TypeError: object.__new__() takes exactly one argument (the type to instantiate)
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+C2 = <class 'C2'>
+D = <class 'D'>
+M = <class 'M'>
+NB = <class 'NB'>
+P = <class 'P'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'

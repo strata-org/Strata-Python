@@ -1,0 +1,14 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  K: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  U: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class U
+    foo: local (assigned)
+  class A
+  class B
+  class K
+qualnames: A, B, K, U

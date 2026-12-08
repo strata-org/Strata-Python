@@ -1,0 +1,21 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function mro
+      cls: local (parameter, referenced)
+      getattr: global implicit (referenced)
+      r: local (assigned, referenced)
+      type: global implicit (referenced)
+  class A
+  class B
+  class Z
+  class C
+qualnames: A, B, C, M, M.mro, Z

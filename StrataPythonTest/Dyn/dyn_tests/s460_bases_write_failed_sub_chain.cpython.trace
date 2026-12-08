@@ -1,0 +1,21 @@
+--- stdout 133
+ValueError no
+before the write: False True
+during the write: False True
+['X', 'Y', 'Y1', 'Y2', 'object']
+after the write: True False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+U = <class 'U'>
+X = <class 'X'>
+Y = <class 'Y'>
+Y1 = <class 'Y1'>
+Y2 = <class 'Y2'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]
+keep = [<class 'R'>]

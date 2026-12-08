@@ -1,0 +1,20 @@
+--- stdout 79
+mro C
+mro C
+mro D
+mro D
+['C', 'B', 'object']
+['D', 'C', 'B', 'object']
+B False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'M.mro.<locals>.D'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+state = {'go': True, 'made': <class 'M.mro.<locals>.D'>}

@@ -1,0 +1,16 @@
+--- stdout 66
+nested
+nested done
+['C', 'N', 'Z', 'object'] ['N', 'Z', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+M = <class 'M'>
+N = <class 'N'>
+N0 = <class 'N0'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'

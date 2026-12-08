@@ -1,0 +1,18 @@
+module
+  N: local (assigned, referenced)
+  O: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class N
+    __new__: local (assigned)
+    function N.__new__
+      params: cls, *args
+      cls: local (parameter, referenced)
+      args: local (parameter, referenced)
+      print: global implicit (referenced)
+      object: global implicit (referenced)
+  class O
+  class C

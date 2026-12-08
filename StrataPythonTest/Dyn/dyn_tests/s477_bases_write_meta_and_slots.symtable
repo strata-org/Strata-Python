@@ -1,0 +1,24 @@
+module top
+  A: local (assigned, referenced)
+  D: local (assigned, referenced)
+  E: local (assigned, referenced)
+  F: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  S1: local (assigned, referenced)
+  S2: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  isinstance: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+  class A
+  class D
+  class E
+  class S1
+    __slots__: local (assigned)
+  class S2
+    __slots__: local (assigned)
+  class F
+    __slots__: local (assigned)
+qualnames: A, D, E, F, Meta, S1, S2

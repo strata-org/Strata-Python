@@ -1754,7 +1754,9 @@ def setSlotAt (s : Value) (i : Nat) : PyM σ .reads true (SlotAt Value) := do
 
 /-- The payload of a new object with the contents `o`, if its references are objects where
 they must be (a class's namespace). A new class has no subclasses yet: only `classRelink` adds
-links. -/
+links. No running write to `__bases__` holds it or counts it yet, and no class over it is in its
+`mro()` call yet, and no write's cache cut is counted on it: only `classMarkWrite`,
+`classCountNewBase`, `classCountReadying` and `classCountCacheCut` set those marks. -/
 def newPayload : NewObj Value → Option PayloadData
   | .cls c => match c.ns with
     | .obj n => some <| .cls
@@ -1793,7 +1795,9 @@ def classDataOf (c : ClassObj) : ClassData Value :=
     instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
     gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
     tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
-    numDundersDeleted := c.numDundersDeleted, subclasses := c.subclasses, weakrefs := c.weakrefs }
+    numDundersDeleted := c.numDundersDeleted, subclasses := c.subclasses, weakrefs := c.weakrefs, newBaseOf := c.newBaseOf,
+    readyingSubclasses := c.readyingSubclasses, basesWrite := c.basesWrite,
+    cacheCuts := c.cacheCuts }
 
 /-- What the payload `p` is, other than a container. -/
 def viewOf : PayloadData → ObjView Value
@@ -1965,6 +1969,79 @@ def classRelink (c : Value) (old new : Array Value) : PyM σ .writes true Unit :
         | some { payload := .cls _, .. } => modifyPayload id (withLink c add) (by keeps_closures)
         | _ => PyM.failure s!"object {id} is not a class"
       | _ => PyM.failure "a base that is not a class"
+
+/-- Change the class `c` by `f`, as a payload change, unless `check` gives a message for its id and
+fields; that message and any object other than a class are model invariants. -/
+def classModifyChecked (c : Value) (check : ObjId → ClassObj → Option String)
+    (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f)
+    (ht : KeepsTuples f := by keeps_tuples) (hcode : KeepsCode f := by keeps_code) :
+    PyM σ .writes true Unit := do
+  let .obj id := c | PyM.failure "a class that is not an object"
+  match ← (objGet id).lift (by decide) with
+  | some { payload := .cls k, .. } =>
+    if let some msg := check id k then PyM.failure msg
+    modifyPayload id f hf ht hcode
+  | _ => PyM.failure s!"object {id} is not a class"
+
+/-- Change the class `c` by `f`, as a payload change; any object other than a class is a model
+invariant. -/
+def classModify (c : Value) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f)
+    (ht : KeepsTuples f := by keeps_tuples) (hcode : KeepsCode f := by keeps_code) :
+    PyM σ .writes true Unit :=
+  classModifyChecked c (fun _ _ => none) f hf ht hcode
+
+/-- Set the bases of the class `c` to `bases`. -/
+def classSetBases (c : Value) (bases : Array Value) : PyM σ .writes true Unit :=
+  classModify c (fun
+    | .cls k => .cls { k with bases }
+    | p => p) (by keeps_closures)
+
+/-- Set the class of the running write to `__bases__` that holds the class `c` to `w`, or clear it
+(`none`). -/
+def classMarkWrite (c : Value) (w : Option Value) : PyM σ .writes true Unit :=
+  classModify c (fun
+    | .cls k => .cls { k with basesWrite := w }
+    | p => p) (by keeps_closures)
+
+/-- Add 1 to (`up`) or take 1 from the count of the class `c` that `get` reads and `set` writes;
+taking 1 from 0 is a model invariant, whose message names the count as `what`. -/
+def classCount (c : Value) (get : ClassObj → Nat) (set : ClassObj → Nat → ClassObj)
+    (what : String) (up : Bool) : PyM σ .writes true Unit :=
+  classModifyChecked c
+    (fun id k =>
+      if !up && get k == 0 then some s!"a count of {what} below 0 for the class {id}" else none)
+    (fun
+      | .cls k => .cls (set k (if up then get k + 1 else get k - 1))
+      | p => p) (by keeps_closures)
+
+/-- Add 1 to (`up`) or take 1 from the count of running writes to `__bases__` whose new bases'
+MROs hold the class `c`; taking 1 from 0 is a model invariant. -/
+def classCountNewBase (c : Value) (up : Bool) : PyM σ .writes true Unit :=
+  classCount c (·.newBaseOf) (fun k n => { k with newBaseOf := n }) "running __bases__ writes" up
+
+/-- Add 1 to (`up`) or take 1 from the count of classes over the class `c` whose metaclass's own
+`mro()` call at their creation runs; taking 1 from 0 is a model invariant. -/
+def classCountReadying (c : Value) (up : Bool) : PyM σ .writes true Unit :=
+  classCount c (·.readyingSubclasses) (fun k n => { k with readyingSubclasses := n })
+    "classes in their mro() call" up
+
+/-- Add 1 to (`up`) or take 1 from the count of reasons why CPython's write to the class `c` may
+not reach the method cache of a class below it; taking 1 from 0 is a model invariant. -/
+def classCountCacheCut (c : Value) (up : Bool) : PyM σ .writes true Unit :=
+  classCount c (·.cacheCuts) (fun k n => { k with cacheCuts := n }) "method-cache cuts" up
+
+/-- Replace the finished MRO of the class `c` with `mro`, as a write to `__bases__` does: from
+`c3` or `custom` to `c3` or `custom`; any other state on either side is a model invariant, since
+`classSetMro` alone finishes a readying class. -/
+def classSetMroState (c : Value) (mro : ClassMro Value) : PyM σ .writes true Unit :=
+  let finished : ClassMro Value → Bool
+    | .c3 _ | .custom _ => true
+    | .readying | .failed => false
+  classModifyChecked c
+    (fun id k => if !finished k.mro || !finished mro then
+        some s!"an MRO write to the class {id} from or to an unfinished MRO"
+      else none)
+    (withMro mro) (by keeps_closures)
 
 /-- Set the `__annotations__` of the function `f`; `none` empties it. -/
 def funcSetAnnotations (f : Value) (a : Option Value) : PyM σ .writes true Unit :=
@@ -2503,6 +2580,12 @@ calls it knows (`PyCalls.typePlan?`), which meets its law by `hplan`. -/
   classSetName c n q := (Prim.classSetName c n q).relax
   classNoteNumDelete c name := (Prim.classNoteNumDelete c name).relax
   classRelink c o n := (Prim.classRelink c o n).relax
+  classSetBases c b := (Prim.classSetBases c b).relax
+  classMarkWrite c w := (Prim.classMarkWrite c w).relax
+  classCountNewBase c up := (Prim.classCountNewBase c up).relax
+  classCountReadying c up := (Prim.classCountReadying c up).relax
+  classCountCacheCut c up := (Prim.classCountCacheCut c up).relax
+  classSetMroState c t := (Prim.classSetMroState c t).relax
   funcSetName f n := (Prim.funcSetName f n).relax
   stateSet v st := (Prim.stateSet v st).relax
   excSet e p := (Prim.excSet e p).relax

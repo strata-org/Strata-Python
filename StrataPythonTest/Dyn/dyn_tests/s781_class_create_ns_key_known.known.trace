@@ -1,0 +1,12 @@
+--- stdout 7
+made Y
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+X = <class 'X'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

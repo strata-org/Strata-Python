@@ -1,0 +1,15 @@
+--- stdout 42
+TypeError duplicate base class A
+1 2 True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+K = <class 'K'>
+M = <class 'M'>
+U = <class 'U'>
+__doc__ = None
+__name__ = '__main__'
+armed = False
+seen = [1]

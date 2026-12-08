@@ -1,0 +1,21 @@
+--- stdout 215
+A True False
+['C', 'B', 'object'] ['B']
+B B.g False True False True
+AttributeError 'C' object has no attribute 'h'
+['A', 'Z', 'object'] ['C', 'B', 'object'] B
+['D', 'B', 'Z', 'object'] B
+['D', 'A', 'Z', 'object'] A
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+A0 = <class 'A0'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>

@@ -1,0 +1,12 @@
+--- stdout 20
+wrote D.__delattr__
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+K = <class 'K'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

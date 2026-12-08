@@ -1,0 +1,12 @@
+--- stdout 73
+TypeError can't apply this __delattr__ to MD object
+['K', 'U', 'object']
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+MD = <class 'MD'>
+U = <class 'U'>
+__doc__ = None
+__name__ = '__main__'

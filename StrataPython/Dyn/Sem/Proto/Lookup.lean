@@ -676,9 +676,11 @@ is in it (`isSubclass`). For a class whose `mro()` hasn't returned, or raised, C
 `type_is_subtype_base_chain`: whether `b` is on `a`'s chain of `tp_base`s, compared by identity,
 which reads no MRO; a class's `tp_base` is `bestBase` of its bases, as `type_new` sets it. From the
 first class on the chain that has an MRO, the rest of the chain lies in that class's MRO, so the walk
-takes at most as many steps as that MRO holds; a longer chain is a model invariant. Before that
-class, a chain of more than `tpNewFuel` classes without an MRO stops with a gap; no program reaches
-it as of now, since a class whose base has no MRO is never made (its creation stops with a gap). -/
+takes at most as many steps as that MRO holds; a longer chain is a model invariant. A class that a
+running write to its `__bases__` holds has its new bases but still its old MRO, so the walk goes on
+through it as through a class without an MRO. Before the first class with an MRO, a chain of more
+than `tpNewFuel` classes stops with a gap; no program reaches it as of now, since a class whose base
+has no MRO is never made (its creation stops with a gap). -/
 def isSubtypeChain [PyReads m V] (a b : V) : m Bool := do
   let some cd ← classData? a | isSubclass a b
   match cd.mro with
@@ -693,7 +695,8 @@ where
       if (← PyPure.identical c b) == .yes then return true
       let some next ← baseOf c | return false
       inMro n next
-  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, a class without an MRO. -/
+  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, a class without an MRO, or one
+  that a running `__bases__` write holds. -/
   chain : Nat → V → m Bool
     | 0, _ => PyPure.gap "a chain of bases longer than the model follows"
     | n + 1, c => do
@@ -713,12 +716,14 @@ where
     -- `object` ends the chain.
     if bases.isEmpty then return none
     return some (← bestBase bases)
-  /-- The size of the MRO of the class `c`, with `c` itself; `none` while it has none. -/
+  /-- The size of the MRO of the class `c`, with `c` itself; `none` while it has none, and while a
+  running `__bases__` write holds it, since its MRO is then still the one of its old bases. -/
   mroSize? (c : V) : m (Option Nat) := do
     match ← PyPure.immView c with
     | some (.builtin t) => return some (t.info.mro.size)
     | some _ => PyPure.gap "a base that is not a class"
     | none => match ← classData? c with
+      | some { basesWrite := some _, .. } => return none
       | some { mro := .c3 t, .. } | some { mro := .custom t, .. } => return some (t.size + 1)
       | some { mro := .readying, .. } | some { mro := .failed, .. } => return none
       | none => PyPure.gap "a base that is not a class"
@@ -731,6 +736,9 @@ def tpNewOf [PyReads m V] : Nat → V → m (TpNew V)
   | n + 1, c => do
     if let some (.builtin b) ← PyPure.immView c then return .builtin b
     let some cd ← classData? c | PyPure.gap "a base that is not a class"
+    -- While a write to `__bases__` holds the class, its bases are new but its `tp_new` is old.
+    if cd.basesWrite.isSome then
+      PyPure.gap "an instance creation of a class during a write to its __bases__ is not modelled yet"
     -- A class with one base, a C3 MRO and no `__new__` of its own has its base's MRO after
     -- itself and its base as `tp_base`, so it has its base's `tp_new`.
     if let #[b] := cd.bases then

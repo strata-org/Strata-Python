@@ -1,0 +1,10 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  X: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+  class C
+qualnames: A, C

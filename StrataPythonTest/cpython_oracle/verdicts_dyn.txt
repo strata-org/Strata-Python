@@ -314,7 +314,7 @@ test_descr.ClassPropertiesAndMethods.test_meth_class_get | gap | the attribute t
 test_descr.ClassPropertiesAndMethods.test_methods | gap | the attribute method.__func__ is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_mixing_slot_wrappers | agree
 test_descr.ClassPropertiesAndMethods.test_monotonicity | agree
-test_descr.ClassPropertiesAndMethods.test_mutable_bases_catch_mro_conflict | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
+test_descr.ClassPropertiesAndMethods.test_mutable_bases_catch_mro_conflict | gap | a __bases__ write on a class with subclasses is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_mutable_names | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_no_ipow | agree
 test_descr.ClassPropertiesAndMethods.test_object_class | agree
@@ -346,7 +346,7 @@ test_descr.ClassPropertiesAndMethods.test_subclassing_does_not_duplicate_dict_de
 test_descr.ClassPropertiesAndMethods.test_testcapi_no_segfault | gap | import of module _testcapi is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_type___getattribute__ | gap | built-in method type.__getattribute__ is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_uninitialized_modules | gap | import of module types is not modelled yet
-test_descr.ClassPropertiesAndMethods.test_unsubclassable_types | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
+test_descr.ClassPropertiesAndMethods.test_unsubclassable_types | agree
 test_descr.ClassPropertiesAndMethods.test_vicious_descriptor_nonsense | gap | import of module test is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_weakref_segfault | gap | import of module weakref is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_weakrefs | gap | import of module weakref is not modelled yet

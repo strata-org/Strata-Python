@@ -364,6 +364,8 @@ def setOnClass [PyWrites m V] (cls : V) (name : String) (v : V) : m Unit := do
   let some cd ← classData? cls | PyPure.modelInvariant "a port's class that is no class"
   match name with
   | "__module__" | "__doc__" =>
+    -- CPython writes the namespace, which its method cache may not see.
+    cacheCutGap cd
     PyWrites.dictSet cd.ns (strValue (m := m) name) v none fun _ => pure false
   | "__qualname__" =>
     let some q ← strArg? "a class __qualname__" v |
