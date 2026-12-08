@@ -327,6 +327,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
           match cd.mro with
           | .c3 _ | .custom _ => pure ()
           | .readying | .failed => PyPure.gap "a base whose MRO is not finished is not modelled yet"
+          | .reset _ =>
+            PyPure.gap "a class over a class whose __bases__ write is running is not modelled yet"
       -- C3's `TypeError` comes only from `type.mro`, which the class's `mro()` may never call.
       match ← c3Order bases with
       | .ok t => pure t

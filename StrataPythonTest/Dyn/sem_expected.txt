@@ -896,6 +896,7 @@ s508_meta_mro_implicit_dict_super | gap | a read of __dict__ on a class whose MR
 s509_meta_mro_implicit_failed | gap | the __weakref__ that a user class's namespace holds is not modelled yet
 s50_meta_data_descr | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
 s51_meta_prepare | agree
+s528_bases_special_write_root | gap | a write to the special name __hash__ of a class during a write to __bases__ is not modelled yet
 s52_type_ns_copy | gap | a class made without __module__ in its namespace is not modelled yet
 s53_type_module | gap | a class made without __module__ in its namespace is not modelled yet
 s54_init_subclass_chain | agree

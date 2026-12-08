@@ -2054,7 +2054,8 @@ def valueErrorTail : ClassMro Value :=
 
 -- The text of an argument that is an instance of a subclass of `str`, and the text of an exception
 -- of a user class, come from the built-in class when the class's MRO is finished. While the
--- class's `mro()` runs, or after it raised, the outcome is a gap.
+-- class's `mro()` runs, after it raised, or while a running `__bases__` write has recomputed
+-- its MRO (its type slots still follow the old one), the outcome is a gap.
 /-- info: raised KeyError: 'k'
 raised E: v -/
 #guard_msgs in
@@ -2064,13 +2065,18 @@ raised E: v -/
 
 /-- info: gap: the str() of an uncaught KeyError
 gap: the str() of an uncaught KeyError
+gap: the str() of an uncaught KeyError
+gap: the str() of an uncaught E
 gap: the str() of an uncaught E
 gap: the str() of an uncaught E -/
 #guard_msgs in
 #eval do
-  for m in [ClassMro.readying, .failed] do
+  for m in [(ClassMro.readying : ClassMro Value), .failed,
+      .reset #[.builtin .str, .builtin .object]] do
     IO.println (outcomeText (excLines (mroStateStore m valueErrorTail) 100 (.obj 3)))
-  for m in [ClassMro.readying, .failed] do
+  for m in [(ClassMro.readying : ClassMro Value), .failed,
+      .reset #[.builtin .ValueError, .builtin .Exception, .builtin .BaseException,
+        .builtin .object]] do
     IO.println (outcomeText (excLines (mroStateStore strTail m) 100 (.obj 5)))
 
 -- The model of `pyhard`: its `loop_invariant` and `OLD` are marker values. Each import gives the

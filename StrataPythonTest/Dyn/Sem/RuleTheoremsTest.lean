@@ -98,6 +98,7 @@ public environment PyT extends Py where
   insn mroWriteOld (c : Value) (^err (exc : Value)) : Value
   insn classLinks (k : base.Int) (^err (exc : Value)) : Value
   insn basesPrims (k : base.Int) (^err (exc : Value)) : Value
+  insn resetReads (k : base.Int) (^err (exc : Value)) : Value
   insn dictWalkSub (k : base.Int) (^err (exc : Value)) : Value
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
   insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
@@ -458,6 +459,14 @@ message of a type whose C name differs from its name is `pt.hooks(31)`'s.) -/
     pure Value.none
     : PyM σ .writes true Value)
 
+/-- A class's MRO state as a value: a tuple of the state's name and its classes, or the name. -/
+@[expose] public def mroShown (r : ClassMro Value) : Value := match r with
+  | .c3 t => .tuple (#[Value.ofString "c3"] ++ t)
+  | .custom t => .tuple (#[Value.ofString "custom"] ++ t)
+  | .readying => Value.ofString "readying"
+  | .failed => Value.ofString "failed"
+  | .reset t => .tuple (#[Value.ofString "reset"] ++ t)
+
 /-- The checks of a metaclass's own `mro()` on the case that `k` picks, with plain classes `A`,
 `B(A)` and `X`:
 * `0`: `bindCallsCodeN` on a property, a classmethod of a property, `type.__doc__`, a classmethod
@@ -477,8 +486,12 @@ message of a type whose C name differs from its name is `pt.hooks(31)`'s.) -/
   slots; only made-up data gives this, since no class has a C type as a base;
 * `10`: `isSubtypeChain` of a readying class whose chain of bases holds more than `tpNewFuel`
   classes without an MRO, which only made-up data gives, and which stops with a gap;
-* `11`: `isSubtypeChain` of a readying class whose base's stored MRO is shorter than the base's chain
-  of bases, which only made-up data gives: a model invariant. -/
+* `11` and `13`: `isSubtypeChain` of a readying class `R(K)`, where `K(K(K(A)))` are three classes
+  whose stored MROs hold only themselves, shorter than their chains of bases, as a running
+  `__bases__` write can leave them, and of `X`, which is not on the chain (`11`), and of `A`, which
+  is at its end (`13`): the walk goes on along the chain when an MRO is too short for it;
+* `14`: the same as `13`, where each `K` has the state `reset` that a running `__bases__` write
+  gives, with only itself. -/
 @[dyn_sem PyT.mroChecks, expose] public def mroChecks (k : Int) (err : Target E [Value]) :
     Sem ε E Value :=
   runRule err #[] (do
@@ -518,23 +531,18 @@ message of a type whose C name differs from its name is `pt.hooks(31)`'s.) -/
       for (s, t) in #[(c, a), (c, x), (c, object), (g, .builtin .Exception), (g, .builtin .BaseExceptionGroup)] do
         rs := rs.push (.bool (← Proto.isSubtypeChain s t))
       return Value.tuple rs
-    if k == 10 || k == 11 then
+    if k == 10 || k == 11 || k == 13 || k == 14 then
       let mut c := a
-      for _ in [0:Proto.tpNewFuel] do
-        c ← mk "K" #[c] (if k == 10 then .readying else .c3 #[])
+      for _ in [0:(if k == 10 then Proto.tpNewFuel else 3)] do
+        c ← mk "K" #[c] (if k == 10 then .readying else if k == 14 then .reset #[] else .c3 #[])
       let r ← mk "R" #[c] .readying
-      return .bool (← Proto.isSubtypeChain r x)
-    let shown (r : ClassMro Value) : Value := match r with
-      | .c3 t => .tuple (#[Value.ofString "c3"] ++ t)
-      | .custom t => .tuple (#[Value.ofString "custom"] ++ t)
-      | .readying => Value.ofString "readying"
-      | .failed => Value.ofString "failed"
+      return .bool (← Proto.isSubtypeChain r (if k == 10 || k == 11 then x else a))
     if k == 9 then
       let ve := Value.builtin .ValueError
       let d ← mk "D" #[a, ve] .readying
       let exc := Value.builtin .Exception
       let be := Value.builtin .BaseException
-      return shown (← Builtins.acceptMro d #[d, a, exc, ve, be, object] #[a, ve, exc, be, object])
+      return mroShown (← Builtins.acceptMro d #[d, a, exc, ve, be, object] #[a, ve, exc, be, object])
     let c ← mk "C" #[b, x] .readying
     let c3 := #[b, a, x, object]
     let result := match k with
@@ -545,7 +553,7 @@ message of a type whose C name differs from its name is `pt.hooks(31)`'s.) -/
       | 6 => #[c, b, a, b, object]
       | 7 | 12 => #[c, b, a, object, x]
       | _ => #[c, a, b, x, object]
-    return shown (← Builtins.acceptMro c result c3)
+    return mroShown (← Builtins.acceptMro c result c3)
     : PyM σ .writes false Value)
 
 /-- `guardDictWalk` of an empty dict into an instance of a subclass of `dict`, which it reads as a
@@ -601,6 +609,7 @@ of an instance of a class `B(bytes)`. -/
       | .custom t => .tuple #[.ofString "custom", .tuple t]
       | .readying => .ofString "readying"
       | .failed => .ofString "failed"
+      | .reset t => .tuple #[.ofString "reset", .tuple t]
     let mo ← PyPure.allocObj (.builtin .module) (.module "mm" #[] false #[])
     PyReads.moduleAdd "mm" mo
     let back ← PyReads.moduleGet "mm"
@@ -635,6 +644,7 @@ new readying class, for `mroWriteOld` in a later operation. -/
       | .custom t => .tuple #[.ofString "custom", .tuple t]
       | .readying => .ofString "readying"
       | .failed => .ofString "failed"
+      | .reset t => .tuple #[.ofString "reset", .tuple t]
   if k == 1 then
     PyNew.classSetMroNew (← mk (.c3 #[object])) custom
     return Value.none
@@ -804,12 +814,73 @@ public def basesPrims (k : Int) (err : Target E [Value]) : Sem ε E Value :=
       | .custom t => .tuple #[.ofString "custom", .tuple t]
       | .readying => .ofString "readying"
       | .failed => .ofString "failed"
+      | .reset t => .tuple #[.ofString "reset", .tuple t]
     let marked := match rd.basesWrite with
       | some w => w == r
       | none => false
     pure (Value.tuple #[.tuple rd.bases, mro, .bool marked, .int rd.newBaseOf,
       .int rd.readyingSubclasses, .int rd.cacheCuts])
     : PyM σ .writes false Value)
+
+/-- The readers of a class `R` whose MRO a running `__bases__` write has recomputed: `R`'s bases are
+`(B,)` and its MRO is `reset` to `(R, B, object)`, where its old MRO was `(R, A, object)`, and `R`
+is held by that write. `k = 0` reads `R`'s MRO as lookups do (a gap); `1` reads it as CPython's
+`tp_mro` (`mroRawOf`), and `issubclass` of `B` and `A`, and `isSubtypeChain` of `B`; `2` gives C3's
+order over the bases `(R, X)` and over `(R,)`; `3` writes `R`'s MRO to `reset` from `c3` and back, and reads it
+each time; `4` reads `R.__mro__`; `5` looks up an attribute of `R` (a gap); `6` writes `__hash__`
+into `R` (a gap) and `7` writes `x`; `8` makes an instance of `R`, whose layout follows its old
+MRO (a gap); `9` finishes a readying class `Q` with a `reset` MRO, which only a running write gives
+(a model invariant); `10` tells whether the instances of `R` and of `B` have `object`'s layout by
+their MROs alone (`plainMro?`), which a `reset` MRO never tells. -/
+@[dyn_sem PyT.resetReads, expose]
+public def resetReads (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    let object := Value.builtin .object
+    let mk (name : String) (bases : Array Value) (mro : ClassMro Value) : PyM σ .writes true Value := do
+      PyPure.allocObj (.builtin .type) (.cls
+        { name, qualname := name, «module» := "m", bases, mro, ns := ← PyPure.allocDict,
+          solidBase := object })
+    let a ← mk "A" #[object] (.c3 #[object])
+    let b ← mk "B" #[object] (.c3 #[object])
+    let x ← mk "X" #[object] (.c3 #[object])
+    let r ← mk "R" #[b] (.c3 #[a, object])
+    if k == 3 then
+      PyWrites.classSetMroState r (.reset #[b, object])
+      let some m1 ← Proto.classData? r | return Value.ofString "not a class"
+      PyWrites.classSetMroState r (.c3 #[b, object])
+      let some m2 ← Proto.classData? r | return Value.ofString "not a class"
+      return .tuple #[mroShown m1.mro, mroShown m2.mro]
+    PyWrites.classSetMroState r (.reset #[b, object])
+    PyWrites.classMarkWrite r (some r)
+    if k == 0 then
+      let some mro ← Proto.mroOf r | return Value.ofString "no MRO"
+      return .tuple mro
+    if k == 1 then
+      let some raw ← Proto.mroRawOf r | return Value.ofString "no MRO"
+      return .tuple #[.tuple raw, .bool (← Proto.isSubclass r b), .bool (← Proto.isSubclass r a),
+        .bool (← Proto.isSubtypeChain r b)]
+    if k == 2 then
+      let order (bs : Array Value) : PyM σ .writes true Value := do
+        match ← Builtins.c3Order bs with
+        | .ok t => return .tuple t
+        | .error _ => return Value.ofString "no C3 order"
+      return .tuple #[← order #[r, x], ← order #[r]]
+    if k == 4 then return ← Proto.builtinGetsetGet .type "__mro__" r
+    if k == 5 then return ← Proto.getAttrRaw r "f"
+    if k == 6 || k == 7 then
+      Proto.typeSetAttr r (if k == 6 then "__hash__" else "x") (some .none)
+      return Value.none
+    if k == 10 then
+      let plain (c : Value) : PyM σ .writes true Value := do
+        return .bool (← (Prim.plainMro? c).lift (by decide)).isSome
+      return .tuple #[← plain r, ← plain b]
+    if k == 9 then
+      let q ← mk "Q" #[object] .readying
+      PyNew.classSetMroNew q (.reset #[object])
+      return Value.none
+    discard <| PyReads.allocInstance r .plain #[] #[]
+    return Value.none
+    : PyM σ .writes true Value)
 
 /-- A signature for the binder's tests. -/
 public def sigOf (name qualname : String) (style : Builtins.BindStyle) (posonly minpos maxpos : Nat)
@@ -2458,7 +2529,7 @@ def ptEffect : String → Effects.Level
   | "pt.oldPrims" | "pt.frozenSeal" | "pt.nativeDepth" | "pt.nativeGapped" | "pt.nextView" | "pt.setUpdateSub" | "pt.classDescr" | "pt.startCheck" | "pt.hooks" | "pt.partHooks" | "pt.staticDescr" | "pt.heapAttrs" | "pt.dictProxyCase" | "pt.viewOps" | "pt.viewBare" | "pt.cTypeStep" | "pt.stubHooks" | "pt.stubIssubclass" => .writes
   | "pt.sequenceCheckProxy" => .writes
   | "pt.callableOpaque" | "pt.callableTpNew" => .reads
-  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" | "pt.basesPrims" => .writes
+  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" | "pt.basesPrims" | "pt.resetReads" => .writes
   | "pt.frozenWalk" | "pt.frozenMerge" | "pt.subclassOps" => .calls
   | "pt.subclassContainers" | "pt.seqSlotSub" | "pt.seqSlotCleared" | "pt.strSetSubOps" | "pt.callInst" | "pt.callLevelStep" | "pt.resumeCase" | "pt.resumeDirect" | "pt.resumeNoFit"
   | "pt.foreignIter" | "pt.foreignLen" | "pt.strSubIter" | "pt.iterBounds" | "pt.zipNext"

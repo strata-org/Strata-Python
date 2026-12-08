@@ -70,6 +70,13 @@ def mroOf [PyReads m V] (t : V) : m (Option (Array V)) := do
     | some c => return some (#[t] ++ (← c.mro.tailOrGap))
     | none => return none
 
+/-- The MRO of the class `t`, the class first, as CPython's `tp_mro` holds it: `mroOf`, except
+for a class that a running `__bases__` write has recomputed (`reset`), whose `tp_mro` is the new
+MRO while its type slots still follow the old one. -/
+def mroRawOf [PyReads m V] (t : V) : m (Option (Array V)) := do
+  if let some { mro := .reset tail, .. } ← classData? t then return some (#[t] ++ tail)
+  mroOf t
+
 /-- The `__name__` of the class `t`. -/
 def classNameRaw [PyReads m V] (t : V) : m String := do
   match ← PyPure.immView t with
@@ -366,9 +373,9 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
     -- `tp_mro` is `NULL` while the class's `mro()` runs, and after it raised.
     if let some cd ← classData? obj then
       match cd.mro with
-      | .c3 _ | .custom _ => pure ()
+      | .c3 _ | .custom _ | .reset _ => pure ()
       | .readying | .failed => return PyPure.imm (m := m) .none
-    match ← mroOf obj with
+    match ← mroRawOf obj with
     | some mro => return PyPure.imm (m := m) (.tuple mro)
     | none => gapIt
   | .type, "__bases__" => match ← PyPure.immView obj with
@@ -634,9 +641,10 @@ def descrCheck [PyReads m V] (owner : V) (name : String) (obj : V) : m Unit := d
     raiseBuiltin "TypeError"
       s!"descriptor '{name}' for '{← classNameOf owner}' objects doesn't apply to a '{← typeName obj}' object"
 
-/-- Whether the class `a` is a subclass of the class `b`: `b` is in `a`'s MRO. -/
+/-- Whether the class `a` is a subclass of the class `b`: `b` is in `a`'s MRO as CPython's
+`tp_mro` holds it (`mroRawOf`). -/
 def isSubclass [PyReads m V] (a b : V) : m Bool := do
-  let some mro ← mroOf a | return false
+  let some mro ← mroRawOf a | return false
   inMro b mro
 
 /-- The solid base of the class `c`: a built-in type's own, or a class object's stored one. -/
@@ -719,35 +727,36 @@ def tpNewFuel : Nat := 1000
 is in it (`isSubclass`). For a class whose `mro()` hasn't returned, or raised, CPython's
 `type_is_subtype_base_chain`: whether `b` is on `a`'s chain of `tp_base`s, compared by identity,
 which reads no MRO; a class's `tp_base` is `bestBase` of its bases, as `type_new` sets it. From the
-first class on the chain that has an MRO, the rest of the chain lies in that class's MRO, so the walk
-takes at most as many steps as that MRO holds; a longer chain is a model invariant. A class that a
-running write to its `__bases__` holds has its new bases but still its old MRO, so the walk goes on
-through it as through a class without an MRO. Before the first class with an MRO, a chain of more
-than `tpNewFuel` classes stops with a gap; no program reaches it as of now, since a class whose base
-has no MRO is never made (its creation stops with a gap). -/
+first class on the chain that has an MRO, the walk takes at most as many steps as that MRO holds,
+since outside a write to `__bases__` the rest of the chain lies in it. During such a write, a class's
+MRO can be shorter than its new chain; the walk then goes on along the chain, as CPython's walk does.
+Along classes without an MRO, a chain of more than `tpNewFuel` classes stops with a gap. -/
 def isSubtypeChain [PyReads m V] (a b : V) : m Bool := do
   let some cd ← classData? a | isSubclass a b
   match cd.mro with
-  | .c3 _ | .custom _ => isSubclass a b
+  | .c3 _ | .custom _ | .reset _ => isSubclass a b
   | .readying | .failed => chain tpNewFuel a
 where
-  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, where `c`'s own MRO, which holds
-  the rest of the chain, has at most `n` classes. -/
-  inMro : Nat → V → m Bool
-    | 0, _ => PyPure.modelInvariant "a chain of tp_bases longer than the MRO that holds it"
+  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, in at most `n` steps: `.inl` the
+  answer, or `.inr` the class of the chain where the steps ran out. -/
+  inMro : Nat → V → m (Bool ⊕ V)
+    | 0, c => pure (.inr c)
     | n + 1, c => do
-      if (← PyPure.identical c b) == .yes then return true
-      let some next ← baseOf c | return false
+      if (← PyPure.identical c b) == .yes then return .inl true
+      let some next ← baseOf c | return .inl false
       inMro n next
-  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, a class without an MRO, or one
-  that a running `__bases__` write holds. -/
+  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, where `c` has no MRO, or is the
+  class where `inMro`'s steps ran out. From the first class with an MRO, at most as many steps as
+  that MRO holds (`inMro`), then on along the chain if the MRO is too short for it. -/
   chain : Nat → V → m Bool
     | 0, _ => PyPure.gap "a chain of bases longer than the model follows"
     | n + 1, c => do
       if (← PyPure.identical c b) == .yes then return true
       let some next ← baseOf c | return false
       match ← mroSize? next with
-      | some k => inMro k next
+      | some k => match ← inMro k next with
+        | .inl r => pure r
+        | .inr c' => chain n c'
       | none => chain n next
   /-- The `tp_base` of the class `c`; `none` for `object`. -/
   baseOf (c : V) : m (Option V) := do
@@ -760,15 +769,14 @@ where
     -- `object` ends the chain.
     if bases.isEmpty then return none
     return some (← bestBase bases)
-  /-- The size of the MRO of the class `c`, with `c` itself; `none` while it has none, and while a
-  running `__bases__` write holds it, since its MRO is then still the one of its old bases. -/
+  /-- The size of the MRO of the class `c`, with `c` itself; `none` while it has none. -/
   mroSize? (c : V) : m (Option Nat) := do
     match ← PyPure.immView c with
     | some (.builtin t) => return some (t.info.mro.size)
     | some _ => PyPure.gap "a base that is not a class"
     | none => match ← classData? c with
-      | some { basesWrite := some _, .. } => return none
-      | some { mro := .c3 t, .. } | some { mro := .custom t, .. } => return some (t.size + 1)
+      | some { mro := .c3 t, .. } | some { mro := .custom t, .. } | some { mro := .reset t, .. } =>
+        return some (t.size + 1)
       | some { mro := .readying, .. } | some { mro := .failed, .. } => return none
       | none => PyPure.gap "a base that is not a class"
 
@@ -788,7 +796,7 @@ def tpNewOf [PyReads m V] : Nat → V → m (TpNew V)
     if let #[b] := cd.bases then
       match cd.mro with
       | .c3 _ => if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOf n b
-      | .custom _ | .readying | .failed => pure ()
+      | .custom _ | .readying | .failed | .reset _ => pure ()
     if let some f ← lookupType c "__new__" then
       if !((← PyPure.immView f) matches some (.bound _ _ "__new__" _)) then return .slot c
     tpNewOf n (← bestBase cd.bases)

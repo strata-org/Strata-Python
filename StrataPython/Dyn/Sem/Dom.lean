@@ -323,11 +323,15 @@ def PyPure.modelInvariant {m : Type → Type 1} {V : Type} [PyPure m V] {α : Ty
     m α :=
   PyPure.gap (modelInvariantPrefix ++ msg)
 
-/-- The tail of a finished MRO; a gap for a class whose MRO is `readying` or `failed`. -/
+/-- The tail of a finished MRO; a gap for a class whose MRO is `readying` or `failed`, and for one
+that a running `__bases__` write has recomputed (`reset`), whose type slots still follow its old
+MRO. -/
 def ClassMro.tailOrGap {m : Type → Type 1} {V : Type} [PyPure m V] : ClassMro V → m (Array V)
   | .c3 t | .custom t => pure t
   | .readying => PyPure.gap "the MRO of a class whose mro() has not returned yet is not modelled yet"
   | .failed => PyPure.gap "the MRO of a class whose mro() raised is not modelled yet"
+  | .reset _ =>
+    PyPure.gap "the MRO of a class during a __bases__ write that recomputes it is not modelled yet"
 
 /-- What code may do to an object made since its operation's first activation started, by the
 operation or by code that it called: this class's contract.  At `PyM σ e false`, which gets its

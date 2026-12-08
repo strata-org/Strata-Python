@@ -79,17 +79,26 @@ inductive ClassMro (V : Type) where
   /-- The class's `mro()` raised (a metaclass's own, or `type.mro` with C3's `TypeError`), or its
   result failed CPython's checks: `tp_mro` stays NULL. -/
   | failed
+  /-- The MRO that a running write to `__bases__` has given the class, which that write holds
+  (`basesWrite`). CPython's `tp_mro` is this new MRO while the write runs, but the class's type
+  slots follow its old MRO until the write ends. The write stores the class's final state when it
+  ends, or the old one when it raises. The tail is the new `tp_mro` after the class itself; the
+  `reset` state around it is the model's own bookkeeping, not Python state. -/
+  | reset (tail : Array V)
   deriving Repr, Inhabited
 
 /-- Whether the MRO is `readying`. -/
 def ClassMro.isReadying {V : Type} : ClassMro V → Bool
   | .readying => true
-  | .c3 _ | .custom _ | .failed => false
+  | .c3 _ | .custom _ | .failed | .reset _ => false
 
 /-- Whether `classSetMro` may finish a class whose MRO is `old` with the MRO `new`: only from
-`readying`, to a state other than `readying`.  A write to `__bases__` replaces a finished MRO with
+`readying`, to `c3`, `custom` or `failed`.  A write to `__bases__` replaces a finished MRO with
 `classSetMroState` instead. -/
-def ClassMro.finishes {V : Type} (old new : ClassMro V) : Bool := old.isReadying && !new.isReadying
+def ClassMro.finishes {V : Type} (old new : ClassMro V) : Bool :=
+  old.isReadying && match new with
+    | .c3 _ | .custom _ | .failed => true
+    | .readying | .reset _ => false
 
 /-- A class made by `__build_class__` or by a module's builder.  Its metaclass is the object's
 class. -/
@@ -101,7 +110,8 @@ structure ClassObj where
   /-- Its method resolution order after the class itself.  It is set when the class is allocated,
   except for a class whose metaclass has its own `mro()`: that class is `readying` until
   `classSetMro` finishes it once, when the `mro()` call returns or raises.  After that, only a write
-  to the class's own `__bases__` changes it. -/
+  to the `__bases__` of the class or of a class in its MRO changes it, which gives it the state
+  `reset` while it runs. -/
   mro : ClassMro Value
   /-- Its namespace: a dict object, which no rule hands to Python code (`C.__dict__` is a
   mappingproxy over it). A piece that makes a class puts into it, or gaps, the entries that

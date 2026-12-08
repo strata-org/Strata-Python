@@ -115,6 +115,9 @@ def typeGetAttr [PyCalls m V] (cls : V) (name : String) : m V := do
       | .readying => pure true
       -- CPython runs `PyType_Ready`, and so `mro()`, again for a class whose `mro()` raised.
       | .failed => PyPure.gap "a lookup on a class whose mro() raised is not modelled yet"
+      -- `_PyType_Lookup` reads the new MRO, but the class's type slots follow the old one.
+      | .reset _ =>
+        PyPure.gap "a lookup on a class during a __bases__ write that recomputes its MRO is not modelled yet"
   if !readying then
     -- A class along the class's own MRO may hold an implicit `__weakref__` or `__dict__` descriptor,
     -- which CPython finds before a non-data entry of the metaclass.
@@ -333,9 +336,10 @@ its slot. Such a class derives from `type`, whose own wrappers come before `obje
 so it has that slot only when the lookups of both names find `object`'s own wrappers in the
 namespace of a class other than `object`. Every such class is along `mc`'s MRO: an accepted `mro()`
 result holds C3's classes (`acceptMro`), so for a custom MRO the answer true is only a margin: the
-check then stops with a gap even where CPython raises TypeError. The namespaces are read as they are
-now. CPython's slots follow them, except after a write by `object`'s own write, which leaves the
-slots unchanged. -/
+check then stops with a gap even where CPython raises TypeError. A class whose MRO a running write
+to `__bases__` has recomputed (`reset`) also makes the answer true, even when its new MRO is C3's:
+its type slots still follow its old MRO. The namespaces are read as they are now. CPython's slots
+follow them, except after a write by `object`'s own write, which leaves the slots unchanged. -/
 def objectHookOnMeta [PyReads m V] (mc : V) : m Bool := do
   let some mro ← mroOf mc | PyPure.gap "a metaclass that is not a class"
   for c in mro do
@@ -525,10 +529,14 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
       ["__class__", "__bases__", "__name__", "__qualname__", "__module__", "__mro__", "__dict__",
         "__doc__", "__new__"].contains name then
     PyPure.gap s!"a write to the attribute {name} of a class is not modelled yet"
+  -- While a write to `__bases__` holds the class, `update_slot` would read MROs that the write
+  -- hasn't finished.
+  if cd.basesWrite.isSome && name.length > 4 && name.startsWith "__" && name.endsWith "__" then
+    PyPure.gap s!"a write to the special name {name} of a class during a write to __bases__ is not modelled yet"
   -- After a special name's write, `update_slot` looks the name up on the class, which runs
   -- `PyType_Ready`, and so `mro()`, again for a class whose `mro()` raised.
   match cd.mro with
-  | .c3 _ | .custom _ | .readying => pure ()
+  | .c3 _ | .custom _ | .readying | .reset _ => pure ()
   | .failed =>
     if name.length > 4 && name.startsWith "__" && name.endsWith "__" then
       PyPure.gap "a write of a special attribute to a class whose mro() raised is not modelled yet"

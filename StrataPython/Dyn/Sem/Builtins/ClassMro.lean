@@ -101,12 +101,12 @@ rule monad). -/
 def c3Order [PyReads m V] (bases : Array V) : m (Except (C3Failure V) (Array V)) := do
   -- One base needs no merge: its MRO, which starts with it (`C3.mro`).
   if let #[b] := bases then
-    let some mro ← mroOf b | PyPure.gap "a base that is not a class"
+    let some mro ← mroRawOf b | PyPure.gap "a base that is not a class"
     return .ok mro
   let mut classes : Array V := #[]
   let mut baseMros : Array (List Nat) := #[]
   for b in bases do
-    let some mro ← mroOf b | PyPure.gap "a base that is not a class"
+    let some mro ← mroRawOf b | PyPure.gap "a base that is not a class"
     let (classes', idsRev) ← PyPure.segFoldA (c3IdFast m) c3IdStep (classes, []) mro.toList
     classes := classes'
     baseMros := baseMros.push idsRev.reverse

@@ -896,6 +896,7 @@ s508_meta_mro_implicit_dict_super | reject | class-body, computed-base, dynamic-
 s509_meta_mro_implicit_failed | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
 s50_meta_data_descr | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s51_meta_prepare | reject | computed-base, dynamic-code, metaclass
+s528_bases_special_write_root | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s52_type_ns_copy | reject | dynamic-code
 s53_type_module | reject | dynamic-code, unmodelled-dunder
 s54_init_subclass_chain | reject | unmodelled-dunder

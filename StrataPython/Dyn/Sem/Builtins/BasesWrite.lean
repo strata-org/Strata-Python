@@ -41,7 +41,7 @@ the class gets its old bases back.
 - a class of the new MRO whose namespace has a key whose type isn't `str` (`nsKeysGap`).
 
 While the write runs, the creation of a class over the class (`typeNew`) and of an instance of it
-(`tpNewOf`) stop with a gap too.
+(`tpNewOf`) stop with a gap too, and so does a write to a special name of the class.
 
 The metaclass's own `mro()`, which runs during the write, may give the class CPython's method-cache
 tag through its new bases only, while the class's lookups walk its old MRO. CPython's write to a
@@ -76,7 +76,7 @@ and for a value that is not a class. -/
 def mroRaw? [PyReads m V] (c : V) : m (Option (Array V)) := do
   let some cd ← classData? c | mroOf c
   match cd.mro with
-  | .c3 t | .custom t => pure (some (#[c] ++ t))
+  | .c3 t | .custom t | .reset t => pure (some (#[c] ++ t))
   | .readying | .failed => pure none
 
 /-- CPython's `type_is_subtype_base_chain(a, c)` for a class object `c`: whether `c` is `a` or a
@@ -98,6 +98,8 @@ def newBaseMro [PyReads m V] (b : V) : m (Array V) := do
     | .readying =>
       PyPure.gap "a __bases__ write with a new base whose mro() has not returned yet is not modelled yet"
     | .failed => PyPure.gap "a __bases__ write with a new base whose mro() raised is not modelled yet"
+    | .reset _ =>
+      PyPure.gap "a __bases__ write with a new base that a running __bases__ write holds is not modelled yet"
   let some mro ← mroOf b | PyPure.modelInvariant "a new base that is not a class"
   return mro
 
@@ -232,6 +234,8 @@ def typeSetBases [PyWrites m V] (self args _kwargs : V) : m V := do
   | .readying =>
     PyPure.gap "a __bases__ write to a class whose mro() has not returned yet is not modelled yet"
   | .failed => PyPure.gap "a __bases__ write to a class whose mro() raised is not modelled yet"
+  | .reset _ =>
+    PyPure.gap "a __bases__ write to a class that a running __bases__ write holds is not modelled yet"
   if cd.basesWrite.isSome then
     PyPure.gap "a __bases__ write to a class that a running __bases__ write holds is not modelled yet"
   if cd.newBaseOf > 0 then

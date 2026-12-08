@@ -982,6 +982,8 @@ def plainMro? (cls : Value) : PyM σ .reads true (Option (Array ClassObj)) := do
     | .c3 t | .custom t => pure (#[cls] ++ t)
     | .readying | .failed =>
       PyM.failure s!"the instance layout of the class {cid}, whose MRO is not finished"
+    -- Not plain: its type slots follow an MRO other than its `tp_mro`.
+    | .reset _ => return none
   let some (.builtin .«object») := mro.back? | return none
   let mut out : Array ClassObj := #[]
   for b in mro.pop do
@@ -1873,6 +1875,8 @@ def layoutOf (cls : Value) : PyM σ .reads true (Bool × Nat) := do
       | .c3 t | .custom t => return (c.instanceDict, ← slotCount (cls :: t.toList))
       | .readying | .failed =>
         PyM.failure s!"the instance layout of the class {id}, whose MRO is not finished"
+      | .reset _ =>
+        PyM.gap "the instance layout of a class during a __bases__ write that recomputes its MRO is not modelled yet"
     | _ => PyM.failure s!"object {id} is not a class"
   | _ => pure (false, 0)
 
@@ -2031,11 +2035,11 @@ def classCountCacheCut (c : Value) (up : Bool) : PyM σ .writes true Unit :=
   classCount c (·.cacheCuts) (fun k n => { k with cacheCuts := n }) "method-cache cuts" up
 
 /-- Replace the finished MRO of the class `c` with `mro`, as a write to `__bases__` does: from
-`c3` or `custom` to `c3` or `custom`; any other state on either side is a model invariant, since
-`classSetMro` alone finishes a readying class. -/
+`c3`, `custom` or `reset` to any of them; `readying` or `failed` on either side is a model
+invariant, since `classSetMro` alone finishes a readying class. -/
 def classSetMroState (c : Value) (mro : ClassMro Value) : PyM σ .writes true Unit :=
   let finished : ClassMro Value → Bool
-    | .c3 _ | .custom _ => true
+    | .c3 _ | .custom _ | .reset _ => true
     | .readying | .failed => false
   classModifyChecked c
     (fun id k => if !finished k.mro || !finished mro then

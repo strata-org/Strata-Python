@@ -1104,3 +1104,4 @@ s760_bases_write_getitem_wrapper_reversed_step | yes |
 s761_getitem_union_iter | yes |
 s762_getitem_generic_alias_reversed | yes |
 s763_getitem_wrapper_other_name_iter | yes |
+s528_bases_special_write_root | yes |

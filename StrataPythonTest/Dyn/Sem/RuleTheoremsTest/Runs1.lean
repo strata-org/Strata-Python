@@ -284,6 +284,71 @@ info: StrataPython.Dyn.Sem.Value.tuple
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class that is not an object" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.basesPrims(7) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "the MRO of a class during a __bases__ write that recomputes it is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(0) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.obj 9, StrataPython.Dyn.Sem.Value.obj 5,
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)],
+    StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool true]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(1) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.obj 9, StrataPython.Dyn.Sem.Value.obj 5, StrataPython.Dyn.Sem.Value.obj 7,
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)],
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.obj 9, StrataPython.Dyn.Sem.Value.obj 5,
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(2) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "reset", ascii := true, ascii_eq := _ }, StrataPython.Dyn.Sem.Value.obj 5,
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)],
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "c3", ascii := true, ascii_eq := _ }, StrataPython.Dyn.Sem.Value.obj 5,
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(3) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.obj 9, StrataPython.Dyn.Sem.Value.obj 5,
+    StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(4) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a lookup on a class during a __bases__ write that recomputes its MRO is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(5) ^err.0()"
+/--
+info: fault: Strata.Dyn.Exec.Fault.gap
+  "a write to the special name __hash__ of a class during a write to __bases__ is not modelled yet"
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(6) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.none -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(7) ^err.0()"
+/--
+info: fault: Strata.Dyn.Exec.Fault.gap
+  "the instance layout of a class during a __bases__ write that recomputes its MRO is not modelled yet"
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(8) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 11" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(9) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool true] -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.resetReads(10) ^err.0()"
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.basesPrims(8) ^err.0()"
@@ -919,11 +984,17 @@ info: StrataPython.Dyn.Sem.Value.tuple
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "a chain of bases longer than the model follows" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.mroChecks(10) ^err.0()"
-/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a chain of tp_bases longer than the MRO that holds it" -/
+/-- info: StrataPython.Dyn.Sem.Value.bool false -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.mroChecks(11) ^err.0()"
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result that reorders built-in types or classes with slots is not modelled yet" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.mroChecks(12) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool true -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(13) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool true -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(14) ^err.0()"
 
 end StrataPython.Dyn.Sem.RuleTheoremsTest
