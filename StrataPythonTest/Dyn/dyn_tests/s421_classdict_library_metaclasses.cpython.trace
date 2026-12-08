@@ -1,0 +1,14 @@
+--- stdout 31
+True True True cell
+True False
+
+--- outcome
+ok
+--- globals
+NamedTuple = <function object>
+P = <class 'P'>
+T = <class 'T'>
+TypedDict = <function object>
+__doc__ = None
+__name__ = '__main__'
+d = {'__module__': '__main__', '__qualname__': 'P', '__annotations__': {'x': <class 'int'>}, 'g': <function object>, '__classdictcell__': <cell object>, '__orig_bases__': (<function object>,)}

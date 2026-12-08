@@ -223,7 +223,7 @@ p34_match | yes | match
 p35_async | yes | async def
 p36_decorators | yes |
 p37_global_import | yes |
-p38_type_alias | yes | type alias, type parameters, a use of a class's __classdict__ cell
+p38_type_alias | yes | type alias, type parameters
 p39_nested_sample | yes |
 p40_comp_shadow | yes |
 p41_comp_nested | yes | generator expression
@@ -246,10 +246,10 @@ p49_super_nested_comp | yes |
 p50_free_nested_comp | yes |
 p51_comp_clauses | yes |
 p52_debug_constant | yes |
-p53_classdict_read | yes | a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell, a use of a class's __classdict__ cell
+p53_classdict_read | yes |
 p54_classdict_ordinary | yes |
 p55_debug_binding_accepted | yes |
-p56_classdict_unreached_type_params | yes | a use of a class's __classdict__ cell, type alias, type parameters
+p56_classdict_unreached_type_params | yes | type alias, type parameters
 p57_uncompiled_annotations | yes |
 p58_debug_reads_capture_nothing | yes |
 p59_await_in_local_annotation | yes |
@@ -280,7 +280,7 @@ cc23_class_comp_cell_method_first | yes | binding 'x' as a cell in a class-body 
 cc24_class_comp_cell_method_inner | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc25_class_comp_cell_nonlocal | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc26_class_two_comps | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
-cc27_classdict_closure | yes | a use of a class's __classdict__ cell
+cc27_classdict_closure | yes |
 cc28_class_comp_lambda_class | yes |
 cc29_class_comp_lambda_class_param | yes |
 cc30_classdictcell_from_closure | yes |
@@ -602,10 +602,24 @@ s408_classcell_declared | yes |
 s409_classcell_library_metaclasses | yes |
 s410_classcell_slots_and_cuts | yes |
 s411_classcell_closure | yes |
+s412_classdict_comp_rejected | yes | a comprehension in a class body that reads __classdict__ without binding it, a comprehension in a class body that reads __classdict__ without binding it, a comprehension in a class body that reads __classdict__ without binding it, a comprehension in a class body that reads __classdict__ without binding it, generator expression, a comprehension in a class body that reads __classdict__ without binding it
+s413_classdict_cells | yes |
+s414_classdict_handle | yes |
+s415_classdict_write | yes |
+s416_classdictcell_not_cell | yes |
+s417_classdict_len | yes |
+s418_classdict_get | yes |
+s419_classdict_global | yes |
+s420_dict_changed_in_eq | yes |
+s421_classdict_library_metaclasses | yes |
+s422_classdictcell_from_closure | yes |
+s423_classdict_c3_failure | yes |
 s425_classcell_comp_own_class | yes | reading '__class__' in a class-body comprehension whose class body has its own '__class__', reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 s426_classcell_comp_other_binds | yes | a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell, a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell, reading '__class__' in a class-body comprehension whose class body has its own '__class__', a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell
+s427_classdict_comp_dead_code | yes | a comprehension in a class body that reads __classdict__ without binding it
 s790_classcell_before_mro | yes |
 s791_classcell_mro_raises | yes |
+s792_classdict_before_mro | yes |
 s334_comp_clauses_calls | yes |
 s335_comp_functions_calls | yes |
 s129_iter_builtins | yes |

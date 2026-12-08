@@ -1,0 +1,11 @@
+--- stdout 11
+before 1
+1
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+h = {'__module__': '__main__', 'x': 1, 'peek': <function object>, '__dict__': <getset_descriptor object>, '__weakref__': <getset_descriptor object>, '__doc__': None}

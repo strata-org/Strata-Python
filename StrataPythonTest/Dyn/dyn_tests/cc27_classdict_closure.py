@@ -1,5 +1,5 @@
-# A method that reads __classdict__ gets the class's implicit __classdict__ cell, which the
-# translation doesn't model: rejected.
+# A method that reads __classdict__ gets the class's implicit __classdict__ cell, and so does the
+# translation.
 class C:
     def m(self):
         return __classdict__

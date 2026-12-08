@@ -216,6 +216,8 @@ inductive NewObj (V : Type) where
   | mappingProxy (d owner : V)
   | dictProxy (d : V)
   | cell (contents : Option V)
+  /-- The own dict of the class `owner` (`PayloadG.classDict`). -/
+  | classDict (owner : V)
 
 /-- The built-in part of a new instance: none for an instance of a plain user class; else the
 state of the built-in type that its class derives from. -/
@@ -469,6 +471,13 @@ def PyPure.isNone {m : Type → Type 1} {V : Type} [PyPure m V] (v : V) : m Bool
 @[inline] def PyPure.isUndef {m : Type → Type 1} {V : Type} [PyPure m V] (v : V) : m Bool :=
   return (← PyPure.undefName? v).isSome
 
+/-- What a lookup in a dict object finds: the value of the key, no entry, or, for the own dict of
+the class `owner`, which holds no table, the class whose namespace holds its entries. -/
+inductive DictFound (V : Type) where
+  | value (v : V)
+  | absent
+  | classNs (owner : V)
+
 /-- What a `reads` rule may do in addition: read mutable state, and raise a new exception. -/
 class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   /-- `type(v)`; for an object, read from the store. -/
@@ -486,6 +495,9 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   /-- The value of the entry `k` of the dict `d`: `h` is the hash of `k` when `k` is an object
   (or holds one), `none` otherwise; `eq` compares `k` with a stored key that may run user code. -/
   dictFind : V → V → Option Hash → (V → m Bool) → m (Option V)
+  /-- What a lookup of `k` in the dict `d` finds, with `dictFind`'s arguments.  A consumer
+  matches all three cases, or calls `dictFind`, which stops with a gap on a class's own dict. -/
+  dictFindAt : V → V → Option Hash → (V → m Bool) → m (DictFound V)
   /-- `a op b` for two numbers, with CPython's result or its exception raised; `none` when one
   isn't a number, or the operator doesn't apply to them (`<<` on a `float`). -/
   numBinary : Arith.BinOp → V → V → m (Option V)

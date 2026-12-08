@@ -1,0 +1,30 @@
+--- stdout 423
+True True
+hash w
+1
+hash w
+hash peek
+True True
+TypeError unhashable type: 'list'
+TypeError unhashable type: 'list'
+TypeError unhashable type: 'dict'
+TypeError unhashable type: 'dict'
+TypeError unhashable type: 'dict'
+False
+TypeError 'dict' object is not callable
+<class 'dict'>
+AttributeError 'dict' object has no attribute 'x'
+AttributeError 'dict' object has no attribute 'x'
+builtin_function_or_method
+True True
+True 1 1
+
+--- outcome
+ok
+--- globals
+Base = <class 'Base'>
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+k = {}

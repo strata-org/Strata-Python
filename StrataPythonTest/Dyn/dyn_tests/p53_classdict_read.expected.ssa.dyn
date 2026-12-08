@@ -13,354 +13,665 @@ module p53_classdict_read {
       %str.3 : py.Value = py.strLit("g")
       %str.4 : py.Value = py.strLit("__classdict__")
       %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %str.3) ^propagate.0()
-      %print.0 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C1.<body>|, "<body>", "p53_classdict_read")
       %str.5 : py.Value = py.strLit("C1")
-      %type.0 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C1.0 : py.Value = py.loadGlobal("p53_classdict_read", "C1") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.5)
       %kwargs.0 : py.Value = py.mkKwargs
-      %call.0 : py.Value = py.call(%C1.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %f.0 : py.Value = py.attr(%call.0, "f") ^propagate.0()
+      %C1.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("C1")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %C1.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.7 : py.Value = py.strLit("C1")
+      %type.0 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C1.1 : py.Value = py.loadGlobal("p53_classdict_read", "C1") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
-      %call.1 : py.Value = py.call(%f.0, %tuple.1, %kwargs.1) ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%call.1)
+      %call.0 : py.Value = py.call(%C1.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %f.0 : py.Value = py.attr(%call.0, "f") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple
       %kwargs.2 : py.Value = py.mkKwargs
-      %call.2 : py.Value = py.call(%type.0, %tuple.2, %kwargs.2) ^propagate.0()
-      %__name__.0 : py.Value = py.attr(%call.2, "__name__") ^propagate.0()
-      %tuple.3 : py.Value = py.mkTuple(%str.5, %__name__.0)
+      %call.1 : py.Value = py.call(%f.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%call.1)
       %kwargs.3 : py.Value = py.mkKwargs
-      %call.3 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^propagate.0()
-      %print.1 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.6 : py.Value = py.strLit("C2")
-      %type.1 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C2.0 : py.Value = py.loadGlobal("p53_classdict_read", "C2") ^propagate.0()
-      %tuple.4 : py.Value = py.mkTuple
+      %call.2 : py.Value = py.call(%type.0, %tuple.3, %kwargs.3) ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%call.2, "__name__") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%str.7, %__name__.0)
       %kwargs.4 : py.Value = py.mkKwargs
-      %call.4 : py.Value = py.call(%C2.0, %tuple.4, %kwargs.4) ^propagate.0()
-      %f.1 : py.Value = py.attr(%call.4, "f") ^propagate.0()
-      %tuple.5 : py.Value = py.mkTuple
+      %call.3 : py.Value = py.call(%print.0, %tuple.4, %kwargs.4) ^propagate.0()
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C2.<body>|, "<body>", "p53_classdict_read")
+      %str.8 : py.Value = py.strLit("C2")
+      %tuple.5 : py.Value = py.mkTuple(%clo.1, %str.8)
       %kwargs.5 : py.Value = py.mkKwargs
-      %call.5 : py.Value = py.call(%f.1, %tuple.5, %kwargs.5) ^propagate.0()
-      %tuple.6 : py.Value = py.mkTuple(%call.5)
+      %C2.0 : py.Value = py.call(%__build_class__.1, %tuple.5, %kwargs.5) ^propagate.0()
+      %str.9 : py.Value = py.strLit("C2")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.9, %C2.0) ^propagate.0()
+      %print.1 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.10 : py.Value = py.strLit("C2")
+      %type.1 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C2.1 : py.Value = py.loadGlobal("p53_classdict_read", "C2") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple
       %kwargs.6 : py.Value = py.mkKwargs
-      %call.6 : py.Value = py.call(%type.1, %tuple.6, %kwargs.6) ^propagate.0()
-      %__name__.1 : py.Value = py.attr(%call.6, "__name__") ^propagate.0()
-      %tuple.7 : py.Value = py.mkTuple(%str.6, %__name__.1)
+      %call.4 : py.Value = py.call(%C2.1, %tuple.6, %kwargs.6) ^propagate.0()
+      %f.1 : py.Value = py.attr(%call.4, "f") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple
       %kwargs.7 : py.Value = py.mkKwargs
-      %call.7 : py.Value = py.call(%print.1, %tuple.7, %kwargs.7) ^propagate.0()
-      %print.2 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.7 : py.Value = py.strLit("C3")
-      %type.2 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C3.0 : py.Value = py.loadGlobal("p53_classdict_read", "C3") ^propagate.0()
-      %lam.0 : py.Value = py.attr(%C3.0, "lam") ^propagate.0()
-      %tuple.8 : py.Value = py.mkTuple
+      %call.5 : py.Value = py.call(%f.1, %tuple.7, %kwargs.7) ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple(%call.5)
       %kwargs.8 : py.Value = py.mkKwargs
-      %call.8 : py.Value = py.call(%lam.0, %tuple.8, %kwargs.8) ^propagate.0()
-      %tuple.9 : py.Value = py.mkTuple(%call.8)
+      %call.6 : py.Value = py.call(%type.1, %tuple.8, %kwargs.8) ^propagate.0()
+      %__name__.1 : py.Value = py.attr(%call.6, "__name__") ^propagate.0()
+      %tuple.9 : py.Value = py.mkTuple(%str.10, %__name__.1)
       %kwargs.9 : py.Value = py.mkKwargs
-      %call.9 : py.Value = py.call(%type.2, %tuple.9, %kwargs.9) ^propagate.0()
-      %__name__.2 : py.Value = py.attr(%call.9, "__name__") ^propagate.0()
-      %tuple.10 : py.Value = py.mkTuple(%str.7, %__name__.2)
+      %call.7 : py.Value = py.call(%print.1, %tuple.9, %kwargs.9) ^propagate.0()
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C3.<body>|, "<body>", "p53_classdict_read")
+      %str.11 : py.Value = py.strLit("C3")
+      %tuple.10 : py.Value = py.mkTuple(%clo.2, %str.11)
       %kwargs.10 : py.Value = py.mkKwargs
-      %call.10 : py.Value = py.call(%print.2, %tuple.10, %kwargs.10) ^propagate.0()
-      %print.3 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.8 : py.Value = py.strLit("C4")
-      %C4.0 : py.Value = py.loadGlobal("p53_classdict_read", "C4") ^propagate.0()
+      %C3.0 : py.Value = py.call(%__build_class__.2, %tuple.10, %kwargs.10) ^propagate.0()
+      %str.12 : py.Value = py.strLit("C3")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.12, %C3.0) ^propagate.0()
+      %print.2 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.13 : py.Value = py.strLit("C3")
+      %type.2 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C3.1 : py.Value = py.loadGlobal("p53_classdict_read", "C3") ^propagate.0()
+      %lam.0 : py.Value = py.attr(%C3.1, "lam") ^propagate.0()
       %tuple.11 : py.Value = py.mkTuple
       %kwargs.11 : py.Value = py.mkKwargs
-      %call.11 : py.Value = py.call(%C4.0, %tuple.11, %kwargs.11) ^propagate.0()
-      %f.2 : py.Value = py.attr(%call.11, "f") ^propagate.0()
-      %tuple.12 : py.Value = py.mkTuple
+      %call.8 : py.Value = py.call(%lam.0, %tuple.11, %kwargs.11) ^propagate.0()
+      %tuple.12 : py.Value = py.mkTuple(%call.8)
       %kwargs.12 : py.Value = py.mkKwargs
-      %call.12 : py.Value = py.call(%f.2, %tuple.12, %kwargs.12) ^propagate.0()
-      %tuple.13 : py.Value = py.mkTuple(%str.8, %call.12)
+      %call.9 : py.Value = py.call(%type.2, %tuple.12, %kwargs.12) ^propagate.0()
+      %__name__.2 : py.Value = py.attr(%call.9, "__name__") ^propagate.0()
+      %tuple.13 : py.Value = py.mkTuple(%str.13, %__name__.2)
       %kwargs.13 : py.Value = py.mkKwargs
-      %call.13 : py.Value = py.call(%print.3, %tuple.13, %kwargs.13) ^propagate.0()
-      %print.4 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.9 : py.Value = py.strLit("C5")
-      %type.3 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C5.0 : py.Value = py.loadGlobal("p53_classdict_read", "C5") ^propagate.0()
-      %tuple.14 : py.Value = py.mkTuple
+      %call.10 : py.Value = py.call(%print.2, %tuple.13, %kwargs.13) ^propagate.0()
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C4.<body>|, "<body>", "p53_classdict_read")
+      %str.14 : py.Value = py.strLit("C4")
+      %tuple.14 : py.Value = py.mkTuple(%clo.3, %str.14)
       %kwargs.14 : py.Value = py.mkKwargs
-      %call.14 : py.Value = py.call(%C5.0, %tuple.14, %kwargs.14) ^propagate.0()
-      %f.3 : py.Value = py.attr(%call.14, "f") ^propagate.0()
+      %C4.0 : py.Value = py.call(%__build_class__.3, %tuple.14, %kwargs.14) ^propagate.0()
+      %str.15 : py.Value = py.strLit("C4")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.15, %C4.0) ^propagate.0()
+      %print.3 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.16 : py.Value = py.strLit("C4")
+      %C4.1 : py.Value = py.loadGlobal("p53_classdict_read", "C4") ^propagate.0()
       %tuple.15 : py.Value = py.mkTuple
       %kwargs.15 : py.Value = py.mkKwargs
-      %call.15 : py.Value = py.call(%f.3, %tuple.15, %kwargs.15) ^propagate.0()
-      %tuple.16 : py.Value = py.mkTuple(%call.15)
+      %call.11 : py.Value = py.call(%C4.1, %tuple.15, %kwargs.15) ^propagate.0()
+      %f.2 : py.Value = py.attr(%call.11, "f") ^propagate.0()
+      %tuple.16 : py.Value = py.mkTuple
       %kwargs.16 : py.Value = py.mkKwargs
-      %call.16 : py.Value = py.call(%type.3, %tuple.16, %kwargs.16) ^propagate.0()
-      %__name__.3 : py.Value = py.attr(%call.16, "__name__") ^propagate.0()
-      %C5.1 : py.Value = py.loadGlobal("p53_classdict_read", "C5") ^propagate.0()
-      %__dict__.0 : py.Value = py.attr(%C5.1, "__dict__") ^propagate.0()
-      %str.10 : py.Value = py.strLit("__classdict__")
-      %item.0 : py.Value = py.getItem(%__dict__.0, %str.10) ^propagate.0()
-      %tuple.17 : py.Value = py.mkTuple(%str.9, %__name__.3, %item.0)
+      %call.12 : py.Value = py.call(%f.2, %tuple.16, %kwargs.16) ^propagate.0()
+      %tuple.17 : py.Value = py.mkTuple(%str.16, %call.12)
       %kwargs.17 : py.Value = py.mkKwargs
-      %call.17 : py.Value = py.call(%print.4, %tuple.17, %kwargs.17) ^propagate.0()
-      %print.5 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.11 : py.Value = py.strLit("C7")
-      %type.4 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C7.0 : py.Value = py.loadGlobal("p53_classdict_read", "C7") ^propagate.0()
-      %tuple.18 : py.Value = py.mkTuple
+      %call.13 : py.Value = py.call(%print.3, %tuple.17, %kwargs.17) ^propagate.0()
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C5.<body>|, "<body>", "p53_classdict_read")
+      %str.17 : py.Value = py.strLit("C5")
+      %tuple.18 : py.Value = py.mkTuple(%clo.4, %str.17)
       %kwargs.18 : py.Value = py.mkKwargs
-      %call.18 : py.Value = py.call(%C7.0, %tuple.18, %kwargs.18) ^propagate.0()
-      %f.4 : py.Value = py.attr(%call.18, "f") ^propagate.0()
+      %C5.0 : py.Value = py.call(%__build_class__.4, %tuple.18, %kwargs.18) ^propagate.0()
+      %str.18 : py.Value = py.strLit("C5")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.18, %C5.0) ^propagate.0()
+      %print.4 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.19 : py.Value = py.strLit("C5")
+      %type.3 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C5.1 : py.Value = py.loadGlobal("p53_classdict_read", "C5") ^propagate.0()
       %tuple.19 : py.Value = py.mkTuple
       %kwargs.19 : py.Value = py.mkKwargs
-      %call.19 : py.Value = py.call(%f.4, %tuple.19, %kwargs.19) ^propagate.0()
-      %tuple.20 : py.Value = py.mkTuple(%call.19)
+      %call.14 : py.Value = py.call(%C5.1, %tuple.19, %kwargs.19) ^propagate.0()
+      %f.3 : py.Value = py.attr(%call.14, "f") ^propagate.0()
+      %tuple.20 : py.Value = py.mkTuple
       %kwargs.20 : py.Value = py.mkKwargs
-      %call.20 : py.Value = py.call(%type.4, %tuple.20, %kwargs.20) ^propagate.0()
-      %__name__.4 : py.Value = py.attr(%call.20, "__name__") ^propagate.0()
-      %tuple.21 : py.Value = py.mkTuple(%str.11, %__name__.4)
+      %call.15 : py.Value = py.call(%f.3, %tuple.20, %kwargs.20) ^propagate.0()
+      %tuple.21 : py.Value = py.mkTuple(%call.15)
       %kwargs.21 : py.Value = py.mkKwargs
-      %call.21 : py.Value = py.call(%print.5, %tuple.21, %kwargs.21) ^propagate.0()
-      %print.6 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.12 : py.Value = py.strLit("C8")
-      %type.5 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C8.0 : py.Value = py.loadGlobal("p53_classdict_read", "C8") ^propagate.0()
-      %B.0 : py.Value = py.attr(%C8.0, "B") ^propagate.0()
-      %x.0 : py.Value = py.attr(%B.0, "x") ^propagate.0()
-      %tuple.22 : py.Value = py.mkTuple(%x.0)
+      %call.16 : py.Value = py.call(%type.3, %tuple.21, %kwargs.21) ^propagate.0()
+      %__name__.3 : py.Value = py.attr(%call.16, "__name__") ^propagate.0()
+      %C5.2 : py.Value = py.loadGlobal("p53_classdict_read", "C5") ^propagate.0()
+      %__dict__.0 : py.Value = py.attr(%C5.2, "__dict__") ^propagate.0()
+      %str.20 : py.Value = py.strLit("__classdict__")
+      %item.0 : py.Value = py.getItem(%__dict__.0, %str.20) ^propagate.0()
+      %tuple.22 : py.Value = py.mkTuple(%str.19, %__name__.3, %item.0)
       %kwargs.22 : py.Value = py.mkKwargs
-      %call.22 : py.Value = py.call(%type.5, %tuple.22, %kwargs.22) ^propagate.0()
-      %__name__.5 : py.Value = py.attr(%call.22, "__name__") ^propagate.0()
-      %type.6 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C8.1 : py.Value = py.loadGlobal("p53_classdict_read", "C8") ^propagate.0()
-      %D.0 : py.Value = py.attr(%C8.1, "D") ^propagate.0()
-      %y.0 : py.Value = py.attr(%D.0, "y") ^propagate.0()
-      %tuple.23 : py.Value = py.mkTuple(%y.0)
+      %call.17 : py.Value = py.call(%print.4, %tuple.22, %kwargs.22) ^propagate.0()
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C7.<body>|, "<body>", "p53_classdict_read")
+      %str.21 : py.Value = py.strLit("C7")
+      %tuple.23 : py.Value = py.mkTuple(%clo.5, %str.21)
       %kwargs.23 : py.Value = py.mkKwargs
-      %call.23 : py.Value = py.call(%type.6, %tuple.23, %kwargs.23) ^propagate.0()
-      %__name__.6 : py.Value = py.attr(%call.23, "__name__") ^propagate.0()
-      %tuple.24 : py.Value = py.mkTuple(%str.12, %__name__.5, %__name__.6)
+      %C7.0 : py.Value = py.call(%__build_class__.5, %tuple.23, %kwargs.23) ^propagate.0()
+      %str.22 : py.Value = py.strLit("C7")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.22, %C7.0) ^propagate.0()
+      %print.5 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.23 : py.Value = py.strLit("C7")
+      %type.4 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C7.1 : py.Value = py.loadGlobal("p53_classdict_read", "C7") ^propagate.0()
+      %tuple.24 : py.Value = py.mkTuple
       %kwargs.24 : py.Value = py.mkKwargs
-      %call.24 : py.Value = py.call(%print.6, %tuple.24, %kwargs.24) ^propagate.0()
-      %print.7 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.13 : py.Value = py.strLit("C9")
-      %type.7 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C9.0 : py.Value = py.loadGlobal("p53_classdict_read", "C9") ^propagate.0()
+      %call.18 : py.Value = py.call(%C7.1, %tuple.24, %kwargs.24) ^propagate.0()
+      %f.4 : py.Value = py.attr(%call.18, "f") ^propagate.0()
       %tuple.25 : py.Value = py.mkTuple
       %kwargs.25 : py.Value = py.mkKwargs
-      %call.25 : py.Value = py.call(%C9.0, %tuple.25, %kwargs.25) ^propagate.0()
-      %f.5 : py.Value = py.attr(%call.25, "f") ^propagate.0()
-      %tuple.26 : py.Value = py.mkTuple
+      %call.19 : py.Value = py.call(%f.4, %tuple.25, %kwargs.25) ^propagate.0()
+      %tuple.26 : py.Value = py.mkTuple(%call.19)
       %kwargs.26 : py.Value = py.mkKwargs
-      %call.26 : py.Value = py.call(%f.5, %tuple.26, %kwargs.26) ^propagate.0()
-      %tuple.27 : py.Value = py.mkTuple(%call.26)
+      %call.20 : py.Value = py.call(%type.4, %tuple.26, %kwargs.26) ^propagate.0()
+      %__name__.4 : py.Value = py.attr(%call.20, "__name__") ^propagate.0()
+      %tuple.27 : py.Value = py.mkTuple(%str.23, %__name__.4)
       %kwargs.27 : py.Value = py.mkKwargs
-      %call.27 : py.Value = py.call(%type.7, %tuple.27, %kwargs.27) ^propagate.0()
-      %__name__.7 : py.Value = py.attr(%call.27, "__name__") ^propagate.0()
-      %tuple.28 : py.Value = py.mkTuple(%str.13, %__name__.7)
+      %call.21 : py.Value = py.call(%print.5, %tuple.27, %kwargs.27) ^propagate.0()
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C8.<body>|, "<body>", "p53_classdict_read")
+      %str.24 : py.Value = py.strLit("C8")
+      %tuple.28 : py.Value = py.mkTuple(%clo.6, %str.24)
       %kwargs.28 : py.Value = py.mkKwargs
-      %call.28 : py.Value = py.call(%print.7, %tuple.28, %kwargs.28) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@p53_classdict_read.f10, "f10", "p53_classdict_read")
-      %str.14 : py.Value = py.strLit("f10")
-      %store.3 : base.Unit = py.setItem(%globals.0, %str.14, %clo.0) ^propagate.0()
-      %print.8 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.15 : py.Value = py.strLit("comprehension in a nested class")
-      %f10.0 : py.Value = py.loadGlobal("p53_classdict_read", "f10") ^propagate.0()
-      %tuple.29 : py.Value = py.mkTuple
+      %C8.0 : py.Value = py.call(%__build_class__.6, %tuple.28, %kwargs.28) ^propagate.0()
+      %str.25 : py.Value = py.strLit("C8")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.25, %C8.0) ^propagate.0()
+      %print.6 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.26 : py.Value = py.strLit("C8")
+      %type.5 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C8.1 : py.Value = py.loadGlobal("p53_classdict_read", "C8") ^propagate.0()
+      %B.0 : py.Value = py.attr(%C8.1, "B") ^propagate.0()
+      %x.0 : py.Value = py.attr(%B.0, "x") ^propagate.0()
+      %tuple.29 : py.Value = py.mkTuple(%x.0)
       %kwargs.29 : py.Value = py.mkKwargs
-      %call.29 : py.Value = py.call(%f10.0, %tuple.29, %kwargs.29) ^propagate.0()
-      %tuple.30 : py.Value = py.mkTuple(%str.15, %call.29)
+      %call.22 : py.Value = py.call(%type.5, %tuple.29, %kwargs.29) ^propagate.0()
+      %__name__.5 : py.Value = py.attr(%call.22, "__name__") ^propagate.0()
+      %type.6 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C8.2 : py.Value = py.loadGlobal("p53_classdict_read", "C8") ^propagate.0()
+      %D.0 : py.Value = py.attr(%C8.2, "D") ^propagate.0()
+      %y.0 : py.Value = py.attr(%D.0, "y") ^propagate.0()
+      %tuple.30 : py.Value = py.mkTuple(%y.0)
       %kwargs.30 : py.Value = py.mkKwargs
-      %call.30 : py.Value = py.call(%print.8, %tuple.30, %kwargs.30) ^propagate.0()
-      %clo.1 : py.Value = py.mkClosure[[]](@p53_classdict_read.f11, "f11", "p53_classdict_read")
-      %str.16 : py.Value = py.strLit("f11")
-      %store.4 : base.Unit = py.setItem(%globals.0, %str.16, %clo.1) ^propagate.0()
-      %print.9 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.17 : py.Value = py.strLit("comprehension with a function's cell")
-      %f11.0 : py.Value = py.loadGlobal("p53_classdict_read", "f11") ^propagate.0()
-      %tuple.31 : py.Value = py.mkTuple
+      %call.23 : py.Value = py.call(%type.6, %tuple.30, %kwargs.30) ^propagate.0()
+      %__name__.6 : py.Value = py.attr(%call.23, "__name__") ^propagate.0()
+      %tuple.31 : py.Value = py.mkTuple(%str.26, %__name__.5, %__name__.6)
       %kwargs.31 : py.Value = py.mkKwargs
-      %call.31 : py.Value = py.call(%f11.0, %tuple.31, %kwargs.31) ^propagate.0()
-      %tuple.32 : py.Value = py.mkTuple(%str.17, %call.31)
+      %call.24 : py.Value = py.call(%print.6, %tuple.31, %kwargs.31) ^propagate.0()
+      %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C9.<body>|, "<body>", "p53_classdict_read")
+      %str.27 : py.Value = py.strLit("C9")
+      %tuple.32 : py.Value = py.mkTuple(%clo.7, %str.27)
       %kwargs.32 : py.Value = py.mkKwargs
-      %call.32 : py.Value = py.call(%print.9, %tuple.32, %kwargs.32) ^propagate.0()
-      %clo.2 : py.Value = py.mkClosure[[]](@p53_classdict_read.f12, "f12", "p53_classdict_read")
-      %str.18 : py.Value = py.strLit("f12")
-      %store.5 : base.Unit = py.setItem(%globals.0, %str.18, %clo.2) ^propagate.0()
-      %print.10 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^catch.0()
-      %str.19 : py.Value = py.strLit("lambda in a comprehension")
-      %f12.0 : py.Value = py.loadGlobal("p53_classdict_read", "f12") ^catch.0()
+      %C9.0 : py.Value = py.call(%__build_class__.7, %tuple.32, %kwargs.32) ^propagate.0()
+      %str.28 : py.Value = py.strLit("C9")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.28, %C9.0) ^propagate.0()
+      %print.7 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.29 : py.Value = py.strLit("C9")
+      %type.7 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C9.1 : py.Value = py.loadGlobal("p53_classdict_read", "C9") ^propagate.0()
       %tuple.33 : py.Value = py.mkTuple
       %kwargs.33 : py.Value = py.mkKwargs
-      %call.33 : py.Value = py.call(%f12.0, %tuple.33, %kwargs.33) ^catch.0()
-      %tuple.34 : py.Value = py.mkTuple(%str.19, %call.33)
+      %call.25 : py.Value = py.call(%C9.1, %tuple.33, %kwargs.33) ^propagate.0()
+      %f.5 : py.Value = py.attr(%call.25, "f") ^propagate.0()
+      %tuple.34 : py.Value = py.mkTuple
       %kwargs.34 : py.Value = py.mkKwargs
-      %call.34 : py.Value = py.call(%print.10, %tuple.34, %kwargs.34) ^catch.0()
-      jump ^join.0()
-    catch.0(%exc.0 : py.Value):
-      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
-      %UnboundLocalError.0 : py.Value = py.loadGlobal("p53_classdict_read", "UnboundLocalError") ^unwind.0()
-      %match.0 : base.Bool = py.excMatch(%exc.0, %UnboundLocalError.0) ^unwind.0()
-      branch(%match.0) ^except.0() ^next.0()
-    except.0():
-      %str.20 : py.Value = py.strLit("e")
-      %store.6 : base.Unit = py.setItem(%globals.0, %str.20, %exc.0) ^unwind.0()
-      %print.11 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^clear.0()
-      %str.21 : py.Value = py.strLit("lambda in a comprehension: UnboundLocalError")
-      %e.0 : py.Value = py.loadGlobal("p53_classdict_read", "e") ^clear.0()
-      %tuple.35 : py.Value = py.mkTuple(%str.21, %e.0)
+      %call.26 : py.Value = py.call(%f.5, %tuple.34, %kwargs.34) ^propagate.0()
+      %tuple.35 : py.Value = py.mkTuple(%call.26)
       %kwargs.35 : py.Value = py.mkKwargs
-      %call.35 : py.Value = py.call(%print.11, %tuple.35, %kwargs.35) ^clear.0()
-      %pop.0 : base.Unit = py.popExcept(%prev.0)
-      %none.1 : py.Value = py.noneLit
-      %str.22 : py.Value = py.strLit("e")
-      %store.7 : base.Unit = py.setItem(%globals.0, %str.22, %none.1) ^propagate.0()
-      %str.23 : py.Value = py.strLit("e")
-      %del.0 : base.Unit = py.delItem(%globals.0, %str.23) ^undefined.0()
-      jump ^deleted.0()
-    undefined.0(%exc.1 : py.Value):
-      %e.1 : py.Value = py.undef("e")
-      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
-      unreachable
-    deleted.0():
-      jump ^join.0()
-    clear.0(%exc.2 : py.Value):
-      %none.2 : py.Value = py.noneLit
-      %str.24 : py.Value = py.strLit("e")
-      %store.8 : base.Unit = py.setItem(%globals.0, %str.24, %none.2) ^unwind.0()
-      %str.25 : py.Value = py.strLit("e")
-      %del.1 : base.Unit = py.delItem(%globals.0, %str.25) ^undefined.1()
-      jump ^deleted.1()
-    undefined.1(%exc.3 : py.Value):
-      %e.4 : py.Value = py.undef("e")
-      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
-      unreachable
-    deleted.1():
-      jump ^unwind.0(%exc.2)
-    next.0():
-      jump ^unwind.0(%exc.0)
-    unwind.0(%exc.4 : py.Value):
-      %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.4)
-    join.0():
-      %print.12 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.26 : py.Value = py.strLit("C13")
-      %C13.0 : py.Value = py.loadGlobal("p53_classdict_read", "C13") ^propagate.0()
-      %x.1 : py.Value = py.attr(%C13.0, "x") ^propagate.0()
-      %type.8 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C13.1 : py.Value = py.loadGlobal("p53_classdict_read", "C13") ^propagate.0()
-      %tuple.36 : py.Value = py.mkTuple
+      %call.27 : py.Value = py.call(%type.7, %tuple.35, %kwargs.35) ^propagate.0()
+      %__name__.7 : py.Value = py.attr(%call.27, "__name__") ^propagate.0()
+      %tuple.36 : py.Value = py.mkTuple(%str.29, %__name__.7)
       %kwargs.36 : py.Value = py.mkKwargs
-      %call.36 : py.Value = py.call(%C13.1, %tuple.36, %kwargs.36) ^propagate.0()
-      %f.6 : py.Value = py.attr(%call.36, "f") ^propagate.0()
-      %tuple.37 : py.Value = py.mkTuple
+      %call.28 : py.Value = py.call(%print.7, %tuple.36, %kwargs.36) ^propagate.0()
+      %__build_class__.8 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.8 : py.Value = py.mkClosure[[]](@|p53_classdict_read.C13.<body>|, "<body>", "p53_classdict_read")
+      %str.30 : py.Value = py.strLit("C13")
+      %tuple.37 : py.Value = py.mkTuple(%clo.8, %str.30)
       %kwargs.37 : py.Value = py.mkKwargs
-      %call.37 : py.Value = py.call(%f.6, %tuple.37, %kwargs.37) ^propagate.0()
-      %tuple.38 : py.Value = py.mkTuple(%call.37)
+      %C13.0 : py.Value = py.call(%__build_class__.8, %tuple.37, %kwargs.37) ^propagate.0()
+      %str.31 : py.Value = py.strLit("C13")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.31, %C13.0) ^propagate.0()
+      %print.8 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
+      %str.32 : py.Value = py.strLit("C13")
+      %C13.1 : py.Value = py.loadGlobal("p53_classdict_read", "C13") ^propagate.0()
+      %x.1 : py.Value = py.attr(%C13.1, "x") ^propagate.0()
+      %type.8 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
+      %C13.2 : py.Value = py.loadGlobal("p53_classdict_read", "C13") ^propagate.0()
+      %tuple.38 : py.Value = py.mkTuple
       %kwargs.38 : py.Value = py.mkKwargs
-      %call.38 : py.Value = py.call(%type.8, %tuple.38, %kwargs.38) ^propagate.0()
-      %__name__.8 : py.Value = py.attr(%call.38, "__name__") ^propagate.0()
-      %tuple.39 : py.Value = py.mkTuple(%str.26, %x.1, %__name__.8)
+      %call.29 : py.Value = py.call(%C13.2, %tuple.38, %kwargs.38) ^propagate.0()
+      %f.6 : py.Value = py.attr(%call.29, "f") ^propagate.0()
+      %tuple.39 : py.Value = py.mkTuple
       %kwargs.39 : py.Value = py.mkKwargs
-      %call.39 : py.Value = py.call(%print.12, %tuple.39, %kwargs.39) ^propagate.0()
-      %print.13 : py.Value = py.loadGlobal("p53_classdict_read", "print") ^propagate.0()
-      %str.27 : py.Value = py.strLit("C14")
-      %type.9 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %C14.0 : py.Value = py.loadGlobal("p53_classdict_read", "C14") ^propagate.0()
-      %xs.0 : py.Value = py.attr(%C14.0, "xs") ^propagate.0()
-      %int.0 : py.Value = py.intLit(0)
-      %item.1 : py.Value = py.getItem(%xs.0, %int.0) ^propagate.0()
-      %tuple.40 : py.Value = py.mkTuple(%item.1)
+      %call.30 : py.Value = py.call(%f.6, %tuple.39, %kwargs.39) ^propagate.0()
+      %tuple.40 : py.Value = py.mkTuple(%call.30)
       %kwargs.40 : py.Value = py.mkKwargs
-      %call.40 : py.Value = py.call(%type.9, %tuple.40, %kwargs.40) ^propagate.0()
-      %__name__.9 : py.Value = py.attr(%call.40, "__name__") ^propagate.0()
-      %tuple.41 : py.Value = py.mkTuple(%str.27, %__name__.9)
+      %call.31 : py.Value = py.call(%type.8, %tuple.40, %kwargs.40) ^propagate.0()
+      %__name__.8 : py.Value = py.attr(%call.31, "__name__") ^propagate.0()
+      %tuple.41 : py.Value = py.mkTuple(%str.32, %x.1, %__name__.8)
       %kwargs.41 : py.Value = py.mkKwargs
-      %call.41 : py.Value = py.call(%print.13, %tuple.41, %kwargs.41) ^propagate.0()
-      %none.3 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      %call.32 : py.Value = py.call(%print.8, %tuple.41, %kwargs.41) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
-    propagate.0(%exc.5 : py.Value):
-      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
-      ret(%exc.6)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
-  func @p53_classdict_read.f10(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|p53_classdict_read.C1.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %__classdict__.cell.0 : py.CellObj = py.mkCell
-      %g.0 : py.Value = py.undef("g")
-      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
-      %A.0 : py.Value = py.undef("A")
-      %A.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%A.0)
-      %defaults.0 : py.Value = py.mkTuple
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f10", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
-      %str.0 : py.Value = py.strLit("f")
-      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %str.0)
-      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.f10.g, "g", "p53_classdict_read", %__classdict__.cell.0)
-      %A.2 : py.Value = py.requireDefined(%A.0, "A", "UnboundLocalError", "cannot access local variable 'A' where it is not associated with a value") ^propagate.0()
-      %ys.0 : py.Value = py.attr(%A.2, "ys") ^propagate.0()
-      %type.0 : py.Value = py.loadGlobal("p53_classdict_read", "type") ^propagate.0()
-      %A.4 : py.Value = py.requireDefined(%A.0, "A", "UnboundLocalError", "cannot access local variable 'A' where it is not associated with a value") ^propagate.0()
-      %C.0 : py.Value = py.attr(%A.4, "C") ^propagate.0()
-      %xs.0 : py.Value = py.attr(%C.0, "xs") ^propagate.0()
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
-      %item.0 : py.Value = py.getItem(%xs.0, %int.0) ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%item.0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C1")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C1.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("__classdictcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C2.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C2")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C2.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("__classdictcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C3.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "lam", value = {expr = "Lambda"}}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C3")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|p53_classdict_read.C3.<lambda>|, "<lambda>", "p53_classdict_read", %__classdict__.cell.0)
+      %str.4 : py.Value = py.strLit("lam")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("__classdictcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C4.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C4")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C4.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("__classdictcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C5.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__classdict__", value = 5}, {name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C5")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %int.1 : py.Value = py.intLit(5)
+      %str.4 : py.Value = py.strLit("__classdict__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C5.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.6 : py.Value = py.strLit("__classdictcell__")
+      %store.4 : base.Unit = py.setItem(%ns.0, %str.6, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C7.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C7")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C7.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("__classdictcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C8.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "a", value = 1}, {name = "B", binding = "class"}, {name = "D", binding = "class"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C8")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("a")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|p53_classdict_read.C8.B.<body>|, "<body>", "p53_classdict_read", %__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("B")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.5)
       %kwargs.1 : py.Value = py.mkKwargs
-      %call.0 : py.Value = py.call(%type.0, %tuple.0, %kwargs.1) ^propagate.0()
-      %__name__.0 : py.Value = py.attr(%call.0, "__name__") ^propagate.0()
-      %tuple.1 : py.Value = py.mkTuple(%ys.0, %__name__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.1)
+      %B.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %str.6 : py.Value = py.strLit("B")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %B.0) ^propagate.0()
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[py.CellObj]](@|p53_classdict_read.C8.D.<body>|, "<body>", "p53_classdict_read", %__classdict__.cell.0)
+      %str.7 : py.Value = py.strLit("D")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.7)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %D.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.2) ^propagate.0()
+      %str.8 : py.Value = py.strLit("D")
+      %store.4 : base.Unit = py.setItem(%ns.0, %str.8, %D.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.9 : py.Value = py.strLit("__classdictcell__")
+      %store.5 : base.Unit = py.setItem(%ns.0, %str.9, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p53_classdict_read.f11(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|p53_classdict_read.C9.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
       %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C9")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C9.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.5 : py.Value = py.strLit("__classdictcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C13.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = "__classdict__"}, {name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__classdict__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C13")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %ns.0)
+      %str.4 : py.Value = py.strLit("__classdict__")
+      %__classdict__.0 : py.Value = py.undef("__classdict__")
+      %__classdict__.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %__classdict__.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%__classdict__.1)
+      branch(%found.1) ^join.1(%__classdict__.1) ^absent.1()
+    absent.1():
+      %__classdict__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__classdict__") ^propagate.0()
+      jump ^join.1(%__classdict__.2)
+    join.1(%__classdict__.3 : py.Value):
+      %str.5 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__classdict__.3) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C13.f, "f", "p53_classdict_read", %__classdict__.cell.0)
+      %str.6 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %clo.0) ^propagate.0()
+      %__classdictcell__.0 : py.Value = py.cellAsValue(%__classdict__.cell.0)
+      %str.7 : py.Value = py.strLit("__classdictcell__")
+      %store.4 : base.Unit = py.setItem(%ns.0, %str.7, %__classdictcell__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @p53_classdict_read.C1.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C1.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.1 : py.Value = py.requireDefined(%__classdict__.0, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classdict__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @p53_classdict_read.C2.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
-      %A.0 : py.Value = py.undef("A")
-      %A.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%A.0)
-      %defaults.0 : py.Value = py.mkTuple
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f11", 0, 0, false, false) ^propagate.0()
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C2.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():
-      %str.0 : py.Value = py.strLit("f")
-      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %str.0)
-      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.f11.g, "g", "p53_classdict_read", %__classdict__.cell.0)
-      %A.2 : py.Value = py.requireDefined(%A.0, "A", "UnboundLocalError", "cannot access local variable 'A' where it is not associated with a value") ^propagate.0()
-      %ys.0 : py.Value = py.attr(%A.2, "ys") ^propagate.0()
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%ys.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.C2.f.g, "g", "p53_classdict_read", %__classdict__.cell.0)
+      %g.2 : py.Value = py.requireDefined(%clo.0, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%g.2, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p53_classdict_read.f12(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
-      %__classdict__.cell.0 : py.CellObj = py.mkCell
-      %g.0 : py.Value = py.undef("g")
-      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
-      %A.0 : py.Value = py.undef("A")
-      %A.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%A.0)
-      %defaults.0 : py.Value = py.mkTuple
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f12", 0, 0, false, false) ^propagate.0()
-      jump ^start.0()
-    start.0():
-      %str.0 : py.Value = py.strLit("f")
-      %set.0 : base.Unit = py.cellSet(%__classdict__.cell.0, %str.0)
-      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p53_classdict_read.f12.g, "g", "p53_classdict_read", %__classdict__.cell.0)
-      %A.2 : py.Value = py.requireDefined(%A.0, "A", "UnboundLocalError", "cannot access local variable 'A' where it is not associated with a value") ^propagate.0()
-      %ys.0 : py.Value = py.attr(%A.2, "ys") ^propagate.0()
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%ys.0)
-      ret(%ret.0)
-    propagate.0(%exc.0 : py.Value):
-      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
-      ret(%exc.1)
-  }
-  func @p53_classdict_read.f10.g(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|p53_classdict_read.C3.<lambda>|(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %defaults.0 : py.Value = py.mkTuple
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f10.<locals>.g", 0, 0, false, false) ^propagate.0()
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C3.<lambda>", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
       %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
@@ -371,10 +682,34 @@ module p53_classdict_read {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p53_classdict_read.f11.g(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @p53_classdict_read.C4.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
-      %defaults.0 : py.Value = py.mkTuple
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f11.<locals>.g", 0, 0, false, false) ^propagate.0()
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C4.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(7)
+      %set.1 : base.Unit = py.cellSet(%__classdict__.cell.0, %int.0)
+      %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.1 : py.Value = py.requireDefined(%__classdict__.0, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classdict__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @p53_classdict_read.C5.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C5.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():
       %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
@@ -385,15 +720,203 @@ module p53_classdict_read {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @p53_classdict_read.f12.g(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @p53_classdict_read.C7.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
-      %defaults.0 : py.Value = py.mkTuple
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f12.<locals>.g", 0, 0, false, false) ^propagate.0()
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C7.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():
       %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
       %__classdict__.1 : py.Value = py.requireDefined(%__classdict__.0, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classdict__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C8.B.<body>|(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = "__classdict__"}]]
+
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C8.B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("__classdict__")
+      %__classdict__.0 : py.Value = py.undef("__classdict__")
+      %__classdict__.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %__classdict__.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%__classdict__.1)
+      branch(%found.1) ^join.1(%__classdict__.1) ^absent.1()
+    absent.1():
+      %__classdict__.2 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.3 : py.Value = py.requireDefined(%__classdict__.2, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      jump ^join.1(%__classdict__.3)
+    join.1(%__classdict__.4 : py.Value):
+      %str.5 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__classdict__.4) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C8.D.<body>|(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "y", value = "__classdict__"}]]
+
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C8.D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("__classdict__")
+      %__classdict__.0 : py.Value = py.undef("__classdict__")
+      %__classdict__.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %__classdict__.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%__classdict__.1)
+      branch(%found.1) ^join.1(%__classdict__.1) ^absent.1()
+    absent.1():
+      %__classdict__.2 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.3 : py.Value = py.requireDefined(%__classdict__.2, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      jump ^join.1(%__classdict__.3)
+    join.1(%__classdict__.4 : py.Value):
+      %str.5 : py.Value = py.strLit("y")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__classdict__.4) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @p53_classdict_read.C9.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %B.0 : py.Value = py.undef("B")
+      %B.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%B.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C9.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|p53_classdict_read.C9.f.B.<body>|, "<body>", "p53_classdict_read", %__classdict__.cell.0)
+      %str.0 : py.Value = py.strLit("B")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %B.1 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %B.3 : py.Value = py.requireDefined(%B.1, "B", "UnboundLocalError", "cannot access local variable 'B' where it is not associated with a value") ^propagate.0()
+      %x.0 : py.Value = py.attr(%B.3, "x") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @p53_classdict_read.C13.f(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C13.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.1 : py.Value = py.requireDefined(%__classdict__.0, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classdict__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @p53_classdict_read.C2.f.g(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C2.f.<locals>.g", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %__classdict__.0 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.1 : py.Value = py.requireDefined(%__classdict__.0, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classdict__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|p53_classdict_read.C9.f.B.<body>|(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = "__classdict__"}]]
+
+    entry.0(%__classdict__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("p53_classdict_read", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C9.f.<locals>.B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("__classdict__")
+      %__classdict__.0 : py.Value = py.undef("__classdict__")
+      %__classdict__.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %__classdict__.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%__classdict__.1)
+      branch(%found.1) ^join.1(%__classdict__.1) ^absent.1()
+    absent.1():
+      %__classdict__.2 : py.Value = py.cellGet(%__classdict__.cell.0)
+      %__classdict__.3 : py.Value = py.requireDefined(%__classdict__.2, "__classdict__", "NameError", "cannot access free variable '__classdict__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      jump ^join.1(%__classdict__.3)
+    join.1(%__classdict__.4 : py.Value):
+      %str.5 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__classdict__.4) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)

@@ -1,0 +1,12 @@
+module top
+  C: local (assigned, referenced)
+  h: local (assigned, referenced)
+  print: global implicit (referenced)
+  class C
+    peek: local (assigned)
+    x: local (assigned)
+    function peek
+      __classdict__: free (referenced)
+      self: local (parameter)
+qualnames: C, C.peek
+classdict cells: C

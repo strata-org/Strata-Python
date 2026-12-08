@@ -1,0 +1,10 @@
+--- stdout 92
+TypeError __classdictcell__ must be a nonlocal cell, not <class 'int'>
+<class '__main__.A'>
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+saved = [<function object>]

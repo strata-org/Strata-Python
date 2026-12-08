@@ -1,0 +1,13 @@
+--- stdout 88
+Cannot create a consistent method resolution
+order (MRO) for bases P, Q
+dict True False
+
+--- outcome
+ok
+--- globals
+P = <class 'P'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'
+saved = [<function object>]

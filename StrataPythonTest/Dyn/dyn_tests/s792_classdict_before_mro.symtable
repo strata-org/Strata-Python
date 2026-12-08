@@ -1,0 +1,31 @@
+module top
+  C: local (assigned)
+  Meta: local (assigned, referenced)
+  print: global implicit (referenced)
+  seen: local (assigned, referenced)
+  type: global implicit (referenced)
+  class Meta
+    __new__: local (assigned)
+    mro: local (assigned)
+    function __new__
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      mcls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      seen: global implicit (referenced)
+      super: global implicit (referenced)
+    function mro
+      __class__: free (referenced)
+      cls: local (parameter, referenced)
+      d: local (assigned, referenced)
+      seen: global implicit (referenced)
+      super: global implicit (referenced)
+  class C
+    cd: local (assigned)
+    x: local (assigned)
+    function cd
+      __classdict__: free (referenced)
+      self: local (parameter)
+qualnames: C, C.cd, Meta, Meta.__new__, Meta.mro
+classdict cells: C

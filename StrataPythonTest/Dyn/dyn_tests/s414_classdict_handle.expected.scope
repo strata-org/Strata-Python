@@ -1,0 +1,40 @@
+module
+  Base: local (assigned, referenced)
+  C: local (assigned, referenced)
+  h: local (assigned, referenced)
+  S: local (assigned, referenced)
+  str: global implicit (referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  hash: global implicit (referenced)
+  callable: global implicit (referenced)
+  object: global implicit (referenced)
+  AttributeError: global implicit (referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  dict: global implicit (referenced)
+  class Base
+    __init_subclass__: local (assigned)
+    function Base.__init_subclass__
+      params: cls
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class C (needs __classdict__ cell)
+    w: local (assigned)
+    peek: local (assigned)
+    function C.peek
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  class S
+    __hash__: local (assigned)
+    function S.__hash__
+      params: self
+      self: local (parameter, referenced)
+      print: global implicit (referenced)
+      str: global implicit (referenced)
+  class A
+    y: local (assigned)
+    h: global implicit (referenced)

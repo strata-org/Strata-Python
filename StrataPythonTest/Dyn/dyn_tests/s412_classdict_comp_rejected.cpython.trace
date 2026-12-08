@@ -1,0 +1,16 @@
+--- stdout 354
+comprehension in a nested class (['f'], 'dict')
+comprehension with a function's cell ['f']
+lambda in a comprehension: UnboundLocalError cannot access local variable '__classdict__' where it is not associated with a value
+C14 dict
+global in the class: UnboundLocalError cannot access local variable '__classdict__' where it is not associated with a value
+
+--- outcome
+ok
+--- globals
+C14 = <class 'C14'>
+__doc__ = None
+__name__ = '__main__'
+f10 = <function object>
+f11 = <function object>
+f12 = <function object>

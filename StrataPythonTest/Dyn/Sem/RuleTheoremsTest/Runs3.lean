@@ -96,7 +96,7 @@ info: exception StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin
 #eval run "      %v.0 : py.Value = pt.hooks(27) ^err.0()"
 
 /--
-info: fault: Strata.Dyn.Exec.Fault.gap "a class's __dict__ subscripted by a key that is not a str is not modelled yet"
+info: fault: Strata.Dyn.Exec.Fault.gap "a lookup in a class's __dict__ with a key that is not a str is not modelled yet"
 -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.hooks(28) ^err.0()"
@@ -154,7 +154,7 @@ info: StrataPython.Dyn.Sem.Value.str { s := "method", ascii := true, ascii_eq :=
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.hooks(36) ^err.0()"
 
-/-- info: fault: Strata.Dyn.Exec.Fault.gap "a class's __dict__ subscripted by a key that is not a str is not modelled yet" -/
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a lookup in a class's __dict__ with a key that is not a str is not modelled yet" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.hooks(37) ^err.0()"
 

@@ -1,5 +1,5 @@
 # `type` statements and type parameters are rejected.  In a class body, each of them gives the
-# class an implicit `__classdict__` cell in CPython, so the whole class is rejected.
+# class an implicit `__classdict__` cell in CPython, which the class body makes too.
 type Alias = int
 
 

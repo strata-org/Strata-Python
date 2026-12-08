@@ -14,20 +14,21 @@ set_option autoImplicit false
 /-!
 # The direct path of a dict lookup
 
-`Prim.dictLocateFast` takes the direct path for a probe of class `builtin` in a table that holds
+`Prim.dictLocateFromFast` takes the direct path for a probe of class `builtin` in a table that holds
 no key of class `symHash` or `user` (`DictTable.directPath`), and its `@[csimp]` lemma proves it
-equal to `Prim.dictLocate`.  These tests pin:
+equal to `Prim.dictLocateFrom`.  These tests pin:
 
 * when the guard holds: for a dict of `str` keys and of `int` keys, again after a `user` key is
   added and deleted, and not with a `user` key, with a key of class `symHash`, or for a probe of
   class `user`;
 * the three branches of the pure comparison, with their gaps;
 * the reads of the store, counted on the tree that the lookup gives in a world: the direct path
-  makes exactly the reads of the general path, `Prim.dictLocate`'s body, with the same answer;
-* that the compiled `Prim.dictFind`, `Prim.dictSetWith` and `Prim.dictDeleteWith` run the fast
-  constant, and not `Prim.dictLocate`'s own code;
+  makes exactly the reads of the general path, `Prim.dictLocateFrom`'s body, with the same answer;
+* that the compiled `Prim.dictFind`, `Prim.dictFindIn`, `Prim.dictFindAt`, `Prim.dictSetWith` and
+  `Prim.dictDeleteWith` run the fast constant, and not `Prim.dictLocateFrom`'s own code;
 * that the compiled dict primitives read the table as `Prim.dictOfFast` does, with no copy of the
-  object, and not through `Prim.dictOf`'s own code.
+  object, and not through `Prim.dictOf`'s or `Prim.dictOrOwner`'s own code;
+* that the three `@[csimp]` lemmas of the dict primitives use only Lean's standard axioms.
 -/
 
 namespace StrataPython.Dyn.Sem.DictLookupFastTest
@@ -153,7 +154,7 @@ def generalLocate (k : Value) (h? : Option Hash) :
 /-- The fast lookup, with the same arguments. -/
 def fastLocate (k : Value) (h? : Option Hash) :
     PyM Run .reads true (Option Nat × KeyClass × Hash) :=
-  Prim.dictLocateFast read none k h? eqNever
+  do Prim.dictLocateFromFast (← read) read none k h? eqNever
 
 /-- The reads of a lookup of `k` in the dict `t`, and its answer: the position found, or the
 gap. -/
@@ -208,11 +209,13 @@ def runFind (t : DictTable) (k : Value) : Nat × Except String (Option String) :
 open Lean in
 /-- The names that the compiled code of `f` calls, with the code that the compiler made from `f`
 followed: the declarations named `f.…` (`f._redArg`, `f._elam_0`, `f._boxed`) and the copies of
-other definitions specialized at them (`g._at_.f.…`), for at most `fuel` declarations.  With
-`lifted`, the lambdas that the compiler lifted out of any definition (`g._elam_0`, `g._lam_1`) are
-followed too: the compiler shares one such lambda between the definitions whose code holds it. -/
-meta def calledBy (env : Environment) (f : Name) (fuel : Nat := 200) (lifted : Bool := false) :
-    Array Name := Id.run do
+other definitions specialized at them (`g._at_.f.…`).  With `lifted`, the lambdas that the compiler
+lifted out of any definition (`g._elam_0`, `g._lam_1`) are followed too: the compiler shares one
+such lambda between the definitions whose code holds it.  It gives `none` when the walk runs out of
+`fuel` before it has visited every declaration that it should follow, so that a walk cut short
+fails the checks below instead of passing them. -/
+meta def calledBy (env : Environment) (f : Name) (fuel : Nat := 2000) (lifted : Bool := false) :
+    Option (Array Name) := Id.run do
   let fc := f.components
   let isLifted (c : Name) : Bool := c.components.any fun
     | .str _ s => s.startsWith "_elam_" || s.startsWith "_lam_"
@@ -233,23 +236,28 @@ meta def calledBy (env : Environment) (f : Name) (fuel : Nat := 200) (lifted : B
     for c in IR.collectUsedDecls env [d] do
       out := out.push c
       if made c then todo := todo.push c
-  return out
+  return if todo.any (!seen.contains ·) then none else some out
 
 open Lean in
-/-- Whether the compiled code of `f` calls `Prim.dictLocateFast` or a copy of it, and neither
-`Prim.dictLocate` nor its `_redArg` code nor a copy of it.  Lambdas that the compiler lifted out of
-`Prim.dictLocate` (`Prim.dictLocate._elam_0`) may be shared with the fast constant. -/
+/-- Whether the compiled code of `f` calls `Prim.dictLocateFromFast` or a copy of it, and neither
+`Prim.dictLocateFrom` nor its `_redArg` code nor a copy of it.  Lambdas that the compiler lifted out
+of `Prim.dictLocateFrom` (`Prim.dictLocateFrom._elam_0`) may be shared with the fast constant.  The
+walk follows the lifted lambdas: the compiled `Prim.dictDeleteWith` reaches the fast constant only
+through a lambda that it shares with `Prim.dictSetWith`. -/
 meta def runsFast (env : Environment) (f : Name) : Bool :=
-  let cs := calledBy env f
-  let slow := ``Prim.dictLocate
-  cs.any (``Prim.dictLocateFast).isPrefixOf &&
-    !cs.any fun c => c == slow || c == slow.str "_redArg" || (slow.str "_at_").isPrefixOf c
+  match calledBy env f (lifted := true) with
+  | none => false
+  | some cs =>
+    let slow := ``Prim.dictLocateFrom
+    cs.any (``Prim.dictLocateFromFast).isPrefixOf &&
+      !cs.any fun c => c == slow || c == slow.str "_redArg" || (slow.str "_at_").isPrefixOf c
 
-/-- info: [true, true, true] -/
+/-- info: [true, true, true, true, true] -/
 #guard_msgs in
 #eval show Lean.CoreM (List Bool) from do
   let env ← Lean.getEnv
-  return [``Prim.dictFind, ``Prim.dictSetWith, ``Prim.dictDeleteWith].map (runsFast env)
+  return [``Prim.dictFind, ``Prim.dictFindIn, ``Prim.dictFindAt, ``Prim.dictSetWith,
+    ``Prim.dictDeleteWith].map (runsFast env)
 
 -- The check answers `false` for code that doesn't call the fast constant: a primitive that does no
 -- lookup, and this file's copy of the general lookup.
@@ -258,6 +266,14 @@ meta def runsFast (env : Environment) (f : Name) : Bool :=
 #eval show Lean.CoreM (List Bool) from do
   let env ← Lean.getEnv
   return [``Prim.dictPopitemWith, ``generalLocate].map (runsFast env)
+
+-- A walk that runs out of fuel gives `none`, and the full walk of `Prim.dictFind` doesn't.
+/-- info: [true, false] -/
+#guard_msgs in
+#eval show Lean.CoreM (List Bool) from do
+  let env ← Lean.getEnv
+  return [(calledBy env ``Prim.dictFind 10 (lifted := true)).isNone,
+    (calledBy env ``Prim.dictFind (lifted := true)).isNone]
 
 /-! ## The compiled dict primitives read the table with one node and no copy -/
 
@@ -269,29 +285,61 @@ def objGetDictOf (id : ObjId) : PyM Run .reads true DictTable := do
   | _ => PyM.failure s!"object {id} is not a dict"
 
 open Lean in
-/-- Whether the compiled code of `f` reads a dict's table as `Prim.dictOfFast` does: it reads the
-store's object itself (`ObjStore.get?`, or a specialization of it), never builds `Prim.objGet`'s copy of the
-object (`PayloadG.data?`), and doesn't call `Prim.dictOf`'s own code.  `Prim.dictOfFast` is
-`@[inline]`, so its code is part of `f`'s code, or of a lambda that `f` shares with another
-definition, and not a call of its own. -/
+/-- Whether the compiled code of `f` reads a dict's table as `Prim.dictOfFast` does: it never builds
+`Prim.objGet`'s copy of the object (`PayloadG.data?`), and calls none of the own code of
+`Prim.objGet`, `Prim.dictOf` and `Prim.dictOrOwner`. It must also call `ObjStore.get?` or a
+specialization of it, but that doesn't single out the table's read: Lean reuses one specialization
+of `ObjStore.get?` for every read of an object, named after the first definition that made it
+(`Prim.objClass`), so the read of a key's class calls the same one. `Prim.dictOfFast` and
+`Prim.dictOrOwnerFast` are `@[inline]`, so their code is part of `f`'s code, or of a lambda that `f`
+shares with another definition, and not a call of its own. -/
 meta def readsTableFast (env : Environment) (f : Name) : Bool :=
-  let cs := calledBy env f (lifted := true)
-  cs.any (``ObjStore.get?).isPrefixOf && !cs.any (``PayloadG.data?).isPrefixOf &&
-    !cs.any (``Prim.dictOf).isPrefixOf
+  match calledBy env f (lifted := true) with
+  | none => false
+  | some cs =>
+    -- Exact names: `Prim.objGet._redArg._lam_1`, a read of the store, is shared by every primitive.
+    let objGet := ``Prim.objGet
+    cs.any (``ObjStore.get?).isPrefixOf && !cs.any (``PayloadG.data?).isPrefixOf &&
+      !cs.any (fun c => c == objGet || c == objGet.str "_redArg") &&
+      !cs.any (``Prim.dictOf).isPrefixOf && !cs.any (``Prim.dictOrOwner).isPrefixOf
 
-/-- info: [true, true, true, true, true, true] -/
+/-- info: [true, true, true, true, true, true, true] -/
 #guard_msgs in
 #eval show Lean.CoreM (List Bool) from do
   let env ← Lean.getEnv
-  return [``Prim.dictFind, ``Prim.dictSet, ``Prim.dictDelete, ``Prim.dictPopitem, ``Prim.dictClear,
+  return [``Prim.dictFind, ``Prim.dictFindAt, ``Prim.dictSet, ``Prim.dictDelete, ``Prim.dictPopitem, ``Prim.dictClear,
     ``Prim.dictTable].map (readsTableFast env)
 
--- The check answers `false` for the read through `Prim.objGet`, here and in `Prim.dictOf`'s own
--- code, compiled before its `@[csimp]` lemma.
-/-- info: [false, false] -/
+-- The check answers `false` for the read through `Prim.objGet`, here and in the own code of
+-- `Prim.dictOf` and `Prim.dictOrOwner`, compiled before their `@[csimp]` lemmas.
+/-- info: [false, false, false] -/
 #guard_msgs in
 #eval show Lean.CoreM (List Bool) from do
   let env ← Lean.getEnv
-  return [``objGetDictOf, ``Prim.dictOf].map (readsTableFast env)
+  return [``objGetDictOf, ``Prim.dictOf, ``Prim.dictOrOwner].map (readsTableFast env)
+
+/-! ## The `@[csimp]` lemmas use only the standard axioms
+
+A `@[csimp]` lemma is trusted by the compiler, which accepts one proved with an axiom or `sorry`. -/
+
+/--
+info: 'StrataPython.Dyn.Sem.Prim.dictLocateFrom_eq_dictLocateFromFast' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]
+-/
+#guard_msgs in
+#print axioms Prim.dictLocateFrom_eq_dictLocateFromFast
+
+/--
+info: 'StrataPython.Dyn.Sem.Prim.dictOf_eq_dictOfFast' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Prim.dictOf_eq_dictOfFast
+
+/--
+info: 'StrataPython.Dyn.Sem.Prim.dictOrOwner_eq_dictOrOwnerFast' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs in
+#print axioms Prim.dictOrOwner_eq_dictOrOwnerFast
 
 end StrataPython.Dyn.Sem.DictLookupFastTest

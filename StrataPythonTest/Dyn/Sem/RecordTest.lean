@@ -86,6 +86,7 @@ instance : PyReads TM Toy where
   builtinGet _ := pure none
   raiseNew cls _ _ := throw cls
   dictFind _ _ _ _ := pure none
+  dictFindAt _ _ _ _ := pure .absent
   numBinary _ _ _ := pure none
   numUnary _ _ := pure none
   listView _ := pure none

@@ -1,5 +1,5 @@
 # A value that is not a cell, in a class's namespace as __classdictcell__: CPython's type.__new__
-# raises TypeError, and the model stops with a gap.
+# raises TypeError, and so does the model.
 try:
     class C:
         __classdictcell__ = 5

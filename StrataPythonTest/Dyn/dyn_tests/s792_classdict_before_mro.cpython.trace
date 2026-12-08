@@ -1,0 +1,11 @@
+--- stdout 34
+(False, True, True, False, False)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+seen = [{'__module__': '__main__', '__qualname__': 'C', 'x': 1, 'cd': <function object>, '__classdictcell__': <cell object>}, (False, True, True, False, False)]

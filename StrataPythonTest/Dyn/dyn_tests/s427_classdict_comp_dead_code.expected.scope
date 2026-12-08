@@ -1,0 +1,20 @@
+module
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    A: local (assigned, referenced)
+    function f.<locals>.g
+      __classdict__: free (referenced)
+    class f.<locals>.A (needs __classdict__ cell)
+      ys: local (assigned)
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+      inlined comprehension f.<locals>.A.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __classdict__: free (referenced)
+diagnostics:
+  unsupported at 14:17-14:46: a comprehension in a class body that reads __classdict__ without binding it is not supported

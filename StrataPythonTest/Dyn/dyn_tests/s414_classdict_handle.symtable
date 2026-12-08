@@ -1,0 +1,39 @@
+module top
+  A: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  Base: local (assigned, referenced)
+  C: local (assigned, referenced)
+  S: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  callable: global implicit (referenced)
+  dict: global implicit (referenced)
+  e: local (assigned, referenced)
+  h: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced)
+  object: global implicit (referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  class Base
+    __init_subclass__: local (assigned)
+    function __init_subclass__
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class C
+    peek: local (assigned)
+    w: local (assigned)
+    function peek
+      __classdict__: free (referenced)
+      self: local (parameter)
+  class S
+    __hash__: local (assigned)
+    function __hash__
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+  class A
+    h: global implicit (referenced)
+    y: local (assigned)
+qualnames: A, Base, Base.__init_subclass__, C, C.peek, S, S.__hash__
+classdict cells: C

@@ -78,9 +78,10 @@ comprehension are named after the enclosing scope: a `lambda` in a list comprehe
 `f` is `f.<locals>.<lambda>`.
 
 Relative imports, `import *`, `match`, `type` statements and type parameters are rejected
-with an `unsupported` diagnostic, and so is a closure in a class-body comprehension that captures
-`__class__` when the class has no `__class__` cell, in code that runs or not
-(`Table.classCellRejections`).  The names they bind are still classified.
+with an `unsupported` diagnostic, and so are, in code that runs or not, a closure in a class-body
+comprehension that captures `__class__` when the class has no `__class__` cell
+(`Table.classCellRejections`), and a class-body comprehension that reads `__classdict__` without
+binding it (`Table.classDictCompRejections`).  The names they bind are still classified.
 -/
 
 namespace StrataPython.Dyn.PyScope
@@ -242,12 +243,13 @@ structure Scope where
   needs an implicit `__class__` cell. -/
   needsClassCell : Bool
   /-- For a class body: CPython 3.12 gives the class an implicit `__classdict__` cell, which
-  holds the class's namespace. It does so when a scope nested in the body, with no other class
-  body in between, reads `__classdict__` or declares it `nonlocal`, and neither that scope nor a
-  function in between binds the name or declares it `global`. It also does so when the body
-  itself holds a `type` statement, or a function or class with type parameters, even one that
-  never runs. The pass doesn't look inside a `type` statement or type parameters: it rejects
-  every program that holds one (`Diagnostic.passOn`). -/
+  holds the class's namespace while the body runs, and the class's own dict after `type.__new__`.
+  It does so when a scope nested in the body, with no other class body in between, reads
+  `__classdict__` or declares it `nonlocal`, and neither that scope nor a function in between
+  binds the name or declares it `global`. It also does so when the body itself holds a `type`
+  statement, or a function or class with type parameters, even one that never runs. The pass
+  doesn't look inside a `type` statement or type parameters: it rejects every program that holds
+  one (`Diagnostic.passOn`). -/
   needsClassDict : Bool
   /-- For a function or `lambda` that is a generator: its first `yield` or `yield from` in
   source order, as CPython 3.12 sets `CO_GENERATOR` from any `yield` the function evaluates. -/
@@ -485,6 +487,51 @@ def classCellFor (t : Table) (s : ScopeId) : Option ClassCell :=
   else some .variable
 termination_by s
 
+/-- The scope `sc`, or the first scope enclosing it that is not an inlined comprehension, or
+`none` if a parent is missing. -/
+def pastComprehensions (t : Table) (sc : Scope) : Option Scope :=
+  if sc.kind != .inlinedComprehension then some sc
+  else match sc.parent with
+    | none => none
+    | some p => go p
+where
+  go (p : ScopeId) : Option Scope :=
+    if hp : p < t.scopes.size then
+      let ps := t.scopes[p]
+      if ps.kind != .inlinedComprehension then some ps
+      else match hq : ps.parent with
+        | none => none
+        | some q =>
+          have hlt : q < p := t.parent_lt hp hq
+          go q
+    else none
+  termination_by p
+
+/-- The rejection of a comprehension inlined into a class body that reads `__classdict__` without
+binding it (§6.7). In CPython 3.12, such a comprehension never reads its class's own dict: the
+compiler fails on most of them, and the others (`s412`) read another variable named
+`__classdict__` (an enclosing function's or an enclosing class's cell), or raise `NameError` or
+`UnboundLocalError`. -/
+def classDictCompRejection : String :=
+  "a comprehension in a class body that reads __classdict__ without binding it"
+
+/-- Whether the inlined comprehension of scope `s`, or one around it, binds `__classdict__` itself,
+e.g. `for __classdict__ in xs`: then `__classdict__` in it is that variable, as in CPython. -/
+def compBindsClassDict (t : Table) (s : ScopeId) : Bool :=
+  if hs : s < t.scopes.size then
+    let sc := t.scopes[s]
+    if sc.kind != .inlinedComprehension then false
+    else if (sc.symbol? "__classdict__").any
+        (fun sym => sym.scope == .«local» || sym.scope == .cell) then
+      true
+    else match hp : sc.parent with
+      | none => false
+      | some p =>
+        have : p < s := t.parent_lt hs hp
+        compBindsClassDict t p
+  else false
+termination_by s
+
 /-- The rejection of a closure that captures `__class__` where `classCellFor` gives no cell. -/
 def noClassCellRejection : String :=
   "a function in a class body's comprehension that uses __class__ or super() when the class has \
@@ -503,6 +550,32 @@ def classCellRejections (t : Table) : Array Diagnostic :=
     let captures := sc.symbols.any fun sym => sym.name == "__class__" && sym.captured
     guard (sc.kind != .inlinedComprehension && captures && (classCellFor t p).isNone)
     return { kind := .unsupported, message := s!"{noClassCellRejection} is not supported"
+             range := sc.range, passOn := true }
+
+/-- Whether the scope `sc`, of index `s`, is rejected with `classDictCompRejection`: it is a
+comprehension inlined into a class body that reads `__classdict__` or holds a scope that does, and
+neither it nor a comprehension around it binds the name. -/
+def readsClassDict (t : Table) (s : ScopeId) (sc : Scope) : Bool :=
+  sc.kind == .inlinedComprehension && (sc.symbol? "__classdict__").isSome &&
+    !compBindsClassDict t s && (pastComprehensions t sc).any (·.kind == .classBody)
+
+/-- Whether `readsClassDict` holds of a scope inside the scope `s`, at any depth.  Then
+`classDictCompRejections` rejects that scope, or a comprehension around it that is inside `s`. -/
+def readsClassDictIn (t : Table) (s : ScopeId) (hs : s < t.scopes.size) : Bool :=
+  t.scopes[s].children.attach.any fun ⟨c, hc⟩ =>
+    have hlt := t.child_lt hs hc
+    t.readsClassDict c t.scopes[c] || t.readsClassDictIn c hlt.2
+termination_by t.scopes.size - s
+
+/-- The rejection of each comprehension that `readsClassDict` holds of, at its range, whether or not
+the translator reaches it (`Diagnostic.passOn`): CPython's compiler fails on most of them, even in
+code that never runs.  A comprehension inside another such comprehension is not rejected
+separately: the translator rejects the outer one without lowering the inner one. -/
+def classDictCompRejections (t : Table) : Array Diagnostic :=
+  (t.scopes.mapIdx fun i sc => (i, sc)).filterMap fun (i, sc) => do
+    let outer := sc.parent.any fun p => t.scopes[p]?.any (t.readsClassDict p ·)
+    guard (t.readsClassDict i sc && !outer)
+    return { kind := .unsupported, message := s!"{classDictCompRejection} is not supported"
              range := sc.range, passOn := true }
 
 end Table
@@ -1737,7 +1810,8 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
   have scopes_ne : 0 < scopes.size := by
     simpa [scopes] using Nat.lt_of_le_of_lt (Nat.zero_le _) st.hcur
   let t : Table := { scopes, imports := st.imports, diagnostics := #[], ordered, scopes_ne }
-  return { t with diagnostics := walk ++ a.diagnostics ++ t.classCellRejections ++ compiler }
+  return { t with diagnostics :=
+    walk ++ a.diagnostics ++ t.classCellRejections ++ t.classDictCompRejections ++ compiler }
 
 end -- public section
 

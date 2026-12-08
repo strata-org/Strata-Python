@@ -345,14 +345,58 @@ def mkDictHashed [PyCalls m V] [PyNew m V] (kvs : Array V) : m V := do
   dictInsertHashed d kvs.toList
   pure d
 
+/-- The entry `key` of the namespace of the class `owner`, as the class's own dict holds it, `h?`
+the hash of `key` if the caller has it; `none` if there is none.  It stops with a gap on the names
+that the model doesn't hold in a namespace: the attributes that a piece's class gaps, the
+`__dict__` and `__weakref__` descriptors of a user class, and the entries of CPython's type dict
+that a piece's class may lack; and on a key that is not a `str`, which may equal one of them, when
+the class gaps some names or the key has no entry. -/
+def classNsItem? [PyCalls m V] (owner key : V) (h? : Option Hash) : m (Option V) := do
+  let some cd ← classData? owner | PyPure.modelInvariant "the namespace of a value that is not a class"
+  let name? := match ← PyPure.immView key with
+    | some (.str k) => some k.s
+    | _ => none
+  if let some k := name? then
+    if cd.gapped.contains k then
+      PyPure.gap s!"the attribute {cd.name}.{k} is not modelled yet"
+  if name?.isNone && !cd.gapped.isEmpty then
+    PyPure.gap "a lookup in a class's __dict__ with a key that is not a str is not modelled yet"
+  let h ← match h? with
+    | some h => pure h
+    | none => hash key
+  let some v ← PyReads.dictFind cd.ns key (some h) (keyEq key) |
+    match name? with
+    | some k => do
+      -- CPython puts these descriptors into the namespace after the class's MRO is set, so a
+      -- class whose MRO isn't set yet, or failed, has none.
+      match cd.mro with
+      | .readying | .failed => pure ()
+      | .c3 _ | .custom _ | .reset _ => implicitDescrGapOf k owner
+      -- A class that a piece made may lack an entry that CPython's type dict holds: `__doc__`
+      -- and `__module__`, which `type.__new__` always puts into a namespace, and for a C type,
+      -- a dunder such as `__new__`.
+      if k == "__doc__" || k == "__module__" ||
+          (cd.cType && k.startsWith "__" && k.endsWith "__") then
+        PyPure.gap s!"the attribute {cd.name}.{k} is not modelled yet"
+      pure none
+    -- Any other key may equal one of those names.
+    | none => PyPure.gap "a lookup in a class's __dict__ with a key that is not a str is not modelled yet"
+  return some v
+
 /-- `obj[key]` for a built-in `obj`, or an instance of a subclass of a built-in type, as the
 built-in type's own `__getitem__` does; otherwise CPython's `TypeError`. -/
 def getItemCore [PyCalls m V] (obj key : V) : m V := do
   if ← isType obj then PyPure.gap "subscripting a class is not modelled yet"
   if let some s ← seqOf obj then return ← seqGetItem s key
   if ← isDictLike obj then
-    let some v ← dictFindKey obj key | raiseKeyError key
-    return v
+    let h ← hash key
+    match ← PyReads.dictFindAt obj key (some h) (keyEq key) with
+    | .value v => return v
+    | .absent => raiseKeyError key
+    -- A class's own dict, as CPython's `dict_subscript` reads it, `key` hashed once.
+    | .classNs owner =>
+      let some v ← classNsItem? owner key (some h) | raiseKeyError key
+      return v
   match ← PyPure.immView obj with
   | some (.builtin _) => PyPure.gap "subscripting a built-in type or function is not modelled yet"
   | some _ => raiseBuiltin "TypeError" s!"'{← typeName obj}' object is not subscriptable"
@@ -365,39 +409,8 @@ def getItemCore [PyCalls m V] (obj key : V) : m V := do
       let some v ← dictFindKey d key | raiseKeyError key
       return v
     -- A class's `__dict__`: the namespace's own `__getitem__`.
-    if let some (.mappingProxy d owner) ← PyReads.objView obj then
-      -- The names that the model doesn't hold in a namespace: the attributes a piece's class
-      -- gaps, and the `__dict__` and `__weakref__` descriptors of a user class.
-      let name? := match ← PyPure.immView key with
-        | some (.str k) => some k.s
-        | _ => none
-      if let some k := name? then
-        if let some cd ← classData? owner then
-          if cd.gapped.contains k then
-            PyPure.gap s!"the attribute {cd.name}.{k} is not modelled yet"
-      if name?.isNone then
-        if let some cd ← classData? owner then
-          if !cd.gapped.isEmpty then
-            PyPure.gap "a class's __dict__ subscripted by a key that is not a str is not modelled yet"
-      let some v ← dictFindKey d key |
-        match name? with
-        | some k => do
-          -- CPython puts these descriptors into the namespace after the class's MRO is set, so a
-          -- class whose metaclass's `mro()` hasn't returned, or raised, has none.
-          match (← classData? owner).map (·.mro) with
-          | some ClassMro.readying | some ClassMro.failed => pure ()
-          | some (ClassMro.c3 _) | some (ClassMro.custom _) | some (ClassMro.reset _) | none =>
-            implicitDescrGapOf k owner
-          -- A class that a piece made may lack an entry that CPython's type dict holds: `__doc__`
-          -- and `__module__`, which `type.__new__` always puts into a namespace, and for a C type,
-          -- a dunder such as `__new__`.
-          if let some cd ← classData? owner then
-            if k == "__doc__" || k == "__module__" ||
-                (cd.cType && k.startsWith "__" && k.endsWith "__") then
-              PyPure.gap s!"the attribute {cd.name}.{k} is not modelled yet"
-          raiseKeyError key
-        -- Any other key may equal one of those names.
-        | none => PyPure.gap "a class's __dict__ subscripted by a key that is not a str is not modelled yet"
+    if let some (.mappingProxy _ owner) ← PyReads.objView obj then
+      let some v ← classNsItem? owner key none | raiseKeyError key
       return v
     PyPure.gap "subscripting this built-in object is not modelled yet"
 
@@ -504,7 +517,13 @@ def containsCore [PyCalls m V] (x s : V) : m Bool := do
     | some (.str _) | some (.bytes _) | some (.tuple _) | some .none => pure false
     | _ => PyPure.gap "membership of this value in a range is not modelled yet"
   | none =>
-    if ← isDictLike s then return (← dictFindKey s x).isSome
+    if ← isDictLike s then
+      let h ← hash x
+      match ← PyReads.dictFindAt s x (some h) (keyEq x) with
+      | .value _ => return true
+      | .absent => return false
+      -- A class's own dict, as CPython's `dict_contains` reads it, `x` hashed once.
+      | .classNs owner => return (← classNsItem? owner x (some h)).isSome
     if (← anySetLike? s).isSome then
       -- A set is looked up as a frozenset copy of it, as `set_contains` retries it: the members'
       -- `__eq__` compare with the copy (an exact set's hash always raises `TypeError`).

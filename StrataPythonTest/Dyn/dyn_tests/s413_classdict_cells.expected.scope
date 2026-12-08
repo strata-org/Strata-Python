@@ -1,0 +1,193 @@
+module
+  A: local (assigned, referenced)
+  h: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  dict: global implicit (referenced)
+  isinstance: global implicit (referenced)
+  KeyError: global implicit (referenced)
+  e: local (assigned, referenced)
+  Drop: local (assigned, referenced)
+  B: local (assigned, referenced)
+  d: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  G: local (assigned, referenced)
+  __classdictcell__: global explicit (declared_global)
+  run: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  S: local (assigned, referenced)
+  M: local (assigned, referenced)
+  K: local (assigned, referenced)
+  E: local (assigned, referenced)
+  __classdict__: global explicit (assigned, referenced, declared_global)
+  GB: local (assigned, referenced)
+  g: local (assigned, referenced, comp_iter)
+  l: local (assigned, referenced, comp_iter)
+  f: local (assigned, referenced, comp_iter)
+  class A (needs __classdict__ cell)
+    x: local (assigned)
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  class Drop (needs __class__ cell)
+    __new__: local (assigned)
+    function Drop.__new__
+      params: mcls, name, bases, ns
+      mcls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      bases: local (parameter, referenced)
+      ns: local (parameter, assigned, referenced)
+      dict: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class B (needs __classdict__ cell)
+    x: local (assigned)
+    f: local (assigned)
+    function B.f
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  class G (needs __classdict__ cell)
+    __classdictcell__: global explicit (declared_global)
+    x: local (assigned)
+    f: local (assigned)
+    function G.f
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  function run
+    B: local (assigned, referenced)
+    D: local (assigned, referenced)
+    class run.<locals>.B (needs __classdict__ cell)
+      outer: local (assigned)
+      function run.<locals>.B.outer
+        params: self
+        self: local (parameter)
+        D: local (assigned, referenced)
+        __classdict__: free
+        class run.<locals>.B.outer.<locals>.D (needs __classdict__ cell)
+          c: local (assigned)
+          __classdict__: free (referenced)
+          m: local (assigned)
+          function run.<locals>.B.outer.<locals>.D.m
+            params: self
+            self: local (parameter)
+            __classdict__: free (referenced)
+  class Q (needs __classdict__ cell)
+    x: local (assigned)
+    fs: local (assigned)
+    gs: local (assigned)
+    f: local (assigned, referenced, comp_iter)
+    lambda Q.<lambda>
+      __classdict__: free (referenced)
+    inlined comprehension Q.<listcomp>
+      params: .0
+      .0: local (parameter)
+      f: local (assigned, referenced, comp_iter)
+    lambda Q.<lambda>
+      __classdict__: free (referenced)
+    lambda Q.<lambda>
+      __classdict__: free (referenced)
+    inlined comprehension Q.<listcomp>
+      params: .0
+      .0: local (parameter)
+      f: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    g: local (assigned, referenced, comp_iter)
+  class S (needs __classdict__ cell)
+    __slots__: local (assigned)
+    f: local (assigned)
+    function S.f
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  class M (needs __class__ cell)
+    __new__: local (assigned)
+    function M.__new__
+      params: m, name, bases, ns
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      bases: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      X: local (assigned, referenced)
+      type: global implicit (referenced)
+      print: global implicit (referenced)
+      hasattr: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class K (needs __class__ cell)
+    f: local (assigned)
+    function K.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class E (needs __classdict__ cell)
+    xs: local (assigned)
+    ys: local (assigned)
+    zs: local (assigned)
+    fs: local (assigned)
+    m: local (assigned)
+    __classdict__: local (assigned, referenced, comp_iter, comp_cell)
+    _: local (assigned, comp_iter)
+    inlined comprehension E.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __classdict__: local (assigned, referenced, comp_iter)
+    inlined comprehension E.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __classdict__: local (assigned, comp_iter)
+      _: local (assigned, comp_iter)
+      inlined comprehension E.<listcomp>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __classdict__: free (referenced)
+    inlined comprehension E.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __classdict__: cell (assigned, comp_iter)
+      _: local (assigned, comp_iter)
+      inlined comprehension E.<listcomp>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __classdict__: free
+        lambda E.<lambda>
+          __classdict__: free (referenced)
+    inlined comprehension E.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __classdict__: cell (assigned, comp_iter)
+      lambda E.<lambda>
+        __classdict__: free (referenced)
+    function E.m
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    l: local (assigned, referenced, comp_iter)
+    f: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    f: local (assigned, referenced, comp_iter)
+  class GB
+    __classdict__: global explicit (declared_global, comp_cell)
+    fs: local (assigned)
+    inlined comprehension GB.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __classdict__: cell (assigned, comp_iter)
+      lambda GB.<lambda>
+        __classdict__: free (referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    f: local (assigned, referenced, comp_iter)

@@ -31,8 +31,8 @@ groups is empty and whose live entries are all of class `builtin`.  It rests on:
   groups is empty;
 * `lookupLoop_eq_directLoop`: the comparison loop, by induction on the positions.
 
-`Prim.dictLocateFast` (in `Concrete.lean`) takes the path, and its `@[csimp]` lemma
-`Prim.dictLocate_eq_dictLocateFast` proves it equal to `Prim.dictLocate`.
+`Prim.dictLocateFromFast` (in `Concrete.lean`) takes the path, and its `@[csimp]` lemma
+`Prim.dictLocateFrom_eq_dictLocateFromFast` proves it equal to `Prim.dictLocateFrom`.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -44,7 +44,7 @@ open Strata.Dyn.Exec Strata.Dyn.Exec.Effects
 /-- Whether a lookup of a probe of class `kc` in the dict table `t` takes the direct path: the
 probe is a built-in key, and `t` holds no key of class `symHash` or `user`.  It reads the map of
 `t.groups`, not a scan of the entries: only compiled code runs it, through the `@[csimp]` lemma
-`Prim.dictLocate_eq_dictLocateFast`. -/
+`Prim.dictLocateFrom_eq_dictLocateFromFast`. -/
 def DictTable.directPath (t : DictTable) (kc : KeyClass) : Bool :=
   kc == .builtin && t.groups.map.isEmpty
 

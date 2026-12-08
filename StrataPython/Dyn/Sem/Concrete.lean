@@ -24,11 +24,12 @@ record at `PyM σ e` lift a primitive to every higher effect (`Level.AtLeast`).
 Key theorem: `same_depth`.  The lemmas on where the parts of the world hold refs are in
 `MonadProps.lean`; the primitives' properties are in `ConcreteProps.lean`.
 
-`dictLocate_eq_dictLocateFast` swaps in the direct path of a dict lookup (`DictLookupFast.lean`).
-It must come before `dictLocate`'s callers in this file, which it changes, so it and the two lemmas
-on `DictTable.plainKeys` that its proof uses are here, not in `ConcreteProps.lean`.
-`dictOf_eq_dictOfFast` swaps in a read of a dict's table that matches the object's own payload,
-and comes before `dictOf`'s callers for the same reason.
+`dictLocateFrom_eq_dictLocateFromFast` swaps in the direct path of a dict lookup
+(`DictLookupFast.lean`). It must come before `dictLocateFrom`'s callers in this file, which it
+changes, so it and the two lemmas on `DictTable.plainKeys` that its proof uses are here, not in
+`ConcreteProps.lean`. `dictOf_eq_dictOfFast` and `dictOrOwner_eq_dictOrOwnerFast` swap in a read of
+a dict's table that matches the object's own payload, and come before their callers for the same
+reason.
 
 `immView_of_fast`, `immHash_of_fast` and `immHashFast_eq` prove that `immViewFast?` and
 `immHashFast?` give only what `immView` and `immHash` give. The `PyPure` instance below proves its
@@ -442,11 +443,17 @@ def modifyPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : Keeps
           fun fo h => by show ∃ fo', f _ = _ ∧ _; rw [h]; exact hcode fo⟩),
     by intro _; unfold StartFree; intros; rfl⟩
 
+/-- The gap of an operation on a class's own dict (`PayloadG.classDict`), other than a read of
+one key. -/
+def classDictGap : String :=
+  "an operation on a class's own dict, read through __classdict__, is not modelled yet"
+
 /-- The dict table of the object `id`, which the operation made: a model invariant (`PyM.failure`)
-for an older object, or one that is not a dict. -/
+for an older object, or one that is not a dict; a gap for a class's own dict. -/
 def ownDict (id : ObjId) : PyM σ .pure false DictTable := do
   match ← ownData id with
   | some { payload := .dict t, .. } => pure t
+  | some { payload := .classDict _, .. } => PyM.gap classDictGap
   | _ => PyM.failure s!"object {id} is not a dict"
 
 /-- A new list of the elements `xs`. -/
@@ -812,10 +819,11 @@ def probeOf (k : Value) (h? : Option Hash) : PyM σ .pure true (KeyClass × Hash
   | .unknown, none => PyM.gap "the hash of this dict key is not modelled yet"
   | .model m n, _ => PyM.gap (modelGap m n)
 
-/-- The dict table of the object `id`. -/
+/-- The dict table of the object `id`; a gap for a class's own dict. -/
 def dictOf (id : ObjId) : PyM σ .reads true DictTable := do
   match ← objGet id with
   | some { payload := .dict t, .. } => pure t
+  | some { payload := .classDict _, .. } => PyM.gap classDictGap
   | _ => PyM.failure s!"object {id} is not a dict"
 
 /-- `dictOf` as one read of the store whose continuation matches the payload of the object `id`
@@ -825,20 +833,61 @@ itself, without the copy of the object that `objGet` makes. -/
     let st ← getThe (ObjStore σ)
     match st.get? id with
     | some { payload := .dict t, .. } => k t
+    | some { payload := .classDict _, .. } => semanticGap classDictGap
     | _ => modelInvariant s!"object {id} is not a dict", by
     intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
     refine ContOK.getThe (fun st => ?_) (fun h => absurd h (Level.ne_pure_up he (by decide)))
     split
     · exact hk _
+    · exact ⟨fun _ => Spec.sat_fault, fun _ => trivial⟩
     · exact ⟨fun _ => Spec.sat_fault, fun _ => trivial⟩,
     by intro _; unfold StartFree; intros; rfl⟩
 
 /-- **`dictOf` is `dictOfFast`**: both read the store once, and `objGet` gives the object with a
-dict's payload exactly when the object's own payload is that dict; a function object's payload,
-which `objGet` hides, is not a dict either. -/
+dict's payload, or a class's own dict, exactly when the object's own payload is that; a function
+object's payload, which `objGet` hides, is neither. -/
 -- It comes before `dictOf`'s callers, since a `@[csimp]` lemma changes only the code compiled
 -- after it.
 @[csimp] theorem dictOf_eq_dictOfFast : @dictOf = @dictOfFast := by
+  funext σ _ _ id
+  apply Subtype.ext
+  funext ε E _ hs s β k ke
+  show Sem.bind _ _ = Sem.bind _ _
+  congr 1; funext st
+  unfold objData?
+  rcases st.get? id with _ | ⟨cls, dict, slots, payload⟩
+  · rfl
+  · cases payload <;> rfl
+
+/-- The dict table of the object `id` (`.inl`), or, for a class's own dict, its class (`.inr`). -/
+def dictOrOwner (id : ObjId) : PyM σ .reads true (DictTable ⊕ Value) := do
+  match ← objGet id with
+  | some { payload := .dict t, .. } => pure (.inl t)
+  | some { payload := .classDict owner, .. } => pure (.inr owner)
+  | _ => PyM.failure s!"object {id} is not a dict"
+
+/-- `dictOrOwner` as one read of the store, as `dictOfFast` is `dictOf`. -/
+@[inline] def dictOrOwnerFast (id : ObjId) : PyM σ .reads true (DictTable ⊕ Value) :=
+  ⟨fun _ _ _ k _ => do
+    let st ← getThe (ObjStore σ)
+    match st.get? id with
+    | some { payload := .dict t, .. } => k (.inl t)
+    | some { payload := .classDict owner, .. } => k (.inr owner)
+    | _ => modelInvariant s!"object {id} is not a dict", by
+    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
+    refine ContOK.getThe (fun st => ?_) (fun h => absurd h (Level.ne_pure_up he (by decide)))
+    split
+    · exact hk _
+    · exact hk _
+    · exact ⟨fun _ => Spec.sat_fault, fun _ => trivial⟩,
+    by intro _; unfold StartFree; intros; rfl⟩
+
+/-- **`dictOrOwner` is `dictOrOwnerFast`**: for every store and object, both read the store once,
+and give the object's dict table, or the class whose own dict it is, or fail; `objGet` hides only a
+function object's payload, which is neither a dict nor a class's own dict. -/
+-- It comes before `dictOrOwner`'s callers, since a `@[csimp]` lemma changes only the code compiled
+-- after it.
+@[csimp] theorem dictOrOwner_eq_dictOrOwnerFast : @dictOrOwner = @dictOrOwnerFast := by
   funext σ _ _ id
   apply Subtype.ext
   funext ε E _ hs s β k ke
@@ -1122,25 +1171,26 @@ def structuralKeys (k : Value) (ks : List Value) : PyM σ .reads true Bool := do
 section
 variable {e : Level} {fr : Bool}
 
-/-- The position of the entry `k` in the dict that `read` gives, as `dictLookup` finds it, with
-the key's class and hash. -/
-def dictLocate (read : PyM σ e fr DictTable) (choose? : Option (Nat → PyM σ e fr Nat))
-    (k : Value) (h? : Option Hash) (eq : Value → PyM σ e fr Bool)
+/-- The position of the entry `k` in a dict, as `dictLookup` finds it, with the key's class and
+hash: `t` is its table as the caller read it, and `read` reads it again after each comparison that
+may change it. -/
+def dictLocateFrom (t : DictTable) (read : PyM σ e fr DictTable)
+    (choose? : Option (Nat → PyM σ e fr Nat)) (k : Value) (h? : Option Hash)
+    (eq : Value → PyM σ e fr Bool)
     (structural : Value → List Value → PyM σ e fr Bool := fun _ _ => pure false) :
     PyM σ e fr (Option Nat × KeyClass × Hash) := do
-  let t ← read
   let (kc, h) ← (probeOf k h?).relax.lift Level.AtLeast.le
   let ops : LookupOps (PyM σ e fr) := ⟨PyM.gap, choose?, eq, (·.keysVersion) <$> read, structural⟩
   pure (← dictLookup ops t k kc h, kc, h)
 
-/-- `dictLocate`, with the direct path for a built-in probe in a table that holds no key of class
-`symHash` or `user` (`DictTable.directPath`): the keys' version, then `directLoop` over the
+/-- `dictLocateFrom`, with the direct path for a built-in probe in a table that holds no key of
+class `symHash` or `user` (`DictTable.directPath`): the keys' version, then `directLoop` over the
 entries of the probe's hash. -/
-def dictLocateFast (read : PyM σ e fr DictTable) (choose? : Option (Nat → PyM σ e fr Nat))
-    (k : Value) (h? : Option Hash) (eq : Value → PyM σ e fr Bool)
+def dictLocateFromFast (t : DictTable) (read : PyM σ e fr DictTable)
+    (choose? : Option (Nat → PyM σ e fr Nat)) (k : Value) (h? : Option Hash)
+    (eq : Value → PyM σ e fr Bool)
     (structural : Value → List Value → PyM σ e fr Bool := fun _ _ => pure false) :
     PyM σ e fr (Option Nat × KeyClass × Hash) := do
-  let t ← read
   let (kc, h) ← (probeOf k h?).relax.lift Level.AtLeast.le
   if t.directPath kc then
     let v0 := (← read).keysVersion
@@ -1150,15 +1200,16 @@ def dictLocateFast (read : PyM σ e fr DictTable) (choose? : Option (Nat → PyM
       ⟨PyM.gap, choose?, eq, (·.keysVersion) <$> read, structural⟩
     pure (← dictLookup ops t k kc h, kc, h)
 
-/-- **`dictLocate` is `dictLocateFast`**, so that compiled code takes the direct path: on it, the
-table has no live entry of class `symHash` or `user`, and then the general lookup is a read of the
-keys' version followed by the direct loop. -/
--- It comes before `dictLocate`'s callers, since a `@[csimp]` lemma changes only the code compiled
--- after it.
-@[csimp] theorem dictLocate_eq_dictLocateFast : @dictLocate = @dictLocateFast := by
-  funext σ _ _ e fr read choose? k h? eq structural
-  unfold dictLocate dictLocateFast
-  congr 1; funext t; congr 1; funext p
+/-- **`dictLocateFrom` is `dictLocateFromFast`**, so that compiled code takes the direct path: on
+it, the table has no live entry of class `symHash` or `user`, and then the general lookup is a read
+of the keys' version followed by the direct loop. -/
+-- It comes before `dictLocateFrom`'s callers, since a `@[csimp]` lemma changes only the code
+-- compiled after it.
+@[csimp] theorem dictLocateFrom_eq_dictLocateFromFast :
+    @dictLocateFrom = @dictLocateFromFast := by
+  funext σ _ _ e fr t read choose? k h? eq structural
+  unfold dictLocateFrom dictLocateFromFast
+  congr 1; funext p
   obtain ⟨kc, h⟩ := p
   dsimp only
   split
@@ -1170,16 +1221,46 @@ keys' version followed by the direct loop. -/
     rfl
   · rfl
 
-/-- The value of the entry `k` of the dict `d`, as `dictLookup` finds it, read after the lookup,
-whose comparisons may change it. -/
-def dictFind [Level.AtLeast .reads e] (d k : Value) (h? : Option Hash)
+/-- The position of the entry `k` in the dict that `read` gives, as `dictLookup` finds it, with
+the key's class and hash. -/
+-- Inlined, so that its callers' compiled code calls `dictLocateFromFast` itself.
+@[inline] def dictLocate (read : PyM σ e fr DictTable) (choose? : Option (Nat → PyM σ e fr Nat))
+    (k : Value) (h? : Option Hash) (eq : Value → PyM σ e fr Bool)
+    (structural : Value → List Value → PyM σ e fr Bool := fun _ _ => pure false) :
+    PyM σ e fr (Option Nat × KeyClass × Hash) := do
+  dictLocateFrom (← read) read choose? k h? eq structural
+
+/-- The value of the entry `k` of the dict object `id` whose table the caller read as `t`, as
+`dictLookup` finds it, read after the lookup, whose comparisons may change it. -/
+-- Inlined, so that the compiled code of `dictFind` and `dictFindAt` calls `dictLocateFromFast`
+-- itself.
+@[inline] def dictFindIn [Level.AtLeast .reads e] (id : ObjId) (t : DictTable) (k : Value)
+    (h? : Option Hash)
     (eq : Value → PyM σ e fr Bool) : PyM σ e fr (Option Value) := do
-  let .obj id := d | PyM.failure "a dict lookup in a value that is not an object"
   let read : PyM σ e fr DictTable := (dictOf id).relax.lift Level.AtLeast.le
-  match (← dictLocate read (some fun n => (choose n).relax.lift Level.AtLeast.le) k h? eq
+  match (← dictLocateFrom t read (some fun n => (choose n).relax.lift Level.AtLeast.le) k h? eq
       fun v vs => (structuralKeys v vs).relax.lift Level.AtLeast.le).1 with
   | some i => pure (some ((← read).value i))
   | none => pure none
+
+/-- The value of the entry `k` of the dict `d`, as `dictFindIn` finds it; a gap for a class's own
+dict. -/
+def dictFind [Level.AtLeast .reads e] (d k : Value) (h? : Option Hash)
+    (eq : Value → PyM σ e fr Bool) : PyM σ e fr (Option Value) := do
+  let .obj id := d | PyM.failure "a dict lookup in a value that is not an object"
+  dictFindIn id (← (dictOf id).relax.lift Level.AtLeast.le) k h? eq
+
+/-- What a lookup of `k` in the dict `d` finds, as `dictFindIn` finds it; for a class's own dict,
+its class, with no lookup. -/
+def dictFindAt [Level.AtLeast .reads e] (d k : Value) (h? : Option Hash)
+    (eq : Value → PyM σ e fr Bool) : PyM σ e fr (DictFound Value) := do
+  let .obj id := d | PyM.failure "a dict lookup in a value that is not an object"
+  match ← (dictOrOwner id).relax.lift Level.AtLeast.le with
+  | .inl t =>
+    match ← dictFindIn id t k h? eq with
+    | some v => pure (.value v)
+    | none => pure .absent
+  | .inr owner => pure (.classNs owner)
 
 /-- Set the entry `k` of the dict that `read` gives to `v`, with `modify`: replace the value of the
 key that `dictLookup` finds, or add the key.  The change applies to the table as it is after the
@@ -1776,6 +1857,7 @@ def newPayload : NewObj Value → Option PayloadData
   | .mappingProxy d o => some (.mappingProxy d o)
   | .dictProxy d => some (.dictProxy d)
   | .cell c => some (.cell c)
+  | .classDict o => some (.classDict o)
   | .iter it => some (.iter it none)
 
 /-- A new object of the class `cls` with the contents `o`. -/
@@ -2473,6 +2555,7 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
   builtinGet n := (Prim.builtinGet n).relax.lift Level.AtLeast.le
   raiseNew cls args fields := (Prim.raiseNew cls args fields).relax.lift Level.AtLeast.le
   dictFind := Prim.dictFind
+  dictFindAt := Prim.dictFindAt
   numBinary op a b := (Prim.numBinary op a b).relax.lift Level.AtLeast.le
   numUnary op a := (Prim.numUnary op a).relax.lift Level.AtLeast.le
   listView l := match l with

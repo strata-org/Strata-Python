@@ -1,0 +1,32 @@
+--- stdout 200
+True True True True
+1 True True False False
+KeyError 'y'
+True 2 True False
+3 False
+4 False False
+(True, True, False)
+5 [True, False]
+True
+dict False
+True
+[1, 2] [[1], [2]] [2, 2] [2, 2] True
+[2, 2] 1
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+Drop = <class 'Drop'>
+E = <class 'E'>
+G = <class 'G'>
+GB = <class 'GB'>
+K = <class 'K'>
+M = <class 'M'>
+Q = <class 'Q'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+d = {'__module__': '__main__', '__qualname__': 'B', 'x': 2, 'f': <function object>, '__classdictcell__': <cell object>, 'z': 3}
+run = <function object>

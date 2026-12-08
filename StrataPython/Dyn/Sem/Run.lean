@@ -123,6 +123,7 @@ def renderN (st : ObjStore Run) (t : ModelTable) : Nat → List ObjId → Value 
       | some { cls := .builtin .dict, payload := .dict t, .. } => do
         let parts ← t.live.toList.mapM fun (e, x) => do pure s!"{← r' e.key}: {← r' x}"
         pure s!"\{{", ".intercalate parts}}"
+      | some { payload := .classDict _, .. } => throw "the trace does not render a class's own dict"
       | some { cls := .builtin .«set», payload := .set t, .. } => do
         let parts := ((← t.active.mapM fun (_, _, k) => r' k).toArray.qsort (· < ·)).toList
         pure (if parts.isEmpty then "set()" else s!"\{{", ".intercalate parts}}")

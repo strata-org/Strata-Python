@@ -1,5 +1,5 @@
-# Classes that CPython builds with an implicit __classdict__ cell, which the translator rejects: each
-# top-level class or function below is one case.
+# Classes that CPython builds with an implicit __classdict__ cell, which holds the class's own dict
+# once type.__new__ returns: each top-level class below is one case.
 __classdict__ = "g"
 
 class C1:
@@ -53,44 +53,8 @@ class C9:
         return B.x
 print("C9", type(C9().f()).__name__)
 
-def f10():
-    __classdict__ = "f"
-    def g():
-        return __classdict__
-    class A:
-        ys = [__classdict__ for _ in (1,)]
-        class C:
-            xs = [__classdict__ for _ in (1,)]
-    return A.ys, type(A.C.xs[0]).__name__
-print("comprehension in a nested class", f10())
-
-def f11():
-    __classdict__ = "f"
-    def g():
-        return __classdict__
-    class A:
-        ys = [__classdict__ for _ in (1,)]
-    return A.ys
-print("comprehension with a function's cell", f11())
-
-def f12():
-    __classdict__ = "f"
-    def g():
-        return __classdict__
-    class A:
-        ys = [(lambda: __classdict__)() for _ in (1,)]
-    return A.ys
-try:
-    print("lambda in a comprehension", f12())
-except UnboundLocalError as e:
-    print("lambda in a comprehension: UnboundLocalError", e)
-
 class C13:
     x = __classdict__
     def f(self):
         return __classdict__
 print("C13", C13.x, type(C13().f()).__name__)
-
-class C14:
-    xs = list(__classdict__ for _ in (1,))
-print("C14", type(C14.xs[0]).__name__)

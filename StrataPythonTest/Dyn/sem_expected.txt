@@ -32,11 +32,11 @@ cc23_class_comp_cell_method_first | gap | the translator does not support bindin
 cc24_class_comp_cell_method_inner | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc25_class_comp_cell_nonlocal | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc26_class_two_comps | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
-cc27_classdict_closure | gap | the translator does not support a use of a class's __classdict__ cell
+cc27_classdict_closure | gap | CPython's output is compared only up to its first 11 characters
 cc28_class_comp_lambda_class | agree
 cc29_class_comp_lambda_class_param | gap | CPython's output is compared only up to its first 10 characters
-cc30_classdictcell_from_closure | gap | a __classdictcell__ in a class's namespace is not modelled yet
-cc31_classdictcell_not_cell | gap | a __classdictcell__ in a class's namespace is not modelled yet
+cc30_classdictcell_from_closure | gap | CPython's output is compared only up to its first 11 characters
+cc31_classdictcell_not_cell | agree
 cc32_class_comp_reads_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 cc33_class_comp_class_agrees | agree
 debug_invert_folded | agree
@@ -460,7 +460,7 @@ p34_match | gap | the translator does not support match
 p35_async | gap | the translator does not support async def
 p36_decorators | agree
 p37_global_import | agree
-p38_type_alias | gap | the translator does not support type alias, type parameters, a use of a class's __classdict__ cell
+p38_type_alias | gap | the translator does not support type alias, type parameters
 p39_nested_sample | gap | import of module os is not modelled yet
 p40_comp_shadow | agree
 p41_comp_nested | gap | the translator does not support generator expression
@@ -475,10 +475,10 @@ p49_super_nested_comp | agree
 p50_free_nested_comp | agree
 p51_comp_clauses | agree
 p52_debug_constant | agree
-p53_classdict_read | gap | the translator does not support a use of a class's __classdict__ cell
+p53_classdict_read | agree
 p54_classdict_ordinary | agree
 p55_debug_binding_accepted | agree
-p56_classdict_unreached_type_params | gap | the translator does not support a use of a class's __classdict__ cell, type alias, type parameters
+p56_classdict_unreached_type_params | gap | the translator does not support type alias, type parameters
 p57_uncompiled_annotations | agree
 p58_debug_reads_capture_nothing | gap | CPython's output is compared only up to its first 22 characters
 p59_await_in_local_annotation | known | bug: a function whose local annotation awaits or holds an async comprehension runs as a plain function, where CPython's is a coroutine function (docs/PythonToDyn.md §13.5)
@@ -827,18 +827,31 @@ s401_classcell_metaclass | agree
 s402_classcell_wrong_cell | agree
 s403_classcell_not_cell | agree
 s404_classcell_during_creation | agree
-s405_classcell_c3_failure | gap | a failed MRO of a class whose namespace has __classcell__ is not modelled yet
+s405_classcell_c3_failure | gap | a failed MRO of a class whose namespace has __classcell__ or __classdictcell__ is not modelled yet
 s406_classcell_comprehensions | agree
 s407_classcell_comp_binds_class | agree
 s408_classcell_declared | agree
 s409_classcell_library_metaclasses | agree
 s40_len_index | agree
-s410_classcell_slots_and_cuts | gap | a __classdictcell__ in a class's namespace is not modelled yet
+s410_classcell_slots_and_cuts | agree
 s411_classcell_closure | gap | CPython's output is compared only up to its first 57 characters
+s412_classdict_comp_rejected | gap | the translator does not support a comprehension in a class body that reads __classdict__ without binding it, generator expression
+s413_classdict_cells | agree
+s414_classdict_handle | agree
+s415_classdict_write | gap | an operation on a class's own dict, read through __classdict__, is not modelled yet
+s416_classdictcell_not_cell | gap | a __classdictcell__ that is not a cell, beside a __classcell__, is not modelled yet
+s417_classdict_len | gap | an operation on a class's own dict, read through __classdict__, is not modelled yet
+s418_classdict_get | gap | an operation on a class's own dict, read through __classdict__, is not modelled yet
+s419_classdict_global | gap | the trace does not render a class's own dict
 s41_list_in_mutation | agree
+s420_dict_changed_in_eq | gap | a dict that changes during a lookup is not modelled yet
+s421_classdict_library_metaclasses | agree
+s422_classdictcell_from_closure | gap | CPython's output is compared only up to its first 58 characters
+s423_classdict_c3_failure | gap | a failed MRO of a class whose namespace has __classcell__ or __classdictcell__ is not modelled yet
 s424_del_implicit_weakref | gap | the __weakref__ that a user class's namespace holds is not modelled yet
 s425_classcell_comp_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 s426_classcell_comp_other_binds | gap | the translator does not support a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell, reading '__class__' in a class-body comprehension whose class body has its own '__class__'
+s427_classdict_comp_dead_code | gap | the translator does not support a comprehension in a class body that reads __classdict__ without binding it
 s429_super_bind_empty_lookup | gap | binding an empty super object is not modelled yet
 s42_list_eq_mutation | agree
 s430_bases_write_errors | agree
@@ -1254,6 +1267,7 @@ s789_bases_cache_dataclass_doc | gap | an attribute write that CPython's method 
 s78_depth_margin_850 | gap | a C recursion depth over 9000
 s790_classcell_before_mro | agree
 s791_classcell_mro_raises | agree
+s792_classdict_before_mro | agree
 s79_nokeys_850 | gap | a C recursion depth over 9000
 s80_keysonly | agree
 s81_plain_property | agree

@@ -1,0 +1,15 @@
+module top
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    A: local (assigned, referenced)
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    function g
+      __classdict__: free (referenced)
+    class A
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+      ys: local (assigned)
+qualnames: f, f.<locals>.A, f.<locals>.g
+classdict cells: f.<locals>.A

@@ -1,0 +1,32 @@
+module
+  seen: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned)
+  print: global implicit (referenced)
+  class Meta (needs __class__ cell)
+    __new__: local (assigned)
+    mro: local (assigned)
+    function Meta.__new__
+      params: mcls, name, bases, ns
+      mcls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      bases: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      seen: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      d: local (assigned, referenced)
+      seen: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class C (needs __classdict__ cell)
+    x: local (assigned)
+    cd: local (assigned)
+    function C.cd
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)

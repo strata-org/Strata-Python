@@ -1,0 +1,33 @@
+module top
+  K: local (assigned, referenced)
+  KeyError: global implicit (referenced)
+  d: local (assigned, referenced)
+  delete: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  replace: local (assigned, referenced)
+  stored: local (assigned, referenced)
+  class K
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    __init__: local (assigned)
+    __repr__: local (assigned)
+    function __init__
+      action: local (parameter, referenced)
+      name: local (parameter, referenced)
+      self: local (parameter, referenced)
+    function __hash__
+      self: local (parameter)
+    function __eq__
+      a: local (assigned, referenced)
+      other: local (parameter)
+      self: local (parameter, referenced)
+    function __repr__
+      self: local (parameter, referenced)
+  function replace
+    d: global implicit (referenced)
+    stored: global implicit (referenced)
+  function delete
+    d: global implicit (referenced)
+    stored: global implicit (referenced)
+qualnames: K, K.__eq__, K.__hash__, K.__init__, K.__repr__, delete, replace

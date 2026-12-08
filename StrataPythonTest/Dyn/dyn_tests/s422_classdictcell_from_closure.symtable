@@ -1,0 +1,19 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  RuntimeError: global implicit (referenced)
+  X: local (assigned)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class B
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+qualnames: A, A.f, B, B.f

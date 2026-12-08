@@ -1116,6 +1116,40 @@ def mainTotal (body : String) : String := s!"module m \{
       %d.0 : py.Value = py.mkDict(%t.0, %x.0) ^err.0()
       %v.0 : py.Value = py.getItem(%d.0, %u.0) ^err.0()")
 
+-- A subscript and `in` look a key up with `PyReads.dictFindAt`, and `dict.get` with
+-- `PyReads.dictFind`: on a dict, both find the same entries.  `1` and `1.0` find `'a'`, an equal
+-- tuple finds `'x'`, and `2` finds nothing.
+/-- info: ('a', True, 'a', 'a', True, 'a', 'x', True, 'x', False, None) -/
+#guard_msgs in
+#eval run (main "      %k1.0 : py.Value = py.intLit(1)
+      %k2.0 : py.Value = py.intLit(2)
+      %k3.0 : py.Value = py.intLit(3)
+      %f1.0 : py.Value = py.floatLit(1.0)
+      %sa.0 : py.Value = py.strLit(\"a\")
+      %sb.0 : py.Value = py.strLit(\"b\")
+      %sx.0 : py.Value = py.strLit(\"x\")
+      %t.0 : py.Value = py.mkTuple(%k1.0, %k2.0)
+      %u.0 : py.Value = py.mkTuple(%k1.0, %k2.0)
+      %d.0 : py.Value = py.mkDict(%k1.0, %sa.0, %k3.0, %sb.0, %t.0, %sx.0) ^err.0()
+      %g.0 : py.Value = py.attr(%d.0, \"get\") ^err.0()
+      %kw.0 : py.Value = py.mkKwargs
+      %a1.0 : py.Value = py.getItem(%d.0, %k1.0) ^err.0()
+      %b1.0 : py.Value = py.in(%k1.0, %d.0) ^err.0()
+      %x1.0 : py.Value = py.mkTuple(%k1.0)
+      %c1.0 : py.Value = py.call(%g.0, %x1.0, %kw.0) ^err.0()
+      %a2.0 : py.Value = py.getItem(%d.0, %f1.0) ^err.0()
+      %b2.0 : py.Value = py.in(%f1.0, %d.0) ^err.0()
+      %x2.0 : py.Value = py.mkTuple(%f1.0)
+      %c2.0 : py.Value = py.call(%g.0, %x2.0, %kw.0) ^err.0()
+      %a3.0 : py.Value = py.getItem(%d.0, %u.0) ^err.0()
+      %b3.0 : py.Value = py.in(%u.0, %d.0) ^err.0()
+      %x3.0 : py.Value = py.mkTuple(%u.0)
+      %c3.0 : py.Value = py.call(%g.0, %x3.0, %kw.0) ^err.0()
+      %b4.0 : py.Value = py.in(%k2.0, %d.0) ^err.0()
+      %x4.0 : py.Value = py.mkTuple(%k2.0)
+      %c4.0 : py.Value = py.call(%g.0, %x4.0, %kw.0) ^err.0()
+      %v.0 : py.Value = py.mkTuple(%a1.0, %b1.0, %c1.0, %a2.0, %b2.0, %c2.0, %a3.0, %b3.0, %c3.0, %b4.0, %c4.0)")
+
 /-- info: True -/
 #guard_msgs in
 #eval run (main "      %k1.0 : py.Value = py.intLit(1)

@@ -1,0 +1,64 @@
+module top
+  C14: local (assigned, referenced)
+  G: local (assigned)
+  UnboundLocalError: global implicit (referenced)
+  __classdict__: global explicit (assigned, declared_global)
+  e: local (assigned, referenced)
+  f10: local (assigned, referenced)
+  f11: local (assigned, referenced)
+  f12: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  function f10
+    A: local (assigned, referenced)
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    type: global implicit (referenced)
+    function g
+      __classdict__: free (referenced)
+    class A
+      C: local (assigned)
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+      ys: local (assigned)
+      class C
+        _: local (assigned, comp_iter)
+        __classdict__: free (referenced)
+        xs: local (assigned)
+  function f11
+    A: local (assigned, referenced)
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    function g
+      __classdict__: free (referenced)
+    class A
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+      ys: local (assigned)
+  function f12
+    A: local (assigned, referenced)
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    function g
+      __classdict__: free (referenced)
+    class A
+      _: local (assigned, comp_iter)
+      __classdict__: free
+      ys: local (assigned)
+      function lambda
+        __classdict__: free (referenced)
+  class C14
+    list: global implicit (referenced)
+    xs: local (assigned)
+    function genexpr
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+  class G
+    _: local (assigned, comp_iter)
+    __classdict__: global explicit (declared_global)
+    fs: local (assigned)
+    function lambda
+      __classdict__: free (referenced)
+qualnames: C14, C14.<genexpr>, G, G.<lambda>, f10, f10.<locals>.A, f10.<locals>.A.C, f10.<locals>.g, f11, f11.<locals>.A, f11.<locals>.g, f12, f12.<locals>.A, f12.<locals>.A.<lambda>, f12.<locals>.g
+classdict cells: C14, G, f10.<locals>.A, f10.<locals>.A.C, f11.<locals>.A, f12.<locals>.A

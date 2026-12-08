@@ -1,0 +1,13 @@
+--- stdout 58
+dict
+RuntimeError super(): __class__ is not a type (dict)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 58

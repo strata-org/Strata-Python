@@ -1,0 +1,26 @@
+module top
+  NamedTuple: local (imported, referenced)
+  P: local (assigned, referenced)
+  T: local (assigned, referenced)
+  TypedDict: local (imported, referenced)
+  d: local (assigned, referenced)
+  dict: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class P
+    g: local (assigned)
+    int: global implicit (referenced)
+    x: local (assigned, annotated)
+    function g
+      __classdict__: free (referenced)
+      self: local (parameter)
+  class T
+    g: local (assigned)
+    int: global implicit (referenced)
+    x: local (assigned, annotated)
+    function g
+      __classdict__: free (referenced)
+      self: local (parameter)
+qualnames: P, P.g, T, T.g
+classdict cells: P, T

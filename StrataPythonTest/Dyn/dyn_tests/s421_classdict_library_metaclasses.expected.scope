@@ -1,0 +1,28 @@
+module
+  import NamedTuple: member NamedTuple of typing
+  import TypedDict: member TypedDict of typing
+  NamedTuple: local (imported, referenced)
+  TypedDict: local (imported, referenced)
+  P: local (assigned, referenced)
+  d: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  dict: global implicit (referenced)
+  T: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  class P (needs __classdict__ cell)
+    x: local (assigned, annotated)
+    int: global implicit (referenced)
+    g: local (assigned)
+    function P.g
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)
+  class T (needs __classdict__ cell)
+    x: local (assigned, annotated)
+    int: global implicit (referenced)
+    g: local (assigned)
+    function T.g
+      params: self
+      self: local (parameter)
+      __classdict__: free (referenced)

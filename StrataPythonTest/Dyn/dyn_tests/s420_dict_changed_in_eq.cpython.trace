@@ -1,0 +1,15 @@
+--- stdout 28
+new
+True new
+KeyError probe
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+d = {}
+delete = <function object>
+replace = <function object>
+stored = <K object>

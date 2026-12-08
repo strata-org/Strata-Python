@@ -1,0 +1,21 @@
+module top
+  C: local (assigned)
+  P: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  h: local (assigned, referenced)
+  print: global implicit (referenced)
+  saved: local (assigned, referenced)
+  type: global implicit (referenced)
+  class P
+  class Q
+  class C
+    f: local (assigned, referenced)
+    saved: global implicit (referenced)
+    x: local (assigned)
+    function f
+      __classdict__: free (referenced)
+      self: local (parameter)
+qualnames: C, C.f, P, Q
+classdict cells: C

@@ -1,7 +1,6 @@
 module top
   C1: local (assigned, referenced)
   C13: local (assigned, referenced)
-  C14: local (assigned, referenced)
   C2: local (assigned, referenced)
   C3: local (assigned, referenced)
   C4: local (assigned, referenced)
@@ -9,12 +8,7 @@ module top
   C7: local (assigned, referenced)
   C8: local (assigned, referenced)
   C9: local (assigned, referenced)
-  UnboundLocalError: global implicit (referenced)
   __classdict__: global explicit (assigned, declared_global)
-  e: local (assigned, referenced)
-  f10: local (assigned, referenced)
-  f11: local (assigned, referenced)
-  f12: local (assigned, referenced)
   print: global implicit (referenced)
   type: global implicit (referenced)
   class C1
@@ -70,44 +64,6 @@ module top
       class B
         __classdict__: free (referenced)
         x: local (assigned)
-  function f10
-    A: local (assigned, referenced)
-    __classdict__: cell (assigned)
-    g: local (assigned)
-    type: global implicit (referenced)
-    function g
-      __classdict__: free (referenced)
-    class A
-      C: local (assigned)
-      _: local (assigned, comp_iter)
-      __classdict__: free (referenced)
-      ys: local (assigned)
-      class C
-        _: local (assigned, comp_iter)
-        __classdict__: free (referenced)
-        xs: local (assigned)
-  function f11
-    A: local (assigned, referenced)
-    __classdict__: cell (assigned)
-    g: local (assigned)
-    function g
-      __classdict__: free (referenced)
-    class A
-      _: local (assigned, comp_iter)
-      __classdict__: free (referenced)
-      ys: local (assigned)
-  function f12
-    A: local (assigned, referenced)
-    __classdict__: cell (assigned)
-    g: local (assigned)
-    function g
-      __classdict__: free (referenced)
-    class A
-      _: local (assigned, comp_iter)
-      __classdict__: free
-      ys: local (assigned)
-      function lambda
-        __classdict__: free (referenced)
   class C13
     __classdict__: global implicit (referenced)
     f: local (assigned)
@@ -115,12 +71,5 @@ module top
     function f
       __classdict__: free (referenced)
       self: local (parameter)
-  class C14
-    list: global implicit (referenced)
-    xs: local (assigned)
-    function genexpr
-      .0: local (parameter)
-      _: local (assigned, comp_iter)
-      __classdict__: free (referenced)
-qualnames: C1, C1.f, C13, C13.f, C14, C14.<genexpr>, C2, C2.f, C2.f.<locals>.g, C3, C3.<lambda>, C4, C4.f, C5, C5.f, C7, C7.f, C8, C8.B, C8.D, C9, C9.f, C9.f.<locals>.B, f10, f10.<locals>.A, f10.<locals>.A.C, f10.<locals>.g, f11, f11.<locals>.A, f11.<locals>.g, f12, f12.<locals>.A, f12.<locals>.A.<lambda>, f12.<locals>.g
-classdict cells: C1, C13, C14, C2, C3, C4, C5, C7, C8, C9, f10.<locals>.A, f10.<locals>.A.C, f11.<locals>.A, f12.<locals>.A
+qualnames: C1, C1.f, C13, C13.f, C2, C2.f, C2.f.<locals>.g, C3, C3.<lambda>, C4, C4.f, C5, C5.f, C7, C7.f, C8, C8.B, C8.D, C9, C9.f, C9.f.<locals>.B
+classdict cells: C1, C13, C2, C3, C4, C5, C7, C8, C9

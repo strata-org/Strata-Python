@@ -1,0 +1,128 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  Drop: local (assigned, referenced)
+  E: local (assigned, referenced)
+  G: local (assigned, referenced)
+  GB: local (assigned, referenced)
+  K: local (assigned, referenced)
+  KeyError: global implicit (referenced)
+  M: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  S: local (assigned, referenced)
+  __classdict__: global explicit (assigned, referenced, declared_global)
+  __classdictcell__: global explicit (declared_global)
+  d: local (assigned, referenced)
+  dict: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced, comp_iter)
+  g: local (assigned, referenced, comp_iter)
+  h: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  isinstance: global implicit (referenced)
+  l: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  run: local (assigned, referenced)
+  type: global implicit (referenced)
+  class A
+    f: local (assigned)
+    x: local (assigned)
+    function f
+      __classdict__: free (referenced)
+      self: local (parameter)
+  class Drop
+    __new__: local (assigned)
+    function __new__
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      dict: global implicit (referenced)
+      mcls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, assigned, referenced)
+      super: global implicit (referenced)
+  class B
+    f: local (assigned)
+    x: local (assigned)
+    function f
+      __classdict__: free (referenced)
+      self: local (parameter)
+  class G
+    __classdictcell__: global explicit (declared_global)
+    f: local (assigned)
+    x: local (assigned)
+    function f
+      __classdict__: free (referenced)
+      self: local (parameter)
+  function run
+    B: local (assigned, referenced)
+    D: local (assigned, referenced)
+    class B
+      outer: local (assigned)
+      function outer
+        D: local (assigned, referenced)
+        __classdict__: free
+        self: local (parameter)
+        class D
+          __classdict__: free (referenced)
+          c: local (assigned)
+          m: local (assigned)
+          function m
+            __classdict__: free (referenced)
+            self: local (parameter)
+  class Q
+    f: local (assigned, referenced, comp_iter)
+    fs: local (assigned)
+    gs: local (assigned)
+    x: local (assigned)
+    function lambda
+      __classdict__: free (referenced)
+    function lambda
+      __classdict__: free (referenced)
+    function lambda
+      __classdict__: free (referenced)
+  class S
+    __slots__: local (assigned)
+    f: local (assigned)
+    function f
+      __classdict__: free (referenced)
+      self: local (parameter)
+  class M
+    __new__: local (assigned)
+    function __new__
+      X: local (assigned, referenced)
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      hasattr: global implicit (referenced)
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+      type: global implicit (referenced)
+  class K
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+  class E
+    _: local (assigned, comp_iter)
+    __classdict__: local (assigned, referenced, comp_iter, comp_cell)
+    fs: local (assigned)
+    m: local (assigned)
+    xs: local (assigned)
+    ys: local (assigned)
+    zs: local (assigned)
+    function lambda
+      __classdict__: free (referenced)
+    function lambda
+      __classdict__: free (referenced)
+    function m
+      __classdict__: free (referenced)
+      self: local (parameter)
+  class GB
+    __classdict__: global explicit (declared_global, comp_cell)
+    fs: local (assigned)
+    function lambda
+      __classdict__: free (referenced)
+qualnames: A, A.f, B, B.f, Drop, Drop.__new__, E, E.<lambda>, E.<lambda>, E.m, G, G.f, GB, GB.<lambda>, K, K.f, M, M.__new__, Q, Q.<lambda>, Q.<lambda>, Q.<lambda>, S, S.f, run, run.<locals>.B, run.<locals>.B.outer, run.<locals>.B.outer.<locals>.D, run.<locals>.B.outer.<locals>.D.m
+classdict cells: A, B, E, G, Q, S, run.<locals>.B, run.<locals>.B.outer.<locals>.D

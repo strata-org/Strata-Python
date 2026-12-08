@@ -1,0 +1,94 @@
+module
+  f10: local (assigned, referenced)
+  print: global implicit (referenced)
+  f11: local (assigned, referenced)
+  f12: local (assigned, referenced)
+  UnboundLocalError: global implicit (referenced)
+  e: local (assigned, referenced)
+  C14: local (assigned, referenced)
+  type: global implicit (referenced)
+  __classdict__: global explicit (assigned, declared_global)
+  G: local (assigned)
+  function f10
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    A: local (assigned, referenced)
+    type: global implicit (referenced)
+    function f10.<locals>.g
+      __classdict__: free (referenced)
+    class f10.<locals>.A (needs __classdict__ cell)
+      ys: local (assigned)
+      C: local (assigned)
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+      inlined comprehension f10.<locals>.A.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __classdict__: free (referenced)
+      class f10.<locals>.A.C (needs __classdict__ cell)
+        xs: local (assigned)
+        _: local (assigned, comp_iter)
+        __classdict__: free (referenced)
+        inlined comprehension f10.<locals>.A.C.<listcomp>
+          params: .0
+          .0: local (parameter)
+          _: local (assigned, comp_iter)
+          __classdict__: free (referenced)
+  function f11
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    A: local (assigned, referenced)
+    function f11.<locals>.g
+      __classdict__: free (referenced)
+    class f11.<locals>.A (needs __classdict__ cell)
+      ys: local (assigned)
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+      inlined comprehension f11.<locals>.A.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __classdict__: free (referenced)
+  function f12
+    __classdict__: cell (assigned)
+    g: local (assigned)
+    A: local (assigned, referenced)
+    function f12.<locals>.g
+      __classdict__: free (referenced)
+    class f12.<locals>.A (needs __classdict__ cell)
+      ys: local (assigned)
+      _: local (assigned, comp_iter)
+      __classdict__: free
+      inlined comprehension f12.<locals>.A.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __classdict__: free
+        lambda f12.<locals>.A.<lambda>
+          __classdict__: free (referenced)
+  class C14 (needs __classdict__ cell)
+    xs: local (assigned)
+    list: global implicit (referenced)
+    generator expression C14.<genexpr>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      __classdict__: free (referenced)
+  class G (needs __classdict__ cell)
+    __classdict__: global explicit (declared_global)
+    fs: local (assigned)
+    _: local (assigned, comp_iter)
+    inlined comprehension G.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      __classdict__: free
+      lambda G.<lambda>
+        __classdict__: free (referenced)
+diagnostics:
+  unsupported at 9:13-9:42: a comprehension in a class body that reads __classdict__ without binding it is not supported
+  unsupported at 11:17-11:46: a comprehension in a class body that reads __classdict__ without binding it is not supported
+  unsupported at 19:13-19:42: a comprehension in a class body that reads __classdict__ without binding it is not supported
+  unsupported at 27:13-27:54: a comprehension in a class body that reads __classdict__ without binding it is not supported
+  unsupported at 40:13-40:52: a comprehension in a class body that reads __classdict__ without binding it is not supported

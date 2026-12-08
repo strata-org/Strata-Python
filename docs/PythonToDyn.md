@@ -256,11 +256,12 @@ are in `StrataPython/Dyn/Build.lean`.
   capture it share it with the function that made it. `py.cellSet` never stores an unassigned
   value: `del x` and the end of `except … as x` use `py.cellDel`. `py.cellAsValue` gives the cell
   object itself as a `py.Value`, CPython's `LOAD_CLOSURE`, which a class body needs to store its
-  `__class__` cell as `__classcell__` (§6.7). A function's `__closure__` is the tuple of its cell
-  objects, in the order of its free variables' names (CPython's `co_freevars`), or `None` when it
-  captures nothing. `cell_contents` reads a cell object, and raises `ValueError` when it is empty.
-  The `__closure__` of a function that captures a machine cell, which no translated function does,
-  and a write or a delete of `cell_contents`, stop with a gap.
+  `__class__` cell as `__classcell__` and its `__classdict__` cell as `__classdictcell__` (§6.7). A
+  function's `__closure__` is the tuple of its cell objects, in the order of its free variables'
+  names (CPython's `co_freevars`), or `None` when it captures nothing. `cell_contents` reads a cell
+  object, and raises `ValueError` when it is empty. The `__closure__` of a function that captures a
+  machine cell, which no translated function does, and a write or a delete of `cell_contents`, stop
+  with a gap.
 - **Globals.** `py.moduleDict module` is the namespace dict of a module, an exact `dict` that
   holds its globals: the same dict for the same module, empty until the first write. A global `x` is the
   entry `"x"` of that dict. Writing it is `py.setItem` with the key `py.strLit "x"`, and `del x` is
@@ -371,11 +372,12 @@ handled the same way, and so are the comprehension shapes that the scope pass re
 itself. The scope pass also marks `passOn` its rejections of `type` statements and type
 parameters. CPython 3.12 gives each of them annotation scopes, and a read of `__classdict__` or
 `__class__` there gives an enclosing class its cell even in code that never runs, where the
-translator never meets the statement. It also marks `passOn` its rejection of a function in a
-class-body comprehension that uses `__class__` or `super()` when the class has no `__class__` cell
-(§6.7): CPython's compiler fails on most such functions even in code that never runs. Where the
-translator meets one of these constructs, it rejects it with the same message at the same range,
-and the result reports that rejection once.
+translator never meets the statement. It also marks `passOn` its rejections of a function in a
+class-body comprehension that uses `__class__` or `super()` when the class has no `__class__` cell,
+and of a class-body comprehension that reads `__classdict__` without binding it (§6.7): CPython's
+compiler fails on most such programs even in code that never runs. Where the translator meets one
+of these constructs, it rejects it with the same message at the same range, and the result reports
+that rejection once.
 
 **Internal errors.** A misuse of the builder, a function that is not well formed, a function
 whose comprehensions break a shape rule (§6.8), and a function name emitted twice are each an
@@ -454,7 +456,7 @@ cell variables (`cellVars`), free variables (`freeVars`), whether it is a genera
 |---|---|
 | `local` | bound in this scope (assignment, augmented assignment, `for`/`with`/`except … as` target, `def`, `class`, `import`, parameter, walrus, `del`) and not declared `global` or `nonlocal`. At module level a `local` is a module global |
 | `cell` | a function's `local` that a nested scope uses. Its slot is a cell object (`py.CellObj`), the same object in every closure that captures it. A `cell` that only the `lambda` of a loop invariant reads (§6.11) keeps a machine cell, a `base.Ref(py.Value)`: the translator lowers that `lambda` inline and makes no closure for it |
-| `free` | bound in an enclosing function, declared `nonlocal`, or resolved to an enclosing class's implicit `__class__` or `__classdict__` cell. It arrives as a captured parameter, of the slot type of the scope that binds it. A function between the binding and the use gets the name as `free` too, and passes the slot on |
+| `free` | bound in an enclosing function, declared `nonlocal`, or resolved to an enclosing class's implicit `__class__` or `__classdict__` cell. It arrives as a captured parameter, of the slot type of the scope that binds it (a cell object for a class's implicit cells). A function between the binding and the use gets the name as `free` too, and passes the slot on |
 | `globalExplicit` | declared `global` |
 | `globalImplicit` | bound in no enclosing function: a module global or a builtin. Which one is decided at run time |
 
@@ -490,7 +492,8 @@ The pass also:
   CPython 3.12 passes a cell into or out of a comprehension in a way that the translation doesn't
   model (§6.8);
 - rejects a function in a class-body comprehension that uses `__class__` or `super()` when the class
-  has no `__class__` cell (§6.7), marked `passOn` (§3);
+  has no `__class__` cell, and a class-body comprehension that reads `__classdict__` without
+  binding it (§6.7), both marked `passOn` (§3);
 - lists every import in `Table.imports`, separately from the symbols. Each `Import` holds
   the bound name, its fully qualified target (`module "a.b"` or `member "a.b" "x"`), and the
   module the statement loads.
@@ -1067,10 +1070,7 @@ an enclosing function's variable when the body declares `__classcell__` `global`
 `type.__new__` checks that a `__classcell__` in the namespace is a cell (CPython's `TypeError`
 otherwise), puts the new class in it before a metaclass's own `mro()`, `__set_name__` and
 `__init_subclass__` run, and removes the key from the class's own dict; the metaclass's namespace
-keeps it.
-A class whose namespace holds `__classcell__` and whose bases have no C3 order stops with a gap:
-CPython has already put the class in the cell then, so a method that the body saved could reach a
-class whose C3 order failed, which the model doesn't make yet. After the metaclass
+keeps it. After the metaclass
 returns a class, `__build_class__` checks the cell that the body returned: an empty cell raises
 CPython's `RuntimeError` ("__class__ not set defining 'A' as <class 'A'>. Was __classcell__
 propagated to type.__new__?"), and a cell that holds another object raises its `TypeError`. So
@@ -1104,18 +1104,42 @@ class body doesn't store that cell as `__classcell__`, so `type.__new__` doesn't
 **`__classdict__`.** CPython 3.12 gives a class an implicit cell, as for `__class__`, when a
 scope nested in it (a method, a lambda, a nested class body, a comprehension in the body), with
 no other class body in between, reads `__classdict__` or declares it `nonlocal`, and neither that
-scope nor a function in between binds the name or declares it `global`. The cell holds the namespace during the body and the class's own dict
-after `type.__new__`, and the body stores it in the namespace as `__classdictcell__`. The
-translator doesn't model that cell: it rejects every class that the scope pass marks with
-`needsClassDict` ("a use of a class's __classdict__ cell"), and `type.__new__` stops with a gap on
-a namespace that has a `__classdictcell__` key, whoever put it there (`cc30`, `cc31`). CPython 3.12
-also gives a class this cell when its body itself holds a `type` statement, or a function or class
-with type parameters, even one that never runs, and `needsClassDict` marks these classes too
-(`p38`, `p56`). A read of `__classdict__` or `__class__` inside a `type` statement or a type
-parameter's bound also gives an enclosing class its cell. The scope pass doesn't look there, but it
-rejects every program that holds one of them, whether it runs or not (§3). A read of
-`__classdict__` that no class's cell resolves, e.g. in the body of a class that no class encloses
-or in a function outside any class, is an ordinary name.
+scope nor a function in between binds the name or declares it `global`. The cell holds the
+namespace during the body and the class's own dict after `type.__new__`. CPython 3.12 also gives
+a class this cell when its body itself holds a `type` statement, or a function or class with type
+parameters, even one that never runs, and `needsClassDict` marks these classes too (`p38`, `p56`).
+A read of `__classdict__` or `__class__` inside a `type` statement or a type parameter's bound also
+gives an enclosing class its cell. The scope pass doesn't look there, but it rejects every program
+that holds one of them, whether it runs or not (§3).
+When the scope pass marks a class with `needsClassDict`, the class body makes this cell too, a
+`py.mkCell`, when it starts, puts the namespace in it after `__qualname__`, and the functions
+defined in the body capture it. At its end, before `__classcell__`, the body stores the cell as
+`__classdictcell__` in the namespace. `type.__new__` checks that a `__classdictcell__` is a cell
+(CPython's `TypeError` otherwise), puts the class's own dict in it before a metaclass's own
+`mro()` runs, and removes the key from the class's own dict. When a `__classcell__` is a cell and
+the `__classdictcell__` is not, it stops with a gap: CPython has already put the class in the
+`__class__` cell when it raises, so a method could see a class that was never finished.
+A class whose namespace holds `__classcell__` or `__classdictcell__` and whose bases have no C3
+order stops with a gap: CPython has already filled the cells then, so a method that the body saved
+could reach a class whose C3 order failed, or its dict, which the model doesn't make yet.
+
+The class's own dict in the cell is not its namespace, which no rule hands to Python code: writes
+into CPython's type dict skip its type cache, and the namespace lacks some of its entries (a user
+class's `__dict__` and `__weakref__` descriptors, and `__doc__`, `__module__` or a C type's
+dunders in a class that a library piece made). So the cell holds a dict object of its own kind,
+with no table: an instance of `dict` that names its class. For such a dict `h`, `h[k]` and
+`k in h` read the class's namespace, with the checks of `C.__dict__[k]`, and hash `k` once, as
+CPython does. Every other operation on it (`len`, iteration, `get`, `repr`, `==`, a write, `del`)
+stops with a gap, and so does the trace when it renders one. A comprehension inlined into a class body that reads
+`__classdict__`, or holds a function that does, is rejected ("a comprehension in a class body that
+reads __classdict__ without binding it"), also in code that never runs, which the scope pass reads
+and the translator doesn't lower. In CPython 3.12, such a comprehension never reads its
+class's own dict: the compiler fails on most of them, and the others (`s412`) read another
+variable named `__classdict__` (an enclosing function's or an enclosing class's cell), or
+raise `NameError` or `UnboundLocalError`. A comprehension that
+binds `__classdict__` itself, or sits in one that does, reads that variable, as in CPython. A read
+of `__classdict__` that no class's cell resolves, e.g. in the body of a class that no class
+encloses or in a function outside any class, is an ordinary name.
 
 **Declared shapes.** Each class body's function states the class's declarations as
 attributes (`docs/Dyn.md` §2), which `StrataPython/Dyn/Shape.lean` computes, for Pylate to
@@ -1131,7 +1155,7 @@ mangled, as the compiler does. All of a class's facts are on one function, its b
 | `py.bases`, `py.keywords`, `py.decorators` | the bases, the class keywords (`[{name = "metaclass", value = E}, …]`, `**kw` with the name `unit`) and the decorators, top to bottom, if any |
 | `py.fields` | always present, possibly empty, so that a function with `py.fields` is a class body: every declared field, in source order, `{name = "x", type = E}`. A field is an annotated simple name of the body, outside nested `def`s and `class`es, with `default = E` if it has a value; or a `self.x: T` of an `__init__` of the body that is not a stub, has no decorator and does not bind its first parameter again, outside its nested `def`s and `class`es, with or without a value, marked with that function, `in = @m.C.__init__`, so that a field belongs to one `__init__` when a class has several. One under a compound statement has `conditional = true`; this is syntactic, so a field of an `__init__` without it may still be unset when the `__init__` returns or raises before reaching it. A name annotated twice is listed twice; in `__annotations__`, the last annotation wins |
 | `py.slots` | each assignment statement to `__slots__` (`=`, `+=` or annotated), in source order, `{value = E}`, with `augmented = true` for `+=`, `unpacked = true` if it is one name of a tuple or list target, and `conditional = true` under a compound statement, if any; any other binding of `__slots__` is in `py.bindings` |
-| `py.bindings` | every other binding of a name in the body, outside nested `def`s and `class`es, statement by statement in source order, if any; within a statement, its assignment expressions come first; those in a handler's exception type come just before its `except` binding. An assignment `x = E` is `{name = "x", value = E}`, with `augmented = true` for `x += E`, where `value` is the right operand, and `unpacked = true` for one name of a tuple or list target, where `value` is the whole right-hand side. Any other binding is `{name = "x", binding = K}`, `K` one of `"def"`, `"class"`, `"import"`, `"for"`, `"with"`, `"except"`, `"del"` and `":="`; `except … as x` is followed by a `"del"` of `x` after its handler, as CPython unbinds it there. `conditional = true` marks a binding that may not run: one under a compound statement, a `for` target, one in a handler's exception type, and an assignment expression in an operand of `and` or `or` after the first, in a branch of `a if c else b`, in a comparison of a chain after the first, or in an `assert` message. A field and an assignment statement to `__slots__` are in `py.fields` and `py.slots` instead. Names that the class statement binds itself (`__module__`, `__qualname__`, `__doc__` for a docstring, `__annotations__`, `__classcell__`) are not listed. An Enum's members, a `ctypes.Structure`'s `_fields_` and a Pydantic `model_config` are found here. The captures of a `match` and the name of a `type` alias are not listed. The translator rejects both statements, so the translation fails anyway |
+| `py.bindings` | every other binding of a name in the body, outside nested `def`s and `class`es, statement by statement in source order, if any; within a statement, its assignment expressions come first; those in a handler's exception type come just before its `except` binding. An assignment `x = E` is `{name = "x", value = E}`, with `augmented = true` for `x += E`, where `value` is the right operand, and `unpacked = true` for one name of a tuple or list target, where `value` is the whole right-hand side. Any other binding is `{name = "x", binding = K}`, `K` one of `"def"`, `"class"`, `"import"`, `"for"`, `"with"`, `"except"`, `"del"` and `":="`; `except … as x` is followed by a `"del"` of `x` after its handler, as CPython unbinds it there. `conditional = true` marks a binding that may not run: one under a compound statement, a `for` target, one in a handler's exception type, and an assignment expression in an operand of `and` or `or` after the first, in a branch of `a if c else b`, in a comparison of a chain after the first, or in an `assert` message. A field and an assignment statement to `__slots__` are in `py.fields` and `py.slots` instead. Names that the class statement binds itself (`__module__`, `__qualname__`, `__doc__` for a docstring, `__annotations__`, `__classcell__`, `__classdictcell__`) are not listed. An Enum's members, a `ctypes.Structure`'s `_fields_` and a Pydantic `model_config` are found here. The captures of a `match` and the name of a `type` alias are not listed. The translator rejects both statements, so the translation fails anyway |
 
 A name the body declares `global` or `nonlocal` is bound outside the class, so no key states
 it: not its bindings, its `__slots__` assignments or its `__init__`'s fields.
@@ -2117,7 +2141,7 @@ doesn't support it yet.
 | closures | §6.6 | specified; implemented |  |
 | `class`, bases, keywords, decorators | §6.7 | specified; implemented |  |
 | zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6), except a class-body comprehension that reads `__class__`, itself or in a nested scope, while the class body has its own `__class__` (§6.8), and a function in a class-body comprehension that uses `__class__` or `super()` when the class has no `__class__` cell (§6.7) | both: rejected |
-| a class's `__classdict__` cell | §6.7 | unsupported (rejected by the translator) | not yet |
+| a class's `__classdict__` cell | §6.7 | specified; implemented, except a comprehension in the class body that reads it without binding it | that comprehension: rejected |
 | list, set and dict comprehensions | §6.8 | specified; implemented, except the three shapes of §6.8 | the three shapes: rejected |
 | generator expressions, `yield` | §6.8 | unsupported; a generator function is a stub | not yet |
 | `raise`, `raise … from` | §7.1 | specified; implemented |  |
@@ -3306,6 +3330,12 @@ The exceptions are the trusted modeling assumptions of §12.9.
     object that `obj` reaches at the call through what objects store, but no attribute of a
     class or a module (§2), and it neither holds nor follows the contents of a cell object,
     however the cell object is reached.
+  * A class's own dict, read through `__classdict__` (§6.7), has no locations of its own: its
+    entries are its class's attributes. So for such a dict `h`, `py.itemLoc(h, k)` is the entry `k`
+    of the class's namespace: the class's attribute `k`, unless the metaclass keeps that attribute
+    in a data descriptor (such as `__name__`). `py.objLoc(h)` is `py.objLoc` of the class, which
+    holds that entry either way, and neither `py.reachLoc` nor `py.instanceState` holds its
+    entries.
   * So the two argument regions hold everything that an argument reaches, the receiver
     included, such as the position of a file or of an iterator that the call receives. An
     `int`, a `str` or another immutable scalar reaches nothing, so it adds nothing.
@@ -3613,11 +3643,12 @@ some of them.
   a class attribute or a closure cell, which the model frame says the call doesn't change. It can
   also give the library values of other types: for `class S(str)` whose `lower` returns `5`,
   `norm(S("A")) -> str`, which returns `s.lower()`, returns `5`. No stage checks this half yet.
-* A library changes no state through a weak reference, a memoryview or a cell object, however it
-  reaches the cell object (through a function's `__closure__`, or as an argument), and it changes
-  no object that it reaches only through a cell object's contents. Through a cell object, a library can
-  change a variable that a closure captures without calling the closure. The model frame holds
-  no cell object's contents, so it doesn't allow this change.
+* A library changes no state through a weak reference, a memoryview or a class's own dict (the
+  dict that `__classdict__` gives, §6.7), however it reaches that dict. Nor does it change state
+  through a cell object, however it reaches the cell object (through a function's `__closure__`,
+  or as an argument), or through an object that it reaches only through a cell object's contents.
+  Through a cell object, a library can change a variable that a closure captures without calling
+  the closure. The model frame holds no cell object's contents, so it doesn't allow this change.
 * A library changes no program function's `__defaults__`, `__kwdefaults__` or `__code__`, and
   adds, replaces or removes no entry of the dict that a program function's `__kwdefaults__` holds,
   which the next call reads (§5.4).
@@ -4268,8 +4299,8 @@ is recorded as caught.
   metaclass's own `mro()` (a result in a form that the model doesn't support stops with a gap), `__slots__`,
   `__set_name__` and `__init_subclass__`; instances made by `object.__new__`; `super`,
   `property`, `classmethod`, `staticmethod` and `isinstance`. A class whose namespace holds
-  `__classcell__` and whose bases have no C3 order stops with a gap (§6.7). A write or a deletion
-  of a class's
+  `__classcell__` or `__classdictcell__` and whose bases have no C3 order stops with a gap (§6.7).
+  A write or a deletion of a class's
   `__new__` after its creation stops with a gap: it changes the class's `tp_new` by rules that
   depend on the class's history, so in the model a class's `tp_new` is set only at its creation;
   after a write to a class's `__bases__`, the model finds, for the class and for each of its

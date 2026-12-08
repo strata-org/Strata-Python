@@ -121,7 +121,8 @@ structure ClassObj where
   of their own the MRO holds, nor the class's solid base or number of slots. -/
   mro : ClassMro Value
   /-- Its namespace: a dict object, which no rule hands to Python code (`C.__dict__` is a
-  mappingproxy over it). A piece that makes a class puts into it, or gaps, the entries that
+  mappingproxy over it, and a `classDict` handle names its class, never `ns`). A piece that makes
+  a class puts into it, or gaps, the entries that
   CPython's type dict holds: `__doc__`, `__module__` for every class except one that CPython defines
   statically in C, and `__new__` for a type with a `tp_new`. -/
   ns : ObjId
@@ -350,6 +351,10 @@ inductive PayloadG (F : Type) where
   | dictProxy (d : Value)
   /-- A cell object, CPython's `cell`: what is stored in it, `none` while it is empty. -/
   | cell (contents : Option Value)
+  /-- The own dict of the class `owner`, which `type.__new__` puts into a `__classdict__` cell: a
+  dict whose entries are the class's attributes, read from its namespace. It holds no table of its
+  own. -/
+  | classDict (owner : Value)
 
 instance {F : Type} : Inhabited (PayloadG F) := ⟨.plain⟩
 
@@ -422,6 +427,7 @@ def PayloadG.lift {F : Type} : PayloadData → PayloadG F
   | .mappingProxy d o => .mappingProxy d o
   | .dictProxy d => .dictProxy d
   | .cell c => .cell c
+  | .classDict o => .classDict o
 
 /-- A payload as a rule sees it: a function payload is seen as `none`. -/
 def PayloadG.data? {F : Type} : PayloadG F → Option PayloadData
@@ -450,6 +456,7 @@ def PayloadG.data? {F : Type} : PayloadG F → Option PayloadData
   | .mappingProxy d o => some (.mappingProxy d o)
   | .dictProxy d => some (.dictProxy d)
   | .cell c => some (.cell c)
+  | .classDict o => some (.classDict o)
 
 /-- An object with an empty function payload, as one with any. -/
 def ObjG.lift {F : Type} (o : ObjData) : ObjG F := { o with payload := o.payload.lift }

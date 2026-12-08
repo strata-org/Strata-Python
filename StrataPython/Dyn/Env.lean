@@ -319,7 +319,7 @@ public environment Py extends Base where
   an `except ... as` handler that binds one. -/
   insn cellDel (cell : CellObj) : Unit
   /-- The cell object `cell` as a Python value, CPython's `LOAD_CLOSURE`: what a class body
-  stores as `__classcell__` and returns. -/
+  stores as `__classcell__` and returns, and what it stores as `__classdictcell__`. -/
   pure insn cellAsValue (cell : CellObj) : Value
   /-- `obj.name`. -/
   calls insn attr (obj : Value) (name : String) (^err (exc : Value)) : Value
@@ -797,11 +797,14 @@ public environment Py extends Base where
   also holds the entry's place in each order that the dict keeps (an `OrderedDict` keeps two):
   changing the entry may move it, and the other entries keep their order among themselves.  A
   region that applies `itemLoc` to an object whose type is not `dict` or a subclass of it is not
-  well defined. -/
+  well defined.  For a class's own dict, which `__classdict__` gives, it is the entry `key` of the
+  class's namespace: the class's attribute `key`, unless the metaclass keeps that attribute in a
+  data descriptor (such as `__name__`); `objLoc` of the class holds it either way. -/
   pure insn itemLoc (obj : Value) (key : String) : Loc
   /-- Every location of `obj`: its attributes, as `attrLoc` gives them, its entries or elements,
   its class if `__class__` can be assigned, and any other state it has, such as an iterator's
-  position or the buffer of an `io.BytesIO`. -/
+  position or the buffer of an `io.BytesIO`.  For a class's own dict, which `__classdict__` gives,
+  it is `objLoc` of the class. -/
   reads insn objLoc (obj : Value) : Loc
   /-- Every location, other than a `__class__`, of `obj` and of every object that `obj` reaches at
   the call.  From an object that is neither a class nor a module, it reaches every object that the
@@ -809,7 +812,8 @@ public environment Py extends Base where
   slot, or in a built-in field that can be set, such as `args` or `__defaults__`), and the elements,
   keys and values that it stores, its internal state included, such as a deque's elements.  It holds
   no attribute of a class or a module, however it is reached, such as an entry of a module's
-  `__dict__` or of a class's namespace, and it reaches nothing further from them.  A field that
+  `__dict__`, of a class's namespace or of a class's own dict that `__classdict__` gives, and it
+  reaches nothing further from them.  A field that
   cannot be set, such as a function's `__globals__` or `__closure__`, is not a location, and it is
   not followed.  Nor are the contents of a cell object, its `cell_contents`, however the cell
   object is reached (as a function's capture, as an element of a list, or as the value of an
@@ -818,7 +822,7 @@ public environment Py extends Base where
   /-- Every attribute, other than `__class__`, of every object that is neither a class nor a module,
   and `reachLoc` of the value of each such attribute, at the call.  A cell object's `cell_contents`
   is not such an attribute (see `reachLoc`), so `instanceState` holds the contents of no cell
-  object. -/
+  object, and no entry of a class's own dict that `__classdict__` gives. -/
   reads insn instanceState : Loc
   end py
 

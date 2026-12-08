@@ -28,7 +28,8 @@ Generic over the record, the bodies of CPython 3.12's class machinery:
 * `super(T, obj)`, and `isinstance`.
 
 `typeNew` puts the class in the `__class__` cell that the namespace holds as `__classcell__`, and
-`buildClass` checks that cell after the metaclass returns, as CPython 3.12 does.  A class body with
+the class's own dict in the `__classdict__` cell that it holds as `__classdictcell__`; `buildClass`
+checks the `__class__` cell after the metaclass returns, as CPython 3.12 does.  A class body with
 `__del__`, a `__prepare__` that returns something other than a dict, and `type.__new__` called with
 a metaclass that the bases make more derived (CPython's winner), stop with gaps.
 -/
@@ -224,7 +225,8 @@ def repr200 [PyCalls m V] (v : V) : m String := do
   return String.ofList ((← reprTextOf v).toList.take 200)
 
 /-- The value of the key `key` of the class namespace `ns`, if it has one, which
-`type_new_set_classcell` requires to be a cell: any other value raises CPython's `TypeError`. -/
+`type_new_set_classcell` and `type_new_set_classdictcell` require to be a cell: any other value
+raises CPython's `TypeError`. -/
 def nsCell? [PyCalls m V] (ns : V) (key : String) : m (Option V) := do
   let some c ← dictFindStr ns key | return none
   if (← PyReads.objView c) matches some (.cell _) then return some c
@@ -324,10 +326,15 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   discard <| PyWrites.dictDelete ns (strKey (m := m) "__qualname__") none fun _ => pure false
   -- `type_new_set_classcell`: a `__classcell__` must be a cell, which gets the class below.
   let classCell? ← nsCell? ns "__classcell__"
-  -- `type_new_set_classdictcell` puts the class's own dict in a `__classdictcell__`, which the
-  -- model doesn't give yet.
-  if (← dictFindStr ns "__classdictcell__").isSome then
-    PyPure.gap "a __classdictcell__ in a class's namespace is not modelled yet"
+  -- `type_new_set_classdictcell`: a `__classdictcell__` must be a cell too, which gets the class's
+  -- own dict below.  CPython checks it after it puts the class in the `__class__` cell, so with a
+  -- `__class__` cell, a method could see a class that was never finished.
+  let dictCell? ← if classCell?.isNone then nsCell? ns "__classdictcell__" else
+    match ← dictFindStr ns "__classdictcell__" with
+    | none => pure none
+    | some c =>
+      if (← PyReads.objView c) matches some (.cell _) then pure (some c)
+      else PyPure.gap "a __classdictcell__ that is not a cell, beside a __classcell__, is not modelled yet"
   -- CPython's `type_new_set_module` takes a missing `__module__` from the caller's globals, and
   -- can't fail. So the gap for a missing `__module__` comes after every check that CPython makes
   -- before it sets `__module__`.
@@ -339,11 +346,11 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let own? ← ownMro? mcls
   let tail ← match own? with
     | none =>
-      -- CPython has already put the class in the cell then, so a method that the body saved sees
-      -- the class whose MRO failed.
-      if classCell?.isNone then c3Tail bases else
+      -- CPython has already filled the cells then, so a method that the body saved sees the
+      -- class, or its dict, whose MRO failed.
+      if classCell?.isNone && dictCell?.isNone then c3Tail bases else
         tryCatch (c3Tail bases) fun _ => PyPure.gap
-          "a failed MRO of a class whose namespace has __classcell__ is not modelled yet"
+          "a failed MRO of a class whose namespace has __classcell__ or __classdictcell__ is not modelled yet"
     | some _ => do
       for b in bases do
         if let some cd ← classData? b then
@@ -371,6 +378,12 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   if let some c := classCell? then
     PyWrites.stateSet c (.cell (some cls))
     discard <| PyWrites.dictDelete ns (strKey (m := m) "__classcell__") none fun _ => pure false
+  -- `type_new_set_classdictcell`: the cell gets the class's own dict, and the class's dict loses
+  -- the key.
+  if let some c := dictCell? then
+    let d ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .dict)) (.classDict cls)
+    PyWrites.stateSet c (.cell (some d))
+    discard <| PyWrites.dictDelete ns (strKey (m := m) "__classdictcell__") none fun _ => pure false
   -- The class's own `mro()`, which leaves the class failed when it raises.
   match own? with
     | none => pure ()

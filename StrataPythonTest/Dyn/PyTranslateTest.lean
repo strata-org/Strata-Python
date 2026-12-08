@@ -159,16 +159,31 @@ private def noGenerator : Result :=
 #guard noGenerator.diagnostics.map (·.message) = #["list comprehension without a generator"]
 #guard noGenerator.diagnostics.all (·.kind == .internal)
 
-/-! ## Classes that use their `__classdict__` cell, in shapes that CPython's compiler refuses
+/-! ## Comprehensions in a class body that use `__classdict__`
 
-CPython 3.12's compiler fails on these three programs, so no `.py` test can bring them, but an Ion
-AST can. The scope pass marks a class whose nested scopes or whose body's comprehensions use
-`__classdict__`, and the translator rejects that class. -/
+CPython 3.12's compiler fails on these programs, so no `.py` test can bring them, but an Ion AST
+can.  In each, a comprehension in a class body reads `__classdict__`, or a function in it does.
+CPython inlines the comprehension, so `__classdict__` is free in the class body.  The comprehension
+is rejected, also in code that never runs. -/
 
-/-- `[__classdict__ for _ in ()]`. -/
-private def classdictComp : expr SourceRange :=
-  .ListComp none' (load "__classdict__") ⟨none', #[.mk_comprehension none' (store "_")
-    (.Tuple none' ⟨none', #[]⟩ (.Load none')) ⟨none', #[]⟩ (.IntPos none' ⟨none', 0⟩)]⟩
+/-- `lambda ps: body` at bytes `n` to `n + 1`. -/
+private def lambdaAt (n : Nat) (ps : Array String) (body : expr SourceRange) : expr SourceRange :=
+  let arg (p : String) : StrataPython.arg SourceRange :=
+    .mk_arg none' ⟨none', p⟩ ⟨none', none⟩ ⟨none', none⟩
+  .Lambda (rangeAt n (n + 1)) (.mk_arguments none' ⟨none', #[]⟩ ⟨none', ps.map arg⟩ ⟨none', none⟩
+    ⟨none', #[]⟩ ⟨none', #[]⟩ ⟨none', none⟩ ⟨none', #[]⟩) body
+
+/-- `for _ in ()`. -/
+private def overEmpty : comprehension SourceRange :=
+  .mk_comprehension none' (store "_") (.Tuple none' ⟨none', #[]⟩ (.Load none')) ⟨none', #[]⟩
+    (.IntPos none' ⟨none', 0⟩)
+
+/-- `[elt for _ in ()]` at bytes `n` to `n + 1`. -/
+private def compAt (n : Nat) (elt : expr SourceRange) : expr SourceRange :=
+  .ListComp (rangeAt n (n + 1)) elt ⟨none', #[overEmpty]⟩
+
+/-- `return v`. -/
+private def ret (v : expr SourceRange) : stmt SourceRange := .Return none' ⟨none', some v⟩
 
 /-- `class name:` with `body` at bytes `n` to `n + 1`, and no bases, keywords, decorators or type
 parameters.  The translator finds a statement's scope by its range, so sibling scopes need
@@ -190,42 +205,93 @@ private def funcOf (n : Nat) (name : String) (body : Array (stmt SourceRange)) :
 private def messagesOf (stmts : Array (stmt SourceRange)) : Array String :=
   (translate "m" stmts).diagnostics.map (·.message)
 
-/-- The translator's rejection of a class that uses its `__classdict__` cell. -/
-private def classdictRejection : String := "a use of a class's __classdict__ cell is not supported"
+/-- The translator's rejection of a comprehension in a class body that reads `__classdict__`
+without binding it. -/
+private def classdictRejection : String :=
+  "a comprehension in a class body that reads __classdict__ without binding it is not supported"
 
--- A comprehension in the body of a class that no class encloses (CPython: SystemError).
-#guard messagesOf #[classOf 0 "A" #[assign "xs" classdictComp]] == #[classdictRejection]
+/-- The diagnostics of translating `stmts` as the module `m`, with their ranges. -/
+private def rejectionsOf (stmts : Array (stmt SourceRange)) : Array (String × SourceRange) :=
+  (translate "m" stmts).diagnostics.map fun d => (d.message, d.range)
 
--- The same in a class `C` in a class `A` whose body reads the `__classdict__` of the function
--- around it (CPython: SystemError): the translator rejects `C`, not `A`.
-#guard ((translate "m" #[funcOf 0 "f" #[assign "__classdict__" (int 1),
-    classOf 1 "A" #[assign "a" (load "__classdict__"), classOf 2 "C" #[assign "xs" classdictComp]]]]
-  ).diagnostics.map fun d => (d.message, d.range)) == #[(classdictRejection, rangeAt 2 3)]
+/-- `def m(): return __classdict__` at bytes `n` to `n + 1`. -/
+private def readsClassdict (n : Nat) : stmt SourceRange := funcOf n "m" #[ret (load "__classdict__")]
+
+-- `class A: xs = [__classdict__ for _ in ()]`, without and with a method that reads
+-- `__classdict__`.
+#guard rejectionsOf #[classOf 0 "A" #[assign "xs" (compAt 10 (load "__classdict__"))]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+#guard rejectionsOf #[classOf 0 "A" #[assign "xs" (compAt 10 (load "__classdict__")),
+    readsClassdict 11]] == #[(classdictRejection, rangeAt 10 11)]
+
+-- `class A: fs = [(lambda: __classdict__) for _ in ()]`, without and with the method.
+#guard rejectionsOf #[classOf 0 "A" #[assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__classdict__")))]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+#guard rejectionsOf #[classOf 0 "A" #[assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__classdict__"))),
+    readsClassdict 12]] == #[(classdictRejection, rangeAt 10 11)]
+
+-- `class A: xs = [list(__classdict__ for _ in ()) for _ in ()]`: the comprehension is rejected,
+-- not the generator expression in it.
+#guard rejectionsOf #[classOf 0 "A" #[assign "xs" (compAt 10 (.Call none' (load "list")
+    ⟨none', #[.GeneratorExp (rangeAt 11 12) (load "__classdict__") ⟨none', #[overEmpty]⟩]⟩
+    ⟨none', #[]⟩))]] == #[(classdictRejection, rangeAt 10 11)]
+
+-- A class in a function that has no `__classdict__`: the comprehension, and a lambda in a
+-- comprehension beside a method that reads `__classdict__`.
+#guard rejectionsOf #[funcOf 0 "f" #[classOf 1 "A" #[assign "xs" (compAt 10 (load "__classdict__"))]]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+#guard rejectionsOf #[funcOf 0 "f" #[classOf 1 "A"
+    #[assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__classdict__"))), readsClassdict 12]]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+
+-- `class G: global __classdict__; xs = [__classdict__ for _ in ()]`, which CPython 3.12 compiles
+-- into code that crashes: the comprehension is rejected.
+#guard rejectionsOf #[classOf 0 "G" #[.Global none' ⟨none', #[⟨none', "__classdict__"⟩]⟩,
+    assign "xs" (compAt 10 (load "__classdict__"))]] == #[(classdictRejection, rangeAt 10 11)]
+
+-- A comprehension in a class `C` in a class `A` whose body reads the `__classdict__` of the
+-- function around it: `A` has no cell, and the comprehension is rejected.
+#guard rejectionsOf #[funcOf 0 "f" #[assign "__classdict__" (int 1),
+    classOf 1 "A" #[assign "a" (load "__classdict__"),
+      classOf 2 "C" #[assign "xs" (compAt 10 (load "__classdict__"))]]]] ==
+  #[(classdictRejection, rangeAt 10 11)]
 
 -- A class that binds `__classdict__` and reads it in a comprehension, in a function whose
--- `__classdict__` is a cell (CPython: the compiler crashes).
-#guard messagesOf #[funcOf 0 "f" #[assign "__classdict__" (int 1),
-    funcOf 1 "g" #[.Return none' ⟨none', some (load "__classdict__")⟩],
-    classOf 2 "A" #[assign "__classdict__" (int 2), assign "ys" classdictComp]]] ==
-  #[classdictRejection]
+-- `__classdict__` is a cell: the class captures that cell, and the comprehension is rejected.
+#guard rejectionsOf #[funcOf 0 "f" #[assign "__classdict__" (int 1),
+    funcOf 1 "g" #[ret (load "__classdict__")],
+    classOf 2 "A" #[assign "__classdict__" (int 2), assign "ys" (compAt 10 (load "__classdict__"))]]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+
+-- The same comprehension in code that never runs, which the translator doesn't lower: after the
+-- `break` of `while x: break` in a class body, in a class with no cell around it and in one in a
+-- function whose `__classdict__` is a cell, and in a class after that function's `return 1`.
+#guard rejectionsOf #[classOf 0 "A" #[.While none' (load "x") ⟨none', #[.Break none',
+    assign "xs" (compAt 10 (load "__classdict__"))]⟩ ⟨none', #[]⟩]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+#guard rejectionsOf #[funcOf 0 "f" #[assign "__classdict__" (int 1),
+    funcOf 1 "g" #[ret (load "__classdict__")],
+    classOf 2 "A" #[.While none' (load "x") ⟨none', #[.Break none',
+      assign "ys" (compAt 10 (load "__classdict__"))]⟩ ⟨none', #[]⟩]]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+#guard rejectionsOf #[funcOf 0 "f" #[assign "__classdict__" (int 1),
+    funcOf 1 "g" #[ret (load "__classdict__")], ret (int 1),
+    classOf 2 "A" #[assign "ys" (compAt 10 (load "__classdict__"))]]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+
+-- `class A: xs = [[__classdict__ for _ in ()] for _ in ()]`, where it runs and after a `break`:
+-- only the outer comprehension is rejected.
+#guard rejectionsOf #[classOf 0 "A" #[assign "xs" (compAt 10 (compAt 11 (load "__classdict__")))]] ==
+  #[(classdictRejection, rangeAt 10 11)]
+#guard rejectionsOf #[classOf 0 "A" #[.While none' (load "x") ⟨none', #[.Break none',
+    assign "xs" (compAt 10 (compAt 11 (load "__classdict__")))]⟩ ⟨none', #[]⟩]] ==
+  #[(classdictRejection, rangeAt 10 11)]
 
 /-! ## Functions in a class body's comprehension that use `__class__`, in a class without its cell
 
 CPython 3.12's compiler fails on these programs, since the class has no `__class__` cell for
 the function to capture: only that function uses `__class__` or `super()`.  The translator rejects
 the function. -/
-
-/-- `lambda ps: body` at bytes `n` to `n + 1`. -/
-private def lambdaAt (n : Nat) (ps : Array String) (body : expr SourceRange) : expr SourceRange :=
-  let arg (p : String) : StrataPython.arg SourceRange :=
-    .mk_arg none' ⟨none', p⟩ ⟨none', none⟩ ⟨none', none⟩
-  .Lambda (rangeAt n (n + 1)) (.mk_arguments none' ⟨none', #[]⟩ ⟨none', ps.map arg⟩ ⟨none', none⟩
-    ⟨none', #[]⟩ ⟨none', #[]⟩ ⟨none', none⟩ ⟨none', #[]⟩) body
-
-/-- `[elt for _ in ()]` at bytes `n` to `n + 1`. -/
-private def compAt (n : Nat) (elt : expr SourceRange) : expr SourceRange :=
-  .ListComp (rangeAt n (n + 1)) elt ⟨none', #[.mk_comprehension none' (store "_")
-    (.Tuple none' ⟨none', #[]⟩ (.Load none')) ⟨none', #[]⟩ (.IntPos none' ⟨none', 0⟩)]⟩
 
 /-- `super().f()`. -/
 private def superF : expr SourceRange :=
