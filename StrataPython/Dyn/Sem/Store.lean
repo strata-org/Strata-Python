@@ -17,13 +17,14 @@ A mutable Python object (`Obj σ`) has a class, an optional `__dict__` (a dict o
 of its `__slots__`, and a payload that holds its built-in state.  The store (`ObjStore σ`) is an
 array of objects that only grows; an object's id is its index.
 
-Machine cells and closures live only in function objects (`FuncObj σ`), which hold their closure,
-and in the module table of the world.  So the objects take the run token `σ`, and `Value` doesn't:
-a value holds only object ids.
+Machine cells and closures live only in function objects (`FuncObj σ`), which hold their code
+(`FuncCode σ`), and in the module table of the world.  So the objects take the run token `σ`, and
+`Value` doesn't: a value holds only object ids.
 
 `ObjG F` is an object whose function payload is an `F`.  The store holds `Obj σ`, whose function
 payload holds a closure; the primitives of the rules make and change `ObjData`, whose function
-payload is empty, so that no rule makes a function object other than `mkClosure`.
+payload is empty, so that no rule makes a function object other than `mkClosure` and
+`mkClosureWithDefaults`.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -108,10 +109,21 @@ instance : Inhabited ClassObj :=
   ⟨⟨"", "", "", #[], #[], 0, .none, true, #[], false, #[], false,
   false, none, false, .allowed, false⟩⟩
 
-/-- A translated function: its closure, with its cells bound in, its `__name__`, and its
-`__module__`, the value of its module's `__name__` global when it was made. -/
+/-- The code of a translated function, with its cells bound in, and the defaults that its calls
+pass to it.  The defaults exist only in the constructor whose code takes them. -/
+inductive FuncCode (σ : Type) [Store σ] where
+  /-- A function made by `py.mkClosure`, whose code takes `args` and `kwargs`.  The IR doesn't
+  give its defaults: reads of its `__defaults__` and `__kwdefaults__` stop with a gap. -/
+  | plain (f : FnRef σ [Value, Value] (Except Value Value))
+  /-- A function made by `py.mkClosureWithDefaults`, with its `__defaults__` (a tuple or `None`)
+  and its `__kwdefaults__` (a dict or `None`), whose code takes them, then `args` and `kwargs`. -/
+  | withDefaults (f : FnRef σ [Value, Value, Value, Value] (Except Value Value))
+      (defaults kwdefaults : Value)
+
+/-- A translated function: its code, its `__name__`, and its `__module__`, the value of its
+module's `__name__` global when it was made. -/
 structure FuncObj (σ : Type) [Store σ] where
-  closure : FnRef σ [Value, Value] (Except Value Value)
+  code : FuncCode σ
   name : String
   module : Value
   /-- Its captures as `__closure__` shows them: `some #[]` when it captures nothing, `some cs`

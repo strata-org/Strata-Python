@@ -978,7 +978,7 @@ test_opcodes.OpcodeTest.test_default_annotations_exist | gap | the __annotations
 test_opcodes.OpcodeTest.test_modulo_of_string_subclasses | agree
 test_opcodes.OpcodeTest.test_raise_class_exceptions | agree
 test_opcodes.OpcodeTest.test_try_inside_for_loop | agree
-test_positional_only_arg.PositionalOnlyTestCase.test_change_default_pos_only | gap | the attribute function.__defaults__ is not modelled yet
+test_positional_only_arg.PositionalOnlyTestCase.test_change_default_pos_only | gap | the __defaults__ of a function whose defaults the IR does not give is not modelled yet
 test_positional_only_arg.PositionalOnlyTestCase.test_closures | gap | import of module re is not modelled yet
 test_positional_only_arg.PositionalOnlyTestCase.test_generator | gap | the translator does not support generator function
 test_positional_only_arg.PositionalOnlyTestCase.test_lambdas | agree

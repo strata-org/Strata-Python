@@ -134,6 +134,15 @@ structure NativeData (V : Type) where
   /-- For a descriptor (a wrapper or method descriptor), the class whose instances it binds. -/
   owner : Option V := none
 
+/-- The defaults of a translated function, as its view gives them. -/
+inductive FuncDefaults (V : Type) where
+  /-- The IR doesn't give them: the function was made by `py.mkClosure`, so a read of its
+  `__defaults__` or `__kwdefaults__` stops with a gap.  It doesn't mean that it has no defaults. -/
+  | notGiven
+  /-- Its `__defaults__`, a tuple or `None`, and its `__kwdefaults__`, a dict or `None`: the
+  function was made by `py.mkClosureWithDefaults`. -/
+  | given (defaults kwdefaults : V)
+
 /-- What an object other than a container is, as generic code sees it; a list, a dict, a set, a
 frozenset and the built-in part of a subclass instance have views of their own. -/
 inductive ObjView (V : Type) where
@@ -141,9 +150,10 @@ inductive ObjView (V : Type) where
   | inst
   | cls (c : ClassData V)
   /-- A translated function: its `__name__`, its `__module__`, its `__annotations__` once set,
-  whether it is a class body, and its captures' objects (`FuncObj.freeCells`); never its closure. -/
+  whether it is a class body, its captures' objects (`FuncObj.freeCells`) and its defaults
+  (`FuncDefaults`); never its closure. -/
   | func (name : String) (module : V) (annotations : Option V) (classBody : Bool)
-      (freeCells : Option (Array V))
+      (freeCells : Option (Array V)) (defaults : FuncDefaults V)
   | native (f : NativeData V)
   | exc (e : ExcData V)
   | iter (it : IterStateG V)

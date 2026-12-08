@@ -70,8 +70,8 @@ An update outside `PyM` whose store is definitionally unchanged at the head, suc
 `{w with out := …}`, passes whatever it does to the rest of the world (the output, the module
 table, the handled exception), since `writes` bounds only the store; one that keeps the store only
 by a proof, such as `if b then {w with out := …} else w`, fails.  An update inside a runner or a
-`PyM` run is bounded by `Frozen` alone, which keeps a class and a tuple's contents but not a
-list's. -/
+`PyM` run is bounded by `Frozen` alone, which keeps a class, a tuple's contents, and a function's
+code and captures, but not a list's contents. -/
 elab "py_any_step " tg:term:max : tactic => withMainContext do
   let g ← getMainGoal
   let tgt ← instantiateMVars (← g.getType)

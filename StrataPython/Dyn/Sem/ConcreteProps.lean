@@ -15,9 +15,9 @@ set_option autoImplicit false
 the initial world (`storeOK_w0`), and allocating an object of another class (`storeOK_alloc`;
 `alloc` refuses one of these classes, `Prim.alloc_immClass`) and updating an object's payload
 (`storeOK_update`) keep it.
-`Prim.callClosureT_restores`, `Prim.bracketed_restores`, `Prim.withDepth_restores` and
-`Prim.withPyDepth_restores`: a call and the call bracket write back the depth that they read
-before they ran their body, each edge changing nothing but the depth; each depth count writes back
+`Prim.callClosureT_restores`, `Prim.callClosureT_restores_withDefaults`, `Prim.bracketed_restores`,
+`Prim.withDepth_restores` and `Prim.withPyDepth_restores`: a call and the call bracket write back
+the depth that they read before they ran their body, each edge changing nothing but the depth; each depth count writes back
 its own counter.  `Prim.withRepr_restores`: the `repr` guard is written back the same way.  `Prim.withDepth_keeps_bracket` and
 `Prim.withPyDepth_keeps_bracket`: the depth counts never move the call bracket's marker.
 -/
@@ -35,27 +35,56 @@ theorem alloc_immClass (o : ObjData) (h : o.cls.isImmClass) :
     alloc (σ := σ) o = PyM.failure "an object of a class whose values are immediates" := by
   simp [alloc, h]
 
-/-- **The call restores the depth**: on a function object, under the depth part's laws, the
-call reads the world, raises the depth by one and lowers the call bracket's marker in one update
-that changes nothing else, makes the call, and then, in an update that changes nothing else
-before its continuation, writes back the depth that the world had before. -/
+/-- **The call restores the depth**: on a function object whose code takes no defaults, under the
+depth part's laws, the call reads the world, raises the depth by one and lowers the call bracket's
+marker in one update that changes nothing else, makes the call, and then, in an update that changes
+nothing else before its continuation, writes back the depth that the world had before. -/
 theorem callClosureT_restores {ε : Eff} {E β : Type} [PyLang σ ε] [LawfulHasPart ε.W Depth]
     (id : ObjId) (args kwargs : Value) (k ke : Value → Sem ε E β) (w : ε.W) (f : FuncObj σ)
+    (c : FnRef σ [Value, Value] (Except Value Value))
     (hf : (((HasPart.get w : ObjStore σ).get? id).map (·.payload) : Option (ObjPayload σ)) =
-      some (.func f)) :
+      some (.func f)) (hc : f.code = .plain c) :
     ∃ kw, callClosureT id args kwargs k ke = .update kw ∧ (kw w).1 = w ∧
       ∃ g, (kw w).2 = .update g ∧ ∀ w₁ : ε.W,
         (g w₁).1 = HasPart.set w₁
           ({ (HasPart.get w₁ : Depth) with py := (HasPart.get w₁ : Depth).py + 1, bracket := 0 } : Depth) ∧
         ∃ k', (g w₁).2 =
-        .vis (HasCall.callReq (funcSig (ε := ε)) f.closure (args, kwargs)) k' ∧
+        .vis (HasCall.callReq (funcSig (ε := ε)) c (args, kwargs)) k' ∧
         ∀ o, ∃ h, k' o = .update h ∧ ∀ w₂ : ε.W,
           (h w₂).1 = HasPart.set w₂ (HasPart.get w₁ : Depth) ∧
-          (h w₂).2 = contOf k ke (HasCall.callAns (funcSig (ε := ε)) f.closure (args, kwargs) o) := by
+          (h w₂).2 = contOf k ke (HasCall.callAns (funcSig (ε := ε)) c (args, kwargs) o) := by
   refine ⟨_, rfl, rfl, ?_⟩
   dsimp only [Sem.bindAfter, Sem.bind]
   rw [hf]
-  simp only [modifyGetThe_eq]
+  simp only [modifyGetThe_eq, hc]
+  exact ⟨_, rfl, fun w₁ => ⟨rfl, _, rfl, fun o => ⟨_, rfl, fun w₂ => ⟨rfl, rfl⟩⟩⟩⟩
+
+/-- **The call of a function with defaults restores the depth**: on a function object whose code
+takes its `__defaults__` and `__kwdefaults__`, under the depth part's laws, the call reads the
+world, raises the depth by one and lowers the call bracket's marker in one update that changes
+nothing else, makes the call with those two before `args` and `kwargs`, and then, in an update that
+changes nothing else before its continuation, writes back the depth that the world had before. -/
+theorem callClosureT_restores_withDefaults {ε : Eff} {E β : Type} [PyLang σ ε]
+    [LawfulHasPart ε.W Depth]
+    (id : ObjId) (args kwargs : Value) (k ke : Value → Sem ε E β) (w : ε.W) (f : FuncObj σ)
+    (c : FnRef σ [Value, Value, Value, Value] (Except Value Value)) (dfl kwdfl : Value)
+    (hf : (((HasPart.get w : ObjStore σ).get? id).map (·.payload) : Option (ObjPayload σ)) =
+      some (.func f)) (hc : f.code = .withDefaults c dfl kwdfl) :
+    ∃ kw, callClosureT id args kwargs k ke = .update kw ∧ (kw w).1 = w ∧
+      ∃ g, (kw w).2 = .update g ∧ ∀ w₁ : ε.W,
+        (g w₁).1 = HasPart.set w₁
+          ({ (HasPart.get w₁ : Depth) with
+            py := (HasPart.get w₁ : Depth).py + 1, bracket := 0 } : Depth) ∧
+        ∃ k', (g w₁).2 =
+        .vis (HasCall.callReq (funcSigD (ε := ε)) c (dfl, kwdfl, args, kwargs)) k' ∧
+        ∀ o, ∃ h, k' o = .update h ∧ ∀ w₂ : ε.W,
+          (h w₂).1 = HasPart.set w₂ (HasPart.get w₁ : Depth) ∧
+          (h w₂).2 = contOf k ke
+            (HasCall.callAns (funcSigD (ε := ε)) c (dfl, kwdfl, args, kwargs) o) := by
+  refine ⟨_, rfl, rfl, ?_⟩
+  dsimp only [Sem.bindAfter, Sem.bind]
+  rw [hf]
+  simp only [modifyGetThe_eq, hc]
   exact ⟨_, rfl, fun w₁ => ⟨rfl, _, rfl, fun o => ⟨_, rfl, fun w₂ => ⟨rfl, rfl⟩⟩⟩⟩
 
 /-- **`withDepth` restores the C recursion count**: when the count `c` of the world `w` plus `n` is

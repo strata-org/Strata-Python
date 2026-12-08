@@ -17,12 +17,11 @@ set_option autoImplicit false
 /-!
 # The rule monad
 
-`PyM σ e free α` is a computation of a rule at the effect `e`, generic in the machine's requests
-and in the rule's exits, with the proofs that it reaches only the cells and closures it is given
-and stays within `e`.  Every rule that
-touches Python's state, except `globalCell` and `mkClosure`, runs one `PyM` computation, through `runRule` or
-`runTotal`, or, when `free`, through `runRuleFree` or `runTotalFree`, which don't read the store
-first.
+`PyM σ e free α` is a computation of a rule at the effect `e`, generic in the machine's requests and
+in the rule's exits, with the proofs that it reaches only the cells and closures it is given and
+stays within `e`.  Every rule that touches Python's state, except `globalCell`, `mkClosure` and
+`mkClosureWithDefaults`, runs one `PyM` computation, through `runRule` or `runTotal`, or, when
+`free`, through `runRuleFree` or `runTotalFree`, which don't read the store first.
 
 * `PyLang` is Python's one `@[dyn_lang]` class: the parts of the world, the machine's cells and
   calls, and the tags of `Value`, of a global cell and of a function's result.
@@ -142,6 +141,16 @@ returns its result or its exception. -/
     ⟨by simp [(TagOf.ok : Decode.decode σ (TagOf.tag σ Value) = Value)],
       (TagOf.ok : Decode.decode σ (TagOf.tag σ (Except Value Value)) = Except Value Value)⟩⟩
 
+/-- The signature of a translated function with defaults: it takes its function object's
+`__defaults__` and `__kwdefaults__`, then the args tuple and the kwargs dict, and returns its result
+or its exception. -/
+@[reducible] def funcSigD {ε : Eff} [PyLang σ ε] :
+    SigOf σ [Value, Value, Value, Value] (Except Value Value) :=
+  ⟨([(TagOf.tag σ Value), (TagOf.tag σ Value), (TagOf.tag σ Value), (TagOf.tag σ Value)],
+      TagOf.tag σ (Except Value Value)),
+    ⟨by simp [(TagOf.ok : Decode.decode σ (TagOf.tag σ Value) = Value)],
+      (TagOf.ok : Decode.decode σ (TagOf.tag σ (Except Value Value)) = Except Value Value)⟩⟩
+
 /-! ## Where values hold refs
 
 `Refs` (`Exec/CertCaps.lean`) gives the refs that a value holds.  A `Value` holds none: an
@@ -150,8 +159,13 @@ module table holds its global cells. -/
 
 instance : Refs σ Value := ⟨fun _ => []⟩
 
-/-- A function object holds its closure. -/
-instance : Refs σ (FuncObj σ) := ⟨fun f => Refs.refs (σ := σ) f.closure⟩
+/-- A function's code holds its closure; its defaults are `Value`s, which hold none. -/
+instance : Refs σ (FuncCode σ) := ⟨fun
+  | .plain f => Refs.refs (σ := σ) f
+  | .withDefaults f _ _ => Refs.refs (σ := σ) f⟩
+
+/-- A function object holds the closure of its code. -/
+instance : Refs σ (FuncObj σ) := ⟨fun f => Refs.refs (σ := σ) f.code⟩
 
 /-- A payload holds the closure of a function object, and nothing else. -/
 instance : Refs σ (ObjPayload σ) := ⟨fun
@@ -204,14 +218,26 @@ def KeepsTuples (f : ObjPayload σ → ObjPayload σ) : Prop :=
 /-- Proves `KeepsTuples f` for a function `f` that changes another kind of payload. -/
 macro "keeps_tuples" : tactic => `(tactic| (intro _; rfl))
 
+/-- `f` keeps a function payload's code, with its defaults, and its captures' objects, as every
+update of the store must (`Frozen`). -/
+def KeepsCode (f : ObjPayload σ → ObjPayload σ) : Prop :=
+  ∀ fo, ∃ fo', f (.func fo) = .func fo' ∧ (fo'.code, fo'.freeCells) = (fo.code, fo.freeCells)
+
+/-- Proves `KeepsCode f` for a function `f` that changes another kind of payload, or other fields
+of a function payload. -/
+macro "keeps_code" : tactic => `(tactic| (intro _; exact ⟨_, rfl, rfl⟩))
+
 /-- **What a computation relies on of a spec `V` of the machine at the engine boundary**, with
 the tags `tg` (the capability specs, `Exec/CertCaps.lean`): its cell requests on `Value`s, its calls
-of translated functions, every part of the world, and its regions whose parameters hold no ref. -/
+of translated functions (with and without defaults), every part of the world, and its regions whose
+parameters hold no ref. -/
 structure PyCertLaws (rs : List (List Ty × Ty)) {E : Type} (tg : Tags σ)
     (V : Spec Typing (BEff σ rs) E) : Prop where
   heap : @HeapSpec _ _ σ _ _ V (HasHeap.mreq (I := Dec σ)) Value tg.value _
   call : @CallSpec _ _ σ _ _ V (HasCall.mreq (I := Dec σ)) [Value, Value] (Except Value Value)
     (@funcSig σ _ _ (BEff σ rs) (bInst rs tg)) _ _
+  callD : @CallSpec _ _ σ _ _ V (HasCall.mreq (I := Dec σ)) [Value, Value, Value, Value]
+    (Except Value Value) (@funcSigD σ _ _ (BEff σ rs) (bInst rs tg)) _ _
   store : PartSpec (σ := σ) V (ObjStore σ)
   modules : @PartSpec _ _ σ _ V (Modules σ) _ (modulesRefs tg.value)
   handled : PartSpec (σ := σ) V Handled

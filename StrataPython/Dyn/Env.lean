@@ -71,6 +71,10 @@ instance of a subclass, unless the item says otherwise.
 * for `bindArgs`: `args` a tuple, `kwargs` a dict, `defaults` a tuple with one entry per name,
   `0 ≤ nPosOnly ≤ nPos ≤` the number of names, and the positional parameters with a default
   after those without;
+* for `bindArgsWithDefaults`: `args` a tuple, `kwargs` a dict, `defaults` a tuple no longer
+  than `nPos` or `None`, `kwdefaults` a dict or `None`, and `0 ≤ nPosOnly ≤ nPos ≤` the number of
+  names;
+* for `mkClosureWithDefaults`: `defaults` a tuple or `None`, and `kwdefaults` a dict or `None`;
 * a dict: `dictSet`, the `dict` of `dictMerge` and `dictUpdate`, and the `kwargs` of `call`;
 * a dict or an instance of a subclass of `dict`: the `obj` of `itemLoc`;
 * a list: `listToTuple`, `listAppend` and `listExtend`; a set: `setAdd` and `setUpdate`;
@@ -265,6 +269,19 @@ public environment Py extends Base where
   keyword's `__str__` when CPython formats an error message. -/
   calls insn bindArgs (args kwargs defaults : Value) (qualname : String) (nPosOnly nPos : Int)
     (varPos varKw : Bool) (*names : String) (^err (exc : Value)) : Value
+  /-- `bindArgs` for a function with defaults, with the function's `defaults` (its `__defaults__`,
+  a tuple or `None`) and `kwdefaults` (its `__kwdefaults__`, a dict or `None`) in place of the
+  tuple of one default per name, read as CPython 3.12's `initialize_locals` reads them: after the
+  arguments and the keywords are bound, the tuple's items fill the positional parameters that no
+  argument binds among the last `len(defaults)` positional ones, in order, and then each
+  keyword-only parameter that no argument binds takes the entry of its name in `kwdefaults`,
+  read then.  The read of an entry compares the stored keys with the name by `==`, as a dict
+  lookup does, and raises what that comparison raises.  The entries are read after the checks
+  for too many and for missing positional arguments, one keyword-only parameter that no argument
+  binds at a time, in order, and before the error for missing keyword-only arguments.  Its other
+  errors, their order and the other user code it runs are `bindArgs`'s. -/
+  calls insn bindArgsWithDefaults (args kwargs defaults kwdefaults : Value) (qualname : String)
+    (nPosOnly nPos : Int) (varPos varKw : Bool) (*names : String) (^err (exc : Value)) : Value
   /-- The value `moduleName.name` refers to. -/
   insn qualifiedRef (moduleName name : String) (^err (exc : Value)) : Value
   /-- The built-in `AssertionError` class, even if `builtins.AssertionError` is rebound:
@@ -274,9 +291,18 @@ public environment Py extends Base where
   `code`, a pointer to a translated function that takes the `cells`, of the types `cs`, then
   `args` and `kwargs`, and the cells it captures, one operand each.  Its `__module__` is the
   value of the module's `__name__` global when it is made.  Late binding reads a captured cell;
-  a module-level function captures none.  `call` is its `apply`. -/
+  a module-level function captures none.  `call` is its `apply`.  The IR gives no `__defaults__`
+  or `__kwdefaults__` of a function that it makes (a PySpec model binds its defaults inside its
+  code), so reads of them stop with a gap; `mkClosureWithDefaults` makes a function whose defaults
+  the IR gives. -/
   reads insn mkClosure [(cs : list)] (code : Fn [*cs, Value, Value] failing) (name module : String)
     (*cells : cs) : Value
+  /-- `mkClosure` for a function with defaults: `defaults`, its `__defaults__`, a tuple or `None`,
+  and `kwdefaults`, its `__kwdefaults__`, a dict or `None`, are kept on the function object, and
+  `code` takes the cells, then the function object's `__defaults__` and `__kwdefaults__`, which
+  `call` passes at each call, then `args` and `kwargs`. -/
+  reads insn mkClosureWithDefaults [(cs : list)]
+    (code : Fn [*cs, Value, Value, Value, Value] failing) (name module : String) (defaults kwdefaults : Value) (*cells : cs) : Value
   /-- A new, empty cell object: one per call of a function for each of its variables that a
   nested function captures, and one per run of a comprehension that binds such a variable
   (CPython's `MAKE_CELL`). -/
@@ -421,9 +447,9 @@ public environment Py extends Base where
   `BUILD_MAP`.  The type rules do not catch an odd count.  Raises `TypeError` if a key is
   unhashable, or whatever its `__hash__` or `__eq__` raises. -/
   calls insn mkDict (*kvs : Value) (^err (exc : Value)) : Value
-  /-- A call's keyword dict from `kvs`, an even number of operands, keys and values alternating,
-  each key a `str` the translator supplies.  Total, unlike `mkDict`: hashing and comparing a
-  `str` runs no user code. -/
+  /-- A dict from `kvs`, an even number of operands, keys and values alternating, each key a `str`
+  the translator supplies: a call's keywords, or a function's `__kwdefaults__`.  Total, unlike
+  `mkDict`: hashing and comparing a `str` runs no user code. -/
   pure insn mkKwargs (*kvs : Value) : Value
   /-- A list of `elems`. -/
   pure insn mkList (*elems : Value) : Value

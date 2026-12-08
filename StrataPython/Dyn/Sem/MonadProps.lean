@@ -15,7 +15,7 @@ set_option autoImplicit false
 
 Properties of the `Refs` instances of `Monad.lean`, for the store and the module table: a new
 object that a rule makes (`refsOK_alloc_lift`), an update of an object that adds no ref
-(`refsOK_update`), the closure of a function object (`refsOK_closure`), and the global cells of a
+(`refsOK_update`), the code of a function object (`refsOK_code`), and the global cells of a
 module table (`valid_of_cell?`, `refsOK_withCell`) keep the refs valid or are valid.
 
 The inputs of a region handle take exactly their number of values: `noValues_eq_some`,
@@ -78,11 +78,11 @@ theorem refsOK_update {G : Typing} {st : ObjStore σ} (id : ObjId) (f : Obj σ �
     (h : RefsOK (σ := σ) G st) : RefsOK (σ := σ) G (st.update id f) :=
   fun l hl => h l (refs_update_sub st id f hf l hl)
 
-/-- The closure of a function object of a store whose refs are valid is valid. -/
-theorem refsOK_closure {G : Typing} {st : ObjStore σ} {id : ObjId} {f : FuncObj σ}
+/-- The code of a function object of a store whose refs are valid is valid. -/
+theorem refsOK_code {G : Typing} {st : ObjStore σ} {id : ObjId} {f : FuncObj σ}
     (h : RefsOK (σ := σ) G st)
     (hget : ((st.get? id).map (·.payload) : Option (ObjPayload σ)) = some (.func f)) :
-    RefsOK (σ := σ) G f.closure := by
+    RefsOK (σ := σ) G f.code := by
   intro l hl
   simp only [ObjStore.get?, Option.map_eq_some_iff] at hget
   obtain ⟨o, ho, hp⟩ := hget

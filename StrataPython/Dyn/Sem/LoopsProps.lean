@@ -27,7 +27,7 @@ keys whose step the record knows to be `pure` with a loop of their own, and `py.
 with `find?`.  At the rule monad each is a plain monadic loop over the entries (a `for` loop,
 `mapM`, `allM` or `filterMapM`), by `argOf_eq` for `py.argOf` and by these theorems for the folds:
 `checkKwargs_eq`, `allStrKeys_eq` (`kwargsKeysGap`), `posOnlyKeysGap_eq` and `bindArgsKeys_eq`
-(`bindArgs`), `kwPairs_eq`, `kwEntries_eq`, `keywordsCheck_eq`, `strKeyNames_eq` and
+(`bindArgsWith`), `kwPairs_eq`, `kwEntries_eq`, `keywordsCheck_eq`, `strKeyNames_eq` and
 `bindPyKeys_eq` (`bindPyFull`), `onlyReverseKeys_eq` (`sorted`), `kwargsStrCheck_eq` and
 `mergeKwargs_eq`, `enumerateKeywords_eq` (`enumerate`), `totalKeywords_eq` (`TypedDict`) and
 `strEntries_eq` (the contracts).
@@ -307,8 +307,8 @@ theorem allStrKeys_eq {e : Level} {fr : Bool} (es : Array (Value × Value × Has
     rw [PyPure.immView_of_fast _ _ hi]
     cases i <;> rfl
 
-/-- At the rule monad, `posOnlyKeysGap` is the `for` loop over the entries that `bindArgs` runs
-before an unexpected keyword's `TypeError`. -/
+/-- At the rule monad, `posOnlyKeysGap` is the `for` loop over the entries that `bindArgsWith`
+runs before an unexpected keyword's `TypeError`. -/
 theorem posOnlyKeysGap_eq {e : Level} {fr : Bool} (kws : Array (Value × Value × Hash))
     (posOnly : Array String) :
     Proto.posOnlyKeysGap (m := PyM σ e fr) kws posOnly = (do
@@ -340,7 +340,8 @@ theorem posOnlyKeysGap_eq {e : Level} {fr : Bool} (kws : Array (Value × Value �
         simp only [hc, Bool.false_eq_true, ↓reduceIte]
     all_goals rfl
 
-/-- At the rule monad, `bindArgs`' fold over the keyword entries is the `for` loop over them. -/
+/-- At the rule monad, `bindArgsWith`' fold over the keyword entries is the `for` loop over
+them. -/
 theorem bindArgsKeys_eq {e : Level} {fr : Bool} [Level.AtLeast .reads e] (qualname : String)
     (kws : Array (Value × Value × Hash)) (nPosOnly : Nat) (varKw : Bool) (names : Array String)
     (slots₀ : Array (Option Value)) :

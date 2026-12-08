@@ -401,7 +401,7 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
     | none => gapIt
   -- A native function that a piece makes (`NativeKind.function`) has its names as data.
   | .function, "__name__" => match ← PyReads.objView obj with
-    | some (.func n _ _ _ _) => return PyPure.imm (m := m) (.str (.ofString n))
+    | some (.func n _ _ _ _ _) => return PyPure.imm (m := m) (.str (.ofString n))
     | some (.native { kind := .function, name, .. }) => return PyPure.imm (m := m) (.str (.ofString name))
     | _ => gapIt
   | .function, "__qualname__" => match ← PyReads.objView obj with
@@ -409,26 +409,40 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
       return PyPure.imm (m := m) (.str (.ofString qualname))
     | _ => gapIt
   | .function, "__module__" => match ← PyReads.objView obj with
-    | some (.func _ mo _ _ _) => pure mo
+    | some (.func _ mo _ _ _ _) => pure mo
     | some (.native { kind := .function, «module», .. }) =>
       return PyPure.imm (m := m) (.str (.ofString «module»))
     | _ => gapIt
   | .function, "__annotations__" => match ← PyReads.objView obj with
-    | some (.func _ _ (some a) _ _) => pure a
+    | some (.func _ _ (some a) _ _ _) => pure a
     | _ => PyPure.gap "the __annotations__ of a function that has none set is not modelled yet"
+  -- A read of `__defaults__` or `__kwdefaults__` of a function made by `py.mkClosure` stops with
+  -- a gap: the IR doesn't give its defaults.
+  | .function, "__defaults__" => match ← PyReads.objView obj with
+    | some (.func _ _ _ _ _ (.given d _)) => pure d
+    | some (.func _ _ _ _ _ .notGiven) =>
+      PyPure.gap ("the __defaults__ of a function whose defaults the IR does not give " ++
+        "is not modelled yet")
+    | _ => gapIt
+  | .function, "__kwdefaults__" => match ← PyReads.objView obj with
+    | some (.func _ _ _ _ _ (.given _ kd)) => pure kd
+    | some (.func _ _ _ _ _ .notGiven) =>
+      PyPure.gap ("the __kwdefaults__ of a function whose defaults the IR does not give " ++
+        "is not modelled yet")
+    | _ => gapIt
   | .function, "__dict__" => match ← PyReads.objDict obj with
     | some d => pure d
     | none => PyPure.gap "the __dict__ of a function that has none yet is not modelled yet"
   -- The read-only member `__closure__` (`func_memberlist`): `None` for a function that captures
   -- nothing, else the tuple of its cells.
   | .function, "__closure__" => match ← PyReads.objView obj with
-    | some (.func _ _ _ _ (some cs)) =>
+    | some (.func _ _ _ _ (some cs) _) =>
       if cs.isEmpty then return PyPure.imm (m := m) .none
       for c in cs do
         unless (← PyReads.objView c) matches some (.cell _) do
           PyPure.modelInvariant "a function's __closure__ holds an object that is not a cell"
       return PyPure.imm (m := m) (.tuple cs)
-    | some (.func _ _ _ _ none) =>
+    | some (.func _ _ _ _ none _) =>
       PyPure.gap "the attribute function.__closure__ of a function that captures a machine cell is not modelled yet"
     | _ => gapIt
   -- `cell_get_contents`.

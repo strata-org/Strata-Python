@@ -50,6 +50,13 @@ def bindArgs (args kwargs defaults : Value) (qualname : String) (nPosOnly nPos :
   runRule err #[] (Proto.bindArgs (m := PyM σ .reads false) qualname args kwargs defaults
     nPosOnly.toNat nPos.toNat varPos varKw names)
 
+@[dyn_sem Py.bindArgsWithDefaults]
+def bindArgsWithDefaults (args kwargs defaults kwdefaults : Value) (qualname : String)
+    (nPosOnly nPos : Int) (varPos varKw : Bool) (names : Array String) (err : Target E [Value]) :
+    Sem ε E Value :=
+  runRule err #[] (Proto.bindArgsWithDefaults (m := PyM σ .reads false) qualname args kwargs
+    defaults kwdefaults nPosOnly.toNat nPos.toNat varPos varKw names)
+
 @[dyn_sem Py.mkKwargs] def mkKwargs (kvs : Array Value) : Sem ε E Value :=
   runTotal "py.mkKwargs" #[] (Proto.mkDict (m := PyM σ .pure false) kvs)
 

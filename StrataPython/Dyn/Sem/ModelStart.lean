@@ -27,7 +27,7 @@ module binds to anything else (`unboundAdapter?`, `Run.lean`). The walk of the r
 every state of the run is the start's.
 
 `startBinds` checks, for a world, that each attribute's entry of the table is the value of a
-function object whose closure is its named adapter's code; `modelStart_binds`
+function object whose code is its named adapter's, with no cells and no defaults; `modelStart_binds`
 (`ModelStartProps.lean`) proves that it holds of every world that `modelStart` makes.
 -/
 
@@ -74,9 +74,9 @@ def adapterIndex (lm : LModule PySem.model.at) (f : String) : Except String Nat 
 `py.mkClosure[[]]` makes for the function `f` of the adapters' module, with no cells
 (`Rules.funcObj`). -/
 def adapterObj (i : Nat) (f : String) : Obj Run :=
-  let closure : FnRef Run [Value, Value] (Except Value Value) := ⟨⟨i, 0, trivial⟩⟩
+  let code : FnRef Run [Value, Value] (Except Value Value) := ⟨⟨i, 0, trivial⟩⟩
   ⟨.builtin .function, none, #[],
-    .func { closure, name := f, «module» := Value.ofString ModelModules.adapters,
+    .func { code := .plain code, name := f, «module» := Value.ofString ModelModules.adapters,
             freeCells := some #[], classBody := f == "<body>" }⟩
 
 /-- The first object id that the start gives an adapter: the objects of the initial world come
@@ -108,17 +108,19 @@ def modelStart (lm : LModule PySem.model.at) (rm : RunModels) : Except String (W
   let fs ← (ModelModules.flat rm.modules).mapM (resolveAttr lm)
   return startWorld rm fs
 
-/-- Whether the object `o` is a function object whose closure is the adapter `f`'s code in `lm`,
-with no cells: the function `f` of the adapters' module, as `adapterIndex` finds it. -/
+/-- Whether the object `o` is a function object made by `py.mkClosure` whose code is the adapter
+`f`'s in `lm`, with no cells: the function `f` of the adapters' module, as `adapterIndex` finds
+it. A function object made by `py.mkClosureWithDefaults` is none. -/
 def isAdapterObj (lm : LModule PySem.model.at) (f : String) (o : Obj Run) : Bool :=
   match adapterIndex lm f, o.payload with
-  | .ok i, .func fo => o.cls == .builtin .function && fo.closure.idx == i && fo.closure.captured == 0
+  | .ok i, .func { code := .plain c, .. } =>
+    o.cls == .builtin .function && c.idx == i && c.captured == 0
   | _, _ => false
 
 /-- **Whether the world `w` binds the model modules `rm` to their adapters in `lm`**: its model
 table lists `rm`'s modules, and, for each attribute of `rm` in order, its entry is the attribute of
 that module and name whose adapter is an object of `w`'s store that is a function object whose
-closure is the attribute's named adapter (`isAdapterObj`). -/
+code is the attribute's named adapter's (`isAdapterObj`). -/
 def startBinds (lm : LModule PySem.model.at) (rm : RunModels) (w : World Run) : Bool :=
   let t := w.modules.models
   let flat := ModelModules.flat rm.modules

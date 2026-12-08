@@ -436,7 +436,7 @@ def buildClass [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let some func := xs[0]? | raiseBuiltin "TypeError" "__build_class__: not enough arguments"
   let some nameV := xs[1]? | raiseBuiltin "TypeError" "__build_class__: not enough arguments"
   match ← PyReads.objView func with
-  | some (.func _ _ _ body _) =>
+  | some (.func _ _ _ body _ _) =>
     -- CPython runs a function's code with the namespace as its locals; a translated class body
     -- takes it as its argument instead, and any other function stops with a gap.
     if !body then PyPure.gap "__build_class__ of a function that is not a class body is not modelled yet"
@@ -830,7 +830,7 @@ def wrapperInit [PyWrites m V] (static : Bool) (self args kwargs : V) : m V := d
       setAttr self k (some (str v))
   | some _ => PyPure.gap s!"a {n} of a built-in method is not modelled yet"
   | none => match ← PyReads.objView f with
-    | some (.func name mo _ _ _) =>
+    | some (.func name mo _ _ _ _) =>
       setAttr self "__module__" (some mo)
       setAttr self "__name__" (some (str name))
     | _ =>

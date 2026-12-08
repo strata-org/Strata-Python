@@ -25,8 +25,9 @@ Key definitions and theorems:
 * `pyAcct` and `pyAccounts`, where the machine's values and Python's world hold refs, and
   `pyCertLaws`, which says that their spec has the laws that the rule monad relies on;
 * `ImplOK.cert`, which turns a rule's `ImplOK` into its certificate;
-* `PySem.okOf.py.globalCell`, `PySem.certOf.py.globalCell`, `PySem.okOf.py.mkClosure` and
-  `PySem.certOf.py.mkClosure`, the own proofs of the two rules written directly in `Sem`;
+* `PySem.okOf.py.globalCell`, `PySem.certOf.py.globalCell`, and the `okOf` and `certOf` of
+  `py.mkClosure` and `py.mkClosureWithDefaults`, the own proofs of the three rules written directly
+  in `Sem`;
 * `PySem.certified`: Python's table is certified (`Model.Certified`), which ref-to-reg's soundness
   theorem takes.
 -/
@@ -132,8 +133,8 @@ theorem argsOK_noRef (G : Typing) : {ts : List Ty} → (a : Args (PySem.interp R
     rcases ht with rfl | rfl | rfl | rfl | rfl <;> exact Typing.allValid_nil G
 
 /-- **Python's accounts have the laws that the rule monad relies on**, at every operation shape:
-a `Value` holds no ref, a call's closure and a new cell are the engine's, and each part of the
-world holds its refs in the world's account. -/
+a `Value` holds no ref, a call's closure (with or without defaults) and a new cell are the
+engine's, and each part of the world holds its refs in the world's account. -/
 theorem pyCertLaws (rs : List (List Ty × Ty)) (ps : List (List Ty)) {St : Type}
     (StOK : Typing → St → Prop) :
     letI : Decode Run := ⟨PySem.interp Run⟩
@@ -143,6 +144,8 @@ theorem pyCertLaws (rs : List (List Ty × Ty)) (ps : List (List Ty)) {St : Type}
   letI : Refs Run (Modules Run) := modulesRefs (pyTags Run).value
   letI : SigOf Run [Value, Value] (Except Value Value) :=
     @funcSig Run _ _ (BEff Run rs) (bInst rs (pyTags Run))
+  letI : SigOf Run [Value, Value, Value, Value] (Except Value Value) :=
+    @funcSigD Run _ _ (BEff Run rs) (bInst rs (pyTags Run))
   have hl : ∀ {α β : Type} (e : α = β) (c : Ref Run α), (cast (congrArg (Ref Run) e) c).loc = c.loc := by
     intro _ _ e c; subst e; rfl
   have hexc : ∀ (G : Typing) (x : Except Value Value), RefsOK (σ := Run) G x := by
@@ -151,12 +154,19 @@ theorem pyCertLaws (rs : List (List Ty × Ty)) (ps : List (List Ty)) {St : Type}
       (p : Payload ([PySem.T.py.Value, PySem.T.py.Value].map (PySem.interp Run))),
       pyAccounts.ArgsOK G (Args.ofPayload [PySem.T.py.Value, PySem.T.py.Value] p) :=
     fun G ⟨x, y⟩ => ⟨valOK_value G x, valOK_value G y, trivial⟩
+  have hargsD : ∀ (G : Typing)
+      (p : Payload ([PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value].map
+        (PySem.interp Run))),
+      pyAccounts.ArgsOK G (Args.ofPayload
+        [PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value] p) :=
+    fun G ⟨x, y, z, t⟩ =>
+      ⟨valOK_value G x, valOK_value G y, valOK_value G z, valOK_value G t, trivial⟩
   have hworld : ∀ (G : Typing) (w : World Run), (pyAccounts.spec rs ps StOK).World G w ↔
       RefsOK (σ := Run) G w.store ∧ RefsOK (σ := Run) G w.modules := fun G w =>
     Typing.allValid_append
   refine ⟨⟨fun _ _ _ => ?_, fun G v o h => ?_, fun _ _ h => h, fun _ _ _ _ => refsOK_nil rfl,
     fun _ _ _ h _ => ⟨h, ?_⟩, fun _ _ _ h _ => ⟨h, fun _ _ => ?_⟩⟩,
-    ?_,
+    ?_, ?_,
     ⟨fun G w h => ((hworld G w).mp h).1, fun G w p h hp => (hworld G _).mpr ⟨hp, ((hworld G w).mp h).2⟩⟩,
     ⟨fun G w h => ((hworld G w).mp h).2, fun G w p h hp => (hworld G _).mpr ⟨((hworld G w).mp h).1, hp⟩⟩,
     ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩, ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩,
@@ -169,6 +179,7 @@ theorem pyCertLaws (rs : List (List Ty × Ty)) (ps : List (List Ty)) {St : Type}
   · exact valOK_value _ _
   · exact valOK_value _ _
   · exact ⟨fun G f a hf _ => ⟨refsOK_fn.mp hf, hargs G _⟩, fun G _ _ _ _ => hexc G _⟩
+  · exact ⟨fun G f a hf _ => ⟨refsOK_fn.mp hf, hargsD G _⟩, fun G _ _ _ _ => hexc G _⟩
 
 /-- `ImplOK` gives `Accounts.ImplOK` at `pyAccounts`, for a state validity that holds of every
 state, when the rule's results and exits hold no ref. -/
@@ -313,69 +324,62 @@ theorem PySem.okOf.py.globalCell :
       · exact .inr ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.extends_withCell _ _ _ _ _, rfl, rfl⟩
       · exact immEq_withCell h _ _ _ _
 
-/-- **`mkClosure` satisfies the machine's spec at Python's accounts**, for every state validity:
-it binds valid cells into a valid code pointer, reads the module's `__name__` cell, and allocates a
-function object whose closure is valid, so the store stays valid. -/
-theorem mkClosure_implOK (targs : Vector Ty PySem.impl.py.mkClosure.typeArgc)
-    (StOK : Typing → PySem.impl.py.mkClosure.St Run targs → Prop) :
-    pyAccounts.ImplOK StOK (PySem.impl.py.mkClosure.shape targs) (PySem.impl.py.mkClosure.fn Run targs) := by
-  dsimp only [PySem.impl.py.mkClosure, Accounts.ImplOK, Accounts.FnOK]
-  intro G a0 h0 a1 _ a2 _
-  refine pyAccounts.fnOK_ofPayload _ G _ _ fun vs hvs => ?_
-  dsimp only [Accounts.VarOK, Accounts.TreeOK, Rules.mkClosure]
+/-- **`allocFunc` keeps Python's world valid**, for every state validity: it reads the module's
+`__name__` cell and allocates a function object whose code `c` is valid, with any captures. -/
+private theorem allocFunc_sat {St : Type} (StOK : Typing → St → Prop) (G : Typing)
+    (c : FuncCode Run) (name module : String) (fc : Option (Array Value))
+    (hc : RefsOK (σ := Run) G c) :
+    letI : Decode Run := ⟨PySem.interp Run⟩
+    letI : PyLang Run (BEff Run []) := bInst [] (pyTags Run)
+    (pyAccounts.spec [] [] StOK).Sat (fun S₁ x => pyAccounts.ResOK S₁ (some PySem.T.py.Value) x) G
+      (Rules.allocFunc c name module fc) := by
   letI : Decode Run := ⟨PySem.interp Run⟩
   letI : Refs Run (Modules Run) := modulesRefs (pyTags Run).value
   have hworld : ∀ (G : Typing) (w : World Run), (pyAccounts.spec [] [] StOK).World G w ↔
       RefsOK (σ := Run) G w.store ∧ RefsOK (σ := Run) G w.modules := fun G w =>
     Typing.allValid_append
-  -- The function object of a valid closure keeps the store valid.
-  have halloc : ∀ G₂ (g : FnRef Run [Value, Value] (Except Value Value)) m fc,
-      G₂.CapValid g.captured →
-      (pyAccounts.spec [] [] StOK).Sat (fun S₁ x => pyAccounts.ResOK S₁ (some PySem.T.py.Value) x) G₂
-        (modifyGetThe (ObjStore Run) fun st => (Value.obj st.size, (st.alloc (Rules.funcObj g a1 m fc)).fst)) := by
-    intro G₂ g m fc hg
+  -- The function object of a valid code keeps the store valid.
+  have halloc : ∀ G₂ m, RefsOK (σ := Run) G₂ c →
+      (pyAccounts.spec [] [] StOK).Sat
+        (fun S₁ x => pyAccounts.ResOK S₁ (some PySem.T.py.Value) x) G₂
+        (modifyGetThe (ObjStore Run) fun st =>
+          (Value.obj st.size, (st.alloc (Rules.funcObj c name m fc)).fst)) := by
+    intro G₂ m hc
     rw [modifyGetThe_eq (ε := MEff (PySem.interp Run) Run (World Run) []) (P := ObjStore Run)]
-    refine Spec.sat_update.mpr fun w' hw' => ⟨(hworld G₂ _).mpr ⟨fun l hl => ?_, ((hworld G₂ w').mp hw').2⟩,
-      Spec.sat_ret.mpr (valOK_value _ _)⟩
-    change l ∈ Refs.refs (σ := Run) ((HasPart.get w' : ObjStore Run).alloc (Rules.funcObj g a1 m fc)).1 at hl
+    refine Spec.sat_update.mpr fun w' hw' =>
+      ⟨(hworld G₂ _).mpr ⟨fun l hl => ?_, ((hworld G₂ w').mp hw').2⟩,
+        Spec.sat_ret.mpr (valOK_value _ _)⟩
+    change l ∈ Refs.refs (σ := Run)
+      ((HasPart.get w' : ObjStore Run).alloc (Rules.funcObj c name m fc)).1 at hl
     rw [refs_alloc, List.mem_append] at hl
     rcases hl with hl | hl
     · exact ((hworld G₂ w').mp hw').1 l hl
-    · exact refsOK_fn.mpr hg l hl
-  refine Accounts.bindAll_sat (s := _) pyAccounts StOK _ _ _ vs _ G ?_ hvs fun G₁ _ g hg => ?_
-  · have h' := pyAccounts.fn (targs[0].elems ++ [PySem.T.py.Value, PySem.T.py.Value])
-      (PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value) a0
-    have hc := Typing.capValid_of_allValid ((congrArg G.AllValid h').mp h0)
-    simp only [RunModel.fnOf] at hc
-    exact (congrArg G.CapValid (Accounts.captured_cast
-      (Ty.decodeList_eq_map Run (PySem.H Run) (targs[0].elems ++ [PySem.T.py.Value, PySem.T.py.Value]))
-      rfl a0)).mp hc
-  · dsimp only [Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe, MonadStateOf.get,
-      Sem.instMonadStateOf, pure]
-    refine Spec.sat_update.mpr fun w hw => ⟨hw, ?_⟩
-    dsimp only
-    split
-    · rename_i r hr
-      have hv := valid_of_cell? (pyTags Run).value ((hworld G₁ w).mp hw).2 hr
-      refine Spec.sat_vis.mpr ⟨hv, fun G₂ he _ _ => ?_⟩
-      simp only [Sem.bind]
-      split <;> exact halloc G₂ g _ _ (Typing.CapValid.mono he hg)
-    · exact halloc G₁ g _ _ hg
+    · exact hc l hl
+  dsimp only [Rules.allocFunc, Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe,
+    MonadStateOf.get, Sem.instMonadStateOf, pure]
+  refine Spec.sat_update.mpr fun w hw => ⟨hw, ?_⟩
+  dsimp only
+  split
+  · rename_i r hr
+    have hv := valid_of_cell? (pyTags Run).value ((hworld G w).mp hw).2 hr
+    refine Spec.sat_vis.mpr ⟨hv, fun G₂ he _ _ => ?_⟩
+    simp only [Sem.bind]
+    split <;> exact halloc G₂ _ (RefsOK.mono he hc)
+  · exact halloc G _ hc
 
-/-- `mkClosure` stays within its declared effect: its binds change nothing that `Within` counts, and
-the function object that it allocates is new. -/
-theorem PySem.okOf.py.mkClosure :
-    ImplWithin PySem.interp (pyDeclaredEffect "py.mkClosure") PySem.impl.py.mkClosure := by
-  intro σ _ targs
+/-- **`allocFunc` stays within every effect but `pure`**: it reads the module's `__name__` cell and
+allocates a new function object, which changes no object of the world before it. -/
+private theorem allocFunc_within {σ : Type} [Store σ] (e : Level) (hne : e ≠ .pure) (s : Start)
+    (N : Cells) (c : FuncCode σ) (name module : String) (fc : Option (Array Value)) :
+    letI : Decode σ := ⟨PySem.interp σ⟩
+    letI : PyLang σ (BEff σ []) := bInst [] (pyTags σ)
+    Within (I := Dec σ) (σ := σ) (rs := []) (ps := []) (S := Empty)
+      (R := Res (Dec σ) (some PySem.T.py.Value)) (spec (σ := σ)) s e (fun _ _ => True) N
+      (Rules.allocFunc (σ := σ) (ε := BEff σ []) (E := Out (PySem.interp σ) [] Empty) c name
+        module fc) := by
   letI : Decode σ := ⟨PySem.interp σ⟩
-  intro a0 a1 a2
-  refine FnAll_ofPayload _ _ _ fun vs => ?_
-  dsimp only [PySem.impl.py.mkClosure, VarAll, Rules.mkClosure, bind]
-  refine .inr fun s N => Strata.Dyn.Exec.Effects.bindAll_within (σ := σ) (s := _) _ s _ _ _ _ vs _ N
-    fun g => ?_
-  dsimp only [Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe, MonadStateOf.get,
-    Sem.instMonadStateOf, pure]
-  have hne : pyDeclaredEffect "py.mkClosure" ≠ .pure := by decide
+  dsimp only [Rules.allocFunc, Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe,
+    MonadStateOf.get, Sem.instMonadStateOf, pure]
   refine ⟨fun _ w => .inr (Same.refl s w), fun h => absurd h hne, Frozen.refl, fun w => ?_⟩
   rw [Strata.Dyn.Exec.Effects.Within.after_eq]
   dsimp only
@@ -393,10 +397,85 @@ theorem PySem.okOf.py.mkClosure :
       fun _ _ _ h => ⟨immEq_allocObj _ h, congrArg (fun n => Sem.ret (Value.obj n)) h.1⟩,
       fun w => frozen_allocObj _ w, fun _ => trivial⟩
 
+/-- **`mkClosure` satisfies the machine's spec at Python's accounts**, for every state validity:
+it binds valid cells into a valid code pointer, reads the module's `__name__` cell, and allocates a
+function object with that code, so the store stays valid. -/
+theorem mkClosure_implOK (targs : Vector Ty PySem.impl.py.mkClosure.typeArgc)
+    (StOK : Typing → PySem.impl.py.mkClosure.St Run targs → Prop) :
+    pyAccounts.ImplOK StOK (PySem.impl.py.mkClosure.shape targs) (PySem.impl.py.mkClosure.fn Run targs) := by
+  dsimp only [PySem.impl.py.mkClosure, Accounts.ImplOK, Accounts.FnOK]
+  intro G a0 h0 a1 _ a2 _
+  refine pyAccounts.fnOK_ofPayload _ G _ _ fun vs hvs => ?_
+  dsimp only [Accounts.VarOK, Accounts.TreeOK, Rules.mkClosure]
+  letI : Decode Run := ⟨PySem.interp Run⟩
+  refine Accounts.bindAll_sat (s := _) pyAccounts StOK _ _ _ vs _ G ?_ hvs fun G₁ _ g hg => ?_
+  · have h' := pyAccounts.fn (targs[0].elems ++ [PySem.T.py.Value, PySem.T.py.Value])
+      (PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value) a0
+    have hc := Typing.capValid_of_allValid ((congrArg G.AllValid h').mp h0)
+    simp only [RunModel.fnOf] at hc
+    exact (congrArg G.CapValid (Accounts.captured_cast
+      (Ty.decodeList_eq_map Run (PySem.H Run) (targs[0].elems ++ [PySem.T.py.Value, PySem.T.py.Value]))
+      rfl a0)).mp hc
+  · exact allocFunc_sat StOK G₁ (.plain g) a1 a2 _ (refsOK_fn.mpr hg)
+
+/-- `mkClosure` stays within its declared effect: its binds change nothing that `Within` counts, and
+the function object that it allocates is new. -/
+theorem PySem.okOf.py.mkClosure :
+    ImplWithin PySem.interp (pyDeclaredEffect "py.mkClosure") PySem.impl.py.mkClosure := by
+  intro σ _ targs
+  letI : Decode σ := ⟨PySem.interp σ⟩
+  intro a0 a1 a2
+  refine FnAll_ofPayload _ _ _ fun vs => ?_
+  dsimp only [PySem.impl.py.mkClosure, VarAll, Rules.mkClosure, bind]
+  exact .inr fun s N => Strata.Dyn.Exec.Effects.bindAll_within (σ := σ) (s := _) _ s _ _ _ _ vs _ N
+    fun g => allocFunc_within _ (by decide) s N (.plain g) a1 a2 _
+
 /-- `mkClosure`'s certificate at Python's model. -/
 theorem PySem.certOf.py.mkClosure (k : Nat) :
     PySem.model.OpCertified pyAccounts k PySem.impl.py.mkClosure := fun targs =>
   mkClosure_implOK targs _
+
+/-- **`mkClosureWithDefaults` satisfies the machine's spec at Python's accounts**, for every state
+validity, as `mkClosure` does: its defaults are `Value`s, which hold no ref. -/
+theorem mkClosureWithDefaults_implOK
+    (targs : Vector Ty PySem.impl.py.mkClosureWithDefaults.typeArgc)
+    (StOK : Typing → PySem.impl.py.mkClosureWithDefaults.St Run targs → Prop) :
+    pyAccounts.ImplOK StOK (PySem.impl.py.mkClosureWithDefaults.shape targs)
+      (PySem.impl.py.mkClosureWithDefaults.fn Run targs) := by
+  dsimp only [PySem.impl.py.mkClosureWithDefaults, Accounts.ImplOK, Accounts.FnOK]
+  intro G a0 h0 a1 _ a2 _ a3 _ a4 _
+  refine pyAccounts.fnOK_ofPayload _ G _ _ fun vs hvs => ?_
+  dsimp only [Accounts.VarOK, Accounts.TreeOK, Rules.mkClosureWithDefaults]
+  letI : Decode Run := ⟨PySem.interp Run⟩
+  refine Accounts.bindAll_sat (s := _) pyAccounts StOK _ _ _ vs _ G ?_ hvs fun G₁ _ g hg => ?_
+  · have h' := pyAccounts.fn
+      (targs[0].elems ++ [PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value])
+      (PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value) a0
+    have hc := Typing.capValid_of_allValid ((congrArg G.AllValid h').mp h0)
+    simp only [RunModel.fnOf] at hc
+    exact (congrArg G.CapValid (Accounts.captured_cast
+      (Ty.decodeList_eq_map Run (PySem.H Run) (targs[0].elems ++
+        [PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value, PySem.T.py.Value]))
+      rfl a0)).mp hc
+  · exact allocFunc_sat StOK G₁ (.withDefaults g a3 a4) a1 a2 _ (refsOK_fn.mpr hg)
+
+/-- `mkClosureWithDefaults` stays within its declared effect, as `mkClosure` does: its binds change
+nothing that `Within` counts, and the function object that it allocates is new. -/
+theorem PySem.okOf.py.mkClosureWithDefaults :
+    ImplWithin PySem.interp (pyDeclaredEffect "py.mkClosureWithDefaults")
+      PySem.impl.py.mkClosureWithDefaults := by
+  intro σ _ targs
+  letI : Decode σ := ⟨PySem.interp σ⟩
+  intro a0 a1 a2 a3 a4
+  refine FnAll_ofPayload _ _ _ fun vs => ?_
+  dsimp only [PySem.impl.py.mkClosureWithDefaults, VarAll, Rules.mkClosureWithDefaults, bind]
+  exact .inr fun s N => Strata.Dyn.Exec.Effects.bindAll_within (σ := σ) (s := _) _ s _ _ _ _ vs _ N
+    fun g => allocFunc_within _ (by decide) s N (.withDefaults g a3 a4) a1 a2 _
+
+/-- `mkClosureWithDefaults`'s certificate at Python's model. -/
+theorem PySem.certOf.py.mkClosureWithDefaults (k : Nat) :
+    PySem.model.OpCertified pyAccounts k PySem.impl.py.mkClosureWithDefaults := fun targs =>
+  mkClosureWithDefaults_implOK targs _
 
 end
 
@@ -415,7 +494,7 @@ their monad (`#py_rule_shapes`) are not among them.  The walk, and its choice of
 are below the rule monad, are trusted: no theorem proves that it misses no write or read of the
 marker. -/
 /--
-info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 209 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
+info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 211 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
 StrataPython.Dyn.Sem.BEff
 StrataPython.Dyn.Sem.BTree
 StrataPython.Dyn.Sem.ContOK
@@ -589,8 +668,10 @@ StrataPython.Dyn.Sem.PyM.segIdxLoop
 StrataPython.Dyn.Sem.PyM.segIdxLoop._f
 StrataPython.Dyn.Sem.PyM.throw'
 StrataPython.Dyn.Sem.PyM.tryCatch'
+StrataPython.Dyn.Sem.Rules.allocFunc
 StrataPython.Dyn.Sem.Rules.globalCell
 StrataPython.Dyn.Sem.Rules.mkClosure
+StrataPython.Dyn.Sem.Rules.mkClosureWithDefaults
 StrataPython.Dyn.Sem.Rules.moduleName
 StrataPython.Dyn.Sem.StartFree
 StrataPython.Dyn.Sem.TreeOK
@@ -655,10 +736,11 @@ entry in the table, not the helper, so that no Python rule can call the helper. 
   (trusted := [StrataPython.Dyn.Sem.PySem.impl.base.unreachable])
 
 
-/-! Every rule but two runs a definition that is generic in its monad, at `PyM`, with the record's
-instances alone, which the walks above check.  `globalCell` and `mkClosure` work on the machine's
-cells and closures, which the record doesn't hand out. -/
-#py_rule_shapes Py (exceptions := [py.globalCell, py.mkClosure])
+/-! Every rule but three runs a definition that is generic in its monad, at `PyM`, with the record's
+instances alone, which the walks above check.  `globalCell`, `mkClosure` and
+`mkClosureWithDefaults` work on the machine's cells and closures, which the record doesn't hand
+out. -/
+#py_rule_shapes Py (exceptions := [py.globalCell, py.mkClosure, py.mkClosureWithDefaults])
 
 #py_rule_theorems PySem for Py (effects := pyDeclaredEffect) (tags := pyTags)
   (accounts := pyAccounts)

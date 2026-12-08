@@ -14,7 +14,8 @@ set_option autoImplicit false
 # The certificate of the typed environment's table
 
 The theorems `PyCoreSem.ok.<op>` bound the typed table's rules by `writes`: no update changes
-an existing object's class or a tuple's contents (`Frozen`, the effects' `step`).
+an existing object's class, a tuple's contents, or a function's code and captures (`Frozen`, the
+effects' `step`).
 `#py_rule_theorems` gives the bounds for its own `pyc.*` rules, skipping pure functions, such as
 `pyc.intEq`, which make no update. The inherited bounds are stated separately at this table:
 

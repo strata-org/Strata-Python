@@ -15,8 +15,9 @@ set_option autoImplicit false
 `mkClosure` binds a translated function's code to its cells and makes the function object that
 holds the closure, its `__name__` and its `__module__`, which it reads from the module's
 `__name__` global, as CPython's `MAKE_FUNCTION` does, and the objects of its captures, which its
-`__closure__` shows (`closureValues`).  It is the one rule that binds cells into a closure, so it
-is written directly in `Sem`, with its own proofs.
+`__closure__` shows (`closureValues`).  `mkClosureWithDefaults` does the same for a function with
+defaults, and keeps its `__defaults__` and `__kwdefaults__` on the function object.  They are the
+rules that bind cells into a closure, so they are written directly in `Sem`, with their own proofs.
 -/
 
 namespace StrataPython.Dyn.Sem.Rules
@@ -27,13 +28,13 @@ open Strata.Dyn.Exec
 
 variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
 
-/-- The function object of the closure `f`, named `name`, whose `__module__` is `modName` and
-whose captures are `freeCells` (`FuncObj.freeCells`); a class body if its name is `<body>`, which
-no `def` can have. -/
-def funcObj (f : FnRef σ [Value, Value] (Except Value Value)) (name : String) (modName : Value)
-    (freeCells : Option (Array Value)) : Obj σ :=
+/-- The function object of the code `c`, named `name`, whose `__module__` is `modName` and whose
+captures are `freeCells` (`FuncObj.freeCells`); a class body if its name is `<body>`, which no `def`
+can have. -/
+def funcObj (c : FuncCode σ) (name : String) (modName : Value) (freeCells : Option (Array Value)) :
+    Obj σ :=
   ⟨.builtin .function, none, #[],
-    .func { closure := f, name, «module» := modName, freeCells, classBody := name == "<body>" }⟩
+    .func { code := c, name, «module» := modName, freeCells, classBody := name == "<body>" }⟩
 
 /-- The object of the capture `x`, whose tag is `t`, if `t` is the tag `tc` of a cell object, and
 `none` for a capture of any other type. -/
@@ -71,15 +72,29 @@ def moduleName (module : String) : Sem ε E Value := do
     | v => pure v
   | none => pure .none
 
+/-- A new function object of the code `c`, named `name`, whose `__module__` is the `__name__`
+global of `module` and whose captures are `freeCells`. -/
+def allocFunc (c : FuncCode σ) (name module : String) (freeCells : Option (Array Value)) :
+    Sem ε E Value := do
+  let m ← moduleName module
+  modifyGetThe (ObjStore σ) fun st => (Value.obj st.size, (st.alloc (funcObj c name m freeCells)).1)
+
 /-- A function whose globals are those of the module `module`; its `__module__` is that module's
 `__name__` global. -/
 @[dyn_sem Py.mkClosure] def mkClosure {cs : List Type} [TagsOf σ cs]
     (code : FnRef σ (cs ++ [Value, Value]) (Except Value Value)) (name module : String)
     (cells : Payload cs) : Sem ε E Value := do
   let f ← bindAll cs code cells
-  let m ← moduleName module
-  let free := closureValues (PyLang.tagCellObj ε) cs cells
-  modifyGetThe (ObjStore σ) fun st => (Value.obj st.size, (st.alloc (funcObj f name m free)).1)
+  allocFunc (.plain f) name module (closureValues (PyLang.tagCellObj ε) cs cells)
+
+/-- A function with defaults, whose globals are those of the module `module`: its `__defaults__`
+is `defaults` and its `__kwdefaults__` is `kwdefaults`, which its calls pass to `code`. -/
+@[dyn_sem Py.mkClosureWithDefaults] def mkClosureWithDefaults {cs : List Type} [TagsOf σ cs]
+    (code : FnRef σ (cs ++ [Value, Value, Value, Value]) (Except Value Value))
+    (name module : String) (defaults kwdefaults : Value) (cells : Payload cs) : Sem ε E Value := do
+  let f ← bindAll cs code cells
+  allocFunc (.withDefaults f defaults kwdefaults) name module
+    (closureValues (PyLang.tagCellObj ε) cs cells)
 
 end
 

@@ -3843,11 +3843,14 @@ the `writes` level that runs without the start, and the body of every built-in, 
 Each rule stays within its operation's declared effect (`docs/Dyn.md` §1), which
 `#py_rule_theorems` proves in `StrataPython/Dyn/Sem/TableCert.lean`; the typed operations' rules
 that are not pure functions (§14.3) are proved within `writes`. At every level, no update of a
-rule changes an existing object's class or a tuple's contents (`Frozen`, the effects' `step`): a
-primitive that changes a payload takes a proof that it keeps a tuple's, which `keeps_tuples` gives
-by default. So the semantics never reassigns an existing object's `__class__`, which CPython
-allows. `Frozen` is one relation for every update of every rule: modelling that assignment means
-weakening it, or making it tell the operation apart, for every rule and every proof that reads it.
+rule changes an existing object's class, a tuple's contents, or a function's code and captures
+(`Frozen`, the effects' `step`): a primitive that changes a payload takes a proof that it keeps a
+tuple's, which `keeps_tuples` gives by default, and one that it keeps a function's code and
+captures, which `keeps_code` gives by default. So the semantics never reassigns an existing
+object's `__class__`, nor a function's `__code__`, `__defaults__` or `__kwdefaults__`, which CPython
+allows. `Frozen` is one relation for every update of every rule: modelling one of those assignments
+means weakening it, or making it tell the operation apart, for every rule and every proof that reads
+it.
 A rule written once over the record can change the world only through the record's primitives, and
 the record has no writing primitive at `calls`: it runs a built-in only through `callBuiltin`,
 inside a call bracket. The core asks a language that uses call brackets to keep four rules on the
@@ -3883,8 +3886,9 @@ bracket's marker, `Depth.bracket` (`docs/Dyn.md` §4). Python keeps them so:
   here, and no theorem proves them: that the walk finds every write and read of the marker in this
   code, and that the walk's choice of which definitions are below the rule monad is right.
 - An edge changes nothing that `same` guards, and `callClosureT` lowers the marker for the call.
-  `Prim.bracketed_restores` and `Prim.callClosureT_restores` prove that each edge sets only the
-  depth, and that `callClosureT` lowers the marker for the call;
+  `Prim.bracketed_restores`, `Prim.callClosureT_restores` and
+  `Prim.callClosureT_restores_withDefaults` prove that each edge sets only the depth, and that
+  `callClosureT` lowers the marker for the call;
   `Prim.withDepth_keeps_bracket` and `Prim.withPyDepth_keeps_bracket` prove that the depth counts
   keep it.
 
@@ -4403,10 +4407,11 @@ when the record knows the key's immediate without a request (`PyPure.immViewFast
 none for a symbolic hash, on which `immView` stops with a gap) and the key's step raises nothing.
 Every other key runs the loop's full step, so each call checks the same keys in the same order and
 raises or stops with a gap at the same key. These are the checks of the keys of a call of a Python
-function (`checkKwargs`, `kwargsKeysGap`, `bindArgs` and its check of positional-only names), of a
-built-in (`kwPairs`), of a model's function (`keywordsCheck`, `bindPyFull`), of `sorted`, `dict`'s
-merge, `enumerate`, a class statement's keywords, `TypedDict` and the contracts' `strEntries?`;
-`py.argOf` then finds its key among the entries with `find?`, which compiles to a loop.
+function (`checkKwargs`, `kwargsKeysGap`, `bindArgsWith` and its check of positional-only names),
+of a built-in (`kwPairs`), of a model's function (`keywordsCheck`, `bindPyFull`), of `sorted`,
+`dict`'s merge, `enumerate`, a class statement's keywords, `TypedDict` and the contracts'
+`strEntries?`; `py.argOf` then finds its key among the entries with `find?`, which compiles to a
+loop.
 So a call with a keyword dict of 100,000 `str` keys runs within 8 MB of native stack;
 SemScaleTest runs such calls of a function with `**kw` and of `def f(a)`, `dict`, `dict.update`,
 `int`, `sorted`, `enumerate`, `NameError`, `dataclasses.field`, a dataclass's `__init__`,
@@ -4583,7 +4588,7 @@ an exception, or an object, itself no class, whose class is no builtin, whatever
 something particular, against CPython's outcome.  `PyCoreEnv/TableCert.lean` proves bounds at
 `writes` on the typed table itself: for its own rules that are not pure functions and for the
 five inherited Python rules and six Base rules that typed bodies may use. No update of one
-changes an existing object's class or a tuple's contents.
+changes an existing object's class, a tuple's contents, or a function's code and captures.
 
 ### 14.4 What it does not say
 

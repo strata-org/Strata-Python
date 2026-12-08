@@ -9,10 +9,11 @@ public import StrataPython.Dyn.Sem.Concrete
 set_option autoImplicit false
 
 /-!
-# No rule changes an object's class or a tuple's items
+# No rule changes an object's class, a tuple's items or a function's code and captures
 
-* `Frozen` refuses a change of an existing object's class and of a tuple's items, and allows a new
-  object and a change of anything else.
+* `Frozen` refuses a change of an existing object's class, of a tuple's items, of a function's
+  code (with its defaults) and of a function's captures' objects, and allows a new object and a
+  change of anything else.
 * `stateSet` writes through `Prim.stateWrite`, which writes a state over a payload of its own kind
   and leaves any other payload as it is, so the write keeps a tuple's items whatever the world it
   runs on.  A constant write, which would erase a tuple, keeps no tuple, so no payload writer takes
@@ -45,16 +46,46 @@ example (xs : Array Value) :
     ¬ Frozen (oneTuple (σ := σ) xs)
       ((oneTuple xs).updObj 0 fun o => { o with payload := .plain }) :=
   fun h => by
-    obtain ⟨_, ho, -, ht⟩ := h 0 _ rfl
+    obtain ⟨_, ho, -, ht, -⟩ := h 0 _ rfl
     cases Option.some.inj ho.symm
     cases ht xs rfl
 -- A change of its slots, a new object and a read are allowed.
 example (xs : Array Value) :
     Frozen (oneTuple (σ := σ) xs) ((oneTuple xs).updObj 0 fun o => { o with slots := #[.none] }) :=
-  frozen_updObj (f := fun o => { o with slots := #[.none] }) (fun _ => ⟨rfl, fun _ h => h⟩) _
+  frozen_updObj (f := fun o => { o with slots := #[.none] })
+    (fun _ => ⟨rfl, fun _ h => h, fun fo h => ⟨fo, h, rfl⟩⟩) _
 example (xs : Array Value) (o : Obj σ) : Frozen (oneTuple (σ := σ) xs) ((oneTuple xs).allocObj o) :=
   frozen_allocObj o _
 example (w : World σ) : Frozen w w := Frozen.refl w
+
+/-- A function payload named `f` with the code `c` and the captures' objects `fc`. -/
+def fn (c : FuncCode σ) (fc : Option (Array Value) := some #[]) : FuncObj σ :=
+  { code := c, name := "f", module := .none, freeCells := fc }
+
+/-- A world whose only object is the function `fn c`. -/
+def oneFunc (c : FuncCode σ) : World σ :=
+  { store := ⟨#[⟨.none, none, #[], .func (fn c)⟩]⟩ }
+
+-- A change of a function's code, which holds its defaults, is refused.
+example (c c' : FuncCode σ) (hne : c' ≠ c) :
+    ¬ Frozen (oneFunc c) ((oneFunc c).updObj 0 fun o =>
+      { o with payload := .func (fn c') }) :=
+  fun h => by
+    obtain ⟨_, ho, -, -, hf⟩ := h 0 _ rfl
+    cases Option.some.inj ho.symm
+    obtain ⟨_, hfo, hcode⟩ := hf _ rfl
+    cases hfo
+    exact hne (Prod.mk.inj hcode).1
+-- So is a change of its captures' objects, which its `__closure__` shows.
+example (c : FuncCode σ) (cell : Value) :
+    ¬ Frozen (oneFunc c) ((oneFunc c).updObj 0 fun o =>
+      { o with payload := .func (fn c (some #[cell])) }) :=
+  fun h => by
+    obtain ⟨_, ho, -, -, hf⟩ := h 0 _ rfl
+    cases Option.some.inj ho.symm
+    obtain ⟨_, hfo, hcode⟩ := hf _ rfl
+    cases hfo
+    exact nomatch (Prod.mk.inj hcode).2
 
 /-! ## `stateSet`'s write -/
 
@@ -80,6 +111,18 @@ example (f g : Option Value) :
 example (s : NewObj Value) : KeepsTuples (σ := σ) (Prim.stateWrite s) := by keeps_tuples
 example (a b c d : Value) : ¬ KeepsTuples (σ := σ) (fun _ => .property a b c d) :=
   fun h => nomatch h #[]
+
+-- A write of a function's other fields keeps its code; a write of other code does not, so no
+-- payload writer takes it.
+example (v : Value) : KeepsCode (σ := σ) (fun p => match p with
+    | .func fo => .func { fo with annotations := some v }
+    | p => p) := by keeps_code
+example (c c' : FuncCode σ) (hne : c' ≠ c) :
+    ¬ KeepsCode (σ := σ) (fun _ => .func (fn c')) :=
+  fun h => by
+    obtain ⟨_, hfo, hcode⟩ := h (fn c)
+    cases hfo
+    exact hne (Prod.mk.inj hcode).1
 
 /-! ## Each primitive's code -/
 
@@ -159,16 +202,16 @@ example (text : String) (k : Unit → Sem ε E β) :
       (do modifyThe Output fun o => ⟨o.pieces.push text⟩; k ()) := rfl
 
 example (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f) (ht : KeepsTuples f)
-    (k : Unit → Sem ε E β) :
-    (Prim.modifyOwnPayload id f hf ht).1 hs s k ke =
+    (hc : KeepsCode f) (k : Unit → Sem ε E β) :
+    (Prim.modifyOwnPayload id f hf ht hc).1 hs s k ke =
       if s.storeSize ≤ id then do
         modifyThe (ObjStore σ) fun st => st.update id fun o => { o with payload := f o.payload }
         k ()
       else modelInvariant "a write to an object older than the operation" := rfl
 
 example (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f) (ht : KeepsTuples f)
-    (k : Unit → Sem ε E β) :
-    (Prim.modifyPayload id f hf ht).1 hs s k ke = (do
+    (hc : KeepsCode f) (k : Unit → Sem ε E β) :
+    (Prim.modifyPayload id f hf ht hc).1 hs s k ke = (do
       modifyThe (ObjStore σ) fun st => st.update id fun o => { o with payload := f o.payload }
       k ()) := rfl
 

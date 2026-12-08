@@ -228,8 +228,11 @@ theorem pySpec_laws (tg : Tags σ) : PyCertLaws rs tg (pySpec tg rs ps S) := by
   letI : TagOf σ Value := tg.value
   letI : Refs σ (Modules σ) := modulesRefs tg.value
   letI : SigOf σ [Value, Value] (Except Value Value) := @funcSig σ _ _ (BEff σ rs) (bInst rs tg)
+  letI : SigOf σ [Value, Value, Value, Value] (Except Value Value) :=
+    @funcSigD σ _ _ (BEff σ rs) (bInst rs tg)
   refine ⟨⟨fun _ _ _ => trivial, fun G v o h => ?_, fun _ _ _ => trivial,
     fun _ _ _ _ => refsOK_nil rfl, fun _ _ _ _ _ => trivial, fun _ _ _ _ _ => trivial⟩,
+    ⟨fun _ _ _ _ _ => trivial, fun G _ _ o _ => ?_⟩,
     ⟨fun _ _ _ _ _ => trivial, fun G _ _ o _ => ?_⟩,
     ⟨fun _ _ h => h.1, fun _ _ _ h hp => ⟨hp, h.2⟩⟩, ⟨fun _ _ h => h.2, fun _ _ _ h hp => ⟨h.1, hp⟩⟩,
     ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩, ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩,
@@ -241,6 +244,9 @@ theorem pySpec_laws (tg : Tags σ) : PyCertLaws rs tg (pySpec tg rs ps S) := by
     show G.Valid (cast (congrArg (Ref σ) tg.value.ok) o).loc _
     rw [hl tg.value.ok]
     exact h
+  · have hx : ∀ x : Except Value Value, RefsOK (σ := σ) G x := by
+      intro x; cases x <;> exact refsOK_nil rfl
+    exact hx _
   · have hx : ∀ x : Except Value Value, RefsOK (σ := σ) G x := by
       intro x; cases x <;> exact refsOK_nil rfl
     exact hx _
@@ -267,7 +273,8 @@ theorem ImplOK.within {interp : Interp} {tags : (σ : Type) → [Store σ] → @
 /-! ## Within `writes`, from a tree's parts
 
 At `writes`, `Within` asks only that every update be a `step` (`Frozen`: every object of the world
-it updates is still there, with its class, and a tuple with its items), whatever the start
+it updates is still there, with its class, a tuple with its items, and a function with its code and
+captures), whatever the start
 (`Within.writes_any`), so `AnyStart .writes` is proved part by part: it holds of a result and a
 stop, of a bind and a map of trees that have it, of every runner, by its lemma at `pySpec`, of a
 start-free `PyM` computation run with a failure for its exception, and of an update whose new
@@ -319,8 +326,9 @@ theorem AnyStart.map {R' : Type} {x : BTree σ rs ps S R} (f : R → R')
   AnyStart.bind hx fun a => AnyStart.ret (f a)
 
 /-- An update `Sem.update f` is within `writes` from every start when, for every world `w`, the
-new world `(f w).1` keeps every object of `w`, with its class, and a tuple with its items, though
-the rest of an object, a list's items included, may change (`Frozen w (f w).1`, the effects'
+new world `(f w).1` keeps every object of `w`, with its class, a tuple with its items, and a
+function with its code and captures, though the rest of an object, a list's items included, may
+change (`Frozen w (f w).1`, the effects'
 `step`), and the tree `(f w).2` is within `writes` from every start. -/
 theorem AnyStart.update {f : World σ → World σ × BTree σ rs ps S R}
     (hf : ∀ w, Frozen w (f w).1) (hk : ∀ w, AnyStart .writes (f w).2) :

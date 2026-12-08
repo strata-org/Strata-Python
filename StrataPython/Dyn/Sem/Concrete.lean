@@ -156,7 +156,8 @@ def globalGet (module name : String) : PyM σ .reads true (Option Value) :=
 
 /-- Call the function object `id` with `args` and `kwargs`, one Python call deeper and outside any
 call bracket, and go on with `k` of its result or `ke` of its exception: the depth is read before
-the call and written back after it, so the call leaves it as it found it. -/
+the call and written back after it, so the call leaves it as it found it.  The code of a function
+with defaults also gets its `__defaults__` and `__kwdefaults__`, read from the function object. -/
 def callClosureT {ε : Eff} {E β : Type} [PyLang σ ε] (id : ObjId) (args kwargs : Value)
     (k : Value → Sem ε E β) (ke : Value → Sem ε E β) : Sem ε E β := do
   let st ← getThe (ObjStore σ)
@@ -165,7 +166,9 @@ def callClosureT {ε : Eff} {E β : Type} [PyLang σ ε] (id : ObjId) (args kwar
     -- The callee runs outside any call bracket: a bracket permits only the updates of the
     -- built-in body that opened it, not those of the rules that run in the Python code it calls.
     let d ← modifyGetThe Depth fun d => (d, { d with py := d.py + 1, bracket := 0 })
-    let r ← callFn (s := funcSig (ε := ε)) f.closure (args, kwargs)
+    let r ← match f.code with
+      | .plain c => callFn (s := funcSig (ε := ε)) c (args, kwargs)
+      | .withDefaults c dfl kwdfl => callFn (s := funcSigD (ε := ε)) c (dfl, kwdfl, args, kwargs)
     modifyThe Depth fun _ => d
     contOf k ke r
   | _ => semanticGap s!"a call of an object that is not a function object is not modelled yet"
@@ -188,6 +191,8 @@ def callClosure (id : ObjId) (args kwargs : Value) : PyM σ .calls true Value :=
     intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
     have hnp : e' ≠ .pure := Level.ne_pure_up he (by decide)
     letI : SigOf σ [Value, Value] (Except Value Value) := @funcSig σ _ _ (BEff σ rs) (bInst rs tg)
+    letI : SigOf σ [Value, Value, Value, Value] (Except Value Value) :=
+      @funcSigD σ _ _ (BEff σ rs) (bInst rs tg)
     have hck := ContOK.cont hk hke
     -- What runs after the call: the depth written back, then `k` or `ke` of the outcome.
     have hrest : ∀ (d : Depth) o, ContOK V s e' Q QW ((modifyThe Depth fun _ => d :
@@ -199,11 +204,19 @@ def callClosure (id : ObjId) (args kwargs : Value) : PyM σ .calls true Value :=
       dsimp only
       split
       · rename_i f hf
-        have hclo := refsOK_closure hst hf
+        have hclo := refsOK_code hst hf
         rw [modifyGetThe_eq (ε := BEff σ rs) (P := Depth)]
-        refine Spec.sat_update.mpr fun w hw =>
-          ⟨hc.depth.2 G w _ hw (refsOK_nil rfl), Spec.sat_vis.mpr ⟨?_, fun G₁ _ o _ => (hrest _ _).1 G₁⟩⟩
-        exact hc.call.1 G f.closure _ hclo (refsOK_nil rfl)
+        refine Spec.sat_update.mpr fun w hw => ⟨hc.depth.2 G w _ hw (refsOK_nil rfl), ?_⟩
+        dsimp only
+        split
+        · rename_i c hcode
+          rw [hcode] at hclo
+          refine Spec.sat_vis.mpr ⟨?_, fun G₁ _ o _ => (hrest _ _).1 G₁⟩
+          exact hc.call.1 G c _ hclo (refsOK_nil rfl)
+        · rename_i c dfl kwdfl hcode
+          rw [hcode] at hclo
+          refine Spec.sat_vis.mpr ⟨?_, fun G₁ _ o _ => (hrest _ _).1 G₁⟩
+          exact hc.callD.1 G c _ hclo (refsOK_nil rfl)
       · exact Spec.sat_fault
     · dsimp only
       split
@@ -211,7 +224,9 @@ def callClosure (id : ObjId) (args kwargs : Value) : PyM σ .calls true Value :=
         refine ContOK.within_update (fun _ => Frozen.of_store rfl) (fun _ w => same_depth s _ w)
           (fun h => absurd h hnp) ?_ N
         intro _ N
-        exact ⟨Level.calls_up he (.inl rfl), fun o => (hrest _ _).2 N⟩
+        dsimp only
+        split
+        all_goals exact ⟨Level.calls_up he (.inl rfl), fun o => (hrest _ _).2 N⟩
       · trivial,
     by intro _; unfold StartFree; intros; rfl⟩
 
@@ -412,7 +427,8 @@ def ownData (id : ObjId) : PyM σ .pure false (Option ObjData) :=
 model invariant (`PyM.failure`) for an older object.  A container's write reads nothing of the old payload
 after its last read, so that the payload is not shared and `f` changes it in place. -/
 def modifyOwnPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f)
-    (ht : KeepsTuples f := by keeps_tuples) : PyM σ .pure false Unit :=
+    (ht : KeepsTuples f := by keeps_tuples) (hcode : KeepsCode f := by keeps_code) :
+    PyM σ .pure false Unit :=
   ⟨fun _ s _ k _ => if s.storeSize ≤ id then do
       modifyThe (ObjStore σ) fun st => st.update id fun o => { o with payload := f o.payload }
       k ()
@@ -424,13 +440,15 @@ def modifyOwnPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : Ke
       exact ContOK.modifyThe _ hc.store (fun _ _ h => refsOK_update id _ (keepsClosures_obj hf) h)
         (fun _ w => same_updObj hid _ w)
         (fun _ _ _ h => immEq_updObj hid _ h) (hk _)
-        (hst := frozen_updObj fun o => ⟨rfl, fun xs h => by show f _ = _; rw [h, ht]⟩)
+        (hst := frozen_updObj fun o => ⟨rfl, fun xs h => by show f _ = _; rw [h, ht],
+          fun fo h => by show ∃ fo', f _ = _ ∧ _; rw [h]; exact hcode fo⟩)
     · exact ContOK.fault _,
     fun h => Bool.noConfusion h⟩
 
 /-- Change the payload of the object `id` by `f`, in place. -/
 def modifyPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClosures f)
-    (ht : KeepsTuples f := by keeps_tuples) : PyM σ .writes true Unit :=
+    (ht : KeepsTuples f := by keeps_tuples) (hcode : KeepsCode f := by keeps_code) :
+    PyM σ .writes true Unit :=
   ⟨fun _ _ _ k _ => do
     modifyThe (ObjStore σ) fun st => st.update id fun o => { o with payload := f o.payload }
     k (), by
@@ -438,7 +456,8 @@ def modifyPayload (id : ObjId) (f : ObjPayload σ → ObjPayload σ) (hf : Keeps
     obtain rfl := Level.writes_up he rfl
     exact ContOK.modifyThe _ hc.store (fun _ _ h => refsOK_update id _ (keepsClosures_obj hf) h)
       (fun h => absurd rfl h) (fun h => nomatch h) (hk _)
-      (hst := frozen_updObj fun o => ⟨rfl, fun xs h => by show f _ = _; rw [h, ht]⟩),
+      (hst := frozen_updObj fun o => ⟨rfl, fun xs h => by show f _ = _; rw [h, ht],
+          fun fo h => by show ∃ fo', f _ = _ ∧ _; rw [h]; exact hcode fo⟩),
     by intro _; unfold StartFree; intros; rfl⟩
 
 /-- The dict table of the object `id`, which the operation made: a model invariant (`PyM.failure`)
@@ -1698,10 +1717,12 @@ def viewOf : PayloadData → ObjView Value
   | _ => .inst
 
 /-- What the store object `o` is, other than a container; a translated function shows its name,
-its module and its captures' objects, never its closure. -/
+its module, its captures' objects and its defaults, never its closure. -/
 def viewOfObj (o : Obj σ) : ObjView Value :=
   match o.payload with
-  | .func f => .func f.name f.module f.annotations f.classBody f.freeCells
+  | .func f => .func f.name f.module f.annotations f.classBody f.freeCells (match f.code with
+    | .plain _ => .notGiven
+    | .withDefaults _ d kd => .given d kd)
   | p => (p.data?.map viewOf).getD .inst
 
 /-- What the object `v` is, other than a container. -/
@@ -1937,7 +1958,8 @@ def slotGet (v : Value) (i : Nat) : PyM σ .reads true (Option Value) :=
 /-- Change the object `id` by `f`, in place, at `writes`. -/
 def modifyObj (id : ObjId) (f : Obj σ → Obj σ)
     (hf : ∀ o, ∀ l ∈ Refs.refs (σ := σ) (f o), l ∈ Refs.refs (σ := σ) o)
-    (ht : ∀ o, Obj.Frozen o (f o) := by intro o; exact ⟨rfl, fun _ h => h⟩) :
+    (ht : ∀ o, Obj.Frozen o (f o) := by
+      intro o; exact ⟨rfl, fun _ h => h, fun fo h => ⟨fo, h, rfl⟩⟩) :
     PyM σ .writes true Unit :=
   ⟨fun _ _ _ k _ => do
     modifyThe (ObjStore σ) fun st => st.update id f

@@ -12,7 +12,9 @@ set_option autoImplicit false
 # Calls
 
 Generic over the record of primitives, the lowering of call arguments: `mkKwargs` and
-`argsTupleStep` (`f(*it)`); `f(**m)` is `Mapping.lean`'s, and `print` is `Repr.lean`'s.
+`argsTupleStep` (`f(*it)`); `f(**m)` is `Mapping.lean`'s, and `print` is `Repr.lean`'s.  The
+binding of a call's arguments to a translated function's parameters is `bindArgs`, and
+`bindArgsWithDefaults` for a function with defaults; both run `bindArgsWith`.
 
 The calls themselves are `callN`'s (`Lookup.lean`).  A `TypeError` of `argsTuple` or `dictMerge`
 whose message names a function object (CPython's `__main__.g()`) stops with a gap, since the
@@ -302,9 +304,9 @@ def missingList (ns : Array String) : String :=
   | k => ", ".intercalate (q.extract 0 (k - 1)).toList ++ s!", and {q[k - 1]!}"
 
 /-- A gap if a key of the entries `kws` is exactly a `str` that names a parameter of `posOnly`:
-`bindArgs`' check before an unexpected keyword's `TypeError`.  The record's fold takes the keys that
-it knows to be immediates and that name none of them with a loop (`posOnlyKeysGap_eq` at the rule
-monad). -/
+`bindArgsWith`' check before an unexpected keyword's `TypeError`.  The record's fold takes the keys
+that it knows to be immediates and that name none of them with a loop (`posOnlyKeysGap_eq` at the
+rule monad). -/
 def posOnlyKeysGap [PyPure m V] (kws : Array (V × V × Hash)) (posOnly : Array String) : m Unit :=
   PyPure.segFoldA
     (fun _ e => (PyPure.immViewFast? (m := m) e.1).bind fun
@@ -316,8 +318,8 @@ def posOnlyKeysGap [PyPure m V] (kws : Array (V × V × Hash)) (posOnly : Array 
           PyPure.gap "a keyword that names a positional-only parameter")
     () kws.toList
 
-/-- `bindArgs`' step over the keyword entry `e`, with the parameters' values `st.1` so far and the
-other keywords `st.2`, the last first. -/
+/-- `bindArgsWith`' step over the keyword entry `e`, with the parameters' values `st.1` so far and
+the other keywords `st.2`, the last first. -/
 def bindArgsKeyStep [PyReads m V] (qualname : String) (kws : Array (V × V × Hash))
     (nPosOnly : Nat) (varKw : Bool) (names : Array String)
     (st : Array (Option V) × List (String × V)) (e : V × V × Hash) :
@@ -352,22 +354,30 @@ def bindArgsKeyFast (m : Type → Type 1) [PyPure m V] (nPosOnly : Nat) (varKw :
       if st.1[nPosOnly + j]!.isSome then none else some (st.1.set! (nPosOnly + j) (some e.2.1), st.2)
     | none => if !varKw then none else some (st.1, (ks.s, e.2.1) :: st.2)
 
-/-- The arguments `args` (a tuple) and `kwargs` (a dict) of a call of the Python
-function `qualname` bound to its parameters `names`, as CPython 3.12's `initialize_locals` binds
-them, with its `TypeError`s in its order (`py.bindArgs`).  The first `nPosOnly` names are
-positional-only, the first `nPos` positional, and `defaults` gives each name's default or
-`undef`.  The result is a tuple: one value per name, then the extra positional arguments if
-`varPos`, then a new dict of the other keywords, in their order, if `varKw`.  A keyword that is
-an object, such as an instance of a subclass of `str`, stops with a gap: its `__eq__` and
-`__hash__` could run user code.  So does a keyword that names a positional-only parameter
-without `**kw`: CPython's message, which lists every positional-only parameter that a keyword
-names, is not modelled yet. -/
-def bindArgs [PyReads m V] [PyNew m V] (qualname : String) (args kwargs defaults : V)
+/-- The positional defaults of a function whose `__defaults__` tuple is `ds`, for `nPos` positional
+parameters: none for the first `nPos - ds.size`, then the tuple's items, in order, as CPython
+3.12's `initialize_locals` aligns them. -/
+def alignDefaults (nPos : Nat) (ds : Array V) : Array (Option V) :=
+  Array.replicate (nPos - ds.size) none ++ ds.map some
+
+/-- **The arguments `args` (a tuple) and `kwargs` (a dict) of a call of the Python function
+`qualname` bound to its parameters `names`**, as CPython 3.12's `initialize_locals` binds them,
+with its `TypeError`s in its order: the core of `bindArgs` and `bindArgsWithDefaults`.  The first
+`nPosOnly` names are positional-only, the first `nPos` positional, and the others keyword-only.
+`posDfl` gives each positional parameter's default, or `none`.  `kwDefault i` gives the default of
+the keyword-only parameter `i`, or `none`: it is run where CPython reads `kwdefs`, after the checks
+for too many and for missing positional arguments, once for each keyword-only parameter that no
+argument binds, in order, and before the error for missing keyword-only arguments.  The result is a
+tuple: one value per name, then the extra positional arguments if `varPos`, then a new dict of the
+other keywords, in their order, if `varKw`.  A keyword that is an object, such as an instance of a
+subclass of `str`, stops with a gap: its `__eq__` and `__hash__` could run user code.  So does a
+keyword that names a positional-only parameter without `**kw`: CPython's message, which lists every
+positional-only parameter that a keyword names, is not modelled yet. -/
+def bindArgsWith [PyReads m V] [PyNew m V] (qualname : String) (args kwargs : V)
+    (posDfl : Array (Option V)) (kwDefault : Nat → m (Option V))
     (nPosOnly nPos : Nat) (varPos varKw : Bool) (names : Array String) : m V := do
   let fail {α : Type} (msg : String) : m α := raiseBuiltin "TypeError" s!"{qualname}() {msg}"
   let some (.tuple xs) ← PyPure.immView args | PyPure.modelInvariant "bindArgs: args is not a tuple"
-  let some (.tuple dfl) ← PyPure.immView defaults |
-    PyPure.modelInvariant "bindArgs: defaults is not a tuple"
   let mut slots : Array (Option V) := Array.replicate names.size none
   let n := min xs.size nPos
   for i in [:n] do
@@ -378,10 +388,7 @@ def bindArgs [PyReads m V] [PyNew m V] (qualname : String) (args kwargs defaults
     (bindArgsKeyStep qualname kws nPosOnly varKw names) (slots, []) kws.toList
   slots := slots'
   let rest := restRev.reverse.toArray
-  let mut defcount := 0
-  for i in [:nPos] do
-    if let some d := dfl[i]? then
-      if !(← PyPure.isUndef d) then defcount := defcount + 1
+  let defcount := ((posDfl.extract 0 nPos).filter Option.isSome).size
   let isKwonly (i : Nat) := nPos ≤ i
   if xs.size > nPos && !varPos then
     let kwonlyGiven := ((slots.zipIdx.filter fun (x, i) => isKwonly i && x.isSome)).size
@@ -401,12 +408,12 @@ def bindArgs [PyReads m V] [PyNew m V] (qualname : String) (args kwargs defaults
   let mut missingKw : Array String := #[]
   for h : i in [:names.size] do
     if slots[i]!.isNone then
-      match dfl[i]? with
-      | some d =>
-        if ← PyPure.isUndef d then
-          if isKwonly i then missingKw := missingKw.push names[i]
-        else slots := slots.set! i (some d)
-      | none => pure ()
+      if isKwonly i then
+        match ← kwDefault i with
+        | some d => slots := slots.set! i (some d)
+        | none => missingKw := missingKw.push names[i]
+      else if let some d := posDfl[i]?.join then
+        slots := slots.set! i (some d)
   if !missingKw.isEmpty then
     fail s!"missing {missingKw.size} required keyword-only argument{pluralS missingKw.size}: {missingList missingKw}"
   let mut out : Array V := #[]
@@ -420,6 +427,43 @@ def bindArgs [PyReads m V] [PyNew m V] (qualname : String) (args kwargs defaults
       PyNew.dictSetNew d (PyPure.imm (m := m) (.str (.ofString k))) v none fun _ => pure false
     out := out.push d
   pure (PyPure.imm (m := m) (.tuple out))
+
+/-- The arguments `args` (a tuple) and `kwargs` (a dict) of a call of the Python function
+`qualname` bound to its parameters `names` (`py.bindArgs`), as `bindArgsWith` binds them, where
+`defaults` gives each name's default or `undef`. -/
+def bindArgs [PyReads m V] [PyNew m V] (qualname : String) (args kwargs defaults : V)
+    (nPosOnly nPos : Nat) (varPos varKw : Bool) (names : Array String) : m V := do
+  let some (.tuple dfl) ← PyPure.immView defaults |
+    PyPure.modelInvariant "bindArgs: defaults is not a tuple"
+  let mut opt : Array (Option V) := #[]
+  for d in dfl do
+    opt := opt.push (if ← PyPure.isUndef d then none else some d)
+  bindArgsWith qualname args kwargs opt (fun i => pure opt[i]?.join) nPosOnly nPos varPos varKw
+    names
+
+/-- The arguments `args` (a tuple) and `kwargs` (a dict) of a call of the Python function
+`qualname` with defaults bound to its parameters `names` (`py.bindArgsWithDefaults`), as
+`bindArgsWith` binds them: `defaults`, its `__defaults__` (a tuple or `None`), gives the last
+positional parameters their defaults, and `kwdefaults`, its `__kwdefaults__` (a dict or `None`),
+gives a keyword-only parameter that no argument binds the entry of its name, read then.  A dict
+whose keys may run user code stops with a gap when an entry is read. -/
+def bindArgsWithDefaults [PyReads m V] [PyNew m V] (qualname : String)
+    (args kwargs defaults kwdefaults : V) (nPosOnly nPos : Nat) (varPos varKw : Bool)
+    (names : Array String) : m V := do
+  let ds ← match ← PyPure.immView defaults with
+    | some (.tuple ds) => pure ds
+    | some .none => pure #[]
+    | _ => PyPure.modelInvariant "bindArgsWithDefaults: defaults is neither a tuple nor None"
+  if nPos < ds.size then
+    PyPure.modelInvariant "bindArgsWithDefaults: more defaults than positional parameters"
+  let noKwdefaults := (← PyPure.immView kwdefaults) matches some .none
+  let kwDefault (i : Nat) : m (Option V) :=
+    if noKwdefaults then pure none
+    else PyReads.dictFind kwdefaults (PyPure.imm (m := m) (.str (.ofString names[i]!))) none
+      fun _ =>
+        PyPure.gap "a function's __kwdefaults__ whose keys may run user code is not modelled yet"
+  bindArgsWith qualname args kwargs (alignDefaults nPos ds) kwDefault nPosOnly nPos varPos varKw
+    names
 
 end
 

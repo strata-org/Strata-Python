@@ -29,7 +29,8 @@ it uses:
 it found them.  The primitives that change `Depth` (a call, the call bracket, and the two depth
 counts) write back what they changed before they go on: a call and the bracket the whole depth,
 a depth count its own counter (`Prim.callClosureT_restores`,
-`Prim.bracketed_restores`, `Prim.withDepth_restores`, `Prim.withPyDepth_restores`).
+`Prim.callClosureT_restores_withDefaults`, `Prim.bracketed_restores`, `Prim.withDepth_restores`,
+`Prim.withPyDepth_restores`).
 
 The effects of a rule (`Effects.Within`) are stated relative to its operation's `Start`, through
 `spec`: `same` allows new objects, new entries of the module table and changes of the
@@ -127,10 +128,10 @@ structure Start where
   storeSize : Nat
   deriving Repr, Inhabited, DecidableEq
 
-/-- What a `pure` operation may read of an old object: its class, and a function's closure.
-The rest of an old object may change, a function's name and module included. -/
-def Obj.imm (o : Obj σ) : Value × Option (FnRef σ [Value, Value] (Except Value Value)) :=
-  (o.cls, match o.payload with | .func f => some f.closure | _ => none)
+/-- What a `pure` operation may read of an old object: its class, and a function's code, with its
+defaults.  The rest of an old object may change, a function's name and module included. -/
+def Obj.imm (o : Obj σ) : Value × Option (FuncCode σ) :=
+  (o.cls, match o.payload with | .func f => some f.code | _ => none)
 
 /-- Every entry of the module table of `w` is in that of `w'`, unchanged. -/
 def Modules.Extends (m m' : Modules σ) : Prop :=
@@ -165,7 +166,7 @@ def Same (s : Start) (w w' : World σ) : Prop :=
   w.modules.Extends w'.modules ∧ w'.handled.exc = w.handled.exc ∧ w'.out = w.out
 
 /-- Two worlds that a `pure` operation with the start `s` can't tell apart: the same objects since
-`s`, the same class and closure for each older object, and the same module table: the same object
+`s`, the same class and code for each older object, and the same module table: the same object
 and the same cells for each module. -/
 def ImmEq (s : Start) (w₁ w₂ : World σ) : Prop :=
   w₁.store.size = w₂.store.size ∧
@@ -175,13 +176,18 @@ def ImmEq (s : Start) (w₁ w₂ : World σ) : Prop :=
     (w₂.modules.map[k]?).map (ModuleEntry.obj (σ := σ))) ∧
   ∀ (k n : String), w₁.modules.cell? k n = w₂.modules.cell? k n
 
-/-- `o'` has the class of `o` and, if `o` is a tuple, its items. -/
+/-- `o'` has the class of `o`; if `o` is a tuple, its items; and if `o` is a function, its code,
+with the `__defaults__` tuple and the `__kwdefaults__` dict that its calls pass, and its captures'
+objects (`FuncObj.freeCells`), as CPython's read-only `__closure__`.  The entries of that dict, and
+the objects that the tuple names, are not part of it: they may change. -/
 def Obj.Frozen (o o' : Obj σ) : Prop :=
-  o'.cls = o.cls ∧ ∀ xs, o.payload = .tuple xs → o'.payload = .tuple xs
+  o'.cls = o.cls ∧ (∀ xs, o.payload = .tuple xs → o'.payload = .tuple xs) ∧
+    ∀ fo, o.payload = .func fo →
+      ∃ fo', o'.payload = .func fo' ∧ (fo'.code, fo'.freeCells) = (fo.code, fo.freeCells)
 
-/-- **`w'` keeps every object of `w`, with its class and a tuple's items**: what no update of a
-rule changes, at any level (`spec`'s `step`).  The rest of an object may change, and new objects
-may be made. -/
+/-- **`w'` keeps every object of `w`, with its class, a tuple's items and a function's code and
+captures**: what no update of a rule changes, at any level (`spec`'s `step`).  The rest of an
+object may change, and new objects may be made. -/
 def Frozen (w w' : World σ) : Prop :=
   ∀ id o, w.store.get? id = some o → ∃ o', w'.store.get? id = some o' ∧ Obj.Frozen o o'
 

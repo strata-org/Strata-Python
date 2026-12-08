@@ -13,8 +13,8 @@ set_option autoImplicit false
 
 * `modelStart_binds`: every world that `modelStart` makes binds each attribute of the run's model
   modules to its named adapter (`startBinds`): the attribute's entry of the model table is the
-  value whose adapter is a function object of the store whose closure is the code of the function
-  of the adapters' module that the attribute names.
+  value whose adapter is a function object of the store, made as `py.mkClosure[[]]` makes it, whose
+  code is the function of the adapters' module that the attribute names.
 * `modelStart_attrsOf`: and its model table gives the attributes of every model module, so that
   the module's import hook finds them (`importModel_read`).
 * `adapterIndex_only`: in a module whose functions have distinct names, as the linker makes them,
