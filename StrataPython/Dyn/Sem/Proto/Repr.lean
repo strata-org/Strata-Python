@@ -428,7 +428,6 @@ def concatStrs [PyPure m V] (parts : Array V) : m V := do
     let some (.str s) ← PyPure.immView p |
       PyPure.gap "an f-string part that is an instance of a subclass of str is not modelled yet"
     out := out ++ s.s
-    if out.length > Format.maxLength then PyPure.gap "not modelled: a result longer than 2 ^ 24 characters"
   return strValue (m := m) out
 
 /-- **`format(v, spec)`**, CPython's `PyObject_Format`: for an empty spec, an exact `str` as it is
