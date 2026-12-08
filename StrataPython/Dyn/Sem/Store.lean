@@ -240,6 +240,8 @@ inductive PayloadG (F : Type) where
   /-- A read-only view of a plain dict `d`, such as a dict view's `mapping`, as
   `allocMappingProxy` makes it: the other kind of mappingproxy (`ObjView.mappingProxy`). -/
   | dictProxy (d : Value)
+  /-- A cell object, CPython's `cell`: what is stored in it, `none` while it is empty. -/
+  | cell (contents : Option Value)
 
 instance {F : Type} : Inhabited (PayloadG F) := ⟨.plain⟩
 
@@ -311,6 +313,7 @@ def PayloadG.lift {F : Type} : PayloadData → PayloadG F
   | .member o n i => .member o n i
   | .mappingProxy d o => .mappingProxy d o
   | .dictProxy d => .dictProxy d
+  | .cell c => .cell c
 
 /-- A payload as a rule sees it: a function payload is seen as `none`. -/
 def PayloadG.data? {F : Type} : PayloadG F → Option PayloadData
@@ -338,6 +341,7 @@ def PayloadG.data? {F : Type} : PayloadG F → Option PayloadData
   | .member o n i => some (.member o n i)
   | .mappingProxy d o => some (.mappingProxy d o)
   | .dictProxy d => some (.dictProxy d)
+  | .cell c => some (.cell c)
 
 /-- An object with an empty function payload, as one with any. -/
 def ObjG.lift {F : Type} (o : ObjData) : ObjG F := { o with payload := o.payload.lift }

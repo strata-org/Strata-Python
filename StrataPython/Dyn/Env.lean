@@ -180,6 +180,10 @@ public environment Py extends Base where
     | /-- Left by `break`. -/ completionBreak
     | /-- Left by `continue`. -/ completionContinue
 
+  /-- A cell object: the object that a variable lives in when a nested function captures it,
+  CPython's `cell`.  Only `mkCell` makes one. -/
+  type CellObj
+
   /-- What an operation that can fail returns: a raised Python exception, or an `a`. -/
   abbrev raising (a) := Except Value a
   /-- Raise, or produce a Python value: what a translated Python function returns. -/
@@ -272,6 +276,19 @@ public environment Py extends Base where
   a module-level function captures none.  `call` is its `apply`. -/
   reads insn mkClosure [(cs : list)] (code : Fn [*cs, Value, Value] failing) (name module : String)
     (*cells : cs) : Value
+  /-- A new, empty cell object: one per call of a function for each of its variables that a
+  nested function captures, and one per run of a comprehension that binds such a variable
+  (CPython's `MAKE_CELL`). -/
+  pure insn mkCell : CellObj
+  /-- The contents of the cell object `cell`, or `undef ""` if it is empty.  The read of a
+  variable checks it with `requireDefined`. -/
+  reads insn cellGet (cell : CellObj) : Value
+  /-- Store `value` in the cell object `cell`.  `value` is never unassigned: `del` is
+  `cellDel`. -/
+  insn cellSet (cell : CellObj) (value : Value) : Unit
+  /-- Empty the cell object `cell`: `del` of a captured variable, after its check, and the end of
+  an `except ... as` handler that binds one. -/
+  insn cellDel (cell : CellObj) : Unit
   /-- `obj.name`. -/
   calls insn attr (obj : Value) (name : String) (^err (exc : Value)) : Value
   /-- `obj.name = val`. -/

@@ -14,8 +14,8 @@ set_option autoImplicit false
 # The Lean types of Python's IR types
 
 `py.Value` is `Value`; `py.Completion` is the datatype that `#dyn_types` derives,
-`Py.Completion.Val`; a comprehension's accumulator (`py.ListAcc`, `py.SetAcc`, `py.DictAcc`) is
-its object in the store.
+`Py.Completion.Val`; a comprehension's accumulator (`py.ListAcc`, `py.SetAcc`, `py.DictAcc`) and a
+cell object (`py.CellObj`) are their objects in the store.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -37,9 +37,15 @@ public structure DictAcc where
   obj : Value
   deriving Repr, Inhabited
 
+/-- A cell object, which `mkCell` makes: its object in the store. -/
+public structure CellObj where
+  obj : Value
+  deriving Repr, Inhabited
+
 attribute [dyn_type Py.ListAcc] ListAcc
 attribute [dyn_type Py.SetAcc] SetAcc
 attribute [dyn_type Py.DictAcc] DictAcc
+attribute [dyn_type Py.CellObj] CellObj
 
 #dyn_types Py
 

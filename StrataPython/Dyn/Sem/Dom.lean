@@ -164,6 +164,8 @@ inductive ObjView (V : Type) where
   /-- A read-only view of a plain dict `d` (`allocMappingProxy`), the other kind of mappingproxy
   (`mappingProxy`). -/
   | dictProxy (d : V)
+  /-- A cell object: what is stored in it, `none` while it is empty. -/
+  | cell (contents : Option V)
 
 /-- A new object other than a container or an instance, with its final contents. -/
 inductive NewObj (V : Type) where
@@ -183,6 +185,7 @@ inductive NewObj (V : Type) where
   | member (owner : V) (name : String) (index : Nat)
   | mappingProxy (d owner : V)
   | dictProxy (d : V)
+  | cell (contents : Option V)
 
 /-- The built-in part of a new instance: none for an instance of a plain user class; else the
 state of the built-in type that its class derives from. -/
@@ -747,8 +750,8 @@ class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V whe
   funcSetAnnotations : V → V → m Unit
   /-- The `__dict__` of the object `v`, made empty first if it has none yet. -/
   objEnsureDict : V → m V
-  /-- Set the state of the property, `classmethod` or `staticmethod` `v` to `s`, an object of the
-  same kind. -/
+  /-- Set the state of the property, `classmethod`, `staticmethod` or cell object `v` to `s`, an
+  object of the same kind. -/
   stateSet : V → NewObj V → m Unit
   /-- Write a part of the state of the exception `e`. -/
   excSet : V → ExcPart V → m Unit

@@ -62,9 +62,10 @@ elab "#py_declared_effects" : command => do
 
 #py_declared_effects
 
-/-- The tags of Python's types whose values hold no ref: `Value` and the comprehensions'
-accumulators. -/
-def pyNoRef : List Ty := [PySem.T.py.Value, PySem.T.py.ListAcc, PySem.T.py.SetAcc, PySem.T.py.DictAcc]
+/-- The tags of Python's types whose values hold no ref: `Value`, the comprehensions' accumulators
+and `CellObj`. -/
+def pyNoRef : List Ty :=
+  [PySem.T.py.Value, PySem.T.py.ListAcc, PySem.T.py.SetAcc, PySem.T.py.DictAcc, PySem.T.py.CellObj]
 
 /-- The tags of `PyLang` in `PySem`. -/
 def pyTags (σ : Type) [Store σ] : @Tags σ _ ⟨PySem.interp σ⟩ :=
@@ -127,7 +128,7 @@ theorem argsOK_noRef (G : Typing) : {ts : List Ty} → (a : Args (PySem.interp R
     show G.AllValid (pyAcct t x)
     have ht := h t List.mem_cons_self
     simp only [pyNoRef, List.mem_cons, List.not_mem_nil, or_false] at ht
-    rcases ht with rfl | rfl | rfl | rfl <;> exact Typing.allValid_nil G
+    rcases ht with rfl | rfl | rfl | rfl | rfl <;> exact Typing.allValid_nil G
 
 /-- **Python's accounts have the laws that the rule monad relies on**, at every operation shape:
 a `Value` holds no ref, a call's closure and a new cell are the engine's, and each part of the

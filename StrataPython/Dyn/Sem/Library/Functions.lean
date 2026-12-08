@@ -113,7 +113,7 @@ def isCallable [PyReads m V] (v : V) : m Bool := do
     | some .inst => return (← lookupType (← PyReads.classOf v) "__call__").isSome
     | some (.iter _) | some (.module ..) | some (.property ..) | some (.classmethod _)
     | some (.super ..) | some (.mappingProxy ..) | some (.dictProxy _) | some (.member ..)
-    | some (.exc _) =>
+    | some (.exc _) | some (.cell _) =>
       return (← lookupType (← PyReads.classOf v) "__call__").isSome
     | some (.opaque ..) => PyPure.gap "callable() of this object is not modelled yet"
     | none =>

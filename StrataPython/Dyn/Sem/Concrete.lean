@@ -1660,6 +1660,7 @@ def newPayload (id : ObjId) : NewObj Value → Option PayloadData
   | .member o n i => some (.member o n i)
   | .mappingProxy d o => some (.mappingProxy d o)
   | .dictProxy d => some (.dictProxy d)
+  | .cell c => some (.cell c)
   | .iter it => some (.iter it none)
 
 /-- A new object of the class `cls` with the contents `o`. -/
@@ -1693,6 +1694,7 @@ def viewOf : PayloadData → ObjView Value
   | .member o n i => .member o n i
   | .mappingProxy d o => .mappingProxy d o
   | .dictProxy d => .dictProxy d
+  | .cell c => .cell c
   | _ => .inst
 
 /-- What the store object `o` is, other than a container; a translated function shows its name
@@ -1814,24 +1816,26 @@ def funcSetAnnotations (f : Value) (a : Value) : PyM σ .writes true Unit :=
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a function that is not an object"
 
-/-- The payload `p` with the state `s` written, where `p` is a property, `classmethod` or
-`staticmethod` and `s` is of its kind; `p` as it is otherwise, so that the write keeps every other
+/-- The payload `p` with the state `s` written, where `p` is a property, `classmethod`,
+`staticmethod` or cell object and `s` is of its kind; `p` as it is otherwise, so that the write keeps every other
 payload, whatever the world it runs on. -/
 def stateWrite (s : NewObj Value) (p : ObjPayload σ) : ObjPayload σ :=
   match p, s with
   | .property .., .property a b c d => .property a b c d
   | .classmethod _, .classmethod f => .classmethod f
   | .staticmethod _, .staticmethod f => .staticmethod f
+  | .cell _, .cell c => .cell c
   | p, _ => p
 
-/-- Set the state of the property, `classmethod` or `staticmethod` `v` to `s`, of the same kind;
+/-- Set the state of the property, `classmethod`, `staticmethod` or cell object `v` to `s`, of the
+same kind;
 a model invariant (`PyM.failure`) for any other kind. -/
 def stateSet (v : Value) (s : NewObj Value) : PyM σ .writes true Unit := do
   let .obj id := v | PyM.failure "an object's state for a value that is not an object"
   let some o ← (objGet id).lift (by decide) | PyM.failure s!"object {id} does not exist"
   match o.payload, s with
   | .property .., .property .. | .classmethod _, .classmethod _
-  | .staticmethod _, .staticmethod _ =>
+  | .staticmethod _, .staticmethod _ | .cell _, .cell _ =>
     modifyPayload id (stateWrite s) (by
       intro p l hl
       unfold stateWrite at hl
