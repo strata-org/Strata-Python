@@ -1,0 +1,27 @@
+module
+  A: local (assigned, referenced)
+  X: local (assigned)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  print: global implicit (referenced)
+  C: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+  class X
+    f: local (assigned)
+    function X.f
+      params: self
+      self: local (parameter)
+  class Meta
+    mro: local (assigned)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      A: global implicit (referenced)
+      X: global implicit (referenced)
+      object: global implicit (referenced)
+  class C
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

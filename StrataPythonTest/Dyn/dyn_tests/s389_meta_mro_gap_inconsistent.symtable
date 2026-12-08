@@ -1,0 +1,19 @@
+module top
+  C: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  X: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class X
+  class Y
+  class Meta
+    mro: local (assigned)
+    function mro
+      X: global implicit (referenced)
+      Y: global implicit (referenced)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+  class C
+qualnames: C, Meta, Meta.mro, X, Y

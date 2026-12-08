@@ -1,0 +1,11 @@
+--- stdout 51
+TypeError iter() returned non-iterator of type 'C'
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

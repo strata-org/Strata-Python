@@ -1,0 +1,14 @@
+--- stdout 29
+RuntimeError no mro
+1
+7 True
+
+--- outcome
+ok
+--- globals
+F = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+calls = ['C', 'C', 'C', 'C', 'C', 'C', 'C']
+escaped = [<class 'C'>, <class 'C'>, <class 'C'>, <class 'C'>, <class 'C'>, <class 'C'>, <class 'C'>]

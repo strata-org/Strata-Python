@@ -1,0 +1,23 @@
+module
+  B: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  next: global implicit (referenced)
+  len: global implicit (referenced)
+  class B
+    __len__: local (assigned)
+    function B.__len__
+      params: self
+      self: local (parameter)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+      lambda M.mro.<locals>.<lambda>
+        params: self
+        self: local (parameter)
+  class C

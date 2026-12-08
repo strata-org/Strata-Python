@@ -4153,7 +4153,8 @@ is recorded as caught.
   that duty of each class: where a run's model modules list SDK classes, two listed class keys do
   not denote one SDK class object (no key re-exports another's class). A class with a base other
   than `object` is refused.
-- Classes: `__build_class__` and `type.__new__`, with the metaclass, the MRO by C3, `__slots__`,
+- Classes: `__build_class__` and `type.__new__`, with the metaclass, the MRO by C3 or by the
+  metaclass's own `mro()` (a result in a form that the model doesn't support stops with a gap), `__slots__`,
   `__set_name__` and `__init_subclass__`; instances made by `object.__new__`; `super`,
   `property`, `classmethod`, `staticmethod` and `isinstance`. A write or a deletion of a class's
   `__new__` after its creation stops with a gap: it changes the class's `tp_new` by rules that
@@ -4563,17 +4564,24 @@ raises nothing and stops with no gap (an ASCII identifier, not `__weakref__`, an
 after another one or when the best base gives a dict), and every other item runs the loop's full
 step, so the same item raises or stops with a gap.
 An instance's slot values are made by `Prim.slotValues`, which compiles to a loop. C3's numbering
-of the classes (`c3Tail`) finds a class among the classes numbered so far with the record's
+of the classes (`c3Order`) finds a class among the classes numbered so far with the record's
 `segFirstFalseIdxA` and `PyPure.identicalFast?`, and numbers the classes of each base's MRO and the
 bases with `segFoldA`; a base that is not in its own MRO stops with a gap, so its step is never
 taken by the fold's loop. A class with one base takes its base's MRO without numbering it; only a
 class with two or more bases is numbered. So a class with 100,000 `__slots__` and an instance of
-it, a chain of 999 classes (the longest that the model follows), a class with 300 bases, and a
+it, a chain of 999 classes (the longest whose instance the model makes), a class with 300 bases, and a
 class with two bases whose first base ends a chain of 300 classes run within 8 MB of native stack.
 SemScaleTest runs the class with 100,000 slots, the four errors of an item of `__slots__` after
 50,000 names, a chain of 300 classes, the class with 300 bases and the class with two bases with
 8 MB, and the chain of 999 classes when `SEM_SCALE` is set. The numbering still takes time
 quadratic in the length of the MRO for each class statement with two or more bases.
+For each class of a metaclass's own `mro()` result, the layout check walks the chain of bases of the
+class that `mro()` is called on when that class has slots of its own, and else scans the MRO of that
+class's solid base, as CPython's check does. So it takes time linear in the length of the MRO when
+the solid base is `object`, as in the SemScaleTest program described next, and quadratic when that class or its solid
+base is a class with slots at the end of a long chain. SemScaleTest runs a class whose metaclass's `mro()` returns
+`super().mro()` after three `issubclass` checks on the class, at the end of a chain of 1,500
+classes.
 
 Other loops of the rules over a large value, whose steps make no request, may still use native
 stack for each member and overflow 8 MB, e.g. a loop over the MRO that the call `C()` runs when

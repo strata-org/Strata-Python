@@ -1,0 +1,12 @@
+--- stdout 36
+5 A.f 6 ['C', 'int', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>

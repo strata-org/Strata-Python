@@ -1,0 +1,22 @@
+--- stdout 368
+TypeError type MRO must not be empty
+TypeError type MRO must not be empty
+TypeError 'int' object is not iterable
+TypeError 'NoneType' object is not iterable
+TypeError mro() returned a non-class ('int')
+TypeError mro() returned base with unsuitable layout ('int')
+ValueError no mro
+made ['C', 'A', 'object']
+TypeError 'NoneType' object is not callable
+C True True True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M2 = <class 'M2'>
+__doc__ = None
+__name__ = '__main__'
+escaped = [<class 'make.<locals>.C'>, <class 'make.<locals>.C'>, <class 'make.<locals>.C'>, <class 'make.<locals>.C'>, <class 'make.<locals>.C'>, <class 'make.<locals>.C'>, <class 'make.<locals>.C'>, <class 'make.<locals>.C'>]
+f = <class 'make.<locals>.C'>
+make = <function object>

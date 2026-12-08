@@ -1,0 +1,20 @@
+module top
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function mro
+      M: global implicit (referenced)
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+      property: global implicit (referenced)
+      type: global implicit (referenced)
+      function lambda
+        c: local (parameter)
+        print: global implicit (referenced)
+        function lambda
+  class C
+qualnames: C, M, M.mro, M.mro.<locals>.<lambda>, M.mro.<locals>.<lambda>.<locals>.<lambda>

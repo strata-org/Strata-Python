@@ -84,7 +84,8 @@ structure ClassData (V : Type) where
   mro : ClassMro V
   /-- Its namespace: a dict, which no rule hands to Python code. -/
   ns : V
-  /-- Its solid base; `None` for a class with slots of its own, which is its own solid base. -/
+  /-- Its solid base; `None` when the class is its own solid base: a class with slots of its own, or a
+  C type that a piece makes. -/
   solidBase : V
   instanceDict : Bool := true
   slots : Array String := #[]
@@ -172,7 +173,9 @@ inductive ObjView (V : Type) where
   | classmethod (f : Option V)
   /-- A `staticmethod` with its callable; `none` until `__init__` sets it. -/
   | staticmethod (f : Option V)
-  | super (thisType obj : V)
+  /-- A `super` object: its type argument, its object, and its start type, whose MRO it searches
+  after `thisType` (CPython's `su_obj_type`, which `supercheck` gives when it is made). -/
+  | super (thisType obj start : V)
   | opaque (tag : String) (state : Array V)
   /-- The descriptor of slot `index` of the class `owner`. -/
   | member (owner : V) (name : String) (index : Nat)
@@ -199,7 +202,9 @@ inductive NewObj (V : Type) where
   | classmethod (f : Option V)
   /-- A `staticmethod` with its callable; `none` until `__init__` sets it. -/
   | staticmethod (f : Option V)
-  | super (thisType obj : V)
+  /-- A `super` object: its type argument, its object, and its start type, whose MRO it searches
+  after `thisType` (CPython's `su_obj_type`, which `supercheck` gives when it is made). -/
+  | super (thisType obj start : V)
   | opaque (tag : String) (state : Array V)
   | member (owner : V) (name : String) (index : Nat)
   | mappingProxy (d owner : V)

@@ -1,0 +1,21 @@
+module top
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  len: global implicit (referenced)
+  next: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class B
+    __len__: local (assigned)
+    function __len__
+      self: local (parameter)
+  class M
+    mro: local (assigned)
+    function mro
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+      function lambda
+        self: local (parameter)
+  class C
+qualnames: B, B.__len__, C, M, M.mro, M.mro.<locals>.<lambda>

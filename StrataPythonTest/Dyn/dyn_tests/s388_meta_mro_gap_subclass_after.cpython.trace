@@ -1,0 +1,13 @@
+--- stdout 32
+start
+['C', 'A', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

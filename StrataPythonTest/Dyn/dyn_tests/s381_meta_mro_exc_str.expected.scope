@@ -1,0 +1,31 @@
+module
+  Mix: local (assigned, referenced)
+  BaseException: global implicit (referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class Mix
+    __str__: local (assigned)
+    function Mix.__str__
+      params: self
+      self: local (parameter)
+  class M (needs __class__ cell)
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      Exception: global implicit (referenced)
+      Mix: global implicit (referenced)
+      BaseException: global implicit (referenced)
+      object: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class E
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

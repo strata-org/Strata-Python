@@ -35,7 +35,7 @@ with `find?`.  At the rule monad each is a plain monadic loop over the entries (
 The loops of a class statement over the items of `__slots__` and over the classes of the bases'
 MROs run through the same fold, and the search for a class's position through the record's
 `segFirstFalseIdxA`.  At the rule monad each is a `for` loop: `slotNames_eq` (`typeNew`),
-`indexOf_eq`, and `c3Ids_eq` and `c3BaseIds_eq` (`c3Tail`).  By `indexOf_of_fast`, where
+`indexOf_eq`, and `c3Ids_eq` and `c3BaseIds_eq` (`c3Order`).  By `indexOf_of_fast`, where
 `indexOfFast?` answers, `indexOf` gives that answer with no request.
 -/
 
@@ -718,7 +718,7 @@ theorem strEntries_eq {e : Level} {fr : Bool} [Level.AtLeast .reads e] (d : Valu
 
 `typeNew`'s loop over the items of `__slots__` runs through the record's fold `segFoldA`, whose
 fast step answers only for an item that the record knows without a request to be exactly a `str`
-on which the loop's full step raises nothing and stops with no gap.  `c3Tail` finds a class's
+on which the loop's full step raises nothing and stops with no gap.  `c3Order` finds a class's
 position by the record's search `segFirstFalseIdxA` (`indexOf`), which takes the classes whose
 identity it knows without a request with a loop, and numbers the classes of each base's MRO and the
 bases by folds whose fast steps answer only when that search does, and, for a base, when it finds
@@ -819,7 +819,7 @@ theorem indexOf_of_fast {e : Level} {fr : Bool} (x : Value) (xs : Array Value) (
   rw [PyPure.segFirstFalseIdxA_eq _ _ _ (notIdenticalAt_of_fast x xs)]
   exact firstFalseIdx_of_fast _ _ (notIdenticalAt_of_fast x xs) xs.size r xs.size 0 h
 
-/-- At the rule monad, `c3Tail`'s fold over the classes of a base's MRO is the `for` loop that
+/-- At the rule monad, `c3Order`'s fold over the classes of a base's MRO is the `for` loop that
 numbers each class by its position among the classes `classes₀` and those it adds; its search
 `indexOf` is a `for` loop by `indexOf_eq`. -/
 theorem c3Ids_eq {e : Level} {fr : Bool} (classes₀ mro : Array Value) :
@@ -856,7 +856,7 @@ theorem c3Ids_eq {e : Level} {fr : Bool} (classes₀ mro : Array Value) :
       rw [indexOf_of_fast _ _ _ hi, pure_bind]
     · cases hb
 
-/-- At the rule monad, `c3Tail`'s fold over the bases is the `for` loop that numbers each base by
+/-- At the rule monad, `c3Order`'s fold over the bases is the `for` loop that numbers each base by
 its position among `classes`, and stops with a gap at the first base that isn't there; its search
 `indexOf` is a `for` loop by `indexOf_eq`. -/
 theorem c3BaseIds_eq {e : Level} {fr : Bool} (classes bases : Array Value) :

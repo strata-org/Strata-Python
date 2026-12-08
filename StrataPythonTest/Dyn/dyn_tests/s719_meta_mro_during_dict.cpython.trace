@@ -1,0 +1,16 @@
+--- stdout 100
+('slot in dict', 'KeyError', "'s'")
+('y in dict', 2)
+('__dict__ in dict', 'KeyError', "'__dict__'")
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+look = <function object>
+s = ('__dict__ in dict', 'KeyError', "'__dict__'")
+seen = [('slot in dict', 'KeyError', "'s'"), ('y in dict', 2), ('__dict__ in dict', 'KeyError', "'__dict__'")]

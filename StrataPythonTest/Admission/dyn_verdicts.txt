@@ -792,8 +792,31 @@ s369_sym_hash_member_second | reject | unmodelled-dunder
 s36_rich_twice | reject | global-nonlocal, unmodelled-builtin, user-equality
 s370_long_class_name_write | admit
 s372_type_mro | reject | computed-base, dynamic-code, identity, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s373_meta_mro_reorder | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder
+s374_meta_mro_super | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder, unmodelled-member
+s375_meta_mro_during | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s376_meta_mro_errors | reject | class-body, computed-base, dynamic-code, metaclass, nested-class, unmodelled-builtin, unmodelled-dunder
+s377_meta_mro_forms | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-builtin, unmodelled-dunder
+s378_meta_mro_tpnew | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s379_meta_mro_super_start | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s37_rich_once | reject | global-nonlocal, unmodelled-builtin, user-equality
+s380_meta_mro_object_first | reject | computed-base, dynamic-code, identity, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s381_meta_mro_exc_str | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s382_meta_mro_exc_str_builtin_first | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s383_meta_mro_plain_before_builtin | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s384_meta_mro_slot_written | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s385_meta_mro_gap_not_first | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder
+s386_meta_mro_gap_added | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder
+s387_meta_mro_gap_fixed_moved | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder
+s388_meta_mro_gap_subclass_after | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder
+s389_meta_mro_gap_inconsistent | reject | class-creation, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder
 s38_seq_order_raw | admit
+s390_meta_mro_gap_failed_lookup | reject | class-body, computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
+s391_meta_mro_gap_failed_write | reject | computed-base, dynamic-code, metaclass, nested-class, rigid-shapes, unmodelled-dunder
+s392_meta_mro_gap_super_reinit | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s393_meta_mro_gap_rebind_get | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s394_meta_mro_gap_failed_base | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-member
+s395_meta_mro_gap_long_name | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-builtin
 s39_len_overflow | admit
 s40_len_index | admit
 s41_list_in_mutation | reject | slice, user-equality
@@ -805,6 +828,10 @@ s46_super_class | reject | identity, unmodelled-builtin, unmodelled-dunder
 s47_set_only_descr | reject | class-body, rigid-shapes, unmodelled-dunder
 s48_dict_assign | reject | rigid-shapes
 s49_meta_property_set | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-member
+s506_meta_mro_ctype_layout | reject | computed-base, dynamic-code, metaclass, nested-class, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s507_meta_mro_implicit_weakref | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder, unmodelled-member
+s508_meta_mro_implicit_dict_super | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-member
+s509_meta_mro_implicit_failed | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
 s50_meta_data_descr | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s51_meta_prepare | reject | computed-base, dynamic-code, metaclass
 s52_type_ns_copy | reject | dynamic-code
@@ -845,12 +872,22 @@ s67_property_setter | reject | rigid-shapes
 s68_mro_override | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin
 s69_del_unset_slot | reject | rigid-shapes
 s70_set_nonslot | admit
+s719_meta_mro_during_dict | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s71_hash_eq_none | reject | user-equality
 s72_ne_once | reject | global-nonlocal, user-equality
 s73_lt_count | reject | global-nonlocal, unmodelled-builtin
+s740_meta_mro_write_weakref | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder, unmodelled-member
+s741_meta_mro_del_weakref | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s74_getattr_side | reject | global-nonlocal, mro-bypass
 s75_init_subclass_explicit | reject | unmodelled-dunder
 s76_eq_list_member_user | reject | global-nonlocal, unmodelled-builtin, user-equality
+s770_meta_mro_del_next_base | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s771_meta_mro_del_body_next | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s772_meta_mro_del_next_outer | reject | computed-base, dynamic-code, metaclass, nested-class, rigid-shapes, unmodelled-dunder, unmodelled-member
+s773_meta_mro_del_next_result_iter | reject | computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s774_meta_mro_write_next_del_len | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s775_meta_mro_del_next_missing | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s776_meta_mro_del_base_next | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s77_depth_margin_600 | reject | rigid-shapes
 s78_depth_margin_850 | reject | rigid-shapes
 s79_nokeys_850 | reject | rigid-shapes

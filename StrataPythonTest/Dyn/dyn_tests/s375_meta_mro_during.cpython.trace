@@ -1,0 +1,38 @@
+--- stdout 530
+('name', 'C')
+('qualname', 'C')
+('bases', ['A', 'B'])
+('mro is None', True)
+('doc', 'meta doc')
+('module', '__main__')
+('sub A', True)
+('sub P', True)
+('sub Q', False)
+('sub B', False)
+('sub object', True)
+('x', 'AttributeError', "type object 'C' has no attribute 'x'")
+('f', 'AttributeError', "type object 'C' has no attribute 'f'")
+('y', 'AttributeError', "type object 'C' has no attribute 'y'")
+('mro bound', 'mro')
+('type.mro', ['C', 'A', 'P', 'Q', 'B', 'object'])
+after True True False member_descriptor
+[(False, True)] True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+EG = <class 'EG'>
+EG2 = <class 'EG2'>
+Meta = <class 'Meta'>
+Meta2 = <class 'Meta2'>
+P = <class 'P'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'
+look = <function object>
+s = ('type.mro', ['C', 'A', 'P', 'Q', 'B', 'object'])
+seen = [('name', 'C'), ('qualname', 'C'), ('bases', ['A', 'B']), ('mro is None', True), ('doc', 'meta doc'), ('module', '__main__'), ('sub A', True), ('sub P', True), ('sub Q', False), ('sub B', False), ('sub object', True), ('x', 'AttributeError', "type object 'C' has no attribute 'x'"), ('f', 'AttributeError', "type object 'C' has no attribute 'f'"), ('y', 'AttributeError', "type object 'C' has no attribute 'y'"), ('mro bound', 'mro'), ('type.mro', ['C', 'A', 'P', 'Q', 'B', 'object'])]
+seen2 = [(False, True)]

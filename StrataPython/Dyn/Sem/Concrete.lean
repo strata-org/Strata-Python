@@ -1772,7 +1772,7 @@ def newPayload : NewObj Value → Option PayloadData
   | .property a b c d => some (.property a b c d)
   | .classmethod f => some (.classmethod f)
   | .staticmethod f => some (.staticmethod f)
-  | .super t o => some (.super t o)
+  | .super t o s => some (.super t o s)
   | .opaque t st => some (.opaque t st)
   | .member o n i => some (.member o n i)
   | .mappingProxy d o => some (.mappingProxy d o)
@@ -1807,7 +1807,7 @@ def viewOf : PayloadData → ObjView Value
   | .property a b c d => .property a b c d
   | .classmethod f => .classmethod f
   | .staticmethod f => .staticmethod f
-  | .super t o => .super t o
+  | .super t o s => .super t o s
   | .opaque t st => .opaque t st
   | .member o n i => .member o n i
   | .mappingProxy d o => .mappingProxy d o

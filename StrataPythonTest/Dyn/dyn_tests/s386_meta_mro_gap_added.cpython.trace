@@ -1,0 +1,13 @@
+--- stdout 37
+before
+['C', 'A', 'X', 'object'] X.f
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+Meta = <class 'Meta'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,30 @@
+module
+  A: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  int: global implicit (referenced)
+  c: local (assigned, referenced)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class M (needs __class__ cell)
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      int: global implicit (referenced)
+      A: global implicit (referenced)
+      object: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class C
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

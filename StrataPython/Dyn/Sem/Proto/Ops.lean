@@ -372,8 +372,8 @@ def isPlainUser [PyReads m V] (v : V) : m Bool := do
   | some cd =>
     match ← PyPure.immView cd.solidBase with
     | some (.builtin b) => return b == .object
-    -- A class with slots of its own is its own solid base: the first built-in type of its MRO
-    -- decides.
+    -- A class with slots of its own, or a C type that a piece makes, is its own solid base: the
+    -- first built-in type of its MRO decides.
     | _ =>
       let some mro ← mroOf t | return false
       for c in mro do

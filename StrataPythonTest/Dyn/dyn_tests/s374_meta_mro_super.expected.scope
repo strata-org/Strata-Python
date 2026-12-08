@@ -1,0 +1,56 @@
+module
+  calls: local (assigned, referenced)
+  P: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  D: local (assigned)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  E: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  class P
+    g: local (assigned)
+    function P.g
+      params: self
+      self: local (parameter)
+  class Q
+    g: local (assigned)
+    __init_subclass__: local (assigned)
+    function Q.g
+      params: self
+      self: local (parameter)
+    function Q.__init_subclass__
+      params: cls, **kw
+      cls: local (parameter, referenced)
+      kw: local (parameter)
+      calls: global implicit (referenced)
+  class D
+    __set_name__: local (assigned)
+    function D.__set_name__
+      params: self, owner, name
+      self: local (parameter)
+      owner: local (parameter, referenced)
+      name: local (parameter, referenced)
+      calls: global implicit (referenced)
+  class Meta (needs __class__ cell)
+    mro: local (assigned)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      calls: global implicit (referenced)
+      m: local (assigned, referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class C
+    d: local (assigned)
+    D: global implicit (referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  class E
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

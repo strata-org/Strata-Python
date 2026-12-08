@@ -1,0 +1,378 @@
+module s719_meta_mro_during_dict {
+  func @|s719_meta_mro_during_dict.<module>|() -> base.Except(py.Value, py.Value) {
+    #[py.loops = [{head = "head.0", done = "done.0"}]]
+
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s719_meta_mro_during_dict")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %list.0 : py.Value = py.mkList
+      %seen.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "seen")
+      %set.2 : base.Unit = base.refSet[py.Value](%seen.cell.0, %list.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@s719_meta_mro_during_dict.look, "look", "s719_meta_mro_during_dict")
+      %look.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "look")
+      %set.3 : base.Unit = base.refSet[py.Value](%look.cell.0, %clo.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s719_meta_mro_during_dict.A.<body>|, "<body>", "s719_meta_mro_during_dict")
+      %str.1 : py.Value = py.strLit("A")
+      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "A")
+      %set.4 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %__class__.0 : py.Value = py.undef("__class__")
+      %__class__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.0)
+      %clo.2 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s719_meta_mro_during_dict.Meta.<body>|, "<body>", "s719_meta_mro_during_dict", %__class__.cell.0)
+      %str.2 : py.Value = py.strLit("Meta")
+      %type.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "type") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.2, %str.2, %type.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %Meta.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %set.5 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %Meta.0)
+      %Meta.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "Meta")
+      %set.6 : base.Unit = base.refSet[py.Value](%Meta.cell.0, %Meta.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s719_meta_mro_during_dict.C.<body>|, "<body>", "s719_meta_mro_during_dict")
+      %str.3 : py.Value = py.strLit("C")
+      %A.1 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "A") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.3, %str.3, %A.1)
+      %str.4 : py.Value = py.strLit("metaclass")
+      %Meta.1 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "Meta") ^propagate.0()
+      %kwargs.2 : py.Value = py.mkKwargs(%str.4, %Meta.1)
+      %C.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "C")
+      %set.7 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %seen.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "seen") ^propagate.0()
+      %iter.0 : py.Value = py.getIter(%seen.0) ^propagate.0()
+      jump ^head.0()
+    head.0():
+      %item.0 : py.Value = py.next(%iter.0) ^stop.0()
+      %s.cell.0 : base.Ref(py.Value) = py.globalCell("s719_meta_mro_during_dict", "s")
+      %set.8 : base.Unit = base.refSet[py.Value](%s.cell.0, %item.0)
+      %print.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "print") ^raised.0()
+      %s.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "s") ^raised.0()
+      %tuple.3 : py.Value = py.mkTuple(%s.0)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^raised.0()
+      jump ^head.0()
+    stop.0(%exc.0 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.0)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.0)
+    normal.0():
+      %comp.0 : py.Completion = py.completionNormal
+      jump ^done.0(%comp.0)
+    raised.0(%exc.1 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.1)
+      jump ^done.0(%comp.1)
+    done.0(%comp.2 : py.Completion):
+      py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
+    unreachable.0(%val.0 : py.Value):
+      unreachable
+    unreachable.1():
+      unreachable
+    unreachable.2():
+      unreachable
+    exit.0():
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.2 : py.Value):
+      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%exc.3)
+  }
+  func @s719_meta_mro_during_dict.look(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %label.0 : py.Value = py.undef("label")
+      %label.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%label.0)
+      %f.0 : py.Value = py.undef("f")
+      %f.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%f.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %label.1 : py.Value = py.undef("label")
+      %f.1 : py.Value = py.undef("f")
+      %defaults.0 : py.Value = py.mkTuple(%label.1, %f.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "look", 0, 2, false, false, "label", "f") ^propagate.0()
+      %label.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %f.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %seen.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "seen") ^catch.0()
+      %append.0 : py.Value = py.attr(%seen.0, "append") ^catch.0()
+      %label.4 : py.Value = py.requireDefined(%label.2, "label", "UnboundLocalError", "cannot access local variable 'label' where it is not associated with a value") ^catch.0()
+      %f.4 : py.Value = py.requireDefined(%f.2, "f", "UnboundLocalError", "cannot access local variable 'f' where it is not associated with a value") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.4, %tuple.0, %kwargs.1) ^catch.0()
+      %tuple.1 : py.Value = py.mkTuple(%label.4, %call.0)
+      %tuple.2 : py.Value = py.mkTuple(%tuple.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%append.0, %tuple.2, %kwargs.2) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %Exception.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "Exception") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %Exception.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %seen.1 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "seen") ^clear.0()
+      %append.1 : py.Value = py.attr(%seen.1, "append") ^clear.0()
+      %label.6 : py.Value = py.requireDefined(%label.2, "label", "UnboundLocalError", "cannot access local variable 'label' where it is not associated with a value") ^clear.0()
+      %type.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "type") ^clear.0()
+      %e.6 : py.Value = py.requireDefined(%exc.0, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.3 : py.Value = py.mkTuple(%e.6)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%type.0, %tuple.3, %kwargs.3) ^clear.0()
+      %__name__.0 : py.Value = py.attr(%call.2, "__name__") ^clear.0()
+      %str.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "str") ^clear.0()
+      %e.9 : py.Value = py.requireDefined(%exc.0, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.4 : py.Value = py.mkTuple(%e.9)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%str.0, %tuple.4, %kwargs.4) ^clear.0()
+      %tuple.5 : py.Value = py.mkTuple(%label.6, %__name__.0, %call.3)
+      %tuple.6 : py.Value = py.mkTuple(%tuple.5)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%append.1, %tuple.6, %kwargs.5) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.10 : py.Value = py.undef("e")
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.11 : py.Value = py.undef("e")
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|s719_meta_mro_during_dict.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = 1}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s719_meta_mro_during_dict.Meta.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "mro", binding = "def"}]]
+
+    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Meta")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s719_meta_mro_during_dict.Meta.mro, "mro", "s719_meta_mro_during_dict", %__class__.cell.0)
+      %str.4 : py.Value = py.strLit("mro")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__class__.0 : py.Value = py.undef(".class being created")
+      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s719_meta_mro_during_dict.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["A"]]
+    #[py.keywords = [{name = "metaclass", value = "Meta"}]]
+    #[py.fields = []]
+    #[py.slots = [{value = {tuple = [{str = "s"}]}}]]
+    #[py.bindings = [{name = "y", value = 2}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("s")
+      %tuple.0 : py.Value = py.mkTuple(%str.4)
+      %str.5 : py.Value = py.strLit("__slots__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %tuple.0) ^propagate.0()
+      %int.1 : py.Value = py.intLit(2)
+      %str.6 : py.Value = py.strLit("y")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s719_meta_mro_during_dict.Meta.mro(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.cell.0 : py.CellObj = py.mkCell
+      %cls.0 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.0)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Meta.mro", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%cls.cell.0, %cls.1)
+      jump ^start.0()
+    start.0():
+      %cls.2 : py.Value = py.cellGet(%cls.cell.0)
+      %cls.3 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%cls.3, "__name__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("C")
+      %eq.0 : py.Value = py.eq(%__name__.0, %str.0) ^propagate.0()
+      %cond.0 : base.Bool = py.truthy(%eq.0) ^propagate.0()
+      branch(%cond.0) ^then.0() ^else.0()
+    then.0():
+      %look.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "look") ^propagate.0()
+      %str.1 : py.Value = py.strLit("slot in dict")
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|s719_meta_mro_during_dict.Meta.mro.<lambda>|, "<lambda>", "s719_meta_mro_during_dict", %cls.cell.0)
+      %tuple.0 : py.Value = py.mkTuple(%str.1, %clo.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%look.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %look.1 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "look") ^propagate.0()
+      %str.2 : py.Value = py.strLit("y in dict")
+      %clo.1 : py.Value = py.mkClosure[[py.CellObj]](@|s719_meta_mro_during_dict.Meta.mro.<lambda>.1|, "<lambda>", "s719_meta_mro_during_dict", %cls.cell.0)
+      %tuple.1 : py.Value = py.mkTuple(%str.2, %clo.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%look.1, %tuple.1, %kwargs.2) ^propagate.0()
+      %look.2 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "look") ^propagate.0()
+      %str.3 : py.Value = py.strLit("__dict__ in dict")
+      %clo.2 : py.Value = py.mkClosure[[py.CellObj]](@|s719_meta_mro_during_dict.Meta.mro.<lambda>.2|, "<lambda>", "s719_meta_mro_during_dict", %cls.cell.0)
+      %tuple.2 : py.Value = py.mkTuple(%str.3, %clo.2)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%look.2, %tuple.2, %kwargs.3) ^propagate.0()
+      jump ^join.0()
+    else.0():
+      jump ^join.0()
+    join.0():
+      %super.0 : py.Value = py.loadGlobal("s719_meta_mro_during_dict", "super") ^propagate.0()
+      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %cls.4 : py.Value = py.cellGet(%cls.cell.0)
+      %cls.5 : py.Value = py.requireDefined(%cls.4, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.1, %cls.5)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.4) ^propagate.0()
+      %mro.0 : py.Value = py.attr(%super.1, "mro") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%mro.0, %tuple.3, %kwargs.5) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.3)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s719_meta_mro_during_dict.Meta.mro.<lambda>|(%cls.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%cls.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Meta.mro.<locals>.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %cls.0 : py.Value = py.cellGet(%cls.cell.0)
+      %cls.1 : py.Value = py.requireDefined(%cls.0, "cls", "NameError", "cannot access free variable 'cls' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %__dict__.0 : py.Value = py.attr(%cls.1, "__dict__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("s")
+      %item.0 : py.Value = py.getItem(%__dict__.0, %str.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s719_meta_mro_during_dict.Meta.mro.<lambda>.1|(%cls.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%cls.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Meta.mro.<locals>.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %cls.0 : py.Value = py.cellGet(%cls.cell.0)
+      %cls.1 : py.Value = py.requireDefined(%cls.0, "cls", "NameError", "cannot access free variable 'cls' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %__dict__.0 : py.Value = py.attr(%cls.1, "__dict__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("y")
+      %item.0 : py.Value = py.getItem(%__dict__.0, %str.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s719_meta_mro_during_dict.Meta.mro.<lambda>.2|(%cls.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%cls.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Meta.mro.<locals>.<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %cls.0 : py.Value = py.cellGet(%cls.cell.0)
+      %cls.1 : py.Value = py.requireDefined(%cls.0, "cls", "NameError", "cannot access free variable 'cls' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %__dict__.0 : py.Value = py.attr(%cls.1, "__dict__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("__dict__")
+      %item.0 : py.Value = py.getItem(%__dict__.0, %str.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%item.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

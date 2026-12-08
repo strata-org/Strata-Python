@@ -1,0 +1,61 @@
+module top
+  A: local (assigned, referenced)
+  D: local (assigned)
+  Exception: global implicit (referenced)
+  M2: local (assigned, referenced)
+  e: local (assigned, referenced)
+  escaped: local (assigned, referenced)
+  f: local (assigned, referenced)
+  issubclass: global implicit (referenced)
+  make: local (assigned, referenced)
+  object: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+  function make
+    A: global implicit (referenced)
+    C: local (assigned, referenced)
+    Exception: global implicit (referenced)
+    Meta: local (assigned, referenced)
+    e: local (assigned, referenced)
+    k: local (assigned, referenced, comp_iter)
+    print: global implicit (referenced)
+    result: cell (parameter)
+    type: global implicit (referenced)
+    class Meta
+      mro: local (assigned)
+      result: free
+      function mro
+        Exception: global implicit (referenced)
+        cls: local (parameter, referenced)
+        escaped: global implicit (referenced)
+        isinstance: global implicit (referenced)
+        r: local (assigned, referenced)
+        result: free (referenced)
+    class C
+  function lambda
+    c: local (parameter)
+  function lambda
+    c: local (parameter)
+  function lambda
+    c: local (parameter)
+  function lambda
+    c: local (parameter)
+  function lambda
+    c: local (parameter, referenced)
+    object: global implicit (referenced)
+  function lambda
+    c: local (parameter, referenced)
+    int: global implicit (referenced)
+    object: global implicit (referenced)
+  function lambda
+    ValueError: global implicit (referenced)
+    c: local (parameter)
+  function lambda
+    A: global implicit (referenced)
+    c: local (parameter, referenced)
+    object: global implicit (referenced)
+  class M2
+    mro: local (assigned)
+  class D
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, A, D, M2, make, make.<locals>.C, make.<locals>.Meta, make.<locals>.Meta.mro

@@ -1,0 +1,14 @@
+--- stdout 154
+['C2', 'B2', 'Q', 'dict', 'object']
+TypeError object.__new__(C2) is not safe, use B2.__new__()
+TypeError object.__new__(C2) is not safe, use B2.__new__()
+
+--- outcome
+ok
+--- globals
+B2 = <class 'B2'>
+C2 = <class 'C2'>
+M2 = <class 'M2'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'

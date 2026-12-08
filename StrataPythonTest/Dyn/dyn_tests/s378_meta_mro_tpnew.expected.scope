@@ -1,0 +1,34 @@
+module
+  Q: local (assigned, referenced)
+  B2: local (assigned, referenced)
+  dict: global implicit (referenced)
+  M2: local (assigned, referenced)
+  type: global implicit (referenced)
+  C2: local (assigned, referenced)
+  print: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  object: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class Q
+    __new__: local (assigned)
+    function Q.__new__
+      params: c, *a
+      c: local (parameter, referenced)
+      a: local (parameter)
+      object: global implicit (referenced)
+  class B2
+  class M2
+    mro: local (assigned)
+    function M2.mro
+      params: cls
+      cls: local (parameter, referenced)
+      B2: global implicit (referenced)
+      Q: global implicit (referenced)
+      dict: global implicit (referenced)
+      object: global implicit (referenced)
+  class C2
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

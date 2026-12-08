@@ -1,0 +1,17 @@
+module
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+  class C
+    __next__: local (assigned)
+    function C.__next__
+      params: self
+      self: local (parameter)

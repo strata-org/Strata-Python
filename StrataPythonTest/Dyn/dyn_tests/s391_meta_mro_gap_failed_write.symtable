@@ -1,0 +1,23 @@
+module top
+  C: local (assigned)
+  F: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  RuntimeError: global implicit (referenced)
+  calls: local (assigned, referenced)
+  e: local (assigned, referenced)
+  escaped: local (assigned, referenced)
+  len: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+    mro: local (assigned)
+    function mro
+      RuntimeError: global implicit (referenced)
+      calls: global implicit (referenced)
+      cls: local (parameter, referenced)
+      escaped: global implicit (referenced)
+  class C
+  function lambda
+    o: local (parameter)
+    s: local (parameter)
+qualnames: <lambda>, C, Meta, Meta.mro

@@ -1,0 +1,74 @@
+module
+  A: local (assigned, referenced)
+  escaped: local (assigned, referenced)
+  make: local (assigned, referenced)
+  M2: local (assigned, referenced)
+  type: global implicit (referenced)
+  D: local (assigned)
+  Exception: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  f: local (assigned, referenced)
+  issubclass: global implicit (referenced)
+  object: global implicit (referenced)
+  class A
+  function make
+    params: result
+    result: cell (parameter)
+    Meta: local (assigned, referenced)
+    type: global implicit (referenced)
+    C: local (assigned, referenced)
+    A: global implicit (referenced)
+    print: global implicit (referenced)
+    Exception: global implicit (referenced)
+    e: local (assigned, referenced)
+    k: local (assigned, referenced, comp_iter)
+    class make.<locals>.Meta
+      mro: local (assigned)
+      result: free
+      function make.<locals>.Meta.mro
+        params: cls
+        cls: local (parameter, referenced)
+        escaped: global implicit (referenced)
+        r: local (assigned, referenced)
+        result: free (referenced)
+        isinstance: global implicit (referenced)
+        Exception: global implicit (referenced)
+    class make.<locals>.C
+    inlined comprehension make.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      k: local (assigned, referenced, comp_iter)
+  lambda <lambda>
+    params: c
+    c: local (parameter)
+  lambda <lambda>
+    params: c
+    c: local (parameter)
+  lambda <lambda>
+    params: c
+    c: local (parameter)
+  lambda <lambda>
+    params: c
+    c: local (parameter)
+  lambda <lambda>
+    params: c
+    c: local (parameter, referenced)
+    object: global implicit (referenced)
+  lambda <lambda>
+    params: c
+    c: local (parameter, referenced)
+    int: global implicit (referenced)
+    object: global implicit (referenced)
+  lambda <lambda>
+    params: c
+    c: local (parameter)
+    ValueError: global implicit (referenced)
+  lambda <lambda>
+    params: c
+    c: local (parameter, referenced)
+    A: global implicit (referenced)
+    object: global implicit (referenced)
+  class M2
+    mro: local (assigned)
+  class D

@@ -1,0 +1,31 @@
+module
+  P: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  R1: local (assigned, referenced)
+  R2: local (assigned, referenced)
+  saved: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  s: local (assigned, referenced)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  class P
+  class Q
+  class R1
+    tag: local (assigned)
+  class R2
+    tag: local (assigned)
+  class Meta (needs __class__ cell)
+    mro: local (assigned)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      saved: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+      Q: global implicit (referenced)
+      type: global implicit (referenced)
+  class A
+  class C

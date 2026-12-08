@@ -1,0 +1,14 @@
+--- stdout 59
+['C', 'object', 'A']
+C(1): C() takes no arguments
+True A.f
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>

@@ -1,0 +1,36 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned)
+  Meta: local (assigned, referenced)
+  look: local (assigned)
+  print: global implicit (referenced)
+  s: local (assigned, referenced)
+  seen: local (assigned, referenced)
+  type: global implicit (referenced)
+  function look
+    Exception: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    label: local (parameter, referenced)
+    seen: global implicit (referenced)
+    str: global implicit (referenced)
+    type: global implicit (referenced)
+  class A
+    x: local (assigned)
+  class Meta
+    mro: local (assigned)
+    function mro
+      __class__: free (referenced)
+      cls: cell (parameter, referenced)
+      look: global implicit (referenced)
+      super: global implicit (referenced)
+      function lambda
+        cls: free (referenced)
+      function lambda
+        cls: free (referenced)
+      function lambda
+        cls: free (referenced)
+  class C
+    __slots__: local (assigned)
+    y: local (assigned)
+qualnames: A, C, Meta, Meta.mro, Meta.mro.<locals>.<lambda>, Meta.mro.<locals>.<lambda>, Meta.mro.<locals>.<lambda>, look

@@ -1,0 +1,34 @@
+module
+  B: local (assigned, referenced)
+  L: local (assigned)
+  list: global implicit (referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  next: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class B
+    __iter__: local (assigned)
+    __next__: local (assigned)
+    function B.__iter__
+      params: self
+      self: local (parameter, referenced)
+    function B.__next__
+      params: self
+      self: local (parameter)
+  class L
+    __iter__: local (assigned)
+    function L.__iter__
+      params: self
+      self: local (parameter, referenced)
+      list: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      L: global implicit (referenced)
+      type: global implicit (referenced)
+  class C

@@ -1,0 +1,11 @@
+--- stdout 65
+AttributeError type object 'C' has no attribute '__next__'
+False
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

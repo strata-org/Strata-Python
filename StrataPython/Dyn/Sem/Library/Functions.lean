@@ -139,7 +139,7 @@ def isTypeValue [PyReads m V] (v : V) : m Bool := do
 that is not a class. Any other object that has `__bases__` (`check_class`, which reads the
 attribute of any object) stops with a gap. -/
 def recursiveIssubclass [PyCalls m V] (derived cls : V) : m Bool := do
-  if (← isTypeValue derived) && (← isTypeValue cls) then return ← isSubclass derived cls
+  if (← isTypeValue derived) && (← isTypeValue cls) then return ← isSubtypeChain derived cls
   let hasBases (v : V) : m Bool := do
     return (← tryCatch (do discard <| getAttr v "__bases__"; pure true) fun x => do
       if ← isAttributeError x then pure false else throw x)

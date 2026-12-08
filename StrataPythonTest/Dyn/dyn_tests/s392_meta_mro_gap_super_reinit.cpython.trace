@@ -1,0 +1,18 @@
+--- stdout 19
+meta-side
+cls-side
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+Meta = <class 'Meta'>
+P = <class 'P'>
+Q = <class 'Q'>
+R1 = <class 'R1'>
+R2 = <class 'R2'>
+__doc__ = None
+__name__ = '__main__'
+s = <super object>
+saved = [<super object>]

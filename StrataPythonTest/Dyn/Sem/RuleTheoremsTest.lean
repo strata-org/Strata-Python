@@ -100,6 +100,7 @@ public environment PyT extends Py where
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
   insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
   insn immutableWrite (^err (exc : Value)) : Value
+  insn mroChecks (k : base.Int) (^err (exc : Value)) : Value
   insn strSubArg (k : base.Int) (^err (exc : Value)) : Value
   insn mkSubInst (j : base.Int) (^err (exc : Value)) : Value
   insn mkExc (j : base.Int) (^err (exc : Value)) : Value
@@ -454,6 +455,96 @@ message of a type whose C name differs from its name is `pt.hooks(31)`'s.) -/
     Proto.setAttr (.builtin .int) "x" (some (.int 1))
     pure Value.none
     : PyM σ .writes true Value)
+
+/-- The checks of a metaclass's own `mro()` on the case that `k` picks, with plain classes `A`,
+`B(A)` and `X`:
+* `0`: `bindCallsCodeN` on a property, a classmethod of a property, `type.__doc__`, a classmethod
+  of `type.mro`, a staticmethod, `type.mro`, an instance of a class with `__get__` and
+  `type.__annotations__`;
+* `1`: `isSubtypeChain` of a readying class `C(B)` and `A`, `X` and `object`, and of a readying
+  class `G(ExceptionGroup)` and `Exception` and `BaseExceptionGroup`;
+* `2` to `9`: `acceptMro` for a class `C(B, X)`, whose C3 order is `(B, A, X, object)`, and the
+  results `(C, B, A, X, object)`, `(C, X, B, A, object)`, `(B, C, A, X, object)`,
+  `(C, B, A, object)`, `(C, B, A, B, object)`, `(C, B, A, object, X)` with `X` a class with
+  slots, and `(C, A, B, X, object)`, of which the first is C3's order (`.c3`) and the second is
+  accepted as a reorder (`.custom`); then (`9`) a class `D(A, ValueError)` and the result
+  `(D, A, Exception, ValueError, BaseException, object)`. An accepted result shows as a tuple of
+  its state's name and its classes;
+* `12`: `acceptMro` for the class `C(B, X)` and the result `(C, B, A, object, X)`, which moves `X`, a
+  C type that a piece makes (`cType`), after `object`, and which stops with a gap, as for a class with
+  slots; only made-up data gives this, since no class has a C type as a base;
+* `10`: `isSubtypeChain` of a readying class whose chain of bases holds more than `tpNewFuel`
+  classes without an MRO, which only made-up data gives, and which stops with a gap;
+* `11`: `isSubtypeChain` of a readying class whose base's stored MRO is shorter than the base's chain
+  of bases, which only made-up data gives: a model invariant. -/
+@[dyn_sem PyT.mroChecks, expose] public def mroChecks (k : Int) (err : Target E [Value]) :
+    Sem ε E Value :=
+  runRule err #[] (do
+    let object := Value.builtin .object
+    let mk (name : String) (bases : Array Value) (mro : ClassMro Value) (slots : Array String := #[])
+        (cType := false) : PyM σ .writes false Value := do
+      let ns ← PyPure.allocDict
+      PyPure.allocObj (.builtin .type) (.cls
+        { name, qualname := name, «module» := "m", bases, mro, ns,
+          solidBase := if slots.isEmpty && !cType then object else .none, slots, cType })
+    let a ← mk "A" #[object] (.c3 #[object])
+    let b ← mk "B" #[a] (.c3 #[a, object])
+    let x ← mk "X" #[object] (.c3 #[object]) (if k == 7 then #["s"] else #[]) (cType := k == 12)
+    if k == 0 then
+      let prop ← PyPure.allocObj (.builtin .property) (.property .none .none .none .none)
+      let cmProp ← PyPure.allocObj (.builtin .classmethod) (.classmethod (some prop))
+      let typeMro := PyPure.imm (m := PyM σ .writes false) (.descr .type "mro" .method)
+      let cmMro ← PyPure.allocObj (.builtin .classmethod) (.classmethod (some typeMro))
+      let sm ← PyPure.allocObj (.builtin .staticmethod) (.staticmethod (some prop))
+      let gns ← PyPure.allocDict
+      PyNew.dictSetNew gns (Value.ofString "__get__") .none none fun _ => pure false
+      let g ← PyPure.allocObj (.builtin .type) (.cls
+        { name := "G", qualname := "G", «module» := "m", bases := #[object], mro := .c3 #[object],
+          ns := gns, solidBase := object })
+      let gi ← PyReads.allocInstance g .plain #[] #[]
+      let doc := PyPure.imm (m := PyM σ .writes false) (.descr .type "__doc__" .getset)
+      let ann := PyPure.imm (m := PyM σ .writes false) (.descr .type "__annotations__" .getset)
+      let mut rs : Array Value := #[]
+      for d in #[prop, cmProp, doc, cmMro, sm, typeMro, gi, ann] do
+        rs := rs.push (.bool (← Proto.bindCallsCodeN Proto.dispatchDepth d))
+      return Value.tuple rs
+    if k == 1 then
+      let c ← mk "C" #[b] .readying
+      let eg := Value.builtin .ExceptionGroup
+      let g ← mk "G" #[eg] .readying
+      let mut rs : Array Value := #[]
+      for (s, t) in #[(c, a), (c, x), (c, object), (g, .builtin .Exception), (g, .builtin .BaseExceptionGroup)] do
+        rs := rs.push (.bool (← Proto.isSubtypeChain s t))
+      return Value.tuple rs
+    if k == 10 || k == 11 then
+      let mut c := a
+      for _ in [0:Proto.tpNewFuel] do
+        c ← mk "K" #[c] (if k == 10 then .readying else .c3 #[])
+      let r ← mk "R" #[c] .readying
+      return .bool (← Proto.isSubtypeChain r x)
+    let shown (r : ClassMro Value) : Value := match r with
+      | .c3 t => .tuple (#[Value.ofString "c3"] ++ t)
+      | .custom t => .tuple (#[Value.ofString "custom"] ++ t)
+      | .readying => Value.ofString "readying"
+      | .failed => Value.ofString "failed"
+    if k == 9 then
+      let ve := Value.builtin .ValueError
+      let d ← mk "D" #[a, ve] .readying
+      let exc := Value.builtin .Exception
+      let be := Value.builtin .BaseException
+      return shown (← Builtins.acceptMro d #[d, a, exc, ve, be, object] #[a, ve, exc, be, object])
+    let c ← mk "C" #[b, x] .readying
+    let c3 := #[b, a, x, object]
+    let result := match k with
+      | 2 => #[c, b, a, x, object]
+      | 3 => #[c, x, b, a, object]
+      | 4 => #[b, c, a, x, object]
+      | 5 => #[c, b, a, object]
+      | 6 => #[c, b, a, b, object]
+      | 7 | 12 => #[c, b, a, object, x]
+      | _ => #[c, a, b, x, object]
+    return shown (← Builtins.acceptMro c result c3)
+    : PyM σ .writes false Value)
 
 /-- `guardDictWalk` of an empty dict into an instance of a subclass of `dict`, which it reads as a
 dict: `None` when the instance is empty (`0`), and the gap of a walk that may run user code when
@@ -2214,7 +2305,7 @@ def ptEffect : String → Effects.Level
   | "pt.raiseIn" => .writes
   | "pt.reclass" | "pt.readClass" => .writes
   | "pt.classOfNew" | "pt.dictWalkSub" => .reads
-  | "pt.nativeWrite" | "pt.moduleWrite" | "pt.immutableWrite" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" | "pt.mergeKwargsOrder" => .writes
+  | "pt.nativeWrite" | "pt.moduleWrite" | "pt.immutableWrite" | "pt.mroChecks" | "pt.strSubArg" | "pt.mkSubInst" | "pt.mkExc" | "pt.subclassCases" | "pt.buildClassName" | "pt.dictOrSub" | "pt.kwargsStrSub" | "pt.mergeKwargsOrder" => .writes
   | "pt.probeCase" => .reads
   | "pt.requireIn" => .writes
   | "pt.importGaps" => .writes

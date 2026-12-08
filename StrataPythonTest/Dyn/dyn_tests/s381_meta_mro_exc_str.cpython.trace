@@ -1,0 +1,13 @@
+--- stdout 61
+['E', 'Exception', 'Mix', 'BaseException', 'object']
+Mix-str
+
+--- outcome
+raised E: Mix-str
+--- globals
+E = <class 'E'>
+M = <class 'M'>
+Mix = <class 'Mix'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 61

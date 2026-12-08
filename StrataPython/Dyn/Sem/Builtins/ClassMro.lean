@@ -12,9 +12,13 @@ set_option autoImplicit false
 /-!
 # The MRO of a new class, and `type.mro`
 
-Generic over the record: `c3Tail`, the MRO of a new class by C3 of its bases (`C3.mro`), with
-CPython's `TypeError` when there is none; and `typeMro`, the built-in method `type.mro`, which
-computes the same order from a class's bases.
+Generic over the record:
+* `c3Order`, the MRO of a new class by C3 of its bases (`C3.mro`), and `c3Tail`, which raises
+  CPython's `TypeError` when there is none;
+* `ownMro?`, `customMro` and `mroRebindGap`, the steps of a class whose metaclass has its own
+  `mro()`: the call, CPython's checks of its result, Dyn's acceptance of it (`acceptMro`), and the
+  gap when binding the metaclass's `mro` again runs code;
+* `typeMro`, the built-in method `type.mro`, which computes C3's order from a class's bases.
 -/
 
 namespace StrataPython.Dyn.Sem.Builtins
@@ -52,7 +56,7 @@ reaches, before `x`, a member whose identity with `x` the record doesn't know. -
 def indexOfFast? (m : Type → Type 1) [PyPure m V] (x : V) (xs : Array V) : Option (Option Nat) :=
   Strata.Dyn.firstFalseIdxM (notIdenticalFast m x xs) xs.size
 
-/-- `c3Tail`'s step over the class `c` of a base's MRO, with the classes numbered so far `st.1` and
+/-- `c3Order`'s step over the class `c` of a base's MRO, with the classes numbered so far `st.1` and
 the numbers of the MRO's classes so far `st.2`, the last first: `c`'s number, a new one if `c` is
 new. -/
 def c3IdStep [PyPure m V] (st : Array V × List Nat) (c : V) : m (Array V × List Nat) := do
@@ -69,7 +73,7 @@ def c3IdFast (m : Type → Type 1) [PyPure m V] (st : Array V × List Nat) (c : 
   | some none => some (st.1.push c, st.1.size :: st.2)
   | none => none
 
-/-- `c3Tail`'s step over the base `b`, with the numbers of the bases so far `ids`, the last first:
+/-- `c3Order`'s step over the base `b`, with the numbers of the bases so far `ids`, the last first:
 `b`'s number among `classes`, or a gap if it isn't there. -/
 def c3BaseIdStep [PyPure m V] (classes : Array V) (ids : List Nat) (b : V) : m (List Nat) := do
   let some i ← indexOf b classes | PyPure.gap "a base outside its own MRO"
@@ -83,15 +87,21 @@ def c3BaseIdFast (m : Type → Type 1) [PyPure m V] (classes : Array V) (ids : L
   | some (some i) => some (i :: ids)
   | _ => none
 
-/-- The MRO after the new class of a class with the bases `bases`, by C3 (`C3.mro`), with
-CPython's `TypeError` when there is none.  The classes are numbered by identity for C3; the
-record's fold takes the classes and the bases whose numbers it knows without a request with a loop
-(`c3Ids_eq` and `c3BaseIds_eq` at the rule monad). -/
-def c3Tail [PyReads m V] (bases : Array V) : m (Array V) := do
+/-- Why C3 gives no MRO for some bases: its error, over the classes that it numbers by their
+positions in `classes`. -/
+structure C3Failure (V : Type) where
+  err : C3.Error Nat
+  classes : Array V
+
+/-- The MRO after the new class of a class with the bases `bases`, by C3 (`C3.mro`), or why there
+is none.  The classes are numbered by identity for C3; the record's fold takes the classes and the
+bases whose numbers it knows without a request with a loop (`c3Ids_eq` and `c3BaseIds_eq` at the
+rule monad). -/
+def c3Order [PyReads m V] (bases : Array V) : m (Except (C3Failure V) (Array V)) := do
   -- One base needs no merge: its MRO, which starts with it (`C3.mro`).
   if let #[b] := bases then
     let some mro ← mroOf b | PyPure.gap "a base that is not a class"
-    return mro
+    return .ok mro
   let mut classes : Array V := #[]
   let mut baseMros : Array (List Nat) := #[]
   for b in bases do
@@ -107,13 +117,112 @@ def c3Tail [PyReads m V] (bases : Array V) : m (Array V) := do
   let mroOfId (i : Nat) : List Nat := (baseIds.zip baseMros).findSome? (fun (b, ms) =>
     if b == i then some ms else none) |>.getD [i]
   match C3.mro self baseIds.toList mroOfId with
-  | .ok ids => pure ((ids.drop 1).filterMap (classes[·]?)).toArray
-  | .error err =>
-    let mut names := #[]
-    for c in classes do names := names.push (← classNameOf c)
-    match err.message (fun i => names[i]?) with
-    | some msg => raiseBuiltin "TypeError" msg
-    | none => PyPure.gap "an MRO error whose message cuts a character"
+  | .ok ids => pure (.ok ((ids.drop 1).filterMap (classes[·]?)).toArray)
+  | .error err => pure (.error { err, classes })
+
+/-- CPython's `TypeError` for C3's failure `f`. -/
+def c3Raise [PyReads m V] {α : Type} (f : C3Failure V) : m α := do
+  let mut names := #[]
+  for c in f.classes do names := names.push (← classNameOf c)
+  match f.err.message (fun i => names[i]?) with
+  | some msg => raiseBuiltin "TypeError" msg
+  | none => PyPure.gap "an MRO error whose message cuts a character"
+
+/-- The MRO after the new class of a class with the bases `bases`, by C3 (`c3Order`), with
+CPython's `TypeError` when there is none. -/
+def c3Tail [PyReads m V] (bases : Array V) : m (Array V) := do
+  match ← c3Order bases with
+  | .ok t => pure t
+  | .error f => c3Raise f
+
+/-- The entry `mro` of the metaclass `mcls`, as `_PyType_Lookup` finds it along the metaclass's
+MRO, when it is not `type.mro`; `none` when it is, since then the class gets C3's order. -/
+def ownMro? [PyReads m V] (mcls : V) : m (Option V) := do
+  let some f ← lookupType mcls "mro" | return none
+  if (← PyPure.immView f) matches some (.descr .type "mro" _) then return none
+  return some f
+
+/-- **Dyn's acceptance of the `mro()` result `items`** of the class `cls`, after CPython's checks,
+where `c3` is C3's order after the class. CPython accepts every result that its checks pass; each
+rule here that fails is a gap:
+1. the result starts with `cls`;
+2. the rest holds exactly `c3`'s classes, each once;
+3. its built-in types, classes with slots of their own and C types that a piece makes keep their
+   order in `c3`, since Dyn derives the instances' layout from them;
+4. each class comes before each of its bases that is not a built-in type, since a write of a
+   special name to a class then changes nothing that a lookup by name sees in a subclass.
+The result is the MRO after `cls`: `.c3 c3` when it is C3's order, `.custom` otherwise. -/
+def acceptMro [PyReads m V] (cls : V) (items c3 : Array V) : m (ClassMro V) := do
+  let some first := items[0]? | PyPure.modelInvariant "an empty mro() result after its checks"
+  if (← PyPure.identical first cls) != .yes then
+    PyPure.gap "an mro() result that doesn't start with the class is not modelled yet"
+  let tail := items.extract 1 items.size
+  -- C3's order meets rules 2 to 4: it holds C3's classes once each, and C3 keeps the order of each
+  -- base's MRO, which meets rule 4 itself. This test takes a step per class, where the rules below
+  -- take one per pair of classes.
+  if tail.size == c3.size then
+    if ← (tail.zip c3).allM fun (a, b) => return (← PyPure.identical a b) == .yes then
+      return .c3 c3
+  let other : m Unit := PyPure.gap "an mro() result with other classes than C3's is not modelled yet"
+  if tail.size != c3.size then other
+  let mut seen : Array Bool := Array.replicate c3.size false
+  for x in tail do
+    let some i ← indexOf x c3 | other
+    if seen[i]? == some true then other
+    seen := seen.modify i fun _ => true
+  let fixed (c : V) : m Bool := do
+    if (← PyPure.immView c) matches some (.builtin _) then return true
+    match ← classData? c with
+    | some cd => pure (!cd.slots.isEmpty || cd.cType)
+    | none => pure false
+  let fr ← tail.filterM fixed
+  let fm ← c3.filterM fixed
+  for (a, b) in fr.zip fm do
+    if (← PyPure.identical a b) != .yes then
+      PyPure.gap "an mro() result that reorders built-in types or classes with slots is not modelled yet"
+  for h : p in [:items.size] do
+    if let some cd ← classData? items[p] then
+      for b in cd.bases do
+        if !((← PyPure.immView b) matches some (.builtin _)) then
+          match ← indexOf b items with
+          | some q =>
+            if q ≤ p then
+              PyPure.gap "an mro() result that puts a class before one of its subclasses is not modelled yet"
+          | none => PyPure.modelInvariant "a base outside an accepted mro() result"
+  return .custom tail
+
+/-- **The `mro()` of the class `cls`** whose metaclass `mcls` has its own `mro` entry `f`
+(`ownMro?`), where `c3` is C3's order after the class: `f` bound and called once, as
+`mro_invoke` calls it; then CPython's checks of the result, each a `TypeError` (`PySequence_Tuple`,
+the empty result, `mro_check`); then Dyn's acceptance (`acceptMro`). The result is the MRO after
+`cls`: `.c3` when it is C3's order, `.custom` otherwise. Nothing is written: the caller installs
+the MRO, or marks the class failed when this raises. -/
+def customMro [PyCalls m V] (f cls mcls : V) (c3 : Array V) : m (ClassMro V) := do
+  let r ← callFound "mro" f cls mcls #[] (← PyPure.allocDict)
+  -- `PySequence_Tuple`, which `tuple(r)` runs.
+  let t ← callN dispatchDepth (PyPure.imm (m := m) (.builtin .tuple))
+    (PyPure.imm (m := m) (.tuple #[r])) (← PyPure.allocDict)
+  let items ← tupleItems t
+  if items.isEmpty then raiseBuiltin "TypeError" "type MRO must not be empty"
+  -- CPython's `%.500s` cuts a name at 500 bytes.
+  let shown (s : String) : m String :=
+    if s.utf8ByteSize ≤ 500 then pure s
+    else PyPure.gap "an mro() error that cuts a class name is not modelled yet"
+  let solid ← solidBaseOf cls
+  for x in items do
+    if !(← isType x) then
+      raiseBuiltin "TypeError" s!"mro() returned a non-class ('{← shown (← tpNameOf (← PyReads.classOf x))}')"
+    if !(← isSubtypeChain solid (← solidBaseOf x)) then
+      raiseBuiltin "TypeError" s!"mro() returned base with unsuitable layout ('{← shown (← tpNameOf x)}')"
+  acceptMro cls items c3
+
+/-- The gap after a custom MRO's install when binding the metaclass `mcls`'s `mro` entry runs code
+(`bindCallsCodeN`): CPython's `type_mro_modified` looks the entry up and binds it twice then, and
+drops an exception of the first binding. -/
+def mroRebindGap [PyReads m V] (mcls : V) : m Unit := do
+  let some f ← lookupType mcls "mro" | return
+  if ← bindCallsCodeN dispatchDepth f then
+    PyPure.gap "a metaclass's mro whose __get__ runs Python code is not modelled yet"
 
 /-- **`type.mro(cls)`**, CPython's `mro_implementation`: a new list of the class `cls` and C3 of
 its bases (`c3Tail`, with its `TypeError`), or the MRO of a built-in type. For a class object, it

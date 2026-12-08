@@ -81,38 +81,54 @@ def genericGetAttr [PyCalls m V] (v t : V) (name : String) : m V := do
     implicitDescrGap name ((← mroOf t).getD #[])
     raiseAttr v name s!"'{← classTpName t}' object has no attribute '{name}'"
 
+/-- A gap for an access `act` (a read, or a write or deletion) of `__dict__` or `__weakref__` that
+reaches the class `cls` while its `mro()` runs, or after its MRO failed (its `mro()` raised, or its
+result failed CPython's checks): CPython may find the descriptor that `type.__new__` put in a user
+class along the metaclass's MRO, before the entry that the model finds. -/
+def noMroImplicitGap [PyReads m V] (act name : String) (cls : V) : m Unit := do
+  if name == "__dict__" || name == "__weakref__" then
+    if let some cd ← classData? cls then
+      if cd.mro matches .readying || cd.mro matches .failed then
+        PyPure.gap s!"a {act} of {name} on a class whose MRO is not finished is not modelled yet"
+
 /-- `type_getattro(cls, name)`: a data descriptor with a `__get__` on the metaclass, then the
-class's own MRO, then the metaclass's other attributes. -/
+class's own MRO, then the metaclass's other attributes. While the class's `mro()` runs, its own
+side is empty, as `_PyType_Lookup` finds nothing while `tp_mro` is `NULL`. -/
 def typeGetAttr [PyCalls m V] (cls : V) (name : String) : m V := do
   if name == "__new__" then cTypeNewGap cls
+  let cd? ← classData? cls
   -- A name that the class gaps gaps before the metaclass's data descriptors (`__module__`,
   -- `__doc__`, …) read the class.
-  if let some cd ← classData? cls then
+  if let some cd := cd? then
     if cd.gapped.contains name then
       PyPure.gap s!"the attribute {cd.name}.{name} is not modelled yet"
   let mt ← PyReads.classOf cls
   let metaAttr ← lookupType mt name
+  noMroImplicitGap "read" name cls
   if let some d := metaAttr then
     if (← isDataDescr d) && (← hasGet d) then return ← descrGetN dispatchDepth d (some cls) mt
-  if let some a ← lookupType cls name then
-    return ← if ← hasGet a then descrGetN dispatchDepth a none cls else pure a
+  let readying ← match cd? with
+    | none => pure false
+    | some cd => match cd.mro with
+      | .c3 _ | .custom _ => pure false
+      | .readying => pure true
+      -- CPython runs `PyType_Ready`, and so `mro()`, again for a class whose `mro()` raised.
+      | .failed => PyPure.gap "a lookup on a class whose mro() raised is not modelled yet"
+  if !readying then
+    if let some a ← lookupType cls name then
+      return ← if ← hasGet a then descrGetN dispatchDepth a none cls else pure a
   match metaAttr with
   | some d => if ← hasGet d then descrGetN dispatchDepth d (some cls) mt else pure d
   | none =>
-    implicitDescrGap name ((← mroOf cls).getD #[])
+    implicitDescrGap name ((← mroOf (if readying then mt else cls)).getD #[])
     raiseAttr cls name s!"type object '{← classTpName cls}' has no attribute '{name}'"
 
 /-- `super_getattro`: the attribute `name` from the classes after `thisType` in the MRO of the
-start type (`obj`'s type, or `obj` itself when it is a subclass of `thisType`). -/
-def superGetAttr [PyCalls m V] (sup thisType obj : V) (name : String) : m V := do
+start type `start`, which the `super` object keeps from its creation (`superNew`). -/
+def superGetAttr [PyCalls m V] (sup thisType obj start : V) (name : String) : m V := do
   -- `super_getattro` doesn't look `__class__` up in the MRO: it is the `super` object's own.
   if name == "__class__" then return ← genericGetAttr sup (← PyReads.classOf sup) name
-  let objIsType ← isType obj
-  let start ← if objIsType then
-      match ← mroOf obj with
-      | some mro => if ← inMro thisType mro then pure obj else PyReads.classOf obj
-      | none => PyReads.classOf obj
-    else PyReads.classOf obj
+  noMroImplicitGap "read" name obj
   let some mro ← mroOf start | PyPure.gap "super() of a start type that is not a class"
   let mut after := false
   let mut rest : Array V := #[]
@@ -172,7 +188,7 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
       if (← wrapsCopyWaits f) && !held then
         PyPure.gap s!"the {name} of a classmethod or staticmethod of a function is not modelled yet"
     genericGetAttr v (← PyReads.classOf v) name
-  | some (.super thisType obj) => superGetAttr v thisType obj name
+  | some (.super thisType obj start) => superGetAttr v thisType obj start name
   | some (.module mod gapped _ kind) =>
     -- `module_getattro` is the generic lookup first, which finds the module type's attributes.
     if (← lookupType (← PyReads.classOf v) name).isSome then
@@ -431,6 +447,7 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
   if !cd.nsFollowsCPython then
     PyPure.gap s!"an attribute write to the class {cd.name} is not modelled yet"
   if name == "__del__" then PyPure.gap "a class with a finalizer is not modelled yet"
+  noMroImplicitGap "write or deletion" name cls
   -- `type.__setattr__` is the generic write on the class: a data descriptor of the metaclass first.
   if let some d ← lookupType (← PyReads.classOf cls) name then
     -- `type`'s own `__annotations__` writes the class's namespace, as the code below does.
@@ -442,6 +459,13 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
       ["__class__", "__bases__", "__name__", "__qualname__", "__module__", "__mro__", "__dict__",
         "__doc__", "__new__"].contains name then
     PyPure.gap s!"a write to the attribute {name} of a class is not modelled yet"
+  -- After a special name's write, `update_slot` looks the name up on the class, which runs
+  -- `PyType_Ready`, and so `mro()`, again for a class whose `mro()` raised.
+  match cd.mro with
+  | .c3 _ | .custom _ | .readying => pure ()
+  | .failed =>
+    if name.length > 4 && name.startsWith "__" && name.endsWith "__" then
+      PyPure.gap "a write of a special attribute to a class whose mro() raised is not modelled yet"
   let k := strKey (m := m) name
   match val with
   | some x => PyWrites.dictSet cd.ns k x none fun _ => PyPure.gap "a namespace key that runs user code"
@@ -454,6 +478,12 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
     -- `numSlotOf` can't tell the number slot of `+` and `*` from the namespace after this.
     if ["__add__", "__radd__", "__mul__", "__rmul__"].contains name then
       PyWrites.classNoteNumDelete cls name
+    -- After this deletion, CPython's `update_slot` finds no `__next__` on a class whose MRO is not
+    -- set yet, even when a base has one, and sets `tp_iternext` to `_PyObject_NextNotImplemented`.
+    -- `PyType_Ready` then adds a `__next__` slot wrapper for it to the namespace, which the model
+    -- doesn't do.
+    if name == "__next__" && cd.mro matches .readying then
+      PyPure.gap "a deletion of __next__ from a class whose MRO is not finished is not modelled yet"
 
 /-- **`setattr(v, name, x)`** (`val = some x`) or **`delattr(v, name)`** (`none`), CPython's
 `PyObject_SetAttr`: a user `__setattr__` or `__delattr__`, else by the kind of `v`. -/

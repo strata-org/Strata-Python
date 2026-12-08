@@ -15,7 +15,9 @@ set, deletions that shrink a list, the iteration of a non-ASCII `str`, a loop af
 of a non-ASCII `str` that stopped early, the walks of a tuple of a million members, an empty `str`
 repeated `2 ** 40` times, indexing and growing a non-ASCII `str`, the hash of a tuple of a million
 members, and the reprs of a tuple, a list and a dict of 100,000 members, `<` of two tuples nested
-800 deep, and `==` of two tuples that share their parts 16 levels deep, all with pydyn's default
+800 deep, `==` of two tuples that share their parts 16 levels deep, and a class whose metaclass's
+`mro()` returns `super().mro()` after three `issubclass` checks on the class, at the end of a chain
+of 1,500 classes, all with pydyn's default
 stack, at costs that docs/PythonToDyn.md §13.6 states.  Each run takes a few seconds of CPU time,
 and the test fails if one takes more than 30 seconds of it; a store or a container that copied
 itself on each write would take about a minute.  It measures the CPU time of `pydyn`, not the time
@@ -73,7 +75,7 @@ reprs of a tuple that shares its parts (6,291,452 characters) and of a set of 1,
 items and the `set` of a dict's keys, for dicts of 400,000 entries; `==` of two unions of 1,600
 classes; a dict lookup of a union of 400 `GenericAlias`es; 15 library operations that read all
 the entries of a dict of 1,000,000 keys, which take 3 GB of memory; and a chain of 999 classes, the
-longest that the model follows, with an instance and an attribute. With `SEM_SCALE`, it also pins a
+longest whose instance the model makes, with an instance and an attribute. With `SEM_SCALE`, it also pins a
 known limit: an instance of a class whose MRO has 3,500 classes overflows 8 MB of native stack,
 while the class statement alone runs within 8 MB, and the instance runs with pydyn's own stack;
 each of these three runs takes about 100 seconds of CPU time.
@@ -112,7 +114,13 @@ private meta def programs : List (String × String × String) := [
   ("deep tuple comparison", "a = 0\nb = 0\ni = 0\nwhile i < 800:\n    a = (a,)\n    b = (b, 1)\n    \
     i = i + 1\nr = a < b\ndel a, b\n", "r = True"),
   ("shared tuples", "t = ()\ni = 0\nwhile i < 16:\n    t = (t, t)\n    i = i + 1\n\
-    r = (t,) == (t,)\ndel t\n", "r = True")]
+    r = (t,) == (t,)\ndel t\n", "r = True"),
+  ("long MRO from a metaclass's mro()", "B = object\nfirst = None\ni = 0\nwhile i < 1500:\n    \
+    class B(B):\n        pass\n    if first is None:\n        first = B\n    i = i + 1\n\
+    class U:\n    pass\nseen = []\nclass M(type):\n    def mro(cls):\n        \
+    seen.append((issubclass(cls, first), issubclass(cls, B), issubclass(cls, U)))\n        \
+    return super().mro()\nclass D(B, metaclass=M):\n    pass\nn = (len(D.__mro__), seen[0])\n\
+    del B, D, M, U, first, seen\n", "n = (1502, (True, True, False))")]
 
 /-- A Python program that runs `pydyn run FILE`, and kills the run if it doesn't end within 600
 seconds on the clock. It prints the run's exit code (`timeout` if it was killed) and its CPU time in
@@ -385,7 +393,8 @@ private meta def slowPrograms : List (String × String × Nat × String) := [
   ("dict lookup of a union of 400 GenericAliases", "u = int\nfor i in range(400):\n    \
     u = u | list[i]\nv = int\nfor i in range(400):\n    v = v | list[i]\nd = {u: 1}\nr = d[v]\n\
     del u, v, d\n", 8192, "r = 1"),
-  -- The model follows a chain of at most 999 classes before `object`.
+  -- The model makes an instance of a class only at the end of a chain of at most 999 classes before
+  -- `object`.
   ("a chain of 999 classes, an instance and an attribute", chainOf 999, 8192, "r = (1000, 1)")]
 
 /-- Run `program` with `pydyn run`, under `python`'s `cpuTime`, with the native stack `stackKB`

@@ -124,6 +124,8 @@ structure ClassSpec where
   instanceWritesGap : Bool := false
   instanceDict : Bool := false
   asBase : BaseRule := .allowed
+  /-- Whether the class is a C type, whose instances only its own `__new__` makes. `modelClassWith`
+  makes such a class its own solid base, which holds only for a C type with fields of its own. -/
   cType : Bool := false
   slots : Array String := #[]
   entries : Array Entry
@@ -393,7 +395,9 @@ def modelClassWith [PyWrites m V] [PyNew m V] (spec : ClassSpec) (mcls : V) (bas
   let key := modelClassModule spec.module spec.qualname
   let ns ← PyPure.allocDict
   let tail ← c3Tail bases
-  let solid ← if !spec.slots.isEmpty then pure (PyPure.imm (m := m) .none)
+  -- A class with slots of its own and a C type are their own solid base: each C type that a piece
+  -- makes has fields of its own in CPython.
+  let solid ← if !spec.slots.isEmpty || spec.cType then pure (PyPure.imm (m := m) .none)
     else match bases[0]? with
       | some b => solidBaseOf b
       | none => PyPure.modelInvariant s!"the model's class {spec.qualname} without a base"

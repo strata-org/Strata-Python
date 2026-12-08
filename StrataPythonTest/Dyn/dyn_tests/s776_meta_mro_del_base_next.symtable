@@ -1,0 +1,25 @@
+module top
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  next: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class B
+    __iter__: local (assigned)
+    __next__: local (assigned)
+    function __iter__
+      self: local (parameter, referenced)
+    function __next__
+      self: local (parameter)
+  class M
+    mro: local (assigned)
+    function mro
+      B: global implicit (referenced)
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+  class C
+qualnames: B, B.__iter__, B.__next__, C, M, M.mro

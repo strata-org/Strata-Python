@@ -792,8 +792,31 @@ s369_sym_hash_member_second | gap | arithmetic on a hash whose number the model 
 s36_rich_twice | agree
 s370_long_class_name_write | agree
 s372_type_mro | gap | the message of a wrong call of type.mro depends on how it is called
+s373_meta_mro_reorder | agree
+s374_meta_mro_super | agree
+s375_meta_mro_during | agree
+s376_meta_mro_errors | agree
+s377_meta_mro_forms | gap | a metaclass's mro whose __get__ runs Python code is not modelled yet
+s378_meta_mro_tpnew | gap | object.__new__ of a class whose static base is dict is not modelled yet
+s379_meta_mro_super_start | agree
 s37_rich_once | agree
+s380_meta_mro_object_first | agree
+s381_meta_mro_exc_str | gap | the str() of an uncaught E
+s382_meta_mro_exc_str_builtin_first | gap | CPython's output is compared only up to its first 84 characters
+s383_meta_mro_plain_before_builtin | agree
+s384_meta_mro_slot_written | agree
+s385_meta_mro_gap_not_first | gap | an mro() result that doesn't start with the class is not modelled yet
+s386_meta_mro_gap_added | gap | an mro() result with other classes than C3's is not modelled yet
+s387_meta_mro_gap_fixed_moved | gap | an mro() result that reorders built-in types or classes with slots is not modelled yet
+s388_meta_mro_gap_subclass_after | gap | an mro() result that puts a class before one of its subclasses is not modelled yet
+s389_meta_mro_gap_inconsistent | gap | a metaclass's own mro() for bases without a C3 order is not modelled yet
 s38_seq_order_raw | agree
+s390_meta_mro_gap_failed_lookup | gap | a lookup on a class whose mro() raised is not modelled yet
+s391_meta_mro_gap_failed_write | gap | a write of a special attribute to a class whose mro() raised is not modelled yet
+s392_meta_mro_gap_super_reinit | gap | a super.__init__ that changes a super object's start type is not modelled yet
+s393_meta_mro_gap_rebind_get | gap | a metaclass's mro whose __get__ runs Python code is not modelled yet
+s394_meta_mro_gap_failed_base | gap | a base whose MRO is not finished is not modelled yet
+s395_meta_mro_gap_long_name | gap | an mro() error that cuts a class name is not modelled yet
 s39_len_overflow | agree
 s40_len_index | agree
 s41_list_in_mutation | agree
@@ -805,6 +828,10 @@ s46_super_class | agree
 s47_set_only_descr | agree
 s48_dict_assign | gap | assigning or deleting an instance's __dict__ is not modelled yet
 s49_meta_property_set | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
+s506_meta_mro_ctype_layout | agree
+s507_meta_mro_implicit_weakref | gap | a read of __weakref__ on a class whose MRO is not finished is not modelled yet
+s508_meta_mro_implicit_dict_super | gap | a read of __dict__ on a class whose MRO is not finished is not modelled yet
+s509_meta_mro_implicit_failed | gap | a read of __weakref__ on a class whose MRO is not finished is not modelled yet
 s50_meta_data_descr | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
 s51_meta_prepare | agree
 s52_type_ns_copy | gap | a class made without __module__ in its namespace is not modelled yet
@@ -842,15 +869,25 @@ s667_reflected_seq_wrapper_gap | gap | a number slot of the class U that CPython
 s668_reflected_right_history_gap | gap | a number slot of the class R that CPython sets from the class's history is not modelled yet
 s66_type_two_args | agree
 s67_property_setter | agree
-s68_mro_override | gap | a metaclass with its own mro() is not modelled yet
+s68_mro_override | gap | an mro() result with other classes than C3's is not modelled yet
 s69_del_unset_slot | agree
 s70_set_nonslot | agree
+s719_meta_mro_during_dict | gap | a read of __dict__ on a class whose MRO is not finished is not modelled yet
 s71_hash_eq_none | agree
 s72_ne_once | agree
 s73_lt_count | agree
+s740_meta_mro_write_weakref | gap | a write or deletion of __weakref__ on a class whose MRO is not finished is not modelled yet
+s741_meta_mro_del_weakref | gap | a write or deletion of __weakref__ on a class whose MRO is not finished is not modelled yet
 s74_getattr_side | agree
 s75_init_subclass_explicit | agree
 s76_eq_list_member_user | agree
+s770_meta_mro_del_next_base | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
+s771_meta_mro_del_body_next | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
+s772_meta_mro_del_next_outer | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
+s773_meta_mro_del_next_result_iter | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
+s774_meta_mro_write_next_del_len | agree
+s775_meta_mro_del_next_missing | agree
+s776_meta_mro_del_base_next | agree
 s77_depth_margin_600 | agree
 s78_depth_margin_850 | gap | a C recursion depth over 9000
 s79_nokeys_850 | gap | a C recursion depth over 9000

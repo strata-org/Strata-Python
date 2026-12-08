@@ -1,0 +1,16 @@
+--- stdout 300
+GenericAlias mro() returned base with unsuitable layout ('types.GenericAlias')
+UnionType mro() returned base with unsuitable layout ('types.UnionType')
+_tuplegetter mro() returned base with unsuitable layout ('collections._tuplegetter')
+mro() returned base with unsuitable layout ('types.UnionType')
+
+--- outcome
+ok
+--- globals
+M = <class 'M'>
+N = <class 'N'>
+NamedTuple = <function object>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'
+x = <class '_tuplegetter'>

@@ -370,7 +370,13 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
           -- that a piece made, whose `__module__` CPython's type dict may hold.
           PyPure.gap s!"the attribute {cd.name}.__module__ is not modelled yet"
       | none => gapIt
-  | .type, "__mro__" => match ← mroOf obj with
+  | .type, "__mro__" =>
+    -- `tp_mro` is `NULL` while the class's `mro()` runs, and after it raised.
+    if let some cd ← classData? obj then
+      match cd.mro with
+      | .c3 _ | .custom _ => pure ()
+      | .readying | .failed => return PyPure.imm (m := m) .none
+    match ← mroOf obj with
     | some mro => return PyPure.imm (m := m) (.tuple mro)
     | none => gapIt
   | .type, "__bases__" => match ← PyPure.immView obj with
@@ -588,6 +594,24 @@ def hasGet [PyReads m V] (d : V) : m Bool := do
     | some .inst => return (← lookupType (← PyReads.classOf d) "__get__").isSome
     | _ => pure false
 
+/-- Whether binding `d`, an entry found on a metaclass, runs Python code, as CPython's
+`lookup_maybe_method` binds it: true for a property, an object whose class has `__get__`, a
+classmethod whose callable binds in one of these ways (`cm_descr_get` binds through the callable's
+own `__get__`), and `type.__doc__` and `type.__annotations__`, which bind a class's own `__doc__` and
+`__annotations__` by their `__get__`; true also when the fuel `n` runs out. -/
+def bindCallsCodeN [PyReads m V] : Nat → V → m Bool
+  | 0, _ => pure true
+  | n + 1, d => do
+    descrKindCheck d
+    match ← PyPure.immView d with
+    | some (.descr .type "__doc__" .getset) | some (.descr .type "__annotations__" .getset) => pure true
+    | some _ => pure false
+    | none => match ← PyReads.objView d with
+      | some (.property ..) => pure true
+      | some .inst => return (← lookupType (← PyReads.classOf d) "__get__").isSome
+      | some (.classmethod (some f)) => bindCallsCodeN n f
+      | _ => pure false
+
 /-- CPython's `descr_check`: `TypeError` unless `obj` is an instance of the class `owner` of the
 descriptor `name`. -/
 def descrCheck [PyReads m V] (owner : V) (name : String) (obj : V) : m Unit := do
@@ -606,7 +630,8 @@ def solidBaseOf [PyReads m V] (c : V) : m V := do
   match ← PyPure.immView c with
   | some (.builtin b) => pure (PyPure.imm (m := m) (.builtin b.info.solidBase))
   | _ => match ← classData? c with
-    -- A class with slots of its own is its own solid base, which `None` records.
+    -- A class with slots of its own, or a C type that a piece makes, is its own solid base, which
+    -- `None` records.
     | some cd => if (← PyPure.immView cd.solidBase) matches some .none then pure c else pure cd.solidBase
     | none => PyPure.gap "the solid base of a value that is not a class"
 
@@ -633,8 +658,61 @@ inductive TpNew (V : Type) where
   | slot (decidedAt : V)
   | builtin (b : Builtin)
 
-/-- How many classes the walks of `tpNewOf` and `staticBaseOf` follow. -/
+/-- How many classes the walks of `tpNewOf` and `staticBaseOf` follow, and the walk of
+`isSubtypeChain` through classes without an MRO. -/
 def tpNewFuel : Nat := 1000
+
+/-- **`PyType_IsSubtype(a, b)`** for the classes `a` and `b`. For a class with an MRO, whether `b`
+is in it (`isSubclass`). For a class whose `mro()` hasn't returned, or raised, CPython's
+`type_is_subtype_base_chain`: whether `b` is on `a`'s chain of `tp_base`s, compared by identity,
+which reads no MRO; a class's `tp_base` is `bestBase` of its bases, as `type_new` sets it. From the
+first class on the chain that has an MRO, the rest of the chain lies in that class's MRO, so the walk
+takes at most as many steps as that MRO holds; a longer chain is a model invariant. Before that
+class, a chain of more than `tpNewFuel` classes without an MRO stops with a gap; no program reaches
+it as of now, since a class whose base has no MRO is never made (its creation stops with a gap). -/
+def isSubtypeChain [PyReads m V] (a b : V) : m Bool := do
+  let some cd ← classData? a | isSubclass a b
+  match cd.mro with
+  | .c3 _ | .custom _ => isSubclass a b
+  | .readying | .failed => chain tpNewFuel a
+where
+  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, where `c`'s own MRO, which holds
+  the rest of the chain, has at most `n` classes. -/
+  inMro : Nat → V → m Bool
+    | 0, _ => PyPure.modelInvariant "a chain of tp_bases longer than the MRO that holds it"
+    | n + 1, c => do
+      if (← PyPure.identical c b) == .yes then return true
+      let some next ← baseOf c | return false
+      inMro n next
+  /-- Whether `b` is `c` or on the chain of `tp_base`s after `c`, a class without an MRO. -/
+  chain : Nat → V → m Bool
+    | 0, _ => PyPure.gap "a chain of bases longer than the model follows"
+    | n + 1, c => do
+      if (← PyPure.identical c b) == .yes then return true
+      let some next ← baseOf c | return false
+      match ← mroSize? next with
+      | some k => inMro k next
+      | none => chain n next
+  /-- The `tp_base` of the class `c`; `none` for `object`. -/
+  baseOf (c : V) : m (Option V) := do
+    let bases ← match ← PyPure.immView c with
+      | some (.builtin t) => pure (t.info.bases.map fun x => PyPure.imm (m := m) (.builtin x))
+      | some _ => PyPure.gap "a base that is not a class"
+      | none => match ← classData? c with
+        | some cd => pure cd.bases
+        | none => PyPure.gap "a base that is not a class"
+    -- `object` ends the chain.
+    if bases.isEmpty then return none
+    return some (← bestBase bases)
+  /-- The size of the MRO of the class `c`, with `c` itself; `none` while it has none. -/
+  mroSize? (c : V) : m (Option Nat) := do
+    match ← PyPure.immView c with
+    | some (.builtin t) => return some (t.info.mro.size)
+    | some _ => PyPure.gap "a base that is not a class"
+    | none => match ← classData? c with
+      | some { mro := .c3 t, .. } | some { mro := .custom t, .. } => return some (t.size + 1)
+      | some { mro := .readying, .. } | some { mro := .failed, .. } => return none
+      | none => PyPure.gap "a base that is not a class"
 
 /-- **The `tp_new` of the class `c`**, as `type_new` and `update_one_slot` set it: `slot_tp_new`
 when the `__new__` that the MRO gives first is not a built-in type's own; else the `tp_new` that

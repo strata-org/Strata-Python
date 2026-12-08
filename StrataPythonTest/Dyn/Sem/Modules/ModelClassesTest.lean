@@ -279,6 +279,10 @@ run_cmd discard <| walk (· == ``startClasses.sideMaker)
 -- `_tuplegetter` is a class of `collections`, not of `typing`.
 #guard (ModelClassDecl.find? "typing" "_tuplegetter").isNone
 #guard (ModelClassDecl.find? "collections" "_tuplegetter").isSome
+-- The C types, each of which is its own solid base, as in CPython (`s506_meta_mro_ctype_layout`
+-- checks the layout error for each one).
+#guard names (ModelClassDecl.all.toList.filter (·.spec.cType)) ==
+  ["collections._tuplegetter", "types.GenericAlias", "types.UnionType"]
 -- A builtin is its own key, with no metaclass or bases of its own.
 #guard (ModelClassRef.builtin .type).shape == (.builtin .type, [])
 

@@ -244,10 +244,6 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let ns ← PyReads.dictCopy ns0
   if (← dictFindStr ns "__module__").isNone then
     PyPure.gap "a class made without __module__ in its namespace is not modelled yet"
-  -- A metaclass's own `mro()` decides the MRO.
-  if let some mro ← lookupType mcls "mro" then
-    if !((← PyPure.immView mro) matches some (.descr .type "mro" _)) then
-      PyPure.gap "a metaclass with its own mro() is not modelled yet"
   for b in bases do
     if let some cd ← classData? b then
       if cd.hasDel then PyPure.gap "a class with a finalizer is not modelled yet"
@@ -298,27 +294,57 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
       | none => raiseBuiltin "TypeError" s!"type __qualname__ must be a str, not {← typeName q}"
     | none => pure name
   discard <| PyWrites.dictDelete ns (strKey (m := m) "__qualname__") none fun _ => pure false
-  -- The MRO, which `PyType_Ready` computes after all these checks.
-  let tail ← c3Tail bases
+  -- The MRO, which `PyType_Ready` computes after all these checks: a metaclass's own `mro()`
+  -- (`mro_invoke`), else C3's order.  The entry is looked up after the last check above that can
+  -- run user code (`__slots__`), and no user code runs between the lookup and the call.
+  let own? ← ownMro? mcls
+  let tail ← match own? with
+    | none => c3Tail bases
+    | some _ => do
+      for b in bases do
+        if let some cd ← classData? b then
+          match cd.mro with
+          | .c3 _ | .custom _ => pure ()
+          | .readying | .failed => PyPure.gap "a base whose MRO is not finished is not modelled yet"
+      -- C3's `TypeError` comes only from `type.mro`, which the class's `mro()` may never call.
+      match ← c3Order bases with
+      | .ok t => pure t
+      | .error _ =>
+        PyPure.gap "a metaclass's own mro() for bases without a C3 order is not modelled yet"
   let solid ← if slots.isEmpty then solidBaseOf best else pure (PyPure.imm (m := m) .none)
   let modName ← match ← dictFindStr ns "__module__" with
     | some mv => pure ((← strArg? "a class __module__" mv).getD "")
     | none => pure ""
   let cls ← PyPure.allocObj mcls <| .cls
-    { name, qualname, «module» := modName, bases, mro := .c3 tail, ns, solidBase := solid,
-      instanceDict, slots }
+    { name, qualname, «module» := modName, bases, mro := if own?.isSome then .readying else .c3 tail,
+      ns, solidBase := solid, instanceDict, slots }
+  -- CPython's `type_new_set_classcell` runs here, before `mro()`; the model fills the `__class__`
+  -- cell after `__build_class__` returns.
+  -- The class's own `mro()`, which leaves the class failed when it raises.
+  let final ← match own? with
+    | none => pure tail
+    | some f => do
+      let mro ← tryCatch (customMro f cls mcls tail) fun x => do
+        PyNew.classSetMroNew cls .failed
+        throw x
+      PyNew.classSetMroNew cls mro
+      mroRebindGap mcls
+      mro.tailOrGap
   -- A `member` descriptor for each slot, at its index in the instances' layout, which puts the
-  -- slots of the classes after this one in the MRO first.
+  -- slots of the classes after this one in the MRO first.  `type_add_members` adds it only when
+  -- the namespace has no entry of its name, which the class's `mro()` may have written.
   let offset ← slotCountOf tail.toList
   for h : i in [0:slots.size] do
     let n := slots[i]
-    let d ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .member_descriptor)) (.member cls n (offset + i))
-    PyWrites.dictSet ns (strKey (m := m) n) d none fun _ => pure false
+    if (← dictFindStr ns n).isNone then
+      let d ← PyPure.allocObj (PyPure.imm (m := m) (.builtin .member_descriptor)) (.member cls n (offset + i))
+      PyWrites.dictSet ns (strKey (m := m) n) d none fun _ => pure false
   if (← dictFindStr ns "__doc__").isNone then
     PyWrites.dictSet ns (strKey (m := m) "__doc__") (PyPure.imm (m := m) .none) none fun _ => pure false
   -- A class that defines `__eq__` and not `__hash__` is unhashable, as `type_ready` sets it.
   if (← dictFindStr ns "__eq__").isSome && (← dictFindStr ns "__hash__").isNone then
     PyWrites.dictSet ns (strKey (m := m) "__hash__") (PyPure.imm (m := m) .none) none fun _ => pure false
+  -- CPython's `add_subclass` links the class to its bases here; the model keeps no such links.
   -- `__set_name__` on the namespace's values, in order; an exception gets CPython 3.12's note.
   for (k, v, _) in ← PyReads.dictEntries ns do
     if let some setName ← lookupType (← PyReads.classOf v) "__set_name__" then
@@ -331,8 +357,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
           let note := s!"Error calling __set_name__ on '{← typeName v}' instance {← checkRepr k} in '{shown}'"
           addNoteTo x (PyPure.imm (m := m) (.str (.ofString note)))
           throw x
-  -- The parent's `__init_subclass__`, with the keywords.
-  match ← lookupMro tail.toList "__init_subclass__" with
+  -- The parent's `__init_subclass__` along the installed MRO, with the keywords.
+  match ← lookupMro final.toList "__init_subclass__" with
   | some f =>
     -- `super(cls, cls).__init_subclass__`: `super_getattro` binds with no object.
     let g ← descrGetN dispatchDepth f none cls
@@ -641,6 +667,15 @@ def allocOfClass [PyWrites m V] (cls : V) (obj : NewObj V) : m V := do
 def typeCallBody [PyWrites m V] (self args kwargs : V) : m V :=
   typeCallN dispatchDepth false self args kwargs
 
+/-- The start type of `super(thisType, obj)`, as CPython's `supercheck` gives it without its
+`__class__` case: `obj` when it is a class and a subtype of `thisType`, else `obj`'s class when
+that is a subtype of it; `none` otherwise. -/
+def superStartOf [PyReads m V] (thisType obj : V) : m (Option V) := do
+  if (← isType obj) && (← isSubtypeChain obj thisType) then return some obj
+  let c ← PyReads.classOf obj
+  if ← isSubtypeChain c thisType then return some c
+  return none
+
 /-- **`super(T, obj)`**: the zero-argument form is the translator's. -/
 def superNew [PyWrites m V] (_self args kwargs : V) : m V := do
   -- `super_init`'s `_PyArg_NoKeywords`, before its arguments are parsed.
@@ -656,17 +691,16 @@ def superNew [PyWrites m V] (_self args kwargs : V) : m V := do
     PyPure.gap "an unbound super object is not modelled yet"
   -- CPython's `supercheck`: `obj` a subclass of the type, else an instance of it, else an object
   -- whose `__class__` is another class that is a subclass of it.
-  let asType ← if ← isType obj then isSubclass obj thisType else pure false
-  if !asType && !(← isSubclass (← PyReads.classOf obj) thisType) then
+  let some start ← superStartOf thisType obj | do
     -- `_PyObject_LookupAttr`: an `AttributeError` means no `__class__`.
     let ca? ← tryCatch (some <$> getAttrRaw obj "__class__") fun x => do
       if ← isAttributeError x then pure none else throw x
     if let some ca := ca? then
       if (← isType ca) && (← PyPure.identical ca (← PyReads.classOf obj)) != .yes then
-        if ← isSubclass ca thisType then
+        if ← isSubtypeChain ca thisType then
           PyPure.gap "super() of an object whose __class__ is another class is not modelled yet"
     raiseBuiltin "TypeError" "super(type, obj): obj must be an instance or subtype of type"
-  allocOfClass cls (.super thisType obj)
+  allocOfClass cls (.super thisType obj start)
 
 /-- `super.__init__`: the object is complete after `__new__`. -/
 def superInit [PyWrites m V] (self args kwargs : V) : m V := do
@@ -674,9 +708,16 @@ def superInit [PyWrites m V] (self args kwargs : V) : m V := do
   -- the object as it is; a call with other arguments sets it up again.
   if (← PyReads.dictLen kwargs) > 0 then PyPure.gap "super.__init__ with keywords is not modelled yet"
   let xs ← tupleItems args
-  if let some (.super t o) ← PyReads.objView self then
+  if let some (.super t o s) ← PyReads.objView self then
     if let #[t', o'] := xs then
       if (← PyPure.identical t t') == .yes && (← PyPure.identical o o') == .yes then
+        -- `super_init` runs `supercheck` again and stores its start type, which differs when `o`
+        -- was a class whose `mro()` hadn't returned at the object's creation.
+        let same ← match ← superStartOf t o with
+          | some s' => pure ((← PyPure.identical s s') == .yes)
+          | none => pure false
+        if !same then
+          PyPure.gap "a super.__init__ that changes a super object's start type is not modelled yet"
         return PyPure.imm (m := m) .none
   PyPure.gap "super.__init__ with other arguments than its own is not modelled yet"
 

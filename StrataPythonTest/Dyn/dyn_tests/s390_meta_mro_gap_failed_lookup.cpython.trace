@@ -1,0 +1,14 @@
+--- stdout 79
+RuntimeError no mro
+C None
+AttributeError type object 'C' has no attribute 'x'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+F = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+escaped = [<class 'C'>, <class 'C'>]

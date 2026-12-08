@@ -1,0 +1,24 @@
+--- stdout 295
+staticmethod TypeError type MRO must not be empty
+classmethod TypeError mro() returned base with unsuitable layout ('MClass')
+callable object TypeError type MRO must not be empty
+raising property KeyError 'no mro here'
+tuple subclass ['C', 'B', 'A', 'object']
+property ['C', 'B', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+Callable = <class 'Callable'>
+MCall = <class 'MCall'>
+MClass = <class 'MClass'>
+MProp = <class 'MProp'>
+MRaise = <class 'MRaise'>
+MStatic = <class 'MStatic'>
+MTuple = <class 'MTuple'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+attempt = <function object>

@@ -1,0 +1,28 @@
+module top
+  BaseException: global implicit (referenced)
+  E: local (assigned, referenced)
+  KeyError: global implicit (referenced)
+  M: local (assigned, referenced)
+  Mix: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  class Mix
+    __str__: local (assigned)
+    function __str__
+      self: local (parameter)
+  class M
+    mro: local (assigned)
+    function mro
+      BaseException: global implicit (referenced)
+      Exception: global implicit (referenced)
+      KeyError: global implicit (referenced)
+      LookupError: global implicit (referenced)
+      Mix: global implicit (referenced)
+      __class__: free (referenced)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+      super: global implicit (referenced)
+  class E
+qualnames: E, M, M.mro, Mix, Mix.__str__

@@ -1,0 +1,17 @@
+--- stdout 126
+[('mro', 'C'), ('set_name', 'C', 'd'), ('init_subclass Q', 'C')]
+['C', 'Q', 'P', 'object'] Q
+['E', 'C', 'Q', 'P', 'object'] Q
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+Meta = <class 'Meta'>
+P = <class 'P'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'
+calls = [('mro', 'C'), ('set_name', 'C', 'd'), ('init_subclass Q', 'C'), ('mro', 'E'), ('init_subclass Q', 'E')]

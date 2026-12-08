@@ -106,7 +106,7 @@ structure ClassObj where
   statically in C, and `__new__` for a type with a `tp_new`. -/
   ns : ObjId
   /-- The nearest class in its base chain whose instances have a layout of their own; `None` when
-  that is the class itself (a class with slots of its own). -/
+  that is the class itself (a class with slots of its own, or a C type that a piece makes). -/
   solidBase : Value
   /-- Whether its instances get a `__dict__`. -/
   instanceDict : Bool := true
@@ -126,7 +126,8 @@ structure ClassObj where
   hasDel : Bool := false
   /-- How a new class may have this class as a base. -/
   asBase : BaseRule := .allowed
-  /-- Whether a piece makes this class as a C type, whose instances only its own `__new__` makes. -/
+  /-- Whether a piece makes this class as a C type, whose instances only its own `__new__` makes. Each
+  such C type has fields of its own in CPython, so it is its own solid base. -/
   cType : Bool := false
   /-- Which of `__add__`, `__radd__`, `__mul__` and `__rmul__` were deleted from the class's
   namespace after the class was made: CPython may then keep a number slot that the namespace no
@@ -274,7 +275,8 @@ inductive PayloadG (F : Type) where
   | classmethod (f : Option Value)
   /-- A `staticmethod` with its callable; `none` until `__init__` sets it. -/
   | staticmethod (f : Option Value)
-  | super (thisType obj : Value)
+  /-- A `super` object: its type argument, its object, and its start type (`ObjView.super`). -/
+  | super (thisType obj start : Value)
   /-- An object without a dict, whose state the semantics doesn't model yet. -/
   | opaque (tag : String) (state : Array Value)
   /-- The descriptor of slot `index` of the class `owner`. -/
@@ -353,7 +355,7 @@ def PayloadG.lift {F : Type} : PayloadData → PayloadG F
   | .property a b c d => .property a b c d
   | .classmethod f => .classmethod f
   | .staticmethod f => .staticmethod f
-  | .super t o => .super t o
+  | .super t o s => .super t o s
   | .opaque t s => .opaque t s
   | .member o n i => .member o n i
   | .mappingProxy d o => .mappingProxy d o
@@ -381,7 +383,7 @@ def PayloadG.data? {F : Type} : PayloadG F → Option PayloadData
   | .property a b c d => some (.property a b c d)
   | .classmethod f => some (.classmethod f)
   | .staticmethod f => some (.staticmethod f)
-  | .super t o => some (.super t o)
+  | .super t o s => some (.super t o s)
   | .opaque t s => some (.opaque t s)
   | .member o n i => some (.member o n i)
   | .mappingProxy d o => some (.mappingProxy d o)

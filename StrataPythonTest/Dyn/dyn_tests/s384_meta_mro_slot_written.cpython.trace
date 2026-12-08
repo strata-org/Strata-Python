@@ -1,0 +1,13 @@
+--- stdout 61
+int 5
+5
+AttributeError 'C' object attribute 'x' is read-only
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>

@@ -1,0 +1,44 @@
+module top
+  C: local (assigned, referenced)
+  D: local (assigned)
+  E: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  P: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  calls: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class P
+    g: local (assigned)
+    function g
+      self: local (parameter)
+  class Q
+    __init_subclass__: local (assigned)
+    g: local (assigned)
+    function g
+      self: local (parameter)
+    function __init_subclass__
+      calls: global implicit (referenced)
+      cls: local (parameter, referenced)
+      kw: local (parameter)
+  class D
+    __set_name__: local (assigned)
+    function __set_name__
+      calls: global implicit (referenced)
+      name: local (parameter, referenced)
+      owner: local (parameter, referenced)
+      self: local (parameter)
+  class Meta
+    mro: local (assigned)
+    function mro
+      __class__: free (referenced)
+      calls: global implicit (referenced)
+      cls: local (parameter, referenced)
+      m: local (assigned, referenced)
+      super: global implicit (referenced)
+  class C
+    D: global implicit (referenced)
+    d: local (assigned)
+  class E
+qualnames: C, D, D.__set_name__, E, Meta, Meta.mro, P, P.g, Q, Q.__init_subclass__, Q.g

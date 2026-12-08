@@ -778,4 +778,65 @@ info: StrataPython.Dyn.Sem.Value.tuple
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.strSetSubOps(8) ^err.0()"
 
+-- The checks of a metaclass's own mro(): which bindings run code, the walk of tp_base, and the
+-- acceptance of each result.
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool true,
+    StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool false,
+    StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool true]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(0) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool true,
+    StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool true]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(1) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := "c3", ascii := true, ascii_eq := _ }, StrataPython.Dyn.Sem.Value.obj 5,
+    StrataPython.Dyn.Sem.Value.obj 3, StrataPython.Dyn.Sem.Value.obj 7,
+    StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(2) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := "custom", ascii := true, ascii_eq := _ }, StrataPython.Dyn.Sem.Value.obj 7,
+    StrataPython.Dyn.Sem.Value.obj 5, StrataPython.Dyn.Sem.Value.obj 3,
+    StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(3) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result that doesn't start with the class is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(4) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result with other classes than C3's is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(5) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result with other classes than C3's is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(6) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result that reorders built-in types or classes with slots is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(7) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result that puts a class before one of its subclasses is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(8) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result that reorders built-in types or classes with slots is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(9) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a chain of bases longer than the model follows" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(10) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a chain of tp_bases longer than the MRO that holds it" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(11) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "an mro() result that reorders built-in types or classes with slots is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroChecks(12) ^err.0()"
+
 end StrataPython.Dyn.Sem.RuleTheoremsTest

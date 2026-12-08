@@ -1,0 +1,20 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  type: global implicit (referenced)
+  M: local (assigned, referenced)
+  C: local (assigned)
+  class A
+  class B
+    __dict__: local (assigned)
+  class M (needs __class__ cell)
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+      M: global implicit (referenced)
+      type: global implicit (referenced)
+  class C
