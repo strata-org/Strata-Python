@@ -13,7 +13,8 @@ set_option autoImplicit false
 /-!
 # Cell objects
 
-`mkCell`, `cellGet`, `cellSet` and `cellDel`: the cell objects that captured variables live in.
+`mkCell`, `cellGet`, `cellSet` and `cellDel`: the cell objects that captured variables live in;
+`cellAsValue`: a cell object as a Python value.
 An empty cell reads as an unassigned value, which the translator's `requireDefined` raises for.
 -/
 
@@ -37,6 +38,8 @@ variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
 
 @[dyn_sem Py.cellDel] def cellDel (cell : CellObj) : Sem ε E Unit :=
   runTotalFree "py.cellDel" #[] (Proto.cellClear (m := PyM σ .writes true) cell.obj)
+
+@[dyn_sem Py.cellAsValue] def cellAsValue (cell : CellObj) : Value := cell.obj
 
 end
 

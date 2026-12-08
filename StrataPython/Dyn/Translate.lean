@@ -34,9 +34,8 @@ A result with a diagnostic is a failure.
 
 * The module body is the function `m.<module>`, with no parameters.  It first writes
   `__name__` and `__doc__`.  A `def` is a function named after its `__qualname__`, `m.f.g` for
-  `f.<locals>.g`.  Its parameters are the slots it captures (cell objects, and machine cells
-  for a class's `__class__`), then its `__defaults__` and `__kwdefaults__` if it has defaults, then
-  `args` (a tuple) and `kwargs` (a dict).
+  `f.<locals>.g`.  Its parameters are the cell objects that it captures, then its `__defaults__`
+  and `__kwdefaults__` if it has defaults, then `args` (a tuple) and `kwargs` (a dict).
 * Names are classified by `PyScope.analyze`.  A function's locals are machine cells declared in
   its entry block, or cell objects for the ones that a closure captures.  A module global is the
   entry `x` of the module's namespace dict, `py.moduleDict m`: a write is `py.setItem` on it, `del`
@@ -86,7 +85,7 @@ namespace StrataPython.Dyn.PyTranslate
 open Strata.Dyn
 open StrataPython.Dyn.PyBuild
 open StrataPython.Dyn.PyScope (Table Scope ScopeId NameScope Diagnostic ParamKind mangle
-  formatRange starredIndex?)
+  formatRange starredIndex? capturedVars classCellFor noClassCellRejection)
 open StrataPython (stmt expr constant operator unaryop cmpop arguments arg keyword alias
   opt_expr excepthandler withitem match_case comprehension)
 open StrataDDM (SourceRange)
@@ -1000,18 +999,17 @@ as in the scope pass, and the scopes opened in it are its children. -/
 def childScope? (range : SourceRange) : TransM (Option ScopeId) :=
   return (← read).table.childAt? (← read).scope range
 
-/-- The frame's key for a class's own `__class__` cell, which its methods capture.  It is not a
-Python name: a class nested in a method also captures the method's `__class__`, which its
-body reads. -/
+/-- The frame's key for a class's own `__class__` cell, which its body makes and its methods
+capture.  It is not a Python name: a class nested in a method also captures the method's
+`__class__`, which its body reads. -/
 def classCellKey : String := ".__class__"
 
-/-- The cells a scope's closure captures: its free variables, and in a class body also the
-names it binds that a method reads from an enclosing function (`free_class`), sorted by name as
-CPython sorts `co_freevars`, then the class's `__class__` cell if a method needs it. -/
-def capturedVars (s : Scope) : Array String :=
-  let vars := (s.symbols.filterMap fun sym =>
-    if sym.scope == .free || sym.uses.freeClass then some sym.name else none).qsort (· < ·)
-  if s.kind == .classBody && s.needsClassCell then vars.push classCellKey else vars
+/-- The frame's key of the `__class__` cell that a function defined in the scope `s` captures
+(`classCellFor`), or `none` where it has none. -/
+def classCellKeyFor (t : Table) (s : ScopeId) : Option String :=
+  (classCellFor t s).map fun
+    | .ofClass => classCellKey
+    | .variable => "__class__"
 
 /-- The variables of scope `s` that a closure made in it captures: those that a child scope
 captures, other than a scope in `lambdas`.  An inlined comprehension makes no closure itself: it
@@ -1088,11 +1086,9 @@ def hasDefaults : Option (arguments SourceRange) → Bool
   | none => false
 
 /-- The cell parameters of the function of scope `cur`: the slots it captures, in `capturedVars`
-order, each of the kind in `kinds` that its defining frame gives it.  A class's own `__class__` cell
-is captured under `classCellKey`, named like any cell. -/
+order, each of the kind in `kinds` that its defining frame gives it. -/
 def funcCells (cur : Scope) (kinds : Array SlotKind) : Array (Name × TypeExpr Py.env) :=
-  ((capturedVars cur).zip kinds).map fun (x, k) =>
-    (cellStem (if x == classCellKey then "__class__" else x), k.type)
+  ((capturedVars cur).zip kinds).map fun (x, k) => (cellStem x, k.type)
 
 /-- The parameters of the function of scope `cur` with arguments `args` (a class body's if
 `none`) and captures of the kinds `kinds`: its cells (`funcCells`), then its `__defaults__` and
@@ -1106,9 +1102,11 @@ def funcParams (cur : Scope) (args : Option (arguments SourceRange)) (kinds : Ar
 
 /-- Queue the function of scope `cur` at `sr` and return its closure, capturing the cells of
 `capturedVars cur` from the frame, with `dfl`, its `__defaults__` and `__kwdefaults__`, if it has
-defaults.  A class body is named `m.C.<body>`.  Each scope is queued once, as each AST node is
-lowered once and has its own range; `emitQueued` reports a scope queued twice as an internal error.
--/
+defaults.  It gives `none` when a captured name has no cell: the function is rejected when that
+name is `__class__` (`classCellKeyFor`), and otherwise it is an internal error, or an unbound
+`nonlocal` that the scope pass reported.  A class body is named `m.C.<body>`.  Each scope is queued
+once, as each AST node is lowered once and has its own range; `emitQueued` reports a scope queued
+twice as an internal error. -/
 def queueFunc (sr : SourceRange) (scope : ScopeId) (cur : Scope)
     (args : Option (arguments SourceRange)) (body : Array (stmt SourceRange))
     (stub : Option String) (dfl : Option (ValId × ValId))
@@ -1116,11 +1114,10 @@ def queueFunc (sr : SourceRange) (scope : ScopeId) (cur : Scope)
     TransM (Option ValId) := do
   let mut cells := #[]
   let mut kinds := #[]
-  let here ← curScope
+  let ctx ← read
   for x in capturedVars cur do
-    -- A method's `__class__` is its class's own cell.
-    let key := if x == "__class__" && here.kind == .classBody && here.needsClassCell then
-      classCellKey else x
+    let some key := if x == "__class__" then classCellKeyFor ctx.table ctx.scope else some x
+      | do reject noClassCellRejection sr; return none
     match ← build (cellOf? key) with
     | some c =>
       cells := cells.push c.id
@@ -2310,9 +2307,8 @@ def defStmt (sr : SourceRange) (name : String) (args : arguments SourceRange)
 
 /-- `class name(bases, kws): body` at `sr` (§6.7): `__build_class__` called on the closure
 of the body's function, the name, the bases and the keywords, then the decorators, evaluated
-first, applied to the class.  If a method needs `__class__`, its cell is made here, captured
-by the body, and set to the class before the decorators run.  A class that needs the implicit
-`__classdict__` cell is rejected: the translator doesn't model that cell. -/
+first, applied to the class.  A class that needs the implicit `__classdict__` cell is rejected:
+the translator doesn't model that cell. -/
 def classDef (sr : SourceRange) (name : String) (bases : Array (expr SourceRange))
     (kws : Array (keyword SourceRange)) (body : Array (stmt SourceRange))
     (decorators : Array (expr SourceRange)) (hasTypeParams : Bool) : TransM Unit := do
@@ -2326,23 +2322,12 @@ def classDef (sr : SourceRange) (name : String) (bases : Array (expr SourceRange
   let m ← build (emitConst (.str .base "m") (.str "builtins"))
   let n ← build (emitConst (.str .base "n") (.str "__build_class__"))
   let bc ← build (emitFailing (.str .base "__build_class__") Py.qualifiedRef.ref #[m, n])
-  let classCell ← if cur.needsClassCell then do
-      let n ← build (emitConst (.str .base "n") (.str "__class__"))
-      let undef ← build (emitTotal (stem "__class__") Py.undef.ref #[n])
-      some <$> build (newCell (cellStem "__class__") undef)
-    else pure none
-  -- The body captures the cell under `classCellKey`, for this closure only.
-  let saved := (← build (get : PyM Info PyBuild.Frame)).locals
-  if let some c := classCell then build (captureCell classCellKey { id := c, kind := .ref })
   -- The body's function states the class's declared shape (§6.7).
-  let f? ← queueFunc sr scope cur none body none none
-    (some { outerPrivate := ctx.cur.privateName, bases, keywords := kws, decorators })
-  build (modify fun fr => { fr with locals := saved })
-  let some f := f? | return
+  let some f ← queueFunc sr scope cur none body none none
+    (some { outerPrivate := ctx.cur.privateName, bases, keywords := kws, decorators }) | return
   let t ← tupleDisplay bases (pre := #[f, ← build (strLit name)])
   let d ← kwargsDict bc kws
   let cls ← build (emitFailing (stem name) Py.call.ref #[bc, t, d])
-  if let some c := classCell then discard <| build (writeCell c cls)
   writeName name (← decorate decs cls) sr
 
 /-! ## Statements -/
@@ -2990,8 +2975,8 @@ def builtFunc (name : Name) (params : Array (Name × TypeExpr Py.env)) (range : 
 /-- Emit the function `job` queues.  Its parameters are the cells it captures, in `capturedVars`
 order, then its `__defaults__` and `__kwdefaults__` if it has defaults, then `args` and `kwargs`.  A
 class body reads its namespace from `args[0]`, stores `__module__`, `__qualname__` and its
-docstring, as CPython 3.12 does, then runs; if its methods use `__class__`, it ends by putting the
-mark `Py.classCreating` in the cell and returning it. -/
+docstring, as CPython 3.12 does, then runs.  If its methods use `__class__`, it makes the class's
+`__class__` cell first, and ends by storing the cell as `__classcell__` and returning it. -/
 def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
     {fn : Func Py.env Info // fn.WF} × TState :=
   let ctx := { ctx with scope := job.scope, cur := job.cur }
@@ -3017,6 +3002,14 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
         | none =>
           startBody
           recordGlobals sc
+          -- CPython's `MAKE_CELL` of the class's own `__class__` cell, which its methods capture.
+          let classCell? ← if sc.needsClassCell then do
+              let id ← build (monadLift (Build.emitApply (env := Py.env) (α := Info)
+                (cellStem "__class__") Py.CellObj Py.mkCell.ref #[]))
+              let slot : Slot := { id, kind := .cellObj }
+              build (captureCell classCellKey slot)
+              pure (some slot)
+            else pure none
           let ns ← build (emitFailing (.str .base "ns") Py.getItem.ref #[args, ← build (intLit 0)])
           let annotated := findAnn job.body
           withReader ({ · with classNs := some ns, classAnnotations := annotated }) do
@@ -3028,18 +3021,13 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
               withRange r do writeName "__doc__" (← build (strLit doc)) r
               transStmts (job.body.extract 1)
             | _ => transStmts job.body
-          -- Where CPython's body stores and returns its `__class__` cell, this one puts the
-          -- mark `Py.classCreating` in the cell and returns it.
-          if sc.needsClassCell && (← isOpen) then
-            let some c ← build (cellOf? classCellKey)
-              | internalError "a class body without its __class__ cell" job.range
-            let n ← build (emitConst (.str .base "n") (.str Py.classCreating))
-            let mark ← build (emitTotal (stem "__class__") Py.undef.ref #[n])
-            -- The mark is an unassigned value, which a cell object never holds.
-            let .ref := c.kind
-              | internalError "a class body whose __class__ cell is a cell object" job.range
-            discard <| build (writeCell c.id mark)
-            build (emitReturn mark)
+            -- The body stores its `__class__` cell as `__classcell__`, for `type.__new__` to
+            -- fill, and returns it, for `__build_class__` to check.
+            if let some c := classCell? then
+              if ← isOpen then
+                let v ← build (emitTotal (stem "__classcell__") Py.cellAsValue.ref #[c.id])
+                writeName "__classcell__" v job.range
+                build (emitReturn v)
         | some a =>
           let captured ← capturedHere job.body
           for sym in sc.symbols do

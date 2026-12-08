@@ -1,0 +1,46 @@
+module top
+  B: local (assigned)
+  Drop: local (assigned, referenced)
+  H: local (assigned)
+  RuntimeError: global implicit (referenced)
+  Swap: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Drop
+    __new__: local (assigned)
+    function __new__
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      k: local (assigned, referenced, comp_iter)
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      rest: local (assigned, referenced)
+      super: global implicit (referenced)
+      v: local (assigned, referenced, comp_iter)
+  class B
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+  class Swap
+    __new__: local (assigned)
+    function __new__
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      k: local (assigned, referenced, comp_iter)
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      rest: local (assigned, referenced)
+      super: global implicit (referenced)
+      type: global implicit (referenced)
+      v: local (assigned, referenced, comp_iter)
+  class H
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: B, B.f, Drop, Drop.__new__, H, H.f, Swap, Swap.__new__

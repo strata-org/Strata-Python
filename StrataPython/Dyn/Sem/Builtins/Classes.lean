@@ -5,6 +5,7 @@
 -/
 module
 public import StrataPython.Dyn.Sem.Proto.Mapping
+public import StrataPython.Dyn.Sem.Proto.Repr
 public import StrataPython.Dyn.Sem.Builtins.Bind
 public import StrataPython.Dyn.Sem.Builtins.ClassMro
 
@@ -26,10 +27,10 @@ Generic over the record, the bodies of CPython 3.12's class machinery:
   `object.__getattribute__`, `object.__eq__`, `object.__ne__` and `object.__hash__`;
 * `super(T, obj)`, and `isinstance`.
 
-A class body with `__del__`, a `__prepare__` that returns something other than a dict,
-`type.__new__` called with a metaclass that the bases make more derived (CPython's winner), and a
-class whose methods use `__class__` or `super()` made by a metaclass other than `type`, stop with
-gaps.
+`typeNew` puts the class in the `__class__` cell that the namespace holds as `__classcell__`, and
+`buildClass` checks that cell after the metaclass returns, as CPython 3.12 does.  A class body with
+`__del__`, a `__prepare__` that returns something other than a dict, and `type.__new__` called with
+a metaclass that the bases make more derived (CPython's winner), stop with gaps.
 -/
 
 namespace StrataPython.Dyn.Sem.Builtins
@@ -218,6 +219,17 @@ def weakrefsOf [PyReads m V] (bases : Array V) (slotsGiven : Bool) : m (Option B
     fromBase := fromBase || w
   return some (!slotsGiven || fromBase)
 
+/-- The text of `repr(v)`, cut at its first 200 characters, as CPython's `%.200R` cuts it. -/
+def repr200 [PyCalls m V] (v : V) : m String := do
+  return String.ofList ((← reprTextOf v).toList.take 200)
+
+/-- The value of the key `key` of the class namespace `ns`, if it has one, which
+`type_new_set_classcell` requires to be a cell: any other value raises CPython's `TypeError`. -/
+def nsCell? [PyCalls m V] (ns : V) (key : String) : m (Option V) := do
+  let some c ← dictFindStr ns key | return none
+  if (← PyReads.objView c) matches some (.cell _) then return some c
+  raiseBuiltin "TypeError" s!"{key} must be a nonlocal cell, not {← repr200 (← PyReads.classOf c)}"
+
 /-- **`type.__new__(mcls, name, bases, ns, **kwds)`**: a new class. -/
 def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   let xs ← tupleItems args
@@ -256,15 +268,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   if !(← isDict ns0) && (← PyReads.dictLen ns0) != 0 then
     unless ← keepsDictIter ns0 do
       PyPure.gap "type.__new__ with a namespace that overrides dict.__iter__ is not modelled yet"
-  -- A `__classcell__` or `__classdictcell__` that the class body didn't set (it sets neither)
-  -- must be a cell, which `type.__new__` fills.
-  for n in ["__classcell__", "__classdictcell__"] do
-    if (← dictFindStr ns0 n).isSome then
-      PyPure.gap s!"a {n} in a class's namespace is not modelled yet"
   -- The namespace is a copy of the dict given, as `type_new` makes it.
   let ns ← PyReads.dictCopy ns0
-  if (← dictFindStr ns "__module__").isNone then
-    PyPure.gap "a class made without __module__ in its namespace is not modelled yet"
   for b in bases do
     if let some cd ← classData? b then
       if cd.hasDel then PyPure.gap "a class with a finalizer is not modelled yet"
@@ -294,9 +299,10 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
       let names := namesRev.reverse.toArray
       let own := names.filter (· != "__dict__") |>.map (mangle name ·)
       for n in own do
-        -- The class body's own `__qualname__` and `__classcell__` are removed before they could
-        -- act as class variables.
-        if n != "__qualname__" && n != "__classcell__" && (← dictFindStr ns n).isSome then
+        -- The class body's own `__qualname__`, `__classcell__` and `__classdictcell__` are
+        -- removed before they could act as class variables.
+        if n != "__qualname__" && n != "__classcell__" && n != "__classdictcell__" &&
+            (← dictFindStr ns n).isSome then
           raiseBuiltin "ValueError" s!"'{n}' in __slots__ conflicts with class variable"
       pure (own.qsort (· < ·), addDict || baseDict)
     | none => pure (#[], true)
@@ -316,12 +322,28 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
       | none => raiseBuiltin "TypeError" s!"type __qualname__ must be a str, not {← typeName q}"
     | none => pure name
   discard <| PyWrites.dictDelete ns (strKey (m := m) "__qualname__") none fun _ => pure false
+  -- `type_new_set_classcell`: a `__classcell__` must be a cell, which gets the class below.
+  let classCell? ← nsCell? ns "__classcell__"
+  -- `type_new_set_classdictcell` puts the class's own dict in a `__classdictcell__`, which the
+  -- model doesn't give yet.
+  if (← dictFindStr ns "__classdictcell__").isSome then
+    PyPure.gap "a __classdictcell__ in a class's namespace is not modelled yet"
+  -- CPython's `type_new_set_module` takes a missing `__module__` from the caller's globals, and
+  -- can't fail. So the gap for a missing `__module__` comes after every check that CPython makes
+  -- before it sets `__module__`.
+  if (← dictFindStr ns "__module__").isNone then
+    PyPure.gap "a class made without __module__ in its namespace is not modelled yet"
   -- The MRO, which `PyType_Ready` computes after all these checks: a metaclass's own `mro()`
-  -- (`mro_invoke`), else C3's order.  The entry is looked up after the last check above that can
-  -- run user code (`__slots__`), and no user code runs between the lookup and the call.
+  -- (`mro_invoke`), else C3's order.  The entry is looked up after every check above that can run
+  -- user code, and no user code runs between the lookup and the call.
   let own? ← ownMro? mcls
   let tail ← match own? with
-    | none => c3Tail bases
+    | none =>
+      -- CPython has already put the class in the cell then, so a method that the body saved sees
+      -- the class whose MRO failed.
+      if classCell?.isNone then c3Tail bases else
+        tryCatch (c3Tail bases) fun _ => PyPure.gap
+          "a failed MRO of a class whose namespace has __classcell__ is not modelled yet"
     | some _ => do
       for b in bases do
         if let some cd ← classData? b then
@@ -344,8 +366,11 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     { name, qualname, «module» := modName, bases, base := best,
       mro := if own?.isSome then .readying else .c3 tail, ns, solidBase := solid, instanceDict,
       slots, weakrefs }
-  -- CPython's `type_new_set_classcell` runs here, before `mro()`; the model fills the `__class__`
-  -- cell after `__build_class__` returns.
+  -- `type_new_set_classcell`, before the class's own `mro()` below: the cell gets the class, and
+  -- the class's dict loses the key.
+  if let some c := classCell? then
+    PyWrites.stateSet c (.cell (some cls))
+    discard <| PyWrites.dictDelete ns (strKey (m := m) "__classcell__") none fun _ => pure false
   -- The class's own `mro()`, which leaves the class failed when it raises.
   match own? with
     | none => pure ()
@@ -509,18 +534,24 @@ def buildClass [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
       if !(← isDict r) then PyPure.gap "a __prepare__ that returns a mapping other than a dict"
       pure r
     | none => PyPure.allocDict
-  -- A body whose methods use `__class__` returns the mark `Py.classCreating`, where CPython's
-  -- returns the cell.  The model fills the cell after `__build_class__` returns, so only the
-  -- built-in `type` gives it CPython's class: with any other metaclass, user code could see the
-  -- namespace without `__classcell__`, or the cell would get another value.
-  let r ← callN dispatchDepth func (PyPure.imm (m := m) (.tuple #[ns])) (← PyPure.allocDict)
-  if (← PyPure.undefName? r) == some Py.classCreating &&
-      !((← PyPure.immView mcls) matches some (.builtin .type)) then
-    PyPure.gap "a class that uses __class__ or super(), made by a metaclass other than type"
+  -- The body returns its `__class__` cell, or None.
+  let cell ← callN dispatchDepth func (PyPure.imm (m := m) (.tuple #[ns])) (← PyPure.allocDict)
   if changed then
     PyWrites.dictSet ns (strKey (m := m) "__orig_bases__") (PyPure.imm (m := m) (.tuple origBases))
       none fun _ => pure false
-  callN dispatchDepth mcls (PyPure.imm (m := m) (.tuple #[nameV, basesV, ns])) restKw
+  let cls ← callN dispatchDepth mcls (PyPure.imm (m := m) (.tuple #[nameV, basesV, ns])) restKw
+  -- When the metaclass made a class, the cell must hold it.  `cls` is a class, so `is` gives yes
+  -- or no.
+  if ← isType cls then
+    if let some (.cell held) ← PyReads.objView cell then
+      match held with
+      | none => raiseBuiltin "RuntimeError" s!"__class__ not set defining {← repr200 nameV} as \
+          {← repr200 cls}. Was __classcell__ propagated to type.__new__?"
+      | some x =>
+        if (← PyPure.identical x cls) != .yes then
+          raiseBuiltin "TypeError"
+            s!"__class__ set to {← repr200 x} defining {← repr200 nameV} as {← repr200 cls}"
+  pure cls
 
 /-- Whether the class `t` overrides `object`'s method `name`. -/
 def overrides [PyReads m V] (t : V) (name : String) : m Bool := do

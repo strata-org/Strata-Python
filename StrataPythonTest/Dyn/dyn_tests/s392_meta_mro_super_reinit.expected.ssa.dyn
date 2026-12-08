@@ -46,9 +46,7 @@ module s392_meta_mro_super_reinit {
       %str.11 : py.Value = py.strLit("saved")
       %store.6 : base.Unit = py.setItem(%globals.0, %str.11, %list.0) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %__class__.0 : py.Value = py.undef("__class__")
-      %__class__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.0)
-      %clo.4 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s392_meta_mro_super_reinit.Meta.<body>|, "<body>", "s392_meta_mro_super_reinit", %__class__.cell.0)
+      %clo.4 : py.Value = py.mkClosure[[]](@|s392_meta_mro_super_reinit.Meta.<body>|, "<body>", "s392_meta_mro_super_reinit")
       %str.12 : py.Value = py.strLit("Meta")
       %type.0 : py.Value = py.loadGlobal("s392_meta_mro_super_reinit", "type") ^propagate.0()
       %Q.1 : py.Value = py.loadGlobal("s392_meta_mro_super_reinit", "Q") ^propagate.0()
@@ -56,7 +54,6 @@ module s392_meta_mro_super_reinit {
       %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.12, %type.0, %Q.1, %R1.1)
       %kwargs.4 : py.Value = py.mkKwargs
       %Meta.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %Meta.0)
       %str.13 : py.Value = py.strLit("Meta")
       %store.7 : base.Unit = py.setItem(%globals.0, %str.13, %Meta.0) ^propagate.0()
       %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
@@ -237,14 +234,15 @@ module s392_meta_mro_super_reinit {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|s392_meta_mro_super_reinit.Meta.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|s392_meta_mro_super_reinit.Meta.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["type", "Q", "R1"]]
     #[py.fields = []]
     #[py.bindings = [{name = "mro", binding = "def"}]]
 
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
       %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
       %str.0 : py.Value = py.strLit("__name__")
@@ -261,12 +259,13 @@ module s392_meta_mro_super_reinit {
       %str.2 : py.Value = py.strLit("Meta")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s392_meta_mro_super_reinit.Meta.mro, "mro", "s392_meta_mro_super_reinit", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s392_meta_mro_super_reinit.Meta.mro, "mro", "s392_meta_mro_super_reinit", %__class__.cell.0)
       %str.4 : py.Value = py.strLit("mro")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %__class__.0 : py.Value = py.undef(".class being created")
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -333,8 +332,8 @@ module s392_meta_mro_super_reinit {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s392_meta_mro_super_reinit.Meta.mro(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s392_meta_mro_super_reinit.Meta.mro(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %cls.0 : py.Value = py.undef("cls")
       %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
       %cls.1 : py.Value = py.undef("cls")

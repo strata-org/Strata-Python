@@ -1,0 +1,12 @@
+--- stdout 126
+__classcell__ must be a nonlocal cell, not <class 'int'>
+__classcell__ must be a nonlocal cell, not <class '__main__.X'>
+True
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

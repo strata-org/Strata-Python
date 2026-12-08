@@ -1,0 +1,16 @@
+--- stdout 123
+True
+243 __classcell__ must be a nonlocal cell, not R
+281 200
+__classdictcell__ must be a nonlocal cell, not <class 'int'>
+
+--- outcome
+ok
+--- globals
+M = <class 'M'>
+Meta = <class 'Meta'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+s = "__class__ not set defining 'N' as QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ. Was __classcell__ propagated to type.__new__?"

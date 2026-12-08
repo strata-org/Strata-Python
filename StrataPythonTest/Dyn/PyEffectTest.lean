@@ -48,7 +48,7 @@ private def notWrites : List (String × Effect) :=
   ("py.assertionError", .pure), ("py.attr", .calls), ("py.attrLoc", .reads),
   ("py.bindArgs", .calls), ("py.bindArgsWithDefaults", .calls), ("py.bindsTo", .reads),
   ("py.bitAnd", .calls), ("py.bitOr", .calls), ("py.bitXor", .calls), ("py.boolLit", .pure),
-  ("py.bytesLit", .pure), ("py.cellGet", .reads),
+  ("py.bytesLit", .pure), ("py.cellAsValue", .pure), ("py.cellGet", .reads),
   ("py.completionBreak", .pure), ("py.completionContinue", .pure), ("py.completionNormal", .pure),
   ("py.completionRaise", .pure), ("py.completionReturn", .pure), ("py.constSet", .calls),
   ("py.dictKeysWithin", .reads),
@@ -101,7 +101,7 @@ private def total : List String :=
 
 #guard total == [
   "py.argOf", "py.assertionError", "py.attrLoc", "py.bindsTo", "py.boolLit", "py.bytesLit",
-  "py.cellDel", "py.cellGet", "py.cellSet", "py.completionBreak", "py.completionContinue", "py.completionNormal", "py.completionRaise",
+  "py.cellAsValue", "py.cellDel", "py.cellGet", "py.cellSet", "py.completionBreak", "py.completionContinue", "py.completionNormal", "py.completionRaise",
   "py.completionReturn", "py.dictKeysWithin", "py.ellipsisLit", "py.extraKwargs", "py.floatLit",
   "py.instanceState", "py.intIsOneOf", "py.intLit", "py.is", "py.isDefined",
   "py.isImmutableScalar", "py.isMarker", "py.isNot", "py.isStopIteration", "py.itemLoc",

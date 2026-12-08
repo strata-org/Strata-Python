@@ -14,7 +14,7 @@ cc04_comp_cells | agree
 cc05_local_named_class | agree
 cc06_class_comp_cells | agree
 cc07_closure | gap | CPython's output is compared only up to its first 143 characters
-cc08_closure_class_cell | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
+cc08_closure_class_cell | gap | CPython's output is compared only up to its first 7 characters
 cc09_closure_default | gap | CPython's output is compared only up to its first 7 characters
 cc10_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc11_comp_rebinds_free_inner | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
@@ -23,7 +23,7 @@ cc13_comp_rebinds_free_method | gap | the translator does not support binding th
 cc14_comp_rebinds_free_class | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc15_nested_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc16_nested_comp_rebinds_free_outer | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
-cc17_closure_super_forms | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
+cc17_closure_super_forms | gap | CPython's output is compared only up to its first 8 characters
 cc18_comp_rebinds_free_agrees | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc20_class_comp_cell_method | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc21_class_comp_cell_lambda | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
@@ -33,8 +33,8 @@ cc24_class_comp_cell_method_inner | gap | the translator does not support bindin
 cc25_class_comp_cell_nonlocal | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc26_class_two_comps | gap | the translator does not support binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc27_classdict_closure | gap | the translator does not support a use of a class's __classdict__ cell
-cc28_class_comp_lambda_class | gap | the translator does not support reading '__class__' or 'super' in a scope nested in a class-body comprehension
-cc29_class_comp_lambda_class_param | gap | the translator does not support reading '__class__' or 'super' in a scope nested in a class-body comprehension
+cc28_class_comp_lambda_class | agree
+cc29_class_comp_lambda_class_param | gap | CPython's output is compared only up to its first 10 characters
 cc30_classdictcell_from_closure | gap | a __classdictcell__ in a class's namespace is not modelled yet
 cc31_classdictcell_not_cell | gap | a __classdictcell__ in a class's namespace is not modelled yet
 cc32_class_comp_reads_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
@@ -405,7 +405,7 @@ m_shape_typeddict | gap | the attribute typing.Callable is not modelled yet
 m_subscripts | agree
 m_super | gap | the translator does not support super() without a positional parameter, super() outside a class
 m_super_global | agree
-m_super_hook | gap | the __class__ cell while a class is created is not modelled yet
+m_super_hook | agree
 m_super_named | agree
 m_super_rebound | gap | the translator does not support super() with super rebound
 m_targets | agree
@@ -601,13 +601,13 @@ s191_object_new_exception | agree
 s192_property_new_not_subtype | agree
 s193_type_new_not_subtype | agree
 s194_object_init_no_instances | agree
-s195_metaclass_wraps_class | gap | a class that uses __class__ or super(), made by a metaclass other than type
-s196_metaclass_sees_classcell | gap | a class that uses __class__ or super(), made by a metaclass other than type
-s197_metaclass_skips_type_new | gap | a class that uses __class__ or super(), made by a metaclass other than type
-s198_metaclass_drops_classcell | gap | a class that uses __class__ or super(), made by a metaclass other than type
+s195_metaclass_wraps_class | agree
+s196_metaclass_sees_classcell | agree
+s197_metaclass_skips_type_new | agree
+s198_metaclass_drops_classcell | agree
 s199_metaclass_without_cell | agree
 s19_recursion_depth | gap | Python call depth over 900
-s200_class_cell_after_failed_creation | gap | the __class__ cell while a class is created is not modelled yet
+s200_class_cell_after_failed_creation | agree
 s201_delitem_missing | agree
 s202_setitem_missing | agree
 s203_metaclass_setitem_only | agree
@@ -693,7 +693,7 @@ s279_super_none | gap | an unbound super object is not modelled yet
 s27_depth_dict_keys | gap | a C recursion depth over 9000
 s280_super_init_args | agree
 s281_long_class_name | gap | a message with a class name longer than 50 bytes is not modelled yet
-s282_type_classcell | gap | a __classcell__ in a class's namespace is not modelled yet
+s282_type_classcell | agree
 s283_class_getitem_meta | gap | a __class_getitem__ that a metaclass may give is not modelled yet
 s284_int_times_list_inplace | agree
 s285_bytes_concat_buffer | gap | a bytes concatenation with an object that has __buffer__ is not modelled yet
@@ -823,9 +823,22 @@ s398_super_bind_empty_instance | gap | binding an empty super object is not mode
 s399_super_bind_empty_meta | gap | binding an empty super object is not modelled yet
 s39_len_overflow | agree
 s400_super_nontype_cell | agree
+s401_classcell_metaclass | agree
+s402_classcell_wrong_cell | agree
+s403_classcell_not_cell | agree
+s404_classcell_during_creation | agree
+s405_classcell_c3_failure | gap | a failed MRO of a class whose namespace has __classcell__ is not modelled yet
+s406_classcell_comprehensions | agree
+s407_classcell_comp_binds_class | agree
+s408_classcell_declared | agree
+s409_classcell_library_metaclasses | agree
 s40_len_index | agree
+s410_classcell_slots_and_cuts | gap | a __classdictcell__ in a class's namespace is not modelled yet
+s411_classcell_closure | gap | CPython's output is compared only up to its first 57 characters
 s41_list_in_mutation | agree
 s424_del_implicit_weakref | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s425_classcell_comp_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
+s426_classcell_comp_other_binds | gap | the translator does not support a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell, reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 s429_super_bind_empty_lookup | gap | binding an empty super object is not modelled yet
 s42_list_eq_mutation | agree
 s430_bases_write_errors | agree
@@ -1239,6 +1252,8 @@ s787_bases_cache_annotations_init_subclass | gap | an attribute write that CPyth
 s788_bases_cache_annotations_set_name | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s789_bases_cache_dataclass_doc | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s78_depth_margin_850 | gap | a C recursion depth over 9000
+s790_classcell_before_mro | agree
+s791_classcell_mro_raises | agree
 s79_nokeys_850 | gap | a C recursion depth over 9000
 s80_keysonly | agree
 s81_plain_property | agree

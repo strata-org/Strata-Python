@@ -209,6 +209,70 @@ private def classdictRejection : String := "a use of a class's __classdict__ cel
     classOf 2 "A" #[assign "__classdict__" (int 2), assign "ys" classdictComp]]] ==
   #[classdictRejection]
 
+/-! ## Functions in a class body's comprehension that use `__class__`, in a class without its cell
+
+CPython 3.12's compiler fails on these programs, since the class has no `__class__` cell for
+the function to capture: only that function uses `__class__` or `super()`.  The translator rejects
+the function. -/
+
+/-- `lambda ps: body` at bytes `n` to `n + 1`. -/
+private def lambdaAt (n : Nat) (ps : Array String) (body : expr SourceRange) : expr SourceRange :=
+  let arg (p : String) : StrataPython.arg SourceRange :=
+    .mk_arg none' ⟨none', p⟩ ⟨none', none⟩ ⟨none', none⟩
+  .Lambda (rangeAt n (n + 1)) (.mk_arguments none' ⟨none', #[]⟩ ⟨none', ps.map arg⟩ ⟨none', none⟩
+    ⟨none', #[]⟩ ⟨none', #[]⟩ ⟨none', none⟩ ⟨none', #[]⟩) body
+
+/-- `[elt for _ in ()]` at bytes `n` to `n + 1`. -/
+private def compAt (n : Nat) (elt : expr SourceRange) : expr SourceRange :=
+  .ListComp (rangeAt n (n + 1)) elt ⟨none', #[.mk_comprehension none' (store "_")
+    (.Tuple none' ⟨none', #[]⟩ (.Load none')) ⟨none', #[]⟩ (.IntPos none' ⟨none', 0⟩)]⟩
+
+/-- `super().f()`. -/
+private def superF : expr SourceRange :=
+  .Call none' (.Attribute none' (.Call none' (load "super") ⟨none', #[]⟩ ⟨none', #[]⟩) ⟨none', "f"⟩
+    (.Load none')) ⟨none', #[]⟩ ⟨none', #[]⟩
+
+/-- The translator's rejection of a function that finds no `__class__` cell. -/
+private def classCellRejection : String :=
+  "a function in a class body's comprehension that uses __class__ or super() when the class has no \
+  __class__ cell is not supported"
+
+-- `class A: fs = [(lambda: __class__) for _ in ()]`.
+#guard messagesOf #[classOf 0 "A" #[assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__class__")))]] ==
+  #[classCellRejection]
+
+-- `lambda: super`, whose `super` makes CPython's compiler give the lambda a free `__class__`.
+#guard messagesOf #[classOf 0 "A" #[assign "fs" (compAt 10 (lambdaAt 11 #[] (load "super")))]] ==
+  #[classCellRejection]
+
+-- `lambda s: super().f()`.
+#guard messagesOf #[classOf 0 "A" #[assign "fs" (compAt 10 (lambdaAt 11 #["s"] superF))]] ==
+  #[classCellRejection]
+
+-- The lambda in a comprehension in a comprehension: `[[(lambda: __class__) for _ in ()] for _ in ()]`.
+#guard messagesOf #[classOf 0 "A"
+    #[assign "xs" (compAt 10 (compAt 11 (lambdaAt 12 #[] (load "__class__"))))]] ==
+  #[classCellRejection]
+
+-- The class `A` in a function `m` in a class `B`, with and without a read of `m`'s `__class__` in
+-- `A`'s body: the lambda doesn't capture `m`'s `__class__`, which `A`'s body captures.  With the
+-- read, `A`'s body has its own `__class__`, so the scope pass also rejects the comprehension.
+#guard messagesOf #[classOf 0 "B" #[funcOf 1 "m" #[classOf 2 "A"
+    #[assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__class__")))]]]] == #[classCellRejection]
+#guard messagesOf #[classOf 0 "B" #[funcOf 1 "m" #[classOf 2 "A"
+    #[assign "c" (load "__class__"), assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__class__")))]]]] ==
+  #["reading '__class__' in a class-body comprehension whose class body has its own '__class__' " ++
+      "is not supported", classCellRejection]
+
+-- The same lambda in code that never runs, which the translator doesn't lower: after the `break`
+-- of `while x: break` in `class A`'s body, and in a class `A` after `return 1` in `def f()`.  The
+-- scope pass rejects the lambda there.
+#guard messagesOf #[classOf 0 "A" #[.While none' (load "x") ⟨none', #[.Break none',
+    assign "fs" (compAt 10 (lambdaAt 11 #[] (load "__class__")))]⟩ ⟨none', #[]⟩]] ==
+  #[classCellRejection]
+#guard messagesOf #[funcOf 0 "f" #[.Return none' ⟨none', some (int 1)⟩,
+    classOf 1 "A" #[assign "fs" (compAt 10 (lambdaAt 11 #[] superF))]]] == #[classCellRejection]
+
 /-! ## The argument-binding prologue
 
     def f(a, b=2, /, x=3, *rest, y, z=5, **kw):

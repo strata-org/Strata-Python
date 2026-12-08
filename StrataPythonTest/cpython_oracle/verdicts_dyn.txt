@@ -101,7 +101,7 @@ test_builtin.TestSorted.test_baddecorator | agree
 test_builtin.TestSorted.test_basic | gap | import of module random is not modelled yet
 test_builtin.TestSorted.test_inputtypes | gap | import of module types is not modelled yet
 test_builtin.TestType.test_bad_args | gap | import of module types is not modelled yet
-test_builtin.TestType.test_bad_slots | gap | a class made without __module__ in its namespace is not modelled yet
+test_builtin.TestType.test_bad_slots | gap | __slots__ that is not a str, a tuple or a list
 test_builtin.TestType.test_namespace_order | gap | import of module collections is not modelled yet
 test_builtin.TestType.test_new_type | gap | a class made without __module__ in its namespace is not modelled yet
 test_builtin.TestType.test_type_doc | gap | the translator does not support a str literal with a lone surrogate

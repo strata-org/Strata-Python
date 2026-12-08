@@ -1,0 +1,41 @@
+module
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  print: global implicit (referenced)
+  class Meta (needs __class__ cell)
+    __new__: local (assigned)
+    function Meta.__new__
+      params: m, name, bases, ns
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      bases: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+      list: global implicit (referenced)
+      type: global implicit (referenced)
+      NameError: global implicit (referenced)
+      e: local (assigned, referenced)
+      c: local (assigned, referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+      hasattr: global implicit (referenced)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class B (needs __class__ cell)
+    y: local (assigned)
+    f: local (assigned)
+    who: local (assigned)
+    function B.f
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function B.who
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)

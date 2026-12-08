@@ -451,6 +451,8 @@ observed | py.bitXor
 observed | py.boolLit
 observed | py.bytesLit
 observed | py.call
+observed | py.cellAsValue
+observed | py.cellGet
 observed | py.compAdd
 observed | py.compAppend
 observed | py.compFor
@@ -516,6 +518,7 @@ observed | py.loadGlobal
 observed | py.lt
 observed | py.ltE
 observed | py.matMult
+observed | py.mkCell
 observed | py.mkClosure
 observed | py.mkClosureWithDefaults
 observed | py.mkDict

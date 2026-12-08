@@ -1,0 +1,74 @@
+module
+  A: local (assigned)
+  __classcell__: global explicit (referenced, declared_global)
+  RuntimeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  outer: local (assigned, referenced)
+  P: local (assigned)
+  NameError: global implicit (referenced)
+  P2: local (assigned)
+  P3: local (assigned, referenced)
+  run: local (assigned, referenced)
+  class A (needs __class__ cell)
+    __classcell__: global explicit (declared_global)
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  function outer
+    __classcell__: cell (assigned)
+    keep: local (assigned, referenced)
+    C: local (assigned, referenced)
+    function outer.<locals>.keep
+      __classcell__: free (referenced)
+    class outer.<locals>.C (needs __class__ cell)
+      __classcell__: free (nonlocal)
+      f: local (assigned)
+      function outer.<locals>.C.f
+        params: self
+        self: local (parameter)
+        __class__: free (referenced)
+  class P (needs __class__ cell)
+    m: local (assigned)
+    Q: local (assigned)
+    function P.m
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+    class P.Q
+      c: local (assigned)
+      __class__: free (referenced)
+  class P2 (needs __class__ cell)
+    Q: local (assigned)
+    class P2.Q
+      c: local (assigned)
+      __class__: free (referenced)
+  class P3
+    Q: local (assigned)
+    class P3.Q (needs __class__ cell)
+      m: local (assigned)
+      function P3.Q.m
+        params: self
+        self: local (parameter)
+        __class__: free (referenced)
+  function run
+    B: local (assigned, referenced)
+    D: local (assigned, referenced)
+    class run.<locals>.B (needs __class__ cell)
+      outer: local (assigned)
+      function run.<locals>.B.outer
+        params: self
+        self: local (parameter)
+        D: local (assigned, referenced)
+        __class__: free
+        class run.<locals>.B.outer.<locals>.D (needs __class__ cell)
+          c: local (assigned)
+          __class__: free (referenced)
+          m: local (assigned)
+          function run.<locals>.B.outer.<locals>.D.m
+            params: self
+            self: local (parameter)
+            __class__: free (referenced)

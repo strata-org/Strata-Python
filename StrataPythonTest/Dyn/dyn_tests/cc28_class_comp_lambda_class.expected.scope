@@ -54,8 +54,3 @@ module
         __class__: free
         lambda C.<lambda>.<locals>.<lambda>
           __class__: free (referenced)
-diagnostics:
-  unsupported at 11:9-11:42: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported
-  unsupported at 12:9-12:51: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported
-  unsupported at 13:9-13:58: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported
-  unsupported at 14:9-14:50: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported

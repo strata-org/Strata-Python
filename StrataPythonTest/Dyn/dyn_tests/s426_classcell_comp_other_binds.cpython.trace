@@ -1,0 +1,19 @@
+--- stdout 339
+NameError cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+7
+False
+NameError cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+8
+NameError cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+9
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 339

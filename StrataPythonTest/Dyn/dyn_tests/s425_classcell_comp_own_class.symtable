@@ -1,0 +1,37 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class C
+    _: local (assigned, comp_iter)
+    __class__: cell (assigned, comp_iter, comp_cell)
+    a: local (assigned)
+    b: local (assigned)
+    m: local (assigned)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+    function lambda
+      __class__: free (referenced)
+    function lambda
+      __class__: free (referenced)
+  class B
+    m: local (assigned)
+    function m
+      A: local (assigned, referenced)
+      __class__: free (referenced)
+      self: local (parameter)
+      z: local (assigned)
+      class A
+        _: local (assigned, comp_iter)
+        __class__: free (referenced)
+        fs: local (assigned)
+        n: local (assigned)
+        y: local (assigned)
+        function n
+          __class__: free (referenced)
+          self: local (parameter)
+        function lambda
+          __class__: free (referenced)
+qualnames: B, B.m, B.m.<locals>.A, B.m.<locals>.A.<lambda>, B.m.<locals>.A.n, C, C.<lambda>, C.<lambda>, C.m

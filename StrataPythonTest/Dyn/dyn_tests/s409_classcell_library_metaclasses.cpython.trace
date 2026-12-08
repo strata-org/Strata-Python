@@ -1,0 +1,12 @@
+--- stdout 113
+__class__ not set defining 'P' as <class '__main__.P'>. Was __classcell__ propagated to type.__new__?
+True False
+
+--- outcome
+ok
+--- globals
+NamedTuple = <function object>
+T = <class 'T'>
+TypedDict = <function object>
+__doc__ = None
+__name__ = '__main__'

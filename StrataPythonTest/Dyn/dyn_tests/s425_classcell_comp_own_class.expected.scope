@@ -1,0 +1,54 @@
+module
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  B: local (assigned, referenced)
+  A: local (assigned, referenced)
+  class C (needs __class__ cell)
+    m: local (assigned)
+    a: local (assigned)
+    b: local (assigned)
+    __class__: cell (assigned, comp_iter, comp_cell)
+    _: local (assigned, comp_iter)
+    function C.m
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      __class__: cell (assigned, comp_iter)
+      lambda C.<lambda>
+        __class__: free (referenced)
+    inlined comprehension C.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda C.<lambda>
+        __class__: free (referenced)
+  class B (needs __class__ cell)
+    m: local (assigned)
+    function B.m
+      params: self
+      self: local (parameter)
+      z: local (assigned)
+      __class__: free (referenced)
+      A: local (assigned, referenced)
+      class B.m.<locals>.A (needs __class__ cell)
+        y: local (assigned)
+        __class__: free (referenced)
+        n: local (assigned)
+        fs: local (assigned)
+        _: local (assigned, comp_iter)
+        function B.m.<locals>.A.n
+          params: self
+          self: local (parameter)
+          __class__: free (referenced)
+        inlined comprehension B.m.<locals>.A.<listcomp>
+          params: .0
+          .0: local (parameter)
+          _: local (assigned, comp_iter)
+          lambda B.m.<locals>.A.<lambda>
+            __class__: free (referenced)
+diagnostics:
+  unsupported at 9:8-9:41: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported
+  unsupported at 20:17-20:50: reading '__class__' in a class-body comprehension whose class body has its own '__class__' is not supported

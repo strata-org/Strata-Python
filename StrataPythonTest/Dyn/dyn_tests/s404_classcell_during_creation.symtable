@@ -1,0 +1,71 @@
+module top
+  Base: local (assigned, referenced)
+  C: local (assigned)
+  D: local (assigned)
+  G: local (assigned, referenced)
+  H: local (assigned)
+  K: local (assigned)
+  M: local (assigned, referenced)
+  NameError: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  e: local (assigned, referenced)
+  fmeta: local (assigned, referenced)
+  print: global implicit (referenced)
+  saved: local (assigned, referenced)
+  type: global implicit (referenced)
+  function fmeta
+    bases: local (parameter, referenced)
+    name: local (parameter, referenced)
+    ns: local (parameter, referenced)
+    type: global implicit (referenced)
+  class G
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+  class D
+    __set_name__: local (assigned)
+    function __set_name__
+      name: local (parameter, referenced)
+      owner: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class Base
+    __init_subclass__: local (assigned)
+    function __init_subclass__
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class H
+    D: global implicit (referenced)
+    classmethod: global implicit (referenced)
+    d: local (assigned)
+    who: local (assigned)
+    function who
+      __class__: free (referenced)
+      cls: local (parameter)
+  class M
+    __init__: local (assigned)
+    function __init__
+      bases: local (parameter)
+      cls: local (parameter, referenced)
+      name: local (parameter)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+  class K
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+  class C
+    ValueError: global implicit (referenced)
+    f: local (assigned, referenced)
+    g: local (assigned, referenced)
+    saved: global implicit (referenced)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+    function g
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+qualnames: Base, Base.__init_subclass__, C, C.f, C.g, D, D.__set_name__, G, G.f, H, H.who, K, K.f, M, M.__init__, fmeta

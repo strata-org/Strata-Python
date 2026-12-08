@@ -149,8 +149,8 @@ are in `StrataPython/Dyn/Build.lean`.
   `is`/`isNot`, `mkTuple`/`mkList`/`mkKwargs`, `listToTuple`, `mkSlice`, `tupleGet`, `listAppend`,
   `isStopIteration`, `strConcat`, `moduleDict`, `mkClosure`, `mkClosureWithDefaults`,
   `assertionError`, `pushExcInfo`, `pushPending`, `popExcept`, the `Completion` constructors,
-  `isMarker`, `unsupported`, and the cell-object operations `mkCell`, `cellGet`, `cellSet` and
-  `cellDel`.
+  `isMarker`, `unsupported`, and the cell-object operations `mkCell`, `cellGet`, `cellSet`,
+  `cellDel` and `cellAsValue`.
   `mkSet` and `mkDict` raise, because hashing a key and comparing it with a stored key may run
   `__hash__` and `__eq__`. Of the operations for contracts (below), all are total except
   `isInstance`, `typeIsSubclass`, `len`, `reSearch` and the quantifiers. Some operations assume
@@ -254,11 +254,13 @@ are in `StrataPython/Dyn/Build.lean`.
   so `requireDefined` raises after the read, as for a cell. A cell object is an object of the
   semantics' store, not a machine cell, so ref-to-reg leaves it alone, and the closures that
   capture it share it with the function that made it. `py.cellSet` never stores an unassigned
-  value: `del x` and the end of `except … as x` use `py.cellDel`. A function's `__closure__` is
-  the tuple of its cell objects, in the order of its free variables' names (CPython's
-  `co_freevars`), or `None` when it captures nothing. `cell_contents` reads a cell object, and
-  raises `ValueError` when it is empty. The `__closure__` of a function that captures a machine
-  cell (a class's `__class__` cell), and a write or a delete of `cell_contents`, stop with a gap.
+  value: `del x` and the end of `except … as x` use `py.cellDel`. `py.cellAsValue` gives the cell
+  object itself as a `py.Value`, CPython's `LOAD_CLOSURE`, which a class body needs to store its
+  `__class__` cell as `__classcell__` (§6.7). A function's `__closure__` is the tuple of its cell
+  objects, in the order of its free variables' names (CPython's `co_freevars`), or `None` when it
+  captures nothing. `cell_contents` reads a cell object, and raises `ValueError` when it is empty.
+  The `__closure__` of a function that captures a machine cell, which no translated function does,
+  and a write or a delete of `cell_contents`, stop with a gap.
 - **Globals.** `py.moduleDict module` is the namespace dict of a module, an exact `dict` that
   holds its globals: the same dict for the same module, empty until the first write. A global `x` is the
   entry `"x"` of that dict. Writing it is `py.setItem` with the key `py.strLit "x"`, and `del x` is
@@ -277,9 +279,6 @@ are in `StrataPython/Dyn/Build.lean`.
   is undefined; a `NameError` carries the variable's `name`, as CPython's does. One exception is the
   tuple that the prologue of a function without defaults passes to `py.bindArgs` (§5.4): it holds
   an `undef` for each parameter, `py.mkTuple` builds it, and `py.bindArgs` reads it.
-  An `undef`'s name is part of its meaning: the name `Py.classCreating` marks the `__class__` cell
-  of a class that is still being created, which the semantics reads as a gap, not as an
-  unassigned variable. So a pass must keep the names of `undef`s.
 - **Completions.** `py.Completion` records how a protected block finished. It is a datatype
   whose five constructors are instructions:
   `completionNormal`, `completionReturn (value)`, `completionRaise (exc)`, `completionBreak`
@@ -288,8 +287,8 @@ are in `StrataPython/Dyn/Build.lean`.
 - **Closures.** `const @m.f` is a `base.Fn(as, base.Except(py.Value, py.Value))`, with `as`
   `m.f`'s parameter types: its cells, then `args` and `kwargs`. `py.mkClosure[cs] code name
   module cells…` pairs it with the cells it captures, one operand per element of `cs` (the
-  cells' types), to make a callable `py.Value`. A captured variable is a `py.CellObj`; a class's
-  `__class__` cell (§6.7) is a `base.Ref(py.Value)`. Its `__name__` is `name`. Its globals are those
+  cells' types), to make a callable `py.Value`. A captured variable is a `py.CellObj`, a class's
+  `__class__` cell (§6.7) included. Its `__name__` is `name`. Its globals are those
   of the module `module`, and its `__module__` is the value of that module's `__name__` global
   when it is made:
   `reads insn mkClosure [(cs : list)] (code : Fn [*cs, Value, Value] failing) (name module : String)
@@ -372,8 +371,11 @@ handled the same way, and so are the comprehension shapes that the scope pass re
 itself. The scope pass also marks `passOn` its rejections of `type` statements and type
 parameters. CPython 3.12 gives each of them annotation scopes, and a read of `__classdict__` or
 `__class__` there gives an enclosing class its cell even in code that never runs, where the
-translator never meets the statement. Where the translator meets it, it rejects it with the same
-message at the same range, and the result reports that rejection once.
+translator never meets the statement. It also marks `passOn` its rejection of a function in a
+class-body comprehension that uses `__class__` or `super()` when the class has no `__class__` cell
+(§6.7): CPython's compiler fails on most such functions even in code that never runs. Where the
+translator meets one of these constructs, it rejects it with the same message at the same range,
+and the result reports that rejection once.
 
 **Internal errors.** A misuse of the builder, a function that is not well formed, a function
 whose comprehensions break a shape rule (§6.8), and a function name emitted twice are each an
@@ -487,6 +489,8 @@ The pass also:
   marked `passOn`, §3) with `unsupported` diagnostics, and three comprehension shapes in which
   CPython 3.12 passes a cell into or out of a comprehension in a way that the translation doesn't
   model (§6.8);
+- rejects a function in a class-body comprehension that uses `__class__` or `super()` when the class
+  has no `__class__` cell (§6.7), marked `passOn` (§3);
 - lists every import in `Table.imports`, separately from the symbols. Each `Import` holds
   the bound name, its fully qualified target (`module "a.b"` or `member "a.b" "x"`), and the
   module the statement loads.
@@ -1009,10 +1013,9 @@ does not count inside a nested `def` or `class`, or in its own `else`.
 A nested `def` or `lambda` becomes a separate function of the module (§5.3). Its leading
 parameters are the slots it captures, then its `defaults` and `kwdefaults` if it has defaults. The
 captured slots are in `capturedVars` order: its free names, with a class body's `free_class` names
-(§6.7), sorted by name, as CPython sorts `co_freevars`, then a class body's `__class__` cell. The
-`mkClosure` (or `mkClosureWithDefaults`) at the definition site passes the same slots in the same
-order. Each slot has the type that the function binding the name gives it: a `py.CellObj` for a
-captured variable, a `base.Ref(py.Value)` for a class's `__class__` cell.
+(§6.7), sorted by name, as CPython sorts `co_freevars`. The `mkClosure` (or `mkClosureWithDefaults`)
+at the definition site passes the same slots in the same order. Each slot is the `py.CellObj` that
+the scope binding the name made for it.
 
 Capture emits no extra instructions. The inner function reads and writes the outer
 function's own cell object, which gives `nonlocal` and late binding. `mkClosure` takes one
@@ -1046,7 +1049,7 @@ body closure with the namespace `__prepare__` returns as the only positional arg
 - Methods are closures (§6.6). They never capture class-scope names. A name the body binds
   that a method reads from an enclosing function is `free_class` (`Uses.freeClass`): the body
   captures that function's cell object only to pass it on.
-- The body returns `None`.
+- The body returns `None`, or its `__class__` cell when it makes one (below).
 - Before the first statement, the body stores `__module__` (a read of `__name__`) and
   `__qualname__`, sets up `__annotations__` if it holds an annotated assignment (§6.1), and
   stores `__doc__` if it starts with a docstring, as CPython 3.12 does (§9, Q9).
@@ -1056,11 +1059,22 @@ body closure with the namespace `__prepare__` returns as the only positional arg
   `py.delItem`, and any exception it raises becomes `NameError`, as `DELETE_NAME` does.
 
 **Zero-argument `super()` and `__class__`.** The scope pass marks a class with
-`needsClassCell` when a method loads `super` or `__class__`. Then the class statement makes
-the `__class__` cell, `refNew (undef "__class__")`, before the body closure. The body
-captures it like a free variable (`capturedVars`), and the methods capture it from the body.
-After `__build_class__` returns, and before the decorators run, the statement writes the class
-to the cell, so `__class__` is the undecorated class, as in CPython. In a method, `__class__`
+`needsClassCell` when a method loads `super` or `__class__`. Then the class body makes the
+`__class__` cell, a `py.mkCell`, when it starts, and its methods capture it. At its end, the body
+stores the cell as `__classcell__` in the namespace, as a value (`py.cellAsValue`), and returns
+it, as CPython's does. The store goes where the name's binding says: the namespace, or a global or
+an enclosing function's variable when the body declares `__classcell__` `global` or `nonlocal`.
+`type.__new__` checks that a `__classcell__` in the namespace is a cell (CPython's `TypeError`
+otherwise), puts the new class in it before a metaclass's own `mro()`, `__set_name__` and
+`__init_subclass__` run, and removes the key from the class's own dict; the metaclass's namespace
+keeps it.
+A class whose namespace holds `__classcell__` and whose bases have no C3 order stops with a gap:
+CPython has already put the class in the cell then, so a method that the body saved could reach a
+class whose C3 order failed, which the model doesn't make yet. After the metaclass
+returns a class, `__build_class__` checks the cell that the body returned: an empty cell raises
+CPython's `RuntimeError` ("__class__ not set defining 'A' as <class 'A'>. Was __classcell__
+propagated to type.__new__?"), and a cell that holds another object raises its `TypeError`. So
+`__class__` is the undecorated class, as in CPython, under any metaclass. In a method, `__class__`
 reads the cell, and `super()` is `super(__class__, p)`, `p` the first positional parameter.
 `super().x` reads the cell, then `p`, as CPython's `LOAD_SUPER_ATTR` does. A bare `super()`
 is a call in CPython, which checks `p` first, then the cell, and raises `RuntimeError`
@@ -1075,19 +1089,17 @@ Where CPython raises `RuntimeError` at run time, `super()` in a function with no
 parameter, in a class body or outside a class, it is rejected. It is rejected too if the module
 may rebind `super`, which CPython would then call with no arguments. A class nested in a method
 has two `__class__` cells: its own, which its methods capture, and the method's, which its body
-reads.
-
-This differs from CPython in one way. CPython's body stores the cell as
-`__classcell__` in the namespace and returns it, and `type.__new__` fills it, before
-`__set_name__` and `__init_subclass__` run. Here the body instead puts the mark
-`undef ".class being created"` in the cell and returns it, and the class statement fills the
-cell after `__build_class__` returns. The semantics stops with a gap in two cases (§13):
-- a read of the cell that finds the mark, i.e. a `super()` or `__class__` that runs while the
-  class is created (in `__set_name__`, `__init_subclass__` or a metaclass), or after a failed
-  creation (§9, Q6; `m_super_hook.py`);
-- `__build_class__` with a metaclass other than `type` when the body returns the mark, since
-  user code could then see the namespace without `__classcell__`, or get the cell another
-  value (`s195` to `s198`).
+reads. A function in an inlined comprehension of a class body captures the cell of the innermost
+comprehension around it that binds `__class__` itself, else the class's own cell; when the class
+body has its own `__class__` there, the scope pass rejects the comprehension (§6.8). When the class
+has no cell, because only functions in its comprehensions use `__class__` or `super()`, the
+scope pass rejects the function, also in code that never runs, which the translator doesn't lower.
+CPython's compiler fails on such a function, even in code that never runs, unless another
+comprehension of the class body, before or after it, binds `__class__` and has a function that
+captures it. `__class__` is then a cell of the class body, and CPython gives the function that
+cell, not the cell of the binding comprehension, which makes a new cell each time it runs. The
+class body doesn't store that cell as `__classcell__`, so `type.__new__` doesn't fill it, and in
+`s426` the function's read of `__class__` raises NameError.
 
 **`__classdict__`.** CPython 3.12 gives a class an implicit cell, as for `__class__`, when a
 scope nested in it (a method, a lambda, a nested class body, a comprehension in the body), with
@@ -1095,16 +1107,15 @@ no other class body in between, reads `__classdict__` or declares it `nonlocal`,
 scope nor a function in between binds the name or declares it `global`. The cell holds the namespace during the body and the class's own dict
 after `type.__new__`, and the body stores it in the namespace as `__classdictcell__`. The
 translator doesn't model that cell: it rejects every class that the scope pass marks with
-`needsClassDict` ("a use of a class's __classdict__ cell"). CPython 3.12 also gives a class this
-cell when its body itself holds a `type` statement, or a function or class with type parameters,
-even one that never runs, and `needsClassDict` marks these classes too (`p38`, `p56`). A read of
-`__classdict__` or `__class__` inside a `type` statement or a type parameter's bound also gives an
-enclosing class its cell. The scope pass doesn't look there, but it rejects every program that
-holds one of them, whether it runs or not (§3). A read of
+`needsClassDict` ("a use of a class's __classdict__ cell"), and `type.__new__` stops with a gap on
+a namespace that has a `__classdictcell__` key, whoever put it there (`cc30`, `cc31`). CPython 3.12
+also gives a class this cell when its body itself holds a `type` statement, or a function or class
+with type parameters, even one that never runs, and `needsClassDict` marks these classes too
+(`p38`, `p56`). A read of `__classdict__` or `__class__` inside a `type` statement or a type
+parameter's bound also gives an enclosing class its cell. The scope pass doesn't look there, but it
+rejects every program that holds one of them, whether it runs or not (§3). A read of
 `__classdict__` that no class's cell resolves, e.g. in the body of a class that no class encloses
-or in a function outside any class, is an ordinary name. A `__classdictcell__` that the program
-puts into a namespace itself, such as a cell object from a function's `__closure__`, stops
-`type.__new__` with a gap, as a `__classcell__` does (`cc30`, `cc31`).
+or in a function outside any class, is an ordinary name.
 
 **Declared shapes.** Each class body's function states the class's declarations as
 attributes (`docs/Dyn.md` §2), which `StrataPython/Dyn/Shape.lean` computes, for Pylate to
@@ -1281,23 +1292,24 @@ comprehension in a way that the translation doesn't model:
   enclosing function's `x`. CPython closes the method over the class body's cell, which is empty,
   so the method raises `NameError`. The message is "binding 'x' as a cell in a class-body
   comprehension while a nested scope reads the enclosing function's 'x'".
-- A class-body comprehension reads `__class__`, and CPython reads a variable of the class there,
-  where the translation drops `__class__` from the comprehension and reads a global. This happens
-  in two cases:
-  - A scope nested in the comprehension reads `__class__`, or `super`, which reads it. CPython
-    gives that scope the class's `__class__` cell. When no method of the class reads `__class__`
-    or `super`, CPython's compiler fails with a `SystemError` instead. The message is "reading
-    '__class__' or 'super' in a scope nested in a class-body comprehension".
-  - The comprehension itself reads `__class__`, and the class body has its own `__class__`: a
-    cell that an earlier comprehension of the body binds, or a free variable of the class body.
-    The message is "reading '__class__' in a class-body comprehension whose class body has its
-    own '__class__'".
+- A class-body comprehension reads `__class__`, itself or in a scope nested in it, and the class
+  body has its own `__class__`: a cell that an earlier comprehension of the body binds, or a free
+  variable of the class body. When the comprehension reads `__class__` itself, CPython reads that
+  variable, where the translation drops `__class__` from the comprehension and reads a global.
+  When only a scope nested in the comprehension reads `__class__`, CPython gives that scope the
+  class's cell, and the scope pass still rejects the comprehension (`s425`). The message is
+  "reading '__class__' in a class-body comprehension whose class body has its own '__class__'".
+  When the class body has no `__class__` of its own, a scope nested in a class-body comprehension
+  that reads `__class__`, or `super`, gets the class's `__class__` cell, as in CPython, or is
+  rejected when the class has no cell (§6.7).
 
 These checks also reject some programs on which CPython and the translation agree, e.g. a
 function that reads its free `x` only before the comprehension that rebinds it (`cc18`), or two
 comprehensions in one class body, the second one's `lambda` reading `x` (`cc26`).
-The corpus programs `cc10` to `cc16`, `cc18`, `cc20` to `cc26`, `cc28`, `cc29` and `cc32` pin the
-rejections, and `cc33` pins class-body comprehensions whose `__class__` is not the class's cell,
+The corpus programs `cc10` to `cc16`, `cc18`, `cc20` to `cc26`, `cc32` and `s425` pin the
+rejections.
+`cc28` and `cc29` pin scopes nested in class-body comprehensions that read the class's
+`__class__` cell, and `cc33` class-body comprehensions whose `__class__` is not the class's cell,
 which the scope pass accepts.
 
 Generator expressions keep their own scope. They and generator functions (any `yield` the
@@ -2013,13 +2025,9 @@ other path goes through `fin`, which calls `__exit__` once. `with a, b: B` is
    `py.attr` on the instance would differ when an instance attribute shadows the method.
    `with` uses `py.enterMethod` and `py.exitMethod`, which look up on the type (§7.3), and
    operations such as `truthy` and `getIter` do the lookup themselves.
-6. **`__class__` cell.** *Resolved*, with one difference from CPython. CPython's body
-   creates the cell and stores it as `ns["__classcell__"]` for `type.__new__` to fill, but no
-   instruction turns a `base.Ref(py.Value)` into a `py.Value`. So the class statement creates
-   the cell and fills it after `__build_class__` returns (§6.7). A `super()` that runs while
-      the class is created finds the cell marked as being created, and the semantics stops
-   there. Filling it in time would need an operation that installs the cell in the
-   namespace.
+6. **`__class__` cell.** *Resolved.* As CPython's, the body creates the cell, a `py.CellObj`,
+   stores it as `ns["__classcell__"]` with `py.cellAsValue`, and returns it; `type.__new__`
+   fills it, and `__build_class__` checks it (§6.7).
 7. **Unpacking.** *Resolved.* Two operations: `unpackSeq` for a target without a starred
    element and `unpackEx` for one with it, as CPython's `UNPACK_SEQUENCE` and `UNPACK_EX`.
 8. **Global fallback.** *Resolved.* The scope pass classifies a module global and a builtin
@@ -2108,7 +2116,7 @@ doesn't support it yet.
 | `for` / `else` | §6.4 | specified; implemented |  |
 | closures | §6.6 | specified; implemented |  |
 | `class`, bases, keywords, decorators | §6.7 | specified; implemented |  |
-| zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6), except in a class-body comprehension (§6.8) |  |
+| zero-argument `super()`, `__class__` | §6.7 | specified; implemented (Q6), except a class-body comprehension that reads `__class__`, itself or in a nested scope, while the class body has its own `__class__` (§6.8), and a function in a class-body comprehension that uses `__class__` or `super()` when the class has no `__class__` cell (§6.7) | both: rejected |
 | a class's `__classdict__` cell | §6.7 | unsupported (rejected by the translator) | not yet |
 | list, set and dict comprehensions | §6.8 | specified; implemented, except the three shapes of §6.8 | the three shapes: rejected |
 | generator expressions, `yield` | §6.8 | unsupported; a generator function is a stub | not yet |
@@ -4259,7 +4267,9 @@ is recorded as caught.
 - Classes: `__build_class__` and `type.__new__`, with the metaclass, the MRO by C3 or by the
   metaclass's own `mro()` (a result in a form that the model doesn't support stops with a gap), `__slots__`,
   `__set_name__` and `__init_subclass__`; instances made by `object.__new__`; `super`,
-  `property`, `classmethod`, `staticmethod` and `isinstance`. A write or a deletion of a class's
+  `property`, `classmethod`, `staticmethod` and `isinstance`. A class whose namespace holds
+  `__classcell__` and whose bases have no C3 order stops with a gap (§6.7). A write or a deletion
+  of a class's
   `__new__` after its creation stops with a gap: it changes the class's `tp_new` by rules that
   depend on the class's history, so in the model a class's `tp_new` is set only at its creation;
   after a write to a class's `__bases__`, the model finds, for the class and for each of its
@@ -4300,8 +4310,6 @@ is recorded as caught.
   classes after the written class in its old MRO stay for good if a metaclass's own `mro()` ran
   during the write. The gaps at the classes of a recomputed class's old MRO stay for good unless
   each direct subclass of that class was recomputed after it.
-  A class whose methods use `__class__` or `super()` stops with a gap when a metaclass other
-  than `type` makes it, or when the cell is read while the class is created (§6.7).
 - Attributes: descriptors, instance dicts and slots, and a user `__getattribute__`,
   `__getattr__`, `__setattr__` and `__delattr__`. A function's `__annotations__` that was never
   set, or was deleted or set to `None`, and a class's `__annotations__` that its own namespace

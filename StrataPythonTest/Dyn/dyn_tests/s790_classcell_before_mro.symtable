@@ -1,0 +1,32 @@
+module top
+  Base: local (assigned, referenced)
+  C: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  print: global implicit (referenced)
+  seen: local (assigned, referenced)
+  type: global implicit (referenced)
+  class Base
+    who: local (assigned)
+    function who
+      self: local (parameter)
+  class Meta
+    mro: local (assigned)
+    function mro
+      KeyError: global implicit (referenced)
+      __class__: free (referenced)
+      cls: local (parameter, referenced)
+      f: local (assigned, referenced)
+      seen: global implicit (referenced)
+      super: global implicit (referenced)
+  class C
+    up: local (assigned)
+    who: local (assigned)
+    function who
+      __class__: free (referenced)
+      self: local (parameter)
+    function up
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+qualnames: Base, Base.who, C, C.up, C.who, Meta, Meta.mro

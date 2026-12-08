@@ -1,0 +1,51 @@
+module
+  S: local (assigned, referenced)
+  print: global implicit (referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  X: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  s: local (assigned, referenced)
+  str: global implicit (referenced)
+  len: global implicit (referenced)
+  Meta: local (assigned, referenced)
+  N: local (assigned)
+  RuntimeError: global implicit (referenced)
+  A: local (assigned)
+  class S (needs __class__ cell)
+    __slots__: local (assigned)
+    f: local (assigned)
+    function S.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class M
+    __repr__: local (assigned)
+    function M.__repr__
+      params: cls
+      cls: local (parameter)
+  class X
+  class Meta (needs __class__ cell)
+    __new__: local (assigned)
+    __repr__: local (assigned)
+    function Meta.__new__
+      params: m, name, bases, ns
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      bases: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+    function Meta.__repr__
+      params: cls
+      cls: local (parameter)
+  class N (needs __class__ cell)
+    f: local (assigned)
+    function N.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class A
+    __slots__: local (assigned)
+    __classdictcell__: local (assigned)

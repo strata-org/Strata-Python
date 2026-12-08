@@ -1,0 +1,18 @@
+--- stdout 23
+True
+True False
+P
+True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+A2 = <class 'B.m.<locals>.A'>
+A3 = <class 'A3'>
+A4 = <class 'A4'>
+B = <class 'B'>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'B.m.<locals>.A'>

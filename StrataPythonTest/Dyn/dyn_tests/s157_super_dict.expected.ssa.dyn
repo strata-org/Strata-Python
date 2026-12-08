@@ -19,15 +19,12 @@ module s157_super_dict {
       %str.4 : py.Value = py.strLit("B")
       %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %B.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %__class__.0 : py.Value = py.undef("__class__")
-      %__class__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.0)
-      %clo.1 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s157_super_dict.C.<body>|, "<body>", "s157_super_dict", %__class__.cell.0)
+      %clo.1 : py.Value = py.mkClosure[[]](@|s157_super_dict.C.<body>|, "<body>", "s157_super_dict")
       %str.5 : py.Value = py.strLit("C")
       %B.1 : py.Value = py.loadGlobal("s157_super_dict", "B") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5, %B.1)
       %kwargs.1 : py.Value = py.mkKwargs
       %C.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %C.0)
       %str.6 : py.Value = py.strLit("C")
       %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %C.0) ^propagate.0()
       %C.1 : py.Value = py.loadGlobal("s157_super_dict", "C") ^propagate.0()
@@ -84,14 +81,15 @@ module s157_super_dict {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|s157_super_dict.C.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|s157_super_dict.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["B"]]
     #[py.fields = []]
     #[py.bindings = [{name = "f", binding = "def"}]]
 
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
       %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
       %str.0 : py.Value = py.strLit("__name__")
@@ -108,19 +106,20 @@ module s157_super_dict {
       %str.2 : py.Value = py.strLit("C")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s157_super_dict.C.f, "f", "s157_super_dict", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s157_super_dict.C.f, "f", "s157_super_dict", %__class__.cell.0)
       %str.4 : py.Value = py.strLit("f")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %__class__.0 : py.Value = py.undef(".class being created")
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s157_super_dict.C.f(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s157_super_dict.C.f(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %self.1 : py.Value = py.undef("self")
@@ -130,7 +129,7 @@ module s157_super_dict {
       jump ^start.0()
     start.0():
       %super.0 : py.Value = py.loadGlobal("s157_super_dict", "super") ^propagate.0()
-      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.4 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
       %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()

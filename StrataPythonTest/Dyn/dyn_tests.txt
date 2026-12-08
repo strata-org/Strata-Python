@@ -281,8 +281,8 @@ cc24_class_comp_cell_method_inner | yes | binding 'x' as a cell in a class-body 
 cc25_class_comp_cell_nonlocal | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc26_class_two_comps | yes | binding 'x' as a cell in a class-body comprehension while a nested scope reads the enclosing function's 'x'
 cc27_classdict_closure | yes | a use of a class's __classdict__ cell
-cc28_class_comp_lambda_class | yes | reading '__class__' or 'super' in a scope nested in a class-body comprehension, reading '__class__' or 'super' in a scope nested in a class-body comprehension, reading '__class__' or 'super' in a scope nested in a class-body comprehension, reading '__class__' or 'super' in a scope nested in a class-body comprehension
-cc29_class_comp_lambda_class_param | yes | reading '__class__' or 'super' in a scope nested in a class-body comprehension
+cc28_class_comp_lambda_class | yes |
+cc29_class_comp_lambda_class_param | yes |
 cc30_classdictcell_from_closure | yes |
 cc31_classdictcell_not_cell | yes |
 cc32_class_comp_reads_own_class | yes | reading '__class__' in a class-body comprehension whose class body has its own '__class__', reading '__class__' in a class-body comprehension whose class body has its own '__class__', reading '__class__' in a class-body comprehension whose class body has its own '__class__'
@@ -591,6 +591,21 @@ s667_reflected_seq_wrapper_gap | yes |
 s668_reflected_right_history_gap | yes |
 s372_type_mro | yes |
 s400_super_nontype_cell | yes |
+s401_classcell_metaclass | yes |
+s402_classcell_wrong_cell | yes |
+s403_classcell_not_cell | yes |
+s404_classcell_during_creation | yes |
+s405_classcell_c3_failure | yes |
+s406_classcell_comprehensions | yes |
+s407_classcell_comp_binds_class | yes |
+s408_classcell_declared | yes |
+s409_classcell_library_metaclasses | yes |
+s410_classcell_slots_and_cuts | yes |
+s411_classcell_closure | yes |
+s425_classcell_comp_own_class | yes | reading '__class__' in a class-body comprehension whose class body has its own '__class__', reading '__class__' in a class-body comprehension whose class body has its own '__class__'
+s426_classcell_comp_other_binds | yes | a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell, a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell, reading '__class__' in a class-body comprehension whose class body has its own '__class__', a function in a class body's comprehension that uses __class__ or super() when the class has no __class__ cell
+s790_classcell_before_mro | yes |
+s791_classcell_mro_raises | yes |
 s334_comp_clauses_calls | yes |
 s335_comp_functions_calls | yes |
 s129_iter_builtins | yes |

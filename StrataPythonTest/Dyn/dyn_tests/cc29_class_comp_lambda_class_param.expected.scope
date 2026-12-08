@@ -20,5 +20,3 @@ module
         _: local (assigned, comp_iter)
         lambda test.<locals>.C.<lambda>
           __class__: free (referenced)
-diagnostics:
-  unsupported at 7:13-7:46: reading '__class__' or 'super' in a scope nested in a class-body comprehension is not supported

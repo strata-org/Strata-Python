@@ -8,6 +8,7 @@ module
     function Base.__init_subclass__
       params: cls
       cls: local (parameter, referenced)
+      print: global implicit (referenced)
     function Base.hook
       params: cls
       cls: local (parameter, referenced)

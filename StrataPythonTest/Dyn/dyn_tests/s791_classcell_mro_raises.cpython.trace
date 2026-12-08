@@ -1,0 +1,12 @@
+--- stdout 21
+raised no mro
+C Meta
+
+--- outcome
+ok
+--- globals
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'C'>
+saved = [<function object>]

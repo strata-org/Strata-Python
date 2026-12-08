@@ -1,0 +1,22 @@
+--- stdout 87
+[2, 2, 2] True
+[2, 2, 2]
+P Q
+True 0 True
+0 True
+super(): __class__ is not a type (int)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+F = <class 'F'>
+P = <class 'P'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'
+saved = [<function object>, <function object>, <function object>]

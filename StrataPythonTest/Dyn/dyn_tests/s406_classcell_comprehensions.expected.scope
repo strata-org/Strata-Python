@@ -1,0 +1,88 @@
+module
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  B: local (assigned, referenced)
+  A2: local (assigned, referenced)
+  c: local (assigned, referenced)
+  P: local (assigned, referenced)
+  A3: local (assigned, referenced)
+  A4: local (assigned, referenced)
+  class A (needs __class__ cell)
+    fs: local (assigned)
+    m: local (assigned)
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    inlined comprehension A.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda A.<lambda>
+        __class__: free (referenced)
+    function A.m
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class B
+    m: local (assigned)
+    function B.m
+      params: self
+      self: local (parameter)
+      A: local (assigned, referenced)
+      class B.m.<locals>.A (needs __class__ cell)
+        fs: local (assigned)
+        n: local (assigned)
+        _: local (assigned, comp_iter)
+        __class__: global implicit
+        inlined comprehension B.m.<locals>.A.<listcomp>
+          params: .0
+          .0: local (parameter)
+          _: local (assigned, comp_iter)
+          lambda B.m.<locals>.A.<lambda>
+            __class__: free (referenced)
+        function B.m.<locals>.A.n
+          params: self
+          self: local (parameter)
+          __class__: free (referenced)
+  class P
+    f: local (assigned)
+    function P.f
+      params: self
+      self: local (parameter)
+  class A3 (needs __class__ cell)
+    fs: local (assigned)
+    g: local (assigned)
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    inlined comprehension A3.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      lambda A3.<lambda>
+        params: s
+        s: local (parameter)
+        super: global implicit (referenced)
+        __class__: free (referenced)
+    function A3.g
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class A4 (needs __class__ cell)
+    xs: local (assigned)
+    m: local (assigned)
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    inlined comprehension A4.<listcomp>
+      params: .0
+      .0: local (parameter)
+      _: local (assigned, comp_iter)
+      inlined comprehension A4.<listcomp>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        _: local (assigned, comp_iter)
+        __class__: free
+        lambda A4.<lambda>
+          __class__: free (referenced)
+    function A4.m
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)

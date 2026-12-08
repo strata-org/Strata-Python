@@ -823,9 +823,22 @@ s398_super_bind_empty_instance | reject | class-body, unmodelled-builtin, unmode
 s399_super_bind_empty_meta | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s39_len_overflow | admit
 s400_super_nontype_cell | reject | dynamic-code, global-nonlocal, unmodelled-builtin, unmodelled-dunder
+s401_classcell_metaclass | reject | class-body, computed-base, dynamic-code, identity, metaclass, mro-bypass, unmodelled-dunder
+s402_classcell_wrong_cell | reject | computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
+s403_classcell_not_cell | reject | class-body, identity, nested-class, unmodelled-dunder
+s404_classcell_during_creation | reject | class-body, computed-base, dynamic-code, identity, metaclass, nested-class, unmodelled-dunder
+s405_classcell_c3_failure | reject | class-body, class-creation, nested-class, unmodelled-dunder
+s406_classcell_comprehensions | reject | class-body, identity, nested-class, unmodelled-builtin, unmodelled-dunder
+s407_classcell_comp_binds_class | reject | class-body, class-namespace, comprehension-shape, identity, unmodelled-builtin, unmodelled-dunder
+s408_classcell_declared | reject | class-body, dynamic-code, global-nonlocal, identity, nested-class, unmodelled-dunder
+s409_classcell_library_metaclasses | reject | computed-base, identity, nested-class, unmodelled-dunder, unmodelled-member
 s40_len_index | admit
+s410_classcell_slots_and_cuts | reject | class-body, class-creation, computed-base, dynamic-code, identity, metaclass, mro-bypass, nested-class, slice, unmodelled-dunder
+s411_classcell_closure | reject | computed-base, dynamic-code, identity, metaclass, mro-bypass, unmodelled-dunder
 s41_list_in_mutation | reject | slice, user-equality
 s424_del_implicit_weakref | reject | class-body, rigid-shapes, unmodelled-dunder
+s425_classcell_comp_own_class | reject | class-body, identity, nested-class, unmodelled-dunder
+s426_classcell_comp_other_binds | reject | class-body, dynamic-code, identity, unmodelled-builtin, unmodelled-dunder
 s429_super_bind_empty_lookup | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s42_list_eq_mutation | reject | slice, user-equality
 s430_bases_write_errors | reject | frozen-class-graph, rigid-shapes, unmodelled-builtin, unmodelled-dunder
@@ -1239,6 +1252,8 @@ s787_bases_cache_annotations_init_subclass | reject | computed-base, dynamic-cod
 s788_bases_cache_annotations_set_name | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-dunder, unmodelled-member
 s789_bases_cache_dataclass_doc | reject | class-body, class-decorator, computed-base, dynamic-code, frozen-class-graph, global-nonlocal, metaclass, unmodelled-dunder, unmodelled-member
 s78_depth_margin_850 | reject | rigid-shapes
+s790_classcell_before_mro | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s791_classcell_mro_raises | reject | class-body, computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
 s79_nokeys_850 | reject | rigid-shapes
 s80_keysonly | reject | rigid-shapes
 s81_plain_property | admit

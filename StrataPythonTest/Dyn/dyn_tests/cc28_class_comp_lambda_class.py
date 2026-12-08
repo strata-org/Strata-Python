@@ -1,6 +1,6 @@
 # Scopes nested in class-body comprehensions that read the class's __class__ cell, directly, through
-# super(), or through a nested comprehension or lambda: CPython gives them the class's cell, which
-# the translation doesn't, so the scope pass rejects them.
+# super(), or through a nested comprehension or lambda: CPython gives them the class's cell, and so
+# does the translation.
 class B:
     def who(self):
         return "B"

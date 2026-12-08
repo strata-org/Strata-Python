@@ -1,0 +1,19 @@
+--- stdout 57
+True True
+before: Cell is empty
+after: True
+BA True
+True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+Meta = <class 'Meta'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+g = <function object>
+outer = <function object>
+--- teardown after 57

@@ -1,9 +1,8 @@
-# A known difference from CPython: the __class__ cell is filled after __build_class__ returns,
-# not inside type.__new__.  So hook(), which __init_subclass__ calls while A is created, finds
-# the cell empty and raises, where CPython's hook() returns (A, A).
+# The __class__ cell is filled inside type.__new__, before __init_subclass__ runs, so hook(),
+# which __init_subclass__ calls while A is created, returns (A, A), as in CPython.
 class Base:
     def __init_subclass__(cls):
-        cls.hook()
+        print(cls.hook() == (cls, cls))
 
     @classmethod
     def hook(cls):

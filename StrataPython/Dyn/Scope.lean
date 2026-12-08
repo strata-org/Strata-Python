@@ -78,7 +78,9 @@ comprehension are named after the enclosing scope: a `lambda` in a list comprehe
 `f` is `f.<locals>.<lambda>`.
 
 Relative imports, `import *`, `match`, `type` statements and type parameters are rejected
-with an `unsupported` diagnostic.  The names they bind are still classified.
+with an `unsupported` diagnostic, and so is a closure in a class-body comprehension that captures
+`__class__` when the class has no `__class__` cell, in code that runs or not
+(`Table.classCellRejections`).  The names they bind are still classified.
 -/
 
 namespace StrataPython.Dyn.PyScope
@@ -439,6 +441,69 @@ def syntaxErrors (t : Table) : Array Diagnostic :=
 table that rejects what the translator rejects reports them, as the translator does. -/
 def passedOn (t : Table) : Array Diagnostic :=
   t.diagnostics.filter (·.passOn)
+
+end Table
+
+/-- Whether the scope's closure captures the cell of `sym`: `sym` is free in the scope, or, in a
+class body, a name that the body binds and that a method reads from an enclosing function
+(`free_class`). -/
+def Symbol.captured (sym : Symbol) : Bool := sym.scope == .free || sym.uses.freeClass
+
+/-- The cells a scope's closure captures (`Symbol.captured`), sorted by name as CPython sorts
+`co_freevars`. -/
+def capturedVars (s : Scope) : Array String :=
+  (s.symbols.filterMap fun sym => if sym.captured then some sym.name else none).qsort (· < ·)
+
+/-- Where the `__class__` cell that a function captures comes from (§6.7). -/
+inductive ClassCell where
+  /-- The cell that the class body makes, which `type.__new__` fills with the class. -/
+  | ofClass
+  /-- The variable `__class__` of a scope around the function: of an inlined comprehension that
+  binds it, or of an enclosing function. -/
+  | variable
+  deriving DecidableEq, Repr
+
+/-- Where the `__class__` cell that a function defined in the scope `s` captures comes from
+(§6.7): the innermost inlined comprehension around it that binds `__class__` itself, else its
+class body's own cell, else the enclosing function's `__class__`.  `none` for a class body without
+a cell, which only a function in its comprehensions can meet. CPython's compiler fails there,
+unless another comprehension of the body binds `__class__` and has a function that captures it;
+then CPython gives the function a `__class__` cell of the class body that `type.__new__` doesn't
+fill. The function is rejected in both cases (`Table.classCellRejections`). -/
+def classCellFor (t : Table) (s : ScopeId) : Option ClassCell :=
+  if hs : s < t.scopes.size then
+    let sc := t.scopes[s]
+    if sc.kind == .classBody then if sc.needsClassCell then some .ofClass else none
+    else if sc.kind != .inlinedComprehension ||
+        (sc.symbol? "__class__").any (fun sym => sym.scope == .«local» || sym.scope == .cell) then
+      some .variable
+    else match hp : sc.parent with
+      | none => some .variable
+      | some p =>
+        have : p < s := t.parent_lt hs hp
+        classCellFor t p
+  else some .variable
+termination_by s
+
+/-- The rejection of a closure that captures `__class__` where `classCellFor` gives no cell. -/
+def noClassCellRejection : String :=
+  "a function in a class body's comprehension that uses __class__ or super() when the class has \
+  no __class__ cell"
+
+namespace Table
+
+/-- The rejection of each scope with a closure that captures `__class__` (`Symbol.captured`) where
+`classCellFor` gives no cell, at the scope's range, whether or not the translator reaches it
+(`Diagnostic.passOn`). CPython's compiler fails on such a closure even in code that never runs,
+unless another comprehension of the class body binds `__class__` and has a function that captures
+it; then CPython gives the closure a cell that `type.__new__` doesn't fill. -/
+def classCellRejections (t : Table) : Array Diagnostic :=
+  t.scopes.filterMap fun sc => do
+    let p ← sc.parent
+    let captures := sc.symbols.any fun sym => sym.name == "__class__" && sym.captured
+    guard (sc.kind != .inlinedComprehension && captures && (classCellFor t p).isNone)
+    return { kind := .unsupported, message := s!"{noClassCellRejection} is not supported"
+             range := sc.range, passOn := true }
 
 end Table
 
@@ -1255,19 +1320,17 @@ private def inlineComprehension (tree : Array Pending)
       cells := cells.insert k
       added := added.push k
     -- A comprehension's free `__class__` doesn't stay free in a class body: the comprehension
-    -- reads a global instead, or the scope pass rejects it below.
+    -- reads a global instead, or the scope pass rejects it below.  A scope nested in the
+    -- comprehension keeps its own free `__class__`, which the translator resolves to the class's
+    -- `__class__` cell, as CPython 3.12 does; `Table.classCellRejections` rejects that scope when
+    -- the class has no cell.
     if scope == .free && parentKind == .classBody && k == "__class__" then
-      -- CPython 3.12 gives a scope nested in the comprehension the class's `__class__` cell, and
-      -- the comprehension's own read the class body's `__class__` if the class body has one.
-      let nestedReads := nested.any fun m => a.scopes[m]["__class__"]? == some .free
+      -- CPython 3.12 gives the comprehension's own read the class body's `__class__` if the class
+      -- body has one.
       let classHas := scopes["__class__"]? == some .cell || scopes["__class__"]? == some .free
-      if nestedReads || classHas then
-        let message := if nestedReads then
-            "reading '__class__' or 'super' in a scope nested in a class-body comprehension"
-          else
-            "reading '__class__' in a class-body comprehension whose class body has its own " ++
-              "'__class__'"
-        let message := message ++ " is not supported"
+      if classHas then
+        let message := "reading '__class__' in a class-body comprehension whose class body has " ++
+          "its own '__class__' is not supported"
         let d : Diagnostic := { kind := .unsupported, message, range := comp.range, passOn := true }
         modify fun a => { a with diagnostics := a.diagnostics.push d }
       scope := .globalImplicit
@@ -1673,8 +1736,8 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
     simpa [scopes] using st.hord i hi'
   have scopes_ne : 0 < scopes.size := by
     simpa [scopes] using Nat.lt_of_le_of_lt (Nat.zero_le _) st.hcur
-  return { scopes, imports := st.imports, diagnostics := walk ++ a.diagnostics ++ compiler,
-           ordered, scopes_ne }
+  let t : Table := { scopes, imports := st.imports, diagnostics := #[], ordered, scopes_ne }
+  return { t with diagnostics := walk ++ a.diagnostics ++ t.classCellRejections ++ compiler }
 
 end -- public section
 

@@ -1,0 +1,16 @@
+--- stdout 157
+__classcell__ cell
+before: cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+after: True
+True False
+BA
+True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'

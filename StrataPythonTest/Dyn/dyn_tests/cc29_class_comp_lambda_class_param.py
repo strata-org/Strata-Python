@@ -1,5 +1,5 @@
 # The same in a function with a parameter named __class__: the lambda gets the class's cell, not the
-# parameter: rejected.
+# parameter.
 def test(__class__):
     class C:
         def m(self):

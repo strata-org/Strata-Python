@@ -1,0 +1,69 @@
+module top
+  A: local (assigned)
+  NameError: global implicit (referenced)
+  P: local (assigned)
+  P2: local (assigned)
+  P3: local (assigned, referenced)
+  RuntimeError: global implicit (referenced)
+  __classcell__: global explicit (referenced, declared_global)
+  e: local (assigned, referenced)
+  outer: local (assigned, referenced)
+  print: global implicit (referenced)
+  run: local (assigned, referenced)
+  type: global implicit (referenced)
+  class A
+    __classcell__: global explicit (declared_global)
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+  function outer
+    C: local (assigned, referenced)
+    __classcell__: cell (assigned)
+    keep: local (assigned, referenced)
+    function keep
+      __classcell__: free (referenced)
+    class C
+      __classcell__: free (nonlocal)
+      f: local (assigned)
+      function f
+        __class__: free (referenced)
+        self: local (parameter)
+  class P
+    Q: local (assigned)
+    m: local (assigned)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+    class Q
+      __class__: free (referenced)
+      c: local (assigned)
+  class P2
+    Q: local (assigned)
+    class Q
+      __class__: free (referenced)
+      c: local (assigned)
+  class P3
+    Q: local (assigned)
+    class Q
+      m: local (assigned)
+      function m
+        __class__: free (referenced)
+        self: local (parameter)
+  function run
+    B: local (assigned, referenced)
+    D: local (assigned, referenced)
+    class B
+      outer: local (assigned)
+      function outer
+        D: local (assigned, referenced)
+        __class__: free
+        self: local (parameter)
+        class D
+          __class__: free (referenced)
+          c: local (assigned)
+          m: local (assigned)
+          function m
+            __class__: free (referenced)
+            self: local (parameter)
+qualnames: A, A.f, P, P.Q, P.m, P2, P2.Q, P3, P3.Q, P3.Q.m, outer, outer.<locals>.C, outer.<locals>.C.f, outer.<locals>.keep, run, run.<locals>.B, run.<locals>.B.outer, run.<locals>.B.outer.<locals>.D, run.<locals>.B.outer.<locals>.D.m

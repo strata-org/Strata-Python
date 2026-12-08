@@ -1,0 +1,21 @@
+module top
+  A: local (assigned)
+  B: local (assigned)
+  C: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __classcell__: local (assigned)
+  class X
+  class B
+    X: global implicit (referenced)
+    __classcell__: local (assigned)
+  class C
+    __classcell__: local (assigned)
+    f: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: A, B, C, C.f, X

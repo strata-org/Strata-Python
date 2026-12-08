@@ -1,0 +1,25 @@
+module top
+  NamedTuple: local (imported, referenced)
+  P: local (assigned)
+  RuntimeError: global implicit (referenced)
+  T: local (assigned, referenced)
+  TypedDict: local (imported, referenced)
+  e: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  print: global implicit (referenced)
+  class P
+    f: local (assigned)
+    int: global implicit (referenced)
+    x: local (assigned, annotated)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+  class T
+    f: local (assigned)
+    int: global implicit (referenced)
+    x: local (assigned, annotated)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: P, P.f, T, T.f

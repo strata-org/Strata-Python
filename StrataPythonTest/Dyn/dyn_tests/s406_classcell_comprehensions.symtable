@@ -1,0 +1,61 @@
+module top
+  A: local (assigned, referenced)
+  A2: local (assigned, referenced)
+  A3: local (assigned, referenced)
+  A4: local (assigned, referenced)
+  B: local (assigned, referenced)
+  P: local (assigned, referenced)
+  c: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    fs: local (assigned)
+    m: local (assigned)
+    function lambda
+      __class__: free (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+  class B
+    m: local (assigned)
+    function m
+      A: local (assigned, referenced)
+      self: local (parameter)
+      class A
+        _: local (assigned, comp_iter)
+        __class__: global implicit
+        fs: local (assigned)
+        n: local (assigned)
+        function lambda
+          __class__: free (referenced)
+        function n
+          __class__: free (referenced)
+          self: local (parameter)
+  class P
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class A3
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    fs: local (assigned)
+    g: local (assigned)
+    function lambda
+      __class__: free (referenced)
+      s: local (parameter)
+      super: global implicit (referenced)
+    function g
+      __class__: free (referenced)
+      self: local (parameter)
+  class A4
+    _: local (assigned, comp_iter)
+    __class__: global implicit
+    m: local (assigned)
+    xs: local (assigned)
+    function lambda
+      __class__: free (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: A, A.<lambda>, A.m, A3, A3.<lambda>, A3.g, A4, A4.<lambda>, A4.m, B, B.m, B.m.<locals>.A, B.m.<locals>.A.<lambda>, B.m.<locals>.A.n, P, P.f

@@ -1,0 +1,35 @@
+module
+  seen: local (assigned, referenced)
+  Base: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  class Base
+    who: local (assigned)
+    function Base.who
+      params: self
+      self: local (parameter)
+  class Meta (needs __class__ cell)
+    mro: local (assigned)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      f: local (assigned, referenced)
+      seen: global implicit (referenced)
+      KeyError: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class C (needs __class__ cell)
+    who: local (assigned)
+    up: local (assigned)
+    function C.who
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+    function C.up
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)

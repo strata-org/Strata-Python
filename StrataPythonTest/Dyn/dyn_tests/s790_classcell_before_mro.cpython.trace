@@ -1,0 +1,13 @@
+--- stdout 27
+['C', 'no key']
+False Base
+
+--- outcome
+ok
+--- globals
+Base = <class 'Base'>
+C = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+seen = ['C', 'no key']

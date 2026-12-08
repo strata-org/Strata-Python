@@ -1,0 +1,12 @@
+--- stdout 27
+7 True True
+True True True
+
+--- outcome
+ok
+--- globals
+A = <class 'B.m.<locals>.A'>
+B = <class 'B'>
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'

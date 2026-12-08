@@ -1,0 +1,823 @@
+module s404_classcell_during_creation {
+  func @|s404_classcell_during_creation.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s404_classcell_during_creation")
+      %str.0 : py.Value = py.strLit("s404_classcell_during_creation")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s404_classcell_during_creation.fmeta, "fmeta", "s404_classcell_during_creation")
+      %str.3 : py.Value = py.strLit("fmeta")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.G.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.4 : py.Value = py.strLit("G")
+      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.4)
+      %str.5 : py.Value = py.strLit("metaclass")
+      %fmeta.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "fmeta") ^propagate.0()
+      %kwargs.0 : py.Value = py.mkKwargs(%str.5, %fmeta.0)
+      %G.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("G")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %G.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "print") ^propagate.0()
+      %G.1 : py.Value = py.loadGlobal("s404_classcell_during_creation", "G") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%G.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %f.0 : py.Value = py.attr(%call.0, "f") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%f.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %G.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "G") ^propagate.0()
+      %is.0 : py.Value = py.is(%call.1, %G.2)
+      %tuple.3 : py.Value = py.mkTuple(%is.0)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^propagate.0()
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.D.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.7 : py.Value = py.strLit("D")
+      %tuple.4 : py.Value = py.mkTuple(%clo.2, %str.7)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %D.0 : py.Value = py.call(%__build_class__.1, %tuple.4, %kwargs.4) ^propagate.0()
+      %str.8 : py.Value = py.strLit("D")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %D.0) ^propagate.0()
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.Base.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.9 : py.Value = py.strLit("Base")
+      %tuple.5 : py.Value = py.mkTuple(%clo.3, %str.9)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %Base.0 : py.Value = py.call(%__build_class__.2, %tuple.5, %kwargs.5) ^propagate.0()
+      %str.10 : py.Value = py.strLit("Base")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.10, %Base.0) ^propagate.0()
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.H.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.11 : py.Value = py.strLit("H")
+      %Base.1 : py.Value = py.loadGlobal("s404_classcell_during_creation", "Base") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%clo.4, %str.11, %Base.1)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %H.0 : py.Value = py.call(%__build_class__.3, %tuple.6, %kwargs.6) ^propagate.0()
+      %str.12 : py.Value = py.strLit("H")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %H.0) ^propagate.0()
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.M.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.13 : py.Value = py.strLit("M")
+      %type.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "type") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple(%clo.5, %str.13, %type.0)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %M.0 : py.Value = py.call(%__build_class__.4, %tuple.7, %kwargs.7) ^propagate.0()
+      %str.14 : py.Value = py.strLit("M")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.14, %M.0) ^propagate.0()
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.K.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.15 : py.Value = py.strLit("K")
+      %tuple.8 : py.Value = py.mkTuple(%clo.6, %str.15)
+      %str.16 : py.Value = py.strLit("metaclass")
+      %M.1 : py.Value = py.loadGlobal("s404_classcell_during_creation", "M") ^propagate.0()
+      %kwargs.8 : py.Value = py.mkKwargs(%str.16, %M.1)
+      %K.0 : py.Value = py.call(%__build_class__.5, %tuple.8, %kwargs.8) ^propagate.0()
+      %str.17 : py.Value = py.strLit("K")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.17, %K.0) ^propagate.0()
+      %list.0 : py.Value = py.mkList
+      %str.18 : py.Value = py.strLit("saved")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.18, %list.0) ^propagate.0()
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^catch.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|s404_classcell_during_creation.C.<body>|, "<body>", "s404_classcell_during_creation")
+      %str.19 : py.Value = py.strLit("C")
+      %tuple.9 : py.Value = py.mkTuple(%clo.7, %str.19)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %C.0 : py.Value = py.call(%__build_class__.6, %tuple.9, %kwargs.9) ^catch.0()
+      %str.20 : py.Value = py.strLit("C")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.20, %C.0) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %ValueError.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      jump ^join.0()
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.1 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.1)
+    join.0():
+      %saved.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "saved") ^catch.1()
+      %int.0 : py.Value = py.intLit(0)
+      %item.0 : py.Value = py.getItem(%saved.0, %int.0) ^catch.1()
+      %none.1 : py.Value = py.noneLit
+      %tuple.10 : py.Value = py.mkTuple(%none.1)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%item.0, %tuple.10, %kwargs.10) ^catch.1()
+      jump ^join.1()
+    catch.1(%exc.2 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.2)
+      %NameError.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "NameError") ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.2, %NameError.0) ^unwind.1()
+      branch(%match.1) ^except.1() ^next.1()
+    except.1():
+      %str.21 : py.Value = py.strLit("e")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.21, %exc.2) ^unwind.1()
+      %print.1 : py.Value = py.loadGlobal("s404_classcell_during_creation", "print") ^clear.0()
+      %e.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "e") ^clear.0()
+      %tuple.11 : py.Value = py.mkTuple(%e.0)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%print.1, %tuple.11, %kwargs.11) ^clear.0()
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %none.2 : py.Value = py.noneLit
+      %str.22 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.22, %none.2) ^propagate.0()
+      %str.23 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.23) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.3 : py.Value):
+      %e.1 : py.Value = py.undef("e")
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      jump ^join.1()
+    clear.0(%exc.4 : py.Value):
+      %none.3 : py.Value = py.noneLit
+      %str.24 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.24, %none.3) ^unwind.1()
+      %str.25 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.25) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.5 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.1():
+      jump ^unwind.1(%exc.4)
+    next.1():
+      jump ^unwind.1(%exc.2)
+    unwind.1(%exc.6 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^propagate.0(%exc.6)
+    join.1():
+      %saved.1 : py.Value = py.loadGlobal("s404_classcell_during_creation", "saved") ^catch.2()
+      %int.1 : py.Value = py.intLit(1)
+      %item.1 : py.Value = py.getItem(%saved.1, %int.1) ^catch.2()
+      %int.2 : py.Value = py.intLit(1)
+      %tuple.12 : py.Value = py.mkTuple(%int.2)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%item.1, %tuple.12, %kwargs.12) ^catch.2()
+      jump ^join.2()
+    catch.2(%exc.7 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.7)
+      %NameError.1 : py.Value = py.loadGlobal("s404_classcell_during_creation", "NameError") ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.7, %NameError.1) ^unwind.2()
+      branch(%match.2) ^except.2() ^next.2()
+    except.2():
+      %str.26 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.26, %exc.7) ^unwind.2()
+      %print.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "print") ^clear.1()
+      %str.27 : py.Value = py.strLit("super")
+      %e.7 : py.Value = py.loadGlobal("s404_classcell_during_creation", "e") ^clear.1()
+      %tuple.13 : py.Value = py.mkTuple(%str.27, %e.7)
+      %kwargs.13 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%print.2, %tuple.13, %kwargs.13) ^clear.1()
+      %pop.4 : base.Unit = py.popExcept(%prev.2)
+      %none.4 : py.Value = py.noneLit
+      %str.28 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.28, %none.4) ^propagate.0()
+      %str.29 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.29) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.8 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %e.10 : py.Value = py.requireDefined(%e.8, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
+      jump ^join.2()
+    clear.1(%exc.9 : py.Value):
+      %none.5 : py.Value = py.noneLit
+      %str.30 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.30, %none.5) ^unwind.2()
+      %str.31 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.31) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.10 : py.Value):
+      %e.11 : py.Value = py.undef("e")
+      %e.13 : py.Value = py.requireDefined(%e.11, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.3():
+      jump ^unwind.2(%exc.9)
+    next.2():
+      jump ^unwind.2(%exc.7)
+    unwind.2(%exc.11 : py.Value):
+      %pop.5 : base.Unit = py.popExcept(%prev.2)
+      jump ^propagate.0(%exc.11)
+    join.2():
+      %none.6 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.6)
+      ret(%ret.0)
+    propagate.0(%exc.12 : py.Value):
+      %exc.13 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.12)
+      ret(%exc.13)
+  }
+  func @s404_classcell_during_creation.fmeta(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %name.0 : py.Value = py.undef("name")
+      %name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%name.0)
+      %bases.0 : py.Value = py.undef("bases")
+      %bases.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%bases.0)
+      %ns.0 : py.Value = py.undef("ns")
+      %ns.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%ns.0)
+      %name.1 : py.Value = py.undef("name")
+      %bases.1 : py.Value = py.undef("bases")
+      %ns.1 : py.Value = py.undef("ns")
+      %defaults.0 : py.Value = py.mkTuple(%name.1, %bases.1, %ns.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "fmeta", 0, 3, false, false, "name", "bases", "ns") ^propagate.0()
+      %name.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%name.cell.0, %name.2)
+      %bases.2 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%bases.cell.0, %bases.2)
+      %ns.2 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = base.refSet[py.Value](%ns.cell.0, %ns.2)
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "type") ^propagate.0()
+      %name.3 : py.Value = base.refGet[py.Value](%name.cell.0)
+      %name.5 : py.Value = py.requireDefined(%name.3, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.0()
+      %bases.3 : py.Value = base.refGet[py.Value](%bases.cell.0)
+      %bases.4 : py.Value = py.requireDefined(%bases.3, "bases", "UnboundLocalError", "cannot access local variable 'bases' where it is not associated with a value") ^propagate.0()
+      %ns.3 : py.Value = base.refGet[py.Value](%ns.cell.0)
+      %ns.4 : py.Value = py.requireDefined(%ns.3, "ns", "UnboundLocalError", "cannot access local variable 'ns' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%name.5, %bases.4, %ns.4)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%type.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.G.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.keywords = [{name = "metaclass", value = "fmeta"}]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("G")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s404_classcell_during_creation.G.f, "f", "s404_classcell_during_creation", %__class__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.D.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__set_name__", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s404_classcell_during_creation.D.__set_name__, "__set_name__", "s404_classcell_during_creation")
+      %str.4 : py.Value = py.strLit("__set_name__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.Base.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__init_subclass__", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Base")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s404_classcell_during_creation.Base.__init_subclass__, "__init_subclass__", "s404_classcell_during_creation")
+      %str.4 : py.Value = py.strLit("__init_subclass__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.H.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["Base"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "d", value = {call = "D", args = [], keywords = []}}, {name = "who", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("H")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("D")
+      %D.0 : py.Value = py.undef("D")
+      %D.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %D.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%D.1)
+      branch(%found.1) ^join.1(%D.1) ^absent.1()
+    absent.1():
+      %D.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "D") ^propagate.0()
+      jump ^join.1(%D.2)
+    join.1(%D.3 : py.Value):
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%D.3, %tuple.0, %kwargs.1) ^propagate.0()
+      %str.5 : py.Value = py.strLit("d")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %call.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("classmethod")
+      %classmethod.0 : py.Value = py.undef("classmethod")
+      %classmethod.1 : py.Value = py.getOptionalItem(%ns.0, %str.6, %classmethod.0) ^propagate.0()
+      %found.2 : base.Bool = py.isDefined(%classmethod.1)
+      branch(%found.2) ^join.2(%classmethod.1) ^absent.2()
+    absent.2():
+      %classmethod.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "classmethod") ^propagate.0()
+      jump ^join.2(%classmethod.2)
+    join.2(%classmethod.3 : py.Value):
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s404_classcell_during_creation.H.who, "who", "s404_classcell_during_creation", %__class__.cell.0)
+      %args.1 : py.Value = py.mkTuple(%clo.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %decorated.0 : py.Value = py.call(%classmethod.3, %args.1, %kwargs.2) ^propagate.0()
+      %str.7 : py.Value = py.strLit("who")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.7, %decorated.0) ^propagate.0()
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.8 : py.Value = py.strLit("__classcell__")
+      %store.4 : base.Unit = py.setItem(%ns.0, %str.8, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.M.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "__init__", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("M")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s404_classcell_during_creation.M.__init__, "__init__", "s404_classcell_during_creation")
+      %str.4 : py.Value = py.strLit("__init__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.K.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.keywords = [{name = "metaclass", value = "M"}]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("K")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s404_classcell_during_creation.K.f, "f", "s404_classcell_during_creation", %__class__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s404_classcell_during_creation.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "f", binding = "def"}, {name = "g", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s404_classcell_during_creation.C.f, "f", "s404_classcell_during_creation", %__class__.cell.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[py.CellObj]](@s404_classcell_during_creation.C.g, "g", "s404_classcell_during_creation", %__class__.cell.0)
+      %str.5 : py.Value = py.strLit("g")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %clo.1) ^propagate.0()
+      %str.6 : py.Value = py.strLit("saved")
+      %saved.0 : py.Value = py.undef("saved")
+      %saved.1 : py.Value = py.getOptionalItem(%ns.0, %str.6, %saved.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%saved.1)
+      branch(%found.1) ^join.1(%saved.1) ^absent.1()
+    absent.1():
+      %saved.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "saved") ^propagate.0()
+      jump ^join.1(%saved.2)
+    join.1(%saved.3 : py.Value):
+      %append.0 : py.Value = py.attr(%saved.3, "append") ^propagate.0()
+      %str.7 : py.Value = py.strLit("f")
+      %f.0 : py.Value = py.undef("f")
+      %f.1 : py.Value = py.getOptionalItem(%ns.0, %str.7, %f.0) ^propagate.0()
+      %found.2 : base.Bool = py.isDefined(%f.1)
+      branch(%found.2) ^join.2(%f.1) ^absent.2()
+    absent.2():
+      %f.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "f") ^propagate.0()
+      jump ^join.2(%f.2)
+    join.2(%f.3 : py.Value):
+      %tuple.0 : py.Value = py.mkTuple(%f.3)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%append.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %str.8 : py.Value = py.strLit("saved")
+      %saved.4 : py.Value = py.undef("saved")
+      %saved.5 : py.Value = py.getOptionalItem(%ns.0, %str.8, %saved.4) ^propagate.0()
+      %found.3 : base.Bool = py.isDefined(%saved.5)
+      branch(%found.3) ^join.3(%saved.5) ^absent.3()
+    absent.3():
+      %saved.6 : py.Value = py.loadGlobal("s404_classcell_during_creation", "saved") ^propagate.0()
+      jump ^join.3(%saved.6)
+    join.3(%saved.7 : py.Value):
+      %append.1 : py.Value = py.attr(%saved.7, "append") ^propagate.0()
+      %str.9 : py.Value = py.strLit("g")
+      %g.0 : py.Value = py.undef("g")
+      %g.1 : py.Value = py.getOptionalItem(%ns.0, %str.9, %g.0) ^propagate.0()
+      %found.4 : base.Bool = py.isDefined(%g.1)
+      branch(%found.4) ^join.4(%g.1) ^absent.4()
+    absent.4():
+      %g.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "g") ^propagate.0()
+      jump ^join.4(%g.2)
+    join.4(%g.3 : py.Value):
+      %tuple.1 : py.Value = py.mkTuple(%g.3)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%append.1, %tuple.1, %kwargs.2) ^propagate.0()
+      %str.10 : py.Value = py.strLit("ValueError")
+      %ValueError.0 : py.Value = py.undef("ValueError")
+      %ValueError.1 : py.Value = py.getOptionalItem(%ns.0, %str.10, %ValueError.0) ^propagate.0()
+      %found.5 : base.Bool = py.isDefined(%ValueError.1)
+      branch(%found.5) ^join.5(%ValueError.1) ^absent.5()
+    absent.5():
+      %ValueError.2 : py.Value = py.loadGlobal("s404_classcell_during_creation", "ValueError") ^propagate.0()
+      jump ^join.5(%ValueError.2)
+    join.5(%ValueError.3 : py.Value):
+      %str.11 : py.Value = py.strLit("x")
+      %tuple.2 : py.Value = py.mkTuple(%str.11)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%ValueError.3, %tuple.2, %kwargs.3) ^propagate.0()
+      %exc.0 : py.Value = py.toException(%call.2) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+  func @s404_classcell_during_creation.G.f(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "G.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      jump ^start.0()
+    start.0():
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.D.__set_name__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %owner.0 : py.Value = py.undef("owner")
+      %owner.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%owner.0)
+      %name.0 : py.Value = py.undef("name")
+      %name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%name.0)
+      %self.1 : py.Value = py.undef("self")
+      %owner.1 : py.Value = py.undef("owner")
+      %name.1 : py.Value = py.undef("name")
+      %defaults.0 : py.Value = py.mkTuple(%self.1, %owner.1, %name.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "D.__set_name__", 0, 3, false, false, "self", "owner", "name") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      %owner.2 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%owner.cell.0, %owner.2)
+      %name.2 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = base.refSet[py.Value](%name.cell.0, %name.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("set_name")
+      %owner.3 : py.Value = base.refGet[py.Value](%owner.cell.0)
+      %owner.4 : py.Value = py.requireDefined(%owner.3, "owner", "UnboundLocalError", "cannot access local variable 'owner' where it is not associated with a value") ^propagate.0()
+      %who.0 : py.Value = py.attr(%owner.4, "who") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%who.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %owner.5 : py.Value = base.refGet[py.Value](%owner.cell.0)
+      %owner.6 : py.Value = py.requireDefined(%owner.5, "owner", "UnboundLocalError", "cannot access local variable 'owner' where it is not associated with a value") ^propagate.0()
+      %is.0 : py.Value = py.is(%call.0, %owner.6)
+      %name.5 : py.Value = base.refGet[py.Value](%name.cell.0)
+      %name.7 : py.Value = py.requireDefined(%name.5, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%str.0, %is.0, %name.7)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.Base.__init_subclass__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Base.__init_subclass__", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%cls.cell.0, %cls.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("init_subclass")
+      %cls.3 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.4 : py.Value = py.requireDefined(%cls.3, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %who.0 : py.Value = py.attr(%cls.4, "who") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%who.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %cls.5 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.6 : py.Value = py.requireDefined(%cls.5, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %is.0 : py.Value = py.is(%call.0, %cls.6)
+      %tuple.1 : py.Value = py.mkTuple(%str.0, %is.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.H.who(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "H.who", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%cls.cell.0, %cls.2)
+      jump ^start.0()
+    start.0():
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.M.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %name.0 : py.Value = py.undef("name")
+      %name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%name.0)
+      %bases.0 : py.Value = py.undef("bases")
+      %bases.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%bases.0)
+      %ns.0 : py.Value = py.undef("ns")
+      %ns.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%ns.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %name.1 : py.Value = py.undef("name")
+      %bases.1 : py.Value = py.undef("bases")
+      %ns.1 : py.Value = py.undef("ns")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1, %name.1, %bases.1, %ns.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "M.__init__", 0, 4, false, false, "cls", "name", "bases", "ns") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%cls.cell.0, %cls.2)
+      %name.2 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%name.cell.0, %name.2)
+      %bases.2 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = base.refSet[py.Value](%bases.cell.0, %bases.2)
+      %ns.2 : py.Value = py.tupleGet(%bound.0, 3)
+      %set.3 : base.Unit = base.refSet[py.Value](%ns.cell.0, %ns.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("init")
+      %ns.3 : py.Value = base.refGet[py.Value](%ns.cell.0)
+      %ns.4 : py.Value = py.requireDefined(%ns.3, "ns", "UnboundLocalError", "cannot access local variable 'ns' where it is not associated with a value") ^propagate.0()
+      %str.1 : py.Value = py.strLit("f")
+      %item.0 : py.Value = py.getItem(%ns.4, %str.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %tuple.0 : py.Value = py.mkTuple(%none.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%item.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %cls.3 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.4 : py.Value = py.requireDefined(%cls.3, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %is.0 : py.Value = py.is(%call.0, %cls.4)
+      %tuple.1 : py.Value = py.mkTuple(%str.0, %is.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.K.f(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "K.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      jump ^start.0()
+    start.0():
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.C.f(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C.f", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      jump ^start.0()
+    start.0():
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s404_classcell_during_creation.C.g(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "C.g", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s404_classcell_during_creation", "super") ^propagate.0()
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
+      %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
+      %args.1 : py.Value = py.mkTuple(%__class__.2, %self.4)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %super.1 : py.Value = py.call(%super.0, %args.1, %kwargs.1) ^propagate.0()
+      %__repr__.0 : py.Value = py.attr(%super.1, "__repr__") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__repr__.0, %tuple.0, %kwargs.2) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

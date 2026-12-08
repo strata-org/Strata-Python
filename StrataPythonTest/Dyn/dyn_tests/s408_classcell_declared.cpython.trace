@@ -1,0 +1,17 @@
+--- stdout 440
+__class__ not set defining 'A' as <class '__main__.A'>. Was __classcell__ propagated to type.__new__?
+cell
+__class__ not set defining 'C' as <class '__main__.outer.<locals>.C'>. Was __classcell__ propagated to type.__new__?
+cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+True
+(True, True)
+
+--- outcome
+ok
+--- globals
+P3 = <class 'P3'>
+__doc__ = None
+__name__ = '__main__'
+outer = <function object>
+run = <function object>

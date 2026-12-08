@@ -1,0 +1,38 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+    __new__: local (assigned)
+    function __new__
+      NameError: global implicit (referenced)
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      c: local (assigned, referenced)
+      e: local (assigned, referenced)
+      hasattr: global implicit (referenced)
+      list: global implicit (referenced)
+      m: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+      type: global implicit (referenced)
+  class A
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class B
+    f: local (assigned)
+    who: local (assigned)
+    y: local (assigned)
+    function f
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function who
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: A, A.f, B, B.f, B.who, Meta, Meta.__new__

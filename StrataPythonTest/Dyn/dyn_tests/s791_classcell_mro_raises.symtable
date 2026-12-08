@@ -1,0 +1,21 @@
+module top
+  C: local (assigned)
+  Meta: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  c: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  saved: local (assigned, referenced)
+  type: global implicit (referenced)
+  class Meta
+    mro: local (assigned)
+    function mro
+      ValueError: global implicit (referenced)
+      cls: local (parameter)
+  class C
+    saved: global implicit (referenced)
+    who: local (assigned, referenced)
+    function who
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: C, C.who, Meta, Meta.mro

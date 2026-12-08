@@ -1,5 +1,5 @@
-# The __closure__ of a method that uses super() holds its class's __class__ cell, which stays a
-# machine cell: the read stops with a gap.
+# The __closure__ of a method that uses super() holds its class's __class__ cell, and the cell
+# holds the class.
 class A:
     def m(self):
         return 1

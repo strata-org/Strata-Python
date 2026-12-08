@@ -11,14 +11,11 @@ module s124_new_static_base {
       %str.2 : py.Value = py.strLit("__doc__")
       %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %__class__.0 : py.Value = py.undef("__class__")
-      %__class__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.0)
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s124_new_static_base.A.<body>|, "<body>", "s124_new_static_base", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@|s124_new_static_base.A.<body>|, "<body>", "s124_new_static_base")
       %str.3 : py.Value = py.strLit("A")
       %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %A.0)
       %str.4 : py.Value = py.strLit("A")
       %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %A.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
@@ -114,15 +111,12 @@ module s124_new_static_base {
       %kwargs.6 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.1, %tuple.6, %kwargs.6) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %__class__.1 : py.Value = py.undef("__class__")
-      %__class__.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.1)
-      %clo.3 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s124_new_static_base.B.<body>|, "<body>", "s124_new_static_base", %__class__.cell.1)
+      %clo.3 : py.Value = py.mkClosure[[]](@|s124_new_static_base.B.<body>|, "<body>", "s124_new_static_base")
       %str.15 : py.Value = py.strLit("B")
       %OSError.0 : py.Value = py.loadGlobal("s124_new_static_base", "OSError") ^propagate.0()
       %tuple.7 : py.Value = py.mkTuple(%clo.3, %str.15, %OSError.0)
       %kwargs.7 : py.Value = py.mkKwargs
       %B.0 : py.Value = py.call(%__build_class__.3, %tuple.7, %kwargs.7) ^propagate.0()
-      %set.1 : base.Unit = base.refSet[py.Value](%__class__.cell.1, %B.0)
       %str.16 : py.Value = py.strLit("B")
       %store.9 : base.Unit = py.setItem(%globals.0, %str.16, %B.0) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
@@ -225,13 +219,14 @@ module s124_new_static_base {
       %exc.11 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.10)
       ret(%exc.11)
   }
-  func @|s124_new_static_base.A.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|s124_new_static_base.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]
     #[py.bindings = [{name = "__new__", binding = "def"}]]
 
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
       %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
       %str.0 : py.Value = py.strLit("__name__")
@@ -248,12 +243,13 @@ module s124_new_static_base {
       %str.2 : py.Value = py.strLit("A")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s124_new_static_base.A.__new__, "__new__", "s124_new_static_base", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s124_new_static_base.A.__new__, "__new__", "s124_new_static_base", %__class__.cell.0)
       %str.4 : py.Value = py.strLit("__new__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %__class__.0 : py.Value = py.undef(".class being created")
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -319,14 +315,15 @@ module s124_new_static_base {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|s124_new_static_base.B.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|s124_new_static_base.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["OSError"]]
     #[py.fields = []]
     #[py.bindings = [{name = "__new__", binding = "def"}]]
 
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
       %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
       %str.0 : py.Value = py.strLit("__name__")
@@ -343,12 +340,13 @@ module s124_new_static_base {
       %str.2 : py.Value = py.strLit("B")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s124_new_static_base.B.__new__, "__new__", "s124_new_static_base", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s124_new_static_base.B.__new__, "__new__", "s124_new_static_base", %__class__.cell.0)
       %str.4 : py.Value = py.strLit("__new__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %__class__.0 : py.Value = py.undef(".class being created")
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -519,8 +517,8 @@ module s124_new_static_base {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s124_new_static_base.A.__new__(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s124_new_static_base.A.__new__(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %cls.0 : py.Value = py.undef("cls")
       %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
       %a.0 : py.Value = py.undef("a")
@@ -533,7 +531,7 @@ module s124_new_static_base {
       jump ^start.0()
     start.0():
       %super.0 : py.Value = py.loadGlobal("s124_new_static_base", "super") ^propagate.0()
-      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %cls.4 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
       %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
@@ -554,8 +552,8 @@ module s124_new_static_base {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s124_new_static_base.B.__new__(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s124_new_static_base.B.__new__(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %cls.0 : py.Value = py.undef("cls")
       %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
       %a.0 : py.Value = py.undef("a")
@@ -568,7 +566,7 @@ module s124_new_static_base {
       jump ^start.0()
     start.0():
       %super.0 : py.Value = py.loadGlobal("s124_new_static_base", "super") ^propagate.0()
-      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %cls.4 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
       %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()

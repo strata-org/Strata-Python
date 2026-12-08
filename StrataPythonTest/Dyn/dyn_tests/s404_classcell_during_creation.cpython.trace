@@ -1,0 +1,21 @@
+--- stdout 254
+True
+set_name True d
+init_subclass True
+init True
+cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+super cannot access free variable '__class__' where it is not associated with a value in enclosing scope
+
+--- outcome
+ok
+--- globals
+Base = <class 'Base'>
+D = <class 'D'>
+G = <class 'G'>
+H = <class 'H'>
+K = <class 'K'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+fmeta = <function object>
+saved = [<function object>, <function object>]

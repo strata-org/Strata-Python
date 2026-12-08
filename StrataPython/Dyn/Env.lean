@@ -192,15 +192,13 @@ public environment Py extends Base where
   abbrev raising (a) := Except Value a
   /-- Raise, or produce a Python value: what a translated Python function returns. -/
   abbrev failing := raising Value
-  /-- A machine cell holding a Python value: what a local that no closure captures is, and a
-  class's `__class__` cell, which a closure captures.  It is written with
-  `refSet` and read with `refGet`.  A captured variable is a `CellObj` instead. -/
+  /-- A machine cell holding a Python value: what a local that no closure captures is.  It is
+  written with `refSet` and read with `refGet`.  A captured variable is a `CellObj` instead. -/
   abbrev cell := Ref Value
 
   -- Definedness and checks.
 
-  /-- A value not yet assigned.  `name` is diagnostic, except `Py.classCreating`, which marks the
-  `__class__` cell of a class being created; so a pass must keep the names of `undef`s. -/
+  /-- A value not yet assigned.  `name` is diagnostic. -/
   pure insn undef (name : String) : Value
   /-- Whether `val` is assigned, as the `Bool` a `branch` takes. -/
   pure insn isDefined (val : Value) : Bool
@@ -320,6 +318,9 @@ public environment Py extends Base where
   /-- Empty the cell object `cell`: `del` of a captured variable, after its check, and the end of
   an `except ... as` handler that binds one. -/
   insn cellDel (cell : CellObj) : Unit
+  /-- The cell object `cell` as a Python value, CPython's `LOAD_CLOSURE`: what a class body
+  stores as `__classcell__` and returns. -/
+  pure insn cellAsValue (cell : CellObj) : Value
   /-- `obj.name`. -/
   calls insn attr (obj : Value) (name : String) (^err (exc : Value)) : Value
   /-- `obj.name = val`. -/
@@ -825,11 +826,6 @@ namespace Py
 
 /-- `py.<s>`, the name of a declaration in Python's namespace. -/
 public abbrev pn (s : String) : Name := .str (.str .base "py") s
-
-/-- The name of the unassigned value that a class body whose methods use `__class__` puts in the
-`__class__` cell and returns, so that the cell reads as "being created" until the class
-statement fills it after `__build_class__` returns.  It is not an identifier. -/
-@[expose] public def classCreating : String := ".class being created"
 
 /-- Whether `n` names an instruction that makes a function object: `py.mkClosure`, or
 `py.mkClosureWithDefaults` for a function with defaults. -/

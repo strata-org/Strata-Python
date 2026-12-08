@@ -1,0 +1,14 @@
+--- stdout 100
+Cannot create a consistent method resolution
+order (MRO) for bases P, Q
+<class '__main__.C'> C None
+
+--- outcome
+ok
+--- globals
+P = <class 'P'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'C'>
+saved = [<function object>]

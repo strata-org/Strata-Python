@@ -1,0 +1,87 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  E: local (assigned, referenced)
+  F: local (assigned, referenced)
+  P: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  RuntimeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  saved: local (assigned, referenced)
+  class A
+    __class__: cell (assigned, comp_iter, comp_cell)
+    fs: local (assigned)
+    m: local (assigned)
+    range: global implicit (referenced)
+    function lambda
+      __class__: free (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+  class B
+    __class__: cell (assigned, comp_iter, comp_cell)
+    fs: local (assigned)
+    range: global implicit (referenced)
+    function lambda
+      __class__: free (referenced)
+  class P
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class Q
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class C
+    Q: global implicit (referenced)
+    __class__: cell (assigned, comp_iter, comp_cell)
+    gs: local (assigned)
+    m: local (assigned)
+    function lambda
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+  class D
+    __class__: local (assigned, comp_iter, comp_cell)
+    f: local (assigned, referenced, comp_iter)
+    fs: local (assigned)
+    gs: local (assigned)
+    m: local (assigned)
+    function lambda
+      __class__: free (referenced)
+    function lambda
+      __class__: free (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+  class E
+    ZeroDivisionError: global implicit (referenced)
+    __class__: cell (assigned, referenced, comp_iter, comp_cell)
+    fs: local (assigned)
+    m: local (assigned)
+    saved: global implicit (referenced)
+    function lambda
+      __class__: free (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+  class F
+    __class__: cell (assigned, comp_iter, comp_cell)
+    gs: local (assigned)
+    m: local (assigned)
+    function lambda
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+qualnames: A, A.<lambda>, A.m, B, B.<lambda>, C, C.<lambda>, C.m, D, D.<lambda>, D.<lambda>, D.m, E, E.<lambda>, E.m, F, F.<lambda>, F.m, P, P.f, Q, Q.f

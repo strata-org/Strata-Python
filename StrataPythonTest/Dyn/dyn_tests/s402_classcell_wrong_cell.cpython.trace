@@ -1,0 +1,11 @@
+--- stdout 177
+__class__ not set defining 'B' as <class '__main__.B'>. Was __classcell__ propagated to type.__new__?
+__class__ set to <class '__main__.X'> defining 'H' as <class '__main__.H'>
+
+--- outcome
+ok
+--- globals
+Drop = <class 'Drop'>
+Swap = <class 'Swap'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,79 @@
+module
+  fmeta: local (assigned, referenced)
+  G: local (assigned, referenced)
+  print: global implicit (referenced)
+  D: local (assigned)
+  Base: local (assigned, referenced)
+  H: local (assigned)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  K: local (assigned)
+  saved: local (assigned, referenced)
+  C: local (assigned)
+  ValueError: global implicit (referenced)
+  NameError: global implicit (referenced)
+  e: local (assigned, referenced)
+  function fmeta
+    params: name, bases, ns
+    name: local (parameter, referenced)
+    bases: local (parameter, referenced)
+    ns: local (parameter, referenced)
+    type: global implicit (referenced)
+  class G (needs __class__ cell)
+    f: local (assigned)
+    function G.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class D
+    __set_name__: local (assigned)
+    function D.__set_name__
+      params: self, owner, name
+      self: local (parameter)
+      owner: local (parameter, referenced)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+  class Base
+    __init_subclass__: local (assigned)
+    function Base.__init_subclass__
+      params: cls
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class H (needs __class__ cell)
+    d: local (assigned)
+    D: global implicit (referenced)
+    who: local (assigned)
+    classmethod: global implicit (referenced)
+    function H.who
+      params: cls
+      cls: local (parameter)
+      __class__: free (referenced)
+  class M
+    __init__: local (assigned)
+    function M.__init__
+      params: cls, name, bases, ns
+      cls: local (parameter, referenced)
+      name: local (parameter)
+      bases: local (parameter)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+  class K (needs __class__ cell)
+    f: local (assigned)
+    function K.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+  class C (needs __class__ cell)
+    f: local (assigned, referenced)
+    g: local (assigned, referenced)
+    saved: global implicit (referenced)
+    ValueError: global implicit (referenced)
+    function C.f
+      params: self
+      self: local (parameter)
+      __class__: free (referenced)
+    function C.g
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)

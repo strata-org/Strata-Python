@@ -49,8 +49,8 @@ the diagnostic lines before its module read as comments, and checks both printed
   that the translator rejects because a parameter is declared global or nonlocal, or is named
   twice: their entry blocks write the global of that name into the module's dict, write the
   enclosing function's cell of that name, or write one cell twice;
-* in every translator golden, each machine cell (`base.Ref(py.Value)`) that a `py.mkClosure` or
-  a `py.mkClosureWithDefaults` captures is a class's `__class__` cell: every captured variable is a
+* in every translator golden, no `py.mkClosure` or `py.mkClosureWithDefaults` captures a machine
+  cell (`base.Ref(py.Value)`): every captured variable, a class's `__class__` cell included, is a
   cell object (`docs/PythonToDyn.md` §6.6).
 
 Nothing is excluded from the read-back checks: the goldens' floats print as the shortest
@@ -260,24 +260,15 @@ private meta def entryMisbinds? {α : Type} (sigs : List (String × Sig)) (fn : 
       | none, none => .error s!"its binding does not match the signature of {q} in the scope golden"
     | _ => .error "it binds the arguments twice"
 
-/-- The name `x.kind`, or `x.kind.N`, as `(x, kind)`. -/
-private meta def stemOf : Name → Option (String × String)
-  | .num (.str (.str .base x) k) _ | .str (.str .base x) k => some (x, k)
-  | _ => none
-
-/-- The machine cells that the closures of `fn` capture, other than a class's `__class__` cell, by
-name. -/
+/-- The machine cells that the closures of `fn` capture, by name. -/
 private meta def machineCaptures {α : Type} (fn : Func Py.env α) : List String :=
   let blocks := fn.allBlocks
   let decls := blocks.flatMap fun b => b.params.toList ++ b.instrs.toList.map (·.result)
   let isMachineCell (v : ValId) := (decls.find? (·.id == v)).any (·.type == Py.cell)
-  let allowed (v : ValId) := match (fn.names[v.id]?).bind stemOf with
-    | some ("__class__", "cell") => true
-    | _ => false
   blocks.flatMap fun b => b.instrs.toList.flatMap fun
     | .apply _ _ r _ args _ _ =>
       if !["py.mkClosure", "py.mkClosureWithDefaults"].contains (ToDDM.nameText r.name) then []
-      else (args.toList.filter fun v => isMachineCell v && !allowed v).map fun v =>
+      else (args.toList.filter isMachineCell).map fun v =>
         ((fn.names[v.id]?).map ToDDM.nameText).getD s!"%{v.id}"
     | .const .. => []
 
@@ -485,11 +476,11 @@ private meta def captureModule (cell : String) (dfl : Bool) : String :=
   }
 }"
 
-/-- `machineCaptures` finds a captured variable's machine cell in both kinds of closure, and lets a
-class's `__class__` cell pass. -/
+/-- `machineCaptures` finds a captured variable's machine cell in both kinds of closure, a class's
+`__class__` cell included. -/
 private meta def runCaptures : IO Unit := do
   for (cell, dfl, want) in [("c.cell.0", false, ["c.cell.0"]), ("c.cell.0", true, ["c.cell.0"]),
-      ("__class__.cell.0", false, []), ("__class__.cell.0", true, [])] do
+      ("__class__.cell.0", false, ["__class__.cell.0"]), ("__class__.cell.0", true, ["__class__.cell.0"])] do
     match ← Module.read Py.env (captureModule cell dfl) "captureModule" with
     | .error e => throw <| IO.userError s!"DynReadTest: the module capturing %{cell} does not read:\n{e}"
     | .ok m =>

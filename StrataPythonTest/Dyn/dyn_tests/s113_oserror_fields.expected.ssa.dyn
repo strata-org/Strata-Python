@@ -164,15 +164,12 @@ module s113_oserror_fields {
       jump ^propagate.0(%exc.4)
     join.0():
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %__class__.0 : py.Value = py.undef("__class__")
-      %__class__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.0)
-      %clo.1 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s113_oserror_fields.E.<body>.1|, "<body>", "s113_oserror_fields", %__class__.cell.0)
+      %clo.1 : py.Value = py.mkClosure[[]](@|s113_oserror_fields.E.<body>.1|, "<body>", "s113_oserror_fields")
       %str.23 : py.Value = py.strLit("E")
       %OSError.5 : py.Value = py.loadGlobal("s113_oserror_fields", "OSError") ^propagate.0()
       %tuple.15 : py.Value = py.mkTuple(%clo.1, %str.23, %OSError.5)
       %kwargs.12 : py.Value = py.mkKwargs
       %E.2 : py.Value = py.call(%__build_class__.1, %tuple.15, %kwargs.12) ^propagate.0()
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %E.2)
       %str.24 : py.Value = py.strLit("E")
       %store.10 : base.Unit = py.setItem(%globals.0, %str.24, %E.2) ^propagate.0()
       %E.3 : py.Value = py.loadGlobal("s113_oserror_fields", "E") ^propagate.0()
@@ -331,15 +328,12 @@ module s113_oserror_fields {
       %kwargs.32 : py.Value = py.mkKwargs
       %call.30 : py.Value = py.call(%print.11, %tuple.37, %kwargs.32) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
-      %__class__.1 : py.Value = py.undef("__class__")
-      %__class__.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%__class__.1)
-      %clo.2 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|s113_oserror_fields.NotFound.<body>|, "<body>", "s113_oserror_fields", %__class__.cell.1)
+      %clo.2 : py.Value = py.mkClosure[[]](@|s113_oserror_fields.NotFound.<body>|, "<body>", "s113_oserror_fields")
       %str.48 : py.Value = py.strLit("NotFound")
       %OSError.12 : py.Value = py.loadGlobal("s113_oserror_fields", "OSError") ^propagate.0()
       %tuple.38 : py.Value = py.mkTuple(%clo.2, %str.48, %OSError.12)
       %kwargs.33 : py.Value = py.mkKwargs
       %NotFound.0 : py.Value = py.call(%__build_class__.2, %tuple.38, %kwargs.33) ^propagate.0()
-      %set.1 : base.Unit = base.refSet[py.Value](%__class__.cell.1, %NotFound.0)
       %str.49 : py.Value = py.strLit("NotFound")
       %store.18 : base.Unit = py.setItem(%globals.0, %str.49, %NotFound.0) ^propagate.0()
       %NotFound.1 : py.Value = py.loadGlobal("s113_oserror_fields", "NotFound") ^propagate.0()
@@ -403,14 +397,15 @@ module s113_oserror_fields {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|s113_oserror_fields.E.<body>.1|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|s113_oserror_fields.E.<body>.1|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["OSError"]]
     #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
       %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
       %str.0 : py.Value = py.strLit("__name__")
@@ -427,25 +422,27 @@ module s113_oserror_fields {
       %str.2 : py.Value = py.strLit("E")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s113_oserror_fields.E.__init__.1, "__init__", "s113_oserror_fields", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s113_oserror_fields.E.__init__.1, "__init__", "s113_oserror_fields", %__class__.cell.0)
       %str.4 : py.Value = py.strLit("__init__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %__class__.0 : py.Value = py.undef(".class being created")
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|s113_oserror_fields.NotFound.<body>|(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @|s113_oserror_fields.NotFound.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["OSError"]]
     #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
     start.0():
+      %__class__.cell.0 : py.CellObj = py.mkCell
       %int.0 : py.Value = py.intLit(0)
       %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
       %str.0 : py.Value = py.strLit("__name__")
@@ -462,12 +459,13 @@ module s113_oserror_fields {
       %str.2 : py.Value = py.strLit("NotFound")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@s113_oserror_fields.NotFound.__init__, "__init__", "s113_oserror_fields", %__class__.cell.0)
+      %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@s113_oserror_fields.NotFound.__init__, "__init__", "s113_oserror_fields", %__class__.cell.0)
       %str.4 : py.Value = py.strLit("__init__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %__class__.0 : py.Value = py.undef(".class being created")
-      %set.0 : base.Unit = base.refSet[py.Value](%__class__.cell.0, %__class__.0)
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__class__.0)
+      %__classcell__.0 : py.Value = py.cellAsValue(%__class__.cell.0)
+      %str.5 : py.Value = py.strLit("__classcell__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %__classcell__.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__classcell__.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -502,8 +500,8 @@ module s113_oserror_fields {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s113_oserror_fields.E.__init__.1(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s113_oserror_fields.E.__init__.1(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %a.0 : py.Value = py.undef("a")
@@ -519,7 +517,7 @@ module s113_oserror_fields {
       jump ^start.0()
     start.0():
       %super.0 : py.Value = py.loadGlobal("s113_oserror_fields", "super") ^propagate.0()
-      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.4 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
       %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
@@ -538,8 +536,8 @@ module s113_oserror_fields {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s113_oserror_fields.NotFound.__init__(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%__class__.cell.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s113_oserror_fields.NotFound.__init__(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%__class__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %path.0 : py.Value = py.undef("path")
@@ -553,7 +551,7 @@ module s113_oserror_fields {
       jump ^start.0()
     start.0():
       %super.0 : py.Value = py.loadGlobal("s113_oserror_fields", "super") ^propagate.0()
-      %__class__.0 : py.Value = base.refGet[py.Value](%__class__.cell.0)
+      %__class__.0 : py.Value = py.cellGet(%__class__.cell.0)
       %__class__.1 : py.Value = py.requireDefined(%__class__.0, "__class__", "NameError", "cannot access free variable '__class__' where it is not associated with a value in enclosing scope") ^propagate.0()
       %self.4 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
       %__class__.2 : py.Value = py.requireSuperClass(%__class__.1) ^propagate.0()
