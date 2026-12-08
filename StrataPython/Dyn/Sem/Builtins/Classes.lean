@@ -305,7 +305,7 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     | some mv => pure ((← strArg? "a class __module__" mv).getD "")
     | none => pure ""
   let cls ← PyPure.allocObj mcls <| .cls
-    { name, qualname, «module» := modName, bases, mroTail := tail, ns, solidBase := solid,
+    { name, qualname, «module» := modName, bases, mro := .c3 tail, ns, solidBase := solid,
       instanceDict, slots }
   -- A `member` descriptor for each slot, at its index in the instances' layout, which puts the
   -- slots of the classes after this one in the MRO first.

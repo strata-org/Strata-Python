@@ -2031,6 +2031,48 @@ def chainStore : ObjStore Run :=
 #guard escapeLine "a\\\nb" == "a\\\\\\nb"
 #guard escapeLine "" == ""
 
+/-- A store whose class 0, named `S`, has the MRO `mro` after itself and the empty namespace 1,
+and subclasses `str`; object 2 is an `S` with the text `k`, and object 3 a `KeyError` whose
+argument is object 2. Class 4, named `E`, has the MRO `emro` after itself and subclasses
+`ValueError`; object 5 is an `E` whose argument is the text `v`. -/
+def mroStateStore (mro emro : ClassMro Value) : ObjStore Run :=
+  { objs := #[{ cls := .builtin .type, payload := .cls { (default : ClassObj) with
+        name := "S", qualname := "S", module := "m", bases := #[.builtin .str], mro, ns := 1,
+        solidBase := .builtin .str } },
+      { cls := .builtin .dict, payload := .dict .empty },
+      { cls := .obj 0, payload := .str (.ofString "k") },
+      { cls := .builtin .KeyError, payload := .exc { args := .tuple #[.obj 2] } },
+      { cls := .builtin .type, payload := .cls { (default : ClassObj) with
+        name := "E", qualname := "E", module := "m", bases := #[.builtin .ValueError],
+        mro := emro, ns := 1, solidBase := .builtin .ValueError } },
+      { cls := .obj 4, payload := .exc { args := .tuple #[.ofString "v"] } }] }
+
+/-- The MRO after a class of `str` or of `ValueError`. -/
+def strTail : ClassMro Value := .custom #[.builtin .str, .builtin .object]
+def valueErrorTail : ClassMro Value :=
+  .c3 #[.builtin .ValueError, .builtin .Exception, .builtin .BaseException, .builtin .object]
+
+-- The text of an argument that is an instance of a subclass of `str`, and the text of an exception
+-- of a user class, come from the built-in class when the class's MRO is finished. While the
+-- class's `mro()` runs, or after it raised, the outcome is a gap.
+/-- info: raised KeyError: 'k'
+raised E: v -/
+#guard_msgs in
+#eval do
+  IO.println (outcomeText (excLines (mroStateStore strTail valueErrorTail) 100 (.obj 3)))
+  IO.println (outcomeText (excLines (mroStateStore strTail valueErrorTail) 100 (.obj 5)))
+
+/-- info: gap: the str() of an uncaught KeyError
+gap: the str() of an uncaught KeyError
+gap: the str() of an uncaught E
+gap: the str() of an uncaught E -/
+#guard_msgs in
+#eval do
+  for m in [ClassMro.readying, .failed] do
+    IO.println (outcomeText (excLines (mroStateStore m valueErrorTail) 100 (.obj 3)))
+  for m in [ClassMro.readying, .failed] do
+    IO.println (outcomeText (excLines (mroStateStore strTail m) 100 (.obj 5)))
+
 -- The model of `pyhard`: its `loop_invariant` and `OLD` are marker values. Each import gives the
 -- same `OLD`, and the module's attribute is the value that `from pyhard import` reads.
 /-- info: True -/

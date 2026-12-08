@@ -43,7 +43,7 @@ variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
 public def subclassOf (name : String) (base : Builtin) : PyM σ .writes false Value := do
   PyPure.allocObj (.builtin .type) (.cls
     { name, qualname := name, «module» := "m", bases := #[.builtin base],
-      mroTail := #[.builtin base, .builtin .object], ns := ← PyPure.allocDict,
+      mro := .c3 #[.builtin base, .builtin .object], ns := ← PyPure.allocDict,
       solidBase := .builtin base.info.solidBase })
 
 /-- A `bool`. -/

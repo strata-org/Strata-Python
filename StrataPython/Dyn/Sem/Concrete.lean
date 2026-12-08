@@ -978,9 +978,13 @@ of the store without slots of its own, and the last is `object`: then its instan
 def plainMro? (cls : Value) : PyM σ .reads true (Option (Array ClassObj)) := do
   let .obj cid := cls | return none
   let some { payload := .cls c, .. } ← objGet cid | return none
-  let some (.builtin .«object») := c.mro.back? | return none
+  let mro ← match c.mro with
+    | .c3 t | .custom t => pure (#[cls] ++ t)
+    | .readying | .failed =>
+      PyM.failure s!"the instance layout of the class {cid}, whose MRO is not finished"
+  let some (.builtin .«object») := mro.back? | return none
   let mut out : Array ClassObj := #[]
-  for b in c.mro.pop do
+  for b in mro.pop do
     let .obj bid := b | return none
     let some { payload := .cls bc, .. } ← objGet bid | return none
     if !bc.slots.isEmpty then return none
@@ -1748,13 +1752,13 @@ def setSlotAt (s : Value) (i : Nat) : PyM σ .reads true (SlotAt Value) := do
 
 /-! ## Objects other than containers -/
 
-/-- The payload of a new object `id` with the contents `o`, if its references are objects where
+/-- The payload of a new object with the contents `o`, if its references are objects where
 they must be (a class's namespace). -/
-def newPayload (id : ObjId) : NewObj Value → Option PayloadData
+def newPayload : NewObj Value → Option PayloadData
   | .cls c => match c.ns with
     | .obj n => some <| .cls
         { name := c.name, qualname := c.qualname, «module» := c.module, bases := c.bases,
-          mro := #[.obj id] ++ c.mroTail, ns := n, solidBase := c.solidBase,
+          mro := c.mro, ns := n, solidBase := c.solidBase,
           instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
           gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
           tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
@@ -1778,13 +1782,13 @@ def newPayload (id : ObjId) : NewObj Value → Option PayloadData
 
 /-- A new object of the class `cls` with the contents `o`. -/
 def allocObj (cls : Value) (o : NewObj Value) : PyM σ .pure true Value :=
-  if (newPayload 0 o).isNone then PyM.failure "a new object whose namespace is not a dict"
-  else allocWith cls fun id => ⟨cls, none, #[], (newPayload id o).getD .plain⟩
+  if (newPayload o).isNone then PyM.failure "a new object whose namespace is not a dict"
+  else allocWith cls fun _ => ⟨cls, none, #[], (newPayload o).getD .plain⟩
 
 /-- The class `c` of an object, as generic code sees it. -/
 def classDataOf (c : ClassObj) : ClassData Value :=
   { name := c.name, qualname := c.qualname, «module» := c.module, bases := c.bases,
-    mroTail := c.mro.extract 1 c.mro.size, ns := .obj c.ns, solidBase := c.solidBase,
+    mro := c.mro, ns := .obj c.ns, solidBase := c.solidBase,
     instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
     gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
     tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
@@ -1860,7 +1864,10 @@ def slotCount : List Value → PyM σ .reads true Nat
 def layoutOf (cls : Value) : PyM σ .reads true (Bool × Nat) := do
   match cls with
   | .obj id => match ← objGet id with
-    | some { payload := .cls c, .. } => return (c.instanceDict, ← slotCount c.mro.toList)
+    | some { payload := .cls c, .. } => match c.mro with
+      | .c3 t | .custom t => return (c.instanceDict, ← slotCount (cls :: t.toList))
+      | .readying | .failed =>
+        PyM.failure s!"the instance layout of the class {id}, whose MRO is not finished"
     | _ => PyM.failure s!"object {id} is not a class"
   | _ => pure (false, 0)
 
@@ -1893,22 +1900,31 @@ def allocInstance (cls : Value) (p : BuiltinPart Value) (dict : Array (String ×
   let dictId := match d with | some (.obj i) => some i | _ => none
   (alloc ⟨cls, dictId, slotValues slots, partPayload p⟩).lift (by decide)
 
-/-- Give the class `id`'s MRO after itself `tail`, as `modify` changes a payload. -/
-def withMroTail (id : ObjId) (tail : Array Value) : ObjPayload σ → ObjPayload σ
-  | .cls c => .cls { c with mro := #[.obj id] ++ tail }
+/-- Give a class the MRO `mro`, as `modify` changes a payload. -/
+def withMro (mro : ClassMro Value) : ObjPayload σ → ObjPayload σ
+  | .cls c => .cls { c with mro }
   | p => p
 
-/-- Give the class `c`, which the operation made, the MRO `tail` after itself. -/
-def classSetMroNew (c : Value) (tail : Array Value) : PyM σ .pure false Unit :=
-  match c with
-  | .obj id => modifyOwnPayload id (withMroTail id tail) (by keeps_closures)
-  | _ => PyM.failure "a class that is not an object"
+/-- Finish the MRO of the class `c`, which the operation made, with `mro`. -/
+def classSetMroNew (c : Value) (mro : ClassMro Value) : PyM σ .pure false Unit := do
+  let .obj id := c | PyM.failure "a class that is not an object"
+  match ← ownData id with
+  | some { payload := .cls k, .. } =>
+    if !k.mro.finishes mro then
+      PyM.failure s!"an MRO write that doesn't finish the readying MRO of the class {id}"
+    modifyOwnPayload id (withMro mro) (by keeps_closures)
+  | _ => PyM.failure s!"object {id} is not a class"
 
-/-- Give any class `c` the MRO `tail` after itself. -/
-def classSetMro (c : Value) (tail : Array Value) : PyM σ .writes true Unit :=
-  match c with
-  | .obj id => modifyPayload id (withMroTail id tail) (by keeps_closures)
-  | _ => PyM.failure "a class that is not an object"
+/-- Finish the MRO of the class `c` with `mro`; `classSetMroNew`'s check, without the check that
+the operation made `c`. -/
+def classSetMro (c : Value) (mro : ClassMro Value) : PyM σ .writes true Unit := do
+  let .obj id := c | PyM.failure "a class that is not an object"
+  match ← (objGet id).lift (by decide) with
+  | some { payload := .cls k, .. } =>
+    if !k.mro.finishes mro then
+      PyM.failure s!"an MRO write that doesn't finish the readying MRO of the class {id}"
+    modifyPayload id (withMro mro) (by keeps_closures)
+  | _ => PyM.failure s!"object {id} is not a class"
 
 /-- Set the `__name__` and `__qualname__` of the class `c`. -/
 def classSetName (c : Value) (name qualname : String) : PyM σ .writes true Unit :=

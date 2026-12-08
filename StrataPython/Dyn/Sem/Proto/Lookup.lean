@@ -66,7 +66,9 @@ def mroOf [PyReads m V] (t : V) : m (Option (Array V)) := do
       pure (some (b.info.mro.map fun c => PyPure.imm (m := m) (.builtin c)))
     else pure none
   | some _ => pure none
-  | none => return (← classData? t).map fun c => #[t] ++ c.mroTail
+  | none => match ← classData? t with
+    | some c => return some (#[t] ++ (← c.mro.tailOrGap))
+    | none => return none
 
 /-- The `__name__` of the class `t`. -/
 def classNameRaw [PyReads m V] (t : V) : m String := do
@@ -642,10 +644,12 @@ def tpNewOf [PyReads m V] : Nat → V → m (TpNew V)
   | n + 1, c => do
     if let some (.builtin b) ← PyPure.immView c then return .builtin b
     let some cd ← classData? c | PyPure.gap "a base that is not a class"
-    -- A class with one base and no `__new__` of its own has its base's MRO after itself and
-    -- its base as `tp_base`, so it has its base's `tp_new`.
+    -- A class with one base, a C3 MRO and no `__new__` of its own has its base's MRO after
+    -- itself and its base as `tp_base`, so it has its base's `tp_new`.
     if let #[b] := cd.bases then
-      if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOf n b
+      match cd.mro with
+      | .c3 _ => if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOf n b
+      | .custom _ | .readying | .failed => pure ()
     if let some f ← lookupType c "__new__" then
       if !((← PyPure.immView f) matches some (.bound _ _ "__new__" _)) then return .slot c
     tpNewOf n (← bestBase cd.bases)

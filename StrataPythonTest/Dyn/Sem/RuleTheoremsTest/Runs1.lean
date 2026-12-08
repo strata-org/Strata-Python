@@ -174,12 +174,67 @@ info: StrataPython.Dyn.Sem.Value.tuple
     StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.str { s := "D", ascii := true, ascii_eq := _ },
     StrataPython.Dyn.Sem.Value.str { s := "D", ascii := true, ascii_eq := _ },
     StrataPython.Dyn.Sem.Value.tuple
-      #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.int),
-        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)],
+      #[StrataPython.Dyn.Sem.Value.str { s := "custom", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.tuple
+          #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.int),
+            StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]],
     StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool true]
 -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.objPrims ^err.0()"
+
+-- An MRO write finishes a readying class once, at both levels; every other write is refused, and
+-- the MRO of a readying or failed class gaps.
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := "custom", ascii := true, ascii_eq := _ },
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.int),
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(0) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(1) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(2) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(3) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "the MRO of a class whose mro() has not returned yet is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(4) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "the MRO of a class whose mro() raised is not modelled yet" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(5) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: the instance layout of the class 3, whose MRO is not finished" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWritesNew(6) ^err.0()"
+-- A class that an earlier operation made: its MRO write is refused at the pure level.
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a write to an object older than the operation" -/
+#guard_msgs in
+#eval run "      %c.0 : py.Value = pt.mroWritesNew(7) ^err.0()
+      %v.0 : py.Value = pt.mroWriteOld(%c.0) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := "custom", ascii := true, ascii_eq := _ },
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.int),
+        StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.object)]]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWrites(0) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWrites(1) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWrites(2) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: an MRO write that doesn't finish the readying MRO of the class 3" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.mroWrites(3) ^err.0()"
 
 -- A walk into a dict subclass instance reads its dict part.
 /-- info: StrataPython.Dyn.Sem.Value.none -/

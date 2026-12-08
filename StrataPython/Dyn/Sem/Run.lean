@@ -152,15 +152,19 @@ def userDefines (st : ObjStore Run) (name : String) (mro : List Value) : Bool :=
 
 /-- An instance of a subclass of `str` as the `str` of its built-in part, when the special method
 `slot` (`__str__` or `__repr__`) of its class is `str`'s, which gives that part's text and runs no
-code of the program; any other value as it is. -/
+code of the program; any other value, and an instance of a class whose MRO isn't finished
+(`readying`, `failed`), as it is. -/
 def strPartImm (st : ObjStore Run) (slot : String) (v : Value) : Value :=
   match v with
   | .obj id => match st.get? id with
     | some { cls := .obj cid, payload := .str s, .. } => match st.get? cid with
-      | some { payload := .cls c, .. } =>
-        if ((c.mro.toList.find? (· matches .builtin _)) matches some (.builtin .str)) &&
-            !userDefines st slot c.mro.toList then .str s
-        else v
+      | some { payload := .cls c, .. } => match c.mro with
+        | .c3 t | .custom t =>
+          let mro := Value.obj cid :: t.toList
+          if ((mro.find? (· matches .builtin _)) matches some (.builtin .str)) &&
+              !userDefines st slot mro then .str s
+          else v
+        | .readying | .failed => v
       | _ => v
     | _ => v
   | _ => v
@@ -176,10 +180,10 @@ def builtinOwner? (st : ObjStore Run) (name : String) : List Value → Option Bu
 
 /-- `str(e)` for an exception `e` of the class `cls`: for a user class, that of the built-in class
 whose `__str__` it inherits (`builtinOwner?`), such as `KeyError` for `class E(ValueError,
-KeyError)`; `none` when a user class defines it first, since a user `__str__` runs code that the
-trace can't run. An `ImportError` whose `msg` is a `str` gives it, as `ImportError.__str__` does.
-An argument that is an instance of a subclass of `str` has a text when the method that gives it is
-`str`'s (`strPartImm`). -/
+KeyError)`; `none` when a user class defines it first (a user `__str__` runs code that the trace
+can't run), or when the class's MRO isn't finished (`readying`, `failed`). An `ImportError`
+whose `msg` is a `str` gives it, as `ImportError.__str__` does. An argument that is an instance of a
+subclass of `str` has a text when the method that gives it is `str`'s (`strPartImm`). -/
 def excStrOf (st : ObjStore Run) (cls : Value) (e : ExcState) : Option String :=
   let builtinStr (b : Value) : Option String := match b with
     | .builtin bt =>
@@ -192,7 +196,10 @@ def excStrOf (st : ObjStore Run) (cls : Value) (e : ExcState) : Option String :=
   match cls with
   | .obj id => match st.get? id with
     | some { payload := .cls c, .. } =>
-      (builtinOwner? st "__str__" c.mro.toList).bind fun b => builtinStr (.builtin b)
+      match c.mro with
+      | .c3 t | .custom t =>
+        (builtinOwner? st "__str__" (cls :: t.toList)).bind fun b => builtinStr (.builtin b)
+      | .readying | .failed => none
     | _ => none
   | _ => builtinStr cls
 

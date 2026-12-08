@@ -93,6 +93,9 @@ public environment PyT extends Py where
   insn importGaps (k : base.Int) (^err (exc : Value)) : Value
   insn groupLenHint (^err (exc : Value)) : Value
   insn objPrims (^err (exc : Value)) : Value
+  insn mroWritesNew (k : base.Int) (^err (exc : Value)) : Value
+  insn mroWrites (k : base.Int) (^err (exc : Value)) : Value
+  insn mroWriteOld (c : Value) (^err (exc : Value)) : Value
   insn dictWalkSub (k : base.Int) (^err (exc : Value)) : Value
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
   insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
@@ -348,7 +351,7 @@ accepts: a gap. -/
     let ns ← PyPure.allocDict
     let c ← PyPure.allocObj (.builtin .type) (.cls
       { name := "S", qualname := "S", «module» := "m", bases := #[.builtin .str],
-        mroTail := #[.builtin .str, .builtin .object], ns, solidBase := .builtin .str })
+        mro := .c3 #[.builtin .str, .builtin .object], ns, solidBase := .builtin .str })
     let k ← PyReads.allocInstance c (.str (.ofString "a")) #[] #[]
     let kw ← PyPure.allocDict
     PyWrites.dictSet kw k (.int 1) (some (.exact 7)) fun _ => pure false
@@ -395,7 +398,7 @@ dict's reads (`6`). The cases that read the entries directly give the result's l
       PyNew.dictSetNew ns (Value.ofString n) (.builtin .tuple) none fun _ => pure false
     let c ← PyPure.allocObj (.builtin .type) (.cls
       { name := "D", qualname := "D", «module» := "m", bases := #[.builtin .dict],
-        mroTail := #[.builtin .dict, .builtin .object], ns, solidBase := .builtin .dict })
+        mro := .c3 #[.builtin .dict, .builtin .object], ns, solidBase := .builtin .dict })
     let d ← PyReads.allocInstance c .dict #[] #[]
     PyWrites.dictSet d (.int 1) (.int 10) none fun _ => pure false
     let e ← PyPure.allocDict
@@ -461,30 +464,30 @@ it holds a key of a user class with an exact hash (`1`). -/
     let ns ← PyPure.allocDict
     let c ← PyPure.allocObj (.builtin .type) (.cls
       { name := "D", qualname := "D", «module» := "m", bases := #[.builtin .dict],
-        mroTail := #[.builtin .dict, .builtin .object], ns, solidBase := .builtin .dict })
+        mro := .c3 #[.builtin .dict, .builtin .object], ns, solidBase := .builtin .dict })
     let d ← PyReads.allocInstance c .dict #[] #[]
     if k == 1 then
       let kns ← PyPure.allocDict
       let kc ← PyPure.allocObj (.builtin .type) (.cls
         { name := "K", qualname := "K", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns := kns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns := kns, solidBase := .builtin .object })
       let key ← PyReads.allocInstance kc .plain #[] #[]
       PyNew.dictSetNew d key (.int 1) (some (.exact 7)) fun _ => pure false
     Proto.guardDictWalk (← PyPure.allocDict) d
     pure Value.none
     : PyM σ .reads false Value)
 
-/-- The object primitives that the operations of this piece don't reach, or reach only in part, on
-a new class `C` with the slots `a` and `b` and no instance dict, and an instance of it: set slot 1,
+/-- The object primitives that the operations of this piece don't reach, or reach only in part, on a
+new class `C` with the slots `a` and `b` and no instance dict, and an instance of it: set slot 1,
 read slots 1 and 0, delete slot 1 and read it again; the instance's `__dict__` (none); rename the
-class `D`; give it the MRO `(D, int, object)`; add a module `mm` and read it back; and set and
-read the count of running `__build_class__` calls; and the bytes of an instance of a class
-`B(bytes)`. -/
+class `D`; give a new class `R`, whose MRO is `readying`, the MRO `(R, int, object)`; add a module
+`mm` and read it back; and set and read the count of running `__build_class__` calls; and the bytes
+of an instance of a class `B(bytes)`. -/
 @[dyn_sem PyT.objPrims, expose] public def objPrims (err : Target E [Value]) : Sem ε E Value :=
   runRule err #[] (do
     let object := Value.builtin .object
     let c ← PyPure.allocObj (.builtin .type) (.cls
-      { name := "C", qualname := "C", «module» := "m", bases := #[object], mroTail := #[object],
+      { name := "C", qualname := "C", «module» := "m", bases := #[object], mro := .c3 #[object],
         ns := ← PyPure.allocDict, solidBase := .none, instanceDict := false, slots := #["a", "b"] })
     let o ← PyReads.allocInstance c .plain #[] #[none, none]
     PyWrites.slotSet o 1 (.int 7)
@@ -494,19 +497,86 @@ read the count of running `__build_class__` calls; and the bytes of an instance 
     let s1' ← PyReads.slotGet o 1
     let d ← PyReads.objDict o
     PyWrites.classSetName c "D" "D"
-    PyNew.classSetMroNew c #[.builtin .int, object]
     let some cd ← Proto.classData? c | pure (Value.ofString "not a class")
+    let r ← PyPure.allocObj (.builtin .type) (.cls
+      { name := "R", qualname := "R", «module» := "m", bases := #[object], mro := .readying,
+        ns := ← PyPure.allocDict, solidBase := object })
+    PyNew.classSetMroNew r (.custom #[.builtin .int, object])
+    let some rd ← Proto.classData? r | pure (Value.ofString "not a class")
+    let rTail : Value := match rd.mro with
+      | .c3 t => .tuple #[.ofString "c3", .tuple t]
+      | .custom t => .tuple #[.ofString "custom", .tuple t]
+      | .readying => .ofString "readying"
+      | .failed => .ofString "failed"
     let mo ← PyPure.allocObj (.builtin .module) (.module "mm" #[] false #[])
     PyReads.moduleAdd "mm" mo
     let back ← PyReads.moduleGet "mm"
     let bytes := Value.builtin .bytes
     let bc ← PyPure.allocObj (.builtin .type) (.cls
-      { name := "B", qualname := "B", «module» := "m", bases := #[bytes], mroTail := #[bytes, object],
+      { name := "B", qualname := "B", «module» := "m", bases := #[bytes], mro := .c3 #[bytes, object],
         ns := ← PyPure.allocDict, solidBase := bytes })
     let bv ← PyReads.bytesView (← PyReads.allocInstance bc (.bytes #[1]) #[] #[])
     pure (Value.tuple #[s1.getD (.ofString "unset"), s0.getD (.ofString "unset"),
       s1'.getD (.ofString "unset"), .bool d.isSome, .ofString cd.name, .ofString cd.qualname,
-      .tuple cd.mroTail, .bool (back == some mo), .bool (bv == some #[1])])
+      rTail, .bool (back == some mo), .bool (bv == some #[1])])
+    : PyM σ .writes false Value)
+
+/-- The MRO write or read that `k` picks, on a new class `R`: `0` finishes a readying class with
+the MRO `(R, int, object)` and reads it back with its kind; `1` writes to a class that C3 made;
+`2` writes a second time; `3` writes `readying` over `readying`; `4` and `5` read the MRO of a
+readying class and of a failed one; `6` makes an instance of a readying class; `7` returns a
+new readying class, for `mroWriteOld` in a later operation. -/
+@[expose] public def mroWriteCase {m : Type → Type 1} [PyWrites m Value] [PyNew m Value] (k : Int) : m Value := do
+  let object := Value.builtin .object
+  let mk (mro : ClassMro Value) : m Value := do
+    PyPure.allocObj (.builtin .type) (.cls
+      { name := "R", qualname := "R", «module» := "m", bases := #[object], mro,
+        ns := ← PyPure.allocDict, solidBase := object })
+  let custom : ClassMro Value := .custom #[.builtin .int, object]
+  if k == 0 then
+    let r ← mk .readying
+    PyNew.classSetMroNew r custom
+    let some rd ← Proto.classData? r | return Value.ofString "not a class"
+    return match rd.mro with
+      | .c3 t => .tuple #[.ofString "c3", .tuple t]
+      | .custom t => .tuple #[.ofString "custom", .tuple t]
+      | .readying => .ofString "readying"
+      | .failed => .ofString "failed"
+  if k == 1 then
+    PyNew.classSetMroNew (← mk (.c3 #[object])) custom
+    return Value.none
+  let r ← mk .readying
+  if k == 7 then return r
+  if k == 2 then
+    PyNew.classSetMroNew r custom
+    PyNew.classSetMroNew r (.c3 #[object])
+    return Value.none
+  if k == 3 then
+    PyNew.classSetMroNew r .readying
+    return Value.none
+  if k == 6 then
+    discard <| PyReads.allocInstance r .plain #[] #[]
+    return Value.none
+  if k == 5 then PyNew.classSetMroNew r .failed
+  return Value.tuple ((← Proto.mroOf r).getD #[])
+
+/-- `mroWriteCase k` at the level where the MRO write must be to a class of the operation. -/
+@[dyn_sem PyT.mroWritesNew, expose]
+public def mroWritesNew (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (mroWriteCase k : PyM σ .writes false Value)
+
+/-- `mroWriteCase k` at the level of `type.__new__`, which calls user code. -/
+@[dyn_sem PyT.mroWrites, expose]
+public def mroWrites (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRuleFree err #[] (mroWriteCase k : PyM σ .writes true Value)
+
+/-- `classSetMroNew` on the class `c`, which an earlier operation made: a model-invariant failure,
+since an operation finishes only the MRO of a class that it made itself. -/
+@[dyn_sem PyT.mroWriteOld, expose]
+public def mroWriteOld (c : Value) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    PyNew.classSetMroNew c (.c3 #[Value.builtin .object])
+    return Value.none
     : PyM σ .writes false Value)
 
 /-- A signature for the binder's tests. -/
@@ -567,7 +637,7 @@ and the collected positional arguments, or the binder's `TypeError`. -/
     let int := Value.builtin .int
     let object := Value.builtin .object
     let i ← PyPure.allocObj (.builtin .type) (.cls
-      { name := "I", qualname := "I", «module» := "m", bases := #[int], mroTail := #[int, object],
+      { name := "I", qualname := "I", «module» := "m", bases := #[int], mro := .c3 #[int, object],
         ns := ← PyPure.allocDict, solidBase := int })
     let x ← PyReads.allocInstance i (.int 5) #[] #[]
     let one := Value.int 1
@@ -581,7 +651,7 @@ and the collected positional arguments, or the binder's `TypeError`. -/
 public def subclassOf (name : String) (base : Builtin) : PyM σ .writes false Value := do
   PyPure.allocObj (.builtin .type) (.cls
     { name, qualname := name, «module» := "m", bases := #[.builtin base],
-      mroTail := #[.builtin base, .builtin .object], ns := ← PyPure.allocDict,
+      mro := .c3 #[.builtin base, .builtin .object], ns := ← PyPure.allocDict,
       solidBase := .builtin base.info.solidBase })
 
 /-- A class `T(tuple)` whose namespace binds `name` to `list`'s slot wrapper, and an instance of
@@ -723,7 +793,7 @@ instance of a class `B(bytes)` as the `__qualname__` (`2`), which CPython reject
         let mixin ← PyPure.allocObj (.builtin .type) (.cls
           { name := "M", qualname := "M", «module» := "m",
             bases := #[.builtin .«_sitebuiltins.Quitter», .builtin .str],
-            mroTail := #[.builtin .«_sitebuiltins.Quitter», .builtin .str, .builtin .object],
+            mro := .c3 #[.builtin .«_sitebuiltins.Quitter», .builtin .str, .builtin .object],
             ns := ← PyPure.allocDict, solidBase := .builtin .str })
         PyReads.allocInstance mixin (.str (.ofString "C")) #[] #[]
       | 2 => PyReads.allocInstance (← subclassOf "B" .bytes) (.bytes #[67]) #[] #[]
@@ -746,7 +816,7 @@ instance of a class `B(bytes)` as the `__qualname__` (`2`), which CPython reject
       setNs "__module__" q
       let c ← PyPure.allocObj (.builtin .type) (.cls
         { name := "C", qualname := "C", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
       pure (Value.ofString (← Proto.typeRepr c))
     | _ => do
       let kw ← PyPure.allocDict
@@ -796,7 +866,7 @@ CPython's exact `''`). -/
       PyWrites.dictSet ns (.ofString "__hash__") f none fun _ => pure false
       let c ← PyPure.allocObj (.builtin .type) (.cls
         { name := "C", qualname := "C", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
       let o ← PyReads.allocInstance c .plain #[] #[]
       match ← Proto.hash o with
       | .exact h => pure (Value.int h)
@@ -808,7 +878,7 @@ CPython's exact `''`). -/
       if k == 7 then PyWrites.dictSet ns (.ofString "__eq__") g none fun _ => pure false
       let c ← PyPure.allocObj (.builtin .type) (.cls
         { name := "S", qualname := "S", «module» := "m", bases := #[.builtin .set],
-          mroTail := #[.builtin .set, .builtin .object], ns, solidBase := .builtin .set })
+          mro := .c3 #[.builtin .set, .builtin .object], ns, solidBase := .builtin .set })
       let x ← PyReads.allocInstance c .set #[] #[]
       PyWrites.setAdd x (Value.int 5) none fun _ => pure false
       let fz ← PyPure.allocSet true false
@@ -823,7 +893,7 @@ CPython's exact `''`). -/
       PyWrites.dictSet ns (.ofString "__str__") f none fun _ => pure false
       let c ← PyPure.allocObj (.builtin .type) (.cls
         { name := "J", qualname := "J", «module» := "m", bases := #[.builtin .int],
-          mroTail := #[.builtin .int, .builtin .object], ns, solidBase := .builtin .int })
+          mro := .c3 #[.builtin .int, .builtin .object], ns, solidBase := .builtin .int })
       Proto.formatOf (← PyReads.allocInstance c (.int 9) #[] #[]) (.ofString "")
     | _ => do
       let x ← PyReads.allocInstance (← subclassOf "T" .str) (.str (.ofString "abc")) #[] #[]
@@ -858,7 +928,7 @@ slot; `__mul__` is of the other family, so `1` gives the list's own concatenatio
     PyWrites.dictSet ns (.ofString d) v none fun _ => pure false
     let c ← PyPure.allocObj (.builtin .type) (.cls
       { name := "M", qualname := "M", «module» := "m", bases := #[.builtin .list],
-        mroTail := #[.builtin .list, .builtin .object], ns, solidBase := .builtin .list })
+        mro := .c3 #[.builtin .list, .builtin .object], ns, solidBase := .builtin .list })
     let x ← PyReads.allocInstance c (.list #[.int 1]) #[] #[]
     let r ← Proto.binaryOp (if k == 3 then .mul else .add) x (← PyPure.allocList #[.int 3])
     pure (Value.bool (← Proto.richCompare .eq r (← PyPure.allocList #[.int 1, .int 3])))
@@ -894,7 +964,7 @@ CPython's `TypeError`, since another sequence type's slot clears the slot too. -
       PyWrites.dictSet ns (.ofString d) (Value.descr .object "__eq__" .slotWrapper) none fun _ => pure false
     let c ← PyPure.allocObj (.builtin .type) (.cls
       { name, qualname := name, «module» := "m", bases := #[.builtin base],
-        mroTail := #[.builtin base, .builtin .object], ns, solidBase := .builtin base })
+        mro := .c3 #[.builtin base, .builtin .object], ns, solidBase := .builtin base })
     let part : BuiltinPart Value := match base with
       | .list => .list #[.int 1] | .str => .str (.ofString "a") | _ => .tuple #[.int 1]
     let x ← PyReads.allocInstance c part #[] #[]
@@ -946,13 +1016,13 @@ class `I(int)` (`8`), CPython's `TypeError`. -/
           PyWrites.dictSet mns (.ofString "__iter__") (.builtin .len) none fun _ => pure false
           let mc ← PyPure.allocObj (.builtin .type) (.cls
             { name := "M", qualname := "M", «module» := "m", bases := #[.builtin .object],
-              mroTail := #[.builtin .object], ns := mns, solidBase := .builtin .object })
+              mro := .c3 #[.builtin .object], ns := mns, solidBase := .builtin .object })
           PyPure.allocObj (.builtin .type) (.cls
             { name, qualname := name, «module» := "m", bases := #[mc, .builtin .set],
-              mroTail := #[mc, .builtin .set, .builtin .object], ns, solidBase := .builtin .set })
+              mro := .c3 #[mc, .builtin .set, .builtin .object], ns, solidBase := .builtin .set })
         else PyPure.allocObj (.builtin .type) (.cls
           { name, qualname := name, «module» := "m", bases := #[.builtin .set],
-            mroTail := #[.builtin .set, .builtin .object], ns, solidBase := .builtin .set })
+            mro := .c3 #[.builtin .set, .builtin .object], ns, solidBase := .builtin .set })
       let x ← PyReads.allocInstance c .set #[] #[]
       if k != 6 then PyWrites.setAdd x (Value.int 1) none fun _ => pure false
       Proto.reprOf x
@@ -1088,7 +1158,7 @@ limit. -/
       let ns ← PyPure.allocDict
       let a ← PyPure.allocObj (.builtin .type) (.cls
         { name := "A", qualname := "A", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
       let o ← PyPure.allocObj a (.opaque "u" #[])
       pure (.bool (← Builtins.isinstanceN 5 (.int 1) o))
     | 1 => Proto.getItem (.builtin .type) (.builtin .int)
@@ -1150,7 +1220,7 @@ immutable type. -/
         PyWrites.dictSet ns (Value.ofString "__annotations__") a none fun _ => pure false
       PyPure.allocObj (.builtin .type) (.cls
         { name := "B", qualname := "B", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
     match k with
     | 0 => Proto.getAttr (.builtin .ExceptionGroup) "__annotations__"
     | 1 => do
@@ -1225,7 +1295,7 @@ public def viewCase {m : Type → Type 1} [PyWrites m Value] [PyNew m Value] (k 
   PyNew.dictSetNew ns (Value.ofString "__ror__") (.builtin .len) none fun _ => pure false
   let e ← PyPure.allocObj (.builtin .type) (.cls
     { name := "E", qualname := "E", «module» := "m", bases := #[.builtin .object],
-      mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+      mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
   let mp ← PyPure.allocObj (.builtin .mappingproxy) (.mappingProxy d e)
   let boolV (b : Bool) : Value := .bool b
   match k with
@@ -1309,7 +1379,7 @@ a proxy of an instance of a subclass of `dict` (`6`). -/
         let ns ← PyPure.allocDict
         let c ← PyPure.allocObj (.builtin .type) (.cls
           { name := "D", qualname := "D", «module» := "m", bases := #[.builtin .dict],
-            mroTail := #[.builtin .dict, .builtin .object], ns, solidBase := .builtin .dict })
+            mro := .c3 #[.builtin .dict, .builtin .object], ns, solidBase := .builtin .dict })
         let sd ← PyReads.allocInstance c .dict #[] #[]
         Proto.getItem (← Proto.allocMappingProxy sd) (.int 1)
     : PyM σ .writes true Value)
@@ -1342,7 +1412,7 @@ class that gaps `g`, subscripted by `1` (`37`). -/
       let ns ← PyPure.allocDict
       let u ← PyPure.allocObj (.builtin .type) (.cls
         { name := "U", qualname := "U", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object, asBase := rule })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object, asBase := rule })
       let ns2 ← PyPure.allocDict
       PyNew.dictSetNew ns2 (Value.ofString "__module__") (Value.ofString "m") none fun _ => pure false
       Proto.callN 5 (.builtin .type) (.tuple #[Value.ofString "X", .tuple #[u], ns2])
@@ -1368,7 +1438,7 @@ class that gaps `g`, subscripted by `1` (`37`). -/
       PyNew.dictSetNew ns (Value.ofString "__call__") (.builtin .len) none fun _ => pure false
       let a ← PyPure.allocObj (.builtin .type) (.cls
         { name := "A", qualname := "A", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object,
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object,
           tpName := some "types.A", cType := true })
       let wrapper ← PyPure.allocObj (.builtin .«wrapper_descriptor») (.native
         { key := "k", kind := .wrapperDescriptor, name := "__eq__", qualname := "A.__eq__",
@@ -1408,7 +1478,7 @@ class that gaps `g`, subscripted by `1` (`37`). -/
           PyNew.dictSetNew ns (Value.ofString "m") f none fun _ => pure false
           let c ← PyPure.allocObj (.builtin .type) (.cls
             { name := "C", qualname := "C", «module» := "m", bases := #[.builtin .object],
-              mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+              mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
           let i ← PyReads.allocInstance c .plain #[] #[]
           pure (Value.ofString (← Proto.typeName (← Proto.getAttr i "m")))
       | 28 => Proto.getItem (← Proto.getAttr a "__dict__") (.int 1)
@@ -1416,7 +1486,7 @@ class that gaps `g`, subscripted by `1` (`37`). -/
         let ns ← PyPure.allocDict
         let b ← PyPure.allocObj (.builtin .type) (.cls
           { name := "B", qualname := "B", «module» := "m", bases := #[.builtin .object],
-            mroTail := #[.builtin .object], ns, solidBase := .builtin .object,
+            mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object,
             tpName := some "types.B", immutable := true })
         match k with
         | 29 => Proto.callN 5 (← PyReads.allocInstance b .plain #[] #[]) (.tuple #[]) (← PyPure.allocDict)
@@ -1427,7 +1497,7 @@ class that gaps `g`, subscripted by `1` (`37`). -/
         let ns ← PyPure.allocDict
         let g ← PyPure.allocObj (.builtin .type) (.cls
           { name := "G", qualname := "G", «module» := "m", bases := #[.builtin .object],
-            mroTail := #[.builtin .object], ns, solidBase := .builtin .object, gapped := #["g"] })
+            mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object, gapped := #["g"] })
         Proto.getItem (← Proto.getAttr g "__dict__") (if k == 23 then Value.ofString "g" else .int 1)
       | _ => do
         let d ← Proto.getAttr a "__dict__"
@@ -1540,7 +1610,7 @@ isn't a C type, `U.__dict__["__doc__"]` (`20`), `U.__doc__` when `U` holds and g
       let ns ← PyPure.allocDict
       let a ← PyPure.allocObj (.builtin .type) (.cls
         { name := "U", qualname := "U", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
       let u ← PyPure.allocObj a (.opaque "u" #[])
       pure (.bool (← Builtins.isinstanceN 5 (.int 1) u))
     | 2 => Proto.binaryTail "|" .or (.builtin .int) (.builtin .str)
@@ -1572,7 +1642,7 @@ isn't a C type, `U.__dict__["__doc__"]` (`20`), `U.__doc__` when `U` holds and g
         PyNew.dictSetNew ns (Value.ofString "__doc__") .none none fun _ => pure false
       let c ← PyPure.allocObj (.builtin .type) (.cls
         { name := if k ≤ 19 || k == 25 then "T" else "U", qualname := "T", «module» := "m",
-          bases := #[.builtin .object], mroTail := #[.builtin .object], ns,
+          bases := #[.builtin .object], mro := .c3 #[.builtin .object], ns,
           solidBase := .builtin .object, cType := k ≤ 19 || k == 25,
           gapped := if k == 21 then #["__doc__"] else #[] })
       if k == 19 || k == 21 then return ← Proto.getAttr c "__doc__"
@@ -1605,7 +1675,7 @@ the call goes on to `recursive_issubclass`, which raises `TypeError` for `u`, an
       let ns ← PyPure.allocDict
       let a ← PyPure.allocObj (.builtin .type) (.cls
         { name := "U", qualname := "U", «module» := "m", bases := #[.builtin .object],
-          mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+          mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
       let u ← PyPure.allocObj a (.opaque "u" #[])
       pure (.bool (← Library.issubclassN 5 (.builtin .bool) u))
     : PyM σ .writes true Value)
@@ -1618,7 +1688,7 @@ stops with a gap. -/
     let ns ← PyPure.allocDict
     let a ← PyPure.allocObj (.builtin .type) (.cls
       { name := "U", qualname := "U", «module» := "m", bases := #[.builtin .object],
-        mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
+        mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object })
     let u ← PyPure.allocObj a (.opaque "u" #[])
     pure (.bool (← Library.isCallable u))
     : PyM σ .reads false Value)
@@ -1948,7 +2018,7 @@ suspends as a `callLevel` frame over `sum`'s. -/
     let ns ← PyPure.allocDict
     PyNew.dictSetNew ns (Value.ofString "__call__") (.builtin .sum) none fun _ => pure false
     let c ← PyPure.allocObj (.builtin .type) (.cls
-      { name := "C", qualname := "C", «module» := "m", bases := #[object], mroTail := #[object],
+      { name := "C", qualname := "C", «module» := "m", bases := #[object], mro := .c3 #[object],
         ns, solidBase := object })
     PyReads.allocInstance c .plain #[] #[]
     : PyM σ .writes true Value)
@@ -1966,7 +2036,7 @@ public def showStep : CallStep TState Value → Value
     let ns ← PyPure.allocDict
     PyNew.dictSetNew ns (Value.ofString "__call__") (.builtin .sum) none fun _ => pure false
     let c ← PyPure.allocObj (.builtin .type) (.cls
-      { name := "C", qualname := "C", «module» := "m", bases := #[object], mroTail := #[object],
+      { name := "C", qualname := "C", «module» := "m", bases := #[object], mro := .c3 #[object],
         ns, solidBase := object })
     let inst ← PyReads.allocInstance c .plain #[] #[]
     pure (showStep (← Proto.callResumable (S := TState) 5 inst (.tuple #[]) (← PyPure.allocDict) []))
@@ -1981,7 +2051,7 @@ makes (`0`), and of an object with opaque state whose class `A`'s `__call__` is 
     PyNew.dictSetNew ns (Value.ofString "__call__") (.builtin .len) none fun _ => pure false
     let a ← PyPure.allocObj (.builtin .type) (.cls
       { name := "A", qualname := "A", «module» := "m", bases := #[.builtin .object],
-        mroTail := #[.builtin .object], ns, solidBase := .builtin .object,
+        mro := .c3 #[.builtin .object], ns, solidBase := .builtin .object,
         tpName := some "types.A", cType := true })
     let f ← if k == 0 then pure a else PyPure.allocObj a (.opaque "a" #[])
     pure (showStep (← Proto.callResumable (S := TState) 5 f (.tuple #[]) (← PyPure.allocDict) []))
@@ -2030,7 +2100,7 @@ public def tpNewNoLeakM : PyM σ .writes true Value := do
   let tup := Value.builtin .tuple
   let sub ← PyPure.allocObj (.builtin .type) (.cls
     { name := "T", qualname := "T", «module» := "m", bases := #[tup],
-      mroTail := #[tup, .builtin .object], ns := ← PyPure.allocDict, solidBase := tup })
+      mro := .c3 #[tup, .builtin .object], ns := ← PyPure.allocDict, solidBase := tup })
   let mut out : Array Value := #[]
   for t in [Value.builtin .tuple, .builtin .frozenset, .builtin .bytes, .builtin .list,
       .builtin .set, sub] do
@@ -2156,7 +2226,7 @@ def ptEffect : String → Effects.Level
   | "pt.oldPrims" | "pt.frozenSeal" | "pt.nativeDepth" | "pt.nativeGapped" | "pt.nextView" | "pt.setUpdateSub" | "pt.classDescr" | "pt.startCheck" | "pt.hooks" | "pt.partHooks" | "pt.staticDescr" | "pt.heapAttrs" | "pt.dictProxyCase" | "pt.viewOps" | "pt.viewBare" | "pt.cTypeStep" | "pt.stubHooks" | "pt.stubIssubclass" => .writes
   | "pt.sequenceCheckProxy" => .writes
   | "pt.callableOpaque" | "pt.callableTpNew" => .reads
-  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" => .writes
+  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" => .writes
   | "pt.frozenWalk" | "pt.frozenMerge" | "pt.subclassOps" => .calls
   | "pt.subclassContainers" | "pt.seqSlotSub" | "pt.seqSlotCleared" | "pt.strSetSubOps" | "pt.callInst" | "pt.callLevelStep" | "pt.resumeCase" | "pt.resumeDirect" | "pt.resumeNoFit"
   | "pt.foreignIter" | "pt.foreignLen" | "pt.strSubIter" | "pt.iterBounds" | "pt.zipNext"

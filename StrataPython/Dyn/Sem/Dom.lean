@@ -80,8 +80,8 @@ structure ClassData (V : Type) where
   qualname : String
   module : String
   bases : Array V
-  /-- Its method resolution order after the class itself. -/
-  mroTail : Array V
+  /-- Its method resolution order after the class itself, with how it was made. -/
+  mro : ClassMro V
   /-- Its namespace: a dict, which no rule hands to Python code. -/
   ns : V
   /-- Its solid base; `None` for a class with slots of its own, which is its own solid base. -/
@@ -264,8 +264,7 @@ class PyPure (m : Type → Type 1) (V : outParam Type) extends Monad m, MonadExc
   allocList : Array V → m V
   /-- A new empty set, a frozenset if `frozen`, whose order starts inexact if `inexact`. -/
   allocSet : (frozen inexact : Bool) → m V
-  /-- A new object of the class `cls` with the contents `o`; a new class goes first in its own
-  MRO. -/
+  /-- A new object of the class `cls` with the contents `o`. -/
   allocObj : V → NewObj V → m V
   /-- `some r` only when `identical a b` is `pure r` (`identicalFast_eq`); an instance may give
   `none` for any pair.  The default gives none. -/
@@ -314,6 +313,12 @@ out. -/
 def PyPure.modelInvariant {m : Type → Type 1} {V : Type} [PyPure m V] {α : Type} (msg : String) :
     m α :=
   PyPure.gap (modelInvariantPrefix ++ msg)
+
+/-- The tail of a finished MRO; a gap for a class whose MRO is `readying` or `failed`. -/
+def ClassMro.tailOrGap {m : Type → Type 1} {V : Type} [PyPure m V] : ClassMro V → m (Array V)
+  | .c3 t | .custom t => pure t
+  | .readying => PyPure.gap "the MRO of a class whose mro() has not returned yet is not modelled yet"
+  | .failed => PyPure.gap "the MRO of a class whose mro() raised is not modelled yet"
 
 /-- What code may do to an object made since its operation's first activation started, by the
 operation or by code that it called: this class's contract.  At `PyM σ e false`, which gets its
@@ -367,8 +372,9 @@ class PyNew (m : Type → Type 1) (V : outParam Type) where
   of an open one as a value (`setView`), are model invariants. Every maker of a frozenset closes it
   before it escapes. Its abstract reading is a no-op. -/
   setFreezeNew : V → m Unit
-  /-- Give the class `c` the MRO `mro` after itself, from a user `mro()`. -/
-  classSetMroNew : V → Array V → m Unit
+  /-- Finish the MRO of the class `c` that this operation made: `c`'s MRO must be `readying`,
+  and the new one must not be; anything else is a model invariant. -/
+  classSetMroNew : V → ClassMro V → m Unit
 
 /-- Which members of the tables that a walk compares may meet a different key's hash while one
 may run user code: a member of key class `user` with an address hash (`userAddr`), one with any

@@ -67,6 +67,29 @@ inductive BaseRule where
   | gap
   deriving DecidableEq, Repr, Inhabited
 
+/-- A class's method resolution order after the class itself, with how it was made. -/
+inductive ClassMro (V : Type) where
+  /-- C3 of the bases, as `type.mro` computes it. -/
+  | c3 (tail : Array V)
+  /-- A metaclass's own `mro()` result: C3's classes in another order. -/
+  | custom (tail : Array V)
+  /-- `type.__new__` made the class and runs the metaclass's `mro()`: CPython's `tp_mro` is NULL
+  while the class is readying. -/
+  | readying
+  /-- The class's `mro()` raised (a metaclass's own, or `type.mro` with C3's `TypeError`), or its
+  result failed CPython's checks: `tp_mro` stays NULL. -/
+  | failed
+  deriving Repr, Inhabited
+
+/-- Whether the MRO is `readying`. -/
+def ClassMro.isReadying {V : Type} : ClassMro V → Bool
+  | .readying => true
+  | .c3 _ | .custom _ | .failed => false
+
+/-- Whether a class whose MRO is `old` may get the MRO `new`: only from `readying`, to a state
+other than `readying`. -/
+def ClassMro.finishes {V : Type} (old new : ClassMro V) : Bool := old.isReadying && !new.isReadying
+
 /-- A class made by `__build_class__` or by a module's builder.  Its metaclass is the object's
 class. -/
 structure ClassObj where
@@ -74,8 +97,9 @@ structure ClassObj where
   qualname : String
   module : String
   bases : Array Value
-  /-- Its method resolution order, computed once by C3; it starts with the class itself. -/
-  mro : Array Value
+  /-- Its method resolution order after the class itself, written at most once after its
+  allocation, from `readying`. -/
+  mro : ClassMro Value
   /-- Its namespace: a dict object, which no rule hands to Python code (`C.__dict__` is a
   mappingproxy over it). A piece that makes a class puts into it, or gaps, the entries that
   CPython's type dict holds: `__doc__`, `__module__` for every class except one that CPython defines
@@ -110,7 +134,7 @@ structure ClassObj where
   numDundersDeleted : List String := []
 
 instance : Inhabited ClassObj :=
-  ⟨⟨"", "", "", #[], #[], 0, .none, true, #[], false, #[], false,
+  ⟨⟨"", "", "", #[], .c3 #[], 0, .none, true, #[], false, #[], false,
   false, none, false, .allowed, false, []⟩⟩
 
 /-- The code of a translated function, with its cells bound in, and the defaults that its calls

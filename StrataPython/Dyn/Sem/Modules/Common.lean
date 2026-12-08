@@ -399,7 +399,7 @@ def modelClassWith [PyWrites m V] [PyNew m V] (spec : ClassSpec) (mcls : V) (bas
       | none => PyPure.modelInvariant s!"the model's class {spec.qualname} without a base"
   let c ← PyPure.allocObj mcls <| .cls
     { name := spec.name, qualname := spec.qualname, «module» := spec.module, bases,
-      mroTail := tail, ns, solidBase := solid, instanceDict := spec.instanceDict,
+      mro := .c3 tail, ns, solidBase := solid, instanceDict := spec.instanceDict,
       slots := spec.slots, immutable := spec.immutable, gapped := spec.gapped,
       writesGap := spec.writesGap, instanceWritesGap := spec.instanceWritesGap,
       tpName := spec.tpName, asBase := spec.asBase, cType := spec.cType }
