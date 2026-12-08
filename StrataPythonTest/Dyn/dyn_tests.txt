@@ -53,6 +53,14 @@ i08_binding_errors | yes |
 i09_assigned_defaults | yes |
 i10_keyword_subclass | yes |
 i11_constant_default | yes |
+i12_defaults_object | yes |
+i13_kwdefaults_dict | yes |
+i14_default_order | yes |
+i15_kwdefaults_eq_keyword | yes |
+i16_generator_defaults | yes | generator function
+i17_deleted_defaults | yes |
+i18_kwdefaults_user_key | yes |
+i19_defaults_with_captures | yes |
 tc01_literals | yes |
 tc02_arithmetic | yes |
 tc03_string_ops | yes |
@@ -880,6 +888,7 @@ li_r_old_is | yes | is with an OLD part in a loop invariant
 li_r_old_two_args | yes | a call in a loop invariant
 li_o_forms | yes |
 li_o_split | yes |
+li_o_kwdefaults | yes |
 li_r_old_is_view | yes | is with an OLD part in a loop invariant
 loop_stops_at_first | yes |
 loop_fast_paths | yes |

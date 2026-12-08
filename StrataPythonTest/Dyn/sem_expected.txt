@@ -13,7 +13,7 @@ cc05_local_named_class | agree
 cc06_class_comp_cells | agree
 cc07_closure | gap | CPython's output is compared only up to its first 143 characters
 cc08_closure_class_cell | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
-cc09_closure_default | gap | the attribute function.__closure__ of a function that captures a machine cell is not modelled yet
+cc09_closure_default | gap | CPython's output is compared only up to its first 7 characters
 cc10_comp_rebinds_free | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc11_comp_rebinds_free_inner | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
 cc12_comp_rebinds_nonlocal | gap | the translator does not support binding the free variable 'x' as a cell in a comprehension in which a nested scope captures 'x'
@@ -94,6 +94,14 @@ i08_binding_errors | agree
 i09_assigned_defaults | gap | a write to the attribute function.__defaults__ is not modelled yet
 i10_keyword_subclass | gap | a walk of a dict whose comparisons may run user code is not modelled yet
 i11_constant_default | gap | is on two equal immediates depends on CPython's caching
+i12_defaults_object | agree
+i13_kwdefaults_dict | gap | the __dict__ of a function that has none yet is not modelled yet
+i14_default_order | agree
+i15_kwdefaults_eq_keyword | gap | a walk of a dict whose comparisons may run user code is not modelled yet
+i16_generator_defaults | gap | the translator does not support generator function
+i17_deleted_defaults | gap | a write to the attribute function.__defaults__ is not modelled yet
+i18_kwdefaults_user_key | gap | a function's __kwdefaults__ whose keys may run user code is not modelled yet
+i19_defaults_with_captures | gap | CPython's output is compared only up to its first 172 characters
 li_break_continue | agree
 li_closure_cell | agree
 li_docstring_future | gap | import of module __future__ is not modelled yet
@@ -176,6 +184,7 @@ li_o_binder | agree
 li_o_callee_split | agree
 li_o_forms | agree
 li_o_global_free | agree
+li_o_kwdefaults | agree
 li_o_mutable | agree
 li_o_params | agree
 li_o_pyspec_examples | agree

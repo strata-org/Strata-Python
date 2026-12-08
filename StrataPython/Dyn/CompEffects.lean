@@ -186,7 +186,8 @@ private structure ModIndex where
   cells : Std.HashMap String (Array CellSite) := {}
   /-- The module body's stores, by the cell stored into. -/
   stores : Std.HashMap ValId Store := {}
-  /-- The module body's `py.mkClosure` instructions, by their result: the block and position. -/
+  /-- The module body's closure instructions (`Py.isClosure`), by their result: the block and
+  position. -/
   closures : Std.HashMap ValId (Nat × Nat) := {}
 
 private def ModIndex.ofModule (m : Module Py.env Info) (mod : String) (body : Name) : ModIndex :=
@@ -215,7 +216,7 @@ private def ModIndex.ofModule (m : Module Py.env Info) (mod : String) (body : Na
             match args[0]?, args[1]? with
             | some c, some v => (st.insert c ⟨bi, k, v⟩, cl)
             | _, _ => (st, cl)
-          else if r.name == nm Py.mkClosure.ref then (st, cl.insert d.id (bi, k))
+          else if Py.isClosure r.name then (st, cl.insert d.id (bi, k))
           else (st, cl)
         | .const .. => (st, cl)
     { ix with stores, closures }
@@ -236,7 +237,7 @@ private def ModIndex.funcGlobals (ix : ModIndex) : List String :=
   ix.cells.toList.filterMap fun (g, sites) =>
     let isFn := sites.any fun s => s.func == ix.body && match ix.funcs[ix.body]?, ix.stores[s.cell]? with
       | some fi, some st => match fi.op? st.value with
-        | some (n, _) => n == nm Py.mkClosure.ref
+        | some (n, _) => Py.isClosure n
         | none => false
       | _, _ => false
     if isFn then some g else none
@@ -250,7 +251,7 @@ private structure Ctx where
   /-- The model functions that a comprehension may call, as (module, name). -/
   awsFunctions : Std.HashSet (String × String)
   funcGlobals : List String
-  /-- Where `main`'s definition is stored: the module body's block, and its `py.mkClosure`'s
+  /-- Where `main`'s definition is stored: the module body's block, and its closure instruction's
   position. -/
   mainDef : Option (Nat × Nat)
   /-- Each value followed back through `py.requireDefined`. -/
@@ -475,7 +476,7 @@ def check (m : Module Py.env Info) (modelModules : List String)
           if r.name == nm Py.setAttr.ref || r.name == nm Py.delAttr.ref then
             -- The translator stores a def's annotations on the closure that it has just made.
             if r.name == nm Py.setAttr.ref && (args[1]?.bind fi.str?) == some "__annotations__" &&
-                (args[0]?.bind fi.op?).map (·.1) == some (nm Py.mkClosure.ref) then
+                ((args[0]?.bind fi.op?).map (Py.isClosure ·.1)) == some true then
               refuse info "an annotated def: the translator stores its annotations with an attribute write"
             refuse info "an attribute write or deletion"
           if r.name == nm Py.loadGlobal.ref || r.name == nm Py.qualifiedRef.ref then
@@ -502,7 +503,7 @@ def check (m : Module Py.env Info) (modelModules : List String)
   let mainDef := (mi.onlyStore? mainName).bind fun s =>
     match mi.funcs[body]? with
     | some bi => match bi.op? s.value with
-      | some (n, _) => if n == nm Py.mkClosure.ref then
+      | some (n, _) => if Py.isClosure n then
           (mi.closures[s.value]?).bind fun (b, k) => if b == s.block then some (b, k) else none
         else none
       | none => none

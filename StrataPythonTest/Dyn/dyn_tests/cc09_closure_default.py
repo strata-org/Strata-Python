@@ -1,5 +1,5 @@
-# The __closure__ of a function whose default is not a constant: the default's cell is a machine
-# cell, so the read stops with a gap.
+# The __closure__ of a function with a default: the function object keeps the default, which is
+# no capture, so __closure__ is None.
 def make(n):
     def f(k=n):
         return k

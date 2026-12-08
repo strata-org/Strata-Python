@@ -16,27 +16,28 @@ module li_r_old_is {
       %OLD.0 : py.Value = py.importFrom("pyhard", "OLD") ^propagate.0()
       %OLD.cell.0 : base.Ref(py.Value) = py.globalCell("li_r_old_is", "OLD")
       %set.3 : base.Unit = base.refSet[py.Value](%OLD.cell.0, %OLD.0)
-      %clo.0 : py.Value = py.mkClosure[[]](@li_r_old_is.f, "f", "li_r_old_is")
+      %float.0 : py.Value = py.floatLit(1.5)
+      %defaults.0 : py.Value = py.mkTuple(%float.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@li_r_old_is.f, "f", "li_r_old_is", %defaults.0, %none.1)
       %f.cell.0 : base.Ref(py.Value) = py.globalCell("li_r_old_is", "f")
       %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @li_r_old_is.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @li_r_old_is.f(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %p.0 : py.Value = py.undef("p")
       %p.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%p.0)
       %i.0 : py.Value = py.undef("i")
       %i.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%i.0)
-      %float.0 : py.Value = py.floatLit(1.5)
-      %defaults.0 : py.Value = py.mkTuple(%float.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 1, false, false, "p") ^propagate.0()
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 0, 1, false, false, "p") ^propagate.0()
       %p.1 : py.Value = py.tupleGet(%bound.0, 0)
       %set.0 : base.Unit = base.refSet[py.Value](%p.cell.0, %p.1)
       jump ^start.0()

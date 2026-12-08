@@ -1,0 +1,23 @@
+--- stdout 138
+decorator
+ran a
+ran b
+ran c
+ran ann a
+ran ann c
+ran ret
+applied
+('a', 'b', 'c') ('a', 'b') {'c': 'c'}
+{'_C__k': 1} 2
+(4, 5) (4,) {'y': 5}
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+g = <function object>
+make_deco = <function object>
+trace = <function object>

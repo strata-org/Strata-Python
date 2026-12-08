@@ -305,7 +305,8 @@ module p54_classdict_ordinary {
       %__classdict__.6 : py.Value = py.loadGlobal("p54_classdict_ordinary", "__classdict__") ^propagate.0()
       jump ^join.2(%__classdict__.6)
     join.2(%__classdict__.7 : py.Value):
-      %d.default.0 : base.Ref(py.Value) = base.refNew[py.Value](%__classdict__.7)
+      %defaults.0 : py.Value = py.mkTuple(%__classdict__.7)
+      %none.0 : py.Value = py.noneLit
       %str.7 : py.Value = py.strLit("return")
       %str.8 : py.Value = py.strLit("__classdict__")
       %__classdict__.8 : py.Value = py.undef("__classdict__")
@@ -316,7 +317,7 @@ module p54_classdict_ordinary {
       %__classdict__.10 : py.Value = py.loadGlobal("p54_classdict_ordinary", "__classdict__") ^propagate.0()
       jump ^join.3(%__classdict__.10)
     join.3(%__classdict__.11 : py.Value):
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@p54_classdict_ordinary.B.f, "f", "p54_classdict_ordinary", %d.default.0)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@p54_classdict_ordinary.B.f, "f", "p54_classdict_ordinary", %defaults.0, %none.0)
       %annotations.0 : py.Value = py.mkDict(%str.7, %__classdict__.11) ^propagate.0()
       %__annotations__.0 : base.Unit = py.setAttr(%clo.0, "__annotations__", %annotations.0) ^propagate.0()
       %str.9 : py.Value = py.strLit("f")
@@ -330,12 +331,13 @@ module p54_classdict_ordinary {
       %__classdict__.14 : py.Value = py.loadGlobal("p54_classdict_ordinary", "__classdict__") ^propagate.0()
       jump ^join.4(%__classdict__.14)
     join.4(%__classdict__.15 : py.Value):
-      %d.default.1 : base.Ref(py.Value) = base.refNew[py.Value](%__classdict__.15)
-      %clo.1 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|p54_classdict_ordinary.B.<lambda>|, "<lambda>", "p54_classdict_ordinary", %d.default.1)
+      %defaults.1 : py.Value = py.mkTuple(%__classdict__.15)
+      %none.1 : py.Value = py.noneLit
+      %clo.1 : py.Value = py.mkClosureWithDefaults[[]](@|p54_classdict_ordinary.B.<lambda>|, "<lambda>", "p54_classdict_ordinary", %defaults.1, %none.1)
       %str.11 : py.Value = py.strLit("lam")
       %store.4 : base.Unit = py.setItem(%ns.0, %str.11, %clo.1) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -454,17 +456,14 @@ module p54_classdict_ordinary {
       %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
       ret(%exc.3)
   }
-  func @p54_classdict_ordinary.B.f(%d.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%d.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @p54_classdict_ordinary.B.f(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %d.0 : py.Value = py.undef("d")
       %d.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%d.0)
-      %self.1 : py.Value = py.undef("self")
-      %d.default.1 : py.Value = base.refGet[py.Value](%d.default.0)
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %d.default.1)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "B.f", 0, 2, false, false, "self", "d") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "B.f", 0, 2, false, false, "self", "d") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
       %d.1 : py.Value = py.tupleGet(%bound.0, 1)
       jump ^start.0()
     start.0():
@@ -475,13 +474,11 @@ module p54_classdict_ordinary {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|p54_classdict_ordinary.B.<lambda>|(%d.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%d.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @|p54_classdict_ordinary.B.<lambda>|(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %d.0 : py.Value = py.undef("d")
       %d.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%d.0)
-      %d.default.1 : py.Value = base.refGet[py.Value](%d.default.0)
-      %defaults.0 : py.Value = py.mkTuple(%d.default.1)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "B.<lambda>", 0, 1, false, false, "d") ^propagate.0()
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "B.<lambda>", 0, 1, false, false, "d") ^propagate.0()
       %d.1 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():

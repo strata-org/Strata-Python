@@ -10,8 +10,9 @@ module i09_assigned_defaults {
       %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("i09_assigned_defaults", "__doc__")
       %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
       %list.0 : py.Value = py.mkList
-      %a.default.0 : base.Ref(py.Value) = base.refNew[py.Value](%list.0)
-      %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@i09_assigned_defaults.h, "h", "i09_assigned_defaults", %a.default.0)
+      %defaults.0 : py.Value = py.mkTuple(%list.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@i09_assigned_defaults.h, "h", "i09_assigned_defaults", %defaults.0, %none.1)
       %h.cell.0 : base.Ref(py.Value) = py.globalCell("i09_assigned_defaults", "h")
       %set.2 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
       %int.0 : py.Value = py.intLit(10)
@@ -27,20 +28,18 @@ module i09_assigned_defaults {
       %tuple.2 : py.Value = py.mkTuple(%call.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.0, %tuple.2, %kwargs.1) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @i09_assigned_defaults.h(%a.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%a.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @i09_assigned_defaults.h(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %a.0 : py.Value = py.undef("a")
       %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
-      %a.default.1 : py.Value = base.refGet[py.Value](%a.default.0)
-      %defaults.0 : py.Value = py.mkTuple(%a.default.1)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "h", 0, 1, false, false, "a") ^propagate.0()
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "h", 0, 1, false, false, "a") ^propagate.0()
       %a.1 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():

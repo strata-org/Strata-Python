@@ -35,7 +35,8 @@ A result with a diagnostic is a failure.
 * The module body is the function `m.<module>`, with no parameters.  It first writes
   `__name__` and `__doc__`.  A `def` is a function named after its `__qualname__`, `m.f.g` for
   `f.<locals>.g`.  Its parameters are the slots it captures (cell objects, and machine cells
-  for a class's `__class__`), then its default cells, then `args` (a tuple) and `kwargs` (a dict).
+  for a class's `__class__`), then its `__defaults__` and `__kwdefaults__` if it has defaults, then
+  `args` (a tuple) and `kwargs` (a dict).
 * Names are classified by `PyScope.analyze`.  A function's locals are machine cells declared in
   its entry block, or cell objects for the ones that a closure captures.  A module global is the
   cell `py.globalCell m x`, and a read of it is `py.loadGlobal m x`, which falls back to the
@@ -197,9 +198,10 @@ structure Ctx where
   binders : Array (String × ValId) := #[]
   /-- Inside an `OLD`'s old region: names are read in the state at the function's entry. -/
   inOld : Bool := false
-  /-- In a function's body: its parameters, its default cells and its `args` and `kwargs`
-  parameters, from which an old region binds the arguments again (§6.11). -/
-  binding : Option (Array ParamWithDefault × Array (String × ValId) × ValId × ValId) := none
+  /-- In a function's body: its parameters, its `__defaults__` and `__kwdefaults__` parameters if
+  it has defaults, and its `args` and `kwargs` parameters, from which an old region binds the
+  arguments again (§6.11). -/
+  binding : Option (Array ParamWithDefault × Option (ValId × ValId) × ValId × ValId) := none
   /-- Inside an old region: the arguments bound again once at its start, and the parameters'
   names in the order of that tuple. -/
   oldBound : Option (ValId × Array String) := none
@@ -708,35 +710,27 @@ def literal (c : constant SourceRange) (range : SourceRange) : TransM ValId :=
   -- The model's `str` is a Lean `String`, which holds no lone surrogate.
   | .ConStringCp .. => unsupportedValue "a str literal with a lone surrogate" range
 
-/-- A default that `isConstantDefault` admits, evaluated in place. -/
-def constantDefault (d : expr SourceRange) : TransM ValId := withRange d.ann do
-  match d with
-  | .Constant sr c _ => literal c sr
-  | .UnaryOp _ (.USub _) (.Constant sr c _) =>
-    let v ← withRange sr (literal c sr)
-    build (emitFailing (.str .base "neg") Py.uSub.ref #[v])
-  | other => unsupportedValue "a default that is not a constant" other.ann
-
-/-- CPython's binding of a call's arguments to the parameters `ps` (§5.4): `py.bindArgs` on
-`args`, `kwargs` and the defaults, those of `defaults` read from their cells, the constant ones
-evaluated in place.  It gives the tuple of the bound values and the parameters' mangled names,
-in the tuple's order: the positional and keyword-only ones, then `*args`, then `**kwargs`. -/
-def bindArguments (ps : Array ParamWithDefault) (defaults : Array (String × ValId))
+/-- CPython's binding of a call's arguments to the parameters `ps` (§5.4).  A function without
+defaults binds with `py.bindArgs` on `args`, `kwargs` and a tuple of one `undef` per name.  A
+function with defaults binds with `py.bindArgsWithDefaults` on `args`, `kwargs` and `dfl`, its
+`__defaults__` and `__kwdefaults__`, which its function object passes to it.  It gives the tuple of
+the bound values and the parameters' mangled names, in the tuple's order: the positional and
+keyword-only ones, then `*args`, then `**kwargs`. -/
+def bindArguments (ps : Array ParamWithDefault) (dfl : Option (ValId × ValId))
     (args kwargs : ValId) : TransM (ValId × Array String) := do
   -- As in CPython, a private name is mangled everywhere, its keyword included.
   let ps ← ps.mapM fun p => return { p with name := ← mangled p.name }
-  let defaults ← defaults.mapM fun (n, c) => return (← mangled n, c)
   let isPos (p : ParamWithDefault) := p.kind == .posOnly || p.kind == .positional
   let named := ps.filter fun p => isPos p || p.kind == .kwOnly
   let varPos := ps.find? (·.kind == .varPositional)
   let varKw := ps.find? (·.kind == .varKeyword)
-  let fillSlot (p : ParamWithDefault) : TransM ValId := do
-    match p.default, defaults.find? (·.1 == p.name) with
-    | some _, some (_, c) => build (readCell c (defaultStem p.name))
-    | some d, none => constantDefault d
-    | none, _ => build (emitTotal (stem p.name) Py.undef.ref
-        #[← build (emitConst (.str .base "n") (.str p.name))])
-  let fill ← build (emitTotal (.str .base "defaults") Py.mkTuple.ref (← named.mapM fillSlot))
+  let lead ← match dfl with
+    | some (d, kd) => pure #[args, kwargs, d, kd]
+    | none => do
+      let undefs ← named.mapM fun p => do
+        build (emitTotal (stem p.name) Py.undef.ref
+          #[← build (emitConst (.str .base "n") (.str p.name))])
+      pure #[args, kwargs, ← build (emitTotal (.str .base "defaults") Py.mkTuple.ref undefs)]
   let const (c : Const) : TransM ValId := build (emitConst (.str .base "c") c)
   let qualname ← const (.str (← curScope).qualname)
   let nPosOnly ← const (.int (ps.filter (·.kind == .posOnly)).size)
@@ -744,8 +738,10 @@ def bindArguments (ps : Array ParamWithDefault) (defaults : Array (String × Val
   let hasVarPos ← const (.bool varPos.isSome)
   let hasVarKw ← const (.bool varKw.isSome)
   let names ← named.mapM fun p => const (.str p.name)
-  let bound ← build (emitFailing (.str .base "bound") Py.bindArgs.ref
-    (#[args, kwargs, fill, qualname, nPosOnly, nPos, hasVarPos, hasVarKw] ++ names))
+  let attrs := #[qualname, nPosOnly, nPos, hasVarPos, hasVarKw] ++ names
+  let bound ← if dfl.isSome then
+      build (emitFailing (.str .base "bound") Py.bindArgsWithDefaults.ref (lead ++ attrs))
+    else build (emitFailing (.str .base "bound") Py.bindArgs.ref (lead ++ attrs))
   let slots := named.map (·.name) ++ (varPos.map (·.name)).toArray ++ (varKw.map (·.name)).toArray
   return (bound, slots)
 
@@ -921,14 +917,6 @@ private theorem sizeOf_params_default_lt {args : arguments SourceRange} {p : Par
     · simp at hd
   · cases h : varKw.val <;> simp [h] at hk; subst hk; simp at hd
 
-/-- Whether a default is a constant, which the prologue evaluates in place. -/
-def isConstantDefault : expr SourceRange → Bool
-  | .Constant _ (.ConComplex ..) _ => false
-  | .Constant .. => true
-  | .UnaryOp _ (.USub _) (.Constant _ (.ConPos ..) _) => true
-  | .UnaryOp _ (.USub _) (.Constant _ (.ConFloat ..) _) => true
-  | _ => false
-
 public section
 
 /-- The `k`-th candidate for a fresh name made from `first`: `first`, then `first.1`,
@@ -989,11 +977,6 @@ def allocName (qualname : String) : TransM Name := do
   let n := freshName (← get).funcNames first
   modify fun s => { s with funcNames := s.funcNames.insert n }
   return n
-
-/-- The parameters whose default is not a constant, in signature order: each is evaluated
-at the definition into a default cell, which the closure captures (§5.3). -/
-def defaultCellParams (args : arguments SourceRange) : Array ParamWithDefault :=
-  (params args).filter (·.default.any (!isConstantDefault ·))
 
 /-- The scope that the `def`, `class`, `lambda` or comprehension at `range` opens: a child of
 the current scope.  Inside an inlined comprehension, the current scope is the comprehension's,
@@ -1082,34 +1065,37 @@ def firstParam? : TransM (Option String) := do
   if !(sc.kind matches .function | .lambda) then return none
   return (sc.params.find? fun p => p.kind matches .posOnly | .positional).map (·.name)
 
-/-- The default cells of a function with arguments `args`, by name. -/
-def funcDefaults : Option (arguments SourceRange) → Array String
-  | some a => (defaultCellParams a).map (·.name)
-  | none => #[]
+/-- Whether the function with arguments `args` (a class body's if `none`) has a default: then
+`py.mkClosureWithDefaults` makes it, and its code takes its `__defaults__` and `__kwdefaults__`. -/
+def hasDefaults : Option (arguments SourceRange) → Bool
+  | some a => (params a).any (·.default.isSome)
+  | none => false
 
-/-- The cell parameters of the function of scope `cur` with arguments `args`, a class body's
-if `none`: the slots it captures, in `capturedVars` order, each of the kind in `kinds` that its
-defining frame gives it, then its default cells.  A class's own `__class__` cell is captured under
-`classCellKey`, named like any cell. -/
-def funcCells (cur : Scope) (args : Option (arguments SourceRange)) (kinds : Array SlotKind) :
-    Array (Name × TypeExpr Py.env) :=
-  ((capturedVars cur).zip kinds).map (fun (x, k) =>
-      (cellStem (if x == classCellKey then "__class__" else x), k.type)) ++
-    (funcDefaults args).map (defaultStem ·, Py.cell)
+/-- The cell parameters of the function of scope `cur`: the slots it captures, in `capturedVars`
+order, each of the kind in `kinds` that its defining frame gives it.  A class's own `__class__` cell
+is captured under `classCellKey`, named like any cell. -/
+def funcCells (cur : Scope) (kinds : Array SlotKind) : Array (Name × TypeExpr Py.env) :=
+  ((capturedVars cur).zip kinds).map fun (x, k) =>
+    (cellStem (if x == classCellKey then "__class__" else x), k.type)
 
-/-- The parameters of the function of scope `cur` with arguments `args` and captures of the kinds
-`kinds`: its cells (`funcCells`), then `args` and `kwargs`. -/
+/-- The parameters of the function of scope `cur` with arguments `args` (a class body's if
+`none`) and captures of the kinds `kinds`: its cells (`funcCells`), then its `__defaults__` and
+`__kwdefaults__` if it has defaults, then `args` and `kwargs`. -/
 def funcParams (cur : Scope) (args : Option (arguments SourceRange)) (kinds : Array SlotKind) :
     Array (Name × TypeExpr Py.env) :=
-  funcCells cur args kinds ++ #[(stem "args", Py.Value), (stem "kwargs", Py.Value)]
+  funcCells cur kinds ++
+    (if hasDefaults args then #[(stem "defaults", Py.Value), (stem "kwdefaults", Py.Value)]
+     else #[]) ++
+    #[(stem "args", Py.Value), (stem "kwargs", Py.Value)]
 
 /-- Queue the function of scope `cur` at `sr` and return its closure, capturing the cells of
-`capturedVars cur` from the frame, then `extra`.  A class body is named `m.C.<body>`.  Each
-scope is queued once, as each AST node is lowered once and has its own range; `emitQueued`
-reports a scope queued twice as an internal error. -/
+`capturedVars cur` from the frame, with `dfl`, its `__defaults__` and `__kwdefaults__`, if it has
+defaults.  A class body is named `m.C.<body>`.  Each scope is queued once, as each AST node is
+lowered once and has its own range; `emitQueued` reports a scope queued twice as an internal error.
+-/
 def queueFunc (sr : SourceRange) (scope : ScopeId) (cur : Scope)
     (args : Option (arguments SourceRange)) (body : Array (stmt SourceRange))
-    (stub : Option String) (extra : Array ValId)
+    (stub : Option String) (dfl : Option (ValId × ValId))
     (classParts : Option ClassParts := none) :
     TransM (Option ValId) := do
   let mut cells := #[]
@@ -1137,10 +1123,11 @@ def queueFunc (sr : SourceRange) (scope : ScopeId) (cur : Scope)
     { name := fname, scope, cur, args, body, range := sr, stub, classParts, captureKinds := kinds }
   modify fun s => { s with pending := s.pending.push job }
   let params := (funcParams cur args kinds).map (·.2)
-  let cellTypes := (funcCells cur args kinds).map (·.2)
+  let cellTypes := (funcCells cur kinds).map (·.2)
+  let code ← build (emitFunc fname params)
   -- A class body is named `<body>`, which no `def` can be, so that `__build_class__` knows it.
-  some <$> build (mkClosure (← build (emitFunc fname params)) cellTypes (cells ++ extra)
-    (if args.isNone then "<body>" else cur.name) (← read).module)
+  let name := if args.isNone then "<body>" else cur.name
+  some <$> build (mkClosure code cellTypes cells name (← read).module (dfl := dfl))
 
 /-- `f` with the decorators `decs`, already evaluated, applied bottom to top. -/
 def decorate (decs : Array ValId) (f : ValId) : TransM ValId := do
@@ -1728,12 +1715,13 @@ def oldPart (e : expr SourceRange) : TransM ValId := do
     let v ← withHandler propagate do
       -- The arguments are bound once per region, so that every read of a parameter in it is the
       -- same object, as in CPython: `OLD(rest is rest)` holds.
-      -- Only a region that reads a parameter binds them: `py.bindArgs` may run user code.
+      -- Only a region that reads a parameter binds them: `py.bindArgs` and
+      -- `py.bindArgsWithDefaults` may run user code.
       let bound ← match (← read).binding with
-        | some (ps, defaults, args, kwargs) =>
+        | some (ps, dfl, args, kwargs) =>
           let params ← ps.mapM fun p => mangled p.name
           let reads ← (PyMarkers.namesIn e).mapM mangled
-          if reads.any params.contains then some <$> bindArguments ps defaults args kwargs
+          if reads.any params.contains then some <$> bindArguments ps dfl args kwargs
           else pure none
         | none => pure none
       withReader ({ · with inOld := true, oldBound := bound }) (transExpr e)
@@ -2192,11 +2180,11 @@ def kwargsDict (fv : ValId) (kws : Array (keyword SourceRange)) : TransM ValId :
 termination_by sizeOf kws + 1
 
 /-- The closure of the `def` or `lambda` at `sr`, whose function is queued, or `none` if it is
-rejected, as §5.3 builds it: the decorators are evaluated, then the non-constant defaults
-into default cells, then the annotations, `returns` last.  The closure captures the cells of
-the function's free variables (§6.6), then the default cells.  The annotations are stored in
-its `__annotations__`, then the decorators are applied to it bottom to top.  An `async def`
-or a generator is queued as a stub. -/
+rejected, as §5.3 builds it: the decorators are evaluated, then the defaults, positional ones first,
+into the `__defaults__` tuple and the `__kwdefaults__` dict of the function object, then the
+annotations, `returns` last.  The closure captures the cells of the function's free variables
+(§6.6).  The annotations are stored in its `__annotations__`, then the decorators are applied to it
+bottom to top.  An `async def` or a generator is queued as a stub. -/
 def closure (sr : SourceRange) (args : arguments SourceRange)
     (body : Array (stmt SourceRange)) (decorators : Array (expr SourceRange))
     (returns : Option (expr SourceRange)) (hasTypeParams isAsync : Bool) :
@@ -2212,13 +2200,24 @@ def closure (sr : SourceRange) (args : arguments SourceRange)
       | some r => do reject "generator function" r; pure (some "generator function")
       | none => pure none
   let decs ← decorators.mapM transExpr
-  let mut defaults := #[]
-  for hp : p in defaultCellParams args do
+  -- The defaults, in signature order: the positional ones, then the keyword-only ones, keyed
+  -- by mangled name, as CPython 3.12 evaluates them at the `def`.
+  let mut posDfl := #[]
+  let mut kwDfl := #[]
+  for hp : p in params args do
     match hd : p.default with
     | some d =>
-      have hdef := sizeOf_params_default_lt (Array.mem_of_mem_filter hp) hd
-      defaults := defaults.push (← build (newCell (defaultStem p.name) (← transExpr d)))
+      have hdef := sizeOf_params_default_lt hp hd
+      let v ← transExpr d
+      if p.kind == .kwOnly then kwDfl := kwDfl.push (← build (strLit (← mangled p.name))) |>.push v
+      else posDfl := posDfl.push v
     | none => pure ()
+  let dfl ← if !hasDefaults (some args) then pure none else do
+    let d ← if posDfl.isEmpty then build noneLit
+      else build (emitTotal (.str .base "defaults") Py.mkTuple.ref posDfl)
+    let kd ← if kwDfl.isEmpty then build noneLit
+      else build (emitTotal (.str .base "kwdefaults") Py.mkKwargs.ref kwDfl)
+    pure (some (d, kd))
   -- The annotations, keyed by mangled name, as CPython 3.12 evaluates them at the `def`.
   let mut anns := #[]
   for ha : a in paramAnnotations args do
@@ -2226,7 +2225,7 @@ def closure (sr : SourceRange) (args : arguments SourceRange)
     anns := anns.push (← build (strLit (← mangled a.1))) |>.push (← transExpr a.2)
   if let some r := returns then
     anns := anns.push (← build (strLit "return")) |>.push (← transExpr r)
-  let some f ← queueFunc sr scope cur (some args) body stub defaults | return none
+  let some f ← queueFunc sr scope cur (some args) body stub dfl | return none
   -- The `self.x: T` of a class body's `__init__` declare fields of the instance (§6.7), unless
   -- a decorator may make its first parameter something else, as `@classmethod` does, or the
   -- body binds that parameter again (`Shape.keepsSelf`).
@@ -2265,9 +2264,9 @@ termination_by sizeOf t
 
 /-- Emit the argument-binding prologue (§5.4): bind the arguments with `bindArguments`, then
 write each parameter's cell from the tuple with `tupleGet`. -/
-def prologue (ps : Array ParamWithDefault) (defaults : Array (String × ValId))
+def prologue (ps : Array ParamWithDefault) (dfl : Option (ValId × ValId))
     (args kwargs : ValId) : TransM Unit := do
-  let (bound, slots) ← bindArguments ps defaults args kwargs
+  let (bound, slots) ← bindArguments ps dfl args kwargs
   for h : i in [:slots.size] do
     let v ← build (emitTotal (stem slots[i]) Py.tupleGet.ref
       #[bound, ← build (emitConst (.str .base "c") (.int i))])
@@ -2307,7 +2306,7 @@ def classDef (sr : SourceRange) (name : String) (bases : Array (expr SourceRange
   let saved := (← build (get : PyM Info PyBuild.Frame)).locals
   if let some c := classCell then build (captureCell classCellKey { id := c, kind := .ref })
   -- The body's function states the class's declared shape (§6.7).
-  let f? ← queueFunc sr scope cur none body none #[]
+  let f? ← queueFunc sr scope cur none body none none
     (some { outerPrivate := ctx.cur.privateName, bases, keywords := kws, decorators })
   build (modify fun fr => { fr with locals := saved })
   let some f := f? | return
@@ -2952,16 +2951,16 @@ def builtFunc (name : Name) (params : Array (Name × TypeExpr Py.env)) (range : 
     let ds := messages.map fun message => ({ kind := .internal, message, range } : Diagnostic)
     (stubFunc name params { range }, { e.value with diagnostics := e.value.diagnostics ++ ds })
 
-/-- Emit the function `job` queues.  Its parameters are the cells it captures, in
-`capturedVars` order, then its default cells, then `args` and `kwargs`.  A class body reads
-its namespace from `args[0]`, stores `__module__`, `__qualname__` and its docstring, as
-CPython 3.12 does, then runs; if its methods use `__class__`, it ends by putting the mark
-`Py.classCreating` in the cell and returning it. -/
+/-- Emit the function `job` queues.  Its parameters are the cells it captures, in `capturedVars`
+order, then its `__defaults__` and `__kwdefaults__` if it has defaults, then `args` and `kwargs`.  A
+class body reads its namespace from `args[0]`, stores `__module__`, `__qualname__` and its
+docstring, as CPython 3.12 does, then runs; if its methods use `__class__`, it ends by putting the
+mark `Py.classCreating` in the cell and returning it. -/
 def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
     {fn : Func Py.env Info // fn.WF} × TState :=
   let ctx := { ctx with scope := job.scope, cur := job.cur }
   let free := capturedVars job.cur
-  let defaults := funcDefaults job.args
+  let withDfl := hasDefaults job.args
   let (fn, st) := builtFunc job.name (funcParams job.cur job.args job.captureKinds) job.range fun ps =>
     runBody ctx st job.range do
       match job.stub with
@@ -2972,9 +2971,12 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
         let sc ← curScope
         for ((x, c), kind) in (free.zip ps).zip job.captureKinds do
           build (captureCell x { id := c, kind })
-        let defaultCells := defaults.zip (ps.extract free.size (free.size + defaults.size))
-        let #[args, kwargs] := ps.extract (free.size + defaults.size)
+        let nDfl := if withDfl then 2 else 0
+        let #[args, kwargs] := ps.extract (free.size + nDfl)
           | internalError "a function without its args and kwargs parameters" job.range
+        let dfl := match withDfl, ps[free.size]?, ps[free.size + 1]? with
+          | true, some d, some kd => some (d, kd)
+          | _, _, _ => none
         match job.args with
         | none =>
           startBody
@@ -3006,9 +3008,9 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
           for sym in sc.symbols do
             if sym.scope == .«local» || sym.scope == .cell then
               discard <| build (declareLocal sym.name (slotKind sc captured sym.name))
-          prologue (params a) defaultCells args kwargs
+          prologue (params a) dfl args kwargs
           startBody
-          withReader ({ · with binding := some (params a, defaultCells, args, kwargs) })
+          withReader ({ · with binding := some (params a, dfl, args, kwargs) })
             (transStmts job.body)
   let attrs := match job.classParts with
     | some c =>

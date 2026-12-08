@@ -1,0 +1,9 @@
+--- stdout 48
+h() missing 1 required positional argument: 'a'
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+h = <function object>

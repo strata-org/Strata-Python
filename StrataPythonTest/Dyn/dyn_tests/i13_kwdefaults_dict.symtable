@@ -1,0 +1,21 @@
+module top
+  C: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  d: local (assigned, referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    j: local (parameter, referenced)
+    k: local (parameter, referenced)
+  class C
+    m: local (assigned)
+    function m
+      k: local (parameter, referenced)
+      self: local (parameter)
+  function g
+    a: local (parameter, referenced)
+    j: local (parameter, referenced)
+    k: local (parameter, referenced)
+qualnames: C, C.m, f, g

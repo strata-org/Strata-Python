@@ -1,0 +1,19 @@
+--- stdout 226
+(0, 5)
+f() missing 2 required keyword-only arguments: 'j' and 'k'
+3
+(0, 3, 1)
+g() missing 1 required positional argument: 'a'
+g() missing 1 required keyword-only argument: 'k'
+(0, 3, 9) True
+{'j': 3, 'a': 5, 'k': 9} (0, 3, 9)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+d = {'j': 3, 'a': 5, 'k': 9}
+f = <function object>
+g = <function object>

@@ -35,20 +35,21 @@ the diagnostic lines before its module read as comments, and checks both printed
   blocks it added gives back the module read (`Unforward.moduleUndoesTo`);
 * in every translator golden but four, every function's entry block only binds the arguments
   (`docs/PythonToDyn.md` §5.4): each `base.refSet` writes a cell that a `base.refNew` of the same
-  block made, each `py.cellSet` a cell object that a `py.mkCell` of the same block made, each
-  `py.uSub` negates a literal of the same block, and its other operations are the binding's.  `py.bindArgs` takes the block's last two parameters and one default per name,
-  and has the names, counts and flags of the function's signature in the program's scope golden,
-  `NAME.expected.scope`.  Each write gives a parameter's new cell the slot of the `py.bindArgs`
-  result that binds that parameter, once, and the block makes one new cell per name.  Which default
-  each parameter gets is not checked.  One gap is pinned (`misbindGap`): when the translator
+  block made, each `py.cellSet` a cell object that a `py.mkCell` of the same block made, and its
+  other operations are the binding's.  The binding takes the block's last two parameters:
+  `py.bindArgs` also takes a tuple of one `py.undef` per name, for a function without defaults, and
+  `py.bindArgsWithDefaults` the two parameters before them, the function's defaults.  It has the names, counts and flags of the
+  function's signature in the program's scope golden, `NAME.expected.scope`.  Each write gives a
+  parameter's new cell the slot of the binding's result that binds that parameter, once, and the
+  block makes one new cell per name.  One gap is pinned (`misbindGap`): when the translator
   replaces a function by a stub without a binding, such as a generator lambda, another function
   with the same qualified name may be checked against the stub's signature.  The four are programs
   that the translator rejects because a parameter is declared global or nonlocal, or is named
   twice: their entry blocks write the global cell, or the enclosing function's cell, of that
   name, or one cell twice;
-* in every translator golden, each machine cell (`base.Ref(py.Value)`) that a `py.mkClosure`
-  captures is a default cell or a class's `__class__` cell: every captured variable is a cell
-  object (`docs/PythonToDyn.md` §6.6).
+* in every translator golden, each machine cell (`base.Ref(py.Value)`) that a `py.mkClosure` or
+  a `py.mkClosureWithDefaults` captures is a class's `__class__` cell: every captured variable is a
+  cell object (`docs/PythonToDyn.md` §6.6).
 
 Nothing is excluded from the read-back checks: the goldens' floats print as the shortest
 decimals that read back exactly.  No Python is needed. -/
@@ -73,14 +74,10 @@ private meta def moduleText (golden : String) : String :=
   "\n".intercalate ((golden.splitOn "\n").dropWhile (!·.startsWith "module ")) |>.trimAsciiEnd
     |>.toString |>.push '\n'
 
-/-- The literals that an argument binding may build, as constant defaults. -/
-private meta def literalOps : List String :=
-  ["py.intLit", "py.strLit", "py.floatLit", "py.boolLit", "py.noneLit"]
-
 /-- The other operations of an argument binding, besides `base.refNew`, `base.refSet`,
-`py.mkCell`, `py.cellSet` and `py.uSub`. -/
+`py.mkCell` and `py.cellSet`. -/
 private meta def bindingOps : List String :=
-  ["py.undef", "py.bindArgs", "py.tupleGet", "py.mkTuple", "base.refGet"] ++ literalOps
+  ["py.undef", "py.bindArgs", "py.bindArgsWithDefaults", "py.tupleGet", "py.mkTuple"]
 
 /-- The translator goldens whose entry blocks do more than bind the arguments, with what the
 checks say about each of their functions: programs that the translator rejects, because a parameter
@@ -95,8 +92,7 @@ private meta def notBinding : List (String × List String) :=
 
 /-- The first instruction of the function's entry block that does more than bind the arguments:
 a `base.refSet` of a cell that no `base.refNew` of the block made, a `py.cellSet` of a cell object
-that no `py.mkCell` of the block made, a `py.uSub` of a value that is not a literal of the block,
-or another operation than the binding's. -/
+that no `py.mkCell` of the block made, or another operation than the binding's. -/
 private meta def entryNotBinding? {α : Type} (fn : Func Py.env α) : Option String :=
   fn.blocks[0]?.bind fun e =>
     let opName (i : Instruction Py.env α) : Option String :=
@@ -107,12 +103,10 @@ private meta def entryNotBinding? {α : Type} (fn : Func Py.env α) : Option Str
       if (opName i).any ops.contains then some i.result.id else none
     let cells := madeBy ["base.refNew"]
     let cellObjs := madeBy ["py.mkCell"]
-    let literals := madeBy literalOps
     (e.instrs.toList.find? fun i => match opName i with
       | some "base.refNew" | some "py.mkCell" => false
       | some "base.refSet" => !(i.args[0]?).any cells.contains
       | some "py.cellSet" => !(i.args[0]?).any cellObjs.contains
-      | some "py.uSub" => !(i.args[0]?).any literals.contains
       | some n => !bindingOps.contains n
       | none => false).bind opName
 
@@ -146,14 +140,17 @@ private meta def sigsOf (scope : String) : List (String × Sig) :=
         if next.startsWith "params: " then sigOf ((String.ofList (next.toList.drop 8)).splitOn ", ")
         else {})
 
-/-- What is wrong with the binding of the function's entry block, given the signatures `sigs` of
-the scope golden: `py.bindArgs` must take the block's last two parameters, the positional and
-keyword arguments, which follow the cells that a closure captures, and a tuple of one default per
-name, and its names, counts and flags must be those of the function's signature.  Each write must
-give a parameter's new cell the slot of the result that binds that parameter: slot `k` binds the
-`k`-th name, then `*args`, then `**kw`.  A parameter's cell is a `base.refNew` of `py.undef` of
-its name, or a `py.mkCell` whose value the function names after it (`%x.cell`), made once.  Each slot must be written once.  A block that writes no cell needs no
-`py.bindArgs`.  Gives the index in `sigs` of the signature that the binding has, if it binds the
+/-- What is wrong with the binding of the function's entry block, given the signatures `sigs` of the
+scope golden: `py.bindArgs` must take the block's last two parameters, the positional and keyword
+arguments, which follow the cells that a closure captures, and a tuple of one `py.undef` of the
+block per name;
+`py.bindArgsWithDefaults` must take the same two, then the two parameters before them, the
+function's `__defaults__` and `__kwdefaults__`.  Its names, counts and flags must be those of the
+function's signature.  Each write must give a parameter's new cell the slot of the result that binds
+that parameter: slot `k` binds the `k`-th name, then `*args`, then `**kw`.  A parameter's cell is a
+`base.refNew` of `py.undef` of its name, or a `py.mkCell` whose value the function names after it
+(`%x.cell`), made once.  Each slot must be written once.  A block that writes no cell needs no
+binding.  Gives the index in `sigs` of the signature that the binding has, if it binds the
 arguments. -/
 private meta def entryMisbinds? {α : Type} (sigs : List (String × Sig)) (fn : Func Py.env α) :
     Except String (Option Nat) :=
@@ -192,20 +189,30 @@ private meta def entryMisbinds? {α : Type} (sigs : List (String × Sig)) (fn : 
       else none
     let sets := instrs.filter fun i => opName i == some "base.refSet" || opName i == some "py.cellSet"
     if let some c := cells.find? (cells.count · > 1) then .error s!"it makes two new cells of {c}"
-    else match instrs.filter (opName · == some "py.bindArgs") with
+    else match instrs.filter fun i =>
+        opName i == some "py.bindArgs" || opName i == some "py.bindArgsWithDefaults" with
     | [] => if sets.isEmpty then .ok none else .error "it writes a cell, but binds no arguments"
     | [b] =>
-      let names := (b.args.toList.drop 8).map strOf
-      let q := ((b.args[3]?).bind strOf).getD ""
-      let shape := (names, (b.args[4]?).bind intOf, (b.args[5]?).bind intOf,
-        (b.args[6]?).bind boolOf, (b.args[7]?).bind boolOf)
+      -- `py.bindArgsWithDefaults` takes one more operand before its attributes.
+      let withDfl := opName b == some "py.bindArgsWithDefaults"
+      let o := if withDfl then 1 else 0
+      let names := (b.args.toList.drop (8 + o)).map strOf
+      let q := ((b.args[3 + o]?).bind strOf).getD ""
+      let shape := (names, (b.args[4 + o]?).bind intOf, (b.args[5 + o]?).bind intOf,
+        (b.args[6 + o]?).bind boolOf, (b.args[7 + o]?).bind boolOf)
       let n := e.params.size
-      if n < 2 || b.args[0]? != (e.params[n - 2]?).map (·.id) ||
-          b.args[1]? != (e.params[n - 1]?).map (·.id) then
-        .error "py.bindArgs does not take the block's last two parameters, the arguments, in order"
-      else if !(b.args[2]?).any fun d =>
-          applies "py.mkTuple" d && (defOf d).any (·.args.size == names.length) then
-        .error "the defaults are not a tuple with one entry per name"
+      -- The `k`-th parameter from the last.
+      let param (k : Nat) : Option ValId :=
+        if k < n then (e.params[n - 1 - k]?).map (·.id) else none
+      if b.args[0]? != param 1 || b.args[1]? != param 0 then
+        .error "the binding does not take the block's last two parameters, the arguments, in order"
+      else if withDfl && (b.args[2]? != param 3 || b.args[3]? != param 2) then
+        .error "py.bindArgsWithDefaults does not take the two parameters before the arguments, \
+          the defaults, in order"
+      else if !withDfl && !(b.args[2]?).any fun d =>
+          applies "py.mkTuple" d && (defOf d).any fun t =>
+            t.args.size == names.length && t.args.all (applies "py.undef") then
+        .error "the defaults are not a tuple of one py.undef per name"
       else
       -- What is wrong with the writes, if the function has the signature `sig`.
       let wrongWrites (sig : Sig) : Option String :=
@@ -256,18 +263,18 @@ private meta def stemOf : Name → Option (String × String)
   | .num (.str (.str .base x) k) _ | .str (.str .base x) k => some (x, k)
   | _ => none
 
-/-- The machine cells that the closures of `fn` capture, other than default cells and a class's
-`__class__` cell, by name. -/
+/-- The machine cells that the closures of `fn` capture, other than a class's `__class__` cell, by
+name. -/
 private meta def machineCaptures {α : Type} (fn : Func Py.env α) : List String :=
   let blocks := fn.allBlocks
   let decls := blocks.flatMap fun b => b.params.toList ++ b.instrs.toList.map (·.result)
   let isMachineCell (v : ValId) := (decls.find? (·.id == v)).any (·.type == Py.cell)
   let allowed (v : ValId) := match (fn.names[v.id]?).bind stemOf with
-    | some ("__class__", "cell") | some (_, "default") => true
+    | some ("__class__", "cell") => true
     | _ => false
   blocks.flatMap fun b => b.instrs.toList.flatMap fun
     | .apply _ _ r _ args _ _ =>
-      if ToDDM.nameText r.name != "py.mkClosure" then []
+      if !["py.mkClosure", "py.mkClosureWithDefaults"].contains (ToDDM.nameText r.name) then []
       else (args.toList.filter fun v => isMachineCell v && !allowed v).map fun v =>
         ((fn.names[v.id]?).map ToDDM.nameText).getD s!"%{v.id}"
     | .const .. => []
@@ -360,10 +367,12 @@ private meta def misbindCases : List (String × String × String × String) :=
       %set.0 : base.Unit = base.refSet[py.Value](%n.cell.9, %n.6)",
       "g06_function_contract.total: it makes two new cells of n"),
    (g06, "py.bindArgs(%args.0, %kwargs.0,", "py.bindArgs(%kwargs.0, %args.0,",
-      "g06_function_contract.total: py.bindArgs does not take the block's last two parameters, \
+      "g06_function_contract.total: the binding does not take the block's last two parameters, \
         the arguments, in order"),
    (g06, "py.mkTuple(%n.5)", "py.mkTuple()",
-      "g06_function_contract.total: the defaults are not a tuple with one entry per name"),
+      "g06_function_contract.total: the defaults are not a tuple of one py.undef per name"),
+   (g06, "py.mkTuple(%n.5)", "py.mkTuple(%args.0)",
+      "g06_function_contract.total: the defaults are not a tuple of one py.undef per name"),
    (g06, "\"total\", 0, 1, false", "\"total\", 0, 9, false",
       "g06_function_contract.total: its binding does not match the signature of total in the \
         scope golden"),
@@ -398,21 +407,24 @@ private meta def misbindCases : List (String × String × String × String) :=
       %self.2 : py.Value = py.tupleGet(%bound.0, 0)\n      \
       %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)",
       "s67_property_setter.C.x.1: its binding does not match the signature of C.x in the scope \
-        golden")]
+        golden"),
+   ("i12_defaults_object",
+    "py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, \"f\"",
+    "py.bindArgsWithDefaults(%args.0, %kwargs.0, %kwdefaults.0, %defaults.0, \"f\"",
+      "i12_defaults_object.f: py.bindArgsWithDefaults does not take the two parameters before the \
+        arguments, the defaults, in order")]
 
 /-- A wrong binding that the checks accept, pinned until they reject it: in `m_lambda`,
 `bad = lambda d=[]: d` bound as if it had no parameters, with no write of `d`'s cell.  The
 translator replaces `gen = lambda: (yield)` by a stub without a binding, so `gen`'s signature, a
 `<lambda>` without parameters, is left unused, and `bad` takes it. -/
 private meta def misbindGap : String × String × String × List String :=
-  ("m_lambda", "%defaults.0 : py.Value = py.mkTuple(%d.default.1)\n      \
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, \"<lambda>\", 0, 1, false, \
-        false, \"d\") ^propagate.0()\n      \
+  ("m_lambda", "%bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, \
+        %kwdefaults.0, \"<lambda>\", 0, 1, false, false, \"d\") ^propagate.0()\n      \
       %d.1 : py.Value = py.tupleGet(%bound.0, 0)\n      \
       %set.0 : base.Unit = base.refSet[py.Value](%d.cell.0, %d.1)\n",
-    "%defaults.0 : py.Value = py.mkTuple\n      \
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, \"<lambda>\", 0, 0, false, \
-        false) ^propagate.0()\n",
+    "%bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, \
+        %kwdefaults.0, \"<lambda>\", 0, 0, false, false) ^propagate.0()\n",
     [])
 
 /-- The checks of the binding say what `misbindCases` gives for each wrong entry block. -/
@@ -431,10 +443,15 @@ private meta def runMisbind : IO Unit := do
         throw <| IO.userError s!"DynReadTest: with {new}, the checks say {got}, not {why}"
 
 /-- A module whose `main` makes a closure of `@m.g` that captures the machine cell named `cell`
-(`%c.cell.0`, `%c.default.0`, `%__class__.cell.0`). -/
-private meta def captureModule (cell : String) : String := s!"module m \{
-  func @m.g(%{cell} : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) \{
-    entry.0(%{cell} : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+(`%c.cell.0`, `%__class__.cell.0`), with `py.mkClosureWithDefaults` if `dfl`, whose defaults are
+an undefined value. -/
+private meta def captureModule (cell : String) (dfl : Bool) : String :=
+  let ps := if dfl then "%defaults.0 : py.Value, %kwdefaults.0 : py.Value, " else ""
+  let mk := if dfl then s!"py.mkClosureWithDefaults[[base.Ref(py.Value)]](@m.g, \"g\", \"m\", %u.0, %u.0, %{cell})"
+    else s!"py.mkClosure[[base.Ref(py.Value)]](@m.g, \"g\", \"m\", %{cell})"
+  s!"module m \{
+  func @m.g(%{cell} : base.Ref(py.Value), {ps}%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) \{
+    entry.0(%{cell} : base.Ref(py.Value), {ps}%args.0 : py.Value, %kwargs.0 : py.Value):
       %n.0 : py.Value = py.noneLit()
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
       ret(%r.0)
@@ -443,16 +460,17 @@ private meta def captureModule (cell : String) : String := s!"module m \{
     entry.0():
       %u.0 : py.Value = py.undef(\"c\")
       %{cell} : base.Ref(py.Value) = base.refNew[py.Value](%u.0)
-      %f.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@m.g, \"g\", \"m\", %{cell})
+      %f.0 : py.Value = {mk}
       ret(%f.0)
   }
 }"
 
-/-- `machineCaptures` finds a captured variable's machine cell, and lets a default cell and a
+/-- `machineCaptures` finds a captured variable's machine cell in both kinds of closure, and lets a
 class's `__class__` cell pass. -/
 private meta def runCaptures : IO Unit := do
-  for (cell, want) in [("c.cell.0", ["c.cell.0"]), ("c.default.0", []), ("__class__.cell.0", [])] do
-    match ← Module.read Py.env (captureModule cell) "captureModule" with
+  for (cell, dfl, want) in [("c.cell.0", false, ["c.cell.0"]), ("c.cell.0", true, ["c.cell.0"]),
+      ("__class__.cell.0", false, []), ("__class__.cell.0", true, [])] do
+    match ← Module.read Py.env (captureModule cell dfl) "captureModule" with
     | .error e => throw <| IO.userError s!"DynReadTest: the module capturing %{cell} does not read:\n{e}"
     | .ok m =>
       let got := m.raw.funcs.toList.flatMap machineCaptures

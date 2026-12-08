@@ -1,0 +1,79 @@
+module i17_deleted_defaults {
+  func @|i17_deleted_defaults.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("i17_deleted_defaults")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("i17_deleted_defaults", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("i17_deleted_defaults", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %list.0 : py.Value = py.mkList
+      %defaults.0 : py.Value = py.mkTuple(%list.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@i17_deleted_defaults.h, "h", "i17_deleted_defaults", %defaults.0, %none.1)
+      %h.cell.0 : base.Ref(py.Value) = py.globalCell("i17_deleted_defaults", "h")
+      %set.2 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
+      %h.0 : py.Value = py.loadGlobal("i17_deleted_defaults", "h") ^propagate.0()
+      %__defaults__.0 : base.Unit = py.delAttr(%h.0, "__defaults__") ^propagate.0()
+      %h.1 : py.Value = py.loadGlobal("i17_deleted_defaults", "h") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%h.1, %tuple.0, %kwargs.0) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %TypeError.0 : py.Value = py.loadGlobal("i17_deleted_defaults", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %e.cell.0 : base.Ref(py.Value) = py.globalCell("i17_deleted_defaults", "e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.0 : py.Value = py.loadGlobal("i17_deleted_defaults", "print") ^clear.0()
+      %e.0 : py.Value = py.loadGlobal("i17_deleted_defaults", "e") ^clear.0()
+      %tuple.1 : py.Value = py.mkTuple(%e.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.1 : py.Value = py.undef("e")
+      %e.cell.1 : base.Ref(py.Value) = py.globalCell("i17_deleted_defaults", "e")
+      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.2 : py.Value = py.undef("e")
+      %e.cell.2 : base.Ref(py.Value) = py.globalCell("i17_deleted_defaults", "e")
+      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @i17_deleted_defaults.h(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %a.0 : py.Value = py.undef("a")
+      %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "h", 0, 1, false, false, "a") ^propagate.0()
+      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.1)
+      jump ^start.0()
+    start.0():
+      %a.2 : py.Value = base.refGet[py.Value](%a.cell.0)
+      %a.3 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%a.3)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

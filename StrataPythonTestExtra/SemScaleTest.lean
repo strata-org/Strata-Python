@@ -9,18 +9,19 @@ meta import StrataPythonTest.Util.SemDiff
 meta import StrataPythonTest.Util.Python
 
 /-! # Loops of calls and container writes run fast, and large values fit the native stack
-Runs `pydyn run` on loops of 200000 steps: calls that each allocate a kwargs dict and a list, and
-writes that grow a dict, a list and a set, deletions that shrink a list, the iteration of a
-non-ASCII `str`, a loop after many iterators of a non-ASCII `str` that stopped early, the walks of
-a tuple of a million members, an empty `str` repeated `2 ** 40` times, indexing and growing a
-non-ASCII `str`, the hash of a tuple of a million members, and the reprs of a tuple, a list and a
-dict of 100,000 members, `<` of two tuples nested 800 deep, and `==` of two tuples that share their
-parts 16 levels deep, all with pydyn's default stack, at costs that docs/PythonToDyn.md §13.6
-states.  Each run takes a few seconds of CPU time, and the test fails if one takes more than 30
-seconds of it; a store or a container that copied itself on each write would take about a minute.
-It measures the CPU time of `pydyn`, not the time on the clock, so that a busy build host doesn't
-make it fail.  Each run is killed if it doesn't end within 600 seconds on the clock, so that a run
-that hangs fails the test instead of stalling the build.
+Runs `pydyn run` on loops of 200000 steps: calls that each allocate a kwargs dict and a list, calls
+that take both kinds of defaults from the function object, and writes that grow a dict, a list and a
+set, deletions that shrink a list, the iteration of a non-ASCII `str`, a loop after many iterators
+of a non-ASCII `str` that stopped early, the walks of a tuple of a million members, an empty `str`
+repeated `2 ** 40` times, indexing and growing a non-ASCII `str`, the hash of a tuple of a million
+members, and the reprs of a tuple, a list and a dict of 100,000 members, `<` of two tuples nested
+800 deep, and `==` of two tuples that share their parts 16 levels deep, all with pydyn's default
+stack, at costs that docs/PythonToDyn.md §13.6 states.  Each run takes a few seconds of CPU time,
+and the test fails if one takes more than 30 seconds of it; a store or a container that copied
+itself on each write would take about a minute.  It measures the CPU time of `pydyn`, not the time
+on the clock, so that a busy build host doesn't make it fail.  Each run is killed if it doesn't end
+within 600 seconds on the clock, so that a run that hangs fails the test instead of stalling the
+build.
 
 With `SEM_SCALE_TIME=1` it also checks how one cost grows: `<` of two tuples that differ only
 innermost, nested 1,000 deep, may take at most 4.5 times its time at 500 deep, as a cost in the
@@ -84,6 +85,8 @@ namespace StrataPython.SemScaleTest
 private meta def programs : List (String × String × String) := [
   ("calls", "def f():\n    return [1]\ni = 0\nwhile i < 200000:\n    x = f()\n    i = i + 1\n",
     "i = 200000"),
+  ("calls with defaults", "def f(a, b=[], *, c=2):\n    return b\n\
+    i = 0\nwhile i < 200000:\n    x = f(i)\n    i = i + 1\n", "i = 200000"),
   ("dict", "d = {}\ni = 0\nwhile i < 200000:\n    d[i] = i\n    i = i + 1\nn = i\n",
     "n = 200000"),
   ("list", "l = []\ni = 0\nwhile i < 200000:\n    l += [i]\n    i = i + 1\nn = i\n",

@@ -1,0 +1,33 @@
+module
+  trace: local (assigned, referenced)
+  make_deco: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  C: local (assigned, referenced)
+  g: local (assigned, referenced)
+  function trace
+    params: x
+    x: local (parameter, referenced)
+    print: global implicit (referenced)
+  function make_deco
+    print: global implicit (referenced)
+    deco: local (assigned, referenced)
+    function make_deco.<locals>.deco
+      params: fn
+      fn: local (parameter, referenced)
+      print: global implicit (referenced)
+  function f
+    params: a, /, b, *, c
+    a: local (parameter, referenced)
+    b: local (parameter, referenced)
+    c: local (parameter, referenced)
+  class C
+    m: local (assigned)
+    function C.m
+      params: self, *, _C__k
+      self: local (parameter)
+      _C__k: local (parameter, referenced)
+  lambda <lambda>
+    params: x, *, y
+    x: local (parameter, referenced)
+    y: local (parameter, referenced)

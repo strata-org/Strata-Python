@@ -1,0 +1,316 @@
+module i14_default_order {
+  func @|i14_default_order.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("i14_default_order")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@i14_default_order.trace, "trace", "i14_default_order")
+      %trace.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "trace")
+      %set.2 : base.Unit = base.refSet[py.Value](%trace.cell.0, %clo.0)
+      %clo.1 : py.Value = py.mkClosure[[]](@i14_default_order.make_deco, "make_deco", "i14_default_order")
+      %make_deco.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "make_deco")
+      %set.3 : base.Unit = base.refSet[py.Value](%make_deco.cell.0, %clo.1)
+      %make_deco.0 : py.Value = py.loadGlobal("i14_default_order", "make_deco") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%make_deco.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %trace.0 : py.Value = py.loadGlobal("i14_default_order", "trace") ^propagate.0()
+      %str.1 : py.Value = py.strLit("a")
+      %tuple.1 : py.Value = py.mkTuple(%str.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%trace.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %trace.1 : py.Value = py.loadGlobal("i14_default_order", "trace") ^propagate.0()
+      %str.2 : py.Value = py.strLit("b")
+      %tuple.2 : py.Value = py.mkTuple(%str.2)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%trace.1, %tuple.2, %kwargs.2) ^propagate.0()
+      %trace.2 : py.Value = py.loadGlobal("i14_default_order", "trace") ^propagate.0()
+      %str.3 : py.Value = py.strLit("c")
+      %tuple.3 : py.Value = py.mkTuple(%str.3)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%trace.2, %tuple.3, %kwargs.3) ^propagate.0()
+      %str.4 : py.Value = py.strLit("c")
+      %defaults.0 : py.Value = py.mkTuple(%call.1, %call.2)
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.4, %call.3)
+      %str.5 : py.Value = py.strLit("a")
+      %trace.3 : py.Value = py.loadGlobal("i14_default_order", "trace") ^propagate.0()
+      %str.6 : py.Value = py.strLit("ann a")
+      %tuple.4 : py.Value = py.mkTuple(%str.6)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%trace.3, %tuple.4, %kwargs.4) ^propagate.0()
+      %str.7 : py.Value = py.strLit("c")
+      %trace.4 : py.Value = py.loadGlobal("i14_default_order", "trace") ^propagate.0()
+      %str.8 : py.Value = py.strLit("ann c")
+      %tuple.5 : py.Value = py.mkTuple(%str.8)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%trace.4, %tuple.5, %kwargs.5) ^propagate.0()
+      %str.9 : py.Value = py.strLit("return")
+      %trace.5 : py.Value = py.loadGlobal("i14_default_order", "trace") ^propagate.0()
+      %str.10 : py.Value = py.strLit("ret")
+      %tuple.6 : py.Value = py.mkTuple(%str.10)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%trace.5, %tuple.6, %kwargs.6) ^propagate.0()
+      %clo.2 : py.Value = py.mkClosureWithDefaults[[]](@i14_default_order.f, "f", "i14_default_order", %defaults.0, %kwdefaults.0)
+      %annotations.0 : py.Value = py.mkDict(%str.5, %call.4, %str.7, %call.5, %str.9, %call.6) ^propagate.0()
+      %__annotations__.0 : base.Unit = py.setAttr(%clo.2, "__annotations__", %annotations.0) ^propagate.0()
+      %args.0 : py.Value = py.mkTuple(%clo.2)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %decorated.0 : py.Value = py.call(%call.0, %args.0, %kwargs.7) ^propagate.0()
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "f")
+      %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %decorated.0)
+      %print.0 : py.Value = py.loadGlobal("i14_default_order", "print") ^propagate.0()
+      %f.0 : py.Value = py.loadGlobal("i14_default_order", "f") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.7 : py.Value = py.call(%f.0, %tuple.7, %kwargs.8) ^propagate.0()
+      %f.1 : py.Value = py.loadGlobal("i14_default_order", "f") ^propagate.0()
+      %__defaults__.0 : py.Value = py.attr(%f.1, "__defaults__") ^propagate.0()
+      %f.2 : py.Value = py.loadGlobal("i14_default_order", "f") ^propagate.0()
+      %__kwdefaults__.0 : py.Value = py.attr(%f.2, "__kwdefaults__") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple(%call.7, %__defaults__.0, %__kwdefaults__.0)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%print.0, %tuple.8, %kwargs.9) ^propagate.0()
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|i14_default_order.C.<body>|, "<body>", "i14_default_order")
+      %str.11 : py.Value = py.strLit("C")
+      %tuple.9 : py.Value = py.mkTuple(%clo.3, %str.11)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %C.0 : py.Value = py.call(%__build_class__.0, %tuple.9, %kwargs.10) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "C")
+      %set.5 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %print.1 : py.Value = py.loadGlobal("i14_default_order", "print") ^propagate.0()
+      %C.1 : py.Value = py.loadGlobal("i14_default_order", "C") ^propagate.0()
+      %m.20 : py.Value = py.attr(%C.1, "m") ^propagate.0()
+      %__kwdefaults__.1 : py.Value = py.attr(%m.20, "__kwdefaults__") ^propagate.0()
+      %C.2 : py.Value = py.loadGlobal("i14_default_order", "C") ^propagate.0()
+      %tuple.10 : py.Value = py.mkTuple
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.9 : py.Value = py.call(%C.2, %tuple.10, %kwargs.11) ^propagate.0()
+      %m.22 : py.Value = py.attr(%call.9, "m") ^propagate.0()
+      %tuple.11 : py.Value = py.mkTuple
+      %str.12 : py.Value = py.strLit("_C__k")
+      %int.0 : py.Value = py.intLit(2)
+      %kwargs.12 : py.Value = py.mkKwargs(%str.12, %int.0)
+      %call.10 : py.Value = py.call(%m.22, %tuple.11, %kwargs.12) ^propagate.0()
+      %tuple.12 : py.Value = py.mkTuple(%__kwdefaults__.1, %call.10)
+      %kwargs.13 : py.Value = py.mkKwargs
+      %call.11 : py.Value = py.call(%print.1, %tuple.12, %kwargs.13) ^propagate.0()
+      %int.1 : py.Value = py.intLit(4)
+      %int.2 : py.Value = py.intLit(5)
+      %str.13 : py.Value = py.strLit("y")
+      %defaults.1 : py.Value = py.mkTuple(%int.1)
+      %kwdefaults.1 : py.Value = py.mkKwargs(%str.13, %int.2)
+      %clo.4 : py.Value = py.mkClosureWithDefaults[[]](@|i14_default_order.<lambda>|, "<lambda>", "i14_default_order", %defaults.1, %kwdefaults.1)
+      %g.cell.0 : base.Ref(py.Value) = py.globalCell("i14_default_order", "g")
+      %set.6 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.4)
+      %print.2 : py.Value = py.loadGlobal("i14_default_order", "print") ^propagate.0()
+      %g.0 : py.Value = py.loadGlobal("i14_default_order", "g") ^propagate.0()
+      %tuple.13 : py.Value = py.mkTuple
+      %kwargs.14 : py.Value = py.mkKwargs
+      %call.12 : py.Value = py.call(%g.0, %tuple.13, %kwargs.14) ^propagate.0()
+      %g.1 : py.Value = py.loadGlobal("i14_default_order", "g") ^propagate.0()
+      %__defaults__.1 : py.Value = py.attr(%g.1, "__defaults__") ^propagate.0()
+      %g.2 : py.Value = py.loadGlobal("i14_default_order", "g") ^propagate.0()
+      %__kwdefaults__.2 : py.Value = py.attr(%g.2, "__kwdefaults__") ^propagate.0()
+      %tuple.14 : py.Value = py.mkTuple(%call.12, %__defaults__.1, %__kwdefaults__.2)
+      %kwargs.15 : py.Value = py.mkKwargs
+      %call.13 : py.Value = py.call(%print.2, %tuple.14, %kwargs.15) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i14_default_order.trace(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.0 : py.Value = py.undef("x")
+      %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
+      %x.1 : py.Value = py.undef("x")
+      %defaults.0 : py.Value = py.mkTuple(%x.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "trace", 0, 1, false, false, "x") ^propagate.0()
+      %x.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("i14_default_order", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("ran")
+      %x.3 : py.Value = base.refGet[py.Value](%x.cell.0)
+      %x.4 : py.Value = py.requireDefined(%x.3, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%str.0, %x.4)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %x.5 : py.Value = base.refGet[py.Value](%x.cell.0)
+      %x.6 : py.Value = py.requireDefined(%x.5, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.6)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i14_default_order.make_deco(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %deco.0 : py.Value = py.undef("deco")
+      %deco.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%deco.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "make_deco", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("i14_default_order", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("decorator")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@i14_default_order.make_deco.deco, "deco", "i14_default_order")
+      %set.0 : base.Unit = base.refSet[py.Value](%deco.cell.0, %clo.0)
+      %deco.1 : py.Value = base.refGet[py.Value](%deco.cell.0)
+      %deco.2 : py.Value = py.requireDefined(%deco.1, "deco", "UnboundLocalError", "cannot access local variable 'deco' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%deco.2)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i14_default_order.f(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %a.0 : py.Value = py.undef("a")
+      %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
+      %b.0 : py.Value = py.undef("b")
+      %b.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%b.0)
+      %c.0 : py.Value = py.undef("c")
+      %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 1, 2, false, false, "a", "b", "c") ^propagate.0()
+      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.1)
+      %b.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%b.cell.0, %b.1)
+      %c.12 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = base.refSet[py.Value](%c.cell.0, %c.12)
+      jump ^start.0()
+    start.0():
+      %a.2 : py.Value = base.refGet[py.Value](%a.cell.0)
+      %a.3 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %b.2 : py.Value = base.refGet[py.Value](%b.cell.0)
+      %b.3 : py.Value = py.requireDefined(%b.2, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^propagate.0()
+      %c.13 : py.Value = base.refGet[py.Value](%c.cell.0)
+      %c.14 : py.Value = py.requireDefined(%c.13, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%a.3, %b.3, %c.14)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|i14_default_order.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "m", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("i14_default_order", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("_C__k")
+      %none.0 : py.Value = py.noneLit
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.4, %int.1)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@i14_default_order.C.m, "m", "i14_default_order", %none.0, %kwdefaults.0)
+      %str.5 : py.Value = py.strLit("m")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %clo.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|i14_default_order.<lambda>|(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %x.0 : py.Value = py.undef("x")
+      %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
+      %y.0 : py.Value = py.undef("y")
+      %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "<lambda>", 0, 1, false, false, "x", "y") ^propagate.0()
+      %x.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.1)
+      %y.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%y.cell.0, %y.1)
+      jump ^start.0()
+    start.0():
+      %x.2 : py.Value = base.refGet[py.Value](%x.cell.0)
+      %x.3 : py.Value = py.requireDefined(%x.2, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
+      %y.2 : py.Value = base.refGet[py.Value](%y.cell.0)
+      %y.3 : py.Value = py.requireDefined(%y.2, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%x.3, %y.3)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i14_default_order.make_deco.deco(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %fn.0 : py.Value = py.undef("fn")
+      %fn.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%fn.0)
+      %fn.1 : py.Value = py.undef("fn")
+      %defaults.0 : py.Value = py.mkTuple(%fn.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "make_deco.<locals>.deco", 0, 1, false, false, "fn") ^propagate.0()
+      %fn.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%fn.cell.0, %fn.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("i14_default_order", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("applied")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %fn.3 : py.Value = base.refGet[py.Value](%fn.cell.0)
+      %fn.4 : py.Value = py.requireDefined(%fn.3, "fn", "UnboundLocalError", "cannot access local variable 'fn' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%fn.4)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i14_default_order.C.m(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %_C__k.0 : py.Value = py.undef("_C__k")
+      %_C__k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%_C__k.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "C.m", 0, 1, false, false, "self", "_C__k") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %_C__k.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%_C__k.cell.0, %_C__k.1)
+      jump ^start.0()
+    start.0():
+      %_C__k.2 : py.Value = base.refGet[py.Value](%_C__k.cell.0)
+      %_C__k.3 : py.Value = py.requireDefined(%_C__k.2, "_C__k", "UnboundLocalError", "cannot access local variable '_C__k' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%_C__k.3)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

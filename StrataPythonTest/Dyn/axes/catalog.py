@@ -1513,6 +1513,11 @@ SYNTAX = {
     # The function is defined in the operation, so that `global` is in the template.
     "global_statement": ([], ["def f():\n    global g\n    g = 5\n    return g + 1",
                               "r = (f(), g)"], "result"),
+    # The function is defined in the operation, so that its defaults are in the template.
+    "def_defaults": ([], ["def f(a, b=[], *, k=1):\n    return (a, b, k)",
+                          "f.__kwdefaults__['k'] = 7",
+                          "r = (f(0), f(0, 2, k=3), f.__defaults__, f.__kwdefaults__)"],
+                     "result"),
 }
 
 

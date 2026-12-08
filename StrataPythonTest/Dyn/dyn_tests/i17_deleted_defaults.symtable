@@ -1,0 +1,8 @@
+module top
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  h: local (assigned, referenced)
+  print: global implicit (referenced)
+  function h
+    a: local (parameter, referenced)
+qualnames: h

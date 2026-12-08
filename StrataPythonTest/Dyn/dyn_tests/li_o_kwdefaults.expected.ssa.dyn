@@ -1,0 +1,173 @@
+module li_o_kwdefaults {
+  func @|li_o_kwdefaults.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("li_o_kwdefaults")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("li_o_kwdefaults", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("li_o_kwdefaults", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %loop_invariant.0 : py.Value = py.importFrom("pyhard", "loop_invariant") ^propagate.0()
+      %loop_invariant.cell.0 : base.Ref(py.Value) = py.globalCell("li_o_kwdefaults", "loop_invariant")
+      %set.2 : base.Unit = base.refSet[py.Value](%loop_invariant.cell.0, %loop_invariant.0)
+      %OLD.0 : py.Value = py.importFrom("pyhard", "OLD") ^propagate.0()
+      %OLD.cell.0 : base.Ref(py.Value) = py.globalCell("li_o_kwdefaults", "OLD")
+      %set.3 : base.Unit = base.refSet[py.Value](%OLD.cell.0, %OLD.0)
+      %int.0 : py.Value = py.intLit(1)
+      %str.1 : py.Value = py.strLit("k")
+      %none.1 : py.Value = py.noneLit
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.1, %int.0)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@li_o_kwdefaults.f, "f", "li_o_kwdefaults", %none.1, %kwdefaults.0)
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("li_o_kwdefaults", "f")
+      %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %print.0 : py.Value = py.loadGlobal("li_o_kwdefaults", "print") ^propagate.0()
+      %f.0 : py.Value = py.loadGlobal("li_o_kwdefaults", "f") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%call.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %print.1 : py.Value = py.loadGlobal("li_o_kwdefaults", "print") ^propagate.0()
+      %f.1 : py.Value = py.loadGlobal("li_o_kwdefaults", "f") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%f.1, %tuple.2, %kwargs.2) ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%call.2)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.1, %tuple.3, %kwargs.3) ^propagate.0()
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @li_o_kwdefaults.f(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.loops = [{head = "head.0", done = "done.0"}]]
+
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %i.0 : py.Value = py.undef("i")
+      %i.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%i.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 0, 0, false, false, "k") ^propagate.0()
+      %k.1 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(5)
+      %f.0 : py.Value = py.loadGlobal("li_o_kwdefaults", "f") ^propagate.0()
+      %__kwdefaults__.0 : py.Value = py.attr(%f.0, "__kwdefaults__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("k")
+      %store.0 : base.Unit = py.setItem(%__kwdefaults__.0, %str.0, %int.0) ^propagate.0()
+      %int.1 : py.Value = py.intLit(0)
+      %loop_invariant.0 : py.Value = py.loadGlobal("li_o_kwdefaults", "loop_invariant") ^propagate.0()
+      %isMarker.0 : base.Bool = py.isMarker(%loop_invariant.0)
+      branch(%isMarker.0) ^guarded.0() ^notMarker.0()
+    notMarker.0():
+      unreachable
+    guarded.0():
+      %loop_invariant.1 : py.Value = py.loadGlobal("li_o_kwdefaults", "loop_invariant") ^propagate.0()
+      %isMarker.1 : base.Bool = py.isMarker(%loop_invariant.1)
+      branch(%isMarker.1) ^guarded.1() ^notMarker.1()
+    notMarker.1():
+      unreachable
+    guarded.1():
+      jump ^head.0(%int.1)
+    head.0(%i.7 : py.Value):
+      %inv.0 : base.Unit = base.loopInvariant {
+        inv.0():
+          %old.0 : py.Value = base.old[py.Value, py.Value] ^fail.0() {
+            old.0():
+              %bound.1 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 0, 0, false, false, "k") ^propagate.1()
+              %k.2 : py.Value = py.tupleGet(%bound.1, 0)
+              %int.2 : py.Value = py.intLit(1)
+              %eq.0 : py.Value = py.eq(%k.2, %int.2) ^propagate.1()
+              %scalar.0 : base.Bool = py.isImmutableScalar(%eq.0)
+              branch(%scalar.0) ^scalar.0() ^mutable.0()
+            scalar.0():
+              %res.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%eq.0)
+              ret(%res.0)
+            mutable.0():
+              %res.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%eq.0)
+              ret(%res.1)
+            propagate.1(%exc.0 : py.Value):
+              %err.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%err.0)
+          }
+          %cond.0 : base.Bool = py.truthy(%old.0) ^fail.0()
+          branch(%cond.0) ^holds.0() ^fails.0()
+        holds.0():
+          ret(true)
+        fails.0():
+          ret(false)
+        fail.0(%e.0 : py.Value):
+          ret(false)
+      }
+      %inv.1 : base.Unit = base.loopInvariant {
+        inv.1():
+          %old.1 : py.Value = base.old[py.Value, py.Value] ^fail.1() {
+            old.1():
+              %bound.2 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 0, 0, false, false, "k") ^propagate.2()
+              %k.3 : py.Value = py.tupleGet(%bound.2, 0)
+              %scalar.1 : base.Bool = py.isImmutableScalar(%k.3)
+              branch(%scalar.1) ^scalar.1() ^mutable.1()
+            scalar.1():
+              %res.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%k.3)
+              ret(%res.2)
+            mutable.1():
+              %res.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%k.3)
+              ret(%res.3)
+            propagate.2(%exc.1 : py.Value):
+              %err.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+              ret(%err.1)
+          }
+          %k.5 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^fail.1()
+          %eq.1 : py.Value = py.eq(%old.1, %k.5) ^fail.1()
+          %cond.1 : base.Bool = py.truthy(%eq.1) ^fail.1()
+          branch(%cond.1) ^holds.1() ^fails.1()
+        holds.1():
+          ret(true)
+        fails.1():
+          ret(false)
+        fail.1(%e.2 : py.Value):
+          ret(false)
+      }
+      %i.2 : py.Value = py.requireDefined(%i.7, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
+      %int.3 : py.Value = py.intLit(2)
+      %lt.0 : py.Value = py.lt(%i.2, %int.3) ^raised.0()
+      %cond.2 : base.Bool = py.truthy(%lt.0) ^raised.0()
+      branch(%cond.2) ^body.0() ^normal.0()
+    body.0():
+      %i.4 : py.Value = py.requireDefined(%i.7, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
+      %int.4 : py.Value = py.intLit(1)
+      %iAdd.0 : py.Value = py.iAdd(%i.4, %int.4) ^raised.0()
+      jump ^head.0(%iAdd.0)
+    normal.0():
+      %comp.0 : py.Completion = py.completionNormal
+      jump ^done.0(%comp.0)
+    raised.0(%exc.2 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.2)
+      jump ^done.0(%comp.1)
+    done.0(%comp.2 : py.Completion):
+      py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
+    unreachable.0(%val.0 : py.Value):
+      unreachable
+    unreachable.1():
+      unreachable
+    unreachable.2():
+      unreachable
+    exit.0():
+      %i.6 : py.Value = py.requireDefined(%i.7, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^propagate.0()
+      %k.7 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%i.6, %k.7)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+}
+

@@ -1,0 +1,351 @@
+module i13_kwdefaults_dict {
+  func @|i13_kwdefaults_dict.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("i13_kwdefaults_dict")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %int.0 : py.Value = py.intLit(0)
+      %str.1 : py.Value = py.strLit("j")
+      %int.1 : py.Value = py.intLit(1)
+      %str.2 : py.Value = py.strLit("k")
+      %none.1 : py.Value = py.noneLit
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.1, %int.0, %str.2, %int.1)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@i13_kwdefaults_dict.f, "f", "i13_kwdefaults_dict", %none.1, %kwdefaults.0)
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "f")
+      %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %f.0 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "f") ^propagate.0()
+      %__kwdefaults__.0 : py.Value = py.attr(%f.0, "__kwdefaults__") ^propagate.0()
+      %update.0 : py.Value = py.attr(%__kwdefaults__.0, "update") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %str.3 : py.Value = py.strLit("k")
+      %int.2 : py.Value = py.intLit(5)
+      %kwargs.0 : py.Value = py.mkKwargs(%str.3, %int.2)
+      %call.0 : py.Value = py.call(%update.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^propagate.0()
+      %f.1 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "f") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%f.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%call.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %f.2 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "f") ^propagate.0()
+      %__kwdefaults__.1 : py.Value = py.attr(%f.2, "__kwdefaults__") ^propagate.0()
+      %clear.0 : py.Value = py.attr(%__kwdefaults__.1, "clear") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%clear.0, %tuple.3, %kwargs.3) ^propagate.0()
+      %f.3 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "f") ^catch.0()
+      %tuple.4 : py.Value = py.mkTuple
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%f.3, %tuple.4, %kwargs.4) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %TypeError.0 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %e.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.1 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^clear.0()
+      %e.0 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "e") ^clear.0()
+      %tuple.5 : py.Value = py.mkTuple(%e.0)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%print.1, %tuple.5, %kwargs.5) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.1 : py.Value = py.undef("e")
+      %e.cell.1 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.2 : py.Value = py.undef("e")
+      %e.cell.2 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|i13_kwdefaults_dict.C.<body>|, "<body>", "i13_kwdefaults_dict")
+      %str.4 : py.Value = py.strLit("C")
+      %tuple.6 : py.Value = py.mkTuple(%clo.1, %str.4)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %C.0 : py.Value = py.call(%__build_class__.0, %tuple.6, %kwargs.6) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "C")
+      %set.6 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %int.3 : py.Value = py.intLit(3)
+      %C.1 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "C") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%C.1, %tuple.7, %kwargs.7) ^propagate.0()
+      %m.17 : py.Value = py.attr(%call.6, "m") ^propagate.0()
+      %__kwdefaults__.2 : py.Value = py.attr(%m.17, "__kwdefaults__") ^propagate.0()
+      %str.5 : py.Value = py.strLit("k")
+      %store.0 : base.Unit = py.setItem(%__kwdefaults__.2, %str.5, %int.3) ^propagate.0()
+      %print.2 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^propagate.0()
+      %C.2 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "C") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.7 : py.Value = py.call(%C.2, %tuple.8, %kwargs.8) ^propagate.0()
+      %m.20 : py.Value = py.attr(%call.7, "m") ^propagate.0()
+      %tuple.9 : py.Value = py.mkTuple
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%m.20, %tuple.9, %kwargs.9) ^propagate.0()
+      %tuple.10 : py.Value = py.mkTuple(%call.8)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.9 : py.Value = py.call(%print.2, %tuple.10, %kwargs.10) ^propagate.0()
+      %int.4 : py.Value = py.intLit(1)
+      %str.6 : py.Value = py.strLit("k")
+      %none.2 : py.Value = py.noneLit
+      %kwdefaults.1 : py.Value = py.mkKwargs(%str.6, %int.4)
+      %clo.2 : py.Value = py.mkClosureWithDefaults[[]](@i13_kwdefaults_dict.g, "g", "i13_kwdefaults_dict", %none.2, %kwdefaults.1)
+      %g.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "g")
+      %set.7 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.2)
+      %int.5 : py.Value = py.intLit(3)
+      %g.0 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__kwdefaults__.3 : py.Value = py.attr(%g.0, "__kwdefaults__") ^propagate.0()
+      %str.7 : py.Value = py.strLit("j")
+      %store.1 : base.Unit = py.setItem(%__kwdefaults__.3, %str.7, %int.5) ^propagate.0()
+      %print.3 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^propagate.0()
+      %g.1 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %int.6 : py.Value = py.intLit(0)
+      %tuple.11 : py.Value = py.mkTuple(%int.6)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.10 : py.Value = py.call(%g.1, %tuple.11, %kwargs.11) ^propagate.0()
+      %tuple.12 : py.Value = py.mkTuple(%call.10)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %call.11 : py.Value = py.call(%print.3, %tuple.12, %kwargs.12) ^propagate.0()
+      %int.7 : py.Value = py.intLit(5)
+      %g.2 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__kwdefaults__.4 : py.Value = py.attr(%g.2, "__kwdefaults__") ^propagate.0()
+      %str.8 : py.Value = py.strLit("a")
+      %store.2 : base.Unit = py.setItem(%__kwdefaults__.4, %str.8, %int.7) ^propagate.0()
+      %g.3 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^catch.1()
+      %tuple.13 : py.Value = py.mkTuple
+      %kwargs.13 : py.Value = py.mkKwargs
+      %call.12 : py.Value = py.call(%g.3, %tuple.13, %kwargs.13) ^catch.1()
+      jump ^join.1()
+    catch.1(%exc.3 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+      %TypeError.1 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "TypeError") ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.3, %TypeError.1) ^unwind.1()
+      branch(%match.1) ^except.1() ^next.1()
+    except.1():
+      %e.cell.3 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.3)
+      %print.4 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^clear.1()
+      %e.3 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "e") ^clear.1()
+      %tuple.14 : py.Value = py.mkTuple(%e.3)
+      %kwargs.14 : py.Value = py.mkKwargs
+      %call.13 : py.Value = py.call(%print.4, %tuple.14, %kwargs.14) ^clear.1()
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %e.4 : py.Value = py.undef("e")
+      %e.cell.4 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.4)
+      jump ^join.1()
+    clear.1(%exc.4 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.cell.5 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.5)
+      jump ^unwind.1(%exc.4)
+    next.1():
+      jump ^unwind.1(%exc.3)
+    unwind.1(%exc.5 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^propagate.0(%exc.5)
+    join.1():
+      %g.4 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__kwdefaults__.5 : py.Value = py.attr(%g.4, "__kwdefaults__") ^propagate.0()
+      %str.9 : py.Value = py.strLit("k")
+      %del.0 : base.Unit = py.delItem(%__kwdefaults__.5, %str.9) ^propagate.0()
+      %g.5 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^catch.2()
+      %int.8 : py.Value = py.intLit(0)
+      %tuple.15 : py.Value = py.mkTuple(%int.8)
+      %kwargs.15 : py.Value = py.mkKwargs
+      %call.14 : py.Value = py.call(%g.5, %tuple.15, %kwargs.15) ^catch.2()
+      jump ^join.2()
+    catch.2(%exc.6 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.6)
+      %TypeError.2 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "TypeError") ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.6, %TypeError.2) ^unwind.2()
+      branch(%match.2) ^except.2() ^next.2()
+    except.2():
+      %e.cell.6 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.11 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.6)
+      %print.5 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^clear.2()
+      %e.6 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "e") ^clear.2()
+      %tuple.16 : py.Value = py.mkTuple(%e.6)
+      %kwargs.16 : py.Value = py.mkKwargs
+      %call.15 : py.Value = py.call(%print.5, %tuple.16, %kwargs.16) ^clear.2()
+      %pop.4 : base.Unit = py.popExcept(%prev.2)
+      %e.7 : py.Value = py.undef("e")
+      %e.cell.7 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.7)
+      jump ^join.2()
+    clear.2(%exc.7 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %e.cell.8 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "e")
+      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.8)
+      jump ^unwind.2(%exc.7)
+    next.2():
+      jump ^unwind.2(%exc.6)
+    unwind.2(%exc.8 : py.Value):
+      %pop.5 : base.Unit = py.popExcept(%prev.2)
+      jump ^propagate.0(%exc.8)
+    join.2():
+      %g.6 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__kwdefaults__.6 : py.Value = py.attr(%g.6, "__kwdefaults__") ^propagate.0()
+      %d.cell.0 : base.Ref(py.Value) = py.globalCell("i13_kwdefaults_dict", "d")
+      %set.14 : base.Unit = base.refSet[py.Value](%d.cell.0, %__kwdefaults__.6)
+      %int.9 : py.Value = py.intLit(9)
+      %d.0 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "d") ^propagate.0()
+      %str.10 : py.Value = py.strLit("k")
+      %store.3 : base.Unit = py.setItem(%d.0, %str.10, %int.9) ^propagate.0()
+      %print.6 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^propagate.0()
+      %g.7 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %int.10 : py.Value = py.intLit(0)
+      %tuple.17 : py.Value = py.mkTuple(%int.10)
+      %kwargs.17 : py.Value = py.mkKwargs
+      %call.16 : py.Value = py.call(%g.7, %tuple.17, %kwargs.17) ^propagate.0()
+      %g.8 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__kwdefaults__.7 : py.Value = py.attr(%g.8, "__kwdefaults__") ^propagate.0()
+      %d.1 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "d") ^propagate.0()
+      %is.0 : py.Value = py.is(%__kwdefaults__.7, %d.1)
+      %tuple.18 : py.Value = py.mkTuple(%call.16, %is.0)
+      %kwargs.18 : py.Value = py.mkKwargs
+      %call.17 : py.Value = py.call(%print.6, %tuple.18, %kwargs.18) ^propagate.0()
+      %str.11 : py.Value = py.strLit("k")
+      %int.11 : py.Value = py.intLit(7)
+      %dict.0 : py.Value = py.mkDict(%str.11, %int.11) ^propagate.0()
+      %g.9 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__dict__.0 : py.Value = py.attr(%g.9, "__dict__") ^propagate.0()
+      %str.12 : py.Value = py.strLit("__kwdefaults__")
+      %store.4 : base.Unit = py.setItem(%__dict__.0, %str.12, %dict.0) ^propagate.0()
+      %print.7 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "print") ^propagate.0()
+      %g.10 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %__kwdefaults__.8 : py.Value = py.attr(%g.10, "__kwdefaults__") ^propagate.0()
+      %g.11 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "g") ^propagate.0()
+      %int.12 : py.Value = py.intLit(0)
+      %tuple.19 : py.Value = py.mkTuple(%int.12)
+      %kwargs.19 : py.Value = py.mkKwargs
+      %call.18 : py.Value = py.call(%g.11, %tuple.19, %kwargs.19) ^propagate.0()
+      %tuple.20 : py.Value = py.mkTuple(%__kwdefaults__.8, %call.18)
+      %kwargs.20 : py.Value = py.mkKwargs
+      %call.19 : py.Value = py.call(%print.7, %tuple.20, %kwargs.20) ^propagate.0()
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      ret(%ret.0)
+    propagate.0(%exc.9 : py.Value):
+      %exc.10 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
+      ret(%exc.10)
+  }
+  func @i13_kwdefaults_dict.f(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %j.0 : py.Value = py.undef("j")
+      %j.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%j.0)
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 0, 0, false, false, "j", "k") ^propagate.0()
+      %j.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %k.1 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %j.3 : py.Value = py.requireDefined(%j.1, "j", "UnboundLocalError", "cannot access local variable 'j' where it is not associated with a value") ^propagate.0()
+      %k.3 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%j.3, %k.3)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|i13_kwdefaults_dict.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "m", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("i13_kwdefaults_dict", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("k")
+      %none.0 : py.Value = py.noneLit
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.4, %int.1)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@i13_kwdefaults_dict.C.m, "m", "i13_kwdefaults_dict", %none.0, %kwdefaults.0)
+      %str.5 : py.Value = py.strLit("m")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %clo.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i13_kwdefaults_dict.g(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %a.0 : py.Value = py.undef("a")
+      %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
+      %j.0 : py.Value = py.undef("j")
+      %j.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%j.0)
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "g", 0, 1, false, false, "a", "j", "k") ^propagate.0()
+      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %j.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %k.1 : py.Value = py.tupleGet(%bound.0, 2)
+      jump ^start.0()
+    start.0():
+      %a.3 : py.Value = py.requireDefined(%a.1, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %j.3 : py.Value = py.requireDefined(%j.1, "j", "UnboundLocalError", "cannot access local variable 'j' where it is not associated with a value") ^propagate.0()
+      %k.3 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%a.3, %j.3, %k.3)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @i13_kwdefaults_dict.C.m(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "C.m", 0, 1, false, false, "self", "k") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %k.1 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %k.3 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%k.3)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

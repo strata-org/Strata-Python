@@ -121,3 +121,5 @@ li_o_split 1 compared, 3 evaluations, 3 True
 li_o_split 2 compared, 3 evaluations, 3 True
 li_o_split 3 compared, 3 evaluations, 3 True
 li_o_split 4 compared, 3 evaluations, 3 True
+li_o_kwdefaults 0 compared, 6 evaluations, 3 True
+li_o_kwdefaults 1 compared, 6 evaluations, 6 True

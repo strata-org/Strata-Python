@@ -1,0 +1,20 @@
+--- stdout 172
+(2, 3, 'B') (5, 6, 'B')
+(11, 20, 11, 20) (11,) {'q': 20} 2
+(0, 1, 2) None {'b': 1}
+(0, [1, 1], {}, (), (), {}) (0, [1, 1], {}, (), (), {}) ([1, 1], {}) {'d': ()}
+[0, 1, 2]
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+__doc__ = None
+__name__ = '__main__'
+fs = [<function object>, <function object>, <function object>]
+g = <function object>
+h = <function object>
+k = <function object>
+outer = <function object>
+--- teardown after 172

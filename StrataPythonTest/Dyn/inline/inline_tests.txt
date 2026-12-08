@@ -7,7 +7,7 @@ a_d9_context_from_helper | inline 1; effects refused: a call of ValueError in a 
 c10_main_first | inline 1; effects accepted 1
 c11_no_raise_helper | inline 1; effects accepted 0
 c12_self_import | inline refused inline-self-module: the script names its own module; effects refused: a function other than the module body and main is left: __main__.h
-c4_shared_default | inline refused inline-helper-signature: __main__.call_boto3 has a parameter with a default; effects refused: a function other than the module body and main is left: __main__.call_boto3
+c4_shared_default | inline refused inline-helper-def: __main__.call_boto3 has a default, which its function object keeps; effects refused: a function other than the module body and main is left: __main__.call_boto3
 c5_called_before_def | inline refused inline-helper-def: code runs between the definition of main and a helper's; effects refused: a function other than the module body and main is left: __main__.h
 c6_wrong_arity | inline refused inline-helper-use: __main__.h is called with other than exactly its 1 positional arguments; effects refused: a function other than the module body and main is left: __main__.h
 c7_lambda_in_main | inline refused inline-helper-def: __main__.main.<lambda> is defined outside the module body; effects refused: a function other than the module body and main is left: __main__.main.<lambda>
@@ -68,7 +68,7 @@ e13_annotated_main | inline refused inline-helper-def: __main__.main has annotat
 e14_explicit_annotations | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: an attribute write or deletion
 c13_keyword_call | inline refused inline-helper-use: __main__.h is called with keywords; effects refused: a function other than the module body and main is left: __main__.h
 c14_defs_in_loop | inline refused inline-helper-def: the helpers are defined in a loop of the module body; effects refused: a function other than the module body and main is left: __main__.h
-c4b_dict_default | inline refused inline-helper-def: __main__.fresh captures cells: a default or a free variable; effects refused: a function other than the module body and main is left: __main__.fresh
+c4b_dict_default | inline refused inline-helper-def: __main__.fresh has a default, which its function object keeps; effects refused: a function other than the module body and main is left: __main__.fresh
 c15_call_in_dead_handler | inline refused inline-helper-use: the call of g can't be reached once the helpers before it are inlined; effects refused: a function other than the module body and main is left: __main__.h
 c16_name_clash | inline 1; effects accepted 1
 c17_pruned_handler | inline 1; effects accepted 0
@@ -85,6 +85,8 @@ c28_comp_if_clause_raise | inline refused inline-helper-use: the call of items n
 c29_call_in_unreachable_handler | inline refused inline-helper-use: __main__.h is read 0 times; it must have exactly one call; effects refused: a function other than the module body and main is left: __main__.h
 e15_walrus_local | effects refused: base.refSet inside a comprehension
 e16_walrus_global | effects refused: py.globalCell inside a comprehension
+e17_main_read_default | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: a read of the function main inside a comprehension
+e18_annotated_main_default | inline refused inline-helper-def: __main__.main has annotations, which the translator stores on its closure; effects refused: an annotated def: the translator stores its annotations with an attribute write
 q16_caught_exception_element | effects accepted 1
 q17_caught_exception_in_list | effects accepted 1
 q18_caught_exception_dict_key | effects accepted 1
@@ -100,3 +102,4 @@ c32_comp_target_append | inline refused inline-helper-use: the call of key never
 c33_comp_target_if | inline refused inline-helper-use: the call of key never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.key
 c34_comp_names_raiser | inline refused inline-helper-use: the call of h never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.g
 c35_del_helper_global | inline refused inline-helper-rebound: the global h of __main__.h is written more than once; effects refused: a function other than the module body and main is left: __main__.h
+c36_main_defaults | inline 1; effects accepted 0

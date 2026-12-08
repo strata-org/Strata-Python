@@ -41,6 +41,10 @@ open Strata.Dyn Strata.Dyn.Exec StrataPython.Dyn
 dict. -/
 def pyCallParams : List Ty := [PySem.T.py.Value, PySem.T.py.Value]
 
+/-- The tags of the parameters of the code of a `def` with a default: its `__defaults__` tuple and
+its `__kwdefaults__` dict, then the args tuple and the kwargs dict. -/
+def pyDefaultsCallParams : List Ty := [PySem.T.py.Value, PySem.T.py.Value] ++ pyCallParams
+
 /-- The tag of the result of Python's calling convention: a value, or the exception raised. -/
 def pyCallRet : Ty := PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value
 
@@ -68,6 +72,8 @@ def adapterIndex (lm : LModule PySem.model.at) (f : String) : Except String Nat 
     if (findFunc lm (.num (ModelModules.adapterCode f) 1)).isSome then
       .error s!"the adapter {f} names more than one function of the adapters' module"
     else if b.params == pyCallParams && b.ret == pyCallRet then .ok i
+    else if b.params == pyDefaultsCallParams && b.ret == pyCallRet then
+      .error s!"the adapter {f} has a default, which an adapter can't have yet"
     else .error s!"the adapter {f} does not take Python's calling convention"
 
 /-- The function object of the adapter `f`, function `i` of the run's module: the one that

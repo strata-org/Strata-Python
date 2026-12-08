@@ -4934,6 +4934,7 @@ res_tuple_sub_add_empty | agree
 syn_assert | agree
 syn_bare_raise | agree
 syn_comparisons | agree
+syn_def_defaults | agree
 syn_del_attr | agree
 syn_dict_comp | agree
 syn_dict_display_long | agree

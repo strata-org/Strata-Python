@@ -34,16 +34,17 @@ The conditions, each checked on the module, fail closed, and give the rule's ID:
   module body, with no captured cells; that closure's only use is a `base.refSet` into the cell of a
   global `g` that `py.globalCell` makes; `main`'s definition and every helper's lie in one block of
   the module body, on no cycle of its blocks, and nothing between `main`'s closure and the last
-  helper's store runs code. `main`'s definition meets the same conditions as a helper's, so an
-  annotated def is refused: the translator stores its annotations on the closure. `g` is not a
-  name of the `builtins` module, since a few rules read such a name from the module's globals
-  before the builtins.
+  helper's store runs code. So a helper with a default is refused, since `py.mkClosureWithDefaults`
+  makes it, and so is an annotated def, since the translator stores its annotations on the closure.
+  `main`'s definition meets the same conditions, except that `main` may have defaults, which its own
+  prologue binds. `g` is not a name of the `builtins` module, since a few rules read such a name
+  from the module's globals before the builtins.
 * `inline-helper-rebound`: no other `py.globalCell` of `g` in the module, and the cell's only use is
   that store; the same holds for `main`'s global.
 * `inline-self-module`: every module and global that an instruction names is a constant, and
   nothing names the script's own module but its global cells and loads.
-* `inline-helper-signature`: two parameters (the arguments and the keywords) of `main`'s types and
-  `main`'s return type, no contract; one `py.bindArgs`, in the entry block, of the entry's two
+* `inline-helper-signature`: two parameters (the arguments and the keywords) of the types of
+  `main`'s arguments and keywords, and `main`'s return type, no contract; one `py.bindArgs`, in the entry block, of the entry's two
   parameters, with no `*args`, no `**kwargs`, every name positional and every default `py.undef`;
   its result read only by `py.tupleGet` with a constant index below the number of names.
 * `inline-helper-loop`: the helper has no loop (no `py.loops` attribute, which the translator
@@ -200,8 +201,9 @@ private def Facts.of (fns : Array (Func Py.env Info)) (ixs : Std.HashMap Name (F
   let facts : Facts := { fns, ixs, body, bix, main, mix, mod }
   return { facts with cellsBy, loadsBy, codesBy, bodyPos, bodyUsers, mainUsers, bodyDefs, mainDefs }
 
-/-- The definition of the function `f` in the module body, by rule `inline-helper-def`. -/
-private def defStoreOf (F : Facts) (f : Func Py.env Info) : CheckM DefStore := do
+/-- The definition of the function `f` in the module body, by rule `inline-helper-def`; `isMain`
+when `f` is `main`, which may have defaults. -/
+private def defStoreOf (F : Facts) (f : Func Py.env Info) (isMain : Bool) : CheckM DefStore := do
   let rule := "inline-helper-def"
   let what := Strata.Dyn.Build.nameText f.name
   let codes := F.codesBy.getD f.name #[]
@@ -215,14 +217,25 @@ private def defStoreOf (F : Facts) (f : Func Py.env Info) : CheckM DefStore := d
   let some blk := F.body.blocks[bi]? | refuse rule f.info "no block"
   -- The closure: the one use of the code.
   let some clo := (F.bodyUsers.getD codeId #[]).find? fun i => match i with
-      | .apply _ _ r _ args _ _ => r.name == nm Py.mkClosure.ref && args[0]? == some codeId
+      | .apply _ _ r _ args _ _ =>
+        Py.isClosure r.name && args[0]? == some codeId
       | .const .. => false
     | refuse rule f.info s!"{what}'s code is not made into a closure"
   let some (kb, ki) := F.bodyPos[clo.result.id]?
     | refuse rule f.info s!"{what}'s code is not made into a closure in the block that holds it"
   unless kb == bi do refuse rule f.info s!"{what}'s code is not made into a closure in its block"
-  unless clo.args.size == 3 do
-    refuse rule f.info s!"{what} captures cells: a default or a free variable"
+  -- `main`'s prologue, which the stage doesn't change, binds its defaults; a helper's binding is
+  -- folded into its copy, so it has none.
+  let withDefaults := match clo with
+    | .apply _ _ r .. => r.name == nm Py.mkClosureWithDefaults.ref
+    | .const .. => false
+  if withDefaults && !isMain then
+    refuse rule f.info s!"{what} has a default, which its function object keeps"
+  let captures := match clo with
+    | .apply _ _ r _ args _ _ => Py.closureCaptures r.name args
+    | .const .. => #[]
+  unless captures.isEmpty do
+    refuse rule f.info s!"{what} captures cells: a free variable"
   let cloId := clo.result.id
   -- The translator stores a def's annotations on its closure, so they are a second use.
   if (F.bodyUsers.getD cloId #[]).any (fun i => match i with
@@ -326,8 +339,8 @@ private def checkOrder (F : Facts) (mainDef : DefStore) (defs : Array DefStore) 
     match i with
     | .const .. => pure ()
     | .apply info _ r _ args _ _ =>
-      let ok := r.name == nm Py.globalCell.ref || r.name == nm Base.refSet.ref ||
-        (r.name == nm Py.mkClosure.ref && args.size == 3)
+      let ok := k == mainDef.clo.1 || r.name == nm Py.globalCell.ref ||
+        r.name == nm Base.refSet.ref || (r.name == nm Py.mkClosure.ref && (Py.closureCaptures r.name args).isEmpty)
       unless ok do refuse rule info "code runs between the definition of main and a helper's"
 
 /-- `inline-main-use`: `main`'s global is written by its definition only, and read only by one load
@@ -436,7 +449,10 @@ private def checkSignature (F : Facts) (f : Func Py.env Info) (ix : FuncIndex Py
   if f.info.attrs.any (·.1 == .str (.str .base "py") "loops") then
     refuse "inline-helper-loop" f.info s!"{what} has a for or while loop"
   unless f.info.attrs.isEmpty do refuse rule f.info s!"{what} has attributes"
-  unless !f.extern && f.params.map (·.type) == F.main.params.map (·.type) &&
+  -- The arguments and the keywords are `main`'s last two parameters, after its defaults if it has
+  -- any.
+  let mainArgs := F.main.params.extract (F.main.params.size - 2) F.main.params.size
+  unless !f.extern && f.params.map (·.type) == mainArgs.map (·.type) &&
       f.retType == F.main.retType do
     refuse rule f.info s!"{what} is not a Python function"
   let c := f.contract
@@ -638,7 +654,8 @@ private def definitions (m : Module Py.env Info) (body : Func Py.env Info) (remo
     unless owner == body.name do throw s!"{what}'s code pointer is outside the module body"
     let some (.apply _ cd r _ cargs _ _) := only code
       | throw s!"{what}'s code pointer has other than one use"
-    unless r.name == nm Py.mkClosure.ref && cargs.size == 3 && cargs[0]? == some code do
+    unless r.name == nm Py.mkClosure.ref && (Py.closureCaptures r.name cargs).isEmpty &&
+        cargs[0]? == some code do
       throw s!"{what}'s code pointer is used other than by a closure with no cells"
     let some (.apply _ sd r' _ sargs _ _) := only cd.id
       | throw s!"{what}'s closure has other than one use"
@@ -699,7 +716,7 @@ private def conditions (m : Module Py.env Info) (helpers : Array Name) (mainName
   let ixs : Std.HashMap Name (FuncIndex Py.env Info) := fns.foldl (init := {}) fun s f => s.insert f.name (FuncIndex.ofFunc f)
   let F := Facts.of fns ixs body main mod
   checkSelfModule F
-  let mainDef ← defStoreOf F main
+  let mainDef ← defStoreOf F main true
   checkMain F mainDef
   let helperSet : Std.HashSet Name := helpers.foldl (·.insert ·) {}
   let helperFns := fns.filter fun f => helperSet.contains f.name
@@ -709,7 +726,7 @@ private def conditions (m : Module Py.env Info) (helpers : Array Name) (mainName
   let mut plans : Array Plan := #[]
   for f in helperFns do
     let ix := ixs.getD f.name {}
-    let d ← defStoreOf F f
+    let d ← defStoreOf F f false
     -- The dataclasses model's generated methods read `hash`, `type`, `super` and `NotImplemented`
     -- from the module's globals first, as CPython's do; removing a helper of that name would change
     -- what they read.

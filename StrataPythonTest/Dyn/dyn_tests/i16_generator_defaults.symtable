@@ -1,0 +1,7 @@
+module top
+  g: local (assigned, referenced)
+  print: global implicit (referenced)
+  function g
+    x: local (parameter, referenced)
+qualnames: g
+generators: g

@@ -14,7 +14,11 @@ module m_lambda {
       %clo.0 : py.Value = py.mkClosure[[]](@m_lambda.adder, "adder", "m_lambda")
       %adder.cell.0 : base.Ref(py.Value) = py.globalCell("m_lambda", "adder")
       %set.2 : base.Unit = base.refSet[py.Value](%adder.cell.0, %clo.0)
-      %clo.1 : py.Value = py.mkClosure[[]](@|m_lambda.<lambda>|, "<lambda>", "m_lambda")
+      %int.0 : py.Value = py.intLit(1)
+      %str.1 : py.Value = py.strLit("c")
+      %none.1 : py.Value = py.noneLit
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.1, %int.0)
+      %clo.1 : py.Value = py.mkClosureWithDefaults[[]](@|m_lambda.<lambda>|, "<lambda>", "m_lambda", %none.1, %kwdefaults.0)
       %g.cell.0 : base.Ref(py.Value) = py.globalCell("m_lambda", "g")
       %set.3 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.1)
       %clo.2 : py.Value = py.mkClosure[[]](@|m_lambda.<lambda>.1|, "<lambda>", "m_lambda")
@@ -24,15 +28,16 @@ module m_lambda {
       %gen.cell.0 : base.Ref(py.Value) = py.globalCell("m_lambda", "gen")
       %set.5 : base.Unit = base.refSet[py.Value](%gen.cell.0, %clo.3)
       %list.0 : py.Value = py.mkList
-      %d.default.0 : base.Ref(py.Value) = base.refNew[py.Value](%list.0)
-      %clo.4 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|m_lambda.<lambda>.3|, "<lambda>", "m_lambda", %d.default.0)
+      %defaults.0 : py.Value = py.mkTuple(%list.0)
+      %none.2 : py.Value = py.noneLit
+      %clo.4 : py.Value = py.mkClosureWithDefaults[[]](@|m_lambda.<lambda>.3|, "<lambda>", "m_lambda", %defaults.0, %none.2)
       %bad.cell.0 : base.Ref(py.Value) = py.globalCell("m_lambda", "bad")
       %set.6 : base.Unit = base.refSet[py.Value](%bad.cell.0, %clo.4)
       %clo.5 : py.Value = py.mkClosure[[]](@m_lambda.yields, "yields", "m_lambda")
       %yields.cell.0 : base.Ref(py.Value) = py.globalCell("m_lambda", "yields")
       %set.7 : base.Unit = base.refSet[py.Value](%yields.cell.0, %clo.5)
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
   }
   func @m_lambda.adder(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
@@ -52,8 +57,8 @@ module m_lambda {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|m_lambda.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @|m_lambda.<lambda>|(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %a.0 : py.Value = py.undef("a")
       %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
       %b.0 : py.Value = py.undef("b")
@@ -64,34 +69,30 @@ module m_lambda {
       %r.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%r.0)
       %kw.0 : py.Value = py.undef("kw")
       %kw.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%kw.0)
-      %a.1 : py.Value = py.undef("a")
-      %b.1 : py.Value = py.undef("b")
-      %int.0 : py.Value = py.intLit(1)
-      %defaults.0 : py.Value = py.mkTuple(%a.1, %b.1, %int.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 1, 2, true, true, "a", "b", "c") ^propagate.0()
-      %a.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.2)
-      %b.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%b.cell.0, %b.2)
-      %c.13 : py.Value = py.tupleGet(%bound.0, 2)
-      %set.2 : base.Unit = base.refSet[py.Value](%c.cell.0, %c.13)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "<lambda>", 1, 2, true, true, "a", "b", "c") ^propagate.0()
+      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.1)
+      %b.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%b.cell.0, %b.1)
+      %c.12 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = base.refSet[py.Value](%c.cell.0, %c.12)
       %r.1 : py.Value = py.tupleGet(%bound.0, 3)
       %set.3 : base.Unit = base.refSet[py.Value](%r.cell.0, %r.1)
       %kw.1 : py.Value = py.tupleGet(%bound.0, 4)
       %set.4 : base.Unit = base.refSet[py.Value](%kw.cell.0, %kw.1)
       jump ^start.0()
     start.0():
-      %a.3 : py.Value = base.refGet[py.Value](%a.cell.0)
-      %a.4 : py.Value = py.requireDefined(%a.3, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
-      %b.3 : py.Value = base.refGet[py.Value](%b.cell.0)
-      %b.4 : py.Value = py.requireDefined(%b.3, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^propagate.0()
+      %a.2 : py.Value = base.refGet[py.Value](%a.cell.0)
+      %a.3 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %b.2 : py.Value = base.refGet[py.Value](%b.cell.0)
+      %b.3 : py.Value = py.requireDefined(%b.2, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^propagate.0()
       %r.2 : py.Value = base.refGet[py.Value](%r.cell.0)
       %r.3 : py.Value = py.requireDefined(%r.2, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
-      %c.16 : py.Value = base.refGet[py.Value](%c.cell.0)
-      %c.17 : py.Value = py.requireDefined(%c.16, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()
+      %c.15 : py.Value = base.refGet[py.Value](%c.cell.0)
+      %c.16 : py.Value = py.requireDefined(%c.15, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()
       %kw.2 : py.Value = base.refGet[py.Value](%kw.cell.0)
       %kw.3 : py.Value = py.requireDefined(%kw.2, "kw", "UnboundLocalError", "cannot access local variable 'kw' where it is not associated with a value") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%a.4, %b.4, %r.3, %c.17, %kw.3)
+      %tuple.0 : py.Value = py.mkTuple(%a.3, %b.3, %r.3, %c.16, %kw.3)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
@@ -120,13 +121,11 @@ module m_lambda {
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%unsupported.0)
       ret(%ret.0)
   }
-  func @|m_lambda.<lambda>.3|(%d.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%d.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @|m_lambda.<lambda>.3|(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %d.0 : py.Value = py.undef("d")
       %d.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%d.0)
-      %d.default.1 : py.Value = base.refGet[py.Value](%d.default.0)
-      %defaults.0 : py.Value = py.mkTuple(%d.default.1)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 1, false, false, "d") ^propagate.0()
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "<lambda>", 0, 1, false, false, "d") ^propagate.0()
       %d.1 : py.Value = py.tupleGet(%bound.0, 0)
       %set.0 : base.Unit = base.refSet[py.Value](%d.cell.0, %d.1)
       jump ^start.0()

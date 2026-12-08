@@ -1,0 +1,19 @@
+module top
+  S: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  class S
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    function __eq__
+      f: global implicit (referenced)
+      other: local (parameter, referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+  function f
+    a: local (parameter, referenced)
+    j: local (parameter, referenced)
+    k: local (parameter, referenced)
+qualnames: S, S.__eq__, f

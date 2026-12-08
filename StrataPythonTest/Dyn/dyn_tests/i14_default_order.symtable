@@ -1,0 +1,29 @@
+module top
+  C: local (assigned, referenced)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  make_deco: local (assigned, referenced)
+  print: global implicit (referenced)
+  trace: local (assigned, referenced)
+  function trace
+    print: global implicit (referenced)
+    x: local (parameter, referenced)
+  function make_deco
+    deco: local (assigned, referenced)
+    print: global implicit (referenced)
+    function deco
+      fn: local (parameter, referenced)
+      print: global implicit (referenced)
+  function f
+    a: local (parameter, referenced)
+    b: local (parameter, referenced)
+    c: local (parameter, referenced)
+  class C
+    m: local (assigned)
+    function m
+      _C__k: local (parameter, referenced)
+      self: local (parameter)
+  function lambda
+    x: local (parameter, referenced)
+    y: local (parameter, referenced)
+qualnames: <lambda>, C, C.m, f, make_deco, make_deco.<locals>.deco, trace

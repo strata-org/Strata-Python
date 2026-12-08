@@ -345,13 +345,25 @@ def callClient : String := "      %m.0 : py.Value = py.importModule(\"boto3\") ^
 #guard_msgs in
 #eval run (prog adapters "      %v.0 : py.Value = py.importModule(\"<model adapters>\") ^err.0()")
 
--- An adapter takes Python's calling convention, as the function of a `def` does.
+-- An adapter takes Python's calling convention, as the function of a `def` without defaults does.
 /-- info: --- refused model modules: the adapter ad_client does not take Python's calling convention -/
 #guard_msgs in
 #eval run (prog ["ad_Config"] noop "  func @|<model adapters>.ad_client|() -> py.Value {
     entry.0():
       %n.0 : py.Value = py.noneLit
       ret(%n.0)
+  }
+")
+
+-- The function of a `def` with a default, such as `def ad_client(name, region=None)`, takes its
+-- defaults first, then `args` and `kwargs`, so it is no adapter either, and its refusal says why.
+/-- info: --- refused model modules: the adapter ad_client has a default, which an adapter can't have yet -/
+#guard_msgs in
+#eval run (prog ["ad_Config"] noop "  func @|<model adapters>.ad_client|(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
+      %n.0 : py.Value = py.noneLit
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
+      ret(%r.0)
   }
 ")
 

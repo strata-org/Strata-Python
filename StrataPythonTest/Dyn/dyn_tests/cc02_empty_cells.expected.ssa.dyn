@@ -49,25 +49,29 @@ module cc02_empty_cells {
       %tuple.6 : py.Value = py.mkTuple
       %kwargs.6 : py.Value = py.mkKwargs
       %call.6 : py.Value = py.call(%nonlocal_del.0, %tuple.6, %kwargs.6) ^propagate.0()
-      %clo.4 : py.Value = py.mkClosure[[]](@cc02_empty_cells.param, "param", "cc02_empty_cells")
+      %int.0 : py.Value = py.intLit(5)
+      %str.1 : py.Value = py.strLit("kw")
+      %none.1 : py.Value = py.noneLit
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.1, %int.0)
+      %clo.4 : py.Value = py.mkClosureWithDefaults[[]](@cc02_empty_cells.param, "param", "cc02_empty_cells", %none.1, %kwdefaults.0)
       %param.cell.0 : base.Ref(py.Value) = py.globalCell("cc02_empty_cells", "param")
       %set.6 : base.Unit = base.refSet[py.Value](%param.cell.0, %clo.4)
       %print.3 : py.Value = py.loadGlobal("cc02_empty_cells", "print") ^propagate.0()
       %param.0 : py.Value = py.loadGlobal("cc02_empty_cells", "param") ^propagate.0()
-      %int.0 : py.Value = py.intLit(1)
-      %int.1 : py.Value = py.intLit(2)
-      %tuple.7 : py.Value = py.mkTuple(%int.0, %int.1)
-      %str.1 : py.Value = py.strLit("kw")
-      %int.2 : py.Value = py.intLit(6)
-      %str.2 : py.Value = py.strLit("z")
-      %int.3 : py.Value = py.intLit(7)
-      %kwargs.7 : py.Value = py.mkKwargs(%str.1, %int.2, %str.2, %int.3)
+      %int.1 : py.Value = py.intLit(1)
+      %int.2 : py.Value = py.intLit(2)
+      %tuple.7 : py.Value = py.mkTuple(%int.1, %int.2)
+      %str.2 : py.Value = py.strLit("kw")
+      %int.3 : py.Value = py.intLit(6)
+      %str.3 : py.Value = py.strLit("z")
+      %int.4 : py.Value = py.intLit(7)
+      %kwargs.7 : py.Value = py.mkKwargs(%str.2, %int.3, %str.3, %int.4)
       %call.7 : py.Value = py.call(%param.0, %tuple.7, %kwargs.7) ^propagate.0()
       %tuple.8 : py.Value = py.mkTuple(%call.7)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%print.3, %tuple.8, %kwargs.8) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -382,20 +386,17 @@ module cc02_empty_cells {
       %exc.7 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.6)
       ret(%exc.7)
   }
-  func @cc02_empty_cells.param(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @cc02_empty_cells.param(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %a.cell.0 : py.CellObj = py.mkCell
       %kw.cell.0 : py.CellObj = py.mkCell
       %rest.cell.0 : py.CellObj = py.mkCell
       %more.cell.0 : py.CellObj = py.mkCell
       %g.0 : py.Value = py.undef("g")
       %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
-      %a.0 : py.Value = py.undef("a")
-      %int.0 : py.Value = py.intLit(5)
-      %defaults.0 : py.Value = py.mkTuple(%a.0, %int.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "param", 0, 1, true, true, "a", "kw") ^propagate.0()
-      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = py.cellSet(%a.cell.0, %a.1)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "param", 0, 1, true, true, "a", "kw") ^propagate.0()
+      %a.0 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = py.cellSet(%a.cell.0, %a.0)
       %kw.0 : py.Value = py.tupleGet(%bound.0, 1)
       %set.1 : base.Unit = py.cellSet(%kw.cell.0, %kw.0)
       %rest.0 : py.Value = py.tupleGet(%bound.0, 2)
@@ -405,10 +406,10 @@ module cc02_empty_cells {
       jump ^start.0()
     start.0():
       %clo.0 : py.Value = py.mkClosure[[py.CellObj, py.CellObj, py.CellObj, py.CellObj]](@cc02_empty_cells.param.g, "g", "cc02_empty_cells", %a.cell.0, %kw.cell.0, %more.cell.0, %rest.cell.0)
-      %a.2 : py.Value = py.cellGet(%a.cell.0)
-      %a.3 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
-      %int.1 : py.Value = py.intLit(1)
-      %add.0 : py.Value = py.add(%a.3, %int.1) ^propagate.0()
+      %a.1 : py.Value = py.cellGet(%a.cell.0)
+      %a.2 : py.Value = py.requireDefined(%a.1, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %add.0 : py.Value = py.add(%a.2, %int.0) ^propagate.0()
       %set.5 : base.Unit = py.cellSet(%a.cell.0, %add.0)
       %g.2 : py.Value = py.requireDefined(%clo.0, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple

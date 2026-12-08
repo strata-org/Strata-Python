@@ -1,0 +1,10 @@
+module top
+  f: local (assigned, referenced)
+  make_list: local (assigned, referenced)
+  print: global implicit (referenced)
+  function make_list
+  function f
+    a: local (parameter)
+    k: local (parameter)
+    x: local (parameter, referenced)
+qualnames: f, make_list

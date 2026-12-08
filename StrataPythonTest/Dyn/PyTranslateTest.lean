@@ -214,9 +214,10 @@ private def classdictRejection : String := "a use of a class's __classdict__ cel
     def f(a, b=2, /, x=3, *rest, y, z=5, **kw):
         return a
 
-The prologue builds a tuple of the defaults, one per named parameter, with `undef` for a
-parameter that has none.  `bindArgs` binds `args` and `kwargs` to the parameters, as CPython
-does, and each parameter, `rest` and `kw` is taken from its result with `tupleGet`. -/
+The `def` evaluates the defaults into the `__defaults__` tuple `(2, 3)` and the `__kwdefaults__`
+dict `{'z': 5}`, which `py.mkClosureWithDefaults` keeps on the function object.  The prologue's
+`bindArgsWithDefaults` binds `args` and `kwargs` to the parameters from them, as CPython does, and
+each parameter, `rest` and `kw` is taken from its result with `tupleGet`. -/
 
 /-- The parameter `s`, without an annotation. -/
 private def param (s : String) : StrataPython.arg SourceRange :=
@@ -246,15 +247,21 @@ private def binding : Result := translate "m" #[bindingDef]
       %none.0 : py.Value = py.noneLit
       %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("m", "__doc__")
       %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
-      %clo.0 : py.Value = py.mkClosure[[]](@m.f, "f", "m")
+      %int.0 : py.Value = py.intLit(2)
+      %int.1 : py.Value = py.intLit(3)
+      %int.2 : py.Value = py.intLit(5)
+      %str.1 : py.Value = py.strLit("z")
+      %defaults.0 : py.Value = py.mkTuple(%int.0, %int.1)
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.1, %int.2)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@m.f, "f", "m", %defaults.0, %kwdefaults.0)
       %f.cell.0 : base.Ref(py.Value) = py.globalCell("m", "f")
       %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
   }
-  func @m.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @m.f(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %a.0 : py.Value = py.undef("a")
       %a.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%a.0)
       %b.0 : py.Value = py.undef("b")
@@ -269,21 +276,15 @@ private def binding : Result := translate "m" #[bindingDef]
       %rest.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%rest.0)
       %kw.0 : py.Value = py.undef("kw")
       %kw.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%kw.0)
-      %a.1 : py.Value = py.undef("a")
-      %int.0 : py.Value = py.intLit(2)
-      %int.1 : py.Value = py.intLit(3)
-      %y.1 : py.Value = py.undef("y")
-      %int.2 : py.Value = py.intLit(5)
-      %defaults.0 : py.Value = py.mkTuple(%a.1, %int.0, %int.1, %y.1, %int.2)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 2, 3, true, true, "a", "b", "x", "y", "z") ^propagate.0()
-      %a.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "f", 2, 3, true, true, "a", "b", "x", "y", "z") ^propagate.0()
+      %a.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.1)
       %b.1 : py.Value = py.tupleGet(%bound.0, 1)
       %set.1 : base.Unit = base.refSet[py.Value](%b.cell.0, %b.1)
       %x.1 : py.Value = py.tupleGet(%bound.0, 2)
       %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.1)
-      %y.2 : py.Value = py.tupleGet(%bound.0, 3)
-      %set.3 : base.Unit = base.refSet[py.Value](%y.cell.0, %y.2)
+      %y.1 : py.Value = py.tupleGet(%bound.0, 3)
+      %set.3 : base.Unit = base.refSet[py.Value](%y.cell.0, %y.1)
       %z.1 : py.Value = py.tupleGet(%bound.0, 4)
       %set.4 : base.Unit = base.refSet[py.Value](%z.cell.0, %z.1)
       %rest.1 : py.Value = py.tupleGet(%bound.0, 5)
@@ -292,9 +293,9 @@ private def binding : Result := translate "m" #[bindingDef]
       %set.6 : base.Unit = base.refSet[py.Value](%kw.cell.0, %kw.1)
       jump ^start.0()
     start.0():
-      %a.3 : py.Value = base.refGet[py.Value](%a.cell.0)
-      %a.4 : py.Value = py.requireDefined(%a.3, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%a.4)
+      %a.2 : py.Value = base.refGet[py.Value](%a.cell.0)
+      %a.3 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%a.3)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)

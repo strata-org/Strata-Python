@@ -719,11 +719,14 @@ module lib_constructors_more {
       %str.2 : py.Value = py.strLit("F")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@lib_constructors_more.F.__init__, "__init__", "lib_constructors_more")
+      %none.0 : py.Value = py.noneLit
+      %defaults.0 : py.Value = py.mkTuple(%none.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@lib_constructors_more.F.__init__, "__init__", "lib_constructors_more", %defaults.0, %none.1)
       %str.4 : py.Value = py.strLit("__init__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -753,11 +756,14 @@ module lib_constructors_more {
       %str.2 : py.Value = py.strLit("T")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@lib_constructors_more.T.__init__, "__init__", "lib_constructors_more")
+      %none.0 : py.Value = py.noneLit
+      %defaults.0 : py.Value = py.mkTuple(%none.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@lib_constructors_more.T.__init__, "__init__", "lib_constructors_more", %defaults.0, %none.1)
       %str.4 : py.Value = py.strLit("__init__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -787,11 +793,14 @@ module lib_constructors_more {
       %str.2 : py.Value = py.strLit("FS")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@lib_constructors_more.FS.__init__, "__init__", "lib_constructors_more")
+      %none.0 : py.Value = py.noneLit
+      %defaults.0 : py.Value = py.mkTuple(%none.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@lib_constructors_more.FS.__init__, "__init__", "lib_constructors_more", %defaults.0, %none.1)
       %str.4 : py.Value = py.strLit("__init__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -1644,100 +1653,88 @@ module lib_constructors_more {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @lib_constructors_more.F.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @lib_constructors_more.F.__init__(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %x.0 : py.Value = py.undef("x")
       %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
       %tag.0 : py.Value = py.undef("tag")
       %tag.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%tag.0)
-      %self.1 : py.Value = py.undef("self")
-      %x.1 : py.Value = py.undef("x")
-      %none.0 : py.Value = py.noneLit
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %x.1, %none.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "F.__init__", 0, 3, false, false, "self", "x", "tag") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %x.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "F.__init__", 0, 3, false, false, "self", "x", "tag") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %x.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%x.cell.0, %x.1)
       %tag.1 : py.Value = py.tupleGet(%bound.0, 2)
       %set.2 : base.Unit = base.refSet[py.Value](%tag.cell.0, %tag.1)
       jump ^start.0()
     start.0():
       %tag.2 : py.Value = base.refGet[py.Value](%tag.cell.0)
       %tag.3 : py.Value = py.requireDefined(%tag.2, "tag", "UnboundLocalError", "cannot access local variable 'tag' where it is not associated with a value") ^propagate.0()
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %tag.4 : base.Unit = py.setAttr(%self.4, "tag", %tag.3) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %self.2 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %tag.4 : base.Unit = py.setAttr(%self.3, "tag", %tag.3) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @lib_constructors_more.T.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @lib_constructors_more.T.__init__(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %it.0 : py.Value = py.undef("it")
       %it.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%it.0)
       %tag.0 : py.Value = py.undef("tag")
       %tag.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%tag.0)
-      %self.1 : py.Value = py.undef("self")
-      %it.1 : py.Value = py.undef("it")
-      %none.0 : py.Value = py.noneLit
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %it.1, %none.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "T.__init__", 0, 3, false, false, "self", "it", "tag") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %it.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%it.cell.0, %it.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "T.__init__", 0, 3, false, false, "self", "it", "tag") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %it.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%it.cell.0, %it.1)
       %tag.1 : py.Value = py.tupleGet(%bound.0, 2)
       %set.2 : base.Unit = base.refSet[py.Value](%tag.cell.0, %tag.1)
       jump ^start.0()
     start.0():
       %tag.2 : py.Value = base.refGet[py.Value](%tag.cell.0)
       %tag.3 : py.Value = py.requireDefined(%tag.2, "tag", "UnboundLocalError", "cannot access local variable 'tag' where it is not associated with a value") ^propagate.0()
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %tag.4 : base.Unit = py.setAttr(%self.4, "tag", %tag.3) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %self.2 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %tag.4 : base.Unit = py.setAttr(%self.3, "tag", %tag.3) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @lib_constructors_more.FS.__init__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @lib_constructors_more.FS.__init__(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %it.0 : py.Value = py.undef("it")
       %it.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%it.0)
       %tag.0 : py.Value = py.undef("tag")
       %tag.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%tag.0)
-      %self.1 : py.Value = py.undef("self")
-      %it.1 : py.Value = py.undef("it")
-      %none.0 : py.Value = py.noneLit
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %it.1, %none.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "FS.__init__", 0, 3, false, false, "self", "it", "tag") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %it.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%it.cell.0, %it.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "FS.__init__", 0, 3, false, false, "self", "it", "tag") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %it.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%it.cell.0, %it.1)
       %tag.1 : py.Value = py.tupleGet(%bound.0, 2)
       %set.2 : base.Unit = base.refSet[py.Value](%tag.cell.0, %tag.1)
       jump ^start.0()
     start.0():
       %tag.2 : py.Value = base.refGet[py.Value](%tag.cell.0)
       %tag.3 : py.Value = py.requireDefined(%tag.2, "tag", "UnboundLocalError", "cannot access local variable 'tag' where it is not associated with a value") ^propagate.0()
-      %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %tag.4 : base.Unit = py.setAttr(%self.4, "tag", %tag.3) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %self.2 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %tag.4 : base.Unit = py.setAttr(%self.3, "tag", %tag.3) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)

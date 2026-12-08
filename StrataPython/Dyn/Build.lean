@@ -145,9 +145,9 @@ def emitConst (name : Name) (c : Const) (info : Option α := none) : PyM α ValI
 
 /-! ## Operations
 
-One emitter per result type and failure behaviour.  Every Python operation but `mkClosure`
-is monomorphic, so `typeArgs` is `ta[]`, which `infer_type_args` fills in; `mkClosure` gives
-its own. -/
+One emitter per result type and failure behaviour.  Every Python operation but the two closure
+instructions, `py.mkClosure` and `py.mkClosureWithDefaults`, is monomorphic, so `typeArgs` is
+`ta[]`, which `infer_type_args` fills in; the builder `mkClosure` gives their type arguments. -/
 
 /-- An operation that cannot fail and produces a Python value. -/
 def emitTotal {isig : InsnSig Py.env} (name : Name) (r : InsnRef Py.env isig)
@@ -230,10 +230,6 @@ def stem (x : String) : Name := .str .base x
 /-- The stem of the cell holding the Python name `x`: the two segments `x` and `cell`. -/
 def cellStem (x : String) : Name := .str (stem x) "cell"
 
-/-- The stem of the cell holding the default of the parameter `x`: the segments `x` and
-`default`. -/
-def defaultStem (x : String) : Name := .str (stem x) "default"
-
 /-- A block not yet emitted, taking values of types `ps`: `base.n`. -/
 def freshLabel (ps : List (TypeExpr Py.env) := []) (base : String := Build.blockBase) :
     PyM α (BlockRef Py.env ps) :=
@@ -294,22 +290,36 @@ def codeType (params : Array (TypeExpr Py.env)) : TypeExpr Py.env :=
   Base.Fn (TypeList.ofTypes params) Py.failing
 
 /-- Emit a code pointer to `target`, a function the module defines that takes `params`: the
-constant `.func target`, at its code type, which `py.mkClosure` takes. -/
+constant `.func target`, at its code type, which `py.mkClosure` and `py.mkClosureWithDefaults`
+take. -/
 def emitFunc (target : Name) (params : Array (TypeExpr Py.env)) (info : Option α := none) :
     PyM α ValId :=
   Build.emitFunc (env := Py.env) target (codeType params) info
 
-/-- A callable value named `name` in the module `module`: the code, a pointer to a function that
-takes the cells, of the types `cellTypes`, then `args` and `kwargs`, and the cells it captures.
-`mkClosure`'s type argument is `cellTypes`. -/
-def mkClosure (code : ValId) (cellTypes : Array (TypeExpr Py.env)) (cells : Array ValId)
-    (name module : String) (info : Option α := none) : PyM α ValId := do
-  let ta? ← Build.checkTypeArgs (env := Py.env) (α := α) (type := some Py.Value) Py.mkClosure.ref
+/-- The closure instruction `r` on `code`, the constants `name` and `module`, the operands `extra`
+and the cells `cells`, of the types `cellTypes`, which are `r`'s type argument. -/
+private def emitClosure {isig : InsnSig Py.env} (r : InsnRef Py.env isig) (code : ValId)
+    (cellTypes : Array (TypeExpr Py.env)) (cells extra : Array ValId) (name module : String)
+    (info : Option α) : PyM α ValId := do
+  let ta? ← Build.checkTypeArgs (env := Py.env) (α := α) (type := some Py.Value) r
     #[.list (.ofTypes cellTypes)]
   let n ← emitConst (.str .base "name") (.str name) info
   let m ← emitConst (.str .base "module") (.str module) info
-  emitTotal (.str .base "clo") Py.mkClosure.ref (#[code, n, m] ++ cells) info
+  emitTotal (.str .base "clo") r (#[code, n, m] ++ extra ++ cells) info
     (typeArgs := match ta? with | some ta => .given ta | none => .infer)
+
+/-- A callable value named `name` in the module `module`: the code, a pointer to a function that
+takes the cells, of the types `cellTypes`, then `args` and `kwargs`, and the cells it captures.
+With `dfl = some (defaults, kwdefaults)`, the function object keeps its `__defaults__` `defaults`
+(a tuple or `None`) and its `__kwdefaults__` `kwdefaults` (a dict or `None`), and `code` takes the
+cells, then those two, then `args` and `kwargs` (`py.mkClosureWithDefaults`). -/
+def mkClosure (code : ValId) (cellTypes : Array (TypeExpr Py.env)) (cells : Array ValId)
+    (name module : String) (info : Option α := none) (dfl : Option (ValId × ValId) := none) :
+    PyM α ValId :=
+  match dfl with
+  | some (d, kd) =>
+    emitClosure Py.mkClosureWithDefaults.ref code cellTypes cells #[d, kd] name module info
+  | none => emitClosure Py.mkClosure.ref code cellTypes cells #[] name module info
 
 /-- A callable value for a module-level function named `name` in `module`, which takes `args`
 and `kwargs` and captures nothing. -/

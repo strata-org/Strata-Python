@@ -94,6 +94,14 @@ i08_binding_errors | admit
 i09_assigned_defaults | reject | dynamic-code, rigid-shapes
 i10_keyword_subclass | reject | class-body, mro-bypass, unmodelled-dunder, user-equality
 i11_constant_default | reject | identity
+i12_defaults_object | reject | dynamic-code, identity
+i13_kwdefaults_dict | reject | dynamic-code, identity, rigid-shapes
+i14_default_order | reject | annotations, default-annotation, dynamic-code, function-decorator, lambda-parameters, unmodelled-syntax
+i15_kwdefaults_eq_keyword | reject | class-body, dynamic-code, mro-bypass, unmodelled-dunder, user-equality
+i16_generator_defaults | reject | dynamic-code, generator
+i17_deleted_defaults | reject | dynamic-code, rigid-shapes
+i18_kwdefaults_user_key | reject | class-body, dynamic-code, mro-bypass, unmodelled-dunder, user-equality
+i19_defaults_with_captures | reject | dynamic-code, lambda-parameters, unmodelled-dunder
 li_break_continue | reject | unmodelled-module
 li_closure_cell | reject | unmodelled-module
 li_docstring_future | reject | unmodelled-module
@@ -176,6 +184,7 @@ li_o_binder | reject | comprehension-shape, unmodelled-module
 li_o_callee_split | reject | slice, unmodelled-module
 li_o_forms | reject | identity, slice, unmodelled-module, unmodelled-syntax
 li_o_global_free | reject | unmodelled-module
+li_o_kwdefaults | reject | dynamic-code, unmodelled-module
 li_o_mutable | reject | unmodelled-module
 li_o_params | reject | unmodelled-module
 li_o_pyspec_examples | reject | unmodelled-module

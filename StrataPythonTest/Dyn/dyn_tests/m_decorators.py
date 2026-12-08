@@ -1,6 +1,6 @@
 # Decorators and non-constant defaults: decorators are evaluated top to bottom, then the
-# defaults, and the decorators are applied bottom to top.  A closure takes its free cells,
-# then its default cells.  In `order`, the decorator is a parameter, and the calls run as
+# defaults, and the decorators are applied bottom to top.  The function object keeps the
+# defaults.  In `order`, the decorator is a parameter, and the calls run as
 # CPython runs them: log(1), log(2), log("a"), log("c"), then the decorators.
 def trace(fn):
     return fn

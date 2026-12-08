@@ -1,0 +1,8 @@
+module
+  h: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  function h
+    params: a
+    a: local (parameter, referenced)

@@ -1,0 +1,10 @@
+--- stdout 11
+(0, 1, 99)
+
+--- outcome
+ok
+--- globals
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

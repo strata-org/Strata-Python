@@ -220,8 +220,9 @@ module p46_comp_lambda {
             elt.0():
               %x.2 : py.Value = base.refGet[py.Value](%x.cell.1)
               %x.3 : py.Value = py.requireDefined(%x.2, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.2()
-              %y.default.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.3)
-              %clo.0 : py.Value = py.mkClosure[[base.Ref(py.Value)]](@|p46_comp_lambda.k.<lambda>|, "<lambda>", "p46_comp_lambda", %y.default.0)
+              %defaults.1 : py.Value = py.mkTuple(%x.3)
+              %none.0 : py.Value = py.noneLit
+              %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@|p46_comp_lambda.k.<lambda>|, "<lambda>", "p46_comp_lambda", %defaults.1, %none.0)
               %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%clo.0)
               ret(%ok.0)
             propagate.2(%exc.0 : py.Value):
@@ -300,13 +301,11 @@ module p46_comp_lambda {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @|p46_comp_lambda.k.<lambda>|(%y.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%y.default.0 : base.Ref(py.Value), %args.0 : py.Value, %kwargs.0 : py.Value):
+  func @|p46_comp_lambda.k.<lambda>|(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %y.0 : py.Value = py.undef("y")
       %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
-      %y.default.1 : py.Value = base.refGet[py.Value](%y.default.0)
-      %defaults.0 : py.Value = py.mkTuple(%y.default.1)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "k.<locals>.<lambda>", 0, 1, false, false, "y") ^propagate.0()
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "k.<locals>.<lambda>", 0, 1, false, false, "y") ^propagate.0()
       %y.1 : py.Value = py.tupleGet(%bound.0, 0)
       %set.0 : base.Unit = base.refSet[py.Value](%y.cell.0, %y.1)
       jump ^start.0()

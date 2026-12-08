@@ -1,0 +1,49 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  f: local (assigned, referenced, comp_iter)
+  fs: local (assigned, referenced)
+  g: local (assigned, referenced)
+  h: local (assigned, referenced)
+  k: local (assigned, referenced)
+  len: global implicit (referenced)
+  outer: local (assigned, referenced)
+  print: global implicit (referenced)
+  range: global implicit (referenced)
+  x: local (assigned, referenced, comp_iter)
+  class A
+    m: local (assigned)
+    function m
+      self: local (parameter)
+      x: local (parameter, referenced)
+  class B
+    m: local (assigned)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+      x: local (parameter, referenced)
+      y: local (parameter, referenced)
+  function outer
+    a: cell (assigned, referenced)
+    b: cell (assigned, referenced)
+    g: local (assigned, referenced)
+    function g
+      a: free (referenced)
+      b: free (referenced)
+      p: local (parameter, referenced)
+      q: local (parameter, referenced)
+  function h
+    a: local (parameter, referenced)
+    b: local (parameter, referenced)
+    c: local (parameter, referenced)
+  function k
+    a: local (parameter, referenced)
+    args: local (parameter, referenced)
+    b: local (parameter, referenced)
+    c: local (parameter, referenced)
+    d: local (parameter, referenced)
+    kw: local (parameter, referenced)
+  function lambda
+    y: local (parameter, referenced)
+qualnames: <lambda>, A, A.m, B, B.m, h, k, outer, outer.<locals>.g

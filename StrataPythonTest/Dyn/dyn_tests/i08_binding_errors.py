@@ -1,4 +1,4 @@
-# The call-shape errors of argument binding.  Each function's prologue applies py.bindArgs,
+# The call-shape errors of argument binding.  Each function's prologue applies its binder,
 # which binds the arguments as CPython 3.12 does and raises the TypeError that CPython raises:
 # a missing argument, too many positional arguments, an unexpected keyword, and a parameter
 # given twice, in CPython's order when a call is wrong in several ways.  The text of the

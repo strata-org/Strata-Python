@@ -129,7 +129,7 @@ private theorem adapterIndex_findFunc {lm : LModule PySem.model.at} {f : String}
     · exact nomatch h
     · split at h
       · simp only [Except.ok.injEq] at h; exact ⟨b, h ▸ rfl⟩
-      · exact nomatch h
+      · split at h <;> exact nomatch h
 
 /-- **The adapter is the only function of its name** in a module whose functions have distinct
 names, as `link` makes them, since it refuses a function named twice: every function of the module

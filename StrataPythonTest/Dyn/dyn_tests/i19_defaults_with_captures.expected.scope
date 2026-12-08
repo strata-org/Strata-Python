@@ -1,0 +1,62 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  print: global implicit (referenced)
+  outer: local (assigned, referenced)
+  g: local (assigned, referenced)
+  len: global implicit (referenced)
+  h: local (assigned, referenced)
+  k: local (assigned, referenced)
+  fs: local (assigned, referenced)
+  range: global implicit (referenced)
+  x: local (assigned, referenced, comp_iter)
+  f: local (assigned, referenced, comp_iter)
+  class A
+    m: local (assigned)
+    function A.m
+      params: self, x
+      self: local (parameter)
+      x: local (parameter, referenced)
+  class B (needs __class__ cell)
+    m: local (assigned)
+    function B.m
+      params: self, x, *, y
+      self: local (parameter)
+      x: local (parameter, referenced)
+      y: local (parameter, referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  function outer
+    a: cell (assigned, referenced)
+    b: cell (assigned, referenced)
+    g: local (assigned, referenced)
+    function outer.<locals>.g
+      params: p, *, q
+      p: local (parameter, referenced)
+      q: local (parameter, referenced)
+      a: free (referenced)
+      b: free (referenced)
+  function h
+    params: *, a, b, c
+    a: local (parameter, referenced)
+    b: local (parameter, referenced)
+    c: local (parameter, referenced)
+  function k
+    params: a, b, /, c, *args, d, **kw
+    a: local (parameter, referenced)
+    b: local (parameter, referenced)
+    c: local (parameter, referenced)
+    d: local (parameter, referenced)
+    args: local (parameter, referenced)
+    kw: local (parameter, referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    x: local (assigned, referenced, comp_iter)
+    lambda <lambda>
+      params: y
+      y: local (parameter, referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    f: local (assigned, referenced, comp_iter)

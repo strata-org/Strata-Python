@@ -444,6 +444,7 @@ observed | py.ascii
 observed | py.assertionError
 observed | py.attr
 observed | py.bindArgs
+observed | py.bindArgsWithDefaults
 observed | py.bitAnd
 observed | py.bitOr
 observed | py.bitXor
@@ -517,6 +518,7 @@ observed | py.lt
 observed | py.ltE
 observed | py.matMult
 observed | py.mkClosure
+observed | py.mkClosureWithDefaults
 observed | py.mkDict
 observed | py.mkKwargs
 observed | py.mkList

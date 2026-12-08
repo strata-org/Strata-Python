@@ -72,11 +72,14 @@ module s86_get_callable_instance {
       %str.2 : py.Value = py.strLit("K")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@s86_get_callable_instance.K.__call__, "__call__", "s86_get_callable_instance")
+      %none.0 : py.Value = py.noneLit
+      %defaults.0 : py.Value = py.mkTuple(%none.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@s86_get_callable_instance.K.__call__, "__call__", "s86_get_callable_instance", %defaults.0, %none.1)
       %str.4 : py.Value = py.strLit("__call__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -170,8 +173,8 @@ module s86_get_callable_instance {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s86_get_callable_instance.K.__call__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s86_get_callable_instance.K.__call__(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %a.0 : py.Value = py.undef("a")
@@ -180,26 +183,21 @@ module s86_get_callable_instance {
       %b.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%b.0)
       %c.0 : py.Value = py.undef("c")
       %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.0)
-      %self.1 : py.Value = py.undef("self")
-      %a.1 : py.Value = py.undef("a")
-      %b.1 : py.Value = py.undef("b")
-      %none.0 : py.Value = py.noneLit
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %a.1, %b.1, %none.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "K.__call__", 0, 4, false, false, "self", "a", "b", "c") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %a.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.2)
-      %b.2 : py.Value = py.tupleGet(%bound.0, 2)
-      %set.2 : base.Unit = base.refSet[py.Value](%b.cell.0, %b.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "K.__call__", 0, 4, false, false, "self", "a", "b", "c") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %a.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%a.cell.0, %a.1)
+      %b.1 : py.Value = py.tupleGet(%bound.0, 2)
+      %set.2 : base.Unit = base.refSet[py.Value](%b.cell.0, %b.1)
       %c.14 : py.Value = py.tupleGet(%bound.0, 3)
       %set.3 : base.Unit = base.refSet[py.Value](%c.cell.0, %c.14)
       jump ^start.0()
     start.0():
       %c.15 : py.Value = base.refGet[py.Value](%c.cell.0)
       %c.16 : py.Value = py.requireDefined(%c.15, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %is.0 : py.Value = py.is(%c.16, %none.1)
+      %none.0 : py.Value = py.noneLit
+      %is.0 : py.Value = py.is(%c.16, %none.0)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%is.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):

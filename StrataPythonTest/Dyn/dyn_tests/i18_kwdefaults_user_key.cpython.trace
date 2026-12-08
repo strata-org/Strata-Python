@@ -1,0 +1,14 @@
+--- stdout 121
+(0, 2)
+f() missing 1 required positional argument: 'a'
+f() takes 1 positional argument but 2 were given
+eq ran
+raised eq
+
+--- outcome
+ok
+--- globals
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

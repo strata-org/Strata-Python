@@ -62,11 +62,14 @@ module s265_hash_get_none {
       %str.2 : py.Value = py.strLit("NoneGet")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@s265_hash_get_none.NoneGet.__get__, "__get__", "s265_hash_get_none")
+      %none.0 : py.Value = py.noneLit
+      %defaults.0 : py.Value = py.mkTuple(%none.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@s265_hash_get_none.NoneGet.__get__, "__get__", "s265_hash_get_none", %defaults.0, %none.1)
       %str.4 : py.Value = py.strLit("__get__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -116,29 +119,25 @@ module s265_hash_get_none {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s265_hash_get_none.NoneGet.__get__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s265_hash_get_none.NoneGet.__get__(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %obj.0 : py.Value = py.undef("obj")
       %obj.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%obj.0)
       %owner.0 : py.Value = py.undef("owner")
       %owner.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%owner.0)
-      %self.1 : py.Value = py.undef("self")
-      %obj.1 : py.Value = py.undef("obj")
-      %none.0 : py.Value = py.noneLit
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %obj.1, %none.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "NoneGet.__get__", 0, 3, false, false, "self", "obj", "owner") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %obj.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%obj.cell.0, %obj.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "NoneGet.__get__", 0, 3, false, false, "self", "obj", "owner") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %obj.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%obj.cell.0, %obj.1)
       %owner.1 : py.Value = py.tupleGet(%bound.0, 2)
       %set.2 : base.Unit = base.refSet[py.Value](%owner.cell.0, %owner.1)
       jump ^start.0()
     start.0():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)

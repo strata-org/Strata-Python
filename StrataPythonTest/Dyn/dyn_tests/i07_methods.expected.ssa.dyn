@@ -169,11 +169,14 @@ module i07_methods {
       %str.2 : py.Value = py.strLit("Base")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@i07_methods.Base.greet, "greet", "i07_methods")
-      %str.4 : py.Value = py.strLit("greet")
-      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %str.4 : py.Value = py.strLit("world")
+      %defaults.0 : py.Value = py.mkTuple(%str.4)
       %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@i07_methods.Base.greet, "greet", "i07_methods", %defaults.0, %none.0)
+      %str.5 : py.Value = py.strLit("greet")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %clo.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -281,24 +284,21 @@ module i07_methods {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @i07_methods.Base.greet(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @i07_methods.Base.greet(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %who.0 : py.Value = py.undef("who")
       %who.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%who.0)
-      %self.1 : py.Value = py.undef("self")
-      %str.0 : py.Value = py.strLit("world")
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %str.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Base.greet", 0, 2, false, false, "self", "who") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "Base.greet", 0, 2, false, false, "self", "who") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
       %who.1 : py.Value = py.tupleGet(%bound.0, 1)
       jump ^start.0()
     start.0():
       %print.0 : py.Value = py.loadGlobal("i07_methods", "print") ^propagate.0()
-      %str.1 : py.Value = py.strLit("hello")
+      %str.0 : py.Value = py.strLit("hello")
       %who.3 : py.Value = py.requireDefined(%who.1, "who", "UnboundLocalError", "cannot access local variable 'who' where it is not associated with a value") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%str.1, %who.3)
+      %tuple.0 : py.Value = py.mkTuple(%str.0, %who.3)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
       %none.0 : py.Value = py.noneLit

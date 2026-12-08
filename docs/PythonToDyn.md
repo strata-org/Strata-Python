@@ -39,7 +39,8 @@ mutable cell), `base.Fn as r` (a code pointer to a function taking `as` and retu
 and the datatype `base.Except e a` with constructors `base.ok` and `base.error`. It also
 declares the cell instructions `base.refNew`, `base.refGet` and `base.refSet`, and
 `base.callCode`, a call through a `base.Fn`. The Python lowering takes code pointers only to
-build closures, with `py.mkClosure`. Python's environment extends the base (§2).
+build closures, with `py.mkClosure` or `py.mkClosureWithDefaults`. Python's environment extends the
+base (§2).
 
 **Signatures.** An instruction's signature is written in the environment DSL:
 
@@ -145,9 +146,10 @@ are in `StrataPython/Dyn/Build.lean`.
   translator passes the label of the enclosing handler as `err`.
 - **Total operations** have no successors. These are the literals, `undef`, `isDefined`,
   `is`/`isNot`, `mkTuple`/`mkList`/`mkKwargs`, `listToTuple`, `mkSlice`, `tupleGet`,
-  `listAppend`, `isStopIteration`, `strConcat`, `globalCell`, `mkClosure`, `assertionError`,
-  `pushExcInfo`, `pushPending`, `popExcept`, the `Completion` constructors, `isMarker`,
-  `unsupported`, and the cell-object operations `mkCell`, `cellGet`, `cellSet` and `cellDel`.
+  `listAppend`, `isStopIteration`, `strConcat`, `globalCell`, `mkClosure`,
+  `mkClosureWithDefaults`, `assertionError`, `pushExcInfo`, `pushPending`, `popExcept`, the
+  `Completion` constructors, `isMarker`, `unsupported`, and the cell-object operations `mkCell`,
+  `cellGet`, `cellSet` and `cellDel`.
   `mkSet` and `mkDict` raise, because hashing a key and comparing it with a stored key may run
   `__hash__` and `__eq__`. Of the operations for contracts (below), all are total except
   `isInstance`, `typeIsSubclass`, `len`, `reSearch` and the quantifiers. Some operations assume
@@ -253,8 +255,7 @@ are in `StrataPython/Dyn/Build.lean`.
   the tuple of its cell objects, in the order of its free variables' names (CPython's
   `co_freevars`), or `None` when it captures nothing. `cell_contents` reads a cell object, and
   raises `ValueError` when it is empty. The `__closure__` of a function that captures a machine
-  cell (a class's `__class__` cell, or a default's cell), and a write or a delete of
-  `cell_contents`, stop with a gap.
+  cell (a class's `__class__` cell), and a write or a delete of `cell_contents`, stop with a gap.
 - **Globals.** `py.globalCell module name` is the cell of a module global: the same cell for
   the same arguments, read and written like a local's. It holds `undef` until the first
   assignment, and `del` writes `undef` back. `module` is always fully qualified (`"a.b"`).
@@ -268,9 +269,9 @@ are in `StrataPython/Dyn/Build.lean`.
   for builtins that are not names in the source, such as `__build_class__`.
 - **Definedness.** Only `isDefined` and `requireDefined` may consume a value that could be
   `undef`. `requireDefined v name excType msg` passes `v` through, or raises `excType(msg)` if `v`
-  is undefined; a `NameError` carries the variable's `name`, as CPython's does. One exception is a
-  prologue's defaults tuple (§5.4): it holds `undef` for a parameter without a default,
-  `py.mkTuple` builds it, and `py.bindArgs` reads it.
+  is undefined; a `NameError` carries the variable's `name`, as CPython's does. One exception is the
+  tuple that the prologue of a function without defaults passes to `py.bindArgs` (§5.4): it holds
+  an `undef` for each parameter, `py.mkTuple` builds it, and `py.bindArgs` reads it.
   An `undef`'s name is part of its meaning: the name `Py.classCreating` marks the `__class__` cell
   of a class that is still being created, which the semantics reads as a gap, not as an
   unassigned variable. So a pass must keep the names of `undef`s.
@@ -282,13 +283,16 @@ are in `StrataPython/Dyn/Build.lean`.
 - **Closures.** `const @m.f` is a `base.Fn(as, base.Except(py.Value, py.Value))`, with `as`
   `m.f`'s parameter types: its cells, then `args` and `kwargs`. `py.mkClosure[cs] code name
   module cells…` pairs it with the cells it captures, one operand per element of `cs` (the
-  cells' types), to make a callable `py.Value`. A captured variable is a `py.CellObj`; a default
-  cell (§5.3) and a class's `__class__` cell (§6.7) are `base.Ref(py.Value)`. Its `__name__` is `name`. Its globals are those
+  cells' types), to make a callable `py.Value`. A captured variable is a `py.CellObj`; a class's
+  `__class__` cell (§6.7) is a `base.Ref(py.Value)`. Its `__name__` is `name`. Its globals are those
   of the module `module`, and its `__module__` is the value of that module's `__name__` global
   when it is made:
   `reads insn mkClosure [(cs : list)] (code : Fn [*cs, Value, Value] failing) (name module : String)
   (*cells : cs) : Value`. `name` is the last part of the function's `__qualname__`, unmangled
-  (`__m`, `<lambda>`).
+  (`__m`, `<lambda>`). A function with a default is made by `py.mkClosureWithDefaults[cs] code name
+  module defaults kwdefaults cells…`, which also keeps its `__defaults__` (a tuple or `None`) and
+  its `__kwdefaults__` (a dict or `None`) on the function object (§5.4). Its code takes them after
+  the cells, and each call passes them.
   `py.call f args kwargs` calls any callable.
 - **Function results.** A translated function returns `base.Except(py.Value, py.Value)`.
   `base.ok v` is a normal return and `base.error e` propagates an exception to the caller.
@@ -548,13 +552,17 @@ the functions of such a module.
 At the definition site, in source order:
 
 1. Evaluate the decorators, top to bottom.
-2. Evaluate each non-constant default value into a fresh *default cell*.
+2. Evaluate the defaults, constant ones included, in signature order: the positional ones into
+   the `__defaults__` tuple (`py.mkTuple`), then the keyword-only ones into the `__kwdefaults__`
+   dict (`py.mkKwargs`, keyed by mangled name). A missing half is `None`.
 3. Evaluate the parameter annotations, in CPython 3.12's order (positional, positional-only,
    `*args`, keyword-only, `**kwargs`), then the return annotation.
 4. Emit `const @m.f…`, at `m.f`'s code type, and `py.mkClosure[cs] code name module cells…`,
-   with `cs` the cells' types, `m.f`'s parameter types but `args` and `kwargs`. The cells are the ones
-   the callee captures, in `capturedVars` order (§6.6), then its default cells. A top-level
-   function has only default cells.
+   with `cs` the types of the cells, which are `m.f`'s leading parameters. The cells are the ones
+   the callee captures, in `capturedVars` order (§6.6); a top-level function captures none. A
+   function with a default is made by `py.mkClosureWithDefaults[cs] code name module defaults
+   kwdefaults cells…` instead, which keeps the two on the function object; its code takes them after
+   the cells, and each call passes them.
 5. If there are annotations, store them as `f.__annotations__`: a dict from each mangled
    parameter name, and `"return"`, to its annotation. With none, nothing is stored, and the
    run-time model gives `{}`, as CPython does.
@@ -586,27 +594,30 @@ class invariants' predicates (§12).
 
 The prologue only binds the arguments. The entry block makes a new cell for every local, parameters
 included (a cell object for a captured one), and the prologue writes the bound value into each
-parameter's cell and into no other cell. `StrataPythonTestExtra/DynReadTest.lean` checks this on every translator golden except those
-of four programs that the translator rejects with a scope error (`e02_global_param`,
-`e09_duplicate_argument`, `e11_nonlocal_param` and `e28_symtable_error_first`). It checks that
-`py.bindArgs` takes the entry block's last two parameters, the positional tuple and the keyword
-dict, and matches the function's signature in its scope golden, and that each write gives a
-parameter's new cell the slot of the result that binds that parameter, once. It doesn't check which
-default each parameter gets. When the translator replaces a function by a stub without a binding,
+parameter's cell and into no other cell. `StrataPythonTestExtra/DynReadTest.lean` checks this on
+every translator golden except those of four programs that the translator rejects with a scope error
+(`e02_global_param`, `e09_duplicate_argument`, `e11_nonlocal_param` and
+`e28_symtable_error_first`). It checks that the binding takes the entry block's last two parameters,
+the positional tuple and the keyword dict (`py.bindArgsWithDefaults` also the two before them, the
+defaults), and matches the function's signature in its scope golden, that the defaults tuple of
+`py.bindArgs` holds only undefined values, and that each write gives a parameter's new cell the slot
+of the result that binds that parameter, once. When the translator replaces a function by a stub without a binding,
 such as a generator lambda, another function with the same qualified name may be checked against
 the stub's signature instead of its own, so a wrong binding of it can pass. A stage that relies on
-this property must check it again, in one pass over the entry block. `py.bindArgs` names only the
+this property must check it again, in one pass over the entry block. Each binder names only the
 named parameters, so for `*args` and `**kw` the stage also needs the function's signature. Binding
-runs no user code: `py.bindArgs` stops with a gap at a keyword that is not an exact `str`, whose
-`__eq__` could run code. The `*args` tuple and the `**kw` dict that it gives are new objects, so
-the callee's writes to them don't reach the caller. Two obligations follow for a stage that assumes
-the precondition at the start of `start.0` (F1 in `docs/Dyn.md`):
+runs no user code: both binders stop with a gap at a keyword that is not an exact `str`, whose
+`__eq__` could run code, and `py.bindArgsWithDefaults` at a `__kwdefaults__` dict whose keys could.
+The `*args` tuple and the `**kw` dict that it gives are new objects, so the callee's writes to them
+don't reach the caller. Two obligations follow for a stage that assumes the precondition at the
+start of `start.0` (F1 in `docs/Dyn.md`):
 
 - The precondition is about the bound values, defaults included. A default is evaluated once, at
   the `def`, but the object it names may change between calls. For
   `def h(xs=[]): xs.append(1); return len(xs)`, the first `h()` returns 1 and the second returns 2.
-  So a call site computes the binding as `py.bindArgs` does, reading each default's cell in the
-  current state, and asserts the precondition on that result.
+  So a call site computes the binding as the binder does, reading the callee's defaults from its
+  function object in the current state, the entries of its `__kwdefaults__` dict included, and
+  asserts the precondition on that result.
 - A call whose binding fails raises `TypeError` and never reaches `start.0`. So a call site either
   proves that the binding succeeds (the number of arguments and the keyword names), or keeps the
   `TypeError` among the call's possible results. For example, take `def f(x: int) -> int`, whose
@@ -617,32 +628,31 @@ the precondition at the start of `start.0` (F1 in `docs/Dyn.md`):
 `PyTranslate.prologue` emits the prologue. In a class, a private parameter's name is mangled everywhere,
 its keyword included, as in CPython: `def m(self, __x)` in class `C` takes the keyword `_C__x`.
 
-A function's prologue builds its defaults with `py.mkTuple`, applies `py.bindArgs` to its `args` and
-`kwargs`, and takes each parameter, `*args` and `**kw` from the result with `py.tupleGet`. The
-prologue binds as CPython 3.12 does, with one difference in the defaults: a constant default is
-rebuilt at each call, while CPython evaluates it once, at the `def`. So for `def f(a=1000)`,
-CPython's `f() is f()` is `True`, but the translation builds a new `1000` at each call. The corpus
-program `i11_constant_default` pins this. When binding fails, the prologue raises the `TypeError`
-that CPython raises, in CPython's order, but the text of the message is not specified. CPython's
-text names the function's current `__qualname__`, which a program may change, as `functools.wraps`
-does.
+If the function has defaults, its prologue binds `args` and `kwargs` with `py.bindArgsWithDefaults`,
+which also takes the `defaults` and `kwdefaults` parameters. Otherwise it binds them with
+`py.bindArgs` and a tuple of one `undef` per named parameter. It takes each parameter, `*args` and
+`**kw` from the result with `py.tupleGet`. The prologue binds as CPython 3.12 does. When binding
+fails, the prologue raises the `TypeError` that CPython raises, in CPython's order, but the text of
+the message is not specified. CPython's text names the function's current `__qualname__`, which a
+program may change, as `functools.wraps` does.
 
-A program that reads, assigns or deletes a function's `__defaults__`, `__kwdefaults__` or
-`__code__` is not admitted (an admission rule), since the translated function keeps the defaults
-and the code of its `def`. Reading counts, since reading `__kwdefaults__` hands out the dict
-that a later call reads. The corpus program `i09_assigned_defaults` pins today's translation
-of one.
+A program that reads, assigns or deletes a function's `__defaults__`, `__kwdefaults__` or `__code__`
+is not admitted (an admission rule). The semantics reads `__defaults__` and `__kwdefaults__` from
+the function object, and each call reads the `__kwdefaults__` dict again, so a program that reads
+that dict can change the defaults of later calls by writing into it (`f.__kwdefaults__["k"] = 7`).
+The rule keeps such programs out of the admitted ones. An assignment or a deletion of either stops
+with a gap: the corpus programs `i09_assigned_defaults` and `i17_deleted_defaults` pin the two.
 
-The defaults tuple has one entry per named parameter, positional ones first, then keyword-only ones:
-a constant default, evaluated in the prologue itself at each call; a non-constant default, read from
-its default cell, which the `def` filled (§5.3); or `undef` for a parameter without a default.
-`py.bindArgs` names `Frame.handler` as `err`, and each value it gives is written to its parameter's
-cell.
+`py.bindArgsWithDefaults` gives the `__defaults__` tuple's items to the last positional
+parameters, and reads the `__kwdefaults__` dict for each keyword-only parameter that no argument
+binds, at each call: after `f.__kwdefaults__["k"] = 7`, `f()` binds `k = 7`. Each binder names
+`Frame.handler` as `err`, and each value it gives is written to its parameter's cell.
 
 | Step | Lowering |
 |---|---|
-| defaults | `d = mkTuple [default or undef "p", …]`, one entry per named parameter |
-| binding | `b = bindArgs args kwargs d nPosOnly nPos varPos varKw "p" …` |
+| defaults, without defaults | `d = mkTuple [undef "p", …]`, one entry per named parameter |
+| binding, without defaults | `b = bindArgs args kwargs d nPosOnly nPos varPos varKw "p" …` |
+| binding, with defaults | `b = bindArgsWithDefaults args kwargs defaults kwdefaults nPosOnly nPos varPos varKw "p" …` |
 | named `p` at index `i` | `tupleGet b i` |
 | `*rest` | `tupleGet b n`, with `n` the number of named parameters |
 | `**kw` | `tupleGet b n`, or `tupleGet b (n + 1)` after a `*rest` |
@@ -883,12 +893,12 @@ does not count inside a nested `def` or `class`, or in its own `else`.
 ### 6.6 Closures
 
 A nested `def` or `lambda` becomes a separate function of the module (§5.3). Its leading
-parameters are the slots it captures, then its default cells. The captured slots are in
-`capturedVars` order: its free names, with a class body's `free_class` names (§6.7), sorted
-by name, as CPython sorts `co_freevars`, then a class body's `__class__` cell. The `mkClosure`
-at the definition site passes the same slots in the same order. Each slot has the type that
-the function binding the name gives it: a `py.CellObj` for a captured variable, a
-`base.Ref(py.Value)` for a class's `__class__` cell.
+parameters are the slots it captures, then its `defaults` and `kwdefaults` if it has defaults. The
+captured slots are in `capturedVars` order: its free names, with a class body's `free_class` names
+(§6.7), sorted by name, as CPython sorts `co_freevars`, then a class body's `__class__` cell. The
+`mkClosure` (or `mkClosureWithDefaults`) at the definition site passes the same slots in the same
+order. Each slot has the type that the function binding the name gives it: a `py.CellObj` for a
+captured variable, a `base.Ref(py.Value)` for a class's `__class__` cell.
 
 Capture emits no extra instructions. The inner function reads and writes the outer
 function's own cell object, which gives `nonlocal` and late binding. `mkClosure` takes one
@@ -1605,20 +1615,19 @@ an immutable scalar, or the invariant is `false`: so `OLD(xs) == xs` for a list 
 Inside the part read at entry:
 
 * a parameter is the value that the call bound to it, whatever the body assigned to it since:
-  the old region binds the call's arguments again, once, with `py.bindArgs`, with the defaults
-  that the function was defined with. A program that writes a function's `__defaults__` or
-  `__kwdefaults__`, or a library that changes them, makes the part read at entry differ from what
-  the call bound; as for a rebound `len`, that changes only what a verifier checks;
+  the old region binds the call's arguments again, once, with the function's binder, on the defaults
+  that the function object passed. It runs in the state at the call, so it reads the
+  `__kwdefaults__` dict as the call did, even after the body writes into it;
 * a free variable is the content of its cell at the entry of the function that the loop is in;
 * a global is read with `py.loadGlobal`, at entry;
 * a quantifier's variable is the element, which may not exist at entry, such as a key that the
   loop adds; reading it there is then not well defined, and a verifier assumes nothing from it;
 * a local that is not a parameter is rejected, since it has no value at entry.
 
-`OLD` at module level, an `OLD` inside an `OLD`, and a comparison that has an `is` or `is not`
-and an `OLD` anywhere in it are rejected. The last one is because the part read at entry is
-computed again: with a literal default `p=1.5`, `OLD(p) is p` is `True` in CPython, but the old
-region makes a new `1.5`.
+`OLD` at module level, an `OLD` inside an `OLD`, and a comparison that has an `is` or `is not` and
+an `OLD` anywhere in it are rejected. The last one is because the part read at entry is computed
+again: in `OLD(p + 1) is q`, the old region computes `p + 1` anew, so `is` would compare a new
+object that the program never made.
 
 PySpec models read some of these constructs differently from `P` (§12.4), because PySpec reads a
 model's clauses its own way:
@@ -1630,7 +1639,8 @@ model's clauses its own way:
 * `x == "A" or x == "B"` and `x != "A"` have special forms in a model, and are CPython's `py.eq`
   chain and `py.notEq` in `P`;
 * a model's clause reads a parameter with `py.argOf`, and `P` reads the cell of a local, or,
-  inside `OLD`, the value that `py.bindArgs` binds again;
+  inside `OLD`, the value that the function's binder (`py.bindArgs` or `py.bindArgsWithDefaults`)
+  binds again;
 * a model's `OLD` may read only state that the frame covers, and may not read a global;
   an invariant's `OLD` may read any parameter, free variable or global, since a loop invariant
   has no frame and is always checked before a verifier assumes it;
@@ -3472,8 +3482,9 @@ some of them.
   no object that it reaches only through a cell object's contents. Through a cell object, a library can
   change a variable that a closure captures without calling the closure. The model frame holds
   no cell object's contents, so it doesn't allow this change.
-* A library changes no program function's `__defaults__`, `__kwdefaults__` or `__code__`, which
-  the translated function does not read (§5.4).
+* A library changes no program function's `__defaults__`, `__kwdefaults__` or `__code__`, and
+  adds, replaces or removes no entry of the dict that a program function's `__kwdefaults__` holds,
+  which the next call reads (§5.4).
 * An overload stub's `@modifies` targets describe only the calls that select the stub (§12.1).
 * *Model values.* When a model function or method returns a value, or the library stores a value
   in a model field, each part of the value that the library made, at any depth, is at that
@@ -3869,17 +3880,17 @@ bracket's marker, `Depth.bracket` (`docs/Dyn.md` §4). Python keeps them so:
   `spec`'s field `inCall` reads the marker, so it is forbidden too.
 
   Most rules can reach the marker only through the record's instances, and the types of the
-  definitions they run show this. `#py_rule_shapes` checks that every rule except
-  `globalCell` and `mkClosure` runs a definition that is generic in its monad, applied at `PyM`
-  with the record's instances only. Its type names neither the world nor the marker, and it
-  reaches the world only through those instances. A rule's region handles are `#[]`, its
-  operation's own, or an array literal of `regionHandle r inp out`s, each written out for one of
-  its operation's regions `r`, with `inp` and `out` that don't work at the rule monad; `regionHandle` is in the list
+  definitions they run show this. `#py_rule_shapes` checks that every rule except `globalCell`,
+  `mkClosure` and `mkClosureWithDefaults` runs a definition that is generic in its monad, applied at
+  `PyM` with the record's instances only. Its type names neither the world nor the marker, and it
+  reaches the world only through those instances. A rule's region handles are `#[]`, its operation's
+  own, or an array literal of `regionHandle r inp out`s, each written out for one of its operation's
+  regions `r`, with `inp` and `out` that don't work at the rule monad; `regionHandle` is in the list
   below. Lean has no theorem for this: it rests on the type checker and on the check, and is
   trusted.
 
   The rest is the code below the rule monad: the record's instances at `PyM` and the primitives
-  they use, the monad's own operations, the runners, those two rules, and the propositions and
+  they use, the monad's own operations, the runners, those three rules, and the propositions and
   types they are stated with. Only the walk
   checks the marker in that code. `#py_part_writers` lists these definitions, and a `#guard_msgs`
   test pins the list, so that a new one fails the build and is named there. Two things are trusted
@@ -4043,8 +4054,9 @@ is recorded as caught.
   program can neither import it nor name its globals. Before the first step, the run's start
   checks the set, refuses a set that holds a module of the program or a package above one, or a
   name with a control character or a line separator, which would break a line of the trace, and
-  an adapter name that is no function of that module with Python's calling convention or that
-  names two of them, makes each adapter's function object, and records each attribute's value
+  an adapter name that is no function of that module with Python's calling convention (the
+  function of a `def` without defaults: the code of a `def` with a default takes its defaults
+  first, §5.3) or that names two of them, makes each adapter's function object, and records each attribute's value
   in the world's model table, which no rule writes, as the check of the rules' writers shows
   (`TableCert.lean`). It then runs the adapters' module's body, if there is one, as CPython
   imported the SDK first; since the SDK counts as imported before the program starts, what the

@@ -193,7 +193,7 @@ public environment Py extends Base where
   /-- Raise, or produce a Python value: what a translated Python function returns. -/
   abbrev failing := raising Value
   /-- A machine cell holding a Python value: what a local that no closure captures is, and a
-  default cell or a class's `__class__` cell, which a closure captures.  It is written with
+  class's `__class__` cell, which a closure captures.  It is written with
   `refSet` and read with `refGet`.  A captured variable is a `CellObj` instead. -/
   abbrev cell := Ref Value
 
@@ -819,6 +819,18 @@ public abbrev pn (s : String) : Name := .str (.str .base "py") s
 `__class__` cell and returns, so that the cell reads as "being created" until the class
 statement fills it after `__build_class__` returns.  It is not an identifier. -/
 @[expose] public def classCreating : String := ".class being created"
+
+/-- Whether `n` names an instruction that makes a function object: `py.mkClosure`, or
+`py.mkClosureWithDefaults` for a function with defaults. -/
+public def isClosure (n : Name) : Bool :=
+  n == (mkClosure.ref : InsnRef env _).name ||
+    n == (mkClosureWithDefaults.ref : InsnRef env _).name
+
+/-- The captures among the operands `args` of the closure instruction `n` (`isClosure`): the
+operands after its code, name and module, and after `py.mkClosureWithDefaults`'s defaults and
+kwdefaults. -/
+public def closureCaptures {β : Type} (n : Name) (args : Array β) : Array β :=
+  args.extract (if n == (mkClosureWithDefaults.ref : InsnRef env _).name then 5 else 3) args.size
 
 end Py
 

@@ -1,0 +1,20 @@
+module
+  S: local (assigned, referenced)
+  str: global implicit (referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  class S
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    function S.__eq__
+      params: self, other
+      self: local (parameter, referenced)
+      other: local (parameter, referenced)
+      f: global implicit (referenced)
+      str: global implicit (referenced)
+  function f
+    params: a, *, j, k
+    a: local (parameter, referenced)
+    j: local (parameter, referenced)
+    k: local (parameter, referenced)

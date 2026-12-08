@@ -86,14 +86,17 @@ module li_o_forms {
       %clo.0 : py.Value = py.mkClosure[[]](@li_o_forms.Acc.__init__, "__init__", "li_o_forms")
       %str.4 : py.Value = py.strLit("__init__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %clo.1 : py.Value = py.mkClosure[[]](@li_o_forms.Acc.add, "add", "li_o_forms")
+      %int.1 : py.Value = py.intLit(1)
+      %defaults.0 : py.Value = py.mkTuple(%int.1)
+      %none.0 : py.Value = py.noneLit
+      %clo.1 : py.Value = py.mkClosureWithDefaults[[]](@li_o_forms.Acc.add, "add", "li_o_forms", %defaults.0, %none.0)
       %str.5 : py.Value = py.strLit("add")
       %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %clo.1) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@li_o_forms.Acc.same, "same", "li_o_forms")
       %str.6 : py.Value = py.strLit("same")
       %store.4 : base.Unit = py.setItem(%ns.0, %str.6, %clo.2) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -121,10 +124,10 @@ module li_o_forms {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @li_o_forms.Acc.add(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+  func @li_o_forms.Acc.add(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %self.0 : py.Value = py.undef("self")
       %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
       %xs.0 : py.Value = py.undef("xs")
@@ -135,23 +138,19 @@ module li_o_forms {
       %rest.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%rest.0)
       %i.0 : py.Value = py.undef("i")
       %i.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%i.0)
-      %self.1 : py.Value = py.undef("self")
-      %xs.1 : py.Value = py.undef("xs")
-      %int.0 : py.Value = py.intLit(1)
-      %defaults.0 : py.Value = py.mkTuple(%self.1, %xs.1, %int.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.0()
-      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
-      %xs.2 : py.Value = py.tupleGet(%bound.0, 1)
-      %set.1 : base.Unit = base.refSet[py.Value](%xs.cell.0, %xs.2)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.0()
+      %self.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.1)
+      %xs.1 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%xs.cell.0, %xs.1)
       %_Acc__k.1 : py.Value = py.tupleGet(%bound.0, 2)
       %set.2 : base.Unit = base.refSet[py.Value](%_Acc__k.cell.0, %_Acc__k.1)
       %rest.1 : py.Value = py.tupleGet(%bound.0, 3)
       %set.3 : base.Unit = base.refSet[py.Value](%rest.cell.0, %rest.1)
       jump ^start.0()
     start.0():
-      %int.1 : py.Value = py.intLit(0)
-      %set.4 : base.Unit = base.refSet[py.Value](%i.cell.0, %int.1)
+      %int.0 : py.Value = py.intLit(0)
+      %set.4 : base.Unit = base.refSet[py.Value](%i.cell.0, %int.0)
       %loop_invariant.0 : py.Value = py.loadGlobal("li_o_forms", "loop_invariant") ^propagate.0()
       %isMarker.0 : base.Bool = py.isMarker(%loop_invariant.0)
       branch(%isMarker.0) ^guarded.0() ^notMarker.0()
@@ -174,18 +173,14 @@ module li_o_forms {
     head.0():
       %inv.0 : base.Unit = base.loopInvariant {
         inv.0():
-          %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
-          %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^fail.0()
-          %total.0 : py.Value = py.attr(%self.4, "total") ^fail.0()
+          %self.2 : py.Value = base.refGet[py.Value](%self.cell.0)
+          %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^fail.0()
+          %total.0 : py.Value = py.attr(%self.3, "total") ^fail.0()
           %old.0 : py.Value = base.old[py.Value, py.Value] ^fail.0() {
             old.0():
-              %self.5 : py.Value = py.undef("self")
-              %xs.3 : py.Value = py.undef("xs")
-              %int.2 : py.Value = py.intLit(1)
-              %defaults.1 : py.Value = py.mkTuple(%self.5, %xs.3, %int.2)
-              %bound.1 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.1, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.1()
-              %self.6 : py.Value = py.tupleGet(%bound.1, 0)
-              %total.1 : py.Value = py.attr(%self.6, "total") ^propagate.1()
+              %bound.1 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.1()
+              %self.4 : py.Value = py.tupleGet(%bound.1, 0)
+              %total.1 : py.Value = py.attr(%self.4, "total") ^propagate.1()
               %scalar.0 : base.Bool = py.isImmutableScalar(%total.1)
               branch(%scalar.0) ^scalar.0() ^mutable.0()
             scalar.0():
@@ -204,15 +199,11 @@ module li_o_forms {
         and.0():
           %old.1 : py.Value = base.old[py.Value, py.Value] ^fail.0() {
             old.1():
-              %self.7 : py.Value = py.undef("self")
-              %xs.4 : py.Value = py.undef("xs")
-              %int.3 : py.Value = py.intLit(1)
-              %defaults.2 : py.Value = py.mkTuple(%self.7, %xs.4, %int.3)
-              %bound.2 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.2, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.2()
-              %self.8 : py.Value = py.tupleGet(%bound.2, 0)
-              %total.2 : py.Value = py.attr(%self.8, "total") ^propagate.2()
-              %int.4 : py.Value = py.intLit(0)
-              %gtE.1 : py.Value = py.gtE(%total.2, %int.4) ^propagate.2()
+              %bound.2 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.2()
+              %self.5 : py.Value = py.tupleGet(%bound.2, 0)
+              %total.2 : py.Value = py.attr(%self.5, "total") ^propagate.2()
+              %int.1 : py.Value = py.intLit(0)
+              %gtE.1 : py.Value = py.gtE(%total.2, %int.1) ^propagate.2()
               %scalar.1 : base.Bool = py.isImmutableScalar(%gtE.1)
               branch(%scalar.1) ^scalar.1() ^mutable.1()
             scalar.1():
@@ -238,30 +229,26 @@ module li_o_forms {
         inv.1():
           %old.2 : py.Value = base.old[py.Value, py.Value] ^fail.1() {
             old.2():
-              %self.9 : py.Value = py.undef("self")
-              %xs.5 : py.Value = py.undef("xs")
-              %int.5 : py.Value = py.intLit(1)
-              %defaults.3 : py.Value = py.mkTuple(%self.9, %xs.5, %int.5)
-              %bound.3 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.3, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.3()
+              %bound.3 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.3()
               %_Acc__k.2 : py.Value = py.tupleGet(%bound.3, 2)
               %neg.0 : py.Value = py.uSub(%_Acc__k.2) ^propagate.3()
-              %int.6 : py.Value = py.intLit(0)
-              %lt.0 : py.Value = py.lt(%neg.0, %int.6) ^propagate.3()
+              %int.2 : py.Value = py.intLit(0)
+              %lt.0 : py.Value = py.lt(%neg.0, %int.2) ^propagate.3()
               %cond.2 : base.Bool = py.truthy(%lt.0) ^propagate.3()
               branch(%cond.2) ^and.1() ^join.0(%lt.0)
             and.1():
-              %xs.6 : py.Value = py.tupleGet(%bound.3, 1)
-              %cond.3 : base.Bool = py.truthy(%xs.6) ^propagate.3()
+              %xs.2 : py.Value = py.tupleGet(%bound.3, 1)
+              %cond.3 : base.Bool = py.truthy(%xs.2) ^propagate.3()
               branch(%cond.3) ^then.0() ^else.0()
             then.0():
               %_Acc__k.3 : py.Value = py.tupleGet(%bound.3, 2)
               jump ^join.1(%_Acc__k.3)
             else.0():
-              %int.7 : py.Value = py.intLit(0)
-              jump ^join.1(%int.7)
+              %int.3 : py.Value = py.intLit(0)
+              jump ^join.1(%int.3)
             join.1(%ifexp.0 : py.Value):
-              %int.8 : py.Value = py.intLit(0)
-              %gtE.2 : py.Value = py.gtE(%ifexp.0, %int.8) ^propagate.3()
+              %int.4 : py.Value = py.intLit(0)
+              %gtE.2 : py.Value = py.gtE(%ifexp.0, %int.4) ^propagate.3()
               jump ^join.0(%gtE.2)
             join.0(%bool.0 : py.Value):
               %scalar.2 : base.Bool = py.isImmutableScalar(%bool.0)
@@ -289,31 +276,27 @@ module li_o_forms {
         inv.2():
           %old.3 : py.Value = base.old[py.Value, py.Value] ^fail.2() {
             old.3():
-              %self.10 : py.Value = py.undef("self")
-              %xs.7 : py.Value = py.undef("xs")
-              %int.9 : py.Value = py.intLit(1)
-              %defaults.4 : py.Value = py.mkTuple(%self.10, %xs.7, %int.9)
-              %bound.4 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.4, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.4()
-              %xs.8 : py.Value = py.tupleGet(%bound.4, 1)
-              %int.10 : py.Value = py.intLit(0)
-              %int.11 : py.Value = py.intLit(1)
+              %bound.4 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "Acc.add", 0, 3, true, false, "self", "xs", "_Acc__k") ^propagate.4()
+              %xs.3 : py.Value = py.tupleGet(%bound.4, 1)
+              %int.5 : py.Value = py.intLit(0)
+              %int.6 : py.Value = py.intLit(1)
               %none.0 : py.Value = py.noneLit
-              %slice.0 : py.Value = py.getSlice(%xs.8, %int.10, %int.11, %none.0) ^propagate.4()
+              %slice.0 : py.Value = py.getSlice(%xs.3, %int.5, %int.6, %none.0) ^propagate.4()
               %len.0 : py.Value = py.len(%slice.0) ^propagate.4()
-              %int.12 : py.Value = py.intLit(1)
-              %ltE.0 : py.Value = py.ltE(%len.0, %int.12) ^propagate.4()
+              %int.7 : py.Value = py.intLit(1)
+              %ltE.0 : py.Value = py.ltE(%len.0, %int.7) ^propagate.4()
               %cond.5 : base.Bool = py.truthy(%ltE.0) ^propagate.4()
               branch(%cond.5) ^and.2() ^join.2(%ltE.0)
             and.2():
               %_Acc__k.4 : py.Value = py.tupleGet(%bound.4, 2)
-              %int.13 : py.Value = py.intLit(0)
-              %gt.0 : py.Value = py.gt(%_Acc__k.4, %int.13) ^propagate.4()
+              %int.8 : py.Value = py.intLit(0)
+              %gt.0 : py.Value = py.gt(%_Acc__k.4, %int.8) ^propagate.4()
               %cond.6 : base.Bool = py.truthy(%gt.0) ^propagate.4()
               branch(%cond.6) ^and.3() ^join.4(%gt.0)
             and.3():
               %_Acc__k.5 : py.Value = py.tupleGet(%bound.4, 2)
-              %int.14 : py.Value = py.intLit(9)
-              %lt.1 : py.Value = py.lt(%_Acc__k.5, %int.14) ^propagate.4()
+              %int.9 : py.Value = py.intLit(9)
+              %lt.1 : py.Value = py.lt(%_Acc__k.5, %int.9) ^propagate.4()
               jump ^join.4(%lt.1)
             join.4(%bool.1 : py.Value):
               %cond.7 : base.Bool = py.truthy(%bool.1) ^propagate.4()
@@ -348,32 +331,32 @@ module li_o_forms {
       %i.1 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.2 : py.Value = py.requireDefined(%i.1, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
       %len.1 : py.Value = py.loadGlobal("li_o_forms", "len") ^raised.0()
-      %xs.9 : py.Value = base.refGet[py.Value](%xs.cell.0)
-      %xs.10 : py.Value = py.requireDefined(%xs.9, "xs", "UnboundLocalError", "cannot access local variable 'xs' where it is not associated with a value") ^raised.0()
-      %tuple.0 : py.Value = py.mkTuple(%xs.10)
+      %xs.4 : py.Value = base.refGet[py.Value](%xs.cell.0)
+      %xs.5 : py.Value = py.requireDefined(%xs.4, "xs", "UnboundLocalError", "cannot access local variable 'xs' where it is not associated with a value") ^raised.0()
+      %tuple.0 : py.Value = py.mkTuple(%xs.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%len.1, %tuple.0, %kwargs.1) ^raised.0()
       %lt.2 : py.Value = py.lt(%i.2, %call.0) ^raised.0()
       %cond.9 : base.Bool = py.truthy(%lt.2) ^raised.0()
       branch(%cond.9) ^body.0() ^normal.0()
     body.0():
-      %self.11 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.12 : py.Value = py.requireDefined(%self.11, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^raised.0()
-      %total.3 : py.Value = py.attr(%self.12, "total") ^raised.0()
-      %xs.11 : py.Value = base.refGet[py.Value](%xs.cell.0)
-      %xs.12 : py.Value = py.requireDefined(%xs.11, "xs", "UnboundLocalError", "cannot access local variable 'xs' where it is not associated with a value") ^raised.0()
+      %self.6 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.7 : py.Value = py.requireDefined(%self.6, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^raised.0()
+      %total.3 : py.Value = py.attr(%self.7, "total") ^raised.0()
+      %xs.6 : py.Value = base.refGet[py.Value](%xs.cell.0)
+      %xs.7 : py.Value = py.requireDefined(%xs.6, "xs", "UnboundLocalError", "cannot access local variable 'xs' where it is not associated with a value") ^raised.0()
       %i.3 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.4 : py.Value = py.requireDefined(%i.3, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
-      %item.0 : py.Value = py.getItem(%xs.12, %i.4) ^raised.0()
+      %item.0 : py.Value = py.getItem(%xs.7, %i.4) ^raised.0()
       %_Acc__k.6 : py.Value = base.refGet[py.Value](%_Acc__k.cell.0)
       %_Acc__k.7 : py.Value = py.requireDefined(%_Acc__k.6, "_Acc__k", "UnboundLocalError", "cannot access local variable '_Acc__k' where it is not associated with a value") ^raised.0()
       %mult.0 : py.Value = py.mult(%item.0, %_Acc__k.7) ^raised.0()
       %iAdd.0 : py.Value = py.iAdd(%total.3, %mult.0) ^raised.0()
-      %total.4 : base.Unit = py.setAttr(%self.12, "total", %iAdd.0) ^raised.0()
+      %total.4 : base.Unit = py.setAttr(%self.7, "total", %iAdd.0) ^raised.0()
       %i.5 : py.Value = base.refGet[py.Value](%i.cell.0)
       %i.6 : py.Value = py.requireDefined(%i.5, "i", "UnboundLocalError", "cannot access local variable 'i' where it is not associated with a value") ^raised.0()
-      %int.15 : py.Value = py.intLit(1)
-      %iAdd.1 : py.Value = py.iAdd(%i.6, %int.15) ^raised.0()
+      %int.10 : py.Value = py.intLit(1)
+      %iAdd.1 : py.Value = py.iAdd(%i.6, %int.10) ^raised.0()
       %set.5 : base.Unit = base.refSet[py.Value](%i.cell.0, %iAdd.1)
       jump ^head.0()
     normal.0():
@@ -391,9 +374,9 @@ module li_o_forms {
     unreachable.2():
       unreachable
     exit.0():
-      %self.13 : py.Value = base.refGet[py.Value](%self.cell.0)
-      %self.14 : py.Value = py.requireDefined(%self.13, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
-      %total.5 : py.Value = py.attr(%self.14, "total") ^propagate.0()
+      %self.8 : py.Value = base.refGet[py.Value](%self.cell.0)
+      %self.9 : py.Value = py.requireDefined(%self.8, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %total.5 : py.Value = py.attr(%self.9, "total") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%total.5)
       ret(%ret.0)
     propagate.0(%exc.5 : py.Value):

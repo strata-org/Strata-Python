@@ -74,11 +74,14 @@ module s233_metaclass_get {
       %str.2 : py.Value = py.strLit("M")
       %str.3 : py.Value = py.strLit("__qualname__")
       %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
-      %clo.0 : py.Value = py.mkClosure[[]](@s233_metaclass_get.M.__get__, "__get__", "s233_metaclass_get")
+      %none.0 : py.Value = py.noneLit
+      %defaults.0 : py.Value = py.mkTuple(%none.0)
+      %none.1 : py.Value = py.noneLit
+      %clo.0 : py.Value = py.mkClosureWithDefaults[[]](@s233_metaclass_get.M.__get__, "__get__", "s233_metaclass_get", %defaults.0, %none.1)
       %str.4 : py.Value = py.strLit("__get__")
       %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
-      %none.0 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      %none.2 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)
     propagate.0(%exc.0 : py.Value):
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
@@ -155,21 +158,17 @@ module s233_metaclass_get {
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-  func @s233_metaclass_get.M.__get__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+  func @s233_metaclass_get.M.__get__(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%defaults.0 : py.Value, %kwdefaults.0 : py.Value, %args.0 : py.Value, %kwargs.0 : py.Value):
       %cls.0 : py.Value = py.undef("cls")
       %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
       %obj.0 : py.Value = py.undef("obj")
       %obj.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%obj.0)
       %owner.0 : py.Value = py.undef("owner")
       %owner.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%owner.0)
-      %cls.1 : py.Value = py.undef("cls")
-      %obj.1 : py.Value = py.undef("obj")
-      %none.0 : py.Value = py.noneLit
-      %defaults.0 : py.Value = py.mkTuple(%cls.1, %obj.1, %none.0)
-      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "M.__get__", 0, 3, false, false, "cls", "obj", "owner") ^propagate.0()
-      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
-      %obj.2 : py.Value = py.tupleGet(%bound.0, 1)
+      %bound.0 : py.Value = py.bindArgsWithDefaults(%args.0, %kwargs.0, %defaults.0, %kwdefaults.0, "M.__get__", 0, 3, false, false, "cls", "obj", "owner") ^propagate.0()
+      %cls.1 : py.Value = py.tupleGet(%bound.0, 0)
+      %obj.1 : py.Value = py.tupleGet(%bound.0, 1)
       %owner.1 : py.Value = py.tupleGet(%bound.0, 2)
       jump ^start.0()
     start.0():
