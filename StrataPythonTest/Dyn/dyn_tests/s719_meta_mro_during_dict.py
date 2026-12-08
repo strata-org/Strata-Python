@@ -1,4 +1,4 @@
-# Test: cls.__dict__ while the metaclass's mro() runs, which stops with a gap
+# Test: cls.__dict__ while the metaclass's mro() runs, before CPython adds the slot descriptor s
 seen = []
 def look(label, f):
     try:

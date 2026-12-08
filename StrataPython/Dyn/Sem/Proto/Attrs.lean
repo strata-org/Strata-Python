@@ -64,6 +64,7 @@ def genericGetAttr [PyCalls m V] (v t : V) (name : String) : m V := do
       builtinEntry b name
     | .entry d => pure (some d)
     | .none => pure none
+  if descr.isSome then implicitDescrGapOf name t
   if let some d := descr then
     if (← isDataDescr d) && (← hasGet d) then return ← descrGetN dispatchDepth d (some v) t
   -- The dict of a built-in constant such as exit holds no name that its type has (`gen_types.py`
@@ -73,12 +74,12 @@ def genericGetAttr [PyCalls m V] (v t : V) (name : String) : m V := do
     -- A user class's `__dict__` descriptor, which `type.__new__` puts in its namespace.
     if name == "__dict__" && descr.isNone then return dict
     -- Its `__weakref__` descriptor is a data descriptor too, so an entry of the dict can't shadow it.
-    if name == "__weakref__" && descr.isNone then implicitDescrGap name ((← mroOf t).getD #[])
+    if name == "__weakref__" && descr.isNone then implicitDescrGapOf name t
     if let some x ← dictFindStr dict name then return x
   match descr with
   | some d => if ← hasGet d then descrGetN dispatchDepth d (some v) t else pure d
   | none =>
-    implicitDescrGap name ((← mroOf t).getD #[])
+    implicitDescrGapOf name t
     raiseAttr v name s!"'{← classTpName t}' object has no attribute '{name}'"
 
 /-- A gap for an access `act` (a read, or a write or deletion) of `__dict__` or `__weakref__` that
@@ -104,7 +105,7 @@ def typeGetAttr [PyCalls m V] (cls : V) (name : String) : m V := do
       PyPure.gap s!"the attribute {cd.name}.{name} is not modelled yet"
   let mt ← PyReads.classOf cls
   let metaAttr ← lookupType mt name
-  noMroImplicitGap "read" name cls
+  implicitDescrGapOf name mt
   if let some d := metaAttr then
     if (← isDataDescr d) && (← hasGet d) then return ← descrGetN dispatchDepth d (some cls) mt
   let readying ← match cd? with
@@ -115,12 +116,14 @@ def typeGetAttr [PyCalls m V] (cls : V) (name : String) : m V := do
       -- CPython runs `PyType_Ready`, and so `mro()`, again for a class whose `mro()` raised.
       | .failed => PyPure.gap "a lookup on a class whose mro() raised is not modelled yet"
   if !readying then
+    -- A class along the class's own MRO may hold an implicit `__weakref__` or `__dict__` descriptor,
+    -- which CPython finds before a non-data entry of the metaclass.
+    implicitDescrGapOf name cls
     if let some a ← lookupType cls name then
       return ← if ← hasGet a then descrGetN dispatchDepth a none cls else pure a
   match metaAttr with
   | some d => if ← hasGet d then descrGetN dispatchDepth d (some cls) mt else pure d
   | none =>
-    implicitDescrGap name ((← mroOf (if readying then mt else cls)).getD #[])
     raiseAttr cls name s!"type object '{← classTpName cls}' has no attribute '{name}'"
 
 /-- `super_getattro`: the attribute `name` from the classes after `thisType` in the MRO of the
@@ -137,6 +140,7 @@ def superGetAttr [PyCalls m V] (sup thisType obj start : V) (name : String) : m 
     else if (← PyPure.identical c thisType) == .yes then after := true
   match ← lookupMro rest.toList name with
   | some a =>
+    implicitDescrGap name rest
     -- `super_getattro` passes `NULL` for the object when it is the start type itself.
     let bindTo : Option V := if (← PyPure.identical obj start) == .yes then none else some obj
     if ← hasGet a then descrGetN dispatchDepth a bindTo start else pure a
@@ -390,6 +394,7 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
     | .plain .. => pure (true, none)
     | .entry d => pure (false, some d)
     | .none => pure (false, none)
+  if descr.isSome then implicitDescrGapOf name t
   -- With no `__dict__`, a name that the type has is read-only.
   let noDict : m Unit := do
     builtinDictGap v name
@@ -448,7 +453,7 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
   -- The `__weakref__` and `__dict__` descriptors that `type.__new__` puts in a user class's
   -- namespace take a write or a deletion before the instance dict does.
   if descr.isNone && (name == "__weakref__" || (name == "__dict__" && (← PyReads.objDict v).isNone)) then
-    implicitDescrGap name ((← mroOf t).getD #[])
+    implicitDescrGapOf name t
   if name == "__dict__" && (← PyReads.objDict v).isSome then
     PyPure.gap "assigning or deleting an instance's __dict__ is not modelled yet"
   -- A function or an exception makes its `__dict__` on its first attribute write.
@@ -495,7 +500,9 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
   if name == "__del__" then PyPure.gap "a class with a finalizer is not modelled yet"
   noMroImplicitGap "write or deletion" name cls
   -- `type.__setattr__` is the generic write on the class: a data descriptor of the metaclass first.
-  if let some d ← lookupType (← PyReads.classOf cls) name then
+  let mt ← PyReads.classOf cls
+  implicitDescrGapOf name mt
+  if let some d ← lookupType mt name then
     -- `type`'s own `__bases__` runs `type_set_bases`, whose body is the method table's
     -- (`typeSetBasesHook`); its `check_set_special_type_attr` refuses a deletion first.
     if (← PyPure.immView d) matches some (.descr .type "__bases__" .getset) then
@@ -532,6 +539,9 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
   | none =>
     let r ← PyWrites.dictDelete cd.ns k none fun _ => PyPure.gap "a namespace key that runs user code"
     if r.isNone then
+      -- CPython's namespace of the class may hold a `__weakref__` descriptor that `type.__new__`
+      -- put there, and the model's namespace doesn't hold it.
+      implicitDescrGap name #[cls]
       -- `type_set_annotations` names only the attribute.
       if name == "__annotations__" then raiseAttrPlain name
       raiseAttrPlain s!"type object '{← classTpName cls}' has no attribute '{name}'"

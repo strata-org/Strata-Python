@@ -1,0 +1,19 @@
+--- stdout 156
+ValueError no mro
+x 1
+zzz KeyError 'zzz'
+__module__ '__main__'
+__hash__ KeyError '__hash__'
+__weakref__ KeyError '__weakref__'
+__dict__ KeyError '__dict__'
+
+--- outcome
+ok
+--- globals
+F = <class 'F'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+d = <mappingproxy object>
+k = '__dict__'
+stash = [<class 'F'>]

@@ -1,0 +1,9 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __dict__: local (assigned)
+    __slots__: local (assigned)
+  class B
+qualnames: A, B

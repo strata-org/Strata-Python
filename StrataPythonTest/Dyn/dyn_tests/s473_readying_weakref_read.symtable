@@ -1,0 +1,16 @@
+module top
+  A: local (assigned)
+  M: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function mro
+      AttributeError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      e: local (assigned, referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class A
+    x: local (assigned)
+qualnames: A, M, M.mro

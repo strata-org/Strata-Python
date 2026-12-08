@@ -824,6 +824,7 @@ s399_super_bind_empty_meta | gap | binding an empty super object is not modelled
 s39_len_overflow | agree
 s40_len_index | agree
 s41_list_in_mutation | agree
+s424_del_implicit_weakref | gap | the __weakref__ that a user class's namespace holds is not modelled yet
 s429_super_bind_empty_lookup | gap | binding an empty super object is not modelled yet
 s42_list_eq_mutation | agree
 s430_bases_write_errors | agree
@@ -860,9 +861,24 @@ s458_bases_gap_long_chain | gap | a chain of bases longer than the model follows
 s459_bases_gap_readying_subclass | gap | a __bases__ write to a base of a class whose mro() has not returned yet is not modelled yet
 s45_getattr_instance | agree
 s460_bases_write_failed_sub_chain | agree
+s461_implicit_weakref_hidden | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s462_implicit_weakref_hidden_write | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s463_implicit_weakref_hidden_class | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s464_implicit_dict_hidden | gap | the __dict__ that a user class's namespace holds is not modelled yet
+s465_implicit_weakref_hidden_super | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s466_implicit_weakref_own_entry | agree
+s467_meta_plain_weakref | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s468_meta_plain_dict | gap | the __dict__ that a user class's namespace holds is not modelled yet
+s469_mixin_meta_weakref_read | gap | the __weakref__ that a user class's namespace holds is not modelled yet
 s46_super_class | agree
+s470_mixin_meta_weakref_write | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s471_mixin_meta_weakref_del | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+s472_meta_no_implicit_descr | agree
+s473_readying_weakref_read | agree
+s474_failed_mro_dict_keys | agree
+s475_implicit_dict_over_dict_base | agree
 s476_bases_write_mro_ctype | agree
-s477_bases_write_meta_and_slots | gap | the __dict__ that a user class's namespace holds is not modelled yet
+s477_bases_write_meta_and_slots | agree
 s478_bases_write_sub_moved | agree
 s479_super_bind_empty_classmethod | gap | the attribute super.__doc__ is not modelled yet
 s47_set_only_descr | agree
@@ -875,9 +891,9 @@ s503_super_class_attr_other | gap | super() of an object whose __class__ is anot
 s504_super_bound_as_meta_mro | agree
 s505_super_init_reentrant | agree
 s506_meta_mro_ctype_layout | agree
-s507_meta_mro_implicit_weakref | gap | a read of __weakref__ on a class whose MRO is not finished is not modelled yet
+s507_meta_mro_implicit_weakref | gap | the __weakref__ that a user class's namespace holds is not modelled yet
 s508_meta_mro_implicit_dict_super | gap | a read of __dict__ on a class whose MRO is not finished is not modelled yet
-s509_meta_mro_implicit_failed | gap | a read of __weakref__ on a class whose MRO is not finished is not modelled yet
+s509_meta_mro_implicit_failed | gap | the __weakref__ that a user class's namespace holds is not modelled yet
 s50_meta_data_descr | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
 s51_meta_prepare | agree
 s52_type_ns_copy | gap | a class made without __module__ in its namespace is not modelled yet
@@ -955,7 +971,7 @@ s715_c3_error_meta_plain | agree
 s716_c3_error_second_head_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s717_c3_error_hooks_not_run | agree
 s718_c3_error_dup_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
-s719_meta_mro_during_dict | gap | a read of __dict__ on a class whose MRO is not finished is not modelled yet
+s719_meta_mro_during_dict | agree
 s71_hash_eq_none | agree
 s72_ne_once | agree
 s73_lt_count | agree

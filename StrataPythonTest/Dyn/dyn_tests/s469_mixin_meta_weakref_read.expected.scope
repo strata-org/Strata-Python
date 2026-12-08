@@ -1,0 +1,10 @@
+module
+  Mixin: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  class Mixin
+  class M
+  class A
+    __weakref__: local (assigned)

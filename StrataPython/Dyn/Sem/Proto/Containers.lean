@@ -382,7 +382,11 @@ def getItemCore [PyCalls m V] (obj key : V) : m V := do
       let some v ← dictFindKey d key |
         match name? with
         | some k => do
-          implicitDescrGap k ((← mroOf owner).getD #[])
+          -- CPython puts these descriptors into the namespace after the class's MRO is set, so a
+          -- class whose metaclass's `mro()` hasn't returned, or raised, has none.
+          match (← classData? owner).map (·.mro) with
+          | some ClassMro.readying | some ClassMro.failed => pure ()
+          | some (ClassMro.c3 _) | some (ClassMro.custom _) | none => implicitDescrGapOf k owner
           -- A class that a piece made may lack an entry that CPython's type dict holds: `__doc__`
           -- and `__module__`, which `type.__new__` always puts into a namespace, and for a C type,
           -- a dunder such as `__new__`.

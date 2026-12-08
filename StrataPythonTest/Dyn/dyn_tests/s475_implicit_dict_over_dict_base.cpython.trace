@@ -1,0 +1,27 @@
+--- stdout 107
+5 5 dict
+V KeyError '__dict__'
+W KeyError '__dict__'
+N KeyError '__dict__'
+mappingproxy 1
+{'y': 1} 5
+False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+E = <class 'E'>
+F = <class 'F'>
+G = <class 'G'>
+M = <class 'M'>
+N = <class 'N'>
+S = <class 'S'>
+T = <class 'T'>
+V = <class 'V'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'N'>
+f = <F object>
+g = <G object>

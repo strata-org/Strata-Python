@@ -1,0 +1,12 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  class A
+    __slots__: local (assigned)
+    __weakref__: local (assigned)
+  class B
+  class C
+qualnames: A, B, C

@@ -1,0 +1,11 @@
+module
+  Mixin: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  AttributeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class Mixin
+  class M
+  class A

@@ -1,0 +1,9 @@
+module
+  B: local (assigned, referenced)
+  print: global implicit (referenced)
+  A: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class B
+    __weakref__: local (assigned)
+  class A

@@ -1,0 +1,10 @@
+--- stdout 0
+
+--- outcome
+raised AttributeError: attribute '__weakref__' of 'B' objects is not writable
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+__doc__ = None
+__name__ = '__main__'
+b = <B object>

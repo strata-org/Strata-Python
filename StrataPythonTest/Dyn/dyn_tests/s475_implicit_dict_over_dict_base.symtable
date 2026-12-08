@@ -1,0 +1,38 @@
+module top
+  A: local (assigned, referenced)
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  F: local (assigned, referenced)
+  G: local (assigned, referenced)
+  KeyError: global implicit (referenced)
+  M: local (assigned, referenced)
+  N: local (assigned, referenced)
+  S: local (assigned, referenced)
+  T: local (assigned, referenced)
+  V: local (assigned, referenced)
+  W: local (assigned, referenced)
+  c: local (assigned, referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class V
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+  class W
+  class M
+  class N
+  class A
+    x: local (assigned)
+  class S
+    __dict__: local (assigned)
+    __slots__: local (assigned)
+  class E
+  class F
+  class G
+  class T
+    __slots__: local (assigned)
+qualnames: A, E, F, G, M, N, S, T, V, V.__init__, W

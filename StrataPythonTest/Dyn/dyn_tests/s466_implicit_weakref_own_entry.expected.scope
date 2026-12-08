@@ -1,0 +1,6 @@
+module
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  a: local (assigned, referenced)
+  class A
+    __weakref__: local (assigned)

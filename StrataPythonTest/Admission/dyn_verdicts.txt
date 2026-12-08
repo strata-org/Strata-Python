@@ -824,6 +824,7 @@ s399_super_bind_empty_meta | reject | class-body, computed-base, dynamic-code, m
 s39_len_overflow | admit
 s40_len_index | admit
 s41_list_in_mutation | reject | slice, user-equality
+s424_del_implicit_weakref | reject | class-body, rigid-shapes, unmodelled-dunder
 s429_super_bind_empty_lookup | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s42_list_eq_mutation | reject | slice, user-equality
 s430_bases_write_errors | reject | frozen-class-graph, rigid-shapes, unmodelled-builtin, unmodelled-dunder
@@ -860,7 +861,22 @@ s458_bases_gap_long_chain | reject | computed-base, dynamic-code, frozen-class-g
 s459_bases_gap_readying_subclass | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s45_getattr_instance | reject | class-body, mro-bypass
 s460_bases_write_failed_sub_chain | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, nested-class, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s461_implicit_weakref_hidden | reject | class-body, unmodelled-dunder
+s462_implicit_weakref_hidden_write | reject | class-body, unmodelled-dunder
+s463_implicit_weakref_hidden_class | reject | class-body, unmodelled-dunder
+s464_implicit_dict_hidden | reject | class-body, rigid-shapes
+s465_implicit_weakref_hidden_super | reject | class-body, unmodelled-builtin, unmodelled-dunder
+s466_implicit_weakref_own_entry | reject | class-body, unmodelled-dunder
+s467_meta_plain_weakref | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder
+s468_meta_plain_dict | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes
+s469_mixin_meta_weakref_read | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder
 s46_super_class | reject | identity, unmodelled-builtin, unmodelled-dunder
+s470_mixin_meta_weakref_write | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder
+s471_mixin_meta_weakref_del | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder
+s472_meta_no_implicit_descr | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder
+s473_readying_weakref_read | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s474_failed_mro_dict_keys | reject | class-body, computed-base, dynamic-code, metaclass, nested-class, rebinding, rigid-shapes, unmodelled-builtin
+s475_implicit_dict_over_dict_base | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder
 s476_bases_write_mro_ctype | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, nested-class, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s477_bases_write_meta_and_slots | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder
 s478_bases_write_sub_moved | reject | frozen-class-graph, unmodelled-dunder

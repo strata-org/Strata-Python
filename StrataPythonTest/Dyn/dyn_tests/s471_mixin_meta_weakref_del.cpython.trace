@@ -1,0 +1,11 @@
+--- stdout 74
+AttributeError attribute '__weakref__' of 'Mixin' objects is not writable
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+Mixin = <class 'Mixin'>
+__doc__ = None
+__name__ = '__main__'

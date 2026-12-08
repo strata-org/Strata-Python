@@ -1,0 +1,13 @@
+module top
+  A: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  M: local (assigned, referenced)
+  Mixin: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Mixin
+  class M
+  class A
+    __weakref__: local (assigned)
+qualnames: A, M, Mixin

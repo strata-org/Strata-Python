@@ -1,0 +1,9 @@
+module top
+  A: local (assigned, referenced)
+  M: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    __weakref__: local (assigned)
+  class A
+qualnames: A, M

@@ -241,14 +241,6 @@ def lookupType [PyReads m V] (t : V) (name : String) : m (Option V) := do
   let some mro ← mroOf t | PyPure.gap "a lookup on a type that is not a class"
   lookupMro mro.toList name
 
-/-- A gap for `__dict__` and `__weakref__` when a user class is among the classes `mro`:
-`type.__new__` puts a descriptor for each in a user class's namespace, which the model doesn't
-hold, so a lookup that finds nothing else may still find them in CPython. -/
-def implicitDescrGap [PyReads m V] (name : String) (mro : Array V) : m Unit := do
-  if name == "__dict__" || name == "__weakref__" then
-    if ← mro.anyM fun c => return (← PyPure.immView c).isNone then
-      PyPure.gap s!"the {name} that a user class's namespace holds is not modelled yet"
-
 /-- The `tp_name` of the first class along the MRO of the class `cls` that a piece makes as a C
 type (`ClassData.cType`), if there is one: a subclass of a C type is made by the C type's
 `tp_new`. -/
@@ -659,6 +651,45 @@ def bestBase [PyReads m V] (bases : Array V) : m V := do
   match winner with
   | some (b, _) => pure b
   | none => PyPure.gap "a class without bases"
+
+/-- Whether the model can tell that `type.__new__` put no `name` descriptor, `__dict__` or
+`__weakref__`, into the namespace of the class object `c`.  It puts a `__dict__` only when `c`'s
+instances have a `__dict__` and the instances of `c`'s best base have none (CPython's `add_dict`),
+and a `__bases__` write keeps both facts, since its layout check refuses a new best base whose
+instances differ from the old best base's in having a `__dict__`.  A subclass of `type` gets no
+`__weakref__`, since `type`'s instances already take weak references; its solid base is `type`,
+because such a class can't have slots of its own. -/
+def noImplicitDescr [PyReads m V] (name : String) (c : V) : m Bool := do
+  if name == "__dict__" then
+    let some cd ← classData? c | return false
+    if !cd.instanceDict then return true
+    let b ← bestBase cd.bases
+    match ← classData? b with
+    | some bd => return bd.instanceDict
+    | none => match ← PyPure.immView b with
+      | some (.builtin t) => return t.info.instanceDict
+      | _ => return false
+  return (← PyPure.immView (← solidBaseOf c)) matches some (.builtin .type)
+
+/-- A gap for `__dict__` and `__weakref__` when a user class comes before the first class of `mro`
+whose namespace holds the name, or is in `mro` when none holds it, unless `noImplicitDescr` says
+that the class has no such descriptor: `type.__new__` may put a descriptor for each in a user
+class's namespace (for a class such as `class A: pass`), which the model doesn't hold, so CPython
+may find that descriptor first. -/
+def implicitDescrGap [PyReads m V] (name : String) (mro : Array V) : m Unit := do
+  if name == "__dict__" || name == "__weakref__" then
+    let k := PyPure.imm (m := m) (.str (.ofString name))
+    for c in mro do
+      if (← lookupOwnK c name k).isSome then return
+      if (← PyPure.immView c).isNone then
+        if !(← noImplicitDescr name c) then
+          PyPure.gap s!"the {name} that a user class's namespace holds is not modelled yet"
+
+/-- `implicitDescrGap` along the MRO of the class `cls`, which it reads only for `__dict__` and
+`__weakref__`. -/
+def implicitDescrGapOf [PyReads m V] (name : String) (cls : V) : m Unit := do
+  if name == "__dict__" || name == "__weakref__" then
+    implicitDescrGap name ((← mroOf cls).getD #[])
 
 /-- What a class's `tp_new` is: CPython's `slot_tp_new`, which calls the `__new__` that the MRO
 gives, decided at the class `decidedAt` of the class's chain of `tp_base`s (every class of the chain

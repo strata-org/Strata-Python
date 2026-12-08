@@ -1,0 +1,11 @@
+--- stdout 20
+False ReferenceType
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+Mixin = <class 'Mixin'>
+__doc__ = None
+__name__ = '__main__'

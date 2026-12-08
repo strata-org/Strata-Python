@@ -1,0 +1,13 @@
+--- stdout 146
+AttributeError type object 'M' has no attribute '__weakref__'
+AttributeError type object 'M' has no attribute '__weakref__'
+KeyError '__dict__'
+5
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

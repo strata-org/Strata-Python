@@ -173,7 +173,6 @@ gap_module_object_delattr | gap | an attribute write to the module dataclasses i
 gap_module_type_setattr | gap | an attribute write to the module dataclasses is not modelled yet
 gap_namedtuple_asdict_fields | gap | _asdict with _fields that are not a tuple is not modelled yet
 gap_namedtuple_base_eq | gap | a NamedTuple base check that could run user code is not modelled yet
-gap_namedtuple_dict | gap | the __dict__ that a user class's namespace holds is not modelled yet
 gap_namedtuple_functional | gap | the functional form of NamedTuple is not modelled yet
 gap_namedtuple_kwargs_not_str | gap | a call of a built-in with a keyword that is not a str is not modelled yet
 gap_namedtuple_meta_direct | gap | a NamedTuple namespace that is not a dict is not modelled yet
@@ -233,6 +232,7 @@ keyclass_str | agree
 namedtuple_accessors | agree
 namedtuple_basics | agree
 namedtuple_binding | agree
+namedtuple_dict | agree
 namedtuple_dup_base | agree
 namedtuple_make_iter | agree
 namedtuple_make_key | agree
