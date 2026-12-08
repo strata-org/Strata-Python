@@ -96,15 +96,20 @@ example (f g : Option Value) :
     Prim.stateWrite (σ := σ) (.classmethod f) (.classmethod g) = .classmethod f := rfl
 example (f g : Option Value) :
     Prim.stateWrite (σ := σ) (.staticmethod f) (.staticmethod g) = .staticmethod f := rfl
+example (b c : Option (SuperBinding Value)) :
+    Prim.stateWrite (σ := σ) (.super b) (.super c) = .super b := rfl
 
 -- Over a payload of another kind it is refused: a property's state over a tuple, a
--- `classmethod`'s over a class, a `staticmethod`'s over a `classmethod`.
+-- `classmethod`'s over a class, a `staticmethod`'s over a `classmethod`, a `super` object's over a
+-- `staticmethod`.
 example (a b c d : Value) (xs : Array Value) :
     Prim.stateWrite (σ := σ) (.property a b c d) (.tuple xs) = .tuple xs := rfl
 example (f : Option Value) (c : ClassObj) :
     Prim.stateWrite (σ := σ) (.classmethod f) (.cls c) = .cls c := rfl
 example (f g : Option Value) :
     Prim.stateWrite (σ := σ) (.staticmethod f) (.classmethod g) = .classmethod g := rfl
+example (b : Option (SuperBinding Value)) (f : Option Value) :
+    Prim.stateWrite (σ := σ) (.super b) (.staticmethod f) = .staticmethod f := rfl
 
 -- So the write keeps every tuple, while a constant write of a property does not: a payload writer
 -- refuses it.

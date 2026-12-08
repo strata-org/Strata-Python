@@ -1,0 +1,6 @@
+module
+  e: local (assigned, referenced)
+  super: global implicit (referenced)
+  RuntimeError: global implicit (referenced)
+  x: local (assigned, referenced)
+  print: global implicit (referenced)

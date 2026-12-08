@@ -1,0 +1,39 @@
+module top
+  A: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  Weird: local (assigned, referenced)
+  X: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  s: local (assigned, referenced)
+  super: global implicit (referenced)
+  w: local (assigned, referenced)
+  z: local (assigned)
+  class X
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class Y
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class Z
+  class Weird
+    __class__: local (assigned)
+    property: global implicit (referenced)
+    function __class__
+      Z: global implicit (referenced)
+      __class__: free (referenced)
+      int: global implicit (referenced)
+      print: global implicit (referenced)
+      s: global implicit (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+      z: global implicit (referenced)
+qualnames: A, A.f, Weird, Weird.__class__, X, X.f, Y, Y.f, Z

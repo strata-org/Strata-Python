@@ -1223,7 +1223,7 @@ test_super.TestSuper.test_subclass_no_override_working | agree
 test_super.TestSuper.test_super_argcount | gap | import of module re is not modelled yet
 test_super.TestSuper.test_super_argtype | gap | import of module re is not modelled yet
 test_super.TestSuper.test_super_in_class_methods_working | agree
-test_super.TestSuper.test_super_init_leaks | gap | super.__init__ with other arguments than its own is not modelled yet
+test_super.TestSuper.test_super_init_leaks | agree
 test_super.TestSuper.test_unbound_method_transfer_working | agree
 test_syntax.SyntaxTestCase.test_continuation_bad_indentation | gap | built-in exec is not modelled yet
 test_typechecks.TypeChecksTest.testIsInstanceActual | gap | the translator does not support generator expression

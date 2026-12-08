@@ -1772,7 +1772,7 @@ def newPayload : NewObj Value → Option PayloadData
   | .property a b c d => some (.property a b c d)
   | .classmethod f => some (.classmethod f)
   | .staticmethod f => some (.staticmethod f)
-  | .super t o s => some (.super t o s)
+  | .super b => some (.super b)
   | .opaque t st => some (.opaque t st)
   | .member o n i => some (.member o n i)
   | .mappingProxy d o => some (.mappingProxy d o)
@@ -1807,7 +1807,7 @@ def viewOf : PayloadData → ObjView Value
   | .property a b c d => .property a b c d
   | .classmethod f => .classmethod f
   | .staticmethod f => .staticmethod f
-  | .super t o s => .super t o s
+  | .super b => .super b
   | .opaque t st => .opaque t st
   | .member o n i => .member o n i
   | .mappingProxy d o => .mappingProxy d o
@@ -1954,25 +1954,25 @@ def funcSetAnnotations (f : Value) (a : Option Value) : PyM σ .writes true Unit
   | _ => PyM.failure "a function that is not an object"
 
 /-- The payload `p` with the state `s` written, where `p` is a property, `classmethod`,
-`staticmethod` or cell object and `s` is of its kind; `p` as it is otherwise, so that the write keeps every other
-payload, whatever the world it runs on. -/
+`staticmethod`, `super` object or cell object and `s` is of its kind; `p` as it is otherwise, so
+that the write keeps every other payload, whatever the world it runs on. -/
 def stateWrite (s : NewObj Value) (p : ObjPayload σ) : ObjPayload σ :=
   match p, s with
   | .property .., .property a b c d => .property a b c d
   | .classmethod _, .classmethod f => .classmethod f
   | .staticmethod _, .staticmethod f => .staticmethod f
   | .cell _, .cell c => .cell c
+  | .super _, .super b => .super b
   | p, _ => p
 
-/-- Set the state of the property, `classmethod`, `staticmethod` or cell object `v` to `s`, of the
-same kind;
-a model invariant (`PyM.failure`) for any other kind. -/
+/-- Set the state of the property, `classmethod`, `staticmethod`, `super` object or cell object
+`v` to `s`, of the same kind; a model invariant (`PyM.failure`) for any other kind. -/
 def stateSet (v : Value) (s : NewObj Value) : PyM σ .writes true Unit := do
   let .obj id := v | PyM.failure "an object's state for a value that is not an object"
   let some o ← (objGet id).lift (by decide) | PyM.failure s!"object {id} does not exist"
   match o.payload, s with
   | .property .., .property .. | .classmethod _, .classmethod _
-  | .staticmethod _, .staticmethod _ | .cell _, .cell _ =>
+  | .staticmethod _, .staticmethod _ | .cell _, .cell _ | .super _, .super _ =>
     modifyPayload id (stateWrite s) (by
       intro p l hl
       unfold stateWrite at hl

@@ -575,6 +575,8 @@ def isDataDescr [PyReads m V] (d : V) : m Bool := do
   | some _ => pure false
   | none => match ← PyReads.objView d with
     | some (.property ..) | some (.member ..) => pure true
+    -- `super` has no `tp_descr_set`.
+    | some (.super _) => pure false
     | some .inst =>
       let t ← PyReads.classOf d
       return (← lookupType t "__set__").isSome || (← lookupType t "__delete__").isSome
@@ -589,6 +591,8 @@ def hasGet [PyReads m V] (d : V) : m Bool := do
   | none => match ← PyReads.objView d with
     | some (.func ..) | some (.classmethod _) | some (.staticmethod _) | some (.property ..)
     | some (.member ..) => pure true
+    -- `super`'s `tp_descr_get`, whether `__init__` has bound the object or not.
+    | some (.super _) => pure true
     | some (.native nf) =>
       pure (nf.kind == .wrapperDescriptor || nf.kind == .methodDescriptor || nf.kind == .function)
     | some .inst => return (← lookupType (← PyReads.classOf d) "__get__").isSome
@@ -597,8 +601,9 @@ def hasGet [PyReads m V] (d : V) : m Bool := do
 /-- Whether binding `d`, an entry found on a metaclass, runs Python code, as CPython's
 `lookup_maybe_method` binds it: true for a property, an object whose class has `__get__`, a
 classmethod whose callable binds in one of these ways (`cm_descr_get` binds through the callable's
-own `__get__`), and `type.__doc__` and `type.__annotations__`, which bind a class's own `__doc__` and
-`__annotations__` by their `__get__`; true also when the fuel `n` runs out. -/
+own `__get__`), `type.__doc__` and `type.__annotations__`, which bind a class's own `__doc__` and
+`__annotations__` by their `__get__`, and an empty
+`super` object, whose binding runs `supercheck`; true also when the fuel `n` runs out. -/
 def bindCallsCodeN [PyReads m V] : Nat → V → m Bool
   | 0, _ => pure true
   | n + 1, d => do
@@ -610,6 +615,10 @@ def bindCallsCodeN [PyReads m V] : Nat → V → m Bool
       | some (.property ..) => pure true
       | some .inst => return (← lookupType (← PyReads.classOf d) "__get__").isSome
       | some (.classmethod (some f)) => bindCallsCodeN n f
+      -- `super_descr_get` of an object that `__init__` hasn't bound runs `supercheck`, whose
+      -- `__class__` lookup may run code; a bound one gives itself.
+      | some (.super none) => pure true
+      | some (.super (some _)) => pure false
       | _ => pure false
 
 /-- CPython's `descr_check`: `TypeError` unless `obj` is an instance of the class `owner` of the
@@ -812,10 +821,11 @@ def isOwnSlot [PyReads m V] (name : String) (f t : V) : m Bool := do
 
 /-! ### What a class call computes with no request
 
-On a built-in type, the lookups and checks of a class call before its `__new__` runs, and the
-lookup of `__init__` on a result whose class is a built-in type, make no request: a built-in type's
-table and MRO are constants.  `newPlanOf` and `initPlanOf` (Dom.lean) give their answers; an
-instance that knows them (`PyCalls.typePlan?`) takes `typeCallFast` in place of `typeCallSlow`. -/
+On a built-in type that `typeCallPlanned` admits, the lookups and checks of a class call before
+its `__new__` runs, and the lookup of `__init__` on a result whose class is a built-in type, make
+no request: a built-in type's table and MRO are constants.  `newPlanOf` and `initPlanOf` (Dom.lean)
+give their answers; an instance that knows them (`PyCalls.typePlan?`) takes `typeCallFast` in place
+of `typeCallSlow`. -/
 
 /-- The value of `r`, or a gap with its message. -/
 def exceptOrGap [PyPure m V] {α : Type} : Except String α → m α
@@ -893,10 +903,25 @@ def initCall [PyCalls m V] (call : V → V → V → m V) (descrGet : V → Opti
     raiseBuiltin "TypeError" s!"__init__() should return None, not '{← typeName r}'"
   return obj
 
+/-- Whether `v` is the built-in type `super`. -/
+def isSuperClass [PyPure m V] (v : V) : m Bool := do
+  return (← PyPure.immView v) matches some (.builtin .super)
+
+/-- **CPython 3.12's `super_vectorcall`**, a direct call of the built-in `super` with the arguments
+`xs`: its checks of the arguments, in its order, with messages that differ from `super_init`'s:
+keywords, more than 2 arguments, then an argument 1 that is not a type. -/
+def superVectorcallCheck [PyReads m V] (xs : Array V) (kwargs : V) : m Unit := do
+  if (← PyReads.dictLen kwargs) > 0 then raiseBuiltin "TypeError" "super() takes no keyword arguments"
+  if xs.size > 2 then raiseBuiltin "TypeError" s!"super() expected at most 2 arguments, got {xs.size}"
+  if let some t := xs[0]? then
+    if !(← isType t) then
+      raiseBuiltin "TypeError" s!"super() argument 1 must be a type, not {← typeName t}"
+
 /-- **A call of the class `cls`**, with `call` and `descrGet` for the calls and bindings that it
 makes (`typeCallN` gives `callN n` and `descrGetN n`): with `viaMeta`, a metaclass's own
 `__call__` if it has one; then, as `type.__call__` (`type_call`), `type(x)`'s one-argument form,
-else `__new__`, then `__init__` if the result is an instance of `cls`.  `typeCallN` takes it
+else, after the checks of a direct call of `super` (`superVectorcallCheck`), `__new__`, then
+`__init__` if the result is an instance of `cls`.  `typeCallN` takes it
 unless the record knows the call (`PyCalls.typePlan?`); at every record of the rule monad whose
 reads are the rule monad's, `typeCallFast` with that plan is proved equal to it (`typeCallFast_eq`,
 `typeCallN_eq`, `TypePlanCorrect.lean`). -/
@@ -912,11 +937,14 @@ def typeCallSlow [PyCalls m V] (call : V → V → V → m V) (descrGet : V → 
         return ← call g args kwargs
     let some (.tuple xs) ← PyPure.immView args | PyPure.gap "an args value that is not a tuple"
     if (← PyPure.immView cls) matches some (.builtin .type) then
-      -- `type_vectorcall`: one argument and keywords is its own error.
+      -- `type_call`'s one-argument form; with keywords, a direct call (`type_vectorcall`) has its
+      -- own error.
       if let #[x] := xs then
         if (← PyReads.dictLen kwargs) == 0 then return ← PyReads.classOf x
-        raiseBuiltin "TypeError" "type() takes no keyword arguments"
+        if viaMeta then raiseBuiltin "TypeError" "type() takes no keyword arguments"
       if xs.size != 3 then raiseBuiltin "TypeError" "type() takes 1 or 3 arguments"
+    if viaMeta && (← isSuperClass cls) then
+      superVectorcallCheck xs kwargs
     let some new ← lookupType cls "__new__" |
       PyPure.gap s!"a class without __new__"
     metaGetattributeCheck cls
@@ -1112,6 +1140,13 @@ def descrGetN [PyCalls m V] : Nat → V → Option V → V → m V
         -- `slot_tp_descr_get` calls `__get__` as it is, with the descriptor first.
         | some g => callN n g (PyPure.imm (m := m) (.tuple #[d, obj, type])) (← PyPure.allocDict)
         | none => pure d
+      -- `super_descr_get`: a bound object, or one read with no object or with `None`, is itself.
+      | some (.super (some _)) => pure d
+      | some (.super none) =>
+        if noObj || (← PyPure.immView obj) matches some .none then pure d
+        -- CPython runs `supercheck` with a `NULL` type, whose `__class__` lookup may run code, and
+        -- then raises `TypeError`.
+        else PyPure.gap "binding an empty super object is not modelled yet"
       | _ => pure d
 end
 

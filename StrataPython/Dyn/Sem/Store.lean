@@ -235,6 +235,15 @@ inductive ModuleKind (V : Type) where
   | made (attrs : Array (String × V))
   deriving Repr, Inhabited
 
+/-- What a `super` object is bound to: its type argument `thisType`, its object `obj`, and its start
+type `start`, whose MRO it searches after `thisType` (CPython's `type`, `obj` and `obj_type`, which
+`super.__init__` sets: the first two from its arguments, `start` from `supercheck`). -/
+structure SuperBinding (V : Type) where
+  thisType : V
+  obj : V
+  start : V
+  deriving Repr, Inhabited
+
 /-- A module object: its name, whether reads of some names and every write gap, and its kind. -/
 structure ModuleObj where
   name : String
@@ -275,8 +284,8 @@ inductive PayloadG (F : Type) where
   | classmethod (f : Option Value)
   /-- A `staticmethod` with its callable; `none` until `__init__` sets it. -/
   | staticmethod (f : Option Value)
-  /-- A `super` object: its type argument, its object, and its start type (`ObjView.super`). -/
-  | super (thisType obj start : Value)
+  /-- A `super` object with its binding; `none` until `__init__` sets it (CPython's `NULL`s). -/
+  | super (b : Option (SuperBinding Value))
   /-- An object without a dict, whose state the semantics doesn't model yet. -/
   | opaque (tag : String) (state : Array Value)
   /-- The descriptor of slot `index` of the class `owner`. -/
@@ -355,7 +364,7 @@ def PayloadG.lift {F : Type} : PayloadData → PayloadG F
   | .property a b c d => .property a b c d
   | .classmethod f => .classmethod f
   | .staticmethod f => .staticmethod f
-  | .super t o s => .super t o s
+  | .super b => .super b
   | .opaque t s => .opaque t s
   | .member o n i => .member o n i
   | .mappingProxy d o => .mappingProxy d o
@@ -383,7 +392,7 @@ def PayloadG.data? {F : Type} : PayloadG F → Option PayloadData
   | .property a b c d => some (.property a b c d)
   | .classmethod f => some (.classmethod f)
   | .staticmethod f => some (.staticmethod f)
-  | .super t o s => some (.super t o s)
+  | .super b => some (.super b)
   | .opaque t s => some (.opaque t s)
   | .member o n i => some (.member o n i)
   | .mappingProxy d o => some (.mappingProxy d o)

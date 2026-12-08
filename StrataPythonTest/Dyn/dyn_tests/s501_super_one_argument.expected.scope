@@ -1,0 +1,6 @@
+module
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  super: global implicit (referenced)
+  class A

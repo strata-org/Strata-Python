@@ -1,0 +1,911 @@
+module s397_super_init_messages {
+  func @|s397_super_init_messages.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s397_super_init_messages")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.X.<body>|, "<body>", "s397_super_init_messages")
+      %str.1 : py.Value = py.strLit("X")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %X.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %X.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "X")
+      %set.2 : base.Unit = base.refSet[py.Value](%X.cell.0, %X.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.A.<body>|, "<body>", "s397_super_init_messages")
+      %str.2 : py.Value = py.strLit("A")
+      %X.1 : py.Value = py.loadGlobal("s397_super_init_messages", "X") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %X.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "A")
+      %set.3 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.MS.<body>|, "<body>", "s397_super_init_messages")
+      %str.3 : py.Value = py.strLit("MS")
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %super.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %MS.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %MS.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "MS")
+      %set.4 : base.Unit = base.refSet[py.Value](%MS.cell.0, %MS.0)
+      %clo.3 : py.Value = py.mkClosure[[]](@s397_super_init_messages.attempt, "attempt", "s397_super_init_messages")
+      %attempt.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "attempt")
+      %set.5 : base.Unit = base.refSet[py.Value](%attempt.cell.0, %clo.3)
+      %A.1 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%A.1, %tuple.3, %kwargs.3) ^propagate.0()
+      %a.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "a")
+      %set.6 : base.Unit = base.refSet[py.Value](%a.cell.0, %call.0)
+      %super.1 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %A.2 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%A.2, %a.0)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%super.1, %tuple.4, %kwargs.4) ^propagate.0()
+      %s.cell.0 : base.Ref(py.Value) = py.globalCell("s397_super_init_messages", "s")
+      %set.7 : base.Unit = base.refSet[py.Value](%s.cell.0, %call.1)
+      %attempt.0 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.4 : py.Value = py.strLit("call, keyword")
+      %clo.4 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>|, "<lambda>", "s397_super_init_messages")
+      %tuple.5 : py.Value = py.mkTuple(%str.4, %clo.4)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%attempt.0, %tuple.5, %kwargs.5) ^propagate.0()
+      %attempt.1 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.5 : py.Value = py.strLit("call, three")
+      %clo.5 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.1|, "<lambda>", "s397_super_init_messages")
+      %tuple.6 : py.Value = py.mkTuple(%str.5, %clo.5)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%attempt.1, %tuple.6, %kwargs.6) ^propagate.0()
+      %attempt.2 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.6 : py.Value = py.strLit("call, not a type")
+      %clo.6 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.2|, "<lambda>", "s397_super_init_messages")
+      %tuple.7 : py.Value = py.mkTuple(%str.6, %clo.6)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%attempt.2, %tuple.7, %kwargs.7) ^propagate.0()
+      %attempt.3 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.7 : py.Value = py.strLit("call, None")
+      %clo.7 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.3|, "<lambda>", "s397_super_init_messages")
+      %tuple.8 : py.Value = py.mkTuple(%str.7, %clo.7)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%attempt.3, %tuple.8, %kwargs.8) ^propagate.0()
+      %attempt.4 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.8 : py.Value = py.strLit("call, bad object")
+      %clo.8 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.4|, "<lambda>", "s397_super_init_messages")
+      %tuple.9 : py.Value = py.mkTuple(%str.8, %clo.8)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%attempt.4, %tuple.9, %kwargs.9) ^propagate.0()
+      %attempt.5 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.9 : py.Value = py.strLit("call, keyword before count")
+      %clo.9 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.5|, "<lambda>", "s397_super_init_messages")
+      %tuple.10 : py.Value = py.mkTuple(%str.9, %clo.9)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.7 : py.Value = py.call(%attempt.5, %tuple.10, %kwargs.10) ^propagate.0()
+      %attempt.6 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.10 : py.Value = py.strLit("call, keyword before type")
+      %clo.10 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.6|, "<lambda>", "s397_super_init_messages")
+      %tuple.11 : py.Value = py.mkTuple(%str.10, %clo.10)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%attempt.6, %tuple.11, %kwargs.11) ^propagate.0()
+      %attempt.7 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.11 : py.Value = py.strLit("key function, not a type")
+      %clo.11 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.7|, "<lambda>", "s397_super_init_messages")
+      %tuple.12 : py.Value = py.mkTuple(%str.11, %clo.11)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %call.9 : py.Value = py.call(%attempt.7, %tuple.12, %kwargs.12) ^propagate.0()
+      %attempt.8 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.12 : py.Value = py.strLit("key function, None")
+      %clo.12 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.8|, "<lambda>", "s397_super_init_messages")
+      %tuple.13 : py.Value = py.mkTuple(%str.12, %clo.12)
+      %kwargs.13 : py.Value = py.mkKwargs
+      %call.10 : py.Value = py.call(%attempt.8, %tuple.13, %kwargs.13) ^propagate.0()
+      %attempt.9 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.13 : py.Value = py.strLit("super.__call__, not a type")
+      %clo.13 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.9|, "<lambda>", "s397_super_init_messages")
+      %tuple.14 : py.Value = py.mkTuple(%str.13, %clo.13)
+      %kwargs.14 : py.Value = py.mkKwargs
+      %call.11 : py.Value = py.call(%attempt.9, %tuple.14, %kwargs.14) ^propagate.0()
+      %attempt.10 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.14 : py.Value = py.strLit("init, keyword")
+      %clo.14 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.10|, "<lambda>", "s397_super_init_messages")
+      %tuple.15 : py.Value = py.mkTuple(%str.14, %clo.14)
+      %kwargs.15 : py.Value = py.mkKwargs
+      %call.12 : py.Value = py.call(%attempt.10, %tuple.15, %kwargs.15) ^propagate.0()
+      %attempt.11 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.15 : py.Value = py.strLit("init, three")
+      %clo.15 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.11|, "<lambda>", "s397_super_init_messages")
+      %tuple.16 : py.Value = py.mkTuple(%str.15, %clo.15)
+      %kwargs.16 : py.Value = py.mkKwargs
+      %call.13 : py.Value = py.call(%attempt.11, %tuple.16, %kwargs.16) ^propagate.0()
+      %attempt.12 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.16 : py.Value = py.strLit("init, not a type")
+      %clo.16 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.12|, "<lambda>", "s397_super_init_messages")
+      %tuple.17 : py.Value = py.mkTuple(%str.16, %clo.16)
+      %kwargs.17 : py.Value = py.mkKwargs
+      %call.14 : py.Value = py.call(%attempt.12, %tuple.17, %kwargs.17) ^propagate.0()
+      %attempt.13 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.17 : py.Value = py.strLit("init, None")
+      %clo.17 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.13|, "<lambda>", "s397_super_init_messages")
+      %tuple.18 : py.Value = py.mkTuple(%str.17, %clo.17)
+      %kwargs.18 : py.Value = py.mkKwargs
+      %call.15 : py.Value = py.call(%attempt.13, %tuple.18, %kwargs.18) ^propagate.0()
+      %attempt.14 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.18 : py.Value = py.strLit("init, bad object")
+      %clo.18 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.14|, "<lambda>", "s397_super_init_messages")
+      %tuple.19 : py.Value = py.mkTuple(%str.18, %clo.18)
+      %kwargs.19 : py.Value = py.mkKwargs
+      %call.16 : py.Value = py.call(%attempt.14, %tuple.19, %kwargs.19) ^propagate.0()
+      %attempt.15 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.19 : py.Value = py.strLit("subclass, keyword")
+      %clo.19 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.15|, "<lambda>", "s397_super_init_messages")
+      %tuple.20 : py.Value = py.mkTuple(%str.19, %clo.19)
+      %kwargs.20 : py.Value = py.mkKwargs
+      %call.17 : py.Value = py.call(%attempt.15, %tuple.20, %kwargs.20) ^propagate.0()
+      %attempt.16 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.20 : py.Value = py.strLit("subclass, three")
+      %clo.20 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.16|, "<lambda>", "s397_super_init_messages")
+      %tuple.21 : py.Value = py.mkTuple(%str.20, %clo.20)
+      %kwargs.21 : py.Value = py.mkKwargs
+      %call.18 : py.Value = py.call(%attempt.16, %tuple.21, %kwargs.21) ^propagate.0()
+      %attempt.17 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.21 : py.Value = py.strLit("subclass, not a type")
+      %clo.21 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.17|, "<lambda>", "s397_super_init_messages")
+      %tuple.22 : py.Value = py.mkTuple(%str.21, %clo.21)
+      %kwargs.22 : py.Value = py.mkKwargs
+      %call.19 : py.Value = py.call(%attempt.17, %tuple.22, %kwargs.22) ^propagate.0()
+      %attempt.18 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.22 : py.Value = py.strLit("subclass, bad object")
+      %clo.22 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.18|, "<lambda>", "s397_super_init_messages")
+      %tuple.23 : py.Value = py.mkTuple(%str.22, %clo.22)
+      %kwargs.23 : py.Value = py.mkKwargs
+      %call.20 : py.Value = py.call(%attempt.18, %tuple.23, %kwargs.23) ^propagate.0()
+      %attempt.19 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.23 : py.Value = py.strLit("subclass, None")
+      %clo.23 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.19|, "<lambda>", "s397_super_init_messages")
+      %tuple.24 : py.Value = py.mkTuple(%str.23, %clo.23)
+      %kwargs.24 : py.Value = py.mkKwargs
+      %call.21 : py.Value = py.call(%attempt.19, %tuple.24, %kwargs.24) ^propagate.0()
+      %attempt.20 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.24 : py.Value = py.strLit("type call, three")
+      %clo.24 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.20|, "<lambda>", "s397_super_init_messages")
+      %tuple.25 : py.Value = py.mkTuple(%str.24, %clo.24)
+      %kwargs.25 : py.Value = py.mkKwargs
+      %call.22 : py.Value = py.call(%attempt.20, %tuple.25, %kwargs.25) ^propagate.0()
+      %attempt.21 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.25 : py.Value = py.strLit("type call, not a type")
+      %clo.25 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.21|, "<lambda>", "s397_super_init_messages")
+      %tuple.26 : py.Value = py.mkTuple(%str.25, %clo.25)
+      %kwargs.26 : py.Value = py.mkKwargs
+      %call.23 : py.Value = py.call(%attempt.21, %tuple.26, %kwargs.26) ^propagate.0()
+      %attempt.22 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.26 : py.Value = py.strLit("type call, None")
+      %clo.26 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.22|, "<lambda>", "s397_super_init_messages")
+      %tuple.27 : py.Value = py.mkTuple(%str.26, %clo.26)
+      %kwargs.27 : py.Value = py.mkKwargs
+      %call.24 : py.Value = py.call(%attempt.22, %tuple.27, %kwargs.27) ^propagate.0()
+      %attempt.23 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.27 : py.Value = py.strLit("type of one with a keyword, direct")
+      %clo.27 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.23|, "<lambda>", "s397_super_init_messages")
+      %tuple.28 : py.Value = py.mkTuple(%str.27, %clo.27)
+      %kwargs.28 : py.Value = py.mkKwargs
+      %call.25 : py.Value = py.call(%attempt.23, %tuple.28, %kwargs.28) ^propagate.0()
+      %attempt.24 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.28 : py.Value = py.strLit("type of one with a keyword, type call")
+      %clo.28 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.24|, "<lambda>", "s397_super_init_messages")
+      %tuple.29 : py.Value = py.mkTuple(%str.28, %clo.28)
+      %kwargs.29 : py.Value = py.mkKwargs
+      %call.26 : py.Value = py.call(%attempt.24, %tuple.29, %kwargs.29) ^propagate.0()
+      %attempt.25 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.29 : py.Value = py.strLit("type of one, type call")
+      %clo.29 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.25|, "<lambda>", "s397_super_init_messages")
+      %tuple.30 : py.Value = py.mkTuple(%str.29, %clo.29)
+      %kwargs.30 : py.Value = py.mkKwargs
+      %call.27 : py.Value = py.call(%attempt.25, %tuple.30, %kwargs.30) ^propagate.0()
+      %attempt.26 : py.Value = py.loadGlobal("s397_super_init_messages", "attempt") ^propagate.0()
+      %str.30 : py.Value = py.strLit("type of two, type call")
+      %clo.30 : py.Value = py.mkClosure[[]](@|s397_super_init_messages.<lambda>.26|, "<lambda>", "s397_super_init_messages")
+      %tuple.31 : py.Value = py.mkTuple(%str.30, %clo.30)
+      %kwargs.31 : py.Value = py.mkKwargs
+      %call.28 : py.Value = py.call(%attempt.26, %tuple.31, %kwargs.31) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.X.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s397_super_init_messages", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("X")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["X"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s397_super_init_messages", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.MS.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["super"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s397_super_init_messages", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MS")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s397_super_init_messages.attempt(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %label.0 : py.Value = py.undef("label")
+      %label.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%label.0)
+      %g.0 : py.Value = py.undef("g")
+      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %label.1 : py.Value = py.undef("label")
+      %g.1 : py.Value = py.undef("g")
+      %defaults.0 : py.Value = py.mkTuple(%label.1, %g.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "attempt", 0, 2, false, false, "label", "g") ^propagate.0()
+      %label.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%label.cell.0, %label.2)
+      %g.2 : py.Value = py.tupleGet(%bound.0, 1)
+      %set.1 : base.Unit = base.refSet[py.Value](%g.cell.0, %g.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s397_super_init_messages", "print") ^catch.0()
+      %label.3 : py.Value = base.refGet[py.Value](%label.cell.0)
+      %label.4 : py.Value = py.requireDefined(%label.3, "label", "UnboundLocalError", "cannot access local variable 'label' where it is not associated with a value") ^catch.0()
+      %g.3 : py.Value = base.refGet[py.Value](%g.cell.0)
+      %g.4 : py.Value = py.requireDefined(%g.3, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%g.4, %tuple.0, %kwargs.1) ^catch.0()
+      %tuple.1 : py.Value = py.mkTuple(%label.4, %call.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.2) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %TypeError.0 : py.Value = py.loadGlobal("s397_super_init_messages", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.1 : py.Value = py.loadGlobal("s397_super_init_messages", "print") ^clear.0()
+      %label.5 : py.Value = base.refGet[py.Value](%label.cell.0)
+      %label.6 : py.Value = py.requireDefined(%label.5, "label", "UnboundLocalError", "cannot access local variable 'label' where it is not associated with a value") ^clear.0()
+      %str.0 : py.Value = py.strLit("TypeError")
+      %e.4 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%label.6, %str.0, %e.6)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.1, %tuple.2, %kwargs.3) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.7 : py.Value = py.undef("e")
+      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.7)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.8)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|s397_super_init_messages.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %a.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.0 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.0)
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.1|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %a.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.2|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%int.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.3|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%none.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.4|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.5|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %a.0, %int.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.1 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.1)
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.6|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%int.0, %a.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.1 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.1)
+      %call.0 : py.Value = py.call(%super.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.7|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %sorted.0 : py.Value = py.loadGlobal("s397_super_init_messages", "sorted") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %int.1 : py.Value = py.intLit(6)
+      %list.0 : py.Value = py.mkList(%int.0, %int.1)
+      %tuple.0 : py.Value = py.mkTuple(%list.0)
+      %str.0 : py.Value = py.strLit("key")
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %super.0)
+      %call.0 : py.Value = py.call(%sorted.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.8|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %sorted.0 : py.Value = py.loadGlobal("s397_super_init_messages", "sorted") ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %list.0 : py.Value = py.mkList(%none.0)
+      %tuple.0 : py.Value = py.mkTuple(%list.0)
+      %str.0 : py.Value = py.strLit("key")
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %super.0)
+      %call.0 : py.Value = py.call(%sorted.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.9|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%super.0, "__call__") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%int.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.10|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %__init__.0 : py.Value = py.attr(%super.0, "__init__") ^propagate.0()
+      %s.0 : py.Value = py.loadGlobal("s397_super_init_messages", "s") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%s.0, %A.0, %a.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.0 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.0)
+      %call.0 : py.Value = py.call(%__init__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.11|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %__init__.0 : py.Value = py.attr(%super.0, "__init__") ^propagate.0()
+      %s.0 : py.Value = py.loadGlobal("s397_super_init_messages", "s") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%s.0, %A.0, %a.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__init__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.12|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %__init__.0 : py.Value = py.attr(%super.0, "__init__") ^propagate.0()
+      %s.0 : py.Value = py.loadGlobal("s397_super_init_messages", "s") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%s.0, %int.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__init__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.13|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %__init__.0 : py.Value = py.attr(%super.0, "__init__") ^propagate.0()
+      %s.0 : py.Value = py.loadGlobal("s397_super_init_messages", "s") ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%s.0, %none.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__init__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.14|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %__init__.0 : py.Value = py.attr(%super.0, "__init__") ^propagate.0()
+      %s.0 : py.Value = py.loadGlobal("s397_super_init_messages", "s") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%s.0, %A.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__init__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.15|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %MS.0 : py.Value = py.loadGlobal("s397_super_init_messages", "MS") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %a.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.0 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.0)
+      %call.0 : py.Value = py.call(%MS.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.16|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %MS.0 : py.Value = py.loadGlobal("s397_super_init_messages", "MS") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %a.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%MS.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.17|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %MS.0 : py.Value = py.loadGlobal("s397_super_init_messages", "MS") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%int.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%MS.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.18|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %MS.0 : py.Value = py.loadGlobal("s397_super_init_messages", "MS") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%A.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%MS.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.19|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %MS.0 : py.Value = py.loadGlobal("s397_super_init_messages", "MS") ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%none.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%MS.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.20|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%type.0, "__call__") ^propagate.0()
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %A.0 : py.Value = py.loadGlobal("s397_super_init_messages", "A") ^propagate.0()
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%super.0, %A.0, %a.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.21|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%type.0, "__call__") ^propagate.0()
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%super.0, %int.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.22|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%type.0, "__call__") ^propagate.0()
+      %super.0 : py.Value = py.loadGlobal("s397_super_init_messages", "super") ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %a.0 : py.Value = py.loadGlobal("s397_super_init_messages", "a") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%super.0, %none.0, %a.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.23|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%int.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.1 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.1)
+      %call.0 : py.Value = py.call(%type.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.24|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%type.0, "__call__") ^propagate.0()
+      %type.1 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%type.1, %int.0)
+      %str.0 : py.Value = py.strLit("x")
+      %int.1 : py.Value = py.intLit(1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.0, %int.1)
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.25|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%type.0, "__call__") ^propagate.0()
+      %type.1 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %int.0 : py.Value = py.intLit(5)
+      %tuple.0 : py.Value = py.mkTuple(%type.1, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s397_super_init_messages.<lambda>.26|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %__call__.0 : py.Value = py.attr(%type.0, "__call__") ^propagate.0()
+      %type.1 : py.Value = py.loadGlobal("s397_super_init_messages", "type") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %int.1 : py.Value = py.intLit(2)
+      %tuple.0 : py.Value = py.mkTuple(%type.1, %int.0, %int.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%__call__.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

@@ -124,7 +124,7 @@ def typeGetAttr [PyCalls m V] (cls : V) (name : String) : m V := do
     raiseAttr cls name s!"type object '{← classTpName cls}' has no attribute '{name}'"
 
 /-- `super_getattro`: the attribute `name` from the classes after `thisType` in the MRO of the
-start type `start`, which the `super` object keeps from its creation (`superNew`). -/
+start type `start`, which `super.__init__` stores with the binding (`superInit`). -/
 def superGetAttr [PyCalls m V] (sup thisType obj start : V) (name : String) : m V := do
   -- `super_getattro` doesn't look `__class__` up in the MRO: it is the `super` object's own.
   if name == "__class__" then return ← genericGetAttr sup (← PyReads.classOf sup) name
@@ -188,7 +188,9 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
       if (← wrapsCopyWaits f) && !held then
         PyPure.gap s!"the {name} of a classmethod or staticmethod of a function is not modelled yet"
     genericGetAttr v (← PyReads.classOf v) name
-  | some (.super thisType obj start) => superGetAttr v thisType obj start name
+  -- `super_getattro` of an object that `__init__` hasn't bound is the generic lookup.
+  | some (.super none) => genericGetAttr v (← PyReads.classOf v) name
+  | some (.super (some b)) => superGetAttr v b.thisType b.obj b.start name
   | some (.module mod gapped _ kind) =>
     -- `module_getattro` is the generic lookup first, which finds the module type's attributes.
     if (← lookupType (← PyReads.classOf v) name).isSome then

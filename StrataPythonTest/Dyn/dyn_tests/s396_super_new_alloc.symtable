@@ -1,0 +1,95 @@
+module top
+  A: local (assigned, referenced)
+  D: local (assigned)
+  E: local (assigned)
+  MS: local (assigned)
+  X: local (assigned, referenced)
+  a: local (assigned, referenced)
+  attempt: local (assigned, referenced)
+  e: local (assigned, referenced)
+  s: local (assigned, referenced)
+  sup: local (assigned)
+  super: global implicit (referenced)
+  t: local (assigned)
+  class X
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class MS
+  function attempt
+    AttributeError: global implicit (referenced)
+    TypeError: global implicit (referenced)
+    e: local (assigned, referenced)
+    g: local (parameter, referenced)
+    label: local (parameter, referenced)
+    print: global implicit (referenced)
+  function lambda
+    A: global implicit (referenced)
+    __class__: global implicit (referenced)
+    a: global implicit (referenced)
+    super: global implicit (referenced)
+  function lambda
+    A: global implicit (referenced)
+    __class__: global implicit (referenced)
+    super: global implicit (referenced)
+    type: global implicit (referenced)
+  function lambda
+    __class__: global implicit (referenced)
+    super: global implicit (referenced)
+    type: global implicit (referenced)
+  function lambda
+    __class__: global implicit (referenced)
+    super: global implicit (referenced)
+    type: global implicit (referenced)
+  function lambda
+    e: global implicit (referenced)
+  function lambda
+    callable: global implicit (referenced)
+    e: global implicit (referenced)
+  class D
+    e: global implicit (referenced)
+    s: local (assigned)
+  function lambda
+    D: global implicit (referenced)
+    e: global implicit (referenced)
+  class E
+    classmethod: global implicit (referenced)
+    m: local (assigned)
+    s: local (assigned)
+    sup: global implicit (referenced)
+  function lambda
+    E: global implicit (referenced)
+    sup: global implicit (referenced)
+  function lambda
+    E: global implicit (referenced)
+    sup: global implicit (referenced)
+  function lambda
+    e: global implicit (referenced)
+  function lambda
+    s: global implicit (referenced)
+  function lambda
+    X: global implicit (referenced)
+    __class__: global implicit (referenced)
+    super: global implicit (referenced)
+    t: global implicit (referenced)
+  function lambda
+    t: global implicit (referenced)
+  function lambda
+    MS: global implicit (referenced)
+  function lambda
+    A: global implicit (referenced)
+    MS: global implicit (referenced)
+    a: global implicit (referenced)
+  function lambda
+    __class__: global implicit (referenced)
+    int: global implicit (referenced)
+    super: global implicit (referenced)
+  function lambda
+    __class__: global implicit (referenced)
+    bool: global implicit (referenced)
+    super: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, A, A.f, D, E, MS, X, X.f, attempt

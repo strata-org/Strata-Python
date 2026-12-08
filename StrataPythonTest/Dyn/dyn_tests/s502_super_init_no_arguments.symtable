@@ -1,0 +1,7 @@
+module top
+  RuntimeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  x: local (assigned, referenced)
+qualnames: 

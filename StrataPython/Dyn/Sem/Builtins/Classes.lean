@@ -676,50 +676,50 @@ def superStartOf [PyReads m V] (thisType obj : V) : m (Option V) := do
   if ← isSubtypeChain c thisType then return some c
   return none
 
-/-- **`super(T, obj)`**: the zero-argument form is the translator's. -/
-def superNew [PyWrites m V] (_self args kwargs : V) : m V := do
-  -- `super_init`'s `_PyArg_NoKeywords`, before its arguments are parsed.
+/-- CPython's `supercheck` for `super(thisType, obj)`: the start type (`superStartOf`), else, for an
+object whose `__class__` is another class, that class when it is a subtype of `thisType` (a gap
+here); else `TypeError`. -/
+def superCheck [PyCalls m V] (thisType obj : V) : m V := do
+  if let some start ← superStartOf thisType obj then return start
+  -- `_PyObject_LookupAttr`: an `AttributeError` means no `__class__`.
+  let ca? ← tryCatch (some <$> getAttrRaw obj "__class__") fun x => do
+    if ← isAttributeError x then pure none else throw x
+  if let some ca := ca? then
+    if (← isType ca) && (← PyPure.identical ca (← PyReads.classOf obj)) != .yes then
+      if ← isSubtypeChain ca thisType then
+        PyPure.gap "super() of an object whose __class__ is another class is not modelled yet"
+  raiseBuiltin "TypeError" "super(type, obj): obj must be an instance or subtype of type"
+
+/-- **`super.__new__(cls, ...)`**, CPython's `PyType_GenericNew`: an empty `super` object of the
+class `cls`, whatever the other arguments are; `__init__` binds it. -/
+def superNew [PyWrites m V] (_self args _kwargs : V) : m V := do
+  let some cls := (← tupleItems args)[0]? | PyPure.gap "super.__new__ without a class"
+  allocOfClass cls (.super none)
+
+/-- **`super.__init__(self, *args, **kwargs)`**, CPython's `super_init`: its checks of the
+arguments, in its order and with its messages, then `supercheck`; only then the binding, so that a
+call that fails leaves `self` as it was. A second call binds `self` again. A direct call of `super`
+has checked the arguments with its own messages first (`superVectorcallCheck`). -/
+def superInit [PyWrites m V] (self args kwargs : V) : m V := do
+  -- `_PyArg_NoKeywords`, then `PyArg_ParseTuple(args, "|O!O:super", &PyType_Type, ...)`.
   if (← PyReads.dictLen kwargs) > 0 then raiseBuiltin "TypeError" "super() takes no keyword arguments"
   let xs ← tupleItems args
-  let #[cls, thisType, obj] := xs |
-    if xs.size == 1 then PyPure.gap "super() without arguments outside a method is not modelled yet"
-    else PyPure.gap "super with one argument is not modelled yet"
-  if !(← isType thisType) then
-    raiseBuiltin "TypeError" s!"super() argument 1 must be a type, not {← typeName thisType}"
+  if xs.size > 2 then
+    raiseBuiltin "TypeError" s!"super() takes at most 2 arguments ({xs.size} given)"
+  if let some t := xs[0]? then
+    if !(← isType t) then
+      raiseBuiltin "TypeError" s!"super() argument 1 must be type, not {← argTypeName t}"
+  let #[thisType, obj] := xs |
+    -- The zero-argument form reads the calling frame; the translator lowers it in a method itself.
+    if xs.isEmpty then
+      PyPure.gap "super() without arguments in a call that the translator doesn't lower is not modelled yet"
+    else PyPure.gap "an unbound super object is not modelled yet"
   -- `super(C, None)` is an unbound super object.
   if (← PyPure.immView obj) matches some .none then
     PyPure.gap "an unbound super object is not modelled yet"
-  -- CPython's `supercheck`: `obj` a subclass of the type, else an instance of it, else an object
-  -- whose `__class__` is another class that is a subclass of it.
-  let some start ← superStartOf thisType obj | do
-    -- `_PyObject_LookupAttr`: an `AttributeError` means no `__class__`.
-    let ca? ← tryCatch (some <$> getAttrRaw obj "__class__") fun x => do
-      if ← isAttributeError x then pure none else throw x
-    if let some ca := ca? then
-      if (← isType ca) && (← PyPure.identical ca (← PyReads.classOf obj)) != .yes then
-        if ← isSubtypeChain ca thisType then
-          PyPure.gap "super() of an object whose __class__ is another class is not modelled yet"
-    raiseBuiltin "TypeError" "super(type, obj): obj must be an instance or subtype of type"
-  allocOfClass cls (.super thisType obj start)
-
-/-- `super.__init__`: the object is complete after `__new__`. -/
-def superInit [PyWrites m V] (self args kwargs : V) : m V := do
-  -- A class call of `super` runs `__init__` with the arguments that `__new__` used, which leaves
-  -- the object as it is; a call with other arguments sets it up again.
-  if (← PyReads.dictLen kwargs) > 0 then PyPure.gap "super.__init__ with keywords is not modelled yet"
-  let xs ← tupleItems args
-  if let some (.super t o s) ← PyReads.objView self then
-    if let #[t', o'] := xs then
-      if (← PyPure.identical t t') == .yes && (← PyPure.identical o o') == .yes then
-        -- `super_init` runs `supercheck` again and stores its start type, which differs when `o`
-        -- was a class whose `mro()` hadn't returned at the object's creation.
-        let same ← match ← superStartOf t o with
-          | some s' => pure ((← PyPure.identical s s') == .yes)
-          | none => pure false
-        if !same then
-          PyPure.gap "a super.__init__ that changes a super object's start type is not modelled yet"
-        return PyPure.imm (m := m) .none
-  PyPure.gap "super.__init__ with other arguments than its own is not modelled yet"
+  let start ← superCheck thisType obj
+  PyWrites.stateSet self (.super (some ⟨thisType, obj, start⟩))
+  return PyPure.imm (m := m) .none
 
 /-- The positional argument `i` of `xs`, or the keyword `name` of `kws`, or `None`. -/
 def argAt [PyPure m V] (xs : Array V) (kws : Array (String × V)) (i : Nat) (name : String) : V :=

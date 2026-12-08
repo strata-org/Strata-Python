@@ -4214,9 +4214,9 @@ d_str_title | agree
 d_str_translate | agree
 d_str_upper | agree
 d_str_zfill | agree
-d_super___get__ | gap | super.__init__ with other arguments than its own is not modelled yet
-d_super___getattribute__ | gap | super.__init__ with other arguments than its own is not modelled yet
-d_super___repr__ | gap | super.__init__ with other arguments than its own is not modelled yet
+d_super___get__ | gap | built-in method super.__get__ is not modelled yet
+d_super___getattribute__ | gap | built-in method super.__getattribute__ is not modelled yet
+d_super___repr__ | gap | built-in method super.__repr__ is not modelled yet
 d_tuple___add__ | agree
 d_tuple___contains__ | agree
 d_tuple___eq__ | agree

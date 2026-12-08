@@ -173,9 +173,8 @@ inductive ObjView (V : Type) where
   | classmethod (f : Option V)
   /-- A `staticmethod` with its callable; `none` until `__init__` sets it. -/
   | staticmethod (f : Option V)
-  /-- A `super` object: its type argument, its object, and its start type, whose MRO it searches
-  after `thisType` (CPython's `su_obj_type`, which `supercheck` gives when it is made). -/
-  | super (thisType obj start : V)
+  /-- A `super` object with its binding (`SuperBinding`); `none` until `__init__` sets it. -/
+  | super (b : Option (SuperBinding V))
   | opaque (tag : String) (state : Array V)
   /-- The descriptor of slot `index` of the class `owner`. -/
   | member (owner : V) (name : String) (index : Nat)
@@ -202,9 +201,8 @@ inductive NewObj (V : Type) where
   | classmethod (f : Option V)
   /-- A `staticmethod` with its callable; `none` until `__init__` sets it. -/
   | staticmethod (f : Option V)
-  /-- A `super` object: its type argument, its object, and its start type, whose MRO it searches
-  after `thisType` (CPython's `su_obj_type`, which `supercheck` gives when it is made). -/
-  | super (thisType obj start : V)
+  /-- A `super` object with its binding (`SuperBinding`); `none` until `__init__` sets it. -/
+  | super (b : Option (SuperBinding V))
   | opaque (tag : String) (state : Array V)
   | member (owner : V) (name : String) (index : Nat)
   | mappingProxy (d owner : V)
@@ -647,10 +645,11 @@ def builtinLookup {V : Type} (imm : Imm V → V) (mro : List Builtin) (name : St
     | .error msg => .error msg
 
 /-- Whether a call of the built-in constant `b` makes no request in its lookups and checks before
-`__new__`: `b` is a type whose type is `type`, other than `type` itself, whose call with one
-argument is `type(x)`. -/
+`__new__`: `b` is a type whose type is `type`, other than `type`, whose call with one argument is
+`type(x)`, and other than `super`, whose direct call checks its arguments first
+(`superVectorcallCheck`). -/
 def typeCallPlanned (b : Builtin) : Bool :=
-  b.info.kind == .type && b.typeOf == .type && b != .type
+  b.info.kind == .type && b.typeOf == .type && b != .type && b != .super
 
 /-- The gap of a class call whose `__new__`, as its MRO gives it, is a built-in type's other than
 the class's `tp_new` (`tpNewFor`). -/
@@ -788,8 +787,8 @@ class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V whe
   funcSetAnnotations : V → Option V → m Unit
   /-- The `__dict__` of the object `v`, made empty first if it has none yet. -/
   objEnsureDict : V → m V
-  /-- Set the state of the property, `classmethod`, `staticmethod` or cell object `v` to `s`, an
-  object of the same kind. -/
+  /-- Set the state of the property, `classmethod`, `staticmethod`, `super` object or cell object
+  `v` to `s`, an object of the same kind. -/
   stateSet : V → NewObj V → m Unit
   /-- Write a part of the state of the exception `e`. -/
   excSet : V → ExcPart V → m Unit

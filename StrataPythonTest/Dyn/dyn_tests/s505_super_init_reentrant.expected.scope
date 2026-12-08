@@ -1,0 +1,42 @@
+module
+  X: local (assigned, referenced)
+  A: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  z: local (assigned)
+  s: local (assigned, referenced)
+  super: global implicit (referenced)
+  Weird: local (assigned, referenced)
+  w: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class X
+    f: local (assigned)
+    function X.f
+      params: self
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class Y
+    f: local (assigned)
+    function Y.f
+      params: self
+      self: local (parameter)
+  class Z
+  class Weird (needs __class__ cell)
+    __class__: local (assigned)
+    property: global implicit (referenced)
+    function Weird.__class__
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+      s: global implicit (referenced)
+      Z: global implicit (referenced)
+      z: global implicit (referenced)
+      print: global implicit (referenced)
+      int: global implicit (referenced)

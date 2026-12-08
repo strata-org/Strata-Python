@@ -691,7 +691,7 @@ s277_del_class_annotations | agree
 s278_object_getattribute_super | gap | object.__getattribute__ of this kind of object is not modelled yet
 s279_super_none | gap | an unbound super object is not modelled yet
 s27_depth_dict_keys | gap | a C recursion depth over 9000
-s280_super_init_args | gap | super.__init__ with other arguments than its own is not modelled yet
+s280_super_init_args | agree
 s281_long_class_name | gap | a message with a class name longer than 50 bytes is not modelled yet
 s282_type_classcell | gap | a __classcell__ in a class's namespace is not modelled yet
 s283_class_getitem_meta | gap | a __class_getitem__ that a metaclass may give is not modelled yet
@@ -813,21 +813,33 @@ s389_meta_mro_gap_inconsistent | gap | a metaclass's own mro() for bases without
 s38_seq_order_raw | agree
 s390_meta_mro_gap_failed_lookup | gap | a lookup on a class whose mro() raised is not modelled yet
 s391_meta_mro_gap_failed_write | gap | a write of a special attribute to a class whose mro() raised is not modelled yet
-s392_meta_mro_gap_super_reinit | gap | a super.__init__ that changes a super object's start type is not modelled yet
+s392_meta_mro_super_reinit | agree
 s393_meta_mro_gap_rebind_get | gap | a metaclass's mro whose __get__ runs Python code is not modelled yet
 s394_meta_mro_gap_failed_base | gap | a base whose MRO is not finished is not modelled yet
 s395_meta_mro_gap_long_name | gap | an mro() error that cuts a class name is not modelled yet
+s396_super_new_alloc | agree
+s397_super_init_messages | agree
+s398_super_bind_empty_instance | gap | binding an empty super object is not modelled yet
+s399_super_bind_empty_meta | gap | binding an empty super object is not modelled yet
 s39_len_overflow | agree
 s40_len_index | agree
 s41_list_in_mutation | agree
+s429_super_bind_empty_lookup | gap | binding an empty super object is not modelled yet
 s42_list_eq_mutation | agree
 s43_iadd_iterable | gap | a looping built-in was reached inside an operation
 s44_call_instance | agree
 s45_getattr_instance | agree
 s46_super_class | agree
+s479_super_bind_empty_classmethod | gap | the attribute super.__doc__ is not modelled yet
 s47_set_only_descr | agree
 s48_dict_assign | gap | assigning or deleting an instance's __dict__ is not modelled yet
 s49_meta_property_set | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
+s500_super_empty_as_meta_mro | gap | a metaclass's mro whose __get__ runs Python code is not modelled yet
+s501_super_one_argument | gap | an unbound super object is not modelled yet
+s502_super_init_no_arguments | gap | super() without arguments in a call that the translator doesn't lower is not modelled yet
+s503_super_class_attr_other | gap | super() of an object whose __class__ is another class is not modelled yet
+s504_super_bound_as_meta_mro | agree
+s505_super_init_reentrant | agree
 s506_meta_mro_ctype_layout | agree
 s507_meta_mro_implicit_weakref | gap | a read of __weakref__ on a class whose MRO is not finished is not modelled yet
 s508_meta_mro_implicit_dict_super | gap | a read of __dict__ on a class whose MRO is not finished is not modelled yet

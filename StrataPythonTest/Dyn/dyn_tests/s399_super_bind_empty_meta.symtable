@@ -1,0 +1,23 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  X: local (assigned, referenced)
+  a: local (assigned)
+  e: local (assigned)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  type: global implicit (referenced)
+  class X
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class M
+    e: global implicit (referenced)
+    s: local (assigned)
+  class C
+qualnames: A, A.f, C, M, X, X.f

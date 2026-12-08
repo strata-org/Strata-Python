@@ -1,0 +1,18 @@
+--- stdout 92
+in __class__ Y.f
+TypeError super(type, obj): obj must be an instance or subtype of type
+Y.f
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+Weird = <class 'Weird'>
+X = <class 'X'>
+Y = <class 'Y'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+s = <super object>
+w = <Weird object>
+z = <Z object>

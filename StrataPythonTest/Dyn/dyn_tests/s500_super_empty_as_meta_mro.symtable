@@ -1,0 +1,19 @@
+module top
+  C: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  type: global implicit (referenced)
+  x: local (assigned, referenced)
+  class Meta
+    mro: local (assigned)
+    function mro
+      Meta: global implicit (referenced)
+      cls: local (parameter, referenced)
+      e: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class C
+qualnames: C, Meta, Meta.mro

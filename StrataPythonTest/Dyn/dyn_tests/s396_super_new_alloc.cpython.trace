@@ -1,0 +1,35 @@
+--- stdout 710
+new, then f AttributeError 'super' object has no attribute 'f'
+new with a bad object super
+new without arguments super
+new with a keyword super
+empty, f AttributeError 'super' object has no attribute 'f'
+empty, callable False
+empty, read on its class True
+filled, read through an instance True
+filled classmethod, read on its class True
+init, then f X.f
+second init, f AttributeError 'super' object has no attribute 'f'
+failing second init TypeError super(type, obj): obj must be an instance or subtype of type
+kept binding, f X.f
+subclass, new, f AttributeError 'MS' object has no attribute 'f'
+subclass call, f X.f
+super of an int, f AttributeError 'super' object has no attribute 'f'
+super of a bool, add 2
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+D = <class 'D'>
+E = <class 'E'>
+MS = <class 'MS'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+a = <A object>
+attempt = <function object>
+e = <super object>
+s = <super object>
+sup = <super object>
+t = <super object>

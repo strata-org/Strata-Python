@@ -1,0 +1,40 @@
+--- stdout 1905
+call, keyword TypeError super() takes no keyword arguments
+call, three TypeError super() expected at most 2 arguments, got 3
+call, not a type TypeError super() argument 1 must be a type, not int
+call, None TypeError super() argument 1 must be a type, not NoneType
+call, bad object TypeError super(type, obj): obj must be an instance or subtype of type
+call, keyword before count TypeError super() takes no keyword arguments
+call, keyword before type TypeError super() takes no keyword arguments
+key function, not a type TypeError super() argument 1 must be a type, not int
+key function, None TypeError super() argument 1 must be a type, not NoneType
+super.__call__, not a type TypeError super() argument 1 must be type, not int
+init, keyword TypeError super() takes no keyword arguments
+init, three TypeError super() takes at most 2 arguments (3 given)
+init, not a type TypeError super() argument 1 must be type, not int
+init, None TypeError super() argument 1 must be type, not None
+init, bad object TypeError super(type, obj): obj must be an instance or subtype of type
+subclass, keyword TypeError super() takes no keyword arguments
+subclass, three TypeError super() takes at most 2 arguments (3 given)
+subclass, not a type TypeError super() argument 1 must be type, not int
+subclass, bad object TypeError super(type, obj): obj must be an instance or subtype of type
+subclass, None TypeError super() argument 1 must be type, not None
+type call, three TypeError super() takes at most 2 arguments (3 given)
+type call, not a type TypeError super() argument 1 must be type, not int
+type call, None TypeError super() argument 1 must be type, not None
+type of one with a keyword, direct TypeError type() takes no keyword arguments
+type of one with a keyword, type call TypeError type() takes 1 or 3 arguments
+type of one, type call <class 'int'>
+type of two, type call TypeError type() takes 1 or 3 arguments
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+MS = <class 'MS'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+a = <A object>
+attempt = <function object>
+s = <super object>

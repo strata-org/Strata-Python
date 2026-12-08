@@ -1,0 +1,14 @@
+--- stdout 0
+
+--- outcome
+raised TypeError: super(type, obj): obj must be an instance or subtype of type
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+B2 = <class 'B2'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+a = <A object>
+b2 = <B2 object>
+e = <super object>

@@ -1,0 +1,20 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned)
+  W: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  super: global implicit (referenced)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class B
+  class W
+    __class__: local (assigned)
+    property: global implicit (referenced)
+    function W.__class__
+      params: self
+      self: local (parameter)
+      B: global implicit (referenced)

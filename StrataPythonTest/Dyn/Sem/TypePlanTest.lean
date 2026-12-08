@@ -26,11 +26,13 @@ namespace StrataPython.Dyn.Sem.TypePlanTest
 open StrataPython.Dyn.Sem Proto
 
 -- The guard holds for built-in types whose type is `type`, and not for `type`, whose call with
--- one argument is `type(x)`, nor for a built-in function.
+-- one argument is `type(x)`, nor for `super`, whose direct call checks its arguments first, nor for
+-- a built-in function.
 #guard typeCallPlanned .str
 #guard typeCallPlanned .ValueError
 #guard typeCallPlanned .KeyError
 #guard !typeCallPlanned .type
+#guard !typeCallPlanned .super
 #guard !typeCallPlanned .len
 
 -- The record answers for those, from its tables, and for no other value.
@@ -40,6 +42,7 @@ open StrataPython.Dyn.Sem Proto
 #guard (pyTypePlan (.builtin .ExceptionGroup)).map (·.1) == some (.builtin .BaseExceptionGroup)
 #guard (pyTypePlan (.builtin .list_iterator)).map (·.1) == some (.gap tpNewMismatchGap)
 #guard (pyTypePlan (.builtin .type)).isNone
+#guard (pyTypePlan (.builtin .super)).isNone
 #guard (pyTypePlan (.builtin .len)).isNone
 #guard (pyTypePlan (.obj 0)).isNone
 #guard (pyTypePlan (.str (.ofString "str"))).isNone

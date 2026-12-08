@@ -1,0 +1,12 @@
+--- stdout 50
+mro of C
+(<class '__main__.C'>, <class 'object'>)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+e = <super object>

@@ -813,21 +813,33 @@ s389_meta_mro_gap_inconsistent | reject | class-creation, computed-base, dynamic
 s38_seq_order_raw | admit
 s390_meta_mro_gap_failed_lookup | reject | class-body, computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
 s391_meta_mro_gap_failed_write | reject | computed-base, dynamic-code, metaclass, nested-class, rigid-shapes, unmodelled-dunder
-s392_meta_mro_gap_super_reinit | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s392_meta_mro_super_reinit | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s393_meta_mro_gap_rebind_get | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s394_meta_mro_gap_failed_base | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-member
 s395_meta_mro_gap_long_name | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-builtin
+s396_super_new_alloc | reject | class-body, computed-base, dynamic-code, identity, unmodelled-builtin, unmodelled-dunder
+s397_super_init_messages | reject | computed-base, dynamic-code, unmodelled-builtin, unmodelled-dunder
+s398_super_bind_empty_instance | reject | class-body, unmodelled-builtin, unmodelled-dunder
+s399_super_bind_empty_meta | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s39_len_overflow | admit
 s40_len_index | admit
 s41_list_in_mutation | reject | slice, user-equality
+s429_super_bind_empty_lookup | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s42_list_eq_mutation | reject | slice, user-equality
 s43_iadd_iterable | admit
 s44_call_instance | reject | class-body, unmodelled-dunder
 s45_getattr_instance | reject | class-body, mro-bypass
 s46_super_class | reject | identity, unmodelled-builtin, unmodelled-dunder
+s479_super_bind_empty_classmethod | reject | class-body, unmodelled-builtin, unmodelled-dunder
 s47_set_only_descr | reject | class-body, rigid-shapes, unmodelled-dunder
 s48_dict_assign | reject | rigid-shapes
 s49_meta_property_set | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-member
+s500_super_empty_as_meta_mro | reject | computed-base, dynamic-code, metaclass, nested-class, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s501_super_one_argument | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder
+s502_super_init_no_arguments | reject | unmodelled-builtin, unmodelled-dunder
+s503_super_class_attr_other | reject | dynamic-code, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s504_super_bound_as_meta_mro | reject | computed-base, dynamic-code, identity, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s505_super_init_reentrant | reject | mro-bypass, unmodelled-builtin, unmodelled-dunder
 s506_meta_mro_ctype_layout | reject | computed-base, dynamic-code, metaclass, nested-class, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s507_meta_mro_implicit_weakref | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-dunder, unmodelled-member
 s508_meta_mro_implicit_dict_super | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-member

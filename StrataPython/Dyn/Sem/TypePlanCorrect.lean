@@ -86,6 +86,16 @@ private theorem pym_forIn_builtins (cs : List Builtin) (b : Builtin) (r : Bool)
 private theorem immView_builtin (b : Builtin) :
     PyPure.immView (m := PyM σ e fr) (Value.builtin b) = pure (some (.builtin b)) := rfl
 
+/-- A built-in constant other than `super` is not the type `super`, without a request. -/
+private theorem isSuperClass_builtin (b : Builtin) (hbs : b ≠ .super) :
+    isSuperClass (m := PyM σ e fr) (Value.builtin b) = pure false := by
+  unfold isSuperClass
+  rw [immView_builtin, pym_pure_bind]
+  split
+  · rename_i hc'
+    exfalso; injection hc' with h1; injection h1 with h2; exact hbs h2
+  · rfl
+
 /-- `immView` of an `int` whose number depends on the hash seed stops, whatever comes after it. -/
 private theorem immView_symHash (src : HashSrc) : ∃ msg, ∀ {β : Type}
     (f : Option (Imm Value) → PyM σ e fr β), (PyPure.immView (Value.symHash src) >>= f) = PyM.gap msg := by
@@ -368,9 +378,11 @@ theorem initPartFast_eq {R : Type} (run : Value → Value → PyM σ e fr R) (do
     unfold initFromClass mroOf
     rw [pym_bind_assoc, h]
 
-/-- The facts of `typeCallPlanned b`: `b` is a type, its type is `type`, and it is not `type`. -/
+/-- The facts of `typeCallPlanned b`: `b` is a type, its type is `type`, and it is neither `type`
+nor `super`. -/
 private theorem typeCallPlanned_iff (b : Builtin) :
-    typeCallPlanned b = true ↔ b.info.kind = .type ∧ b.typeOf = .type ∧ b ≠ .type := by
+    typeCallPlanned b = true ↔
+      b.info.kind = .type ∧ b.typeOf = .type ∧ b ≠ .type ∧ b ≠ .super := by
   unfold typeCallPlanned
   simp only [Bool.and_eq_true, beq_iff_eq, bne_iff_ne, ne_eq, and_assoc]
 
@@ -401,7 +413,7 @@ theorem typeCallFast_eq (inst : PyCalls (PyM σ e fr) Value)
       @typeCallSlow _ _ inst call descrGet viaMeta (.builtin b) args kwargs := by
   rcases inst with @⟨R, cf, cb, tp, tps⟩
   subst hR
-  obtain ⟨hk, ht, hbt⟩ := (typeCallPlanned_iff b).mp h
+  obtain ⟨hk, ht, hbt, hbs⟩ := (typeCallPlanned_iff b).mp h
   obtain ⟨u, hu⟩ := newEntry_builtinMethod b h
   obtain ⟨hlook, hplan⟩ := newPlanOf_of_entry b u hu
   unfold typeCallSlow typeCallFast
@@ -421,7 +433,8 @@ theorem typeCallFast_eq (inst : PyCalls (PyM σ e fr) Value)
       split
       · rename_i hc'
         exfalso; injection hc' with h1; injection h1 with h2; exact hbt h2
-      · rw [ite_eq_right Bool.false_ne_true, lookupType_builtin, hk,
+      · rw [isSuperClass_builtin _ hbs, pym_pure_bind, Bool.and_false,
+          ite_eq_right Bool.false_ne_true, lookupType_builtin, hk,
           ite_eq_left (c := (BuiltinKind.type == BuiltinKind.type) = true) rfl, hlook]
         dsimp only [exceptOrGap, pym_pure_bind]
         rw [metaGetattributeCheck_builtin _ ht, pym_pure_bind, tpNewFor_builtin, ite_eq_left hc]
@@ -433,7 +446,8 @@ theorem typeCallFast_eq (inst : PyCalls (PyM σ e fr) Value)
       split
       · rename_i hc'
         exfalso; injection hc' with h1; injection h1 with h2; exact hbt h2
-      · rw [ite_eq_right Bool.false_ne_true, lookupType_builtin, hk,
+      · rw [isSuperClass_builtin _ hbs, pym_pure_bind, Bool.and_false,
+          ite_eq_right Bool.false_ne_true, lookupType_builtin, hk,
           ite_eq_left (c := (BuiltinKind.type == BuiltinKind.type) = true) rfl, hlook]
         dsimp only [exceptOrGap, pym_pure_bind]
         rw [metaGetattributeCheck_builtin _ ht, pym_pure_bind, tpNewFor_builtin, ite_eq_right hc]
@@ -519,7 +533,7 @@ theorem typeCallStepFast_eq (inst : PyWrites (PyM σ .writes true) Value)
     @typeCallStepFast _ _ S inst _ _ (newPlanOf b, initPlanOf Imm.toValue) (.builtin b) args
         kwargs =
       @typeCallStepSlow _ _ S inst _ _ (.builtin b) args kwargs := by
-  obtain ⟨hk, ht, hbt⟩ := (typeCallPlanned_iff b).mp h
+  obtain ⟨hk, ht, hbt, hbs⟩ := (typeCallPlanned_iff b).mp h
   obtain ⟨u, hu⟩ := newEntry_builtinMethod b h
   obtain ⟨hlook, hplan⟩ := newPlanOf_of_entry b u hu
   unfold typeCallStepSlow typeCallStepFast
@@ -534,6 +548,8 @@ theorem typeCallStepFast_eq (inst : PyWrites (PyM σ .writes true) Value)
     split
     · rename_i hc'
       exfalso; injection hc' with h1; injection h1 with h2; exact hbt h2
+    · rename_i hc'
+      exfalso; injection hc' with h1; injection h1 with h2; exact hbs h2
     · rw [Option.isSome_none, ite_eq_right Bool.false_ne_true]
       congr 1
       rw [lookupType_builtin, hk,
@@ -546,6 +562,8 @@ theorem typeCallStepFast_eq (inst : PyWrites (PyM σ .writes true) Value)
     split
     · rename_i hc'
       exfalso; injection hc' with h1; injection h1 with h2; exact hbt h2
+    · rename_i hc'
+      exfalso; injection hc' with h1; injection h1 with h2; exact hbs h2
     · rw [Option.isSome_none, ite_eq_right Bool.false_ne_true]
       congr 1
       rw [lookupType_builtin, hk,

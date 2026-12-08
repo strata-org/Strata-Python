@@ -1,0 +1,11 @@
+--- stdout 6
+super
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'

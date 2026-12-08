@@ -1,0 +1,30 @@
+module
+  X: local (assigned, referenced)
+  A: local (assigned, referenced)
+  a: local (assigned, referenced)
+  sup: local (assigned, referenced)
+  super: global implicit (referenced)
+  Meta: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class X
+    f: local (assigned)
+    function X.f
+      params: self
+      self: local (parameter)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class Meta
+    mro: local (assigned)
+    function Meta.mro
+      params: cls
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+      Meta: global implicit (referenced)
+      sup: global implicit (referenced)
+      type: global implicit (referenced)
+  class C

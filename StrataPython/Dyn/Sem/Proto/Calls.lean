@@ -182,10 +182,11 @@ def typeInitStep (cls obj args kwargs : V) : m (CallStep S V) :=
 
 /-- **A call of the class `cls` that a step machine may suspend**: the steps of `typeCallN`, where
 the `__new__` or the `__init__` that it calls may be a machine, which suspends as a `typeNew` or a
-`typeInit` frame. A metaclass's own `__call__` and `type`'s own call go through `typeCallN`. -/
+`typeInit` frame. A metaclass's own `__call__`, and the calls of `type` and `super`, whose direct
+calls check their arguments first, go through `typeCallN`. -/
 def typeCallStepSlow (cls args kwargs : V) : m (CallStep S V) := do
   cTypeNewGap cls
-  if (← PyPure.immView cls) matches some (.builtin .type) then
+  if (← PyPure.immView cls) matches some (.builtin .type) | some (.builtin .super) then
     return .done (← typeCallN dispatchDepth true cls args kwargs)
   if (← metaCall? cls).isSome then
     return .done (← typeCallN dispatchDepth true cls args kwargs)

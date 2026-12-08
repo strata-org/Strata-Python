@@ -1,0 +1,7 @@
+module top
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+qualnames: A

@@ -1,0 +1,19 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned)
+  W: local (assigned, referenced)
+  print: global implicit (referenced)
+  super: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+    f: local (assigned)
+    function f
+      self: local (parameter)
+  class B
+  class W
+    __class__: local (assigned)
+    property: global implicit (referenced)
+    function __class__
+      B: global implicit (referenced)
+      self: local (parameter)
+qualnames: A, A.f, B, W, W.__class__
