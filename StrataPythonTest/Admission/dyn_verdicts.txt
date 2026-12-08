@@ -853,10 +853,21 @@ s55_new_static | reject | dynamic-code, identity, mro-bypass, unmodelled-builtin
 s56_bool_base | reject | computed-base
 s57_isinstance_class | reject | mro-bypass
 s58_isinstance_class | reject | class-body, mro-bypass, unmodelled-dunder
+s595_object_setattr_on_class | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s597_object_delattr_on_class | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s598_type_setattr_on_instance | reject | class-body, dynamic-code, mro-bypass, rigid-shapes, unmodelled-dunder
+s599_type_delattr_on_instance | reject | class-body, dynamic-code, mro-bypass, rigid-shapes, unmodelled-dunder
 s59_classmethod_property | reject | function-decorator
 s60_pow_ternary | reject | unmodelled-dunder
 s61_object_setattr_type | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s62_setattr_other_descr | reject | class-body, mro-bypass, unmodelled-dunder
+s630_object_setattr_meta_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s631_object_setattr_meta_base_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s632_object_setattr_meta_custom_mro | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s633_object_delattr_meta_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s634_object_setattr_stale_meta_slot | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s635_object_delattr_meta_delattr_only | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s636_object_setattr_stale_meta_init | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s63_module_class | reject | builtins-module, dynamic-code, identity, module-value, unmodelled-member
 s64_contains_none | reject | class-body, unmodelled-dunder
 s650_reflected_dunder_lookup | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax, user-equality

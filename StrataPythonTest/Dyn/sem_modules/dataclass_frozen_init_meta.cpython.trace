@@ -1,11 +1,13 @@
---- stdout 7
-before
+--- stdout 56
+TypeError can't apply this __setattr__ to M object
+none
 
 --- outcome
-raised AttributeError: 'type' object has no attribute 'a'
+ok
 --- globals
 C = <class 'C'>
 K = <class 'K'>
+M = <class 'M'>
 __doc__ = None
 __name__ = '__main__'
 dataclass = <function object>

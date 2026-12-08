@@ -1,0 +1,14 @@
+--- stdout 85
+['N', 'B', 'A', 'type', 'object']
+TypeError can't apply this __setattr__ to N object
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+MM = <class 'MM'>
+N = <class 'N'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'

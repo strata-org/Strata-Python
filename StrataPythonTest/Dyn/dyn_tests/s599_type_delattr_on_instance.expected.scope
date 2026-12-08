@@ -1,0 +1,9 @@
+module
+  K: local (assigned, referenced)
+  k: local (assigned, referenced)
+  print: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class K
+    __delattr__: local (assigned)
+    type: global implicit (referenced)

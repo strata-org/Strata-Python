@@ -1,0 +1,13 @@
+--- stdout 61
+TypeError can't apply this __setattr__ to P object
+written 1
+
+--- outcome
+ok
+--- globals
+N = <class 'N'>
+P = <class 'P'>
+Y = <class 'Y'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'

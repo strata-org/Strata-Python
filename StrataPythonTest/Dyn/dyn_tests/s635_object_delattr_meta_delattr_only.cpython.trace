@@ -1,0 +1,10 @@
+--- stdout 51
+TypeError can't apply this __delattr__ to N object
+
+--- outcome
+ok
+--- globals
+N = <class 'N'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'

@@ -320,6 +320,42 @@ def moduleWriteGap [PyPure m V] {α : Type} (mod : String) (writesGap : Bool) : 
   if writesGap then PyPure.gap s!"an attribute write to the module {mod} is not modelled yet"
   else PyPure.gap "an attribute write to a module is not modelled yet"
 
+/-- Whether CPython may write the classes of the metaclass `mc` by `object`'s own write in C
+(`PyObject_GenericSetAttr`), which `hackcheck` then lets `object.__setattr__` and
+`object.__delattr__` use: true when a class other than `object` along `mc`'s MRO holds `object`'s
+own `__setattr__` or `__delattr__` under either name, or has an MRO that isn't C3's. `hackcheck`
+passes only when `mc`, or a class on its chain of `tp_base`s before `type`, has `object`'s write as
+its slot. Such a class derives from `type`, whose own wrappers come before `object`'s along its MRO,
+so it has that slot only when the lookups of both names find `object`'s own wrappers in the
+namespace of a class other than `object`. Every such class is along `mc`'s MRO: an accepted `mro()`
+result holds C3's classes (`acceptMro`), so for a custom MRO the answer true is only a margin: the
+check then stops with a gap even where CPython raises TypeError. The namespaces are read as they are
+now. CPython's slots follow them, except after a write by `object`'s own write, which leaves the
+slots unchanged. -/
+def objectHookOnMeta [PyReads m V] (mc : V) : m Bool := do
+  let some mro ← mroOf mc | PyPure.gap "a metaclass that is not a class"
+  for c in mro do
+    if (← PyPure.immView c) matches some (.builtin .object) then continue
+    if let some cd ← classData? c then
+      unless cd.mro matches .c3 _ do return true
+    for n in ["__setattr__", "__delattr__"] do
+      if let some v ← lookupOwnK c n (PyPure.imm (m := m) (.str (.ofString n))) then
+        if let some (.descr .object n' _) ← PyPure.immView v then
+          if n' == "__setattr__" || n' == "__delattr__" then return true
+  return false
+
+/-- CPython's `hackcheck` for `object`'s slot `what` (`__setattr__` or `__delattr__`) applied to
+`self`: TypeError when `self`'s type overrides `object`'s write in C. Of the model's values only a
+class does, through `type.__setattr__`: a class's attributes are its metaclass's to write. When the
+metaclass may use `object`'s own write instead (`objectHookOnMeta`), it stops with a gap: CPython
+then writes the class's dict without updating the class's slots. -/
+def objectSlotCheck [PyReads m V] (self : V) (what : String) : m Unit := do
+  if ← isType self then
+    let mc ← PyReads.classOf self
+    if ← objectHookOnMeta mc then
+      PyPure.gap s!"object.{what} on a class whose metaclass may use object's own write is not modelled yet"
+    raiseBuiltin "TypeError" s!"can't apply this {what} to {← classTpName mc} object"
+
 /-- An attribute write (`val = some x`) or deletion (`none`) on the instance `v`, as
 `PyObject_GenericSetAttr` does it: a data descriptor on the type, else `v`'s `__dict__`. -/
 def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m Unit := do

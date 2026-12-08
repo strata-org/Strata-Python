@@ -352,7 +352,11 @@ def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V
           some <$> callN dispatchDepth factory (PyPure.imm (m := m) (.tuple #[])) (← PyPure.allocDict)
         | _, _ => pure Option.none
       if let some v := value then
-        if info.frozen then genericSetAttr self (← PyReads.classOf self) n (some v)
+        -- CPython's frozen `__init__` writes each field with `object.__setattr__(self, name, value)`:
+        -- the value first (a `default_factory` runs here), then `hackcheck`, then the write.
+        if info.frozen then
+          objectSlotCheck self "__setattr__"
+          genericSetAttr self (← PyReads.classOf self) n (some v)
         else setAttr self n (some v)
     if info.postInit then
       let f ← getAttr self "__post_init__"

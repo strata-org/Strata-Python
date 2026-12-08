@@ -1,0 +1,15 @@
+module
+  N: local (assigned, referenced)
+  type: global implicit (referenced)
+  Y: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  class N
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+    __delattr__: local (assigned)
+  class Y
+  function f
+    params: self
+    self: local (parameter)
+    print: global implicit (referenced)

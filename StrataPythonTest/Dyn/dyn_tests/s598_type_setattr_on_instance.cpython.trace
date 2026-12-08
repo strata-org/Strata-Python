@@ -1,0 +1,11 @@
+--- stdout 85
+start
+TypeError descriptor '__setattr__' requires a 'type' object but received a 'K'
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+k = <K object>

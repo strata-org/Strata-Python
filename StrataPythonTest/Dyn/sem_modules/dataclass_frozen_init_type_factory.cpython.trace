@@ -1,0 +1,17 @@
+--- stdout 135
+factory runs
+E TypeError can't apply this __setattr__ to type object
+F TypeError can't apply this __setattr__ to type object
+none none
+
+--- outcome
+ok
+--- globals
+E = <class 'E'>
+F = <class 'F'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+fac = <function object>
+field = <function object>

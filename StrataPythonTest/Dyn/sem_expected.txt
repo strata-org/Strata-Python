@@ -853,10 +853,21 @@ s55_new_static | agree
 s56_bool_base | agree
 s57_isinstance_class | agree
 s58_isinstance_class | agree
+s595_object_setattr_on_class | known | a wrong result of setAttr's write through a metaclass whose __setattr__ is object's, where CPython raises TypeError and the model writes (docs/PythonToDyn.md §13.5)
+s597_object_delattr_on_class | known | a wrong result of setAttr's deletion through a metaclass whose __delattr__ is object's, where CPython raises TypeError and the model deletes (docs/PythonToDyn.md §13.5)
+s598_type_setattr_on_instance | known | a wrong result of setAttr's write through type's __setattr__ on an instance of a class that isn't a metaclass, where CPython raises TypeError and the model writes (docs/PythonToDyn.md §13.5)
+s599_type_delattr_on_instance | known | a wrong result of setAttr's deletion through type's __delattr__ on an instance of a class that isn't a metaclass, where CPython raises TypeError and the model deletes (docs/PythonToDyn.md §13.5)
 s59_classmethod_property | agree
 s60_pow_ternary | gap | pow with a modulus is not modelled yet
 s61_object_setattr_type | agree
 s62_setattr_other_descr | gap | a slot wrapper bound to an object of another type is not modelled yet
+s630_object_setattr_meta_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s631_object_setattr_meta_base_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s632_object_setattr_meta_custom_mro | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s633_object_delattr_meta_hooks | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s634_object_setattr_stale_meta_slot | known | a wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and __delattr__, where the model raises TypeError and CPython writes (docs/PythonToDyn.md §13.5)
+s635_object_delattr_meta_delattr_only | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s636_object_setattr_stale_meta_init | known | a wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and __delattr__, where the model calls a class's new __init__ and CPython doesn't (docs/PythonToDyn.md §13.5)
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
 s64_contains_none | agree
 s650_reflected_dunder_lookup | agree

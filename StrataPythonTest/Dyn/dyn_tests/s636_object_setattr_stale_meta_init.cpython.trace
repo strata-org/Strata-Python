@@ -1,0 +1,11 @@
+--- stdout 5
+done
+
+--- outcome
+ok
+--- globals
+N = <class 'N'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

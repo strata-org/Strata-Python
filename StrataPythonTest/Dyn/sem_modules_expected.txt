@@ -18,7 +18,10 @@ dataclass_foreign_init | agree
 dataclass_format_non_string | agree
 dataclass_format_order | agree
 dataclass_format_str_override | agree
-dataclass_frozen_init_type | known | bug: a frozen dataclass's __init__ applied to a class raises AttributeError, where CPython's raises TypeError (docs/PythonToDyn.md §13.5)
+dataclass_frozen_init_meta | agree
+dataclass_frozen_init_meta_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+dataclass_frozen_init_type | agree
+dataclass_frozen_init_type_factory | agree
 dataclass_hash_global_order | gap | CPython's output is compared only up to its first 5 characters
 dataclass_hash_table | agree
 dataclass_kw_only_precheck_class_descriptor | gap | a dataclass annotation whose class defines __class__ is not modelled yet

@@ -1,0 +1,20 @@
+module top
+  N: local (assigned, referenced)
+  N2: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class N
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+  class N2
+    __setattr__: local (assigned)
+    function __setattr__
+      cls: local (parameter, referenced)
+      k: local (parameter, referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+      v: local (parameter, referenced)
+  class Y
+qualnames: N, N2, N2.__setattr__, Y

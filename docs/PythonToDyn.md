@@ -4404,14 +4404,29 @@ These give a wrong result. Each is pinned by a program of the differential test 
 - `b"a" + r` and `r + b"a"`, where `r` is an instance of a subclass of `bytes` with `__buffer__`,
   read `r` through its `__buffer__` in CPython, but the model reads `r`'s bytes directly
   (`s661_bytes_buffer_known`).
-- A frozen dataclass's `__init__` applied to a class, such as `C.__init__(K, 5)`, raises
-  `AttributeError`. CPython's `__init__` writes each field with `object.__setattr__`, which raises
-  `TypeError` on a class before it writes, so an `except TypeError` handler catches it.
 - The translator lowers a function as a plain function when the annotation of an annotated
   assignment in its own body holds an `await` or an asynchronous comprehension, such as
   `x: (await y)`, that isn't in the scope of a `lambda` or a generator expression inside the
   annotation. CPython 3.12's symbol table makes such a function a coroutine function, although its
   compiler never compiles the annotation, so a call returns a coroutine.
+- A write to a class through a metaclass that holds `object`'s own `__setattr__` and
+  `__delattr__`, as in `class N(type): __setattr__ = object.__setattr__; __delattr__ =
+  object.__delattr__`. CPython writes the class's dict by `object`'s generic write, which leaves
+  the class's type slots as they were. The model writes the class as `type.__setattr__` does, and
+  looks up the class's special methods, such as `__init__`, in its dict. So for a class `Y` whose
+  metaclass is `N`, after `Y.__init__ = f`, CPython's `Y()` doesn't call `f`, but the model's does.
+  And when `Y` is itself a metaclass that holds `object`'s own `__setattr__` and `__delattr__`,
+  after `del Y.__setattr__` and `del Y.__delattr__`, CPython's `object.__setattr__` writes a class
+  whose metaclass is `Y`, but the model raises TypeError. Pinned by
+  `s636_object_setattr_stale_meta_init` and `s634_object_setattr_stale_meta_slot`.
+- A write or a deletion through only one of `object`'s own `__setattr__` and `__delattr__` that a
+  metaclass holds, as in `class M(type): __setattr__ = object.__setattr__`, and through `type`'s own
+  that a class that isn't a metaclass holds, as in `class K: __setattr__ = type.__setattr__`.
+  CPython's wrapper of each method refuses a target of the other kind with a TypeError, such as
+  "can't apply this __setattr__ to M object" for `X.a = 1` on a class `X` whose metaclass is `M`.
+  The model writes or deletes as the target's own write does. Pinned by
+  `s595_object_setattr_on_class`, `s597_object_delattr_on_class`, `s598_type_setattr_on_instance`
+  and `s599_type_delattr_on_instance`.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

@@ -559,10 +559,8 @@ def objectSetattr [PyWrites m V] (self args kwargs : V) : m V := do
   let xs ← tupleItems args
   -- `wrap_setattr`'s message starts with a space.
   let #[nameV, val] := xs | raiseBuiltin "TypeError" s!" expected 2 arguments, got {xs.size}"
-  -- CPython's `hackcheck`, before the name is checked: a class's attributes are its metaclass's
-  -- to write.
-  if ← isType self then
-    raiseBuiltin "TypeError" s!"can't apply this __setattr__ to {← classTpName (← PyReads.classOf self)} object"
+  -- CPython's `hackcheck` runs before the name is checked.
+  objectSlotCheck self "__setattr__"
   let some name ← strArg? "an attribute name" nameV |
     raiseBuiltin "TypeError" s!"attribute name must be string, not '{← typeName nameV}'"
   genericSetAttr self (← PyReads.classOf self) name (some val)
@@ -574,9 +572,8 @@ def objectDelattr [PyWrites m V] (self args kwargs : V) : m V := do
     raiseBuiltin "TypeError" "wrapper __delattr__() takes no keyword arguments"
   let xs ← tupleItems args
   let #[nameV] := xs | raiseBuiltin "TypeError" s!"expected 1 argument, got {xs.size}"
-  -- CPython's `hackcheck`, before the name is checked.
-  if ← isType self then
-    raiseBuiltin "TypeError" s!"can't apply this __delattr__ to {← classTpName (← PyReads.classOf self)} object"
+  -- CPython's `hackcheck` runs before the name is checked.
+  objectSlotCheck self "__delattr__"
   let some name ← strArg? "an attribute name" nameV |
     raiseBuiltin "TypeError" s!"attribute name must be string, not '{← typeName nameV}'"
   genericSetAttr self (← PyReads.classOf self) name none

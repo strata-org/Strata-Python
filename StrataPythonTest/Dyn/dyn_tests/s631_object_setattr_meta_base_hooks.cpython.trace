@@ -1,0 +1,12 @@
+--- stdout 17
+hook b
+written 2
+
+--- outcome
+ok
+--- globals
+N = <class 'N'>
+N2 = <class 'N2'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
