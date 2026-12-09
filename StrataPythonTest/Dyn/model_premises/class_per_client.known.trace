@@ -1,0 +1,13 @@
+--- stdout 42
+['ec2'] ['ec2'] False
+True True True
+True
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+a = <_Client object>
+b = <_Client object>
+client_sdk = <module object>

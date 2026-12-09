@@ -1,0 +1,53 @@
+adapter_own_globals | agree
+fixed_object_setattr_builtins | gap | an attribute write to a module is not modelled yet
+fixed_object_setattr_typing | gap | an attribute write to the module typing is not modelled yet
+model_attr_dunder_module | gap | a use of the model attribute boto3.client other than a call is not modelled
+model_class_in_except | gap | a use of the model attribute botocore.exceptions.ClientError other than a call is not modelled
+model_class_in_isinstance | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+unreach_import | gap | built-in __import__ is not modelled yet
+unreach_importlib | gap | import of module importlib is not modelled yet
+unreach_read | agree
+unreach_sys_modules | gap | import of module sys is not modelled yet
+unreach_write | agree
+use_alias_identity | gap | whether the model attributes boto3.Session and boto3.session.Session are one object is not modelled
+use_arith | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_arith_class | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+use_attr_read | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_attr_write | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_attr_write_class | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+use_bool | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_bool_call | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_builtin_call | agree
+use_call_error | agree
+use_callable | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_descriptor_init | agree
+use_dict_key | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_eq | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_except_class | gap | a use of the model attribute botocore.exceptions.ClientError other than a call is not modelled
+use_fstring | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_hash | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_hash_tuple | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_identity | agree
+use_in_container | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_in_element | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_in_identity | agree
+use_isinstance_class | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+use_isinstance_value | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_issubclass_class | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+use_issubclass_value | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+use_iter | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_iter_class | gap | a use of the model attribute botocore.client.Config other than a call is not modelled
+use_none_identity | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_object_delattr | gap | an attribute write to the module boto3 is not modelled yet
+use_object_eq | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_object_setattr | gap | an attribute write to the module boto3 is not modelled yet
+use_object_setattr_new | gap | an attribute write to the module boto3 is not modelled yet
+use_object_setattr_rebind | gap | an attribute write to the module boto3 is not modelled yet
+use_print | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_repr | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_setattr_module | gap | an attribute write to the module boto3 is not modelled yet
+use_store_pass | agree
+use_str | gap | a use of the model attribute boto3.client other than a call is not modelled
+use_type_identity | gap | a use of the model attribute boto3.Session other than a call is not modelled
+use_unlooked | agree
+wrong_binding | agree

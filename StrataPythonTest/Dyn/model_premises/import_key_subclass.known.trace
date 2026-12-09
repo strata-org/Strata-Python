@@ -1,0 +1,9 @@
+--- stdout 12
+True module
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+custom_sdk = <module object>

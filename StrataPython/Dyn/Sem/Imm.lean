@@ -83,6 +83,15 @@ inductive Imm (V : Type) where
 /-- The gap of every use of a loop-invariant marker value but identity. -/
 def markerGap : String := "a pyhard marker used as a value is not modelled"
 
+/-- The gap of every use of the model module `module`'s attribute `name` that inspects it: every
+use but a call, storing and passing it, and `is` with itself. -/
+def modelGap (module name : String) : String :=
+  s!"a use of the model attribute {module}.{name} other than a call is not modelled"
+
+/-- The gap of `is` on two different model attributes, which may name one SDK object. -/
+def modelIdentityGap (module name module' name' : String) : String :=
+  s!"whether the model attributes {module}.{name} and {module'}.{name'} are one object is not modelled"
+
 /-- The immediate `i` as a value. -/
 def Imm.toValue : Imm Value → Value
   | .none => .none
@@ -103,10 +112,10 @@ def Imm.toValue : Imm Value → Value
   | .method f s => .method f s
   | .traceback => .traceback
 
-/-- `v` as an immediate: `none` for an object, an unassigned value, a loop-invariant marker, and a
-symbolic hash value whose source holds a store object's address. -/
+/-- `v` as an immediate: `none` for an object, an unassigned value, a loop-invariant marker, a model
+module's attribute, and a symbolic hash value whose source holds a store object's address. -/
 def Value.toImm? : Value → Option (Imm Value)
-  | .undef _ | .obj _ | .marker _ => Option.none
+  | .undef _ | .obj _ | .marker _ | .model .. => Option.none
   | .none => some .none
   | .notImplemented => some .notImplemented
   | .ellipsis => some .ellipsis

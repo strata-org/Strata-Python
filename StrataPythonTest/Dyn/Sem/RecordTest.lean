@@ -44,6 +44,7 @@ instance : PyPure TM Toy where
   immViewAll v := pure (match v with | .imm i => some i | _ => none)
   undefName? v := pure (if v matches .undef then some "x" else none)
   marker _ := .obj 3
+  modelCallee _ := none
   identical _ _ := pure .unknown
   addrHash _ := pure (.exact 0)
   gap msg := ⟨.error (.inl msg)⟩
@@ -89,6 +90,7 @@ instance : PyReads TM Toy where
   numUnary _ _ := pure none
   listView _ := pure none
   moduleGet _ := pure none
+  modelAttrs _ := pure none
   tupleView _ := pure none
   strView _ := pure none
   bytesView _ := pure none

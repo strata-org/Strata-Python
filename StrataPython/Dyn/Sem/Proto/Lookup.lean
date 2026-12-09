@@ -849,10 +849,11 @@ mutual
 /-- **`f(*args, **kwargs)`**, CPython's `PyObject_Call`, at the dispatch depth `n`: a function
 object runs its closure; a built-in callable or a native function its body (`callBuiltin`); a bound
 method its function with its object in front; a class `type.__call__`; an instance its type's
-`__call__`. -/
+`__call__`; a model module's attribute its adapter. -/
 def callN [PyCalls m V] : Nat → V → V → V → m V
   | 0, _, _, _ => PyPure.gap "a call dispatch nested deeper than the model follows"
   | n + 1, f, args, kwargs => do
+    if let some g := PyPure.modelCallee (m := m) f then return ← callN n g args kwargs
     kwargsKeysGap f kwargs
     match ← PyPure.immView f with
     -- A call of a built-in callable counts one C level: CPython counts one for every built-in

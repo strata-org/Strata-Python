@@ -1,0 +1,9 @@
+--- stdout 12
+value error
+
+--- outcome
+ok
+--- globals
+ClientError = <class 'ClientError'>
+__doc__ = None
+__name__ = '__main__'

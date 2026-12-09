@@ -171,10 +171,16 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
     let own := attrs.find? (·.1 == name)
     -- CPython's import sets each imported submodule on its package, over any attribute that the
     -- package's body gave the same name; a package's attribute that is the submodule itself is
-    -- the same either way.
+    -- the same either way. A package without an attribute of that name has the submodule when an
+    -- import made it, under a name of one segment: a made module, which only a model module's
+    -- hook makes below a package. The SDK counts as imported before the program starts, and a
+    -- later import sets nothing, so this is CPython's answer only by the duty of the set's writer
+    -- to list a model submodule only if its package binds it so for the whole run (`RunModels`).
     if let some sub ← PyReads.moduleGet s!"{mod}.{name}" then
       if let some (_, x) := own then
         if (← PyPure.identical x sub) matches .yes then return x
+      else if (name.splitOn ".").length == 1 then
+        if let some (.module _ _ _ (.made _)) ← PyReads.objView sub then return sub
       PyPure.gap s!"the attribute {mod}.{name} is not modelled yet"
     if let some (_, x) := own then return x
     -- A module that a piece's body made has only the attributes that the body gave it. CPython's
@@ -275,13 +281,27 @@ def excSetAttr [PyWrites m V] (v : V) (t : Builtin) (n : String) (k : DescrKind)
     if k != .member then PyPure.gap s!"a write to the attribute {t.info.name}.{n} is not modelled yet"
     PyWrites.excSet v (.field n (some x))
 
+/-- The gap of an attribute write or deletion on the module `mod`; with `writesGap`, it names the
+module. -/
+def moduleWriteGap [PyPure m V] {α : Type} (mod : String) (writesGap : Bool) : m α :=
+  if writesGap then PyPure.gap s!"an attribute write to the module {mod} is not modelled yet"
+  else PyPure.gap "an attribute write to a module is not modelled yet"
+
 /-- An attribute write (`val = some x`) or deletion (`none`) on the instance `v`, as
 `PyObject_GenericSetAttr` does it: a data descriptor on the type, else `v`'s `__dict__`. -/
 def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m Unit := do
+  match ← PyReads.objView v with
   -- A native function that a piece makes (`NativeKind.function`) is a Python function in CPython,
   -- whose writes go to its getsets and its `__dict__`, which the native doesn't follow.
-  if let some (.native { kind := .function, qualname, .. }) ← PyReads.objView v then
+  | some (.native { kind := .function, qualname, .. }) =>
     PyPure.gap s!"an attribute write to the function {qualname} is not modelled yet"
+  -- CPython's module type writes by this generic write, to the module's `__dict__`. The model holds
+  -- a made module's attributes in its view, with no dict to write, and a translated module's in its
+  -- global cells (`ModuleKind`); only `builtins` has its dict, which a write would change as
+  -- CPython's does, and stops on too, as `setattr` on it does. So `setattr`, `object.__setattr__`
+  -- and `object.__delattr__` stop here alike, on every module.
+  | some (.module mod _ writesGap _) => moduleWriteGap mod writesGap
+  | _ => pure ()
   if let some cd ← classData? t then
     if cd.instanceWritesGap then
       PyPure.gap s!"an attribute write to an instance of {cd.name} is not modelled yet"
@@ -425,11 +445,7 @@ def setAttr [PyWrites m V] (v : V) (name : String) (val : Option V) : m Unit := 
       return
   let write : m Unit := do
     if ← isType v then return ← typeSetAttr v name val
-    match ← PyReads.objView v with
-    | some (.module mod _ writesGap _) =>
-      if writesGap then PyPure.gap s!"an attribute write to the module {mod} is not modelled yet"
-      PyPure.gap "an attribute write to a module is not modelled yet"
-    | _ => genericSetAttr v t name val
+    genericSetAttr v t name val
   -- `__setattr__` and `__delattr__` share one slot: when the other one is the class's own, CPython
   -- runs the built-in hook through its wrapper, which counts a C level.
   if ← builtinHook (if val.isSome then "__delattr__" else "__setattr__") then write

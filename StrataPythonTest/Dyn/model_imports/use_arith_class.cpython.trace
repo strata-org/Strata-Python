@@ -1,0 +1,9 @@
+--- stdout 52
+unsupported operand type(s) for +: 'type' and 'int'
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+botocore = <module object>

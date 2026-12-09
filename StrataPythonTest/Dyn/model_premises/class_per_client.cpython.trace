@@ -1,0 +1,13 @@
+--- stdout 46
+['ec2'] ['ec2'] False
+False False False
+False
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+a = <client.<locals>.Client object>
+b = <client.<locals>.Client object>
+client_sdk = <module object>

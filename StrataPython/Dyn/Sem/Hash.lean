@@ -182,6 +182,9 @@ inductive HashResult where
   the address of an object that the immediate doesn't keep; a bound method, whose hash combines
   its `__self__` and its function; an `undef`, which has no hash. -/
   | unknown
+  /-- It holds the model module `module`'s attribute `name`, whose hash isn't modelled: the caller
+  stops with the attribute's gap. -/
+  | model (module name : String)
   deriving DecidableEq, Repr, Inhabited
 
 /-- The hash of the built-in constant `b`, by what CPython's hash of it depends on. -/
@@ -237,6 +240,7 @@ def Value.immHash : Value → HashResult
   | .obj _ => .needsStore
   -- A loop-invariant marker's hash isn't modelled: a use of the marker as a key stops with a gap.
   | .undef _ | .bound .. | .method .. | .traceback | .marker _ => .unknown
+  | .model m n _ => .model m n
 
 /-- The hashes of `vs` after the hashes `acc` (in reverse), or the result of the first one that
 has no hash here.  Tail-recursive, so that a long tuple doesn't grow the native stack. -/

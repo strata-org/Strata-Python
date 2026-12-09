@@ -83,16 +83,11 @@ private meta def runCase (suite : Suite) (pythonCmd : System.FilePath) (update :
   let theirs ← if update then SemDiff.cpythonTrace pythonCmd pyFile
     else if ← golden.pathExists then IO.FS.readFile golden
     else return .error s!"{name}: missing {golden}; run with SEM_UPDATE=1"
-  let reason := pinned.findSome? fun e =>
-    if e.path == name then match e.verdict with | .known r => some r | _ => none else none
   -- A documented difference holds only for the run's own trace, which its golden pins.
   let pin := suite.goldens / s!"{name}{knownSuffix}"
-  let known ← match reason with
-    | none => pure none
-    | some r =>
-      if update then pure (some ⟨r, none⟩)
-      else if ← pin.pathExists then pure (some ⟨r, some (← IO.FS.readFile pin)⟩)
-      else return .error s!"{name}: missing {pin}; run with SEM_UPDATE=1"
+  let known ← match ← SemDiff.knownOf pinned name pin update with
+    | .ok k => pure k
+    | .error e => return .error e
   let ours ← SemDiff.runOurs pyFile
     (fuel := if theirs == SemDiff.endlessTrace then some SemDiff.endlessFuel else none)
   if update then

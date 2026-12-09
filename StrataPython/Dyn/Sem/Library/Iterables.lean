@@ -201,7 +201,8 @@ def minMaxInit [PyWrites m V] (isMax : Bool) (args kwargs : V) : m (V × Option 
     raiseBuiltin "TypeError"
       s!"Cannot specify a default for {name}() with multiple positional arguments"
   let key ← match key with
-    | some k => pure (if (← PyPure.immView k) matches some .none then none else some k)
+    -- `min_max` drops a `key` that is `None`; a model module's attribute is not.
+    | some k => pure (if ← PyPure.isNone k then none else some k)
     | none => pure none
   let it ← getIter (← if key.isNone then orderFree v else pure v)
   return (it, key, dflt)

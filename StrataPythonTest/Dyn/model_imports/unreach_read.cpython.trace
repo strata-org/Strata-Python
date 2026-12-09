@@ -1,0 +1,11 @@
+--- stdout 56
+no adapter global
+no adapter global
+('s3', 'us-east-1')
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+boto3 = <module object>

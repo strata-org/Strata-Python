@@ -507,6 +507,7 @@ def classOf (v : Value) : PyM σ .reads true Value := do
     | some c => pure c
     | none => PyM.failure s!"object {id} does not exist"
   | .marker _ => PyM.gap markerGap
+  | .model m n _ => PyM.gap (modelGap m n)
   | v =>
     match v.classOfImm with
     | some c => pure c
@@ -519,6 +520,8 @@ def immView (v : Value) : PyM σ .pure true (Option (Imm Value)) :=
   -- A rule that looks at a loop-invariant marker as an immediate stops here; `is` and its
   -- shortcuts compare the value itself, and `type()` and hashing stop in their own arms.
   | .marker _ => PyM.gap markerGap
+  -- So does one that looks at a model module's attribute: only a call (`callN`) and `is` take it.
+  | .model m n _ => PyM.gap (modelGap m n)
   | v => match v.toImm? with
     | some i => pure (some i)
     | none => PyM.failure "a symbolic int whose source holds an object's address"
@@ -705,7 +708,7 @@ private theorem keyClassOfObjs_keyWalk : ∀ (v : Value) (p : KeyClass × Array 
     rw [← Array.foldlM_toList, ← Array.foldlM_toList, foldlM_join_start]
   | .none, p | .notImplemented, p | .ellipsis, p | .bool _, p | .int _, p | .float _, p
   | .str _, p | .bytes _, p | .range .., p | .builtin _, p | .descr .., p | .bound .., p
-  | .method .., p | .traceback, p | .undef _, p | .marker _, p => by
+  | .method .., p | .traceback, p | .undef _, p | .marker _, p | .model .., p => by
     simp only [keyWalk, keyClassOf, pure_bind, keyClass_join_builtin, bind_pure]
 termination_by v => sizeOf v
 decreasing_by
@@ -754,6 +757,7 @@ def probeOf (k : Value) (h? : Option Hash) : PyM σ .pure true (KeyClass × Hash
     | _ => PyM.gap "the hash of a key that holds an object is not modelled yet"
   | .unhashable, _ => PyM.gap "an unhashable dict key is not modelled yet"
   | .unknown, none => PyM.gap "the hash of this dict key is not modelled yet"
+  | .model m n, _ => PyM.gap (modelGap m n)
 
 /-- The dict table of the object `id`. -/
 def dictOf (id : ObjId) : PyM σ .reads true DictTable := do
@@ -1712,6 +1716,8 @@ def viewOfObj (o : Obj σ) : ObjView Value :=
   -- A loop-invariant marker is no object of the store, and a rule that asks what kind of object
   -- a value is must not answer for it, e.g. as if it weren't a function.
   | .marker _ => PyM.gap markerGap
+  -- Nor for a model module's attribute, which stands for an SDK's object.
+  | .model m n _ => PyM.gap (modelGap m n)
   | _ => pure none
 
 /-- The payload of a new instance's built-in part. -/
@@ -1998,6 +2004,7 @@ def immHash (v : Value) : PyM σ .pure true (Option Hash) :=
     | .needsStore => pure none
     | .unhashable => PyM.gap "the hash of an unhashable built-in constant is not modelled yet"
     | .unknown => PyM.gap "the hash of this value is not modelled yet"
+    | .model m n => PyM.gap (modelGap m n)
 
 /-- The hash that `immHash v` gives when it gives one with no gap: none for an object, a value
 nested deeper than the model follows, and a value whose hash needs the store. -/
@@ -2053,6 +2060,9 @@ def modulesGet : PyM σ .reads true (Modules σ) :=
     exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
     by intro _; unfold StartFree; intros; rfl⟩
 
+/-- The run's model table, which the module table holds from the run's start (`modelStart`). -/
+def modelTable : PyM σ .reads true ModelTable := do return (← modulesGet).models
+
 /-- The `__dict__` of the object `v`, made empty first if it has none yet: an object's own dict,
 which CPython may keep as a split table (`DictTable.split`). -/
 def objEnsureDict (v : Value) : PyM σ .writes true Value := do
@@ -2099,9 +2109,18 @@ instance {e : Level} {fr : Bool} : PyPure (PyM σ e fr) Value where
   immViewAll v := (Prim.immView v).relax.lift Level.AtLeast.le
   undefName? v := pure (match v with | .undef n => some n | _ => none)
   marker n := .marker n
+  modelCallee v := match v with
+    | .model _ _ a => some (.obj a)
+    | _ => none
   identical a b := match a, b with
     | .bound _ _ _ .tpNew, _ | _, .bound _ _ _ .tpNew =>
       PyM.gap (modelInvariantPrefix ++ "a type's tp_new outside a class call")
+    -- An attribute is known to be only itself: two attributes may name one SDK object, as
+    -- `boto3.Session` and `boto3.session.Session` do, and any other value may be the SDK's object,
+    -- such as `None` or the class of what the attribute returns.
+    | .model m n _, .model m' n' _ =>
+      if m == m' && n == n' then pure .yes else PyM.gap (modelIdentityGap m n m' n')
+    | .model m n _, _ | _, .model m n _ => PyM.gap (modelGap m n)
     | _, _ => pure (a.identical b)
   addrHash v := (Prim.addrHash v).relax.lift Level.AtLeast.le
   gap msg := PyM.gap msg
@@ -2119,19 +2138,20 @@ instance {e : Level} {fr : Bool} : PyPure (PyM σ e fr) Value where
   -- `is` of two tuples, two strs or two bytes is never `.yes`, and its answer compares the two
   -- values' contents: none here, so that a search for members that are the same value doesn't
   -- walk them.  None for a loop-invariant marker either: the search for the first members that
-  -- differ views each member first (`sameOrEq`), and that view stops with a gap on a marker.
+  -- differ can view a marker before it tests identity (`sameOrEq`), and that view stops with a
+  -- gap.  And none for a model module's attribute, on which `identical` stops with a gap unless
+  -- both are one attribute.
   identicalFast? a b := match a, b with
     | .bound _ _ _ .tpNew, _ | _, .bound _ _ _ .tpNew => none
     | .tuple _, .tuple _ | .str _, .str _ | .bytes _, .bytes _ => none
     | .marker _, _ | _, .marker _ => none
+    | .model .., _ | _, .model .. => none
     | _, _ => some (a.identical b)
   identicalFast_eq a b r h := by
     split at h
     any_goals cases h
     split
-    · exfalso; solve_by_elim
-    · exfalso; solve_by_elim
-    · rfl
+    all_goals first | rfl | (exfalso; solve_by_elim)
   immHashFast? v := Prim.immHashFast? v
   immHashFast_eq v h hv := Prim.immHashFast_eq v h hv
   segFoldA fast f a xs := PyM.segFold fast f a xs
@@ -2204,6 +2224,7 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
     | _ => pure none
   moduleGet n := (fun (ms : Modules σ) => (ms.map[n]?).map fun e => Value.obj e.obj) <$>
     (Prim.modulesGet.relax.lift Level.AtLeast.le)
+  modelAttrs n := (·.attrsOf n) <$> (Prim.modelTable.relax.lift Level.AtLeast.le)
   tupleView v := Prim.partView v fun | .tuple xs => some xs | _ => none
   strView v := Prim.partView v fun | .str s => some s | _ => none
   bytesView v := Prim.partView v fun | .bytes b => some b | _ => none

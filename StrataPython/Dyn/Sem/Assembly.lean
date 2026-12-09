@@ -21,6 +21,7 @@ public import StrataPython.Dyn.Sem.Modules.Types
 public import StrataPython.Dyn.Sem.Modules.Typing
 public import StrataPython.Dyn.Sem.Modules.Dataclasses
 public import StrataPython.Dyn.Sem.Modules.Pyhard
+public import StrataPython.Dyn.Sem.Modules.ModelImports
 
 set_option autoImplicit false
 
@@ -31,8 +32,10 @@ The semantics is built in pieces: these operation rules, and the models of libra
 build on them. Each piece gives the bodies of the built-in callables that it models as a part, an
 `Impls`; `Assembly.impls` joins the parts in the order the pieces build on each other, a part
 filling only what the parts before it leave out. The record's instances at `PyM σ .calls` and `PyM σ
-.writes` take their calls of built-ins from it (`callBuiltinWith`), so a rule's generic code reaches
-every piece's bodies.
+.writes` take their calls of built-ins from it (`callBuiltinRun`), so a rule's generic code reaches
+every piece's bodies. A call of a module's import hook also reaches the hooks of the run's model
+modules, whose table the world holds from the run's start: `Assembly.implsWith` joins them after
+every piece's part.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -159,6 +162,11 @@ def Assembly.parts : List Impls :=
 /-- The bodies of every piece, in the order the pieces build on each other. -/
 def Assembly.impls : Impls := (Assembly.parts.foldr Impls.join {}).withNewCheck
 
+/-- **The bodies of a run whose model table is `t`**: every piece's, then the import hooks of `t`'s
+modules, so that a model module never shadows a module that a piece models. -/
+def Assembly.implsWith (t : ModelTable) : Impls :=
+  Assembly.impls.join (Modules.modelImports t.modules)
+
 /-- The keys that two of `parts` both fill: the built-in functions, the names of every built-in
 type's attribute table, the hooks `typeGetItemHook` and `unionArgsHook`, and the getset hook
 (`getsetHook`) of every getset of those tables.  A native
@@ -270,11 +278,24 @@ theorem pyTypePlan_eq_some : Proto.PlanLaw Imm.toValue pyTypePlan := by
     · simp only [pyTypePlan, hb, Bool.false_eq_true, ↓reduceIte, reduceCtorEq] at h
   | _ => simp only [pyTypePlan, reduceCtorEq] at h
 
+/-- Whether `f` is a module's import hook, as `Proto.importOne` calls it. -/
+def Value.isImportHook : Value → Bool
+  | .bound _ .module name .method => Sem.isImportHook name
+  | _ => false
+
+/-- **The run's calls of built-ins**, with the fuel `n`: the call of a module's import hook, which
+only an import makes, reads the world's model table and runs with the bodies of
+`Assembly.implsWith` it; every other call runs with `Assembly.impls`. -/
+def callBuiltinRun (n : Nat) (f args kwargs : Value) : PyM σ .writes true Value :=
+  if f.isImportHook then do
+    callBuiltinWith (Assembly.implsWith (← Prim.modelTable.relax.lift (by decide))) n f args kwargs
+  else callBuiltinWith Assembly.impls n f args kwargs
+
 instance {fr : Bool} : PyWrites (PyM σ .writes fr) Value :=
-  writesRecord (callBuiltinWith Assembly.impls builtinFuel) pyTypePlan pyTypePlan_eq_some
+  writesRecord (callBuiltinRun builtinFuel) pyTypePlan pyTypePlan_eq_some
 
 instance {fr : Bool} : PyCalls (PyM σ .calls fr) Value :=
-  callsRecord (callBuiltinWith Assembly.impls builtinFuel) pyTypePlan pyTypePlan_eq_some
+  callsRecord (callBuiltinRun builtinFuel) pyTypePlan pyTypePlan_eq_some
 
 /-- **CPython's checks of an unbound call of the built-in callable `f` on `args`**, which run before
 its C function and so before a step machine's first step: `tp_new_wrapper`'s for `t.__new__`, and

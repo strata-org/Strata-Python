@@ -37,16 +37,24 @@ def showV : Value → String
       (if xs.size == 1 then ",)" else ")")
   | .obj id => s!"<object {id}>"
   | .traceback => "<traceback>"
+  | .model m n _ => s!"<model attribute {m}.{n}>"
   | v => reprStr v
 
-/-- Run `@m.main` of the module `text` with `fuel` steps, and print its result or its fault.  An
-object that `main` returns is printed by `showObj`, or as `object N` when `showObj` gives
-`none`. -/
-def runMain (showObj : Obj Run → Option String) (text : String) (fuel : Nat := 1000) : IO Unit := do
+/-- Run `@m.main` of the module `text` with `fuel` steps, with the model modules `models`
+(`startRun`), and print its result or its fault.  An object that `main` returns is printed by
+`showObj`, or as `object N` when `showObj` gives `none`. -/
+def runMain (showObj : Obj Run → Option String) (text : String) (fuel : Nat := 1000)
+    (models : RunModels := {}) : IO Unit := do
   match ← Module.read Py.env text "t.dyn" with
   | .error e => IO.println s!"read: {e}"
   | .ok m =>
-    let o := runModule PySem.model m (.str (.str .base "m") "main") #[] fuel
+    match prepare PySem.model m (.str (.str .base "m") "main") with
+    | .error f => IO.println s!"fault: {repr f}"
+    | .ok ⟨_, hw, i⟩ =>
+    match startRun hw models (.str (.str .base "m") "main") fuel with
+    | .error line => IO.println line
+    | .ok snap =>
+    let o : Outcome PySem.model := runPrepared hw i #[] fuel (fun _ => 0) snap
     match o.result with
     | .ok _ => match o.read? Value with
       | some (.obj id) =>

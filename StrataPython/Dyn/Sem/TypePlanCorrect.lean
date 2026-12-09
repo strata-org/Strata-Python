@@ -116,14 +116,25 @@ private theorem immView_marker (n : String) : ∃ msg, ∀ {β : Type}
     rfl
   rw [hv]; rfl
 
+/-- `immView` of a model module's attribute stops, whatever comes after it. -/
+private theorem immView_model (mo n : String) (a : ObjId) : ∃ msg, ∀ {β : Type}
+    (f : Option (Imm Value) → PyM σ e fr β), (PyPure.immView (Value.model mo n a) >>= f) =
+      PyM.gap msg := by
+  refine ⟨modelGap mo n, fun f => ?_⟩
+  have hv : PyPure.immView (m := PyM σ e fr) (Value.model mo n a) = PyM.gap (modelGap mo n) := by
+    apply Subtype.ext
+    simp only [PyPure.immView, PyPure.immViewAll, Prim.immView]
+    rfl
+  rw [hv]; rfl
+
 /-- `withBuiltin` on a built-in constant `b` runs its first arm on `b`. -/
 private theorem withBuiltin_builtin {α : Type} (b : Builtin) (f : Builtin → PyM σ e fr α)
     (g : PyM σ e fr α) : withBuiltin (Value.builtin b) f g = f b := rfl
 
 /-- **`withBuiltin v F (G v)` is `G v`** when `F c` is `G` of the built-in constant `c`, and `G`
-stops wherever `immView` stops (on an `int` whose number depends on the hash seed, and on a
-loop-invariant marker): on every other value, `immView` makes no request and `withBuiltin` runs
-`G v`. -/
+stops wherever `immView` stops (on an `int` whose number depends on the hash seed, on a
+loop-invariant marker and on a model module's attribute): on every other value, `immView` makes no
+request and `withBuiltin` runs `G v`. -/
 private theorem withBuiltin_eq {α : Type} (v : Value) (F : Builtin → PyM σ e fr α)
     (G : Value → PyM σ e fr α) (hF : ∀ c, F c = G (.builtin c))
     (hS : ∀ w msg, (∀ {β : Type} (f : Option (Imm Value) → PyM σ e fr β),
@@ -137,6 +148,10 @@ private theorem withBuiltin_eq {α : Type} (v : Value) (F : Builtin → PyM σ e
     rw [h, hS _ msg h]
   | marker n =>
     obtain ⟨msg, h⟩ := immView_marker (σ := σ) (e := e) (fr := fr) n
+    unfold withBuiltin
+    rw [h, hS _ msg h]
+  | model mo n a =>
+    obtain ⟨msg, h⟩ := immView_model (σ := σ) (e := e) (fr := fr) mo n a
     unfold withBuiltin
     rw [h, hS _ msg h]
   | _ => rfl

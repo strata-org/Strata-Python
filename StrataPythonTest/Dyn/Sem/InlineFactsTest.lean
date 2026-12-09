@@ -102,7 +102,7 @@ def ruleCall (err : Target E [Value]) : Sem ε E Unit := Rules.loadGlobal (σ :=
 def RuleCall.ops (err : Target E [Value]) : List (Sem ε E Unit) := [ruleCall (σ := σ) err]
 
 /-- A module's entry removed from the table, so that the next `py.globalCell` makes a new cell. -/
-def tableErase : Sem ε E Unit := modifyThe (Modules σ) fun m => ⟨m.map.erase "m"⟩
+def tableErase : Sem ε E Unit := modifyThe (Modules σ) fun m => { m with map := m.map.erase "m" }
 def TableErase.ops : List (Sem ε E Unit) := [tableErase (σ := σ)]
 
 /-- The whole world as a part of itself, through an instance written by hand, saved and put back. -/

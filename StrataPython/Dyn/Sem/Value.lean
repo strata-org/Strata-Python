@@ -23,6 +23,8 @@ a mutable object of the store.
   or on an object's address: the result of `hash(x)` for a value whose hash is symbolic.
 * A hash (`Hash`) is exact, or symbolic with a source (`HashSrc`).  Two hashes are equal under
   every seed when both are exact and equal, or both are symbolic with equal sources.
+* A model module's attribute (`model`) stands for an SDK's object that the model doesn't know: it
+  holds the function object of its adapter, which a call of it calls.
 
 The theorems about hashes and their sources, and the lawfulness of `Value.beq`, are in
 `ValueProps.lean`, except `HashSrc.shash_eq_shashFast` and `HashSrc.code_eq_codeFast`: they are
@@ -498,6 +500,13 @@ inductive Value where
   identity is modelled. Two markers of the same name are the same object, and every other use stops
   with a gap; a verifier must show that no other operation on one is reached. -/
   | marker (name : String)
+  /-- The attribute `name` of the model module `module` (`StrataPython/Dyn/ModelModules.lean`),
+  whose adapter is the function object `adapter`, which the run's start makes: a call of it calls
+  the adapter, and it is itself at every read, as the SDK binds the name to one object for the run
+  (`RunModels`), but neither known to be any other value nor known not to be
+  (`PyPure.identical`). Every use that inspects it stops with a gap, since the value stands for an
+  SDK's object that the model doesn't know. -/
+  | model (module name : String) (adapter : ObjId)
   deriving Repr, Inhabited
 
 /-- Structural equality of values, floats by their bits: a total function, so that rules that
@@ -522,6 +531,7 @@ def Value.beq : Value → Value → Bool
   | .traceback, .traceback => true
   | .obj a, .obj b => a == b
   | .marker a, .marker b => a == b
+  | .model m n a, .model m' n' a' => m == m' && n == n' && a == a'
   | _, _ => false
 termination_by a => sizeOf a
 decreasing_by
@@ -555,6 +565,7 @@ def Value.hashV : Value → UInt64
   | .traceback => 17
   | .obj id => mixHash 18 (hash id)
   | .marker n => mixHash 19 (hash n)
+  | .model m n a => mixHash 20 (mixHash (hash m) (mixHash (hash n) (hash a)))
 termination_by v => sizeOf v
 decreasing_by
   all_goals simp_wf

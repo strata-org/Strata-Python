@@ -1,0 +1,10 @@
+--- stdout 15
+not importable
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+builtins = <module object>
+--- teardown after 15

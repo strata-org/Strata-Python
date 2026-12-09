@@ -228,7 +228,8 @@ and the truth of `reverse`. -/
 def sortArgs [PyCalls m V] (self args kwargs : V) : m (Option V × Bool) := do
   let ps ← bound .list self Signatures.list_sort args kwargs
   let key ← match arg (m := m) ps 0 with
-    | some k => if (← PyPure.immView k) matches some .none then pure none else pure (some k)
+    -- `list_sort_impl` drops a `key` that is `None`; a model module's attribute is not.
+    | some k => if ← PyPure.isNone k then pure none else pure (some k)
     | none => pure none
   let reverse ← match arg (m := m) ps 1 with | some r => truthy r | none => pure false
   return (key, reverse)

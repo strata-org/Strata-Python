@@ -1,0 +1,11 @@
+--- stdout 39
+[ec2, iam, s3] [1, 1, 1]
+ec2 [2, 2, 2]
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+boto3 = <module object>
+main = <function object>

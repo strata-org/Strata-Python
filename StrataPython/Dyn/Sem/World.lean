@@ -19,7 +19,7 @@ The world at the run token `σ` has six parts, each of its own type, so that a r
 it uses:
 
 * `ObjStore σ`, the objects;
-* `Modules σ`, each module's object and its global cells by name;
+* `Modules σ`, each module's object and its global cells by name, and the run's model table;
 * `Handled`, the exception being handled;
 * `Depth`, the number of the program's Python frames and CPython's C recursion count;
 * `ReprGuard`, the objects whose `repr` is being computed;
@@ -48,9 +48,24 @@ structure ModuleEntry (σ : Type) [Store σ] where
   obj : ObjId
   cells : Std.TreeMap String (Ref σ Value) := {}
 
-/-- The modules, by name. -/
+/-- **A run's model table**, which the run's start makes: the model modules, by name, and each
+attribute of each, with its module, its name and its value (`Value.model`), in the order of the
+run's set. -/
+structure ModelTable where
+  modules : Array String := #[]
+  attrs : Array (String × String × Value) := #[]
+
+/-- The attributes of the model module `module` and their values, if it is one. -/
+def ModelTable.attrsOf (t : ModelTable) (module : String) : Option (Array (String × Value)) :=
+  if t.modules.contains module then
+    some (t.attrs.filterMap fun (m, n, v) => if m == module then some (n, v) else none)
+  else none
+
+/-- The modules, by name, and the run's model table, which a run's start gives and no rule
+changes. -/
 structure Modules (σ : Type) [Store σ] where
   map : Std.TreeMap String (ModuleEntry σ) := {}
+  models : ModelTable := {}
 
 /-- The exception being handled, `None` if none. -/
 structure Handled where
@@ -128,13 +143,13 @@ has no entry for `module` yet. -/
 def Modules.withCell (m : Modules σ) (module name : String) (obj : ObjId) (r : Ref σ Value) :
     Modules σ :=
   match m.map[module]? with
-  | some e => ⟨m.map.insert module { e with cells := e.cells.insertIfNew name r }⟩
-  | none => ⟨m.map.insert module ⟨obj, (∅ : Std.TreeMap String (Ref σ Value)).insert name r⟩⟩
+  | some e => { m with map := m.map.insert module { e with cells := e.cells.insertIfNew name r } }
+  | none => { m with map := m.map.insert module ⟨obj, (∅ : Std.TreeMap String (Ref σ Value)).insert name r⟩ }
 
 /-- The module table with a new entry for `name`, whose object is `obj` and which has no cells,
 if the table has none for `name`; the table as it is otherwise. -/
 def Modules.addNew (m : Modules σ) (name : String) (obj : ObjId) : Modules σ :=
-  if (m.map[name]?).isSome then m else ⟨m.map.insert name ⟨obj, {}⟩⟩
+  if (m.map[name]?).isSome then m else { m with map := m.map.insert name ⟨obj, {}⟩ }
 
 /-- The global cell `name` of `module`, if the module table holds it. -/
 def Modules.cell? (m : Modules σ) (module name : String) : Option (Ref σ Value) :=
@@ -206,7 +221,7 @@ every name of `vars(builtins)` to its value. -/
 def w0 : World σ where
   store := ⟨#[⟨.builtin .dict, none, #[], .dict builtinsDict⟩,
     ⟨.builtin .module, some 0, #[], .module ⟨"builtins", #[], false, .builtins⟩⟩]⟩
-  modules := ⟨Std.TreeMap.empty.insert "builtins" ⟨1, {}⟩⟩
+  modules := { map := Std.TreeMap.empty.insert "builtins" ⟨1, {}⟩ }
 
 /-- A table starts its runs from the initial world. -/
 instance : Inhabited (World σ) := ⟨w0⟩

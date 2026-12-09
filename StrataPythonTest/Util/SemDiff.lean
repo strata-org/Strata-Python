@@ -323,6 +323,18 @@ def judge (name : String) (ours : Ours) (theirs : String) (known : Option Diff.K
       | .ok v => .ok v
       | .error e => .error s!"{name}: {e}\n--- ours\n{ours}--- CPython\n{theirs}"
 
+/-- The documented difference of the program `name`, if its pinned verdict (`pinned`) is `known`:
+the reason, with the run's own trace that its golden `pin` pins, or with none in update mode, so
+that any trace is accepted and can be written there; or why the test fails on it. -/
+def knownOf (pinned : Array Diff.Entry) (name : String) (pin : System.FilePath) (update : Bool) :
+    IO (Except String (Option Diff.Known)) := do
+  let some r := pinned.findSome? (fun e =>
+      if e.path == name then match e.verdict with | .known r => some r | _ => none else none)
+    | return .ok none
+  if update then return .ok (some ⟨r, none⟩)
+  if ← pin.pathExists then return .ok (some ⟨r, some (← IO.FS.readFile pin)⟩)
+  return .error s!"{name}: missing {pin}; run with SEM_UPDATE=1"
+
 /-- The verdict of the program `pyFile`, named `name`, against CPython's text `theirs`
 (`cpythonTrace`), with `known` its documented difference (`judge`); or the reason the test fails
 on it. -/

@@ -1,0 +1,20 @@
+--- stdout 131
+False False False 0 0
+remove: ValueError
+index: ValueError
+False 42
+pop: KeyError
+NotImplemented NotImplemented
+True True got
+imat
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+K = <class 'K'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+boto3 = <module object>
+main = <function object>

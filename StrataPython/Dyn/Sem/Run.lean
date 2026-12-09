@@ -7,6 +7,7 @@ module
 public import StrataPython.Dyn.Sem.Table
 public import StrataDyn.Exec.Run
 public import StrataPython.Dyn.Sem.Exceptions
+public import StrataPython.Dyn.Sem.ModelStart
 
 set_option autoImplicit false
 
@@ -50,6 +51,8 @@ open Strata.Dyn Strata.Dyn.Exec
 structure RunOptions where
   /-- The steps a run may take. -/
   fuel : Nat := 1000000000
+  /-- The run's model modules (`startRun`). -/
+  models : StrataPython.Dyn.RunModels := {}
 
 /-- A render that may stop with a gap's message. -/
 abbrev RenderM := Except String
@@ -96,6 +99,8 @@ def renderN (st : ObjStore Run) : Nat → List ObjId → Value → RenderM Strin
     | .method .. => pure "<method object>"
     | .ellipsis => pure "Ellipsis"
     | .marker n => pure s!"<marker {n}>"
+    -- A model module's attribute stands for an SDK's object, whose type the trace can't name.
+    | .model m n _ => throw s!"the trace does not render the model attribute {m}.{n}"
     | .notImplemented => pure "NotImplemented"
     | .range a b c => do
       if c == 1 then pure s!"range({← intText a}, {← intText b})"
@@ -276,17 +281,75 @@ def resultSection (name : Name) (o : Outcome PySem.model) : List String :=
       | .error msg => [head, s!"--- gap {msg}"]
     | none => [head, "--- fault a result that is not an Except"]
 
+/-- The first adapter of `rm` whose name the adapters' module, in the snapshot `s`, doesn't bind to
+a function object of its function of that name (`isAdapterObj`): a later assignment of the name, a
+decorator, or a `del`. -/
+def unboundAdapter? (lm : LModule PySem.model.at) (rm : StrataPython.Dyn.RunModels)
+    (s : Snapshot PySem.model.at) : Option String :=
+  (StrataPython.Dyn.ModelModules.flat rm.modules).findSome? fun (_, a) =>
+    let bound := do
+      let r ← s.world.modules.cell? StrataPython.Dyn.ModelModules.adapters a.adapter
+      let .obj id ← readValue s.heap r.loc | none
+      s.world.store.get? id
+    if bound.any (isAdapterObj lm a.adapter) then none else some a.adapter
+
+/-- **The snapshot that a run of `lm`'s function `entry` with the model modules `rm` starts from**,
+with the fuel `fuel`; or the trace's line of why it doesn't run. With no model module, the initial
+snapshot. Otherwise the world that `modelStart` makes, after the body of the adapters' module, if
+`lm` has one, has run from it, so that the adapters find the globals that it binds. The SDK counts
+as imported before the program starts, so what the body prints is no output of the program: the
+snapshot holds none. A set that the start refuses, a set with a module of the program or a package
+above one (`programModule?`), whose names would read as the model's, an entry of the adapters'
+module, a body that raises or faults, and a body after which the module binds an adapter's name to
+anything but a function object of its function of that name, which a call of the attribute calls,
+run no program. -/
+def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.RunModels)
+    (entry : Name) (fuel : Nat) : Except String (Snapshot PySem.model.at) :=
+  if rm.modules.isEmpty then .ok .initial else
+  -- The check comes first, so that a refusal below names only modules of one line; a name of the
+  -- program's, which no check reads, is escaped (`ModelModules.lineSafe`).
+  if let .error msg := rm.check then .error s!"--- refused model modules: {msg}" else
+  if StrataPython.Dyn.ModelModules.inAdapters entry then
+    .error s!"--- refused model modules: the program's entry \
+      {StrataPython.Dyn.ModelModules.lineSafe (nameStr entry)} is a function of the adapters' module"
+  else
+  if let some (k, p) := programModule? lm rm then
+    .error s!"--- refused model modules: the model module {k} is the program's module \
+      {StrataPython.Dyn.ModelModules.lineSafe p}, or a package above it"
+  else
+  match modelStart lm rm with
+  | .error msg => .error s!"--- refused model modules: {msg}"
+  | .ok w =>
+    match lm.funcIndex StrataPython.Dyn.ModelModules.adaptersBody with
+    | none => .ok ⟨{}, w⟩
+    | some j =>
+      let o : Outcome PySem.model := runPrepared hw j #[] fuel (fun _ => 0) ⟨{}, w⟩
+      match o.result with
+      | .fault f => .error (faultLine f)
+      | .ok _ => match o.read? (Except Value Value) with
+        | some (.ok _) =>
+          let s := o.snapshot
+          match unboundAdapter? lm rm s with
+          | some f => .error s!"--- refused model modules: after its body, the adapters' module \
+              doesn't bind {f} to its function {f}"
+          | none => .ok { s with world := { s.world with out := {} } }
+        | _ => .error "--- refused model modules: the body of the adapters' module raised"
+
 /-- **Run the body `body` of the translated module `prog`, whose module is `module`, then each
 function of `fns`**, each from where the previous run ended (`runPreparedFrom`), and print the
 trace.  Each function of `fns` takes no parameters.  After a run that faulted, the remaining
 functions run nothing, and their sections show that fault.  A gap in the body's outcome or
-globals ends the trace. -/
+globals ends the trace.  With model modules, the body runs from the start that `startRun` gives,
+or not at all. -/
 def runModuleThen {α : Type} (prog : Module Py.env α) (body : Name) (module : String)
     (fns : List Name) (opts : RunOptions := {}) : String :=
   match prepare PySem.model prog body with
   | .error f => faultLine f
   | .ok ⟨lm, hw, i⟩ =>
-    let o := runPrepared hw i #[] opts.fuel (fun _ => 0)
+    match startRun hw opts.models body opts.fuel with
+    | .error line => line ++ "\n"
+    | .ok snap =>
+    let o := runPrepared hw i #[] opts.fuel (fun _ => 0) snap
     let (body, ended) := bodySections module o
     if ended then "\n".intercalate body ++ "\n" else
     let (_, rest) := fns.foldl (init := (o, ([] : List String))) fun (prev, acc) f =>

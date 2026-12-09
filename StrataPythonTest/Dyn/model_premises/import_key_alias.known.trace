@@ -1,0 +1,10 @@
+--- stdout 14
+False os.path
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+os = <module object>
+posixpath = <module object>

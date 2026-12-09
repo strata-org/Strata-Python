@@ -213,6 +213,9 @@ class PyPure (m : Type → Type 1) (V : outParam Type) extends Monad m, MonadExc
   /-- The loop-invariant marker value `pyhard.<name>`, for the model of `pyhard` and the guard's
   test. -/
   marker : String → V
+  /-- The adapter's function object of `v`, if `v` is a model module's attribute: the callee of a
+  call of `v`. Every use that inspects such a value stops with a gap. -/
+  modelCallee : V → Option V
   /-- `is`. -/
   identical : V → V → m IdResult
   /-- The hash of `v`'s address, for `object.__hash__`. -/
@@ -411,6 +414,14 @@ would copy it at each member; a list grows in front without a copy. -/
   List.reverse <$> PyPure.segFoldA (fun acc x => (fast x).map (· :: acc))
     (fun acc x => do return (← f x) :: acc) [] xs
 
+/-- Whether `v` is `None`, as a built-in tests the `key` argument that it then calls: a model
+module's attribute is not, as the set lists only callable SDK objects (`RunModels`); every other
+value by its immediate view. `is None` itself stops with a
+gap on an attribute (`PyPure.identical`). -/
+def PyPure.isNone {m : Type → Type 1} {V : Type} [PyPure m V] (v : V) : m Bool := do
+  if (PyPure.modelCallee (m := m) v).isSome then return false
+  return (← PyPure.immView v) matches some .none
+
 /-- Whether `v` is unassigned. -/
 @[inline] def PyPure.isUndef {m : Type → Type 1} {V : Type} [PyPure m V] (v : V) : m Bool :=
   return (← PyPure.undefName? v).isSome
@@ -451,6 +462,9 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   numView : V → m (Option Arith.Num)
   /-- The module object of the module `name`, if the module table has it. -/
   moduleGet : String → m (Option V)
+  /-- The attributes of the model module `module` and their values, which the run's start makes, if
+  `module` is one of the run's model modules. -/
+  modelAttrs : String → m (Option (Array (String × V)))
   /-- The entries of the dict `d`, in order: each key, its value and its stored hash. -/
   dictEntries : V → m (Array (V × V × Hash))
   /-- Position `i` of the entry array of the dict `d`, in constant time. -/
@@ -752,6 +766,9 @@ abbrev BuiltinImpl : Type 2 :=
 import (`Proto.importModule`): it makes the module object with its attributes and returns it, and
 `importModule` adds it to the module table if the body hasn't. -/
 def importHook (module : String) : String := s!"<import of module {module}>"
+
+/-- Whether `name` is a module's import hook (`importHook`). -/
+def isImportHook (name : String) : Bool := name.startsWith "<import of module " && name.endsWith ">"
 
 /-- The method name of `type`'s body for `type[key]`, which CPython's `PyObject_GetItem` gives to
 `Py_GenericAlias`. -/

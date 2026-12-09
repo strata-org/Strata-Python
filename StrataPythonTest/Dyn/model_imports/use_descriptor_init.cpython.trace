@@ -1,0 +1,12 @@
+--- stdout 52
+selected
+__init__() should return None, not 'tuple'
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Pick = <class 'Pick'>
+__doc__ = None
+__name__ = '__main__'
+boto3 = <module object>

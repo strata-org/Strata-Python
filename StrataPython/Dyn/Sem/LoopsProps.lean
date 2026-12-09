@@ -99,12 +99,13 @@ theorem pairEq_of_fast {e : Level} {fr : Bool} (eq : Value → Value → PyM σ 
       unfold sameOrEq
       rw [PyPure.identicalFast_eq _ _ _ hid]
       -- `identicalFast?` answers `yes` only for an object and itself or two equal constants that
-      -- are not markers.  `immViewAll` gives neither as a tuple, with no request, so `sameOrEq`'s
-      -- check for two tuples goes on to `is`.
+      -- are not markers or model attributes.  `immViewAll` gives neither as a tuple, with no
+      -- request, so `sameOrEq`'s check for two tuples goes on to `is`, whatever its test for a
+      -- model attribute gives.
       cases x
       case tuple | symHash | marker =>
         cases y <;> first | cases hid | (rename_i _ _ _ k _; cases k <;> cases hid)
-      all_goals rfl
+      all_goals (generalize PyPure.modelCallee (m := PyM σ e fr) y = c; cases c <;> rfl)
     · cases hb
   · cases hb
 

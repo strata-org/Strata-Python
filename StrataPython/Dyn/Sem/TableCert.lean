@@ -413,7 +413,7 @@ their monad (`#py_rule_shapes`) are not among them.  The walk, and its choice of
 are below the rule monad, are trusted: no theorem proves that it misses no write or read of the
 marker. -/
 /--
-info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 205 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
+info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 207 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
 StrataPython.Dyn.Sem.BEff
 StrataPython.Dyn.Sem.BTree
 StrataPython.Dyn.Sem.ContOK
@@ -474,6 +474,7 @@ StrataPython.Dyn.Sem.Prim.layoutOf
 StrataPython.Dyn.Sem.Prim.listChange
 StrataPython.Dyn.Sem.Prim.listChangeNew
 StrataPython.Dyn.Sem.Prim.markWalk
+StrataPython.Dyn.Sem.Prim.modelTable
 StrataPython.Dyn.Sem.Prim.modifyObj
 StrataPython.Dyn.Sem.Prim.modifyOwnPayload
 StrataPython.Dyn.Sem.Prim.modifyPayload
@@ -590,6 +591,7 @@ StrataPython.Dyn.Sem.Rules.moduleName
 StrataPython.Dyn.Sem.StartFree
 StrataPython.Dyn.Sem.TreeOK
 StrataPython.Dyn.Sem.bInst
+StrataPython.Dyn.Sem.callBuiltinRun
 StrataPython.Dyn.Sem.callBuiltinWith
 StrataPython.Dyn.Sem.callBuiltinWith._f
 StrataPython.Dyn.Sem.callsRecord
@@ -629,6 +631,13 @@ StrataPython.Dyn.Sem.writesRecord
     World.instHasPart_depth, World.instHasPart_store, World.instHasPart_modules, World.instHasPart_handled,
     World.instHasPart_guard, World.instHasPart_out])
   (below := [PyLang, World, Strata.Dyn.Exec.Sem, Depth, PyM])
+
+/-! The run's model table (`Modules.models`) is the one its start makes (`modelStart`): no
+operation makes a module table other than through `Modules.withCell` and `Modules.addNew`, which
+keep it (`Modules.withCell_models`, `Modules.addNew_models`). The walk is trusted, as above. -/
+#py_part_writers PySem (lang := PyLang)
+  (forbidden := [Modules.mk])
+  (trusted := [Modules.withCell, Modules.addNew])
 
 /-! No Python rule blocks or fails: a case the rules don't model stops with a gap, and a Python rule
 never stops with `Fault.blocked` (which `assume` gives) or `Fault.failure`, so that a verifier never

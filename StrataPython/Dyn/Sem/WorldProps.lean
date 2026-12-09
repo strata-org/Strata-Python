@@ -14,7 +14,8 @@ set_option autoImplicit false
 
 The module table: adding a cell keeps every entry and cell (`Modules.extends_withCell`), adds
 only the new cell (`Modules.cell?_withCell_eq`, `Modules.cell?_withCell_self`), and keeps two
-worlds that a `pure` operation can't tell apart so (`immEq_withCell`).  `Same` is a preorder
+worlds that a `pure` operation can't tell apart so (`immEq_withCell`); adding a cell or a module
+keeps the model modules (`Modules.withCell_models`, `Modules.addNew_models`).  `Same` is a preorder
 (`Same.refl`, `Same.trans`), which makes Python's world a `WorldSpec` (`spec`).  A new object, or
 a change of an object made since the start, keeps `Same` and `ImmEq` (`same_allocObj`,
 `immEq_allocObj`, `same_updObj`, `immEq_updObj`).  `Frozen` is a preorder (`Frozen.refl`,
@@ -220,6 +221,16 @@ theorem Modules.cell?_addNew (m : Modules σ) (name : String) (obj : ObjId) (k n
       simp [Modules.cell?] at h
     · simpa [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk]
         using h
+
+/-- A new global cell keeps the model modules. -/
+theorem Modules.withCell_models (m : Modules σ) (module name : String) (obj : ObjId)
+    (r : Ref σ Value) : (m.withCell module name obj r).models = m.models := by
+  unfold Modules.withCell; split <;> rfl
+
+/-- A new module keeps the model modules. -/
+theorem Modules.addNew_models (m : Modules σ) (name : String) (obj : ObjId) :
+    (m.addNew name obj).models = m.models := by
+  unfold Modules.addNew; split <;> rfl
 
 /-- Adding the same cell to two module tables with the same lookups gives tables with the same
 lookups. -/

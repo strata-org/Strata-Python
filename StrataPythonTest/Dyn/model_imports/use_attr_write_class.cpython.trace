@@ -1,0 +1,9 @@
+--- stdout 53
+can only assign string to Config.__name__, not 'int'
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+botocore = <module object>

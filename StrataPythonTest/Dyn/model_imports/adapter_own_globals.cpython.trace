@@ -1,0 +1,10 @@
+--- stdout 20
+('s3', 'us-east-1')
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+_region = <function object>
+boto3 = <module object>

@@ -118,8 +118,10 @@ inductive OpsLoopState (V : Type) where
 section
 variable {S : Type} [PyWrites m V] [PyMachines m V S] [HasLoopPart S (OpsLoopState V)]
 
-/-- A call of `f` that a step machine may suspend: its machine's first step, or else `callN`. -/
+/-- A call of `f` that a step machine may suspend: its machine's first step, or else `callN`. A
+model module's attribute, which a descriptor's `__get__` may give, calls its adapter. -/
 def stepCall (f args kwargs : V) : m (CallStep S V) := do
+  let f := (PyPure.modelCallee (m := m) f).getD f
   match ← PyMachines.startStep f args kwargs with
   | some r => pure r
   | none => .done <$> callN dispatchDepth f args kwargs
@@ -216,13 +218,15 @@ def typeCallStep (cls args kwargs : V) : m (CallStep S V) :=
 
 /-- **`callResumable f args kwargs saved`**: with no saved frames, a call of `f` as `callN` makes
 it, where a built-in step machine that the dispatch reaches (directly, through a class's
-`__new__` or `__init__`, a bound method or an instance's `__call__`) runs one step and gives
-its frames; with saved frames, the machine that the first one names resumes, with no dispatch.
+`__new__` or `__init__`, a bound method, an instance's `__call__` or a model module's attribute's
+adapter) runs one step and gives its frames; with saved frames, the machine that the first one
+names resumes, with no dispatch.
 -/
 def callResumable : Nat → V → V → V → List S → m (CallStep S V)
   | _, _, _, _, s :: rest => PyMachines.resume s rest
   | 0, _, _, _, [] => PyPure.gap "a call dispatch nested deeper than the model follows"
   | n + 1, f, args, kwargs, [] => do
+    if let some g := PyPure.modelCallee (m := m) f then return ← callResumable n g args kwargs []
     kwargsKeysGap f kwargs
     if let some r ← PyMachines.startStep f args kwargs then return r
     match ← PyPure.immView f with

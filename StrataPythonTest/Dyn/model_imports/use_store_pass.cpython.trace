@@ -1,0 +1,11 @@
+--- stdout 41
+('s3', 'us-east-1') ('ec2', 'us-east-1')
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+boto3 = <module object>
+call = <function object>
+main = <function object>

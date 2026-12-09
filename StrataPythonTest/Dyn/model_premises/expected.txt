@@ -1,0 +1,5 @@
+class_per_client | known | client_sdk.client makes a new class at each call, and its adapter makes instances of one class: it breaks the duty that an adapter's call does what a call of its attribute does
+import_key_alias | known | the set lists os.path, whose module is posixpath, which it lists too: it breaks the duty to list a module only under its own name, as one module
+import_key_subclass | known | the module of custom_sdk is of a subclass of module: it breaks the duty to list only modules of the type module
+preload_builtin | known | the import of preload_sdk sets a built-in, which the adapters' module's body does not: it breaks the duty that the SDK's import leaves what a program sees as that body does
+warm_import_rebound | known | parent_sdk binds its child's name to None: it breaks the duty to list a submodule only if its package binds its name to it for the whole run

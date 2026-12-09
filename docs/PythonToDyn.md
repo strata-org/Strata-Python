@@ -3728,6 +3728,30 @@ That claim trusts these assumptions about the CPython run:
 - no `-O` (so `assert` statements run and `__debug__` is `True`);
 - that the `pyhard` module is the one that PyHard ships, imported before the program starts, as
   §12.9 says: the model of `pyhard` (`Modules/Pyhard.lean`) stands for it;
+- in a run with model modules (§13.3), that each SDK module of the set is imported before the
+  program starts, so that its import in the program runs no Python frame and none of the
+  module's own body, whose effects, such as its output, the model doesn't run; and that the set
+  meets its writer's duties (`RunModels`), which say when the model's reading of an import is
+  what CPython does with the real SDK, and whose counter-examples the programs of
+  `StrataPythonTest/Dyn/model_premises/` pin:
+  - it lists a name only if the SDK module binds it to one callable object for the whole run and
+    reading it has no effect, and a call of the name's adapter does what a call of that object
+    does, so that what an adapter returns doesn't show the adapters' module either, as the
+    `__module__` of a class or a function that the adapters' module defines does; in boto3,
+    `DEFAULT_SESSION` is no such name, as the first `boto3.client` call rebinds it, and since
+    `boto3.client` makes a new class at each call, its adapter breaks the duty if it makes
+    instances of one class, of which `type(a) is type(b)` is true for two clients where CPython
+    says false;
+  - it lists a module only under its own `__name__`, as a module of the exact type `module` that
+    no other name of the set names: not `os.path`, whose module is `posixpath`, nor a module whose
+    object is of a subclass of `module`;
+  - it lists a dotted module only if its package binds the module's last name to it for the whole
+    run: CPython's import sets that attribute when it first imports the module, before the
+    program starts, and sets nothing at a later import, so a package whose body then rebinds the
+    name keeps its own value;
+  - the SDK's import leaves everything that the program can observe as the body of the adapters'
+    module leaves it, or, with no body, as the run's start makes it: not an SDK whose import sets
+    a built-in;
 - enough memory, so that no `MemoryError` is raised;
 - the platform's `libm` for a float `**`, whose result the model takes from the host's `pow`;
 - a 64-bit CPython on a little-endian machine whose C `long` has 64 bits (Linux or macOS, not
@@ -3933,8 +3957,43 @@ is recorded as caught.
   `__float__` that returns one of `float`), it stops with a gap, and so does a `%b` of an object
   with the buffer protocol.
 - `import builtins` and `from builtins import name`. The import of any other module runs the body
-  that a part of the built-in library gives for it, and stops with a gap while no part gives one;
-  an import of the translated program's own module stops with a gap.
+  that a part of the built-in library gives for it, or the hook of a model module of the run, and
+  stops with a gap while neither gives one; an import of the translated program's own module stops
+  with a gap.
+- Model modules. A run may give the semantics a set of model modules, an SDK's modules such as
+  `boto3`, each with the names the program reads from it, each with its adapter: a function of the
+  adapters' module `<model adapters>`. Its name is no dotted name of identifiers, so no `import`
+  statement names it, and every other way to a module by its name (`__import__`, `importlib`,
+  `sys.modules`) stops with a gap, as a rule that adds one must keep it doing for that module: the
+  program can neither import it nor name its globals. Before the first step, the run's start
+  checks the set, refuses a set that holds a module of the program or a package above one, or a
+  name with a control character or a line separator, which would break a line of the trace, and
+  an adapter name that is no function of that module with Python's calling convention or that
+  names two of them, makes each adapter's function object, and records each attribute's value
+  in the world's model table, which no rule writes, as the check of the rules' writers shows
+  (`TableCert.lean`). It then runs the adapters' module's body, if there is one, as CPython
+  imported the SDK first; since the SDK counts as imported before the program starts, what the
+  body prints is no output of the program. A body that raises or stops, a body after which the
+  module binds an adapter's name to anything but its function of that name, and a program whose
+  entry is a function of the adapters' module, run nothing. The module table then holds the
+  adapters' module, under its name, which no `import` names. A model module's first import makes a
+  module with `__name__` and those names, each bound to its value from the table. The semantics
+  never runs the SDK, so it trusts the set to meet its writer's duties, which the list of
+  assumptions above gives (`RunModels`). A model attribute's value is a value of its own: a call
+  of it calls its adapter; it can be stored and passed, and it is itself at every read, so that
+  `x in [x]` is true; and every use that looks at it, such as `str`, `==`, `hash`, `isinstance`
+  or `is` with any other value, stops with a gap, since the model doesn't know the SDK's object,
+  which another attribute may name too, as `boto3.Session` and `boto3.session.Session` do. The
+  gap names the attribute where the use reaches the model's own check of the value; a built-in
+  that the model doesn't have, such as `format` or `id`, and the trace's text of an uncaught
+  exception that holds it stop with their own gap first. A read of any other name of the module
+  stops with a gap, never `AttributeError`, and so does a write, by `setattr` or by
+  `object.__setattr__` and `object.__delattr__`, which stop with that gap on every module. The
+  set holds each module's parent packages, and after `import a.b` the package `a`'s attribute `b`
+  is the submodule, as the writer lists `a.b` only if `a` binds it so. A model module never
+  shadows `typing`, `dataclasses`, `pyhard` or a module of the program, and its import charges no
+  frames. With no model module, the start does nothing; each first import of a module reads the
+  world's model table once.
 - Classes: `__build_class__` and `type.__new__`, with the metaclass, the MRO by C3, `__slots__`,
   `__set_name__` and `__init_subclass__`; instances made by `object.__new__`; `super`,
   `property`, `classmethod`, `staticmethod` and `isinstance`. A write or a deletion of a class's

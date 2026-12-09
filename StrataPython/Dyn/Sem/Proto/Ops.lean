@@ -681,9 +681,11 @@ def sameOrEq [PyPure m V] (eq : V → V → m Bool) (x y : V) : m Bool := do
   -- differ, their `is` is `no`, and the gap below can't fire.  So `is` is skipped: it walks the
   -- tuples, and nested `==` would repeat the walk at each level.
   -- This check reads `immViewAll`, which doesn't stop on a hash whose number the model doesn't
-  -- know, so such a member goes on to `is` and `==`.
-  if (← PyPure.immViewAll x) matches some (.tuple _) then
-    if (← PyPure.immViewAll y) matches some (.tuple _) then return ← eq x y
+  -- know, so such a member goes on to `is` and `==`. A model module's attribute is no tuple, and
+  -- its view would stop with its gap before `is`, which knows it is itself.
+  if (PyPure.modelCallee (m := m) x).isNone && (PyPure.modelCallee (m := m) y).isNone then
+    if (← PyPure.immViewAll x) matches some (.tuple _) then
+      if (← PyPure.immViewAll y) matches some (.tuple _) then return ← eq x y
   let same ← PyPure.identical x y
   if same matches .yes then return true
   if ← eq x y then return true

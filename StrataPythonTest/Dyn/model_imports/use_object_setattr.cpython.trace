@@ -1,0 +1,9 @@
+--- stdout 15
+set same value
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+boto3 = <module object>
