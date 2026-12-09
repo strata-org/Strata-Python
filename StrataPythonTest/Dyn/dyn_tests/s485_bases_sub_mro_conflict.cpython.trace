@@ -1,0 +1,15 @@
+--- stdout 155
+TypeError Cannot create a consistent method resolution
+order (MRO) for bases B, A
+['A', 'B'] ['C', 'A', 'B', 'object'] ['E', 'C', 'D', 'A', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'

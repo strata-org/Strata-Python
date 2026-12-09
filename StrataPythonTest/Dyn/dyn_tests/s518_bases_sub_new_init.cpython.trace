@@ -1,0 +1,17 @@
+--- stdout 103
+before: 1
+C TypeError object.__new__() takes exactly one argument (the type to instantiate)
+Fresh ok 1
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+Fresh = <class 'Fresh'>
+T = <class 'T'>
+T2 = <class 'T2'>
+U = <class 'U'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+k = <class 'Fresh'>

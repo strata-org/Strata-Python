@@ -1,0 +1,18 @@
+--- stdout 78
+ValueError boom
+['K', 'C', 'A', 'X', 'object']
+TypeError unhashable type: 'K'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+E = <class 'E'>
+K = <class 'K'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]

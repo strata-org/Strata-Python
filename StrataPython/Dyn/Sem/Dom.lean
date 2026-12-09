@@ -589,6 +589,8 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   reprCheck : V → m ReprEntry
   /-- `body` with `v` entered in the `repr` guard; the guard is back as it was after `body`. -/
   withRepr : {α : Type} → V → m α → m α
+  /-- A number below `n + 1`: the oracle's answer when running, any of them in a proof. -/
+  choose : Nat → m Nat
 
 /-- What a call of a built-in type runs for `__new__`, which the type alone decides
 (`Proto.newPlanOf`): a gap with its message, or the `tp_new` of the built-in type `u`, the type

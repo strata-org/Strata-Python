@@ -1,0 +1,54 @@
+module top
+  C1: local (assigned, referenced)
+  C2: local (assigned, referenced)
+  K1: local (assigned, referenced)
+  M: local (assigned, referenced)
+  MS: local (assigned, referenced)
+  MT: local (assigned, referenced)
+  S: local (assigned, referenced)
+  S1: local (assigned, referenced)
+  S1c: local (assigned)
+  T: local (assigned)
+  T2: local (assigned, referenced)
+  U: local (assigned, referenced)
+  V: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  Z: local (assigned)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  stage: global explicit (assigned, declared_global)
+  type: global implicit (referenced)
+  class U
+  class V
+  class Y
+  class Z
+  class M
+    mro: local (assigned)
+    function mro
+      C2: global implicit (referenced)
+      T2: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      Z: global implicit (referenced)
+      a: local (assigned, referenced)
+      b: local (assigned, referenced)
+      cls: local (parameter, referenced)
+      e: local (assigned, referenced)
+      print: global implicit (referenced)
+      stage: global explicit (assigned, referenced, declared_global)
+      type: global implicit (referenced)
+  class MS
+    mro: local (assigned)
+    type: global implicit (referenced)
+  class MT
+    M: global implicit (referenced)
+    mro: local (assigned)
+  class K1
+  class C1
+  class C2
+    foo: local (assigned)
+  class S1
+  class S1c
+  class S
+  class T
+  class T2
+qualnames: C1, C2, K1, M, M.mro, MS, MT, S, S1, S1c, T, T2, U, V, Y, Z

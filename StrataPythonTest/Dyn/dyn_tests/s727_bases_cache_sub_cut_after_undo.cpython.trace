@@ -1,0 +1,22 @@
+--- stdout 37
+1
+in C's mro() 1
+ValueError stop
+1 1
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+K = <class 'K'>
+MC = <class 'MC'>
+S1 = <class 'S1'>
+S2 = <class 'S2'>
+U = <class 'U'>
+V = <class 'V'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+a = 1
+armed = False
+b = 1

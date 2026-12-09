@@ -1,0 +1,16 @@
+--- stdout 79
+['K', 'X', 'B', 'P', 'C', 'A', 'object']
+['K', 'X', 'P', 'C', 'B', 'object'] 1
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+P = <class 'P'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+h = <function object>

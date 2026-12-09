@@ -1,0 +1,67 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  W: local (assigned)
+  C: local (assigned, referenced)
+  made: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  Meta2: local (assigned)
+  D: local (assigned)
+  U: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+  class B
+  class W
+  class C
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      r: local (assigned, referenced)
+      type: global implicit (referenced)
+      C: global implicit (referenced)
+      B: global implicit (referenced)
+      made: global implicit (referenced)
+      N: local (assigned, referenced)
+      U: global implicit (referenced)
+      W: global implicit (referenced)
+      Meta2: global implicit (referenced)
+      print: global implicit (referenced)
+      k: local (assigned, referenced, comp_iter)
+      class M.mro.<locals>.N
+      inlined comprehension M.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+  class Meta2
+    mro: local (assigned)
+    function Meta2.mro
+      params: cls
+      cls: local (parameter, referenced)
+      r: local (assigned, referenced)
+      type: global implicit (referenced)
+      W: global implicit (referenced)
+      print: global implicit (referenced)
+      k: local (assigned, referenced, comp_iter)
+      inlined comprehension Meta2.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+        W: global implicit (referenced)
+      inlined comprehension Meta2.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+  class D
+  class U
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

@@ -1,0 +1,15 @@
+--- stdout 24
+mro of D
+write
+mro of D
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+make = <function object>

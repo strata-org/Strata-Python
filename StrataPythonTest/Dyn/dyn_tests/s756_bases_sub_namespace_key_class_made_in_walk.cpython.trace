@@ -1,0 +1,27 @@
+--- stdout 176
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+done ['N', 'U', 'Z', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+K = <class 'K'>
+M = <class 'M'>
+N = <class 'N'>
+U = <class 'U'>
+W1 = <class 'W1'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

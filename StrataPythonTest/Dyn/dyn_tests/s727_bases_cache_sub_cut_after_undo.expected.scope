@@ -1,0 +1,34 @@
+module
+  U: local (assigned, referenced)
+  V: local (assigned, referenced)
+  X: local (assigned, referenced)
+  armed: local (assigned)
+  MC: local (assigned, referenced)
+  type: global implicit (referenced)
+  K: local (assigned, referenced)
+  C: local (assigned, referenced)
+  S1: local (assigned)
+  S2: local (assigned, referenced)
+  print: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  e: local (assigned, referenced)
+  a: local (assigned, referenced)
+  b: local (assigned, referenced)
+  class U
+  class V
+  class X
+    foo: local (assigned)
+  class MC
+    mro: local (assigned)
+    function MC.mro
+      params: cls
+      cls: local (parameter, referenced)
+      armed: global implicit (referenced)
+      print: global implicit (referenced)
+      S2: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      type: global implicit (referenced)
+  class K
+  class C
+  class S1
+  class S2

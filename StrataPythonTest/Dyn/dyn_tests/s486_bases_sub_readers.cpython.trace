@@ -1,0 +1,18 @@
+--- stdout 120
+['C', 'B', 'object'] True True
+['C', 'B', 'object'] ['K', 'C', 'B', 'E']
+['D', 'C', 'B', 'object'] ['K', 'C', 'B', 'E']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+K = <class 'K'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+seen = [<C object>, <K object>]

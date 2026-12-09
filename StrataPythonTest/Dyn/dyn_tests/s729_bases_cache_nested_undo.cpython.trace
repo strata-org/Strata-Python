@@ -1,0 +1,28 @@
+--- stdout 102
+1
+T2.foo 1
+W2 ValueError stop W2
+in T's mro() 1 1
+2 ['T2', 'S', 'C1', 'K1', 'V', 'C2', 'Y', 'object']
+
+--- outcome
+ok
+--- globals
+C1 = <class 'C1'>
+C2 = <class 'C2'>
+K1 = <class 'K1'>
+M = <class 'M'>
+MS = <class 'MS'>
+MT = <class 'MT'>
+S = <class 'S'>
+S1 = <class 'S1'>
+S1c = <class 'S1c'>
+T = <class 'T'>
+T2 = <class 'T2'>
+U = <class 'U'>
+V = <class 'V'>
+Y = <class 'Y'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+stage = 0

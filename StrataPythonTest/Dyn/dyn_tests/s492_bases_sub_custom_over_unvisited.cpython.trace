@@ -1,0 +1,21 @@
+--- stdout 196
+mro of N ['N', 'W', 'U', 'C', 'A', 'object']
+N made: ['N', 'W', 'U', 'C', 'A', 'object']
+mro of N ['N', 'W', 'U', 'C', 'B', 'object']
+['N', 'W', 'U', 'C', 'B', 'object']
+['U', 'C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+Meta2 = <class 'Meta2'>
+U = <class 'U'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+made = [<class 'M.mro.<locals>.N'>]

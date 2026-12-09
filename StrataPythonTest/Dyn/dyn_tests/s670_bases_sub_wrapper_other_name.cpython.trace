@@ -1,0 +1,14 @@
+--- stdout 40
+['L', 'A', 'B', 'Q', 'object']
+iterator
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+L = <class 'L'>
+Q = <class 'Q'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'

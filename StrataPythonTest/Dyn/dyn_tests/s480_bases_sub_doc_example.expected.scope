@@ -1,0 +1,30 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  d: local (assigned, referenced)
+  print: global implicit (referenced)
+  isinstance: global implicit (referenced)
+  issubclass: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+    f: local (assigned)
+    function A.f
+      params: self
+      self: local (parameter)
+  class B
+    f: local (assigned)
+    function B.f
+      params: self
+      self: local (parameter)
+  class C
+  class D
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

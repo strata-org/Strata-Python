@@ -1,0 +1,19 @@
+--- stdout 232
+['C', 'D', 'B', 'S', 'P', 'object']
+TypeError: object.__new__() takes exactly one argument (the type to instantiate)
+['C', 'D', 'B2', 'S', 'object']
+TypeError: object.__new__() takes exactly one argument (the type to instantiate)
+1
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+B2 = <class 'B2'>
+C = <class 'C'>
+C2 = <class 'C2'>
+D = <class 'D'>
+P = <class 'P'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'

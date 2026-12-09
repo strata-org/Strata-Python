@@ -1,0 +1,28 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  F: local (assigned, referenced)
+  GA: local (assigned)
+  L: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  c: local (assigned, referenced)
+  e: local (assigned, referenced)
+  int: global implicit (referenced)
+  it: local (assigned, referenced)
+  iter: global implicit (referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class X
+    __getitem__: local (assigned)
+    function __getitem__
+      i: local (parameter, referenced)
+      self: local (parameter)
+  class B
+    GA: global implicit (referenced)
+    __getitem__: local (assigned)
+  class A
+  class L
+  class F
+qualnames: A, B, F, L, X, X.__getitem__

@@ -194,7 +194,9 @@ are in `StrataPython/Dyn/Build.lean`.
     at a false member before reaching the one that raises, but then a `requires` clause is
     `false` and a `free ensures` clause `true`, so this errs only toward the failure value.
   - *Locations*, of type `base.Loc`, which a frame computes at the call: `py.attrLoc(obj, name)`,
-    an attribute, wherever `obj` stores it; `py.itemLoc(obj, key)`, an entry of a dict;
+    an attribute, wherever `obj` stores it (a class's `__bases__` also holds what a write to it
+    changes: the class's `__base__` and `__mro__`, the `__mro__` of the classes below it, and its
+    place in the subclass lists); `py.itemLoc(obj, key)`, an entry of a dict;
     `py.objLoc(obj)`, every location of `obj`; `py.reachLoc(obj)`, every location other than a
     `__class__` of `obj` and of every object that `obj` reaches through what objects store (the
     values of their attributes that are locations, and their elements, keys, values and internal
@@ -4159,17 +4161,45 @@ is recorded as caught.
   `property`, `classmethod`, `staticmethod` and `isinstance`. A write or a deletion of a class's
   `__new__` after its creation stops with a gap: it changes the class's `tp_new` by rules that
   depend on the class's history, so in the model a class's `tp_new` is set only at its creation;
-  a write to its `__bases__` keeps the class's `__new__` as CPython finds it, or stops with a gap.
-  A write to the `__bases__` of a class without subclasses checks the new bases and computes the
-  new MRO as CPython does; on a class with subclasses it stops with a gap, and so it does where the
-  metaclass may write the class by `object`'s own `__setattr__` or `__delattr__`, and where a class
-  of the new MRO has a namespace key whose type isn't `str`, since CPython's update of the class's
-  slots may run that key's `__eq__`. The metaclass's own
-  `mro()` may give the class CPython's method-cache tag through its new bases only, so CPython's
-  writes to the classes of its old MRO may then not reach the class's cache. So from the call of
-  such an `mro()` until the `__bases__` write ends, and for good if that write raised, a write to
-  the namespace of a class of the old MRO stops with a gap: an attribute write, or a read of its
-  never-set `__annotations__`, which writes the namespace.
+  after a write to a class's `__bases__`, the model finds, for the class and for each of its
+  subclasses, the `__new__` that CPython's `tp_new` runs, or stops with a gap.
+  A write to a class's `__bases__` checks the new bases and computes the new MROs of the class
+  and of each of its subclasses, as CPython does, with a metaclass's own `mro()` where there is
+  one; when a computation raises, the write is undone. Whether CPython recomputes a subclass that
+  the program can no longer reach depends on when the collector removes it, so the run's oracle
+  chooses at each subclass whose recomputation a program can observe. It chooses at a subclass that
+  the program can still reach too, where CPython always recomputes it: telling the two apart would
+  need a scan of the store, so the model keeps these extra runs, and a proof over this semantics
+  must hold on them too. While the write runs, a lookup on a class that it has
+  recomputed stops with a gap, since CPython's type slots still follow the old MRO there. So does
+  a write to a special name of a class that the write has reached (the class written, or a
+  subclass), or of a class below which, through the lists of subclasses, the write has recomputed
+  an MRO (the class written stays in its old bases' lists while the write runs): CPython then
+  recomputes the slots of the recomputed class along its new MRO, and they stay so when the write
+  is undone. The write also stops with a gap when it reaches a subclass that another write
+  to `__bases__`, inside the first one, has moved away: CPython still recomputes that subclass's
+  MRO, but it doesn't update its type slots at the end of the write. It stops with a gap, too,
+  when it recomputes a class whose MRO holds a built-in type other than `object`, such as `list` in
+  `class L(A, list)`, or a class of a model of a module, and when a class on its MRO holds, in its
+  dict, a built-in type's slot wrapper under a name that two type slots share, such as
+  `__getitem__ = tuple.__getitem__` in a class body. In these cases, CPython can compute a type slot
+  that shares its special name with another slot, such as `__mul__` for the `*` of numbers and of
+  sequences, from both slots' values before the write, which the class dicts don't show.
+  It stops with a gap as well when, at the end of a write that succeeds, a class on the final MRO
+  of the class or of a subclass has a namespace key whose type isn't `str`: CPython then looks up
+  the name of every type slot along that MRO, where such a key may run its own `__eq__`.
+  It stops with a gap, too, where the metaclass may write the class by `object`'s own `__setattr__`
+  or `__delattr__`. A metaclass's own `mro()`, the class's or a subclass's, may give a class
+  CPython's method-cache tag through the written class's new bases only. CPython's writes to the
+  classes after the written class in its old MRO may then not reach that cache. And CPython's
+  recomputation of a class whose metaclass has its own `mro` clears only that class's own tag.
+  CPython's later writes to the classes of that class's old MRO, the class included, may then not
+  reach the caches of its subclasses. So while the `__bases__` write runs, a write to the namespace
+  of one of these classes stops with a gap: an attribute write, or a read of its never-set
+  `__annotations__`, which writes the namespace. When the `__bases__` write raises, the gaps at the
+  classes after the written class in its old MRO stay for good if a metaclass's own `mro()` ran
+  during the write. The gaps at the classes of a recomputed class's old MRO stay for good unless
+  each direct subclass of that class was recomputed after it.
   A class whose methods use `__class__` or `super()` stops with a gap when a metaclass other
   than `type` makes it, or when the cell is read while the class is created (§6.7).
 - Attributes: descriptors, instance dicts and slots, and a user `__getattribute__`,
@@ -4481,7 +4511,9 @@ never scans the whole object store. Making N subclasses of one base adds their l
 in N. A write to a class's `__bases__` moves the class from its old bases' lists to its new bases'
 lists, in time at most linear in their length, where CPython's removal takes constant time. Each
 list also keeps the subclasses that the program can no longer reach, which CPython drops when its
-garbage collector frees them. `StrataPythonTest/Dyn/Sem/LinkScaleTest.lean` checks, with
+garbage collector frees them. A write to a class's `__bases__` also computes one new MRO for the
+class and one for each subclass on each path below it, as CPython does. It reaches the subclasses
+only through these lists, so it visits the unreachable ones too. `StrataPythonTest/Dyn/Sem/LinkScaleTest.lean` checks, with
 `DYN_SCALE_TIME=1`, that adding and removing links takes time linear in their number.
 
 `StrataPythonTestExtra/SemLoopsTest.lean` runs eight loops (`print`, a `try` whose `except`

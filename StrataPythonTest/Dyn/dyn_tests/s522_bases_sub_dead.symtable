@@ -1,0 +1,23 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned)
+  make: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function mro
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class A
+  class B
+  class C
+  function make
+    C: global implicit (referenced)
+    D: local (assigned)
+    M: global implicit (referenced)
+    class D
+qualnames: A, B, C, M, M.mro, make, make.<locals>.D

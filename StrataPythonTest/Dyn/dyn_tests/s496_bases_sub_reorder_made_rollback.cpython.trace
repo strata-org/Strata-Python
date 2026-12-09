@@ -1,0 +1,19 @@
+--- stdout 171
+write failed: C's mro() fails
+C.__bases__: ['A']
+N.__mro__:   ['N', 'A', 'U', 'C', 'B', 'object']
+hash(N()): TypeError unhashable type: 'N'
+N.__hash__ is A.__hash__: True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+N = <class 'N'>
+Reorder = <class 'Reorder'>
+U = <class 'U'>
+__doc__ = None
+__name__ = '__main__'
+armed = []

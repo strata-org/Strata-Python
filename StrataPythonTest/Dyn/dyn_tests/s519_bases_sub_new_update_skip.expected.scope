@@ -1,0 +1,50 @@
+module
+  A: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  C: local (assigned, referenced)
+  S: local (assigned, referenced)
+  X: local (assigned, referenced)
+  print: global implicit (referenced)
+  Fresh: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+    __new__: local (assigned)
+    object: global implicit (referenced)
+  class Q
+    __new__: local (assigned)
+    object: global implicit (referenced)
+  class Z
+  class C
+  class S
+    __new__: local (assigned)
+    function S.__new__
+      params: cls, *a
+      cls: local (parameter, referenced)
+      a: local (parameter)
+      print: global implicit (referenced)
+      object: global implicit (referenced)
+  class X
+    __init__: local (assigned)
+    function X.__init__
+      params: self, x
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  class Fresh
+    __init__: local (assigned)
+    function Fresh.__init__
+      params: self, x
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

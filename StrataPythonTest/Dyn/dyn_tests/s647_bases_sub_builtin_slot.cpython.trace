@@ -1,0 +1,14 @@
+--- stdout 91
+['L', 'A', 'B', 'list', 'object']
+TypeError 'C' object cannot be interpreted as an integer
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+L = <class 'L'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

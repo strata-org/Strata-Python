@@ -1,0 +1,16 @@
+--- stdout 92
+['C', 'B', 'object']
+TypeError unsupported operand type(s) for +: 'C' and 'int'
+A add A add
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]

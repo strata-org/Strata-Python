@@ -1,0 +1,21 @@
+module top
+  F: local (assigned, referenced)
+  MM: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  X: local (assigned)
+  e: local (assigned, referenced)
+  keep: local (assigned, referenced)
+  object: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class MM
+    mro: local (assigned)
+    function mro
+      ValueError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      keep: global implicit (referenced)
+      type: global implicit (referenced)
+  class F
+  class X
+qualnames: F, MM, MM.mro, X

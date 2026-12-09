@@ -1,0 +1,24 @@
+--- stdout 206
+nested write done: ['X', 'K', 'C', 'A', 'R', 'object']
+K mro: ['K', 'C', 'N', 'R', 'object']
+X mro: ['X', 'K', 'C', 'N', 'R', 'object']
+hash(X()) == 1001: True
+hash(K()) == 1001: True
+type(X(1)) is X: True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+K = <class 'K'>
+M = <class 'M'>
+N = <class 'N'>
+R = <class 'R'>
+S1 = <class 'S1'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+g = <function object>
+nested = <function object>

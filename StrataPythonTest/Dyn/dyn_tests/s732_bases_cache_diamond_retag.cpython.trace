@@ -1,0 +1,23 @@
+--- stdout 24
+1
+ValueError stop
+1
+1 1
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C1 = <class 'C1'>
+C2 = <class 'C2'>
+MC2 = <class 'MC2'>
+R = <class 'R'>
+V = <class 'V'>
+X = <class 'X'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+a = 1
+armed = 0
+b = 1
+calls = {'X': 2, 'Z': 1, 'C2': 1}

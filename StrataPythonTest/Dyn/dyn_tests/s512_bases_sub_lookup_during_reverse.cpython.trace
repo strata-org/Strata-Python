@@ -1,0 +1,23 @@
+--- stdout 318
+('len', 'AttributeError', '__len__')
+('add', 'TypeError', "unsupported operand type(s) for +: 'C' and 'int'")
+('call', 'AttributeError', '__call__')
+after len TypeError object of type 'C' has no len()
+after add TypeError unsupported operand type(s) for +: 'C' and 'int'
+after call TypeError 'C' object is not callable
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>
+f = <function object>
+label = 'call'
+s = ('call', 'AttributeError', '__call__')
+seen = [('len', 'AttributeError', '__len__'), ('add', 'TypeError', "unsupported operand type(s) for +: 'C' and 'int'"), ('call', 'AttributeError', '__call__')]

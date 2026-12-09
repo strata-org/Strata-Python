@@ -1,0 +1,24 @@
+--- stdout 237
+K before: ['K', 'Z', 'P', 'U', 'C', 'A', 'B', 'object']
+write failed: C's mro() fails
+C.__bases__: ['A']
+K.__mro__:   ['K', 'Z', 'Q', 'A', 'U', 'C', 'B', 'object']
+hash(K()): TypeError unhashable type: 'K'
+K.__hash__ is A.__hash__: True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+P = <class 'P'>
+Q = <class 'Q'>
+Reorder = <class 'Reorder'>
+U = <class 'U'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+armed = []
+nested = [1]

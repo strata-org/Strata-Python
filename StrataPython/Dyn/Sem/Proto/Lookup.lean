@@ -783,24 +783,29 @@ where
 
 /-- **The `tp_new` of the class `c`**, as `type_new` and `update_one_slot` set it: `slot_tp_new`
 when the `__new__` that the MRO gives first is not a built-in type's own; else the `tp_new` that
-`c` inherits from its `tp_base`. -/
-def tpNewOf [PyReads m V] : Nat → V → m (TpNew V)
+`c` inherits from its `tp_base`. It stops with the gap `held` at a class of the chain of
+`tp_base`s that a running write to `__bases__` holds. -/
+def tpNewOfIn [PyReads m V] (held : String) : Nat → V → m (TpNew V)
   | 0, _ => PyPure.gap "a chain of bases longer than the model follows"
   | n + 1, c => do
     if let some (.builtin b) ← PyPure.immView c then return .builtin b
     let some cd ← classData? c | PyPure.gap "a base that is not a class"
-    -- While a write to `__bases__` holds the class, its bases are new but its `tp_new` is old.
-    if cd.basesWrite.isSome then
-      PyPure.gap "an instance creation of a class during a write to its __bases__ is not modelled yet"
+    -- While a write to `__bases__` holds the class (the class written, or one of its subclasses),
+    -- its MRO may be new but its `tp_new` is old.
+    if cd.basesWrite.isSome then PyPure.gap held
     -- A class with one base, a C3 MRO and no `__new__` of its own has its base's MRO after
     -- itself and its base as `tp_base`, so it has its base's `tp_new`.
     if cd.bases.size == 1 then
       match cd.mro with
-      | .c3 _ => if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOf n cd.base
+      | .c3 _ => if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOfIn held n cd.base
       | .custom _ | .readying | .failed | .reset _ => pure ()
     if let some f ← lookupType c "__new__" then
       if !((← PyPure.immView f) matches some (.bound _ _ "__new__" _)) then return .slot c
-    tpNewOf n cd.base
+    tpNewOfIn held n cd.base
+
+/-- `tpNewOfIn` for the creation of an instance. -/
+def tpNewOf [PyReads m V] : Nat → V → m (TpNew V) :=
+  tpNewOfIn "an instance creation of a class that a running __bases__ write holds is not modelled yet"
 
 /-- `tp_new_wrapper`'s `staticbase` of the class `c`: the first class of its chain of `tp_base`s
 whose `tp_new` is not `slot_tp_new`, with the built-in type whose `tp_new` that class has; it

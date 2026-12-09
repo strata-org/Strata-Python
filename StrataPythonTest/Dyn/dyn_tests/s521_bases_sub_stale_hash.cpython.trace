@@ -1,0 +1,18 @@
+--- stdout 316
+before: ['X', 'L', 'S', 'C', 'Q', 'object'] hash(X()) = TypeError: unhashable type: 'X'  X.__hash__ is Q.__hash__: False
+after:  ['X', 'L', 'Q', 'S', 'C', 'A', 'object'] hash(X()) = TypeError: unhashable type: 'X'  X.__hash__ is Q.__hash__: True
+Fresh: ['Fresh', 'L', 'Q', 'S', 'C', 'A', 'object'] hash(Fresh()) = 7
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+Fresh = <class 'Fresh'>
+L = <class 'L'>
+Q = <class 'Q'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+show = <function object>

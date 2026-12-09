@@ -377,6 +377,97 @@ info: StrataPython.Dyn.Sem.Value.tuple
 /-- info: StrataPython.Dyn.Sem.Value.bool true -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.baseReads(7) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a __bases__ write that visits more subclasses than the model follows" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(0) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a __bases__ write over a deeper tree of subclasses than the model follows" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(1) ^err.0()"
+/--
+info: exception StrataPython.Dyn.Sem.Value.builtin (StrataPython.Dyn.Sem.Builtin.TypeError) StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str
+      { s := "Cannot create a consistent method resolution\norder (MRO) for bases A, B", ascii := true, ascii_eq := _ }] context StrataPython.Dyn.Sem.Value.none
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkChoice(0) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "D", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "B", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "A", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "object", ascii := true, ascii_eq := _ }],
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "E", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "C", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "D", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "A", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "B", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "object", ascii := true, ascii_eq := _ }],
+    StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "F", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "E", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "C", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "D", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "A", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "B", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "object", ascii := true, ascii_eq := _ }]]
+-/
+#guard_msgs in
+#eval runWith (fun _ => 1) "      %v.0 : py.Value = pt.walkChoice(0) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.tuple
+      #[StrataPython.Dyn.Sem.Value.str { s := "X", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "C", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "A", ascii := true, ascii_eq := _ },
+        StrataPython.Dyn.Sem.Value.str { s := "object", ascii := true, ascii_eq := _ }],
+    StrataPython.Dyn.Sem.Value.bool true]
+-/
+#guard_msgs in
+#eval runWith (fun _ => 1) "      %v.0 : py.Value = pt.walkChoice(1) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.int 100000 -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(2) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.int 2 -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(3) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool false -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(4) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool true -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(5) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a write to a special name of a class over more subclasses than the model follows" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(6) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool false -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(7) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool true -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(8) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a linked class that is not a class object" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(9) ^err.0()"
+/--
+info: fault: Strata.Dyn.Exec.Fault.gap
+  "a __bases__ write that recomputes the type slots of a class whose MRO holds X is not modelled yet"
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(10) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class in an MRO that is not a class" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(11) ^err.0()"
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: a class in an MRO that is not a class" -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.walkCaps(12) ^err.0()"
+/--
+info: fault: Strata.Dyn.Exec.Fault.gap
+  "an mro() result without a base of one of its classes, which a running __bases__ write leaves until it recomputes the class, is not modelled yet"
+-/
+#guard_msgs in
+#eval runWith (fun _ => 1) "      %v.0 : py.Value = pt.walkChoice(2) ^err.0()"
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.basesPrims(8) ^err.0()"

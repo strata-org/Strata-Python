@@ -1,0 +1,23 @@
+--- stdout 210
+nested write done: ['K6', 'R', 'object']
+K4 mro: ['K4', 'K6', 'K1', 'R', 'object']
+K6 mro: ['K6', 'R', 'object']
+K4 in K1's subclasses: False | K6's: True
+lookup by name finds f: True
+hash(K4()) == 1001: False
+
+--- outcome
+ok
+--- globals
+K1 = <class 'K1'>
+K4 = <class 'K4'>
+K5 = <class 'K5'>
+K6 = <class 'K6'>
+M = <class 'M'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+k = <K4 object>
+nested = <function object>
+--- teardown after 210

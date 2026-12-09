@@ -1,0 +1,20 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  isinstance: global implicit (referenced)
+  k: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+  class B
+    __new__: local (assigned)
+    function __new__
+      args: local (parameter)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+  class C
+  class K
+qualnames: A, B, B.__new__, C, K

@@ -1,0 +1,19 @@
+--- stdout 119
+miss1
+miss2
+(<class '__main__.D'>, <class '__main__.B'>, <class '__main__.A'>, <class '__main__.N'>, <class 'object'>)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+D = <class 'D'>
+MB = <class 'MB'>
+MD = <class 'MD'>
+N = <class 'N'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+d = <D object>
+flag = False

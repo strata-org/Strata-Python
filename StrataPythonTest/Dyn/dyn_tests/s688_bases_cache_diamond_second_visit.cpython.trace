@@ -1,0 +1,22 @@
+--- stdout 28
+1
+ValueError second
+2
+2 2
+3
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+MB = <class 'MB'>
+MS = <class 'MS'>
+R = <class 'R'>
+S = <class 'S'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'
+armed = False
+n = [2]

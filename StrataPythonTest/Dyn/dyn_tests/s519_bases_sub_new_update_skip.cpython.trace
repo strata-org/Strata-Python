@@ -1,0 +1,21 @@
+--- stdout 195
+X before: ['X', 'Z', 'Q', 'S', 'C', 'A', 'object']
+X(1).x = 1
+X after: ['X', 'Z', 'S', 'C', 'Q', 'object']
+X(1).x = 1
+Fresh: ['Fresh', 'Z', 'S', 'C', 'Q', 'object']
+S.__new__ runs
+Fresh(1).x = 1
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+Fresh = <class 'Fresh'>
+Q = <class 'Q'>
+S = <class 'S'>
+X = <class 'X'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'

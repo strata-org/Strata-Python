@@ -314,7 +314,7 @@ test_descr.ClassPropertiesAndMethods.test_meth_class_get | gap | the attribute t
 test_descr.ClassPropertiesAndMethods.test_methods | gap | the attribute method.__func__ is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_mixing_slot_wrappers | agree
 test_descr.ClassPropertiesAndMethods.test_monotonicity | agree
-test_descr.ClassPropertiesAndMethods.test_mutable_bases_catch_mro_conflict | gap | a __bases__ write on a class with subclasses is not modelled yet
+test_descr.ClassPropertiesAndMethods.test_mutable_bases_catch_mro_conflict | agree
 test_descr.ClassPropertiesAndMethods.test_mutable_names | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_no_ipow | agree
 test_descr.ClassPropertiesAndMethods.test_object_class | agree

@@ -1,0 +1,27 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  K: local (assigned, referenced)
+  M: local (assigned, referenced)
+  armed: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function mro
+      K: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+      function lambda
+        self: local (parameter)
+  class A
+  class B
+  class C
+  class K
+  class D
+qualnames: A, B, C, D, K, M, M.mro, M.mro.<locals>.<lambda>

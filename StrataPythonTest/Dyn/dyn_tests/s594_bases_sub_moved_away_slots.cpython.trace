@@ -1,0 +1,22 @@
+--- stdout 64
+2 ['Z', 'Q', 'P', 'W', 'object']
+TypeError unhashable type: 'Z'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+M0 = <class 'M0'>
+MZ = <class 'MZ'>
+P = <class 'P'>
+Q = <class 'Q'>
+S = <class 'S'>
+W = <class 'W'>
+Z = <class 'Z'>
+Z0 = <class 'Z0'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]
+zcalls = [2]

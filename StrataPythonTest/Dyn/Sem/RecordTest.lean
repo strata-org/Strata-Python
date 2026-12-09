@@ -125,6 +125,7 @@ instance : PyReads TM Toy where
   withPyDepth _ body := body
   reprCheck _ := pure .fresh
   withRepr _ body := body
+  choose _ := pure 0
 
 instance : PyCalls TM Toy where
   callFunc _ _ _ := ⟨.error (.inl "no call")⟩

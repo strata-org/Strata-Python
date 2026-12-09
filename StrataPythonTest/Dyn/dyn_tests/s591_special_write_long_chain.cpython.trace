@@ -1,0 +1,11 @@
+--- stdout 10
+True 1003
+
+--- outcome
+ok
+--- globals
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'C1000'>
+i = 1000

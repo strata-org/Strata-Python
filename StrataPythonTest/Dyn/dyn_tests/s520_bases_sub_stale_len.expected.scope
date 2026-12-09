@@ -1,0 +1,32 @@
+module
+  A: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  L: local (assigned, referenced)
+  list: global implicit (referenced)
+  C: local (assigned, referenced)
+  S: local (assigned, referenced)
+  X: local (assigned, referenced)
+  x: local (assigned, referenced)
+  print: global implicit (referenced)
+  len: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+  class Q
+    __len__: local (assigned)
+    list: global implicit (referenced)
+  class L
+  class C
+  class S
+    __len__: local (assigned)
+    function S.__len__
+      params: self
+      self: local (parameter)
+  class X
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

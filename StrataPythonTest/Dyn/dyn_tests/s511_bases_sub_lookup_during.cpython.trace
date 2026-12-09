@@ -1,0 +1,21 @@
+--- stdout 255
+('mro', ['C', 'B', 'object'])
+('len', 'TypeError', "object of type 'C' has no len()")
+('repr', '<__main__.C ')
+('getattr', 'AttributeError', "'C' object has no attribute 'zz'")
+('init', 'TypeError', 'C() takes no arguments')
+after 2 B-repr B-getattr zz 5
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>
+s = ('init', 'TypeError', 'C() takes no arguments')
+seen = [('mro', ['C', 'B', 'object']), ('len', 'TypeError', "object of type 'C' has no len()"), ('repr', '<__main__.C '), ('getattr', 'AttributeError', "'C' object has no attribute 'zz'"), ('init', 'TypeError', 'C() takes no arguments')]

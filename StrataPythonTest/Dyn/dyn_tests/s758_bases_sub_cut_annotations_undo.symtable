@@ -1,0 +1,36 @@
+module top
+  A: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  B: local (assigned, referenced)
+  D: local (assigned, referenced)
+  MB: local (assigned, referenced)
+  MD: local (assigned, referenced)
+  N: local (assigned, referenced)
+  R: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  d: local (assigned, referenced)
+  flag: local (assigned)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class MB
+    mro: local (assigned)
+    function mro
+      AttributeError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      d: global implicit (referenced)
+      flag: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class MD
+    mro: local (assigned)
+    function mro
+      ValueError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      flag: global implicit (referenced)
+      type: global implicit (referenced)
+  class R
+  class A
+  class N
+  class B
+  class D
+qualnames: A, B, D, MB, MB.mro, MD, MD.mro, N, R

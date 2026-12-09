@@ -1,0 +1,30 @@
+--- stdout 200
+mro E -99
+mro F -98
+mro D -97
+mro G -96
+mro E 1
+mro D 2
+mro G 3
+mro F 4
+mro D 5
+mro G 6
+raised boom
+['D', 'E', 'F', 'C', 'A', 'object'] ['G', 'D', 'E', 'F', 'C', 'A', 'object']
+['A']
+True False False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+A2 = <class 'A2'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+F = <class 'F'>
+G = <class 'G'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+n = [6]

@@ -1,0 +1,38 @@
+module
+  flag: local (assigned)
+  MB: local (assigned, referenced)
+  type: global implicit (referenced)
+  MD: local (assigned, referenced)
+  R: local (assigned, referenced)
+  A: local (assigned, referenced)
+  N: local (assigned, referenced)
+  B: local (assigned, referenced)
+  D: local (assigned, referenced)
+  d: local (assigned)
+  print: global implicit (referenced)
+  class MB
+    mro: local (assigned)
+    function MB.mro
+      params: cls
+      cls: local (parameter, referenced)
+      flag: global implicit (referenced)
+      d: global implicit (referenced)
+      AttributeError: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class MD
+    mro: local (assigned)
+    function MD.mro
+      params: cls
+      cls: local (parameter, referenced)
+      flag: global implicit (referenced)
+      B: global implicit (referenced)
+      print: global implicit (referenced)
+      d: global implicit (referenced)
+      AttributeError: global implicit (referenced)
+      type: global implicit (referenced)
+  class R
+  class A
+  class N
+  class B
+  class D

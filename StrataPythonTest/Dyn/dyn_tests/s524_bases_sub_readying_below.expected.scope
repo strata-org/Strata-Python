@@ -1,0 +1,31 @@
+module
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  B: local (assigned)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  N: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      C: global implicit (referenced)
+      B: global implicit (referenced)
+      type: global implicit (referenced)
+  class A
+  class B
+  class C
+  class K
+  class N
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

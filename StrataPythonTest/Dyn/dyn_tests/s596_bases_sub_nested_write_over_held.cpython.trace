@@ -1,0 +1,19 @@
+--- stdout 37
+['T', 'S2', 'K', 'C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+M0 = <class 'M0'>
+P = <class 'P'>
+S = <class 'S'>
+S0 = <class 'S0'>
+S2 = <class 'S2'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]

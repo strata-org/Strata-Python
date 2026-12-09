@@ -1,0 +1,44 @@
+module
+  calls: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  X: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  print: global implicit (referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      m: local (assigned, referenced)
+      type: global implicit (referenced)
+      r: local (assigned, referenced)
+      X: global implicit (referenced)
+      calls: global implicit (referenced)
+      k: local (assigned, referenced, comp_iter)
+      inlined comprehension M.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+        X: global implicit (referenced)
+      inlined comprehension M.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+  class A
+  class B
+  class X
+  class C
+  class D
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  lambda <lambda>
+    params: self
+    self: local (parameter)

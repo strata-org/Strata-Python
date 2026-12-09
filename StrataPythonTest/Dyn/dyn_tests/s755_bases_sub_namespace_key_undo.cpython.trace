@@ -1,0 +1,17 @@
+--- stdout 46
+ValueError no
+eq calls 0 ['Z', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+K = <class 'K'>
+M = <class 'M'>
+W = <class 'W'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+loud = False
+n = 0

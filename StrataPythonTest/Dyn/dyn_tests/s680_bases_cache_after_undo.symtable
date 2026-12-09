@@ -1,0 +1,28 @@
+module top
+  D1: local (assigned)
+  D2: local (assigned, referenced)
+  K: local (assigned, referenced)
+  MK: local (assigned, referenced)
+  U: local (assigned, referenced)
+  V: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  a: local (assigned, referenced)
+  armed: local (assigned)
+  b: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class U
+  class V
+  class MK
+    mro: local (assigned)
+    function mro
+      ValueError: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+  class K
+    foo: local (assigned)
+  class D1
+  class D2
+qualnames: D1, D2, K, MK, MK.mro, U, V

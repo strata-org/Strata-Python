@@ -1,0 +1,16 @@
+--- stdout 43
+ValueError boom
+['C', 'A', 'object'] Y add
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+M = <class 'M'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]

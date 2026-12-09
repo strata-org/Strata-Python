@@ -1,0 +1,37 @@
+module top
+  B: local (assigned, referenced)
+  B2: local (assigned, referenced)
+  C: local (assigned, referenced)
+  C2: local (assigned, referenced)
+  D: local (assigned, referenced)
+  P: local (assigned, referenced)
+  S: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  class S
+    __slots__: local (assigned)
+  class P
+    __new__: local (assigned)
+    function __new__
+      __class__: free (referenced)
+      args: local (parameter)
+      cls: local (parameter, referenced)
+      super: global implicit (referenced)
+  class B
+  class B2
+  class D
+    __new__: local (assigned)
+    object: global implicit (referenced)
+  class C
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+  class C2
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+qualnames: B, B2, C, C.__init__, C2, C2.__init__, D, P, P.__new__, S

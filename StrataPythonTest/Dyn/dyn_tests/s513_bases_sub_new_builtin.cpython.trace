@@ -1,0 +1,15 @@
+--- stdout 106
+1
+['K', 'A', 'object']
+TypeError: object.__new__() takes exactly one argument (the type to instantiate)
+1
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+K = <class 'K'>
+K2 = <class 'K2'>
+__doc__ = None
+__name__ = '__main__'

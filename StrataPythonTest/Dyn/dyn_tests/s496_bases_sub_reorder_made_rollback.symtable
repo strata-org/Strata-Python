@@ -1,0 +1,41 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  N: global explicit (referenced, declared_global)
+  Reorder: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  U: local (assigned)
+  ValueError: global implicit (referenced)
+  armed: local (assigned, referenced)
+  e: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Reorder
+    mro: local (assigned)
+    function mro
+      A: global implicit (referenced)
+      B: global implicit (referenced)
+      N: global explicit (assigned, declared_global)
+      Reorder: global implicit (referenced)
+      U: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      m: local (assigned, referenced)
+      type: global implicit (referenced)
+      x: local (assigned, referenced, comp_iter)
+      class N
+  class A
+  class B
+  class C
+  class U
+    __eq__: local (assigned)
+    function __eq__
+      o: local (parameter, referenced)
+      self: local (parameter, referenced)
+  function lambda
+    self: local (parameter)
+qualnames: <lambda>, A, B, C, N, Reorder, Reorder.mro, U, U.__eq__

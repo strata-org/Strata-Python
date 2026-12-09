@@ -1,0 +1,65 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  c: local (assigned, referenced)
+  seen: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  K: local (assigned)
+  s: local (assigned, referenced)
+  print: global implicit (referenced)
+  len: global implicit (referenced)
+  repr: global implicit (referenced)
+  class A
+  class B
+    __len__: local (assigned)
+    __repr__: local (assigned)
+    __getattr__: local (assigned)
+    __init__: local (assigned)
+    function B.__len__
+      params: self
+      self: local (parameter)
+    function B.__repr__
+      params: self
+      self: local (parameter)
+    function B.__getattr__
+      params: self, n
+      self: local (parameter)
+      n: local (parameter, referenced)
+    function B.__init__
+      params: self, v
+      self: local (parameter, referenced)
+      v: local (parameter, referenced)
+  class C
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      getattr: global implicit (referenced)
+      M: global implicit (referenced)
+      seen: global implicit (referenced)
+      C: global implicit (referenced)
+      label: local (assigned, referenced)
+      f: local (assigned, referenced)
+      Exception: global implicit (referenced)
+      e: local (assigned, referenced)
+      type: global implicit (referenced)
+      str: global implicit (referenced)
+      k: local (assigned, referenced, comp_iter)
+      inlined comprehension M.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+      lambda M.mro.<locals>.<lambda>
+        len: global implicit (referenced)
+        c: global implicit (referenced)
+      lambda M.mro.<locals>.<lambda>
+        repr: global implicit (referenced)
+        c: global implicit (referenced)
+      lambda M.mro.<locals>.<lambda>
+        c: global implicit (referenced)
+      lambda M.mro.<locals>.<lambda>
+        C: global implicit (referenced)
+  class K

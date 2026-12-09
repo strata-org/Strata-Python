@@ -1,0 +1,23 @@
+--- stdout 117
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+K.__eq__ runs
+done
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+K = <class 'K'>
+Q = <class 'Q'>
+W = <class 'W'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

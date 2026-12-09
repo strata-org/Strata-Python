@@ -1,0 +1,46 @@
+module
+  loud: global explicit (assigned, declared_global)
+  K: local (assigned)
+  str: global implicit (referenced)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  N: global explicit (assigned, referenced, declared_global)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  W1: local (assigned)
+  U: local (assigned)
+  print: global implicit (referenced)
+  c: local (assigned, referenced, comp_iter)
+  class K
+    __hash__: local (assigned)
+    __eq__: local (assigned)
+    function K.__hash__
+      params: self
+      self: local (parameter)
+      hash: global implicit (referenced)
+    function K.__eq__
+      params: self, other
+      self: local (parameter, referenced)
+      other: local (parameter, referenced)
+      loud: global implicit (referenced)
+      print: global implicit (referenced)
+      str: global implicit (referenced)
+  class A
+  class B
+  class Z
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      N: global explicit (assigned, referenced, declared_global)
+      loud: global explicit (assigned, referenced, declared_global)
+      type: global implicit (referenced)
+      U: global implicit (referenced)
+      K: global implicit (referenced)
+  class U
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    c: local (assigned, referenced, comp_iter)

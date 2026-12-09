@@ -1,0 +1,11 @@
+--- stdout 38
+TypeError cannot create 'F' instances
+
+--- outcome
+ok
+--- globals
+F = <class 'F'>
+MM = <class 'MM'>
+__doc__ = None
+__name__ = '__main__'
+keep = [<class 'F'>, <class 'F'>]

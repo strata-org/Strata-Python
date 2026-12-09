@@ -1,0 +1,13 @@
+--- stdout 24
+A.__new__ K
+B.__new__ K
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,35 @@
+module top
+  K1: local (assigned, referenced)
+  K4: local (assigned, referenced)
+  K5: local (assigned, referenced)
+  K6: local (assigned, referenced)
+  M: local (assigned, referenced)
+  R: local (assigned, referenced)
+  f: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced)
+  nested: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    hook: local (assigned)
+    mro: local (assigned)
+    function mro
+      M: global implicit (referenced)
+      __class__: free (referenced)
+      cls: local (parameter, referenced)
+      h: local (assigned, referenced)
+      super: global implicit (referenced)
+  class R
+  class K1
+  class K4
+  class K5
+  class K6
+  function nested
+    K6: global implicit (referenced)
+    R: global implicit (referenced)
+    k: local (assigned, referenced, comp_iter)
+    print: global implicit (referenced)
+  function f
+    self: local (parameter)
+qualnames: K1, K4, K5, K6, M, M.mro, R, f, nested

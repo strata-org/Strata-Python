@@ -1,0 +1,57 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned)
+  M: local (assigned, referenced)
+  c: local (assigned, referenced)
+  len: global implicit (referenced)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  s: local (assigned, referenced)
+  seen: local (assigned, referenced)
+  type: global implicit (referenced)
+  class A
+  class B
+    __getattr__: local (assigned)
+    __init__: local (assigned)
+    __len__: local (assigned)
+    __repr__: local (assigned)
+    function __len__
+      self: local (parameter)
+    function __repr__
+      self: local (parameter)
+    function __getattr__
+      n: local (parameter, referenced)
+      self: local (parameter)
+    function __init__
+      self: local (parameter, referenced)
+      v: local (parameter, referenced)
+  class C
+  class M
+    mro: local (assigned)
+    function mro
+      C: global implicit (referenced)
+      Exception: global implicit (referenced)
+      M: global implicit (referenced)
+      cls: local (parameter, referenced)
+      e: local (assigned, referenced)
+      f: local (assigned, referenced)
+      getattr: global implicit (referenced)
+      k: local (assigned, referenced, comp_iter)
+      label: local (assigned, referenced)
+      seen: global implicit (referenced)
+      str: global implicit (referenced)
+      type: global implicit (referenced)
+      function lambda
+        c: global implicit (referenced)
+        len: global implicit (referenced)
+      function lambda
+        c: global implicit (referenced)
+        repr: global implicit (referenced)
+      function lambda
+        c: global implicit (referenced)
+      function lambda
+        C: global implicit (referenced)
+  class K
+qualnames: A, B, B.__getattr__, B.__init__, B.__len__, B.__repr__, C, K, M, M.mro, M.mro.<locals>.<lambda>, M.mro.<locals>.<lambda>, M.mro.<locals>.<lambda>, M.mro.<locals>.<lambda>

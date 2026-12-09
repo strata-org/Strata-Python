@@ -1,0 +1,21 @@
+--- stdout 182
+Z mro(): ['Z', 'W', 'U', 'C', 'A', 'object']
+Z mro(): ['Z', 'W', 'U', 'C', 'B', 'object']
+Z after: ['Z', 'W', 'U', 'C', 'B', 'object']
+issubclass(Z, B): True issubclass(Z, A): False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+P = <class 'P'>
+Reorder = <class 'Reorder'>
+U = <class 'U'>
+W = <class 'W'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+armed = [1]
+fired = [1]

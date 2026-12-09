@@ -1,0 +1,25 @@
+--- stdout 329
+K mro(): ['K', 'U', 'C', 'A', 'Z', 'P', 'object']
+before: ['K', 'U', 'C', 'A', 'Z', 'P', 'object']
+K mro(): ['K', 'U', 'C', 'A', 'Z', 'Q', 'object']
+K mro(): ['K', 'U', 'C', 'B', 'Z', 'Q', 'object']
+after:  ['K', 'U', 'C', 'B', 'Z', 'Q', 'object']
+U:      ['U', 'C', 'B', 'object']
+issubclass(K, B): True issubclass(K, A): False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+P = <class 'P'>
+Q = <class 'Q'>
+Reorder = <class 'Reorder'>
+U = <class 'U'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+armed = [1]
+fired = [1]

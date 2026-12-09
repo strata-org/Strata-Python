@@ -1,0 +1,16 @@
+--- stdout 168
+before: ['X', 'L', 'Q', 'list', 'S', 'C', 'A', 'object'] len(x) = 0  X.__len__(x) = 0
+after:  ['X', 'L', 'S', 'C', 'Q', 'list', 'object'] len(x) = 0  X.__len__(x) = 99
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+L = <class 'L'>
+Q = <class 'Q'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+x = <X object>

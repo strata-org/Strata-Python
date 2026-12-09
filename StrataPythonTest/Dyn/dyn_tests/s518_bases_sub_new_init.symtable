@@ -1,0 +1,33 @@
+module top
+  C: local (assigned, referenced)
+  Fresh: local (assigned, referenced)
+  T: local (assigned, referenced)
+  T2: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  U: local (assigned, referenced)
+  W: local (assigned, referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced)
+  print: global implicit (referenced)
+  class U
+    __new__: local (assigned)
+    function __new__
+      a: local (parameter)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+  class T
+  class W
+    __new__: local (assigned)
+    object: global implicit (referenced)
+  class T2
+  class C
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+  class Fresh
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+qualnames: C, C.__init__, Fresh, Fresh.__init__, T, T2, U, U.__new__, W

@@ -1,0 +1,510 @@
+module s735_bases_cache_diamond_later_raise {
+  func @|s735_bases_cache_diamond_later_raise.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s735_bases_cache_diamond_later_raise")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.B.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.1 : py.Value = py.strLit("B")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %B.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "B")
+      %set.2 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.R.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.2 : py.Value = py.strLit("R")
+      %B.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "B") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %B.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %R.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %R.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "R")
+      %set.3 : base.Unit = base.refSet[py.Value](%R.cell.0, %R.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.C1.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.3 : py.Value = py.strLit("C1")
+      %R.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "R") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %R.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %C1.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %C1.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "C1")
+      %set.4 : base.Unit = base.refSet[py.Value](%C1.cell.0, %C1.0)
+      %int.0 : py.Value = py.intLit(0)
+      %armed.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "armed")
+      %set.5 : base.Unit = base.refSet[py.Value](%armed.cell.0, %int.0)
+      %dict.0 : py.Value = py.mkDict ^propagate.0()
+      %calls.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "calls")
+      %set.6 : base.Unit = base.refSet[py.Value](%calls.cell.0, %dict.0)
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.MC2.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.4 : py.Value = py.strLit("MC2")
+      %type.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "type") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.4, %type.0)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %MC2.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
+      %MC2.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "MC2")
+      %set.7 : base.Unit = base.refSet[py.Value](%MC2.cell.0, %MC2.0)
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.C2.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.5 : py.Value = py.strLit("C2")
+      %R.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "R") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.5, %R.2)
+      %str.6 : py.Value = py.strLit("metaclass")
+      %MC2.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "MC2") ^propagate.0()
+      %kwargs.4 : py.Value = py.mkKwargs(%str.6, %MC2.1)
+      %C2.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
+      %C2.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "C2")
+      %set.8 : base.Unit = base.refSet[py.Value](%C2.cell.0, %C2.0)
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.X.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.7 : py.Value = py.strLit("X")
+      %C1.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "C1") ^propagate.0()
+      %C2.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "C2") ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%clo.5, %str.7, %C1.1, %C2.1)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %X.0 : py.Value = py.call(%__build_class__.5, %tuple.5, %kwargs.5) ^propagate.0()
+      %X.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "X")
+      %set.9 : base.Unit = base.refSet[py.Value](%X.cell.0, %X.0)
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.Z.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.8 : py.Value = py.strLit("Z")
+      %X.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "X") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%clo.6, %str.8, %X.1)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %Z.0 : py.Value = py.call(%__build_class__.6, %tuple.6, %kwargs.6) ^propagate.0()
+      %Z.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "Z")
+      %set.10 : base.Unit = base.refSet[py.Value](%Z.cell.0, %Z.0)
+      %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|s735_bases_cache_diamond_later_raise.V.<body>|, "<body>", "s735_bases_cache_diamond_later_raise")
+      %str.9 : py.Value = py.strLit("V")
+      %tuple.7 : py.Value = py.mkTuple(%clo.7, %str.9)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %V.0 : py.Value = py.call(%__build_class__.7, %tuple.7, %kwargs.7) ^propagate.0()
+      %V.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "V")
+      %set.11 : base.Unit = base.refSet[py.Value](%V.cell.0, %V.0)
+      %print.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "print") ^propagate.0()
+      %X.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "X") ^propagate.0()
+      %foo.0 : py.Value = py.attr(%X.2, "foo") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple(%foo.0)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.8, %kwargs.8) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %armed.cell.1 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "armed")
+      %set.12 : base.Unit = base.refSet[py.Value](%armed.cell.1, %int.1)
+      %calls.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "calls") ^propagate.0()
+      %clear.0 : py.Value = py.attr(%calls.0, "clear") ^propagate.0()
+      %tuple.9 : py.Value = py.mkTuple
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%clear.0, %tuple.9, %kwargs.9) ^propagate.0()
+      %V.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "V") ^catch.0()
+      %tuple.10 : py.Value = py.mkTuple(%V.1)
+      %R.3 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "R") ^catch.0()
+      %__bases__.0 : base.Unit = py.setAttr(%R.3, "__bases__", %tuple.10) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %ValueError.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "e")
+      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "print") ^clear.0()
+      %str.10 : py.Value = py.strLit("ValueError")
+      %e.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "e") ^clear.0()
+      %tuple.11 : py.Value = py.mkTuple(%str.10, %e.0)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.1, %tuple.11, %kwargs.10) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.1 : py.Value = py.undef("e")
+      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "e")
+      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.2 : py.Value = py.undef("e")
+      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "e")
+      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %int.2 : py.Value = py.intLit(0)
+      %armed.cell.2 : base.Ref(py.Value) = py.globalCell("s735_bases_cache_diamond_later_raise", "armed")
+      %set.16 : base.Unit = base.refSet[py.Value](%armed.cell.2, %int.2)
+      %print.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "print") ^propagate.0()
+      %X.3 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "X") ^propagate.0()
+      %foo.1 : py.Value = py.attr(%X.3, "foo") ^propagate.0()
+      %tuple.12 : py.Value = py.mkTuple(%foo.1)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.2, %tuple.12, %kwargs.11) ^propagate.0()
+      %int.3 : py.Value = py.intLit(2)
+      %C2.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "C2") ^propagate.0()
+      %foo.2 : base.Unit = py.setAttr(%C2.2, "foo", %int.3) ^propagate.0()
+      %print.3 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "print") ^propagate.0()
+      %X.4 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "X") ^propagate.0()
+      %foo.3 : py.Value = py.attr(%X.4, "foo") ^propagate.0()
+      %Z.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "Z") ^propagate.0()
+      %foo.4 : py.Value = py.attr(%Z.1, "foo") ^propagate.0()
+      %C2.3 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "C2") ^propagate.0()
+      %foo.5 : py.Value = py.attr(%C2.3, "foo") ^propagate.0()
+      %tuple.13 : py.Value = py.mkTuple(%foo.3, %foo.4, %foo.5)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%print.3, %tuple.13, %kwargs.12) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|s735_bases_cache_diamond_later_raise.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.R.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["B"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("R")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.C1.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["R"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C1")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.MC2.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "mro", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MC2")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s735_bases_cache_diamond_later_raise.MC2.mro, "mro", "s735_bases_cache_diamond_later_raise")
+      %str.4 : py.Value = py.strLit("mro")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.C2.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["R"]]
+    #[py.keywords = [{name = "metaclass", value = "MC2"}]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "foo", value = 1}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C2")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("foo")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.X.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["C1", "C2"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("X")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.Z.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["X"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Z")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s735_bases_cache_diamond_later_raise.V.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("V")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s735_bases_cache_diamond_later_raise.MC2.mro(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %n.2 : py.Value = py.undef("n")
+      %n.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%n.2)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "MC2.mro", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %calls.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "calls") ^propagate.0()
+      %get.0 : py.Value = py.attr(%calls.0, "get") ^propagate.0()
+      %cls.4 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%cls.4, "__name__") ^propagate.0()
+      %int.0 : py.Value = py.intLit(0)
+      %tuple.0 : py.Value = py.mkTuple(%__name__.0, %int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%get.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %add.0 : py.Value = py.add(%call.0, %int.1) ^propagate.0()
+      %n.6 : py.Value = py.requireDefined(%add.0, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^propagate.0()
+      %calls.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "calls") ^propagate.0()
+      %cls.6 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.1 : py.Value = py.attr(%cls.6, "__name__") ^propagate.0()
+      %store.0 : base.Unit = py.setItem(%calls.1, %__name__.1, %n.6) ^propagate.0()
+      %armed.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "armed") ^propagate.0()
+      %cond.0 : base.Bool = py.truthy(%armed.0) ^propagate.0()
+      branch(%cond.0) ^and.0() ^else.0()
+    and.0():
+      %cls.8 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.2 : py.Value = py.attr(%cls.8, "__name__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("Z")
+      %eq.0 : py.Value = py.eq(%__name__.2, %str.0) ^propagate.0()
+      %cond.1 : base.Bool = py.truthy(%eq.0) ^propagate.0()
+      branch(%cond.1) ^and.1() ^else.0()
+    and.1():
+      %n.10 : py.Value = py.requireDefined(%add.0, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^propagate.0()
+      %int.2 : py.Value = py.intLit(1)
+      %eq.1 : py.Value = py.eq(%n.10, %int.2) ^propagate.0()
+      %cond.2 : base.Bool = py.truthy(%eq.1) ^propagate.0()
+      branch(%cond.2) ^then.0() ^else.0()
+    then.0():
+      %hasattr.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "hasattr") ^propagate.0()
+      %Z.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "Z") ^propagate.0()
+      %str.1 : py.Value = py.strLit("bar")
+      %tuple.1 : py.Value = py.mkTuple(%Z.0, %str.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%hasattr.0, %tuple.1, %kwargs.2) ^propagate.0()
+      jump ^join.0()
+    else.0():
+      jump ^join.0()
+    join.0():
+      %armed.1 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "armed") ^propagate.0()
+      %cond.3 : base.Bool = py.truthy(%armed.1) ^propagate.0()
+      branch(%cond.3) ^and.2() ^else.1()
+    and.2():
+      %cls.10 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.3 : py.Value = py.attr(%cls.10, "__name__") ^propagate.0()
+      %str.2 : py.Value = py.strLit("Z")
+      %eq.2 : py.Value = py.eq(%__name__.3, %str.2) ^propagate.0()
+      %cond.4 : base.Bool = py.truthy(%eq.2) ^propagate.0()
+      branch(%cond.4) ^and.3() ^else.1()
+    and.3():
+      %n.15 : py.Value = py.requireDefined(%add.0, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^propagate.0()
+      %int.3 : py.Value = py.intLit(2)
+      %eq.3 : py.Value = py.eq(%n.15, %int.3) ^propagate.0()
+      %cond.5 : base.Bool = py.truthy(%eq.3) ^propagate.0()
+      branch(%cond.5) ^then.1() ^else.1()
+    then.1():
+      %ValueError.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "ValueError") ^propagate.0()
+      %str.3 : py.Value = py.strLit("stop")
+      %tuple.2 : py.Value = py.mkTuple(%str.3)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%ValueError.0, %tuple.2, %kwargs.3) ^propagate.0()
+      %exc.0 : py.Value = py.toException(%call.2) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    else.1():
+      jump ^join.1()
+    join.1():
+      %type.0 : py.Value = py.loadGlobal("s735_bases_cache_diamond_later_raise", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %cls.12 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%cls.12)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%mro.0, %tuple.3, %kwargs.4) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.3)
+      ret(%ret.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+}
+

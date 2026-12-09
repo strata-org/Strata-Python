@@ -1,0 +1,14 @@
+--- stdout 57
+['N', 'K', 'C', 'B', 'object'] ['K', 'C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+M = <class 'M'>
+N = <class 'N'>
+__doc__ = None
+__name__ = '__main__'

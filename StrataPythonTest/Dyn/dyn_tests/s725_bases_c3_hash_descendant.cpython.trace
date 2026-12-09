@@ -1,0 +1,17 @@
+--- stdout 43
+hash lookup
+ValueError from hash
+True True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+Meta = <class 'Meta'>
+__doc__ = None
+__name__ = '__main__'
+armed = [True]

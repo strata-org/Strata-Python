@@ -1,0 +1,22 @@
+--- stdout 44
+1
+ValueError stop
+1 1 1
+(1, 1, 1) (1, 1, 1)
+
+--- outcome
+ok
+--- globals
+D1 = <class 'D1'>
+E = <class 'E'>
+K = <class 'K'>
+MD = <class 'MD'>
+ME = <class 'ME'>
+MK = <class 'MK'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'
+a = (1, 1, 1)
+armed = False
+b = (1, 1, 1)

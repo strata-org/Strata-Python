@@ -484,6 +484,65 @@ def cacheCutGap [PyPure m V] (cd : ClassData V) : m Unit := do
   if cd.cacheCuts > 0 then
     PyPure.gap "an attribute write that CPython's method cache may not see is not modelled yet"
 
+/-- The most steps that a walk over the lists of subclasses takes; past it, the walk stops with a
+gap. `Builtins.visitSubclasses` counts each class that it visits, the one it starts from included,
+and `resetBelow` each time a list of subclasses holds a class. -/
+def subclassVisitFuel : Nat := 100000
+
+/-- The value that the bucket `b` holds for `v`, where `eq` tells the objects of the bucket apart. -/
+def bucketFind?.{u} {n : Type → Type u} [Monad n] {W α : Type} (eq : W → W → n Bool)
+    (b : Array (W × α)) (v : W) : n (Option α) := do
+  for (x, a) in b do
+    if ← eq x v then return some a
+  return none
+
+/-- The bucket `b` with the value `a` for `v`, where `eq` tells the objects of the bucket apart: in
+`v`'s place when `b` holds `v`, else at the end. -/
+def bucketSet.{u} {n : Type → Type u} [Monad n] {W α : Type} (eq : W → W → n Bool)
+    (b : Array (W × α)) (v : W) (a : α) : n (Array (W × α)) := do
+  let mut out : Array (W × α) := #[]
+  let mut found := false
+  for (x, y) in b do
+    if !found && (← eq x v) then
+      out := out.push (x, a)
+      found := true
+    else out := out.push (x, y)
+  return if found then out else out.push (v, a)
+
+/-- A table from objects to values, keyed by identity: an object's `addrHash` picks its bucket, and
+`isOp` tells the objects of a bucket apart. -/
+abbrev IdTable (V α : Type) := Std.HashMap Hash (Array (V × α))
+
+/-- The value that the table `t` holds for the object `v`. -/
+def IdTable.find? [PyPure m V] {α : Type} (t : IdTable V α) (v : V) : m (Option α) := do
+  bucketFind? isOp (t.getD (← PyPure.addrHash v) #[]) v
+
+/-- The table `t` with the value `a` for the object `v`. -/
+def IdTable.set [PyPure m V] {α : Type} (t : IdTable V α) (v : V) (a : α) : m (IdTable V α) := do
+  let h ← PyPure.addrHash v
+  return t.insert h (← bucketSet isOp (t.getD h #[]) v a)
+
+/-- Whether one of the classes `subs`, or a class below one of them through the lists of
+subclasses, has the MRO that a running write to `__bases__` has recomputed (`reset`). It looks at
+each class once; past `fuel` steps (`subclassVisitFuel`), it stops with a gap. -/
+def resetBelow [PyReads m V] (subs : Array V) (fuel : Nat := subclassVisitFuel) : m Bool := do
+  let mut todo := subs
+  let mut seen : IdTable V Unit := {}
+  for _ in [:fuel] do
+    let some s := todo.back? | return false
+    todo := todo.pop
+    if (← seen.find? s).isSome then continue
+    seen ← seen.set s ()
+    let some sd ← classData? s | PyPure.modelInvariant "a linked class that is not a class object"
+    if sd.mro matches .reset _ then return true
+    todo := todo ++ sd.subclasses
+  if todo.isEmpty then return false
+  PyPure.gap "a write to a special name of a class over more subclasses than the model follows"
+
+/-- Whether `name` is a special name, of the form `__x__`. -/
+def isSpecialName (name : String) : Bool :=
+  name.length > 4 && name.startsWith "__" && name.endsWith "__"
+
 /-- An attribute write or deletion on the class `cls`, as `type.__setattr__` does it: an immutable
 type refuses, and a built-in type that isn't immutable gaps; a class whose namespace the model
 doesn't hold as CPython's dict (`ClassData.nsFollowsCPython`) gaps; `type`'s own `__bases__`
@@ -529,16 +588,23 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
       ["__class__", "__bases__", "__name__", "__qualname__", "__module__", "__mro__", "__dict__",
         "__doc__", "__new__"].contains name then
     PyPure.gap s!"a write to the attribute {name} of a class is not modelled yet"
+  let special := isSpecialName name
   -- While a write to `__bases__` holds the class, `update_slot` would read MROs that the write
   -- hasn't finished.
-  if cd.basesWrite.isSome && name.length > 4 && name.startsWith "__" && name.endsWith "__" then
+  if cd.basesWrite.isSome && special then
     PyPure.gap s!"a write to the special name {name} of a class during a write to __bases__ is not modelled yet"
+  -- `update_slot` also recomputes the type slots of the classes below the class, along their MROs.
+  -- For a class whose MRO a running write to `__bases__` has recomputed, they follow the new MRO,
+  -- and they still do after the write is undone.
+  if special then
+    if ← resetBelow cd.subclasses then
+      PyPure.gap s!"a write to the special name {name} of a class below which a running __bases__ write has recomputed an MRO is not modelled yet"
   -- After a special name's write, `update_slot` looks the name up on the class, which runs
   -- `PyType_Ready`, and so `mro()`, again for a class whose `mro()` raised.
   match cd.mro with
   | .c3 _ | .custom _ | .readying | .reset _ => pure ()
   | .failed =>
-    if name.length > 4 && name.startsWith "__" && name.endsWith "__" then
+    if special then
       PyPure.gap "a write of a special attribute to a class whose mro() raised is not modelled yet"
   cacheCutGap cd
   let k := strKey (m := m) name

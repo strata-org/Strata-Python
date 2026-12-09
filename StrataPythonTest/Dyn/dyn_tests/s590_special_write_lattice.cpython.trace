@@ -1,0 +1,12 @@
+--- stdout 5
+True
+
+--- outcome
+ok
+--- globals
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+a = <class 'A16'>
+b = <class 'B16'>
+i = 16

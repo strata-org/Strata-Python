@@ -1,0 +1,35 @@
+module
+  U: local (assigned, referenced)
+  T: local (assigned, referenced)
+  W: local (assigned, referenced)
+  T2: local (assigned, referenced)
+  C: local (assigned, referenced)
+  Fresh: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class U
+    __new__: local (assigned)
+    function U.__new__
+      params: cls, *a
+      cls: local (parameter, referenced)
+      a: local (parameter)
+      object: global implicit (referenced)
+  class T
+  class W
+    __new__: local (assigned)
+    object: global implicit (referenced)
+  class T2
+  class C
+    __init__: local (assigned)
+    function C.__init__
+      params: self, x
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)
+  class Fresh
+    __init__: local (assigned)
+    function Fresh.__init__
+      params: self, x
+      self: local (parameter, referenced)
+      x: local (parameter, referenced)

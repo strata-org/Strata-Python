@@ -1,0 +1,13 @@
+module top
+  R: local (assigned, referenced)
+  a: local (assigned, referenced)
+  b: local (assigned, referenced)
+  i: local (assigned, referenced)
+  print: global implicit (referenced)
+  range: global implicit (referenced)
+  type: global implicit (referenced)
+  class R
+  function lambda
+    o: local (parameter)
+    self: local (parameter)
+qualnames: <lambda>, R

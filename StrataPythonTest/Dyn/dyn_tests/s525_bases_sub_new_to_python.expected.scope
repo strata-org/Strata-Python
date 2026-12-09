@@ -1,0 +1,20 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  k: local (assigned, referenced)
+  isinstance: global implicit (referenced)
+  class A
+  class B
+    __new__: local (assigned)
+    function B.__new__
+      params: cls, *args
+      cls: local (parameter, referenced)
+      args: local (parameter)
+      print: global implicit (referenced)
+      object: global implicit (referenced)
+  class C
+  class K

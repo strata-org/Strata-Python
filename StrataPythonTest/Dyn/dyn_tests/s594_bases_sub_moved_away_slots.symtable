@@ -1,0 +1,56 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M0: local (assigned, referenced)
+  MZ: local (assigned, referenced)
+  P: local (assigned)
+  Q: local (assigned)
+  S: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  W: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  Z0: local (assigned)
+  armed: local (assigned, referenced)
+  e: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  zcalls: local (assigned, referenced)
+  class A
+  class B
+  class W
+    __slots__: local (assigned)
+  class P
+    __hash__: local (assigned)
+  class Q
+    __hash__: local (assigned)
+    function __hash__
+      self: local (parameter)
+  class C
+  class MZ
+    mro: local (assigned)
+    function mro
+      armed: global implicit (referenced)
+      c: local (assigned, referenced, comp_iter)
+      cls: local (parameter, referenced)
+      i: local (assigned, referenced)
+      ns: local (assigned, referenced)
+      r: local (assigned, referenced)
+      type: global implicit (referenced)
+      zcalls: global implicit (referenced)
+  class M0
+    mro: local (assigned)
+    function mro
+      P: global implicit (referenced)
+      Q: global implicit (referenced)
+      W: global implicit (referenced)
+      Z: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+  class S
+  class Z0
+  class Z
+qualnames: A, B, C, M0, M0.mro, MZ, MZ.mro, P, Q, Q.__hash__, S, W, Z, Z0

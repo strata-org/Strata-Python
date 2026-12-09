@@ -1,0 +1,145 @@
+module s591_special_write_long_chain {
+  func @|s591_special_write_long_chain.<module>|() -> base.Except(py.Value, py.Value) {
+    #[py.loops = [{head = "head.0", done = "done.0"}]]
+
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s591_special_write_long_chain")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s591_special_write_long_chain", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s591_special_write_long_chain", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s591_special_write_long_chain.R.<body>|, "<body>", "s591_special_write_long_chain")
+      %str.1 : py.Value = py.strLit("R")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %R.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %R.cell.0 : base.Ref(py.Value) = py.globalCell("s591_special_write_long_chain", "R")
+      %set.2 : base.Unit = base.refSet[py.Value](%R.cell.0, %R.0)
+      %R.1 : py.Value = py.loadGlobal("s591_special_write_long_chain", "R") ^propagate.0()
+      %c.cell.0 : base.Ref(py.Value) = py.globalCell("s591_special_write_long_chain", "c")
+      %set.3 : base.Unit = base.refSet[py.Value](%c.cell.0, %R.1)
+      %range.0 : py.Value = py.loadGlobal("s591_special_write_long_chain", "range") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1001)
+      %tuple.1 : py.Value = py.mkTuple(%int.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%range.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %iter.0 : py.Value = py.getIter(%call.0) ^propagate.0()
+      jump ^head.0()
+    head.0():
+      %item.0 : py.Value = py.next(%iter.0) ^stop.0()
+      %i.cell.0 : base.Ref(py.Value) = py.globalCell("s591_special_write_long_chain", "i")
+      %set.4 : base.Unit = base.refSet[py.Value](%i.cell.0, %item.0)
+      %type.0 : py.Value = py.loadGlobal("s591_special_write_long_chain", "type") ^raised.0()
+      %str.2 : py.Value = py.strLit("C%d")
+      %i.0 : py.Value = py.loadGlobal("s591_special_write_long_chain", "i") ^raised.0()
+      %mod.0 : py.Value = py.mod(%str.2, %i.0) ^raised.0()
+      %c.4 : py.Value = py.loadGlobal("s591_special_write_long_chain", "c") ^raised.0()
+      %tuple.2 : py.Value = py.mkTuple(%c.4)
+      %str.3 : py.Value = py.strLit("__module__")
+      %str.4 : py.Value = py.strLit("__main__")
+      %dict.0 : py.Value = py.mkDict(%str.3, %str.4) ^raised.0()
+      %tuple.3 : py.Value = py.mkTuple(%mod.0, %tuple.2, %dict.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%type.0, %tuple.3, %kwargs.2) ^raised.0()
+      %c.cell.1 : base.Ref(py.Value) = py.globalCell("s591_special_write_long_chain", "c")
+      %set.5 : base.Unit = base.refSet[py.Value](%c.cell.1, %call.1)
+      jump ^head.0()
+    stop.0(%exc.0 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.0)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.0)
+    normal.0():
+      %comp.0 : py.Completion = py.completionNormal
+      jump ^done.0(%comp.0)
+    raised.0(%exc.1 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.1)
+      jump ^done.0(%comp.1)
+    done.0(%comp.2 : py.Completion):
+      py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
+    unreachable.0(%val.0 : py.Value):
+      unreachable
+    unreachable.1():
+      unreachable
+    unreachable.2():
+      unreachable
+    exit.0():
+      %clo.1 : py.Value = py.mkClosure[[]](@|s591_special_write_long_chain.<lambda>|, "<lambda>", "s591_special_write_long_chain")
+      %R.2 : py.Value = py.loadGlobal("s591_special_write_long_chain", "R") ^propagate.0()
+      %__eq__.0 : base.Unit = py.setAttr(%R.2, "__eq__", %clo.1) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s591_special_write_long_chain", "print") ^propagate.0()
+      %c.7 : py.Value = py.loadGlobal("s591_special_write_long_chain", "c") ^propagate.0()
+      %__eq__.1 : py.Value = py.attr(%c.7, "__eq__") ^propagate.0()
+      %R.3 : py.Value = py.loadGlobal("s591_special_write_long_chain", "R") ^propagate.0()
+      %__eq__.2 : py.Value = py.attr(%R.3, "__eq__") ^propagate.0()
+      %is.0 : py.Value = py.is(%__eq__.1, %__eq__.2)
+      %len.0 : py.Value = py.loadGlobal("s591_special_write_long_chain", "len") ^propagate.0()
+      %c.8 : py.Value = py.loadGlobal("s591_special_write_long_chain", "c") ^propagate.0()
+      %__mro__.0 : py.Value = py.attr(%c.8, "__mro__") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%__mro__.0)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%len.0, %tuple.4, %kwargs.3) ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%is.0, %call.2)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.0, %tuple.5, %kwargs.4) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.2 : py.Value):
+      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%exc.3)
+  }
+  func @|s591_special_write_long_chain.R.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s591_special_write_long_chain", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("R")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s591_special_write_long_chain.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %o.0 : py.Value = py.undef("o")
+      %o.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%o.0)
+      %self.1 : py.Value = py.undef("self")
+      %o.1 : py.Value = py.undef("o")
+      %defaults.0 : py.Value = py.mkTuple(%self.1, %o.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 2, false, false, "self", "o") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %o.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %bool.0 : py.Value = py.boolLit(true)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

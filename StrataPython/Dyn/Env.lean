@@ -775,7 +775,13 @@ public environment Py extends Base where
   its `__dict__`, a slot, or a field of a built-in base class (an exception's `args`).  An
   attribute in the `__dict__` is the entry of the dict that is `obj`'s `__dict__` when `attrLoc`
   runs, so `attrLoc(o, "k")` and `itemLoc(vars(o), "k")` are one location.  `__dict__` is an
-  attribute too.  The attributes of a module are the contents of its global cells
+  attribute too.  The attribute `__bases__` of a class also holds the class's `__base__` and
+  `__mro__`, and the `__mro__` of every class that has the class in its `__bases__`, directly or
+  through the `__bases__` of other classes, at the call: a write to it computes all of them again.
+  It also holds the class's place in the subclass list of every class: a write removes the class
+  from the lists of its old bases and adds it at the end of the lists of its new bases, and the
+  other classes keep their order among themselves.  A class's list of subclasses has no location of
+  its own.  The attributes of a module are the contents of its global cells
   (`globalCell`). -/
   reads insn attrLoc (obj : Value) (name : String) : Loc
   /-- The entry for the key `key` of the dict `obj`, an instance of a subclass included, whether

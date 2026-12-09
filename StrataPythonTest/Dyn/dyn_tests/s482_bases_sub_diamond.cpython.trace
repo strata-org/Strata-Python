@@ -1,0 +1,17 @@
+--- stdout 58
+['E', 'D', 'F', 'D']
+['D', 'E', 'F', 'C', 'A2', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+A2 = <class 'A2'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+F = <class 'F'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+calls = ['E', 'D', 'F', 'D']

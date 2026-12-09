@@ -1,0 +1,61 @@
+module
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  R: local (assigned, referenced)
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  S1: local (assigned, referenced)
+  K: local (assigned, referenced)
+  N: local (assigned, referenced)
+  X: local (assigned, referenced)
+  nested: local (assigned, referenced)
+  print: global implicit (referenced)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class M
+    hook: local (assigned)
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      h: local (assigned, referenced)
+      M: global implicit (referenced)
+      type: global implicit (referenced)
+  class R
+  class A
+  class C
+    __new__: local (assigned)
+    function C.__new__
+      params: cls, *args
+      cls: local (parameter, referenced)
+      args: local (parameter)
+      object: global implicit (referenced)
+  class S1
+  class K
+  class N
+  class X
+  function nested
+    X: global implicit (referenced)
+    K: global implicit (referenced)
+    print: global implicit (referenced)
+    k: local (assigned, referenced, comp_iter)
+    inlined comprehension nested.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  function f
+    params: self
+    self: local (parameter)
+  function g
+    params: self
+    self: local (parameter)

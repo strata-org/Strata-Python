@@ -1,0 +1,24 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  L: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  S: local (assigned, referenced)
+  X: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  len: global implicit (referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  x: local (assigned, referenced)
+  class A
+  class Q
+    __len__: local (assigned)
+    list: global implicit (referenced)
+  class L
+  class C
+  class S
+    __len__: local (assigned)
+    function __len__
+      self: local (parameter)
+  class X
+qualnames: A, C, L, Q, S, S.__len__, X

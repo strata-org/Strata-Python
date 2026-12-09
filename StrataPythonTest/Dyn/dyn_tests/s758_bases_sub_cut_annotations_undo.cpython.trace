@@ -1,0 +1,19 @@
+--- stdout 19
+miss1
+raised
+miss2
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+D = <class 'D'>
+MB = <class 'MB'>
+MD = <class 'MD'>
+N = <class 'N'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+d = <D object>
+flag = False

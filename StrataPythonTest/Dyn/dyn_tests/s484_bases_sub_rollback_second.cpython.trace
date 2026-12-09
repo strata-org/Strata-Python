@@ -1,0 +1,17 @@
+--- stdout 93
+raised boom
+['H', 'B', 'object'] ['G1', 'H', 'B', 'object'] ['G2', 'H', 'B', 'object']
+['B']
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+B2 = <class 'B2'>
+G1 = <class 'G1'>
+G2 = <class 'G2'>
+H = <class 'H'>
+N = <class 'N'>
+__doc__ = None
+__name__ = '__main__'
+n = [2]

@@ -1,0 +1,16 @@
+--- stdout 43
+done ['D', 'B1', 'B2', 'Z', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+B1 = <class 'B1'>
+B2 = <class 'B2'>
+D = <class 'D'>
+K = <class 'K'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

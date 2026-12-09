@@ -189,6 +189,18 @@ def acceptMro [PyReads m V] (cls : V) (items c3 : Array V) : m (ClassMro V) := d
   if tail.size == c3.size then
     if ← (tail.zip c3).allM fun (a, b) => return (← PyPure.identical a b) == .yes then
       return .c3 c3
+  -- Another running `__bases__` write may give a class of the result its old bases back, which
+  -- rule 4 would then not hold for.
+  let own := match ← classData? cls with
+    | some cd => cd.basesWrite
+    | none => none
+  for x in tail do
+    if let some { basesWrite := some r, .. } ← classData? x then
+      let mine ← match own with
+        | some o => isOp r o
+        | none => pure false
+      if !mine then
+        PyPure.gap "an mro() result that reorders classes during a __bases__ write of another class is not modelled yet"
   let other : m Unit := PyPure.gap "an mro() result with other classes than C3's is not modelled yet"
   if tail.size != c3.size then other
   let mut seen : Array Bool := Array.replicate c3.size false
@@ -214,7 +226,8 @@ def acceptMro [PyReads m V] (cls : V) (items c3 : Array V) : m (ClassMro V) := d
           | some q =>
             if q ≤ p then
               PyPure.gap "an mro() result that puts a class before one of its subclasses is not modelled yet"
-          | none => PyPure.modelInvariant "a base outside an accepted mro() result"
+          | none =>
+            PyPure.gap "an mro() result without a base of one of its classes, which a running __bases__ write leaves until it recomputes the class, is not modelled yet"
   return .custom tail
 
 /-- **The `mro()` of the class `cls`** whose metaclass `mcls` has its own `mro` entry `f`

@@ -1,0 +1,32 @@
+module
+  X: local (assigned)
+  Y: local (assigned, referenced)
+  A: local (assigned, referenced)
+  D: local (assigned)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class X
+    __init_subclass__: local (assigned)
+    function X.__init_subclass__
+      params: cls
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class Y
+  class A
+  class D
+    __set_name__: local (assigned)
+    function D.__set_name__
+      params: self, owner, name
+      self: local (parameter)
+      owner: local (parameter)
+      name: local (parameter)
+      A: global implicit (referenced)
+      X: global implicit (referenced)
+  class C
+    d: local (assigned)
+    D: global implicit (referenced)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

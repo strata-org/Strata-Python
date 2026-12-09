@@ -1,0 +1,14 @@
+--- stdout 11
+True
+False
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+M = <class 'M'>
+R = <class 'R'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+keep = [<class 'R'>]

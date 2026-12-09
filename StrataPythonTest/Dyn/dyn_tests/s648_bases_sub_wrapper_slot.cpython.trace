@@ -1,0 +1,17 @@
+--- stdout 71
+A iter iterator
+L iter iterator
+F TypeError 'F' object is not iterable
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+F = <class 'F'>
+L = <class 'L'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'F'>
+it = <iterator object>

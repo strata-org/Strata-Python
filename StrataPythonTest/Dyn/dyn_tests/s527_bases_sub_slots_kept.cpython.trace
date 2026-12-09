@@ -1,0 +1,15 @@
+--- stdout 75
+['Q', 'P', 'C', 'B', 'object']
+TypeError unhashable type: 'Q'
+True 1 False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+P = <class 'P'>
+Q = <class 'Q'>
+__doc__ = None
+__name__ = '__main__'

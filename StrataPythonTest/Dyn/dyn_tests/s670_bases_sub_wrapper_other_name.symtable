@@ -1,0 +1,24 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  L: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  iter: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Y
+  class B
+  class Q
+    __delitem__: local (assigned)
+    __getitem__: local (assigned)
+    __rmul__: local (assigned)
+    __setitem__: local (assigned)
+    int: global implicit (referenced)
+    list: global implicit (referenced)
+    tuple: global implicit (referenced)
+    type: global implicit (referenced)
+  class A
+  class L
+qualnames: A, B, L, Q, Y

@@ -1,0 +1,41 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  P: local (assigned, referenced)
+  Q: local (assigned)
+  Reorder: local (assigned, referenced)
+  U: local (assigned, referenced)
+  Z: local (assigned, referenced)
+  armed: local (assigned, referenced)
+  fired: local (assigned)
+  issubclass: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  x: local (assigned, referenced, comp_iter)
+  class Reorder
+    mro: local (assigned)
+    function mro
+      P: global implicit (referenced)
+      Q: global implicit (referenced)
+      Z: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      fired: global implicit (referenced)
+      m: local (assigned, referenced)
+      print: global implicit (referenced)
+      r: local (assigned, referenced)
+      rest: local (assigned, referenced)
+      type: global implicit (referenced)
+      x: local (assigned, referenced, comp_iter)
+      zq: local (assigned, referenced)
+  class A
+  class B
+  class Q
+  class P
+  class C
+  class U
+  class Z
+  class K
+qualnames: A, B, C, K, P, Q, Reorder, Reorder.mro, U, Z

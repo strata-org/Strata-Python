@@ -100,6 +100,8 @@ public environment PyT extends Py where
   insn basesPrims (k : base.Int) (^err (exc : Value)) : Value
   insn resetReads (k : base.Int) (^err (exc : Value)) : Value
   insn baseReads (k : base.Int) (^err (exc : Value)) : Value
+  insn walkCaps (k : base.Int) (^err (exc : Value)) : Value
+  insn walkChoice (k : base.Int) (^err (exc : Value)) : Value
   insn dictWalkSub (k : base.Int) (^err (exc : Value)) : Value
   insn nativeWrite (k : base.Int) (^err (exc : Value)) : Value
   insn moduleWrite (k : base.Int) (^err (exc : Value)) : Value
@@ -942,6 +944,115 @@ public def baseReads (k : Int) (err : Target E [Value]) : Sem ε E Value :=
     PyWrites.dictSet cd.ns (Value.ofString "__new__") Value.none none fun _ => pure false
     let (s, t) ← Proto.staticBaseOf Proto.tpNewFuel c
     return .tuple #[Value.ofString (← Proto.classNameOf s), Value.ofString t.info.name]
+    : PyM σ .writes true Value)
+
+/-- A class object `name` with the metaclass `mcls`, the bases `bases`, the first of them as its
+`tp_base`, and the MRO `mro`, whose layout facts the model knows. -/
+public def walkClass (name : String) (bases : Array Value) (mro : ClassMro Value)
+    (mcls : Value := .builtin .type) : PyM σ .writes true Value := do
+  PyPure.allocObj mcls (.cls
+    { name, qualname := name, «module» := "m", bases, base := bases.getD 0 (.builtin .object), mro,
+      ns := ← PyPure.allocDict, solidBase := .builtin .object, weakrefs := some true })
+
+/-- The caps of the walks over the subclasses of `C(A)`, which has one subclass `K(C)`. `k = 0` to
+`3`: the walk of a write to `C.__bases__`, from `C`, which the write holds, giving its number of
+visits. `0`: from `subclassVisitFuel - 1` visits, so that only the cap on the visits can stop it,
+at `K`; `1`: from the depth 1, so that only the cap on the depth can stop it, at `K`; `2` and `3`:
+from one visit fewer, or one level more, so that neither cap stops it. `4` to `7`: `resetBelow`
+of `[K, K]`, where `K` has one subclass `L(K)`, giving whether it finds a recomputed MRO. `4`: with
+no recomputed MRO; `5`: where `L`'s MRO is a recomputed one; `6`: in 2 steps, which stop it; `7`:
+in 3 steps, which are enough only because it looks at `K` once. `8` and `9`: a write to `C.x`, and
+one to `C.__hash__`, where `C`'s list of subclasses also holds a dict, which no run puts there: only
+the write to a special name reads the list, and it stops at the dict. `10` to `12`: the check that
+the type slots follow from the class dicts (`checkSlotsFromDicts`) of the MRO `[K, X, object]`,
+where `X` is a class whose layout the model doesn't know (no `weakrefs` flag), the `int` `1`, or a
+dict. -/
+@[dyn_sem PyT.walkCaps, expose]
+public def walkCaps (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    let object := Value.builtin .object
+    let a ← walkClass "A" #[object] (.c3 #[object])
+    let c ← walkClass "C" #[a] (.c3 #[a, object])
+    let s ← walkClass "K" #[c] (.c3 #[c, a, object])
+    PyWrites.classRelink s #[] #[c]
+    let fuel := Proto.subclassVisitFuel
+    if k ≥ 10 then
+      let x ← if k == 10 then
+          PyPure.allocObj (.builtin .type) (.cls
+            { name := "X", qualname := "X", «module» := "m", bases := #[object], base := object,
+              mro := .c3 #[object], ns := ← PyPure.allocDict, solidBase := object })
+        else if k == 11 then pure (.int 1) else PyPure.allocDict
+      Builtins.checkSlotsFromDicts #[s, x, object]
+      return .bool true
+    if k ≥ 8 then
+      PyWrites.classRelink (← PyPure.allocDict) #[] #[c]
+      Proto.typeSetAttr c (if k == 8 then "x" else "__hash__") (some (.int 1))
+      return .bool true
+    if k ≥ 4 then
+      let l ← walkClass "L" #[s] (.c3 #[s, c, a, object])
+      PyWrites.classRelink l #[] #[s]
+      if k == 5 then PyWrites.classSetMroState l (.reset #[s, c, a, object])
+      let steps := if k == 6 then 2 else if k == 7 then 3 else fuel
+      return .bool (← Proto.resetBelow #[s, s] steps)
+    PyWrites.classMarkWrite c (some c)
+    let wr : Builtins.BasesWrite Value :=
+      { root := c, oldBases := #[a], oldBase := a, based := #[], cuts := #[] }
+    let (depth, visits) := match k with
+      | 0 => (Proto.tpNewFuel + 1, fuel - 1)
+      | 1 => (1, 0)
+      | 2 => (Proto.tpNewFuel + 1, fuel - 2)
+      | _ => (2, 0)
+    let w ← Builtins.visitSubclasses wr depth c {} { held := #[c], visits }
+    return .int w.visits
+    : PyM σ .writes true Value)
+
+/-- The oracle's choice at a subclass whose recomputation a program can observe, which CPython
+reaches only if the collector hasn't removed it: answer `0` visits it, and `1` skips it and the
+classes under it. `k = 0`: `D.__bases__ = (B, A)`, where `D(A, B)` has the subclass `E(C, D)`,
+with `C(A, B)`, and `E` has the subclass `F(E)`; C3 has no order for `E`'s bases after the write.
+It gives the names of the MROs of `D`, `E` and `F` after the write. `1`: `C.__bases__ = (Y,)`,
+where `C(A)` has the subclass `X(C)`, whose metaclass has its own `mro`, and `Y(Y1)`, `Y1(Y2)`.
+It gives the names of `X`'s MRO after the write, and whether `Y2` is on the chain of `tp_base`s
+of a class `R(X)` whose `mro()` hasn't returned: the chain `R`, `X`, `C`, `Y`, `Y1`, `Y2` is
+longer than `X`'s MRO, which the write skipped. `2`: as `1`, then `acceptMro` of a result for `R`
+that reorders `X`'s MRO, whose class `C` has the base `Y` outside it. -/
+@[dyn_sem PyT.walkChoice, expose]
+public def walkChoice (k : Int) (err : Target E [Value]) : Sem ε E Value :=
+  runRule err #[] (do
+    let object := Value.builtin .object
+    let names (k : Value) : PyM σ .writes true Value := do
+      let some mro ← Proto.mroOf k | return Value.ofString "no MRO"
+      return .tuple (← mro.mapM fun x => return Value.ofString (← Proto.classNameOf x))
+    let a ← walkClass "A" #[object] (.c3 #[object])
+    if k == 1 || k == 2 then
+      let type := Value.builtin .type
+      let mns ← PyPure.allocDict
+      PyWrites.dictSet mns (Value.ofString "mro") Value.none none fun _ => pure false
+      let m ← PyPure.allocObj type (.cls
+        { name := "M", qualname := "M", «module» := "m", bases := #[type], base := type,
+          mro := .c3 #[type, object], ns := mns, solidBase := type, weakrefs := some true })
+      let y2 ← walkClass "Y2" #[object] (.c3 #[object])
+      let y1 ← walkClass "Y1" #[y2] (.c3 #[y2, object])
+      let y ← walkClass "Y" #[y1] (.c3 #[y1, y2, object])
+      let c ← walkClass "C" #[a] (.c3 #[a, object])
+      let x ← walkClass "X" #[c] (.c3 #[c, a, object]) m
+      for (k, bs) in [(c, #[a]), (x, #[c])] do
+        PyWrites.classRelink k #[] bs
+      discard <| Builtins.typeSetBases c (.tuple #[.tuple #[y]]) (← PyPure.allocDict)
+      let r ← walkClass "R" #[x] .readying m
+      if k == 2 then
+        discard <| Builtins.acceptMro r #[r, x, c, object, a] #[x, c, a, object]
+        return Value.none
+      return .tuple #[← names x, .bool (← Proto.isSubtypeChain r y2)]
+    let b ← walkClass "B" #[object] (.c3 #[object])
+    let c ← walkClass "C" #[a, b] (.c3 #[a, b, object])
+    let d ← walkClass "D" #[a, b] (.c3 #[a, b, object])
+    let e ← walkClass "E" #[c, d] (.c3 #[c, d, a, b, object])
+    let f ← walkClass "F" #[e] (.c3 #[e, c, d, a, b, object])
+    for (k, bs) in [(c, #[a, b]), (d, #[a, b]), (e, #[c, d]), (f, #[e])] do
+      PyWrites.classRelink k #[] bs
+    discard <| Builtins.typeSetBases d (.tuple #[.tuple #[b, a]]) (← PyPure.allocDict)
+    return .tuple #[← names d, ← names e, ← names f]
     : PyM σ .writes true Value)
 
 /-- A signature for the binder's tests. -/
@@ -2592,7 +2703,7 @@ def ptEffect : String → Effects.Level
   | "pt.oldPrims" | "pt.frozenSeal" | "pt.nativeDepth" | "pt.nativeGapped" | "pt.nextView" | "pt.setUpdateSub" | "pt.classDescr" | "pt.startCheck" | "pt.hooks" | "pt.partHooks" | "pt.staticDescr" | "pt.heapAttrs" | "pt.dictProxyCase" | "pt.viewOps" | "pt.viewBare" | "pt.cTypeStep" | "pt.stubHooks" | "pt.stubIssubclass" => .writes
   | "pt.sequenceCheckProxy" => .writes
   | "pt.callableOpaque" | "pt.callableTpNew" => .reads
-  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" | "pt.basesPrims" | "pt.resetReads" | "pt.baseReads" => .writes
+  | "pt.frozenOr" | "pt.frozenAdd" | "pt.objPrims" | "pt.mroWritesNew" | "pt.mroWrites" | "pt.mroWriteOld" | "pt.classLinks" | "pt.basesPrims" | "pt.resetReads" | "pt.baseReads" | "pt.walkCaps" | "pt.walkChoice" => .writes
   | "pt.frozenWalk" | "pt.frozenMerge" | "pt.subclassOps" => .calls
   | "pt.subclassContainers" | "pt.seqSlotSub" | "pt.seqSlotCleared" | "pt.strSetSubOps" | "pt.callInst" | "pt.callLevelStep" | "pt.resumeCase" | "pt.resumeDirect" | "pt.resumeNoFit"
   | "pt.foreignIter" | "pt.foreignLen" | "pt.strSubIter" | "pt.iterBounds" | "pt.zipNext"
@@ -2651,13 +2762,14 @@ example : ImplOK PyTSem.interp ptTags .writes PyTSem.impl.pt.raiseIn := PyTSem.i
 example : ImplWithin PyTSem.interp .reads PyTSem.impl.pt.classOfNew := PyTSem.ok.pt.classOfNew
 example : ImplOK PyTSem.interp ptTags .reads PyTSem.impl.pt.classOfNew := PyTSem.implOK.pt.classOfNew
 
-/-- Run `@m.main` of the module `text`, and print its result or its fault; with `excDetail`, an
-exception's class, arguments and context instead of its object. -/
-def runText (text : String) (excDetail : Bool) : IO Unit := do
+/-- Run `@m.main` of the module `text`, with the oracle `oracle` for its choices, and print its
+result or its fault; with `excDetail`, an exception's class, arguments and context instead of its
+object. -/
+def runText (text : String) (excDetail : Bool) (oracle : Nat → Nat := fun _ => 0) : IO Unit := do
   match ← Module.read PyT.env text "t.dyn" with
   | .error e => IO.println s!"read: {e}"
   | .ok m =>
-    let o := runModule PyTSem.model m (.str (.str .base "m") "main") #[] 1000
+    let o := runModule PyTSem.model m (.str (.str .base "m") "main") #[] 1000 oracle
     match o.result, o.read? Value with
     | .ok _, some (.obj id) =>
       if !excDetail then IO.println (reprStr (Value.obj id)) else
@@ -2669,9 +2781,9 @@ def runText (text : String) (excDetail : Bool) : IO Unit := do
     | .ok _, none => IO.println "a result that is not a value"
     | .fault f, _ => IO.println s!"fault: {repr f}"
 
-/-- Run `@m.main`, whose body ends with `%v.0`, and print its result, or the class, arguments
-and context of the exception it raises, or its fault. -/
-def run (body : String) : IO Unit :=
+/-- Run `@m.main`, whose body ends with `%v.0`, with the oracle `oracle` for its choices, and
+print its result, or the class, arguments and context of the exception it raises, or its fault. -/
+def runWith (oracle : Nat → Nat) (body : String) : IO Unit :=
   runText s!"module m \{
   func @m.main() -> py.Value \{
     entry.0():
@@ -2680,7 +2792,10 @@ def run (body : String) : IO Unit :=
     err.0(%e.0 : py.Value):
       ret(%e.0)
   }
-}" true
+}" true oracle
+
+/-- `runWith` with the oracle that answers `0` to every choice. -/
+def run (body : String) : IO Unit := runWith (fun _ => 0) body
 
 /-- Run `@m.main` of the module `text` and print its result or its fault. -/
 def runModule' (text : String) : IO Unit := runText text false

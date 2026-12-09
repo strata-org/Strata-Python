@@ -1,0 +1,53 @@
+module
+  log: local (assigned, referenced)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  P: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  made: local (assigned, referenced)
+  armed: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  K1: local (assigned)
+  K2: local (assigned)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class A
+  class B
+  class C
+  class P
+  class Y
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      log: global implicit (referenced)
+      armed: global implicit (referenced)
+      made: global implicit (referenced)
+      Z: local (assigned, referenced)
+      K2: global implicit (referenced)
+      print: global implicit (referenced)
+      Y: global implicit (referenced)
+      type: global implicit (referenced)
+      k: local (assigned, referenced, comp_iter)
+      class M.mro.<locals>.Z
+      inlined comprehension M.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+      inlined comprehension M.mro.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        k: local (assigned, referenced, comp_iter)
+  class K1
+  class K2
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

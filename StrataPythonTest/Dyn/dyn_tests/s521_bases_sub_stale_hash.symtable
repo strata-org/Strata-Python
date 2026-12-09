@@ -1,0 +1,40 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  Fresh: local (assigned, referenced)
+  L: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  S: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned)
+  e: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  show: local (assigned, referenced)
+  class A
+  class Q
+    __hash__: local (assigned)
+    function __hash__
+      self: local (parameter)
+  class L
+  class C
+  class S
+    __eq__: local (assigned)
+    function __eq__
+      o: local (parameter, referenced)
+      self: local (parameter, referenced)
+  class X
+  function show
+    Q: global implicit (referenced)
+    TypeError: global implicit (referenced)
+    X: global implicit (referenced)
+    e: local (assigned, referenced)
+    h: local (assigned, referenced)
+    hash: global implicit (referenced)
+    k: local (assigned, referenced, comp_iter)
+    label: local (parameter, referenced)
+    print: global implicit (referenced)
+    str: global implicit (referenced)
+  class Fresh
+qualnames: A, C, Fresh, L, Q, Q.__hash__, S, S.__eq__, X, show

@@ -239,10 +239,11 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
         raiseBuiltin "TypeError" "type() doesn't support MRO entry resolution; use types.new_class()"
   -- `type_new_get_bases`: the metaclass first, then `best_base`, one base at a time.
   let bases := if bases0.isEmpty then #[PyPure.imm (m := m) (.builtin .object)] else bases0
-  -- A running write to a base's `__bases__` computes the new class's MRO again at its end.
+  -- A running write to `__bases__` that holds a base (the class written, or one of its subclasses)
+  -- computes the new class's MRO again.
   for b in bases do
     if let some { basesWrite := some _, .. } ← classData? b then
-      PyPure.gap "a class over a class whose __bases__ write is running is not modelled yet"
+      PyPure.gap "a class over a class that a running __bases__ write holds is not modelled yet"
   let winner ← calculateMeta mcls bases
   if (← PyPure.identical winner mcls) != .yes then
     PyPure.gap "a class whose metaclass is derived from its bases' is not modelled yet"
@@ -328,7 +329,7 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
           | .c3 _ | .custom _ => pure ()
           | .readying | .failed => PyPure.gap "a base whose MRO is not finished is not modelled yet"
           | .reset _ =>
-            PyPure.gap "a class over a class whose __bases__ write is running is not modelled yet"
+            PyPure.gap "a class over a class that a running __bases__ write holds is not modelled yet"
       -- C3's `TypeError` comes only from `type.mro`, which the class's `mro()` may never call.
       match ← c3Order bases with
       | .ok t => pure t

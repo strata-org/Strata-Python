@@ -1,0 +1,46 @@
+module top
+  A: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  M: local (assigned, referenced)
+  N: local (assigned, referenced)
+  R: local (assigned, referenced)
+  S1: local (assigned, referenced)
+  X: local (assigned, referenced)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  nested: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    hook: local (assigned)
+    mro: local (assigned)
+    function mro
+      M: global implicit (referenced)
+      cls: local (parameter, referenced)
+      h: local (assigned, referenced)
+      type: global implicit (referenced)
+  class R
+  class A
+  class C
+    __new__: local (assigned)
+    function __new__
+      args: local (parameter)
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+  class S1
+  class K
+  class N
+  class X
+  function nested
+    K: global implicit (referenced)
+    X: global implicit (referenced)
+    k: local (assigned, referenced, comp_iter)
+    print: global implicit (referenced)
+  function f
+    self: local (parameter)
+  function g
+    self: local (parameter)
+qualnames: A, C, C.__new__, K, M, M.mro, N, R, S1, X, f, g, nested

@@ -81,9 +81,11 @@ inductive ClassMro (V : Type) where
   | failed
   /-- The MRO that a running write to `__bases__` has given the class, which that write holds
   (`basesWrite`). CPython's `tp_mro` is this new MRO while the write runs, but the class's type
-  slots follow its old MRO until the write ends. The write stores the class's final state when it
-  ends, or the old one when it raises. The tail is the new `tp_mro` after the class itself; the
-  `reset` state around it is the model's own bookkeeping, not Python state. -/
+  slots follow its old MRO until the write ends. A write to a special name of the class, or of a
+  class from which the lists of subclasses lead to it, gaps meanwhile (`Proto.typeSetAttr`; the
+  class written stays in its old bases' lists while the write runs). The write stores the class's
+  final state when it ends, or the old one when it raises. The tail is the new `tp_mro` after the
+  class itself; the `reset` state around it is the model's own bookkeeping, not Python state. -/
   | reset (tail : Array V)
   deriving Repr, Inhabited
 
@@ -114,8 +116,9 @@ structure ClassObj where
   /-- Its method resolution order after the class itself.  It is set when the class is allocated,
   except for a class whose metaclass has its own `mro()`: that class is `readying` until
   `classSetMro` finishes it once, when the `mro()` call returns or raises.  After that, only a write
-  to the `__bases__` of the class or of a class in its MRO changes it, which gives it the state
-  `reset` while it runs. -/
+  to the `__bases__` of the class, or of a class that it reaches through its bases, changes it,
+  which gives it the state `reset` while it runs.  No such write changes which classes with slots
+  of their own the MRO holds, nor the class's solid base or number of slots. -/
   mro : ClassMro Value
   /-- Its namespace: a dict object, which no rule hands to Python code (`C.__dict__` is a
   mappingproxy over it). A piece that makes a class puts into it, or gaps, the entries that
@@ -167,17 +170,19 @@ structure ClassObj where
   creation, before `type.__new__` links them under their bases. A write to this class's `__bases__`
   meanwhile gaps. It is not Python state. -/
   readyingSubclasses : Nat := 0
-  /-- The class whose running write to `__bases__` holds this class, if one does; a class's own
-  write holds it while that write runs. It keeps that class rather than a flag, so that a write that
-  also holds other classes can tell the classes that it holds from those that another write holds.
-  It is not Python state. -/
+  /-- The class whose running write to `__bases__` holds this class, if one does: the class itself
+  while its own write runs, or the class whose write recomputes this class's MRO
+  (`Builtins.visitSubclasses`). It keeps that class rather than a flag, so that a write can tell the
+  classes that it holds from those that another write holds. It is not Python state. -/
   basesWrite : Option Value := none
   /-- How many reasons there are why CPython's write to this class may not reach the method cache
-  of a class below it: each is a write to `__bases__` of a class below it, during which Python code
-  may have given that class CPython's method-cache tag through its new bases, while its lookups
-  walked its old MRO. Every write to this class's namespace meanwhile gaps: an attribute write, a
-  read of its never-set `__annotations__`, which writes the namespace, and a module port's write of
-  its `__module__` or `__doc__`. It is not Python state. -/
+  of a class below it. Each comes from a write to `__bases__`. Python code that ran during that
+  write may have given the written class, or a class below it, CPython's method-cache tag through
+  the written class's new bases, while the lookups walked the old MROs. Or the write recomputed
+  this class, or a class below it, whose metaclass has its own `mro`, and CPython then cleared only
+  that class's own tag. Every write to this class's namespace gaps while the count is above 0: an
+  attribute write, a read of its never-set `__annotations__`, which writes the namespace, and a
+  module port's write of its `__module__` or `__doc__`. It is not Python state. -/
   cacheCuts : Nat := 0
 
 instance : Inhabited ClassObj :=

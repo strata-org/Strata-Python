@@ -1,0 +1,28 @@
+module
+  keep: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  K: local (assigned, referenced)
+  R: local (assigned)
+  ValueError: global implicit (referenced)
+  X: local (assigned, referenced)
+  print: global implicit (referenced)
+  isinstance: global implicit (referenced)
+  int: global implicit (referenced)
+  class M
+    mro: local (assigned)
+    function M.mro
+      params: cls
+      cls: local (parameter, referenced)
+      keep: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      type: global implicit (referenced)
+  class K
+  class R
+  class X
+    __class__: local (assigned)
+    property: global implicit (referenced)
+    function X.__class__
+      params: self
+      self: local (parameter)
+      R: global implicit (referenced)

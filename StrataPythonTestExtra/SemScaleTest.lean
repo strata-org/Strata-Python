@@ -363,7 +363,12 @@ private meta def stackPrograms : List (String × String × Nat × String) := [
     d[tuple([(i, i) for i in range(1000000)])] = 1\nr = len(d)\ndel d\n", 8192, "r = 1"),
   ("set of a tuple of 1,000,000 strs in 1 MB", "r = len({(\"a\",) * 1000000})\n", 1024, "r = 1"),
   ("repr of a tuple of 1,000,000 members in 1 MB", "t = (0,) * 1000000\na = len(repr(t))\ndel t\n",
-    1024, "a = 3000000")]
+    1024, "a = 3000000"),
+  -- The deepest chain of subclasses that a write to `__bases__` follows below the class.
+  ("a write to the __bases__ of a class with a chain of 1,000 subclasses", "class A:\n    pass\n\
+    class B:\n    pass\nclass C(A):\n    pass\nK = C\nfor i in range(1000):\n    class K(K):\n        \
+    pass\nC.__bases__ = (B,)\nn = (len(K.__mro__), K.__mro__[-2] is B)\ndel K, i\n", 8192,
+    "n = (1003, True)")]
 
 /-- The slow runs, only when `SEM_SCALE` is set. -/
 private meta def slowPrograms : List (String × String × Nat × String) := [

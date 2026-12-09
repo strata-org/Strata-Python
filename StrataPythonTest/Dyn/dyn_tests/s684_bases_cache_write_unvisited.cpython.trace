@@ -1,0 +1,18 @@
+--- stdout 28
+1
+in D1's mro() 5
+5 1
+7 5 7
+
+--- outcome
+ok
+--- globals
+D1 = <class 'D1'>
+D2 = <class 'D2'>
+K = <class 'K'>
+MK = <class 'MK'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'
+armed = False

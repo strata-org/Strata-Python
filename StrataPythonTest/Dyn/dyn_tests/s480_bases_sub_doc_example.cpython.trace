@@ -1,0 +1,14 @@
+--- stdout 71
+['C', 'B', 'object'] ['D', 'C', 'B', 'object']
+B False True False True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+__doc__ = None
+__name__ = '__main__'
+d = <D object>

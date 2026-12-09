@@ -1,0 +1,37 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  E: local (assigned)
+  K: local (assigned, referenced)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  X: local (assigned, referenced)
+  armed: local (assigned, referenced)
+  e: local (assigned, referenced)
+  hash: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+  class B
+    __eq__: local (assigned)
+    function __eq__
+      o: local (parameter, referenced)
+      self: local (parameter, referenced)
+  class X
+  class C
+  class M
+    mro: local (assigned)
+    function mro
+      ValueError: global implicit (referenced)
+      X: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter, referenced)
+      type: global implicit (referenced)
+      function lambda
+        self: local (parameter)
+  class K
+  class E
+qualnames: A, B, B.__eq__, C, E, K, M, M.mro, M.mro.<locals>.<lambda>, X

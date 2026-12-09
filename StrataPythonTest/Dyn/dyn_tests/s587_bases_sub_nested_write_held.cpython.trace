@@ -1,0 +1,18 @@
+--- stdout 109
+[['C', 'B', 'object'], ['K', 'C', 'B', 'Z', 'Q', 'object'], ['E', 'C', 'B', 'object'], ['Z', 'Q', 'object']]
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+E = <class 'E'>
+K = <class 'K'>
+M = <class 'M'>
+Q = <class 'Q'>
+Z = <class 'Z'>
+Z0 = <class 'Z0'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]

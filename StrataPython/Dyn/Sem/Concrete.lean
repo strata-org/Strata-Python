@@ -2512,6 +2512,7 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
   reprCheck v := (Prim.reprCheck (Prim.reprKeyOf v)).relax.lift Level.AtLeast.le
   withRepr v body := Prim.withRepr (Level.ne_pure_up (e := .reads) Level.AtLeast.le (by decide))
     (Prim.reprKeyOf v) body
+  choose n := (Prim.choose n).relax.lift Level.AtLeast.le
 
 /-- Which body a built-in callable runs: a built-in function's, a built-in type's method's, or a
 native function's, by its key. -/

@@ -1,0 +1,23 @@
+--- stdout 203
+Z at creation: ['Z', 'K2', 'C', 'A', 'object']
+Y after nested write: ['Y', 'K2', 'C', 'A', 'object']
+mro() calls: ['K1']
+Z after: ['Z', 'K2', 'C', 'B', 'object']
+Y after: ['Y', 'K2', 'C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K1 = <class 'K1'>
+K2 = <class 'K2'>
+M = <class 'M'>
+P = <class 'P'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
+armed = [True]
+log = ['K1']
+made = [<class 'M.mro.<locals>.Z'>]

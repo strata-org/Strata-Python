@@ -1,0 +1,26 @@
+--- stdout 322
+inside K1's mro: K.__mro__ = ['K', 'C', 'B', 'Z', 'Q', 'object']
+ValueError: K1's mro raises
+C.__bases__: ['A'] C.__mro__: ['C', 'A', 'object']
+K.__mro__: ['K', 'C', 'B', 'Z', 'Q', 'object']
+issubclass(K, B): True  issubclass(K, A): False
+K.__hash__ by name is B's: True
+hash(k) == 42: False
+repr(k): <__main__.K object a
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+K1 = <class 'K1'>
+M = <class 'M'>
+P = <class 'P'>
+Q = <class 'Q'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]
+k = <K object>

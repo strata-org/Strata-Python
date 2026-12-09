@@ -1,0 +1,17 @@
+--- stdout 126
+['K', 'W', 'C', 'O', 'object']
+['K', 'W', 'C', 'N', 'object']
+N.__new__ C (1,)
+C(1): C
+K(1) TypeError: K() takes no arguments
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+K = <class 'K'>
+N = <class 'N'>
+O = <class 'O'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'

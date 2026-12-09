@@ -1,0 +1,490 @@
+module s721_bases_cache_counted_base_write {
+  func @|s721_bases_cache_counted_base_write.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s721_bases_cache_counted_base_write")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.T.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.1 : py.Value = py.strLit("T")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %T.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %T.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "T")
+      %set.2 : base.Unit = base.refSet[py.Value](%T.cell.0, %T.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.U.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.2 : py.Value = py.strLit("U")
+      %T.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "T") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %T.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %U.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %U.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "U")
+      %set.3 : base.Unit = base.refSet[py.Value](%U.cell.0, %U.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.V.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.3 : py.Value = py.strLit("V")
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %V.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %V.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "V")
+      %set.4 : base.Unit = base.refSet[py.Value](%V.cell.0, %V.0)
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.W.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.4 : py.Value = py.strLit("W")
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.4)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %W.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
+      %W.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "W")
+      %set.5 : base.Unit = base.refSet[py.Value](%W.cell.0, %W.0)
+      %bool.0 : py.Value = py.boolLit(false)
+      %armed.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "armed")
+      %set.6 : base.Unit = base.refSet[py.Value](%armed.cell.0, %bool.0)
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.MK.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.5 : py.Value = py.strLit("MK")
+      %type.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "type") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.5, %type.0)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %MK.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
+      %MK.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "MK")
+      %set.7 : base.Unit = base.refSet[py.Value](%MK.cell.0, %MK.0)
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.K.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.6 : py.Value = py.strLit("K")
+      %U.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "U") ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%clo.5, %str.6, %U.1)
+      %str.7 : py.Value = py.strLit("metaclass")
+      %MK.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "MK") ^propagate.0()
+      %kwargs.5 : py.Value = py.mkKwargs(%str.7, %MK.1)
+      %K.0 : py.Value = py.call(%__build_class__.5, %tuple.5, %kwargs.5) ^propagate.0()
+      %K.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "K")
+      %set.8 : base.Unit = base.refSet[py.Value](%K.cell.0, %K.0)
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.D1.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.8 : py.Value = py.strLit("D1")
+      %K.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%clo.6, %str.8, %K.1)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %D1.0 : py.Value = py.call(%__build_class__.6, %tuple.6, %kwargs.6) ^propagate.0()
+      %D1.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "D1")
+      %set.9 : base.Unit = base.refSet[py.Value](%D1.cell.0, %D1.0)
+      %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|s721_bases_cache_counted_base_write.D2.<body>|, "<body>", "s721_bases_cache_counted_base_write")
+      %str.9 : py.Value = py.strLit("D2")
+      %K.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple(%clo.7, %str.9, %K.2)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %D2.0 : py.Value = py.call(%__build_class__.7, %tuple.7, %kwargs.7) ^propagate.0()
+      %D2.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "D2")
+      %set.10 : base.Unit = base.refSet[py.Value](%D2.cell.0, %D2.0)
+      %print.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "print") ^propagate.0()
+      %hasattr.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "hasattr") ^propagate.0()
+      %D2.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "D2") ^propagate.0()
+      %str.10 : py.Value = py.strLit("bar")
+      %tuple.8 : py.Value = py.mkTuple(%D2.1, %str.10)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%hasattr.0, %tuple.8, %kwargs.8) ^propagate.0()
+      %hasattr.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "hasattr") ^propagate.0()
+      %K.3 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^propagate.0()
+      %str.11 : py.Value = py.strLit("bar")
+      %tuple.9 : py.Value = py.mkTuple(%K.3, %str.11)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%hasattr.1, %tuple.9, %kwargs.9) ^propagate.0()
+      %tuple.10 : py.Value = py.mkTuple(%call.0, %call.1)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.0, %tuple.10, %kwargs.10) ^propagate.0()
+      %bool.1 : py.Value = py.boolLit(true)
+      %armed.cell.1 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "armed")
+      %set.11 : base.Unit = base.refSet[py.Value](%armed.cell.1, %bool.1)
+      %V.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "V") ^catch.0()
+      %tuple.11 : py.Value = py.mkTuple(%V.1)
+      %K.4 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^catch.0()
+      %__bases__.0 : base.Unit = py.setAttr(%K.4, "__bases__", %tuple.11) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %ValueError.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "e")
+      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "print") ^clear.0()
+      %str.12 : py.Value = py.strLit("ValueError")
+      %e.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "e") ^clear.0()
+      %tuple.12 : py.Value = py.mkTuple(%str.12, %e.0)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.1, %tuple.12, %kwargs.11) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.1 : py.Value = py.undef("e")
+      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "e")
+      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.2 : py.Value = py.undef("e")
+      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "e")
+      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %bool.2 : py.Value = py.boolLit(false)
+      %armed.cell.2 : base.Ref(py.Value) = py.globalCell("s721_bases_cache_counted_base_write", "armed")
+      %set.15 : base.Unit = base.refSet[py.Value](%armed.cell.2, %bool.2)
+      %print.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "print") ^propagate.0()
+      %hasattr.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "hasattr") ^propagate.0()
+      %D2.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "D2") ^propagate.0()
+      %str.13 : py.Value = py.strLit("bar")
+      %tuple.13 : py.Value = py.mkTuple(%D2.2, %str.13)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%hasattr.2, %tuple.13, %kwargs.12) ^propagate.0()
+      %hasattr.3 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "hasattr") ^propagate.0()
+      %K.5 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^propagate.0()
+      %str.14 : py.Value = py.strLit("bar")
+      %tuple.14 : py.Value = py.mkTuple(%K.5, %str.14)
+      %kwargs.13 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%hasattr.3, %tuple.14, %kwargs.13) ^propagate.0()
+      %tuple.15 : py.Value = py.mkTuple(%call.4, %call.5)
+      %kwargs.14 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%print.2, %tuple.15, %kwargs.14) ^propagate.0()
+      %W.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "W") ^propagate.0()
+      %tuple.16 : py.Value = py.mkTuple(%W.1)
+      %U.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "U") ^propagate.0()
+      %__bases__.1 : base.Unit = py.setAttr(%U.2, "__bases__", %tuple.16) ^propagate.0()
+      %print.3 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "print") ^propagate.0()
+      %D2.3 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "D2") ^propagate.0()
+      %bar.0 : py.Value = py.attr(%D2.3, "bar") ^propagate.0()
+      %D1.1 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "D1") ^propagate.0()
+      %bar.1 : py.Value = py.attr(%D1.1, "bar") ^propagate.0()
+      %K.6 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^propagate.0()
+      %bar.2 : py.Value = py.attr(%K.6, "bar") ^propagate.0()
+      %U.3 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "U") ^propagate.0()
+      %bar.3 : py.Value = py.attr(%U.3, "bar") ^propagate.0()
+      %tuple.17 : py.Value = py.mkTuple(%bar.0, %bar.1, %bar.2, %bar.3)
+      %kwargs.15 : py.Value = py.mkKwargs
+      %call.7 : py.Value = py.call(%print.3, %tuple.17, %kwargs.15) ^propagate.0()
+      %int.0 : py.Value = py.intLit(6)
+      %W.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "W") ^propagate.0()
+      %bar.4 : base.Unit = py.setAttr(%W.2, "bar", %int.0) ^propagate.0()
+      %print.4 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "print") ^propagate.0()
+      %D2.4 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "D2") ^propagate.0()
+      %bar.5 : py.Value = py.attr(%D2.4, "bar") ^propagate.0()
+      %D1.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "D1") ^propagate.0()
+      %bar.6 : py.Value = py.attr(%D1.2, "bar") ^propagate.0()
+      %K.7 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "K") ^propagate.0()
+      %bar.7 : py.Value = py.attr(%K.7, "bar") ^propagate.0()
+      %U.4 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "U") ^propagate.0()
+      %bar.8 : py.Value = py.attr(%U.4, "bar") ^propagate.0()
+      %tuple.18 : py.Value = py.mkTuple(%bar.5, %bar.6, %bar.7, %bar.8)
+      %kwargs.16 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%print.4, %tuple.18, %kwargs.16) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|s721_bases_cache_counted_base_write.T.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("T")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.U.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["T"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("U")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.V.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("V")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.W.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "bar", value = 5}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("W")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(5)
+      %str.4 : py.Value = py.strLit("bar")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.MK.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "mro", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MK")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s721_bases_cache_counted_base_write.MK.mro, "mro", "s721_bases_cache_counted_base_write")
+      %str.4 : py.Value = py.strLit("mro")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.K.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["U"]]
+    #[py.keywords = [{name = "metaclass", value = "MK"}]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("K")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.D1.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["K"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("D1")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s721_bases_cache_counted_base_write.D2.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["K"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("D2")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s721_bases_cache_counted_base_write.MK.mro(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "MK.mro", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%cls.cell.0, %cls.2)
+      jump ^start.0()
+    start.0():
+      %armed.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "armed") ^propagate.0()
+      %cond.0 : base.Bool = py.truthy(%armed.0) ^propagate.0()
+      branch(%cond.0) ^and.0() ^else.0()
+    and.0():
+      %cls.3 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.4 : py.Value = py.requireDefined(%cls.3, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%cls.4, "__name__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("D1")
+      %eq.0 : py.Value = py.eq(%__name__.0, %str.0) ^propagate.0()
+      %cond.1 : base.Bool = py.truthy(%eq.0) ^propagate.0()
+      branch(%cond.1) ^then.0() ^else.0()
+    then.0():
+      %ValueError.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "ValueError") ^propagate.0()
+      %str.1 : py.Value = py.strLit("stop")
+      %tuple.0 : py.Value = py.mkTuple(%str.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%ValueError.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %exc.0 : py.Value = py.toException(%call.0) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    else.0():
+      jump ^join.0()
+    join.0():
+      %type.0 : py.Value = py.loadGlobal("s721_bases_cache_counted_base_write", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %cls.5 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.6 : py.Value = py.requireDefined(%cls.5, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%cls.6)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%mro.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.1)
+      ret(%ret.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+}
+

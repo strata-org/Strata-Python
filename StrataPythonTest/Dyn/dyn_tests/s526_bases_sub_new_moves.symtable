@@ -1,0 +1,20 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  class A
+    __new__: local (assigned)
+    function __new__
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+  class B
+    __new__: local (assigned)
+    function __new__
+      cls: local (parameter, referenced)
+      object: global implicit (referenced)
+      print: global implicit (referenced)
+  class C
+  class K
+qualnames: A, A.__new__, B, B.__new__, C, K

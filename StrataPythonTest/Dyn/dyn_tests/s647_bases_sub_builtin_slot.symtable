@@ -1,0 +1,27 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  L: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  class X
+    __mul__: local (assigned)
+    function __mul__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      self: local (parameter)
+  class A
+  class B
+  class L
+  class C
+    __rmul__: local (assigned)
+    function __rmul__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: A, B, C, C.__rmul__, L, X, X.__mul__

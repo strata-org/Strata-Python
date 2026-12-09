@@ -1,0 +1,57 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  K: local (assigned)
+  M: local (assigned, referenced)
+  c: local (assigned)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  label: local (assigned, referenced)
+  print: global implicit (referenced)
+  s: local (assigned, referenced)
+  seen: local (assigned, referenced)
+  type: global implicit (referenced)
+  class A
+    __add__: local (assigned)
+    __call__: local (assigned)
+    __len__: local (assigned)
+    function __len__
+      self: local (parameter)
+    function __add__
+      o: local (parameter)
+      self: local (parameter)
+    function __call__
+      self: local (parameter)
+  class B
+  class C
+  class M
+    mro: local (assigned)
+    function mro
+      Exception: global implicit (referenced)
+      M: global implicit (referenced)
+      cls: local (parameter, referenced)
+      e: local (assigned, referenced)
+      f: local (assigned, referenced)
+      getattr: global implicit (referenced)
+      label: local (assigned, referenced)
+      seen: global implicit (referenced)
+      str: global implicit (referenced)
+      type: global implicit (referenced)
+      function lambda
+        c: global implicit (referenced)
+        len: global implicit (referenced)
+      function lambda
+        c: global implicit (referenced)
+      function lambda
+        c: global implicit (referenced)
+  class K
+  function lambda
+    c: global implicit (referenced)
+    len: global implicit (referenced)
+  function lambda
+    c: global implicit (referenced)
+  function lambda
+    c: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, A, A.__add__, A.__call__, A.__len__, B, C, K, M, M.mro, M.mro.<locals>.<lambda>, M.mro.<locals>.<lambda>, M.mro.<locals>.<lambda>

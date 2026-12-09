@@ -1,0 +1,22 @@
+--- stdout 109
+in D1's mro() 1 False
+ValueError stop
+in D1's mro() 2 False
+ValueError stop
+False False False
+True True True
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+D1 = <class 'D1'>
+D2 = <class 'D2'>
+K = <class 'K'>
+MK = <class 'MK'>
+U = <class 'U'>
+V = <class 'V'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+armed = 0

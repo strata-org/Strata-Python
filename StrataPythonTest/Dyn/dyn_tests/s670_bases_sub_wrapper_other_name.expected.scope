@@ -1,0 +1,27 @@
+module
+  Y: local (assigned, referenced)
+  B: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  A: local (assigned, referenced)
+  L: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  iter: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class Y
+  class B
+  class Q
+    __rmul__: local (assigned)
+    tuple: global implicit (referenced)
+    __getitem__: local (assigned)
+    list: global implicit (referenced)
+    __delitem__: local (assigned)
+    type: global implicit (referenced)
+    int: global implicit (referenced)
+    __setitem__: local (assigned)
+  class A
+  class L
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

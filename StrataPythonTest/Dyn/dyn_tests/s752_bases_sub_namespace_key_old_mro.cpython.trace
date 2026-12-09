@@ -1,0 +1,14 @@
+--- stdout 31
+done ['W', 'Z', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+K = <class 'K'>
+W = <class 'W'>
+Z = <class 'Z'>
+__doc__ = None
+__name__ = '__main__'
+loud = True

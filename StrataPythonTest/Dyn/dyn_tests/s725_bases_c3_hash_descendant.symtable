@@ -1,0 +1,26 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  Meta: local (assigned, referenced)
+  armed: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  class Meta
+    __hash__: local (assigned)
+    function __hash__
+      ValueError: global implicit (referenced)
+      armed: global implicit (referenced)
+      cls: local (parameter)
+      print: global implicit (referenced)
+  class A
+  class B
+  class C
+  class D
+  class E
+qualnames: A, B, C, D, E, Meta, Meta.__hash__
