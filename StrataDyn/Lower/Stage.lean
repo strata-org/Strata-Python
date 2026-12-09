@@ -17,7 +17,9 @@ havoc or a gap, went into it or into a module it came from, in which case the mo
 verification only and must never feed execution; and whether the module's functions count the
 depth of their calls (`Stage.countingDepth`).  The constructor is this module's own: a chain
 starts with an exact stage that counts nothing (`Stage.first`), and a pass makes its stage with
-`Stage.next`, which keeps both flags, so no pass that makes its stage so can drop either.  The conversion to Core
+`Stage.next`, which keeps the first flag, so no pass that makes its stage so can drop it, and the
+second only where the pass says so: the declaration is of the functions the pass that made it
+saw, and a function a later pass adds need not count its depth.  The conversion to Core
 (`StrataDyn/Lower/Convert.lean`) takes the last one.  A pass that refuses says where and why
 (`Located`).
 -/
@@ -37,7 +39,8 @@ structure Stage (env : Env Unit) [base ≼ env] (α : Type) (P : Module.Raw env 
   approximate : Bool
   /-- Whether the module's functions count the depth of their calls and stop where the source's
   runs stop at a depth limit, as the pass that made them so declares (`Stage.countingDepth`).
-  The conversion refuses a cycle of calls without it: a Core procedure recurses without a limit. -/
+  The conversion's checked entry (`Lower.toCoreWith`) refuses a cycle of calls without it: a Core
+  procedure recurses without a limit. -/
   countsDepth : Bool := false
 
 /-- The first stage of a chain: the module `m`, with the proof of its shape `P`, into which no
@@ -48,13 +51,14 @@ def Stage.first {env : Env Unit} [base ≼ env] {α : Type} {P : Module.Raw env 
 
 /-- The stage a pass makes of `s`: the module `m`, over the environment and annotation the pass
 writes, with the proof of its shape `Q`, approximate if `s` is or if the pass put an
-approximating fragment in (`approximating`), and counting depth if `s` does. -/
+approximating fragment in (`approximating`), and counting depth if `s` does and the pass says
+that every function of `m` still does (`keepsDepth`). -/
 def Stage.next {env env' : Env Unit} [base ≼ env] [base ≼ env'] {α β : Type}
     {P : Module.Raw env α → Prop} {Q : Module.Raw env' β → Prop}
-    (s : Stage env α P) (m : Module env' β) (h : Q m.raw) (approximating : Bool := false) :
-    Stage env' β Q :=
+    (s : Stage env α P) (m : Module env' β) (h : Q m.raw) (approximating : Bool := false)
+    (keepsDepth : Bool := false) : Stage env' β Q :=
   { module := m, shape := h, approximate := s.approximate || approximating,
-    countsDepth := s.countsDepth }
+    countsDepth := s.countsDepth && keepsDepth }
 
 /-- `s`, declared by the pass that made it to count depth: its module's functions count the depth
 of their calls and stop where the source's runs stop at a depth limit, with the error the source

@@ -47,7 +47,10 @@ same module without the one feature, which converts.
   that holds its own code constant but does not call it is no cycle: refused for the constant in
   a contract's, a loop invariant's or a binder's region (`codeInContract`, `codeInBinder`, below)
   and where its body reads it as a value (`codeAsValue`, below), converted where its body holds it
-  unread.
+  unread.  `added`, a function that calls itself past a branch on `false`, appended to `plain` by
+  a later pass whose stage says nothing of the declaration the stage before it makes, refused, as
+  where the later pass keeps a declaration the stage before it does not make.  Twin: the later
+  pass keeping the declaration.
 * `callOrder`: where the search finds no cycle, its order of the functions is checked; one that
   puts `main` before `f`, which it calls, is refused at the module.  Twin: the search's own order.
 * `floatLiteral`: a `base.Float64` literal returned.  Twin: a parameter returned.
@@ -195,6 +198,27 @@ private def verdict (text : String) (policy : Core.Policy := toyPolicy)
     (definable : List String := []) (countsDepth : Bool := false) : IO Verdict :=
   verdictOver CoreToy.env policy text definable countsDepth
 
+/-- The verdict on the module `later` over `CoreToy`, on the stage a later pass makes by `next` of
+the stage of the module `first`, which its own pass declares to count the depth of its functions'
+calls where `declared`. -/
+private def verdictAfter (first later : String) (declared : Bool)
+    (next : Lower.Stage CoreToy.env Info (DemotedUnder Core.keepsRegions) →
+      (m : Module CoreToy.env Info) → DemotedUnder Core.keepsRegions m.raw →
+      Lower.Stage CoreToy.env Info (DemotedUnder Core.keepsRegions)) : IO Verdict := do
+  let _ : Core.Target CoreToy.env := ⟨toyPolicy, ⟨⟩⟩
+  match (← Module.read CoreToy.env first "toy.dyn"),
+      (← Module.read CoreToy.env later "toy.dyn") with
+  | .ok m, .ok m' =>
+    if h : DemotedUnder Core.keepsRegions m.raw then
+      if h' : DemotedUnder Core.keepsRegions m'.raw then
+        let s := Lower.Stage.first m h
+        return match Lower.toCore (next (if declared then s.countingDepth else s) m' h') with
+          | .error e => .refused e
+          | .ok _ => .converted
+      else return .notDemoted
+    else return .notDemoted
+  | .error e, _ | _, .error e => return .unread (toString e)
+
 /-- Fail unless `refused` is refused for `reason` and `twin` converts; print the refusal. -/
 private def twins (refused twin : IO Verdict) (reason : Convert.Reason) : IO Unit := do
   match ← refused with
@@ -220,6 +244,19 @@ private def plain := "module toy {
   func @toy.f(%x.0 : base.Int) -> base.Int {
     entry.0(%x.0 : base.Int):
       ret(%x.0)
+  }
+}"
+
+/-- `plain` with `added` appended, which calls itself past a branch on `false`. -/
+private def plainAdded := (plain.dropEnd 1).toString ++
+  "  func @toy.added(%n.0 : base.Int) -> base.Int {
+    entry.0(%n.0 : base.Int):
+      branch(false) ^loop.0() ^exit.0()
+    loop.0():
+      %r.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.added, %n.0)
+      ret(%r.0)
+    exit.0():
+      ret(%n.0)
   }
 }"
 
@@ -736,6 +773,27 @@ info: .toy.f: the calls @.toy.f → @.toy.f form a cycle, and the stage does not
     (.callCycle [nm ["toy", "even"], nm ["toy", "odd"]])
   twins (verdict pastAPath) (verdict pastAPath (countsDepth := true))
     (.callCycle [nm ["toy", "c"], nm ["toy", "d"], nm ["toy", "e"]])
+
+-- A pass declares that the functions of `plain` count their depth; a later pass appends `added`,
+-- which calls itself and does not count its depth, and its stage, made as a pass makes one, says
+-- nothing of the declaration: refused.  Twin: the later pass keeping the declaration.
+/--
+info: .toy.added: the calls @.toy.added → @.toy.added form a cycle, and the stage does not declare that the module's functions count the depth of their calls
+-/
+#guard_msgs in
+#eval twins (verdictAfter plain plainAdded true fun s m h => s.next m h)
+  (verdictAfter plain plainAdded true fun s m h => s.next m h (keepsDepth := true))
+  (.callCycle [nm ["toy", "added"]])
+
+-- The later pass keeps a declaration the stage before it does not make: refused.  Twin: the stage
+-- before it making the declaration.
+/--
+info: .toy.added: the calls @.toy.added → @.toy.added form a cycle, and the stage does not declare that the module's functions count the depth of their calls
+-/
+#guard_msgs in
+#eval twins (verdictAfter plain plainAdded false fun s m h => s.next m h (keepsDepth := true))
+  (verdictAfter plain plainAdded true fun s m h => s.next m h (keepsDepth := true))
+  (.callCycle [nm ["toy", "added"]])
 
 /-- `main`, which calls `f`, and `f`, which calls nothing. -/
 private def callsOnce := "module toy {

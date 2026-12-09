@@ -1968,13 +1968,14 @@ Strata Core's semantics; what `pydyn verify-core` does is outside it (below). Su
 of partial correctness: it speaks of the runs that end, by completing or failing, and of none that
 does not. A source whose runs stop at a depth limit with an error a handler can catch, as Python's
 `RecursionError`, must make that limit explicit before the conversion, as a depth its functions
-count and check, and the pass that makes it so declares it on its stage (`Stage.countingDepth`): a
-Core procedure recurses without a limit, so the conversion refuses a cycle of calls in a module
-whose stage does not declare it. A depth-first search finds such a cycle; where it finds none,
-its order of the functions is checked, each after every function it calls, and a module whose
-order fails the check is refused too. Nothing checks the declaration: it is a premise of every
-verdict on a module with a cycle of calls. An acyclic chain of calls longer than the source's
-limit is not refused.
+count and check, and the pass that makes it so declares it on its stage (`Stage.countingDepth`),
+which a later pass's stage keeps only where that pass says so (`Stage.next`'s `keepsDepth`): a
+Core procedure recurses without a limit, so the conversion's checked entry (`Lower.toCoreWith`)
+refuses a cycle of calls in a module whose stage does not declare it. A depth-first search finds
+such a cycle; where it finds none, its order of the functions is checked, each after every
+function it calls, and a module whose order fails the check is refused too. Nothing checks the
+declaration: it is a premise of every verdict on a module with a cycle of calls. An acyclic chain
+of calls longer than the source's limit is not refused.
 
 ### The target environment
 
@@ -2124,7 +2125,8 @@ used as a value, a parameter, a result, a state variable or any value a function
 an initial value, a local of its body or of a region, but a code constant called and a cell made)
 of a type that holds a cell or a code pointer (neither has a Core value), or a map keyed by what
 may hold a float, at any depth of datatypes' fields, a module with ghosts, a cycle of calls in
-a module whose stage does not declare that its functions count their depth, a function
+a module whose stage does not declare that its functions count their depth (at the checked
+entry, above), a function
 with a body and a `writes` frame, an extern's `writes` frame of another form than the one the
 conversion reads (each entry one block of testers of parameters, `fault` assertions of them and
 the base's literals, returning `core.noLoc` or `core.objLoc` of a parameter), a quantifier's body

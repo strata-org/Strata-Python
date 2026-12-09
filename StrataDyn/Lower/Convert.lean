@@ -263,7 +263,9 @@ private def Lower.boundary {env : Env Unit} [base ≼ env] [Core.Vocab.env ≼ e
   if hc : ContractsPlain m then
     if hf : Lower.FramesRead m then
       match h : CoreTypes.checkEnv env Convert.representation Convert.coreContext with
-      | .ok _ => pure (s.next s.module ⟨s.shape, hc, hf, by rw [Convert.Encodable, h]; rfl⟩)
+      | .ok _ =>
+        pure (s.next s.module ⟨s.shape, hc, hf, by rw [Convert.Encodable, h]; rfl⟩
+          (keepsDepth := true))
       | .error e => throw (error m.name (.adapter e))
     else throw (error (((m.funcs.find? fun fn => !decide (Lower.FrameRead fn)).map (·.name)).getD m.name) .contractShape)
   else match m.funcs.find? (!decide ·.ContractPlain) with
