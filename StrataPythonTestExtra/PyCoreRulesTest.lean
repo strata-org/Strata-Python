@@ -522,8 +522,9 @@ private meta def metaclassNamed (name test : String) : String :=
   s!"  func @probe.{name}() -> base.Except(py.Value, py.Value) \{
     entry.0():
 {metaclassSetup}      %n.2 : base.String = const \"M\"
-      %cell.0 : base.Ref(py.Value) = py.globalCell(%m.0, %n.2)
-      %set.0 : base.Unit = base.refSet[py.Value](%cell.0, %meta.0)
+      %gd.0 : py.Value = py.moduleDict(%m.0)
+      %gk.0 : py.Value = py.strLit(%n.2)
+      %set.0 : base.Unit = py.setItem(%gd.0, %gk.0, %meta.0) ^raised.0()
       %five.0 : py.Value = py.intLit(5)
       %t.0 : base.Bool = pyc.typeIs({test})
       %tv.0 : py.Value = py.boolLit(%t.0)
@@ -542,13 +543,17 @@ private meta def globalNamed (name classes : String) : String :=
     entry.0():
       %m.0 : base.String = const \"probe\"
       %n.0 : base.String = const \"g\"
-      %cell.0 : base.Ref(py.Value) = py.globalCell(%m.0, %n.0)
+      %gd.0 : py.Value = py.moduleDict(%m.0)
+      %gk.0 : py.Value = py.strLit(%n.0)
       %five.0 : py.Value = py.intLit(5)
-      %set.0 : base.Unit = base.refSet[py.Value](%cell.0, %five.0)
+      %set.0 : base.Unit = py.setItem(%gd.0, %gk.0, %five.0) ^raised.0()
       %t.0 : base.Bool = pyc.typeIs(%five.0, {classes})
       %tv.0 : py.Value = py.boolLit(%t.0)
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tv.0)
       ret(%r.0)
+    raised.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
   }
 "
 
@@ -599,8 +604,9 @@ private meta def kind (name base : String) (sub : Bool) (own : String) : String 
       %d.0 : py.Value = py.mkDict(%mkv.0, %mv.0) ^raised.0()
       %a.0 : py.Value = py.mkTuple(%sv.0, %b.0, %d.0)
       %cls.0 : py.Value = py.call(%type.0, %a.0, %k.0) ^raised.0()
-      %cell.0 : base.Ref(py.Value) = py.globalCell(%m.0, %s.0)
-      %set.0 : base.Unit = base.refSet[py.Value](%cell.0, %cls.0)" else ""
+      %gd.0 : py.Value = py.moduleDict(%m.0)
+      %gk.0 : py.Value = py.strLit(%s.0)
+      %set.0 : base.Unit = py.setItem(%gd.0, %gk.0, %cls.0) ^raised.0()" else ""
   s!"  func @probe.{name}() -> base.Except(py.Value, py.Value) \{
     entry.0():
       %m.0 : base.String = const \"probe\"
@@ -641,8 +647,9 @@ private meta def genericAlias : String := "  func @probe.genericAlias() -> base.
       %k.0 : py.Value = py.mkKwargs
       %cls.0 : py.Value = py.call(%type.0, %a.0, %k.0) ^raised.0()
       %n.3 : base.String = const \"G\"
-      %cell.0 : base.Ref(py.Value) = py.globalCell(%m.0, %n.3)
-      %set.0 : base.Unit = base.refSet[py.Value](%cell.0, %cls.0)
+      %gd.0 : py.Value = py.moduleDict(%m.0)
+      %gk.0 : py.Value = py.strLit(%n.3)
+      %set.0 : base.Unit = py.setItem(%gd.0, %gk.0, %cls.0) ^raised.0()
       %i.0 : base.Bool = pyc.isInstanceObject(%x.0)
       %t.0 : base.Bool = pyc.typeIs(%x.0, \"probe.G\")
       %iv.0 : py.Value = py.boolLit(%i.0)
@@ -661,8 +668,9 @@ private meta def genericAlias : String := "  func @probe.genericAlias() -> base.
       %n.0 : base.String = const \"int\"
       %int.0 : py.Value = py.loadGlobal(%m.0, %n.0) ^raised.0()
       %n.1 : base.String = const \"I\"
-      %cell.0 : base.Ref(py.Value) = py.globalCell(%m.0, %n.1)
-      %set.0 : base.Unit = base.refSet[py.Value](%cell.0, %int.0)
+      %gd.0 : py.Value = py.moduleDict(%m.0)
+      %gk.0 : py.Value = py.strLit(%n.1)
+      %set.0 : base.Unit = py.setItem(%gd.0, %gk.0, %int.0) ^raised.0()
       %three.0 : py.Value = py.intLit(3)
       %t.0 : base.Bool = pyc.typeIs(%three.0, \"probe.I\")
       %tv.0 : py.Value = py.boolLit(%t.0)

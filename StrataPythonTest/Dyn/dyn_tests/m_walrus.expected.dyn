@@ -5,34 +5,35 @@ module m_walrus {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("m_walrus")
       %str.0 : py.Value = py.strLit("m_walrus")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %f.0 : py.Value = py.loadGlobal("m_walrus", "f") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "x")
-      %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %call.0)
-      %y.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "y")
-      %set.3 : base.Unit = base.refSet[py.Value](%y.cell.0, %call.0)
+      %str.3 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %call.0) ^propagate.0()
+      %str.4 : py.Value = py.strLit("y")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %call.0) ^propagate.0()
       %g.0 : py.Value = py.loadGlobal("m_walrus", "g") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%g.0, %tuple.1, %kwargs.1) ^propagate.0()
-      %n.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "n")
-      %set.4 : base.Unit = base.refSet[py.Value](%n.cell.0, %call.1)
+      %str.5 : py.Value = py.strLit("n")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %call.1) ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
       %gt.0 : py.Value = py.gt(%call.1, %int.0) ^propagate.0()
       %cond.0 : base.Bool = py.truthy(%gt.0) ^propagate.0()
       branch(%cond.0) ^then.0() ^else.0()
     then.0():
-      %n.8 : py.Value = py.loadGlobal("m_walrus", "n") ^propagate.0()
-      %r.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "r")
-      %set.5 : base.Unit = base.refSet[py.Value](%r.cell.0, %n.8)
+      %n.3 : py.Value = py.loadGlobal("m_walrus", "n") ^propagate.0()
+      %str.6 : py.Value = py.strLit("r")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %n.3) ^propagate.0()
       jump ^join.0()
     else.0():
       jump ^join.0()
@@ -43,14 +44,14 @@ module m_walrus {
       %tuple.2 : py.Value = py.mkTuple
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%h.0, %tuple.2, %kwargs.2) ^raised.0()
-      %m.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "m")
-      %set.6 : base.Unit = base.refSet[py.Value](%m.cell.0, %call.2)
+      %str.7 : py.Value = py.strLit("m")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.7, %call.2) ^raised.0()
       %cond.1 : base.Bool = py.truthy(%call.2) ^raised.0()
       branch(%cond.1) ^body.0() ^normal.0()
     body.0():
-      %m.12 : py.Value = py.loadGlobal("m_walrus", "m") ^raised.0()
-      %r.cell.1 : base.Ref(py.Value) = py.globalCell("m_walrus", "r")
-      %set.7 : base.Unit = base.refSet[py.Value](%r.cell.1, %m.12)
+      %m.6 : py.Value = py.loadGlobal("m_walrus", "m") ^raised.0()
+      %str.8 : py.Value = py.strLit("r")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.8, %m.6) ^raised.0()
       jump ^head.0()
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
@@ -68,18 +69,18 @@ module m_walrus {
       unreachable
     exit.0():
       %a.0 : py.Value = py.loadGlobal("m_walrus", "a") ^propagate.0()
-      %w.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "w")
-      %set.8 : base.Unit = base.refSet[py.Value](%w.cell.0, %a.0)
+      %str.9 : py.Value = py.strLit("w")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.9, %a.0) ^propagate.0()
       %w.0 : py.Value = py.loadGlobal("m_walrus", "w") ^propagate.0()
       %list.0 : py.Value = py.mkList(%a.0, %w.0)
-      %z.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "z")
-      %set.9 : base.Unit = base.refSet[py.Value](%z.cell.0, %list.0)
+      %str.10 : py.Value = py.strLit("z")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.10, %list.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@m_walrus.f, "f", "m_walrus")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "f")
-      %set.10 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %str.11 : py.Value = py.strLit("f")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.11, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@m_walrus.h, "h", "m_walrus")
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "h")
-      %set.11 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.1)
+      %str.12 : py.Value = py.strLit("h")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.12, %clo.1) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
@@ -142,13 +143,14 @@ module m_walrus {
       %set.0 : base.Unit = base.refSet[py.Value](%g.cell.0, %g.2)
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("m_walrus")
       %g.3 : py.Value = base.refGet[py.Value](%g.cell.0)
       %g.4 : py.Value = py.requireDefined(%g.3, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%g.4, %tuple.0, %kwargs.1) ^propagate.0()
-      %G.cell.0 : base.Ref(py.Value) = py.globalCell("m_walrus", "G")
-      %set.1 : base.Unit = base.refSet[py.Value](%G.cell.0, %call.0)
+      %str.0 : py.Value = py.strLit("G")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.0, %call.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)

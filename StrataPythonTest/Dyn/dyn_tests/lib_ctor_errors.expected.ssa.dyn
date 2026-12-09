@@ -3,42 +3,43 @@ module lib_ctor_errors {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("lib_ctor_errors")
       %str.0 : py.Value = py.strLit("lib_ctor_errors")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|lib_ctor_errors.S.<body>|, "<body>", "lib_ctor_errors")
-      %str.1 : py.Value = py.strLit("S")
-      %str.2 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %str.2)
+      %str.3 : py.Value = py.strLit("S")
+      %str.4 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3, %str.4)
       %kwargs.0 : py.Value = py.mkKwargs
       %S.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %S.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "S")
-      %set.2 : base.Unit = base.refSet[py.Value](%S.cell.0, %S.0)
+      %str.5 : py.Value = py.strLit("S")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.5, %S.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|lib_ctor_errors.B.<body>|, "<body>", "lib_ctor_errors")
-      %str.3 : py.Value = py.strLit("B")
+      %str.6 : py.Value = py.strLit("B")
       %bytes.0 : py.Value = py.loadGlobal("lib_ctor_errors", "bytes") ^propagate.0()
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.3, %bytes.0)
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.6, %bytes.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %B.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %B.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "B")
-      %set.3 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %str.7 : py.Value = py.strLit("B")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.7, %B.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|lib_ctor_errors.R.<body>|, "<body>", "lib_ctor_errors")
-      %str.4 : py.Value = py.strLit("R")
-      %str.5 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.4, %str.5)
+      %str.8 : py.Value = py.strLit("R")
+      %str.9 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.8, %str.9)
       %kwargs.2 : py.Value = py.mkKwargs
       %R.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %R.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "R")
-      %set.4 : base.Unit = base.refSet[py.Value](%R.cell.0, %R.0)
+      %str.10 : py.Value = py.strLit("R")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.10, %R.0) ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@lib_ctor_errors.show, "show", "lib_ctor_errors")
-      %show.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "show")
-      %set.5 : base.Unit = base.refSet[py.Value](%show.cell.0, %clo.3)
+      %str.11 : py.Value = py.strLit("show")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.11, %clo.3) ^propagate.0()
       %show.0 : py.Value = py.loadGlobal("lib_ctor_errors", "show") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|lib_ctor_errors.<lambda>|, "<lambda>", "lib_ctor_errors")
       %tuple.3 : py.Value = py.mkTuple(%clo.4)
@@ -88,23 +89,23 @@ module lib_ctor_errors {
       %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.12 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("lib_ctor_errors", "print") ^clear.0()
       %len.0 : py.Value = py.loadGlobal("lib_ctor_errors", "len") ^clear.0()
-      %str.6 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.0()
+      %str.13 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.0()
       %tuple.11 : py.Value = py.mkTuple(%e.0)
       %kwargs.11 : py.Value = py.mkKwargs
-      %call.8 : py.Value = py.call(%str.6, %tuple.11, %kwargs.11) ^clear.0()
+      %call.8 : py.Value = py.call(%str.13, %tuple.11, %kwargs.11) ^clear.0()
       %tuple.12 : py.Value = py.mkTuple(%call.8)
       %kwargs.12 : py.Value = py.mkKwargs
       %call.9 : py.Value = py.call(%len.0, %tuple.12, %kwargs.12) ^clear.0()
-      %str.7 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.0()
+      %str.14 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.0()
       %e.1 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.0()
       %tuple.13 : py.Value = py.mkTuple(%e.1)
       %kwargs.13 : py.Value = py.mkKwargs
-      %call.10 : py.Value = py.call(%str.7, %tuple.13, %kwargs.13) ^clear.0()
+      %call.10 : py.Value = py.call(%str.14, %tuple.13, %kwargs.13) ^clear.0()
       %int.2 : py.Value = py.intLit(6)
       %neg.0 : py.Value = py.uSub(%int.2) ^clear.0()
       %none.1 : py.Value = py.noneLit
@@ -114,20 +115,36 @@ module lib_ctor_errors {
       %kwargs.14 : py.Value = py.mkKwargs
       %call.11 : py.Value = py.call(%print.0, %tuple.14, %kwargs.14) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.3 : py.Value = py.noneLit
+      %str.15 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.15, %none.3) ^propagate.0()
+      %str.16 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.16) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.2 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.2)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.3)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.17 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.17, %none.4) ^unwind.0()
+      %str.18 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.18) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %int.3 : py.Value = py.loadGlobal("lib_ctor_errors", "int") ^catch.1()
       %bytes.2 : py.Value = py.bytesLit("1")
@@ -139,42 +156,58 @@ module lib_ctor_errors {
       %kwargs.15 : py.Value = py.mkKwargs
       %call.12 : py.Value = py.call(%int.3, %tuple.15, %kwargs.15) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.3 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+    catch.1(%exc.5 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
       %ValueError.1 : py.Value = py.loadGlobal("lib_ctor_errors", "ValueError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.3, %ValueError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.5, %ValueError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.3)
+      %str.19 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.19, %exc.5) ^unwind.1()
       %print.1 : py.Value = py.loadGlobal("lib_ctor_errors", "print") ^clear.1()
-      %str.8 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.1()
-      %e.4 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.1()
-      %tuple.16 : py.Value = py.mkTuple(%e.4)
+      %str.20 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.1()
+      %e.8 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.1()
+      %tuple.16 : py.Value = py.mkTuple(%e.8)
       %kwargs.16 : py.Value = py.mkKwargs
-      %call.13 : py.Value = py.call(%str.8, %tuple.16, %kwargs.16) ^clear.1()
-      %none.3 : py.Value = py.noneLit
+      %call.13 : py.Value = py.call(%str.20, %tuple.16, %kwargs.16) ^clear.1()
+      %none.5 : py.Value = py.noneLit
       %int.5 : py.Value = py.intLit(30)
-      %none.4 : py.Value = py.noneLit
-      %slice.1 : py.Value = py.getSlice(%call.13, %none.3, %int.5, %none.4) ^clear.1()
+      %none.6 : py.Value = py.noneLit
+      %slice.1 : py.Value = py.getSlice(%call.13, %none.5, %int.5, %none.6) ^clear.1()
       %tuple.17 : py.Value = py.mkTuple(%slice.1)
       %kwargs.17 : py.Value = py.mkKwargs
       %call.14 : py.Value = py.call(%print.1, %tuple.17, %kwargs.17) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.5)
+      %none.7 : py.Value = py.noneLit
+      %str.21 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.21, %none.7) ^propagate.0()
+      %str.22 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.22) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.6 : py.Value):
+      %e.9 : py.Value = py.undef("e")
+      %e.11 : py.Value = py.requireDefined(%e.9, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.4 : py.Value):
-      %e.6 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.11 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.6)
-      jump ^unwind.1(%exc.4)
+    clear.1(%exc.7 : py.Value):
+      %none.8 : py.Value = py.noneLit
+      %str.23 : py.Value = py.strLit("e")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.23, %none.8) ^unwind.1()
+      %str.24 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.24) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.8 : py.Value):
+      %e.12 : py.Value = py.undef("e")
+      %e.14 : py.Value = py.requireDefined(%e.12, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.7)
     next.1():
-      jump ^unwind.1(%exc.3)
-    unwind.1(%exc.5 : py.Value):
+      jump ^unwind.1(%exc.5)
+    unwind.1(%exc.9 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.5)
+      jump ^propagate.0(%exc.9)
     join.1():
       %int.6 : py.Value = py.loadGlobal("lib_ctor_errors", "int") ^catch.2()
       %bytes.4 : py.Value = py.bytesLit("1")
@@ -186,42 +219,58 @@ module lib_ctor_errors {
       %kwargs.18 : py.Value = py.mkKwargs
       %call.15 : py.Value = py.call(%int.6, %tuple.18, %kwargs.18) ^catch.2()
       jump ^join.2()
-    catch.2(%exc.6 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.6)
+    catch.2(%exc.10 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.10)
       %ValueError.2 : py.Value = py.loadGlobal("lib_ctor_errors", "ValueError") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.6, %ValueError.2) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.10, %ValueError.2) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.6)
+      %str.25 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.25, %exc.10) ^unwind.2()
       %print.2 : py.Value = py.loadGlobal("lib_ctor_errors", "print") ^clear.2()
-      %str.9 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.2()
-      %e.7 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.2()
-      %tuple.19 : py.Value = py.mkTuple(%e.7)
+      %str.26 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.2()
+      %e.15 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.2()
+      %tuple.19 : py.Value = py.mkTuple(%e.15)
       %kwargs.19 : py.Value = py.mkKwargs
-      %call.16 : py.Value = py.call(%str.9, %tuple.19, %kwargs.19) ^clear.2()
-      %none.5 : py.Value = py.noneLit
+      %call.16 : py.Value = py.call(%str.26, %tuple.19, %kwargs.19) ^clear.2()
+      %none.9 : py.Value = py.noneLit
       %int.8 : py.Value = py.intLit(30)
-      %none.6 : py.Value = py.noneLit
-      %slice.2 : py.Value = py.getSlice(%call.16, %none.5, %int.8, %none.6) ^clear.2()
+      %none.10 : py.Value = py.noneLit
+      %slice.2 : py.Value = py.getSlice(%call.16, %none.9, %int.8, %none.10) ^clear.2()
       %tuple.20 : py.Value = py.mkTuple(%slice.2)
       %kwargs.20 : py.Value = py.mkKwargs
       %call.17 : py.Value = py.call(%print.2, %tuple.20, %kwargs.20) ^clear.2()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.8 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.8)
+      %none.11 : py.Value = py.noneLit
+      %str.27 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.27, %none.11) ^propagate.0()
+      %str.28 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.28) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.11 : py.Value):
+      %e.16 : py.Value = py.undef("e")
+      %e.18 : py.Value = py.requireDefined(%e.16, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.2()
-    clear.2(%exc.7 : py.Value):
-      %e.9 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.9)
-      jump ^unwind.2(%exc.7)
+    clear.2(%exc.12 : py.Value):
+      %none.12 : py.Value = py.noneLit
+      %str.29 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.29, %none.12) ^unwind.2()
+      %str.30 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.30) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.13 : py.Value):
+      %e.19 : py.Value = py.undef("e")
+      %e.21 : py.Value = py.requireDefined(%e.19, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.5():
+      jump ^unwind.2(%exc.12)
     next.2():
-      jump ^unwind.2(%exc.6)
-    unwind.2(%exc.8 : py.Value):
+      jump ^unwind.2(%exc.10)
+    unwind.2(%exc.14 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^propagate.0(%exc.8)
+      jump ^propagate.0(%exc.14)
     join.2():
       %int.9 : py.Value = py.loadGlobal("lib_ctor_errors", "int") ^catch.3()
       %bytes.6 : py.Value = py.bytesLit("1")
@@ -233,42 +282,58 @@ module lib_ctor_errors {
       %kwargs.21 : py.Value = py.mkKwargs
       %call.18 : py.Value = py.call(%int.9, %tuple.21, %kwargs.21) ^catch.3()
       jump ^join.3()
-    catch.3(%exc.9 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.9)
+    catch.3(%exc.15 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.15)
       %ValueError.3 : py.Value = py.loadGlobal("lib_ctor_errors", "ValueError") ^unwind.3()
-      %match.3 : base.Bool = py.excMatch(%exc.9, %ValueError.3) ^unwind.3()
+      %match.3 : base.Bool = py.excMatch(%exc.15, %ValueError.3) ^unwind.3()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.9 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.9, %exc.9)
+      %str.31 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.31, %exc.15) ^unwind.3()
       %print.3 : py.Value = py.loadGlobal("lib_ctor_errors", "print") ^clear.3()
-      %str.10 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.3()
-      %e.10 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.3()
-      %tuple.22 : py.Value = py.mkTuple(%e.10)
+      %str.32 : py.Value = py.loadGlobal("lib_ctor_errors", "str") ^clear.3()
+      %e.22 : py.Value = py.loadGlobal("lib_ctor_errors", "e") ^clear.3()
+      %tuple.22 : py.Value = py.mkTuple(%e.22)
       %kwargs.22 : py.Value = py.mkKwargs
-      %call.19 : py.Value = py.call(%str.10, %tuple.22, %kwargs.22) ^clear.3()
-      %none.7 : py.Value = py.noneLit
+      %call.19 : py.Value = py.call(%str.32, %tuple.22, %kwargs.22) ^clear.3()
+      %none.13 : py.Value = py.noneLit
       %int.11 : py.Value = py.intLit(30)
-      %none.8 : py.Value = py.noneLit
-      %slice.3 : py.Value = py.getSlice(%call.19, %none.7, %int.11, %none.8) ^clear.3()
+      %none.14 : py.Value = py.noneLit
+      %slice.3 : py.Value = py.getSlice(%call.19, %none.13, %int.11, %none.14) ^clear.3()
       %tuple.23 : py.Value = py.mkTuple(%slice.3)
       %kwargs.23 : py.Value = py.mkKwargs
       %call.20 : py.Value = py.call(%print.3, %tuple.23, %kwargs.23) ^clear.3()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
-      %e.11 : py.Value = py.undef("e")
-      %e.cell.10 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.16 : base.Unit = base.refSet[py.Value](%e.cell.10, %e.11)
+      %none.15 : py.Value = py.noneLit
+      %str.33 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.33, %none.15) ^propagate.0()
+      %str.34 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.34) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.16 : py.Value):
+      %e.23 : py.Value = py.undef("e")
+      %e.25 : py.Value = py.requireDefined(%e.23, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.3()
-    clear.3(%exc.10 : py.Value):
-      %e.12 : py.Value = py.undef("e")
-      %e.cell.11 : base.Ref(py.Value) = py.globalCell("lib_ctor_errors", "e")
-      %set.17 : base.Unit = base.refSet[py.Value](%e.cell.11, %e.12)
-      jump ^unwind.3(%exc.10)
+    clear.3(%exc.17 : py.Value):
+      %none.16 : py.Value = py.noneLit
+      %str.35 : py.Value = py.strLit("e")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.35, %none.16) ^unwind.3()
+      %str.36 : py.Value = py.strLit("e")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.36) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.18 : py.Value):
+      %e.26 : py.Value = py.undef("e")
+      %e.28 : py.Value = py.requireDefined(%e.26, "e", "NameError", "name 'e' is not defined") ^unwind.3()
+      unreachable
+    deleted.7():
+      jump ^unwind.3(%exc.17)
     next.3():
-      jump ^unwind.3(%exc.9)
-    unwind.3(%exc.11 : py.Value):
+      jump ^unwind.3(%exc.15)
+    unwind.3(%exc.19 : py.Value):
       %pop.7 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.11)
+      jump ^propagate.0(%exc.19)
     join.3():
       %show.7 : py.Value = py.loadGlobal("lib_ctor_errors", "show") ^propagate.0()
       %clo.11 : py.Value = py.mkClosure[[]](@|lib_ctor_errors.<lambda>.7|, "<lambda>", "lib_ctor_errors")
@@ -300,12 +365,12 @@ module lib_ctor_errors {
       %tuple.29 : py.Value = py.mkTuple(%clo.16)
       %kwargs.29 : py.Value = py.mkKwargs
       %call.26 : py.Value = py.call(%show.12, %tuple.29, %kwargs.29) ^propagate.0()
-      %none.9 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.9)
+      %none.17 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.17)
       ret(%ret.0)
-    propagate.0(%exc.12 : py.Value):
-      %exc.13 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.12)
-      ret(%exc.13)
+    propagate.0(%exc.20 : py.Value):
+      %exc.21 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.20)
+      ret(%exc.21)
   }
   func @|lib_ctor_errors.S.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["str"]]

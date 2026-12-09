@@ -3,55 +3,56 @@ module s527_bases_sub_slots_kept {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s527_bases_sub_slots_kept")
       %str.0 : py.Value = py.strLit("s527_bases_sub_slots_kept")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s527_bases_sub_slots_kept.A.<body>|, "<body>", "s527_bases_sub_slots_kept")
-      %str.1 : py.Value = py.strLit("A")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("A")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "A")
-      %set.2 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %str.4 : py.Value = py.strLit("A")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %A.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s527_bases_sub_slots_kept.B.<body>|, "<body>", "s527_bases_sub_slots_kept")
-      %str.2 : py.Value = py.strLit("B")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %str.5 : py.Value = py.strLit("B")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %B.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "B")
-      %set.3 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %str.6 : py.Value = py.strLit("B")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %B.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s527_bases_sub_slots_kept.C.<body>|, "<body>", "s527_bases_sub_slots_kept")
-      %str.3 : py.Value = py.strLit("C")
+      %str.7 : py.Value = py.strLit("C")
       %A.1 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "A") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %A.1)
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.7, %A.1)
       %kwargs.2 : py.Value = py.mkKwargs
       %C.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "C")
-      %set.4 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %str.8 : py.Value = py.strLit("C")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %C.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s527_bases_sub_slots_kept.P.<body>|, "<body>", "s527_bases_sub_slots_kept")
-      %str.4 : py.Value = py.strLit("P")
+      %str.9 : py.Value = py.strLit("P")
       %C.1 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "C") ^propagate.0()
-      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.4, %C.1)
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.9, %C.1)
       %kwargs.3 : py.Value = py.mkKwargs
       %P.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
-      %P.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "P")
-      %set.5 : base.Unit = base.refSet[py.Value](%P.cell.0, %P.0)
+      %str.10 : py.Value = py.strLit("P")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.10, %P.0) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|s527_bases_sub_slots_kept.Q.<body>|, "<body>", "s527_bases_sub_slots_kept")
-      %str.5 : py.Value = py.strLit("Q")
+      %str.11 : py.Value = py.strLit("Q")
       %P.1 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "P") ^propagate.0()
-      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.5, %P.1)
+      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.11, %P.1)
       %kwargs.4 : py.Value = py.mkKwargs
       %Q.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
-      %Q.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "Q")
-      %set.6 : base.Unit = base.refSet[py.Value](%Q.cell.0, %Q.0)
+      %str.12 : py.Value = py.strLit("Q")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %Q.0) ^propagate.0()
       %B.1 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "B") ^propagate.0()
       %tuple.5 : py.Value = py.mkTuple(%B.1)
       %C.2 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "C") ^propagate.0()
@@ -102,29 +103,45 @@ module s527_bases_sub_slots_kept {
       %match.0 : base.Bool = py.excMatch(%exc.4, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.4)
+      %str.13 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.13, %exc.4) ^unwind.0()
       %print.2 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "print") ^clear.0()
-      %str.6 : py.Value = py.strLit("TypeError")
+      %str.14 : py.Value = py.strLit("TypeError")
       %e.1 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "e") ^clear.0()
-      %tuple.10 : py.Value = py.mkTuple(%str.6, %e.1)
+      %tuple.10 : py.Value = py.mkTuple(%str.14, %e.1)
       %kwargs.9 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%print.2, %tuple.10, %kwargs.9) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.15 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %none.1) ^propagate.0()
+      %str.16 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.16) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.5 : py.Value):
       %e.2 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.2)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.5 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s527_bases_sub_slots_kept", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.3)
-      jump ^unwind.0(%exc.5)
+    clear.0(%exc.6 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.17 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.17, %none.2) ^unwind.0()
+      %str.18 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.18) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.7 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.6)
     next.0():
       jump ^unwind.0(%exc.4)
-    unwind.0(%exc.6 : py.Value):
+    unwind.0(%exc.8 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.6)
+      jump ^propagate.0(%exc.8)
     join.0():
       %print.3 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "print") ^propagate.0()
       %C.3 : py.Value = py.loadGlobal("s527_bases_sub_slots_kept", "C") ^propagate.0()
@@ -156,12 +173,12 @@ module s527_bases_sub_slots_kept {
       %tuple.17 : py.Value = py.mkTuple(%eq.0, %call.8, %eq.1)
       %kwargs.16 : py.Value = py.mkKwargs
       %call.11 : py.Value = py.call(%print.3, %tuple.17, %kwargs.16) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.7 : py.Value):
-      %exc.8 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.7)
-      ret(%exc.8)
+    propagate.0(%exc.9 : py.Value):
+      %exc.10 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
+      ret(%exc.10)
   }
   func @|s527_bases_sub_slots_kept.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]

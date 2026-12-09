@@ -1,0 +1,12 @@
+--- stdout 14
+2
+[0, 2, 4] 4
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+m = 4
+n = 2

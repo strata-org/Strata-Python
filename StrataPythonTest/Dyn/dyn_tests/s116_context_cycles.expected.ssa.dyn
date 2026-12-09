@@ -5,39 +5,40 @@ module s116_context_cycles {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s116_context_cycles")
       %str.0 : py.Value = py.strLit("s116_context_cycles")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %TypeError.0 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^propagate.0()
-      %str.1 : py.Value = py.strLit("c")
-      %tuple.0 : py.Value = py.mkTuple(%str.1)
+      %str.3 : py.Value = py.strLit("c")
+      %tuple.0 : py.Value = py.mkTuple(%str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%TypeError.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %c.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.2 : base.Unit = base.refSet[py.Value](%c.cell.0, %call.0)
+      %str.4 : py.Value = py.strLit("c")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %call.0) ^propagate.0()
       %KeyError.0 : py.Value = py.loadGlobal("s116_context_cycles", "KeyError") ^propagate.0()
-      %str.2 : py.Value = py.strLit("x")
-      %tuple.1 : py.Value = py.mkTuple(%str.2)
+      %str.5 : py.Value = py.strLit("x")
+      %tuple.1 : py.Value = py.mkTuple(%str.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%KeyError.0, %tuple.1, %kwargs.1) ^propagate.0()
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "x")
-      %set.3 : base.Unit = base.refSet[py.Value](%x.cell.0, %call.1)
+      %str.6 : py.Value = py.strLit("x")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %call.1) ^propagate.0()
       %ValueError.0 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^propagate.0()
-      %str.3 : py.Value = py.strLit("h")
-      %tuple.2 : py.Value = py.mkTuple(%str.3)
+      %str.7 : py.Value = py.strLit("h")
+      %tuple.2 : py.Value = py.mkTuple(%str.7)
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%ValueError.0, %tuple.2, %kwargs.2) ^propagate.0()
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "h")
-      %set.4 : base.Unit = base.refSet[py.Value](%h.cell.0, %call.2)
+      %str.8 : py.Value = py.strLit("h")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %call.2) ^propagate.0()
       %x.0 : py.Value = py.loadGlobal("s116_context_cycles", "x") ^propagate.0()
       %h.0 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^propagate.0()
       %__context__.0 : base.Unit = py.setAttr(%h.0, "__context__", %x.0) ^propagate.0()
-      %c.4 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^propagate.0()
+      %c.9 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^propagate.0()
       %x.1 : py.Value = py.loadGlobal("s116_context_cycles", "x") ^propagate.0()
-      %__context__.1 : base.Unit = py.setAttr(%x.1, "__context__", %c.4) ^propagate.0()
+      %__context__.1 : base.Unit = py.setAttr(%x.1, "__context__", %c.9) ^propagate.0()
       %h.1 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^catch.1()
       %exc.0 : py.Value = py.toException(%h.1) ^catch.1()
       jump ^catch.1(%exc.0)
@@ -47,8 +48,8 @@ module s116_context_cycles {
       %match.0 : base.Bool = py.excMatch(%exc.1, %ValueError.1) ^unwind.1()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %c.5 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^unwind.1()
-      %exc.2 : py.Value = py.toException(%c.5) ^unwind.1()
+      %c.10 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^unwind.1()
+      %exc.2 : py.Value = py.toException(%c.10) ^unwind.1()
       jump ^unwind.1(%exc.2)
     next.0():
       jump ^unwind.1(%exc.1)
@@ -61,14 +62,14 @@ module s116_context_cycles {
       %match.1 : base.Bool = py.excMatch(%exc.4, %TypeError.1) ^unwind.0()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %t.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.5 : base.Unit = base.refSet[py.Value](%t.cell.0, %exc.4)
+      %str.9 : py.Value = py.strLit("t")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.9, %exc.4) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s116_context_cycles", "print") ^clear.0()
       %t.0 : py.Value = py.loadGlobal("s116_context_cycles", "t") ^clear.0()
-      %c.6 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.0()
-      %is.0 : py.Value = py.is(%t.0, %c.6)
-      %c.7 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.0()
-      %__context__.2 : py.Value = py.attr(%c.7, "__context__") ^clear.0()
+      %c.12 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.0()
+      %is.0 : py.Value = py.is(%t.0, %c.12)
+      %c.13 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.0()
+      %__context__.2 : py.Value = py.attr(%c.13, "__context__") ^clear.0()
       %h.2 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^clear.0()
       %is.1 : py.Value = py.is(%__context__.2, %h.2)
       %h.3 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^clear.0()
@@ -83,42 +84,58 @@ module s116_context_cycles {
       %kwargs.3 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^clear.0()
       %pop.1 : base.Unit = py.popExcept(%prev.1)
+      %none.2 : py.Value = py.noneLit
+      %str.10 : py.Value = py.strLit("t")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.10, %none.2) ^propagate.0()
+      %str.11 : py.Value = py.strLit("t")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.11) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.5 : py.Value):
       %t.1 : py.Value = py.undef("t")
-      %t.cell.1 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.6 : base.Unit = base.refSet[py.Value](%t.cell.1, %t.1)
+      %t.2 : py.Value = py.requireDefined(%t.1, "t", "NameError", "name 't' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.5 : py.Value):
-      %t.2 : py.Value = py.undef("t")
-      %t.cell.2 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.7 : base.Unit = base.refSet[py.Value](%t.cell.2, %t.2)
-      jump ^unwind.0(%exc.5)
+    clear.0(%exc.6 : py.Value):
+      %none.3 : py.Value = py.noneLit
+      %str.12 : py.Value = py.strLit("t")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.12, %none.3) ^unwind.0()
+      %str.13 : py.Value = py.strLit("t")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.13) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.7 : py.Value):
+      %t.3 : py.Value = py.undef("t")
+      %t.4 : py.Value = py.requireDefined(%t.3, "t", "NameError", "name 't' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.6)
     next.1():
       jump ^unwind.0(%exc.4)
-    unwind.0(%exc.6 : py.Value):
+    unwind.0(%exc.8 : py.Value):
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.6)
+      jump ^propagate.0(%exc.8)
     join.0():
       %ValueError.2 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^propagate.0()
-      %str.4 : py.Value = py.strLit("a")
-      %tuple.4 : py.Value = py.mkTuple(%str.4)
+      %str.14 : py.Value = py.strLit("a")
+      %tuple.4 : py.Value = py.mkTuple(%str.14)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%ValueError.2, %tuple.4, %kwargs.4) ^propagate.0()
-      %a.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "a")
-      %set.8 : base.Unit = base.refSet[py.Value](%a.cell.0, %call.4)
+      %str.15 : py.Value = py.strLit("a")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %call.4) ^propagate.0()
       %KeyError.1 : py.Value = py.loadGlobal("s116_context_cycles", "KeyError") ^propagate.0()
-      %str.5 : py.Value = py.strLit("b")
-      %tuple.5 : py.Value = py.mkTuple(%str.5)
+      %str.16 : py.Value = py.strLit("b")
+      %tuple.5 : py.Value = py.mkTuple(%str.16)
       %kwargs.5 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%KeyError.1, %tuple.5, %kwargs.5) ^propagate.0()
-      %b.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "b")
-      %set.9 : base.Unit = base.refSet[py.Value](%b.cell.0, %call.5)
+      %str.17 : py.Value = py.strLit("b")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.17, %call.5) ^propagate.0()
       %IndexError.0 : py.Value = py.loadGlobal("s116_context_cycles", "IndexError") ^propagate.0()
-      %str.6 : py.Value = py.strLit("d")
-      %tuple.6 : py.Value = py.mkTuple(%str.6)
+      %str.18 : py.Value = py.strLit("d")
+      %tuple.6 : py.Value = py.mkTuple(%str.18)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.6 : py.Value = py.call(%IndexError.0, %tuple.6, %kwargs.6) ^propagate.0()
-      %d.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "d")
-      %set.10 : base.Unit = base.refSet[py.Value](%d.cell.0, %call.6)
+      %str.19 : py.Value = py.strLit("d")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.19, %call.6) ^propagate.0()
       %b.0 : py.Value = py.loadGlobal("s116_context_cycles", "b") ^propagate.0()
       %a.0 : py.Value = py.loadGlobal("s116_context_cycles", "a") ^propagate.0()
       %__context__.5 : base.Unit = py.setAttr(%a.0, "__context__", %b.0) ^propagate.0()
@@ -129,37 +146,37 @@ module s116_context_cycles {
       %d.1 : py.Value = py.loadGlobal("s116_context_cycles", "d") ^propagate.0()
       %__context__.7 : base.Unit = py.setAttr(%d.1, "__context__", %a.1) ^propagate.0()
       %a.2 : py.Value = py.loadGlobal("s116_context_cycles", "a") ^catch.3()
-      %exc.7 : py.Value = py.toException(%a.2) ^catch.3()
-      jump ^catch.3(%exc.7)
-    catch.3(%exc.8 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.8)
+      %exc.9 : py.Value = py.toException(%a.2) ^catch.3()
+      jump ^catch.3(%exc.9)
+    catch.3(%exc.10 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.10)
       %ValueError.3 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^unwind.3()
-      %match.2 : base.Bool = py.excMatch(%exc.8, %ValueError.3) ^unwind.3()
+      %match.2 : base.Bool = py.excMatch(%exc.10, %ValueError.3) ^unwind.3()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
       %TypeError.2 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^unwind.3()
-      %str.7 : py.Value = py.strLit("c")
-      %tuple.7 : py.Value = py.mkTuple(%str.7)
+      %str.20 : py.Value = py.strLit("c")
+      %tuple.7 : py.Value = py.mkTuple(%str.20)
       %kwargs.7 : py.Value = py.mkKwargs
       %call.7 : py.Value = py.call(%TypeError.2, %tuple.7, %kwargs.7) ^unwind.3()
-      %exc.9 : py.Value = py.toException(%call.7) ^unwind.3()
-      jump ^unwind.3(%exc.9)
+      %exc.11 : py.Value = py.toException(%call.7) ^unwind.3()
+      jump ^unwind.3(%exc.11)
     next.2():
-      jump ^unwind.3(%exc.8)
-    unwind.3(%exc.10 : py.Value):
+      jump ^unwind.3(%exc.10)
+    unwind.3(%exc.12 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.2)
-      jump ^catch.2(%exc.10)
-    catch.2(%exc.11 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.11)
+      jump ^catch.2(%exc.12)
+    catch.2(%exc.13 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.13)
       %TypeError.3 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^unwind.2()
-      %match.3 : base.Bool = py.excMatch(%exc.11, %TypeError.3) ^unwind.2()
+      %match.3 : base.Bool = py.excMatch(%exc.13, %TypeError.3) ^unwind.2()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %c.cell.1 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.11 : base.Unit = base.refSet[py.Value](%c.cell.1, %exc.11)
+      %str.21 : py.Value = py.strLit("c")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.21, %exc.13) ^unwind.2()
       %print.1 : py.Value = py.loadGlobal("s116_context_cycles", "print") ^clear.1()
-      %c.12 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.1()
-      %__context__.8 : py.Value = py.attr(%c.12, "__context__") ^clear.1()
+      %c.26 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.1()
+      %__context__.8 : py.Value = py.attr(%c.26, "__context__") ^clear.1()
       %a.3 : py.Value = py.loadGlobal("s116_context_cycles", "a") ^clear.1()
       %is.4 : py.Value = py.is(%__context__.8, %a.3)
       %a.4 : py.Value = py.loadGlobal("s116_context_cycles", "a") ^clear.1()
@@ -178,42 +195,58 @@ module s116_context_cycles {
       %kwargs.8 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%print.1, %tuple.8, %kwargs.8) ^clear.1()
       %pop.4 : base.Unit = py.popExcept(%prev.3)
-      %c.13 : py.Value = py.undef("c")
-      %c.cell.2 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.12 : base.Unit = base.refSet[py.Value](%c.cell.2, %c.13)
+      %none.4 : py.Value = py.noneLit
+      %str.22 : py.Value = py.strLit("c")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.22, %none.4) ^propagate.0()
+      %str.23 : py.Value = py.strLit("c")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.23) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.14 : py.Value):
+      %c.29 : py.Value = py.undef("c")
+      %c.30 : py.Value = py.requireDefined(%c.29, "c", "NameError", "name 'c' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.2()
-    clear.1(%exc.12 : py.Value):
-      %c.14 : py.Value = py.undef("c")
-      %c.cell.3 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.13 : base.Unit = base.refSet[py.Value](%c.cell.3, %c.14)
-      jump ^unwind.2(%exc.12)
+    clear.1(%exc.15 : py.Value):
+      %none.5 : py.Value = py.noneLit
+      %str.24 : py.Value = py.strLit("c")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.24, %none.5) ^unwind.2()
+      %str.25 : py.Value = py.strLit("c")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.25) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.16 : py.Value):
+      %c.33 : py.Value = py.undef("c")
+      %c.34 : py.Value = py.requireDefined(%c.33, "c", "NameError", "name 'c' is not defined") ^unwind.2()
+      unreachable
+    deleted.3():
+      jump ^unwind.2(%exc.15)
     next.3():
-      jump ^unwind.2(%exc.11)
-    unwind.2(%exc.13 : py.Value):
+      jump ^unwind.2(%exc.13)
+    unwind.2(%exc.17 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.13)
+      jump ^propagate.0(%exc.17)
     join.2():
       %ValueError.4 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^propagate.0()
-      %str.8 : py.Value = py.strLit("h")
-      %tuple.9 : py.Value = py.mkTuple(%str.8)
+      %str.26 : py.Value = py.strLit("h")
+      %tuple.9 : py.Value = py.mkTuple(%str.26)
       %kwargs.9 : py.Value = py.mkKwargs
       %call.9 : py.Value = py.call(%ValueError.4, %tuple.9, %kwargs.9) ^propagate.0()
-      %h.cell.1 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "h")
-      %set.14 : base.Unit = base.refSet[py.Value](%h.cell.1, %call.9)
+      %str.27 : py.Value = py.strLit("h")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.27, %call.9) ^propagate.0()
       %KeyError.2 : py.Value = py.loadGlobal("s116_context_cycles", "KeyError") ^propagate.0()
-      %str.9 : py.Value = py.strLit("a")
-      %tuple.10 : py.Value = py.mkTuple(%str.9)
+      %str.28 : py.Value = py.strLit("a")
+      %tuple.10 : py.Value = py.mkTuple(%str.28)
       %kwargs.10 : py.Value = py.mkKwargs
       %call.10 : py.Value = py.call(%KeyError.2, %tuple.10, %kwargs.10) ^propagate.0()
-      %a.cell.1 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "a")
-      %set.15 : base.Unit = base.refSet[py.Value](%a.cell.1, %call.10)
+      %str.29 : py.Value = py.strLit("a")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.29, %call.10) ^propagate.0()
       %IndexError.1 : py.Value = py.loadGlobal("s116_context_cycles", "IndexError") ^propagate.0()
-      %str.10 : py.Value = py.strLit("b")
-      %tuple.11 : py.Value = py.mkTuple(%str.10)
+      %str.30 : py.Value = py.strLit("b")
+      %tuple.11 : py.Value = py.mkTuple(%str.30)
       %kwargs.11 : py.Value = py.mkKwargs
       %call.11 : py.Value = py.call(%IndexError.1, %tuple.11, %kwargs.11) ^propagate.0()
-      %b.cell.1 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "b")
-      %set.16 : base.Unit = base.refSet[py.Value](%b.cell.1, %call.11)
+      %str.31 : py.Value = py.strLit("b")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.31, %call.11) ^propagate.0()
       %a.6 : py.Value = py.loadGlobal("s116_context_cycles", "a") ^propagate.0()
       %h.4 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^propagate.0()
       %__context__.12 : base.Unit = py.setAttr(%h.4, "__context__", %a.6) ^propagate.0()
@@ -224,37 +257,37 @@ module s116_context_cycles {
       %b.5 : py.Value = py.loadGlobal("s116_context_cycles", "b") ^propagate.0()
       %__context__.14 : base.Unit = py.setAttr(%b.5, "__context__", %a.8) ^propagate.0()
       %h.5 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^catch.5()
-      %exc.14 : py.Value = py.toException(%h.5) ^catch.5()
-      jump ^catch.5(%exc.14)
-    catch.5(%exc.15 : py.Value):
-      %prev.4 : py.Value = py.pushExcInfo(%exc.15)
+      %exc.18 : py.Value = py.toException(%h.5) ^catch.5()
+      jump ^catch.5(%exc.18)
+    catch.5(%exc.19 : py.Value):
+      %prev.4 : py.Value = py.pushExcInfo(%exc.19)
       %ValueError.5 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^unwind.5()
-      %match.4 : base.Bool = py.excMatch(%exc.15, %ValueError.5) ^unwind.5()
+      %match.4 : base.Bool = py.excMatch(%exc.19, %ValueError.5) ^unwind.5()
       branch(%match.4) ^except.4() ^next.4()
     except.4():
       %TypeError.4 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^unwind.5()
-      %str.11 : py.Value = py.strLit("c")
-      %tuple.12 : py.Value = py.mkTuple(%str.11)
+      %str.32 : py.Value = py.strLit("c")
+      %tuple.12 : py.Value = py.mkTuple(%str.32)
       %kwargs.12 : py.Value = py.mkKwargs
       %call.12 : py.Value = py.call(%TypeError.4, %tuple.12, %kwargs.12) ^unwind.5()
-      %exc.16 : py.Value = py.toException(%call.12) ^unwind.5()
-      jump ^unwind.5(%exc.16)
+      %exc.20 : py.Value = py.toException(%call.12) ^unwind.5()
+      jump ^unwind.5(%exc.20)
     next.4():
-      jump ^unwind.5(%exc.15)
-    unwind.5(%exc.17 : py.Value):
+      jump ^unwind.5(%exc.19)
+    unwind.5(%exc.21 : py.Value):
       %pop.6 : base.Unit = py.popExcept(%prev.4)
-      jump ^catch.4(%exc.17)
-    catch.4(%exc.18 : py.Value):
-      %prev.5 : py.Value = py.pushExcInfo(%exc.18)
+      jump ^catch.4(%exc.21)
+    catch.4(%exc.22 : py.Value):
+      %prev.5 : py.Value = py.pushExcInfo(%exc.22)
       %TypeError.5 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^unwind.4()
-      %match.5 : base.Bool = py.excMatch(%exc.18, %TypeError.5) ^unwind.4()
+      %match.5 : base.Bool = py.excMatch(%exc.22, %TypeError.5) ^unwind.4()
       branch(%match.5) ^except.5() ^next.5()
     except.5():
-      %c.cell.4 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.17 : base.Unit = base.refSet[py.Value](%c.cell.4, %exc.18)
+      %str.33 : py.Value = py.strLit("c")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.33, %exc.22) ^unwind.4()
       %print.2 : py.Value = py.loadGlobal("s116_context_cycles", "print") ^clear.2()
-      %c.19 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.2()
-      %__context__.15 : py.Value = py.attr(%c.19, "__context__") ^clear.2()
+      %c.43 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.2()
+      %__context__.15 : py.Value = py.attr(%c.43, "__context__") ^clear.2()
       %h.6 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^clear.2()
       %is.8 : py.Value = py.is(%__context__.15, %h.6)
       %h.7 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^clear.2()
@@ -273,90 +306,122 @@ module s116_context_cycles {
       %kwargs.13 : py.Value = py.mkKwargs
       %call.13 : py.Value = py.call(%print.2, %tuple.13, %kwargs.13) ^clear.2()
       %pop.7 : base.Unit = py.popExcept(%prev.5)
-      %c.20 : py.Value = py.undef("c")
-      %c.cell.5 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.18 : base.Unit = base.refSet[py.Value](%c.cell.5, %c.20)
+      %none.6 : py.Value = py.noneLit
+      %str.34 : py.Value = py.strLit("c")
+      %store.18 : base.Unit = py.setItem(%globals.0, %str.34, %none.6) ^propagate.0()
+      %str.35 : py.Value = py.strLit("c")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.35) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.23 : py.Value):
+      %c.46 : py.Value = py.undef("c")
+      %c.47 : py.Value = py.requireDefined(%c.46, "c", "NameError", "name 'c' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.4()
-    clear.2(%exc.19 : py.Value):
-      %c.21 : py.Value = py.undef("c")
-      %c.cell.6 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.19 : base.Unit = base.refSet[py.Value](%c.cell.6, %c.21)
-      jump ^unwind.4(%exc.19)
+    clear.2(%exc.24 : py.Value):
+      %none.7 : py.Value = py.noneLit
+      %str.36 : py.Value = py.strLit("c")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.36, %none.7) ^unwind.4()
+      %str.37 : py.Value = py.strLit("c")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.37) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.25 : py.Value):
+      %c.50 : py.Value = py.undef("c")
+      %c.51 : py.Value = py.requireDefined(%c.50, "c", "NameError", "name 'c' is not defined") ^unwind.4()
+      unreachable
+    deleted.5():
+      jump ^unwind.4(%exc.24)
     next.5():
-      jump ^unwind.4(%exc.18)
-    unwind.4(%exc.20 : py.Value):
+      jump ^unwind.4(%exc.22)
+    unwind.4(%exc.26 : py.Value):
       %pop.8 : base.Unit = py.popExcept(%prev.5)
-      jump ^propagate.0(%exc.20)
+      jump ^propagate.0(%exc.26)
     join.4():
       %TypeError.6 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^propagate.0()
-      %str.12 : py.Value = py.strLit("c")
-      %tuple.14 : py.Value = py.mkTuple(%str.12)
+      %str.38 : py.Value = py.strLit("c")
+      %tuple.14 : py.Value = py.mkTuple(%str.38)
       %kwargs.14 : py.Value = py.mkKwargs
       %call.14 : py.Value = py.call(%TypeError.6, %tuple.14, %kwargs.14) ^propagate.0()
-      %c.cell.7 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.20 : base.Unit = base.refSet[py.Value](%c.cell.7, %call.14)
+      %str.39 : py.Value = py.strLit("c")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.39, %call.14) ^propagate.0()
       %ValueError.6 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^propagate.0()
-      %str.13 : py.Value = py.strLit("h")
-      %tuple.15 : py.Value = py.mkTuple(%str.13)
+      %str.40 : py.Value = py.strLit("h")
+      %tuple.15 : py.Value = py.mkTuple(%str.40)
       %kwargs.15 : py.Value = py.mkKwargs
       %call.15 : py.Value = py.call(%ValueError.6, %tuple.15, %kwargs.15) ^propagate.0()
-      %h.cell.2 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "h")
-      %set.21 : base.Unit = base.refSet[py.Value](%h.cell.2, %call.15)
-      %c.24 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^propagate.0()
+      %str.41 : py.Value = py.strLit("h")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.41, %call.15) ^propagate.0()
+      %c.56 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^propagate.0()
       %h.8 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^propagate.0()
-      %__context__.19 : base.Unit = py.setAttr(%h.8, "__context__", %c.24) ^propagate.0()
+      %__context__.19 : base.Unit = py.setAttr(%h.8, "__context__", %c.56) ^propagate.0()
       %h.9 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^catch.7()
-      %exc.21 : py.Value = py.toException(%h.9) ^catch.7()
-      jump ^catch.7(%exc.21)
-    catch.7(%exc.22 : py.Value):
-      %prev.6 : py.Value = py.pushExcInfo(%exc.22)
+      %exc.27 : py.Value = py.toException(%h.9) ^catch.7()
+      jump ^catch.7(%exc.27)
+    catch.7(%exc.28 : py.Value):
+      %prev.6 : py.Value = py.pushExcInfo(%exc.28)
       %ValueError.7 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^unwind.7()
-      %match.6 : base.Bool = py.excMatch(%exc.22, %ValueError.7) ^unwind.7()
+      %match.6 : base.Bool = py.excMatch(%exc.28, %ValueError.7) ^unwind.7()
       branch(%match.6) ^except.6() ^next.6()
     except.6():
-      %c.25 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^unwind.7()
-      %exc.23 : py.Value = py.toException(%c.25) ^unwind.7()
-      jump ^unwind.7(%exc.23)
+      %c.57 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^unwind.7()
+      %exc.29 : py.Value = py.toException(%c.57) ^unwind.7()
+      jump ^unwind.7(%exc.29)
     next.6():
-      jump ^unwind.7(%exc.22)
-    unwind.7(%exc.24 : py.Value):
+      jump ^unwind.7(%exc.28)
+    unwind.7(%exc.30 : py.Value):
       %pop.9 : base.Unit = py.popExcept(%prev.6)
-      jump ^catch.6(%exc.24)
-    catch.6(%exc.25 : py.Value):
-      %prev.7 : py.Value = py.pushExcInfo(%exc.25)
+      jump ^catch.6(%exc.30)
+    catch.6(%exc.31 : py.Value):
+      %prev.7 : py.Value = py.pushExcInfo(%exc.31)
       %TypeError.7 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^unwind.6()
-      %match.7 : base.Bool = py.excMatch(%exc.25, %TypeError.7) ^unwind.6()
+      %match.7 : base.Bool = py.excMatch(%exc.31, %TypeError.7) ^unwind.6()
       branch(%match.7) ^except.7() ^next.7()
     except.7():
-      %t.cell.3 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.22 : base.Unit = base.refSet[py.Value](%t.cell.3, %exc.25)
+      %str.42 : py.Value = py.strLit("t")
+      %store.22 : base.Unit = py.setItem(%globals.0, %str.42, %exc.31) ^unwind.6()
       %print.3 : py.Value = py.loadGlobal("s116_context_cycles", "print") ^clear.3()
-      %c.26 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.3()
-      %__context__.20 : py.Value = py.attr(%c.26, "__context__") ^clear.3()
+      %c.59 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^clear.3()
+      %__context__.20 : py.Value = py.attr(%c.59, "__context__") ^clear.3()
       %h.10 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^clear.3()
       %is.12 : py.Value = py.is(%__context__.20, %h.10)
       %h.11 : py.Value = py.loadGlobal("s116_context_cycles", "h") ^clear.3()
       %__context__.21 : py.Value = py.attr(%h.11, "__context__") ^clear.3()
-      %none.2 : py.Value = py.noneLit
-      %is.13 : py.Value = py.is(%__context__.21, %none.2)
+      %none.8 : py.Value = py.noneLit
+      %is.13 : py.Value = py.is(%__context__.21, %none.8)
       %tuple.16 : py.Value = py.mkTuple(%is.12, %is.13)
       %kwargs.16 : py.Value = py.mkKwargs
       %call.16 : py.Value = py.call(%print.3, %tuple.16, %kwargs.16) ^clear.3()
       %pop.10 : base.Unit = py.popExcept(%prev.7)
-      %t.3 : py.Value = py.undef("t")
-      %t.cell.4 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.23 : base.Unit = base.refSet[py.Value](%t.cell.4, %t.3)
+      %none.9 : py.Value = py.noneLit
+      %str.43 : py.Value = py.strLit("t")
+      %store.23 : base.Unit = py.setItem(%globals.0, %str.43, %none.9) ^propagate.0()
+      %str.44 : py.Value = py.strLit("t")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.44) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.32 : py.Value):
+      %t.5 : py.Value = py.undef("t")
+      %t.6 : py.Value = py.requireDefined(%t.5, "t", "NameError", "name 't' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.6()
-    clear.3(%exc.26 : py.Value):
-      %t.4 : py.Value = py.undef("t")
-      %t.cell.5 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.24 : base.Unit = base.refSet[py.Value](%t.cell.5, %t.4)
-      jump ^unwind.6(%exc.26)
+    clear.3(%exc.33 : py.Value):
+      %none.10 : py.Value = py.noneLit
+      %str.45 : py.Value = py.strLit("t")
+      %store.24 : base.Unit = py.setItem(%globals.0, %str.45, %none.10) ^unwind.6()
+      %str.46 : py.Value = py.strLit("t")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.46) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.34 : py.Value):
+      %t.7 : py.Value = py.undef("t")
+      %t.8 : py.Value = py.requireDefined(%t.7, "t", "NameError", "name 't' is not defined") ^unwind.6()
+      unreachable
+    deleted.7():
+      jump ^unwind.6(%exc.33)
     next.7():
-      jump ^unwind.6(%exc.25)
-    unwind.6(%exc.27 : py.Value):
+      jump ^unwind.6(%exc.31)
+    unwind.6(%exc.35 : py.Value):
       %pop.11 : base.Unit = py.popExcept(%prev.7)
-      jump ^propagate.0(%exc.27)
+      jump ^propagate.0(%exc.35)
     join.6():
       %ValueError.8 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
@@ -384,11 +449,11 @@ module s116_context_cycles {
       %kwargs.21 : py.Value = py.mkKwargs
       %call.21 : py.Value = py.call(%ValueError.12, %tuple.21, %kwargs.21) ^propagate.0()
       %list.0 : py.Value = py.mkList(%call.17, %call.18, %call.19, %call.20, %call.21)
-      %es.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "es")
-      %set.25 : base.Unit = base.refSet[py.Value](%es.cell.0, %list.0)
+      %str.47 : py.Value = py.strLit("es")
+      %store.25 : base.Unit = py.setItem(%globals.0, %str.47, %list.0) ^propagate.0()
       %int.5 : py.Value = py.intLit(0)
-      %i.cell.0 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "i")
-      %set.26 : base.Unit = base.refSet[py.Value](%i.cell.0, %int.5)
+      %str.48 : py.Value = py.strLit("i")
+      %store.26 : base.Unit = py.setItem(%globals.0, %str.48, %int.5) ^propagate.0()
       jump ^head.0()
     head.0():
       %i.0 : py.Value = py.loadGlobal("s116_context_cycles", "i") ^raised.0()
@@ -409,14 +474,14 @@ module s116_context_cycles {
       %i.3 : py.Value = py.loadGlobal("s116_context_cycles", "i") ^raised.0()
       %int.8 : py.Value = py.intLit(1)
       %iAdd.0 : py.Value = py.iAdd(%i.3, %int.8) ^raised.0()
-      %i.cell.1 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "i")
-      %set.27 : base.Unit = base.refSet[py.Value](%i.cell.1, %iAdd.0)
+      %str.49 : py.Value = py.strLit("i")
+      %store.27 : base.Unit = py.setItem(%globals.0, %str.49, %iAdd.0) ^raised.0()
       jump ^head.0()
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
       jump ^done.0(%comp.0)
-    raised.0(%exc.28 : py.Value):
-      %comp.1 : py.Completion = py.completionRaise(%exc.28)
+    raised.0(%exc.36 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.36)
       jump ^done.0(%comp.1)
     done.0(%comp.2 : py.Completion):
       py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
@@ -435,42 +500,42 @@ module s116_context_cycles {
       %item.3 : py.Value = py.getItem(%es.3, %int.10) ^propagate.0()
       %__context__.23 : base.Unit = py.setAttr(%item.3, "__context__", %item.2) ^propagate.0()
       %TypeError.8 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^propagate.0()
-      %str.14 : py.Value = py.strLit("c")
-      %tuple.22 : py.Value = py.mkTuple(%str.14)
+      %str.50 : py.Value = py.strLit("c")
+      %tuple.22 : py.Value = py.mkTuple(%str.50)
       %kwargs.22 : py.Value = py.mkKwargs
       %call.22 : py.Value = py.call(%TypeError.8, %tuple.22, %kwargs.22) ^propagate.0()
-      %c.cell.8 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "c")
-      %set.28 : base.Unit = base.refSet[py.Value](%c.cell.8, %call.22)
+      %str.51 : py.Value = py.strLit("c")
+      %store.28 : base.Unit = py.setItem(%globals.0, %str.51, %call.22) ^propagate.0()
       %es.4 : py.Value = py.loadGlobal("s116_context_cycles", "es") ^catch.9()
       %int.11 : py.Value = py.intLit(0)
       %item.4 : py.Value = py.getItem(%es.4, %int.11) ^catch.9()
-      %exc.29 : py.Value = py.toException(%item.4) ^catch.9()
-      jump ^catch.9(%exc.29)
-    catch.9(%exc.30 : py.Value):
-      %prev.8 : py.Value = py.pushExcInfo(%exc.30)
+      %exc.37 : py.Value = py.toException(%item.4) ^catch.9()
+      jump ^catch.9(%exc.37)
+    catch.9(%exc.38 : py.Value):
+      %prev.8 : py.Value = py.pushExcInfo(%exc.38)
       %ValueError.13 : py.Value = py.loadGlobal("s116_context_cycles", "ValueError") ^unwind.9()
-      %match.8 : base.Bool = py.excMatch(%exc.30, %ValueError.13) ^unwind.9()
+      %match.8 : base.Bool = py.excMatch(%exc.38, %ValueError.13) ^unwind.9()
       branch(%match.8) ^except.8() ^next.8()
     except.8():
-      %c.40 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^unwind.9()
-      %exc.31 : py.Value = py.toException(%c.40) ^unwind.9()
-      jump ^unwind.9(%exc.31)
+      %c.81 : py.Value = py.loadGlobal("s116_context_cycles", "c") ^unwind.9()
+      %exc.39 : py.Value = py.toException(%c.81) ^unwind.9()
+      jump ^unwind.9(%exc.39)
     next.8():
-      jump ^unwind.9(%exc.30)
-    unwind.9(%exc.32 : py.Value):
+      jump ^unwind.9(%exc.38)
+    unwind.9(%exc.40 : py.Value):
       %pop.12 : base.Unit = py.popExcept(%prev.8)
-      jump ^catch.8(%exc.32)
-    catch.8(%exc.33 : py.Value):
-      %prev.9 : py.Value = py.pushExcInfo(%exc.33)
+      jump ^catch.8(%exc.40)
+    catch.8(%exc.41 : py.Value):
+      %prev.9 : py.Value = py.pushExcInfo(%exc.41)
       %TypeError.9 : py.Value = py.loadGlobal("s116_context_cycles", "TypeError") ^unwind.8()
-      %match.9 : base.Bool = py.excMatch(%exc.33, %TypeError.9) ^unwind.8()
+      %match.9 : base.Bool = py.excMatch(%exc.41, %TypeError.9) ^unwind.8()
       branch(%match.9) ^except.9() ^next.9()
     except.9():
-      %t.cell.6 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.29 : base.Unit = base.refSet[py.Value](%t.cell.6, %exc.33)
+      %str.52 : py.Value = py.strLit("t")
+      %store.29 : base.Unit = py.setItem(%globals.0, %str.52, %exc.41) ^unwind.8()
       %print.4 : py.Value = py.loadGlobal("s116_context_cycles", "print") ^clear.4()
-      %t.5 : py.Value = py.loadGlobal("s116_context_cycles", "t") ^clear.4()
-      %__context__.24 : py.Value = py.attr(%t.5, "__context__") ^clear.4()
+      %t.9 : py.Value = py.loadGlobal("s116_context_cycles", "t") ^clear.4()
+      %__context__.24 : py.Value = py.attr(%t.9, "__context__") ^clear.4()
       %es.5 : py.Value = py.loadGlobal("s116_context_cycles", "es") ^clear.4()
       %int.12 : py.Value = py.intLit(0)
       %item.5 : py.Value = py.getItem(%es.5, %int.12) ^clear.4()
@@ -495,27 +560,43 @@ module s116_context_cycles {
       %kwargs.23 : py.Value = py.mkKwargs
       %call.23 : py.Value = py.call(%print.4, %tuple.23, %kwargs.23) ^clear.4()
       %pop.13 : base.Unit = py.popExcept(%prev.9)
-      %t.6 : py.Value = py.undef("t")
-      %t.cell.7 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.30 : base.Unit = base.refSet[py.Value](%t.cell.7, %t.6)
+      %none.11 : py.Value = py.noneLit
+      %str.53 : py.Value = py.strLit("t")
+      %store.30 : base.Unit = py.setItem(%globals.0, %str.53, %none.11) ^propagate.0()
+      %str.54 : py.Value = py.strLit("t")
+      %del.8 : base.Unit = py.delItem(%globals.0, %str.54) ^undefined.8()
+      jump ^deleted.8()
+    undefined.8(%exc.42 : py.Value):
+      %t.10 : py.Value = py.undef("t")
+      %t.11 : py.Value = py.requireDefined(%t.10, "t", "NameError", "name 't' is not defined") ^propagate.0()
+      unreachable
+    deleted.8():
       jump ^join.8()
-    clear.4(%exc.34 : py.Value):
-      %t.7 : py.Value = py.undef("t")
-      %t.cell.8 : base.Ref(py.Value) = py.globalCell("s116_context_cycles", "t")
-      %set.31 : base.Unit = base.refSet[py.Value](%t.cell.8, %t.7)
-      jump ^unwind.8(%exc.34)
+    clear.4(%exc.43 : py.Value):
+      %none.12 : py.Value = py.noneLit
+      %str.55 : py.Value = py.strLit("t")
+      %store.31 : base.Unit = py.setItem(%globals.0, %str.55, %none.12) ^unwind.8()
+      %str.56 : py.Value = py.strLit("t")
+      %del.9 : base.Unit = py.delItem(%globals.0, %str.56) ^undefined.9()
+      jump ^deleted.9()
+    undefined.9(%exc.44 : py.Value):
+      %t.12 : py.Value = py.undef("t")
+      %t.13 : py.Value = py.requireDefined(%t.12, "t", "NameError", "name 't' is not defined") ^unwind.8()
+      unreachable
+    deleted.9():
+      jump ^unwind.8(%exc.43)
     next.9():
-      jump ^unwind.8(%exc.33)
-    unwind.8(%exc.35 : py.Value):
+      jump ^unwind.8(%exc.41)
+    unwind.8(%exc.45 : py.Value):
       %pop.14 : base.Unit = py.popExcept(%prev.9)
-      jump ^propagate.0(%exc.35)
+      jump ^propagate.0(%exc.45)
     join.8():
-      %none.3 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      %none.13 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.13)
       ret(%ret.0)
-    propagate.0(%exc.36 : py.Value):
-      %exc.37 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.36)
-      ret(%exc.37)
+    propagate.0(%exc.46 : py.Value):
+      %exc.47 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.46)
+      ret(%exc.47)
   }
 }
 

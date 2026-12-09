@@ -52,8 +52,7 @@ private meta def probeFunc (insn : String) (result : Result) : String :=
   let tail := match result with
     | .value => ok "%r.0" 0
     | .size =>
-      "      %sizeCell.0 : base.Ref(py.Value) = py.globalCell(\"__main__\", \"size\")\n\
-      %size.0 : py.Value = base.refGet[py.Value](%sizeCell.0)\n\
+      "      %size.0 : py.Value = py.loadGlobal(\"__main__\", \"size\") ^err.0()\n\
       %sizeArgs.0 : py.Value = py.mkTuple(%r.0)\n\
       %sizeKw.0 : py.Value = py.mkKwargs\n\
       %n.0 : py.Value = py.call(%size.0, %sizeArgs.0, %sizeKw.0) ^err.0()\n" ++ ok "%n.0" 0
@@ -65,8 +64,7 @@ private meta def probeFunc (insn : String) (result : Result) : String :=
       %f.0 : py.Value = py.boolLit(false)\n" ++ ok "%f.0" 1
   "  func @__main__.__probe__() -> base.Except(py.Value, py.Value) {\n\
     entry.0():\n\
-      %mkCell.0 : base.Ref(py.Value) = py.globalCell(\"__main__\", \"mk\")\n\
-      %mk.0 : py.Value = base.refGet[py.Value](%mkCell.0)\n\
+      %mk.0 : py.Value = py.loadGlobal(\"__main__\", \"mk\") ^err.0()\n\
       %args.0 : py.Value = py.mkTuple()\n\
       %mkKw.0 : py.Value = py.mkKwargs\n\
       %d.0 : py.Value = py.call(%mk.0, %args.0, %mkKw.0) ^err.0()\n\

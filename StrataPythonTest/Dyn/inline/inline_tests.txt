@@ -84,7 +84,7 @@ c27_comp_clause_returns | inline 1; effects accepted 1
 c28_comp_if_clause_raise | inline refused inline-helper-use: the call of items never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.items
 c29_call_in_unreachable_handler | inline refused inline-helper-use: __main__.h is read 0 times; it must have exactly one call; effects refused: a function other than the module body and main is left: __main__.h
 e15_walrus_local | effects refused: base.refSet inside a comprehension
-e16_walrus_global | effects refused: py.globalCell inside a comprehension
+e16_walrus_global | effects refused: a write of the global g inside a comprehension
 e17_main_read_default | inline refused inline-main-use: main is read 2 times; only the module body may call it; effects refused: a read of the function main inside a comprehension
 e18_annotated_main_default | inline refused inline-helper-def: __main__.main has annotations, which the translator stores on its closure; effects refused: an annotated def: the translator stores its annotations with an attribute write
 q16_caught_exception_element | effects accepted 1
@@ -101,5 +101,22 @@ c31_comp_after_raise | inline refused inline-helper-use: the call of g can't be 
 c32_comp_target_append | inline refused inline-helper-use: the call of key never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.key
 c33_comp_target_if | inline refused inline-helper-use: the call of key never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.key
 c34_comp_names_raiser | inline refused inline-helper-use: the call of h never returns normally, so the rest of its comprehension can't be reached once it is inlined; effects refused: a function other than the module body and main is left: __main__.g
-c35_del_helper_global | inline refused inline-helper-rebound: the global h of __main__.h is written more than once; effects refused: a function other than the module body and main is left: __main__.h
+c35_del_helper_global | inline refused inline-helper-rebound: the global h of __main__.h is deleted; effects refused: a function other than the module body and main is left: __main__.h
 c36_main_defaults | inline 1; effects accepted 0
+w01_def_again | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w02_assign | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w03_for | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w04_global_in_func | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w05_walrus | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w06_tuple_unpack | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w07_annotated | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w08_from_import_as | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w09_class | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w10_global_in_class | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w11_walrus_in_comp | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w12_with_as | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w13_global_in_func_for | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w14_global_in_func_def | inline refused inline-helper-rebound: the global helper of __main__.helper is written more than once; effects refused: a function other than the module body and main is left: __main__.helper
+w15_except_as | inline refused inline-helper-rebound: the global helper of __main__.helper is deleted; effects refused: a function other than the module body and main is left: __main__.helper
+w16_del_before_call | inline refused inline-helper-rebound: the global helper of __main__.helper is deleted; effects refused: a function other than the module body and main is left: __main__.helper
+w17_del_in_function | inline refused inline-helper-rebound: the global helper of __main__.helper is deleted; effects refused: a function other than the module body and main is left: __main__.helper

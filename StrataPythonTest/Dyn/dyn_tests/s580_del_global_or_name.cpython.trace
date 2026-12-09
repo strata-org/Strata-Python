@@ -1,0 +1,15 @@
+--- stdout 134
+f again: name 'x' is not defined
+module z: name 'z' is not defined
+module y: name 'y' is not defined
+class w: name 'w' is not defined
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+g = <function object>
+h = <function object>

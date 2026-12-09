@@ -3,24 +3,25 @@ module t09_nested_try {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("t09_nested_try")
       %str.0 : py.Value = py.strLit("t09_nested_try")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("t09_nested_try", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("t09_nested_try", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@t09_nested_try.inner_risky, "inner_risky", "t09_nested_try")
-      %inner_risky.cell.0 : base.Ref(py.Value) = py.globalCell("t09_nested_try", "inner_risky")
-      %set.2 : base.Unit = base.refSet[py.Value](%inner_risky.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("inner_risky")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@t09_nested_try.outer_risky, "outer_risky", "t09_nested_try")
-      %outer_risky.cell.0 : base.Ref(py.Value) = py.globalCell("t09_nested_try", "outer_risky")
-      %set.3 : base.Unit = base.refSet[py.Value](%outer_risky.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("outer_risky")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %inner_risky.0 : py.Value = py.loadGlobal("t09_nested_try", "inner_risky") ^catch.1()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%inner_risky.0, %tuple.0, %kwargs.0) ^catch.1()
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("t09_nested_try", "x")
-      %set.4 : base.Unit = base.refSet[py.Value](%x.cell.0, %call.0)
+      %str.5 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %call.0) ^catch.1()
       jump ^join.1()
     catch.1(%exc.0 : py.Value):
       %prev.0 : py.Value = py.pushExcInfo(%exc.0)
@@ -39,10 +40,13 @@ module t09_nested_try {
     catch.0(%exc.2 : py.Value):
       %prev.1 : py.Value = py.pushExcInfo(%exc.2)
       %int.0 : py.Value = py.intLit(0)
-      %y.cell.0 : base.Ref(py.Value) = py.globalCell("t09_nested_try", "y")
-      %set.5 : base.Unit = base.refSet[py.Value](%y.cell.0, %int.0)
+      %str.6 : py.Value = py.strLit("y")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %int.0) ^unwind.0()
       %pop.1 : base.Unit = py.popExcept(%prev.1)
       jump ^join.0()
+    unwind.0(%exc.3 : py.Value):
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      jump ^propagate.0(%exc.3)
     join.0():
       %outer_risky.0 : py.Value = py.loadGlobal("t09_nested_try", "outer_risky") ^catch.2()
       %tuple.1 : py.Value = py.mkTuple

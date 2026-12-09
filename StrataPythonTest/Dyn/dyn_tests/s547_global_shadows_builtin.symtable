@@ -1,0 +1,12 @@
+module top
+  NameError: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  len: local (assigned)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  function len
+    x: local (parameter)
+  function f
+    len: global implicit (referenced)
+qualnames: f, len

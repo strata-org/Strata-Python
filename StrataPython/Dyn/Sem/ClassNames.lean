@@ -30,7 +30,8 @@ open Strata.Dyn.Exec (Store Decode)
 class ClassReads (m : Type → Type 1) where
   /-- The run's model table. -/
   modelTable : m ModelTable
-  /-- The value of the global `name` of `module`, if its cell exists and is defined. -/
+  /-- The entry `name` of the namespace dict of the translated module `module`, if it has one
+  whose value is not `undef` (`PyReads.globalGet`). -/
   globalGet : String → String → m (Option Value)
   /-- What the run's model table registers `v` as, if `v` is an object (`ModelTable.objIn?`). -/
   registered : Value → m (Option ModelObj)

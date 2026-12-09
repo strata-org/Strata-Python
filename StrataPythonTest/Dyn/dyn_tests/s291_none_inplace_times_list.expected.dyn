@@ -3,21 +3,22 @@ module s291_none_inplace_times_list {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s291_none_inplace_times_list")
       %str.0 : py.Value = py.strLit("s291_none_inplace_times_list")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s291_none_inplace_times_list", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s291_none_inplace_times_list", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("s291_none_inplace_times_list", "x")
-      %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %none.1)
+      %str.3 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %none.1) ^propagate.0()
       %x.0 : py.Value = py.loadGlobal("s291_none_inplace_times_list", "x") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %list.0 : py.Value = py.mkList(%int.0)
       %iMult.0 : py.Value = py.iMult(%x.0, %list.0) ^propagate.0()
-      %x.cell.1 : base.Ref(py.Value) = py.globalCell("s291_none_inplace_times_list", "x")
-      %set.3 : base.Unit = base.refSet[py.Value](%x.cell.1, %iMult.0)
+      %str.4 : py.Value = py.strLit("x")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %iMult.0) ^propagate.0()
       %none.2 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
       ret(%ret.0)

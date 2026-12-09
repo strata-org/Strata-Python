@@ -5,31 +5,32 @@ module lib_max_min {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("lib_max_min")
       %str.0 : py.Value = py.strLit("lib_max_min")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|lib_max_min.A.<body>|, "<body>", "lib_max_min")
-      %str.1 : py.Value = py.strLit("A")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("A")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %A.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "A")
-      %set.2 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %str.4 : py.Value = py.strLit("A")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %A.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|lib_max_min.Countdown.<body>|, "<body>", "lib_max_min")
-      %str.2 : py.Value = py.strLit("Countdown")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %str.5 : py.Value = py.strLit("Countdown")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %Countdown.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %Countdown.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "Countdown")
-      %set.3 : base.Unit = base.refSet[py.Value](%Countdown.cell.0, %Countdown.0)
+      %str.6 : py.Value = py.strLit("Countdown")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %Countdown.0) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@lib_max_min.neg, "neg", "lib_max_min")
-      %neg.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "neg")
-      %set.4 : base.Unit = base.refSet[py.Value](%neg.cell.0, %clo.2)
+      %str.7 : py.Value = py.strLit("neg")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %clo.2) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("lib_max_min", "print") ^propagate.0()
       %max.0 : py.Value = py.loadGlobal("lib_max_min", "max") ^propagate.0()
       %int.0 : py.Value = py.intLit(3)
@@ -62,8 +63,8 @@ module lib_max_min {
       %kwargs.5 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%min.1, %tuple.5, %kwargs.5) ^propagate.0()
       %max.2 : py.Value = py.loadGlobal("lib_max_min", "max") ^propagate.0()
-      %str.3 : py.Value = py.strLit("ba")
-      %tuple.6 : py.Value = py.mkTuple(%str.3)
+      %str.8 : py.Value = py.strLit("ba")
+      %tuple.6 : py.Value = py.mkTuple(%str.8)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%max.2, %tuple.6, %kwargs.6) ^propagate.0()
       %min.2 : py.Value = py.loadGlobal("lib_max_min", "min") ^propagate.0()
@@ -133,18 +134,18 @@ module lib_max_min {
       %int.21 : py.Value = py.intLit(2)
       %list.4 : py.Value = py.mkList(%int.19, %int.20, %int.21)
       %tuple.20 : py.Value = py.mkTuple(%list.4)
-      %str.4 : py.Value = py.strLit("key")
+      %str.9 : py.Value = py.strLit("key")
       %neg.0 : py.Value = py.loadGlobal("lib_max_min", "neg") ^propagate.0()
-      %kwargs.19 : py.Value = py.mkKwargs(%str.4, %neg.0)
+      %kwargs.19 : py.Value = py.mkKwargs(%str.9, %neg.0)
       %call.17 : py.Value = py.call(%max.4, %tuple.20, %kwargs.19) ^propagate.0()
       %min.4 : py.Value = py.loadGlobal("lib_max_min", "min") ^propagate.0()
       %int.22 : py.Value = py.intLit(3)
       %int.23 : py.Value = py.intLit(1)
       %int.24 : py.Value = py.intLit(2)
       %tuple.21 : py.Value = py.mkTuple(%int.22, %int.23, %int.24)
-      %str.5 : py.Value = py.strLit("key")
+      %str.10 : py.Value = py.strLit("key")
       %neg.1 : py.Value = py.loadGlobal("lib_max_min", "neg") ^propagate.0()
-      %kwargs.20 : py.Value = py.mkKwargs(%str.5, %neg.1)
+      %kwargs.20 : py.Value = py.mkKwargs(%str.10, %neg.1)
       %call.18 : py.Value = py.call(%min.4, %tuple.21, %kwargs.20) ^propagate.0()
       %tuple.22 : py.Value = py.mkTuple(%call.17, %call.18)
       %kwargs.21 : py.Value = py.mkKwargs
@@ -153,33 +154,33 @@ module lib_max_min {
       %max.5 : py.Value = py.loadGlobal("lib_max_min", "max") ^propagate.0()
       %list.5 : py.Value = py.mkList
       %tuple.23 : py.Value = py.mkTuple(%list.5)
-      %str.6 : py.Value = py.strLit("default")
+      %str.11 : py.Value = py.strLit("default")
       %int.25 : py.Value = py.intLit(7)
-      %kwargs.22 : py.Value = py.mkKwargs(%str.6, %int.25)
+      %kwargs.22 : py.Value = py.mkKwargs(%str.11, %int.25)
       %call.20 : py.Value = py.call(%max.5, %tuple.23, %kwargs.22) ^propagate.0()
       %min.5 : py.Value = py.loadGlobal("lib_max_min", "min") ^propagate.0()
       %list.6 : py.Value = py.mkList
       %tuple.24 : py.Value = py.mkTuple(%list.6)
-      %str.7 : py.Value = py.strLit("default")
+      %str.12 : py.Value = py.strLit("default")
       %none.1 : py.Value = py.noneLit
-      %kwargs.23 : py.Value = py.mkKwargs(%str.7, %none.1)
+      %kwargs.23 : py.Value = py.mkKwargs(%str.12, %none.1)
       %call.21 : py.Value = py.call(%min.5, %tuple.24, %kwargs.23) ^propagate.0()
       %max.6 : py.Value = py.loadGlobal("lib_max_min", "max") ^propagate.0()
       %int.26 : py.Value = py.intLit(5)
       %list.7 : py.Value = py.mkList(%int.26)
       %tuple.25 : py.Value = py.mkTuple(%list.7)
-      %str.8 : py.Value = py.strLit("default")
+      %str.13 : py.Value = py.strLit("default")
       %int.27 : py.Value = py.intLit(7)
-      %kwargs.24 : py.Value = py.mkKwargs(%str.8, %int.27)
+      %kwargs.24 : py.Value = py.mkKwargs(%str.13, %int.27)
       %call.22 : py.Value = py.call(%max.6, %tuple.25, %kwargs.24) ^propagate.0()
       %max.7 : py.Value = py.loadGlobal("lib_max_min", "max") ^propagate.0()
       %int.28 : py.Value = py.intLit(1)
       %int.29 : py.Value = py.intLit(2)
       %list.8 : py.Value = py.mkList(%int.28, %int.29)
       %tuple.26 : py.Value = py.mkTuple(%list.8)
-      %str.9 : py.Value = py.strLit("key")
+      %str.14 : py.Value = py.strLit("key")
       %none.2 : py.Value = py.noneLit
-      %kwargs.25 : py.Value = py.mkKwargs(%str.9, %none.2)
+      %kwargs.25 : py.Value = py.mkKwargs(%str.14, %none.2)
       %call.23 : py.Value = py.call(%max.7, %tuple.26, %kwargs.25) ^propagate.0()
       %tuple.27 : py.Value = py.mkTuple(%call.20, %call.21, %call.22, %call.23)
       %kwargs.26 : py.Value = py.mkKwargs
@@ -233,9 +234,9 @@ module lib_max_min {
       %kwargs.34 : py.Value = py.mkKwargs
       %call.32 : py.Value = py.call(%Countdown.2, %tuple.37, %kwargs.34) ^propagate.0()
       %tuple.38 : py.Value = py.mkTuple(%call.32)
-      %str.10 : py.Value = py.strLit("key")
+      %str.15 : py.Value = py.strLit("key")
       %neg.2 : py.Value = py.loadGlobal("lib_max_min", "neg") ^propagate.0()
-      %kwargs.35 : py.Value = py.mkKwargs(%str.10, %neg.2)
+      %kwargs.35 : py.Value = py.mkKwargs(%str.15, %neg.2)
       %call.33 : py.Value = py.call(%min.8, %tuple.38, %kwargs.35) ^propagate.0()
       %tuple.39 : py.Value = py.mkTuple(%call.31, %call.33)
       %kwargs.36 : py.Value = py.mkKwargs
@@ -246,23 +247,23 @@ module lib_max_min {
       %tuple.40 : py.Value = py.mkTuple(%int.36, %int.37, %int.38)
       %unpack.0 : py.Value = py.unpackSeq(%tuple.40, 3) ^propagate.0()
       %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
-      %five.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "five")
-      %set.5 : base.Unit = base.refSet[py.Value](%five.cell.0, %elem.0)
+      %str.16 : py.Value = py.strLit("five")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.16, %elem.0) ^propagate.0()
       %elem.1 : py.Value = py.tupleGet(%unpack.0, 1)
-      %three.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "three")
-      %set.6 : base.Unit = base.refSet[py.Value](%three.cell.0, %elem.1)
+      %str.17 : py.Value = py.strLit("three")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.17, %elem.1) ^propagate.0()
       %elem.2 : py.Value = py.tupleGet(%unpack.0, 2)
-      %eight.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "eight")
-      %set.7 : base.Unit = base.refSet[py.Value](%eight.cell.0, %elem.2)
+      %str.18 : py.Value = py.strLit("eight")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.18, %elem.2) ^propagate.0()
       %print.7 : py.Value = py.loadGlobal("lib_max_min", "print") ^propagate.0()
       %max.11 : py.Value = py.loadGlobal("lib_max_min", "max") ^propagate.0()
       %int.39 : py.Value = py.intLit(2)
-      %str.11 : py.Value = py.strLit("a")
+      %str.19 : py.Value = py.strLit("a")
       %int.40 : py.Value = py.intLit(9)
-      %str.12 : py.Value = py.strLit("b")
+      %str.20 : py.Value = py.strLit("b")
       %int.41 : py.Value = py.intLit(4)
-      %str.13 : py.Value = py.strLit("c")
-      %dict.0 : py.Value = py.mkDict(%int.39, %str.11, %int.40, %str.12, %int.41, %str.13) ^propagate.0()
+      %str.21 : py.Value = py.strLit("c")
+      %dict.0 : py.Value = py.mkDict(%int.39, %str.19, %int.40, %str.20, %int.41, %str.21) ^propagate.0()
       %tuple.41 : py.Value = py.mkTuple(%dict.0)
       %kwargs.37 : py.Value = py.mkKwargs
       %call.35 : py.Value = py.call(%max.11, %tuple.41, %kwargs.37) ^propagate.0()
@@ -270,8 +271,8 @@ module lib_max_min {
       %five.0 : py.Value = py.loadGlobal("lib_max_min", "five") ^propagate.0()
       %three.0 : py.Value = py.loadGlobal("lib_max_min", "three") ^propagate.0()
       %eight.0 : py.Value = py.loadGlobal("lib_max_min", "eight") ^propagate.0()
-      %set.8 : py.Value = py.mkSet(%five.0, %three.0, %eight.0) ^propagate.0()
-      %tuple.42 : py.Value = py.mkTuple(%set.8)
+      %set.0 : py.Value = py.mkSet(%five.0, %three.0, %eight.0) ^propagate.0()
+      %tuple.42 : py.Value = py.mkTuple(%set.0)
       %kwargs.38 : py.Value = py.mkKwargs
       %call.36 : py.Value = py.call(%min.9, %tuple.42, %kwargs.38) ^propagate.0()
       %tuple.43 : py.Value = py.mkTuple(%call.35, %call.36)
@@ -287,16 +288,16 @@ module lib_max_min {
       %int.42 : py.Value = py.intLit(1)
       %int.43 : py.Value = py.intLit(2)
       %tuple.48 : py.Value = py.mkTuple(%int.42, %int.43)
-      %str.14 : py.Value = py.strLit("default")
+      %str.22 : py.Value = py.strLit("default")
       %int.44 : py.Value = py.intLit(0)
-      %dict.3 : py.Value = py.mkDict(%str.14, %int.44) ^propagate.0()
+      %dict.3 : py.Value = py.mkDict(%str.22, %int.44) ^propagate.0()
       %tuple.49 : py.Value = py.mkTuple(%tuple.48, %dict.3)
       %int.45 : py.Value = py.intLit(1)
       %list.12 : py.Value = py.mkList(%int.45)
       %tuple.50 : py.Value = py.mkTuple(%list.12)
-      %str.15 : py.Value = py.strLit("foo")
+      %str.23 : py.Value = py.strLit("foo")
       %int.46 : py.Value = py.intLit(1)
-      %dict.4 : py.Value = py.mkDict(%str.15, %int.46) ^propagate.0()
+      %dict.4 : py.Value = py.mkDict(%str.23, %int.46) ^propagate.0()
       %tuple.51 : py.Value = py.mkTuple(%tuple.50, %dict.4)
       %int.47 : py.Value = py.intLit(1)
       %tuple.52 : py.Value = py.mkTuple(%int.47)
@@ -305,13 +306,13 @@ module lib_max_min {
       %int.48 : py.Value = py.intLit(1)
       %list.13 : py.Value = py.mkList(%int.48)
       %tuple.54 : py.Value = py.mkTuple(%list.13)
-      %str.16 : py.Value = py.strLit("key")
+      %str.24 : py.Value = py.strLit("key")
       %none.3 : py.Value = py.noneLit
-      %str.17 : py.Value = py.strLit("default")
+      %str.25 : py.Value = py.strLit("default")
       %int.49 : py.Value = py.intLit(1)
-      %str.18 : py.Value = py.strLit("foo")
+      %str.26 : py.Value = py.strLit("foo")
       %int.50 : py.Value = py.intLit(2)
-      %dict.6 : py.Value = py.mkDict(%str.16, %none.3, %str.17, %int.49, %str.18, %int.50) ^propagate.0()
+      %dict.6 : py.Value = py.mkDict(%str.24, %none.3, %str.25, %int.49, %str.26, %int.50) ^propagate.0()
       %tuple.55 : py.Value = py.mkTuple(%tuple.54, %dict.6)
       %list.14 : py.Value = py.mkList(%tuple.45, %tuple.47, %tuple.49, %tuple.51, %tuple.53, %tuple.55)
       %iter.0 : py.Value = py.getIter(%list.14) ^propagate.0()
@@ -320,11 +321,11 @@ module lib_max_min {
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
       %unpack.1 : py.Value = py.unpackSeq(%item.0, 2) ^raised.0()
       %elem.3 : py.Value = py.tupleGet(%unpack.1, 0)
-      %args.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "args")
-      %set.9 : base.Unit = base.refSet[py.Value](%args.cell.0, %elem.3)
+      %str.27 : py.Value = py.strLit("args")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.27, %elem.3) ^raised.0()
       %elem.4 : py.Value = py.tupleGet(%unpack.1, 1)
-      %kwargs.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "kwargs")
-      %set.10 : base.Unit = base.refSet[py.Value](%kwargs.cell.0, %elem.4)
+      %str.28 : py.Value = py.strLit("kwargs")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.28, %elem.4) ^raised.0()
       %max.12 : py.Value = py.loadGlobal("lib_max_min", "max") ^catch.0()
       %args.0 : py.Value = py.loadGlobal("lib_max_min", "args") ^catch.0()
       %kwargs.40 : py.Value = py.mkKwargs
@@ -341,8 +342,8 @@ module lib_max_min {
       %match.0 : base.Bool = py.excMatch(%exc.0, %tuple.56) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.11 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.29 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.29, %exc.0) ^unwind.0()
       %print.8 : py.Value = py.loadGlobal("lib_max_min", "print") ^clear.0()
       %type.0 : py.Value = py.loadGlobal("lib_max_min", "type") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.0()
@@ -358,30 +359,46 @@ module lib_max_min {
       %kwargs.43 : py.Value = py.mkKwargs
       %call.40 : py.Value = py.call(%print.8, %tuple.58, %kwargs.43) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.4 : py.Value = py.noneLit
+      %str.30 : py.Value = py.strLit("e")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.30, %none.4) ^raised.0()
+      %str.31 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.31) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.2 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.2)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "NameError", "name 'e' is not defined") ^raised.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.3)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.5 : py.Value = py.noneLit
+      %str.32 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.32, %none.5) ^unwind.0()
+      %str.33 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.33) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^raised.0(%exc.2)
+      jump ^raised.0(%exc.4)
     join.0():
       jump ^head.0()
-    stop.0(%exc.3 : py.Value):
-      %done.0 : base.Bool = py.isStopIteration(%exc.3)
-      branch(%done.0) ^normal.0() ^raised.0(%exc.3)
+    stop.0(%exc.5 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.5)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.5)
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
       jump ^done.0(%comp.0)
-    raised.0(%exc.4 : py.Value):
-      %comp.1 : py.Completion = py.completionRaise(%exc.4)
+    raised.0(%exc.6 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.6)
       jump ^done.0(%comp.1)
     done.0(%comp.2 : py.Completion):
       py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
@@ -395,131 +412,179 @@ module lib_max_min {
       %min.10 : py.Value = py.loadGlobal("lib_max_min", "min") ^catch.1()
       %list.15 : py.Value = py.mkList
       %tuple.59 : py.Value = py.mkTuple(%list.15)
-      %str.19 : py.Value = py.strLit("key")
+      %str.34 : py.Value = py.strLit("key")
       %neg.3 : py.Value = py.loadGlobal("lib_max_min", "neg") ^catch.1()
-      %kwargs.44 : py.Value = py.mkKwargs(%str.19, %neg.3)
+      %kwargs.44 : py.Value = py.mkKwargs(%str.34, %neg.3)
       %call.41 : py.Value = py.call(%min.10, %tuple.59, %kwargs.44) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.5 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
+    catch.1(%exc.7 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.7)
       %ValueError.1 : py.Value = py.loadGlobal("lib_max_min", "ValueError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.5, %ValueError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.7, %ValueError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.5)
+      %str.35 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.35, %exc.7) ^unwind.1()
       %print.9 : py.Value = py.loadGlobal("lib_max_min", "print") ^clear.1()
-      %e.4 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.1()
-      %args.3 : py.Value = py.attr(%e.4, "args") ^clear.1()
+      %e.8 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.1()
+      %args.3 : py.Value = py.attr(%e.8, "args") ^clear.1()
       %int.52 : py.Value = py.intLit(0)
       %item.2 : py.Value = py.getItem(%args.3, %int.52) ^clear.1()
       %tuple.60 : py.Value = py.mkTuple(%item.2)
       %kwargs.45 : py.Value = py.mkKwargs
       %call.42 : py.Value = py.call(%print.9, %tuple.60, %kwargs.45) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.5)
+      %none.6 : py.Value = py.noneLit
+      %str.36 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.36, %none.6) ^propagate.0()
+      %str.37 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.37) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.8 : py.Value):
+      %e.9 : py.Value = py.undef("e")
+      %e.11 : py.Value = py.requireDefined(%e.9, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.6 : py.Value):
-      %e.6 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.16 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.6)
-      jump ^unwind.1(%exc.6)
+    clear.1(%exc.9 : py.Value):
+      %none.7 : py.Value = py.noneLit
+      %str.38 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.38, %none.7) ^unwind.1()
+      %str.39 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.39) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.10 : py.Value):
+      %e.12 : py.Value = py.undef("e")
+      %e.14 : py.Value = py.requireDefined(%e.12, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.9)
     next.1():
-      jump ^unwind.1(%exc.5)
-    unwind.1(%exc.7 : py.Value):
+      jump ^unwind.1(%exc.7)
+    unwind.1(%exc.11 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.7)
+      jump ^propagate.0(%exc.11)
     join.1():
       %max.13 : py.Value = py.loadGlobal("lib_max_min", "max") ^catch.2()
       %int.53 : py.Value = py.intLit(1)
-      %str.20 : py.Value = py.strLit("a")
-      %list.16 : py.Value = py.mkList(%int.53, %str.20)
+      %str.40 : py.Value = py.strLit("a")
+      %list.16 : py.Value = py.mkList(%int.53, %str.40)
       %tuple.61 : py.Value = py.mkTuple(%list.16)
       %kwargs.46 : py.Value = py.mkKwargs
       %call.43 : py.Value = py.call(%max.13, %tuple.61, %kwargs.46) ^catch.2()
       jump ^join.2()
-    catch.2(%exc.8 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.8)
+    catch.2(%exc.12 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.12)
       %TypeError.1 : py.Value = py.loadGlobal("lib_max_min", "TypeError") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.8, %TypeError.1) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.12, %TypeError.1) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.17 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.8)
+      %str.41 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.41, %exc.12) ^unwind.2()
       %print.10 : py.Value = py.loadGlobal("lib_max_min", "print") ^clear.2()
-      %e.7 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.2()
-      %args.4 : py.Value = py.attr(%e.7, "args") ^clear.2()
+      %e.15 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.2()
+      %args.4 : py.Value = py.attr(%e.15, "args") ^clear.2()
       %int.54 : py.Value = py.intLit(0)
       %item.3 : py.Value = py.getItem(%args.4, %int.54) ^clear.2()
       %tuple.62 : py.Value = py.mkTuple(%item.3)
       %kwargs.47 : py.Value = py.mkKwargs
       %call.44 : py.Value = py.call(%print.10, %tuple.62, %kwargs.47) ^clear.2()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.8 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.18 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.8)
+      %none.8 : py.Value = py.noneLit
+      %str.42 : py.Value = py.strLit("e")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.42, %none.8) ^propagate.0()
+      %str.43 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.43) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.13 : py.Value):
+      %e.16 : py.Value = py.undef("e")
+      %e.18 : py.Value = py.requireDefined(%e.16, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.2()
-    clear.2(%exc.9 : py.Value):
-      %e.9 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.19 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.9)
-      jump ^unwind.2(%exc.9)
+    clear.2(%exc.14 : py.Value):
+      %none.9 : py.Value = py.noneLit
+      %str.44 : py.Value = py.strLit("e")
+      %store.18 : base.Unit = py.setItem(%globals.0, %str.44, %none.9) ^unwind.2()
+      %str.45 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.45) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.15 : py.Value):
+      %e.19 : py.Value = py.undef("e")
+      %e.21 : py.Value = py.requireDefined(%e.19, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.5():
+      jump ^unwind.2(%exc.14)
     next.2():
-      jump ^unwind.2(%exc.8)
-    unwind.2(%exc.10 : py.Value):
+      jump ^unwind.2(%exc.12)
+    unwind.2(%exc.16 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^propagate.0(%exc.10)
+      jump ^propagate.0(%exc.16)
     join.2():
       %min.11 : py.Value = py.loadGlobal("lib_max_min", "min") ^catch.3()
       %int.55 : py.Value = py.intLit(1)
       %int.56 : py.Value = py.intLit(2)
       %list.17 : py.Value = py.mkList(%int.55, %int.56)
       %tuple.63 : py.Value = py.mkTuple(%list.17)
-      %str.21 : py.Value = py.strLit("key")
+      %str.46 : py.Value = py.strLit("key")
       %len.0 : py.Value = py.loadGlobal("lib_max_min", "len") ^catch.3()
-      %kwargs.48 : py.Value = py.mkKwargs(%str.21, %len.0)
+      %kwargs.48 : py.Value = py.mkKwargs(%str.46, %len.0)
       %call.45 : py.Value = py.call(%min.11, %tuple.63, %kwargs.48) ^catch.3()
       jump ^join.3()
-    catch.3(%exc.11 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.11)
+    catch.3(%exc.17 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.17)
       %TypeError.2 : py.Value = py.loadGlobal("lib_max_min", "TypeError") ^unwind.3()
-      %match.3 : base.Bool = py.excMatch(%exc.11, %TypeError.2) ^unwind.3()
+      %match.3 : base.Bool = py.excMatch(%exc.17, %TypeError.2) ^unwind.3()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.9 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.20 : base.Unit = base.refSet[py.Value](%e.cell.9, %exc.11)
+      %str.47 : py.Value = py.strLit("e")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.47, %exc.17) ^unwind.3()
       %print.11 : py.Value = py.loadGlobal("lib_max_min", "print") ^clear.3()
-      %e.10 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.3()
-      %args.5 : py.Value = py.attr(%e.10, "args") ^clear.3()
+      %e.22 : py.Value = py.loadGlobal("lib_max_min", "e") ^clear.3()
+      %args.5 : py.Value = py.attr(%e.22, "args") ^clear.3()
       %int.57 : py.Value = py.intLit(0)
       %item.4 : py.Value = py.getItem(%args.5, %int.57) ^clear.3()
       %tuple.64 : py.Value = py.mkTuple(%item.4)
       %kwargs.49 : py.Value = py.mkKwargs
       %call.46 : py.Value = py.call(%print.11, %tuple.64, %kwargs.49) ^clear.3()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
-      %e.11 : py.Value = py.undef("e")
-      %e.cell.10 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.21 : base.Unit = base.refSet[py.Value](%e.cell.10, %e.11)
+      %none.10 : py.Value = py.noneLit
+      %str.48 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.48, %none.10) ^propagate.0()
+      %str.49 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.49) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.18 : py.Value):
+      %e.23 : py.Value = py.undef("e")
+      %e.25 : py.Value = py.requireDefined(%e.23, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.3()
-    clear.3(%exc.12 : py.Value):
-      %e.12 : py.Value = py.undef("e")
-      %e.cell.11 : base.Ref(py.Value) = py.globalCell("lib_max_min", "e")
-      %set.22 : base.Unit = base.refSet[py.Value](%e.cell.11, %e.12)
-      jump ^unwind.3(%exc.12)
+    clear.3(%exc.19 : py.Value):
+      %none.11 : py.Value = py.noneLit
+      %str.50 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.50, %none.11) ^unwind.3()
+      %str.51 : py.Value = py.strLit("e")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.51) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.20 : py.Value):
+      %e.26 : py.Value = py.undef("e")
+      %e.28 : py.Value = py.requireDefined(%e.26, "e", "NameError", "name 'e' is not defined") ^unwind.3()
+      unreachable
+    deleted.7():
+      jump ^unwind.3(%exc.19)
     next.3():
-      jump ^unwind.3(%exc.11)
-    unwind.3(%exc.13 : py.Value):
+      jump ^unwind.3(%exc.17)
+    unwind.3(%exc.21 : py.Value):
       %pop.7 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.13)
+      jump ^propagate.0(%exc.21)
     join.3():
-      %none.4 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.4)
+      %none.12 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.12)
       ret(%ret.0)
-    propagate.0(%exc.14 : py.Value):
-      %exc.15 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.14)
-      ret(%exc.15)
+    propagate.0(%exc.22 : py.Value):
+      %exc.23 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.22)
+      ret(%exc.23)
   }
   func @|lib_max_min.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]

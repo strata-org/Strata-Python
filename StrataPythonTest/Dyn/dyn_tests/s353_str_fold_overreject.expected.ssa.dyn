@@ -5,15 +5,16 @@ module s353_str_fold_overreject {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s353_str_fold_overreject")
       %str.0 : py.Value = py.strLit("s353_str_fold_overreject")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(3)
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "x")
-      %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %int.0)
+      %str.3 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %int.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s353_str_fold_overreject.<lambda>|, "<lambda>", "s353_str_fold_overreject")
       %clo.1 : py.Value = py.mkClosure[[]](@|s353_str_fold_overreject.<lambda>.1|, "<lambda>", "s353_str_fold_overreject")
       %clo.2 : py.Value = py.mkClosure[[]](@|s353_str_fold_overreject.<lambda>.2|, "<lambda>", "s353_str_fold_overreject")
@@ -26,8 +27,8 @@ module s353_str_fold_overreject {
       jump ^head.0()
     head.0():
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "f")
-      %set.3 : base.Unit = base.refSet[py.Value](%f.cell.0, %item.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %item.0) ^raised.0()
       %f.0 : py.Value = py.loadGlobal("s353_str_fold_overreject", "f") ^catch.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -39,8 +40,8 @@ module s353_str_fold_overreject {
       %match.0 : base.Bool = py.excMatch(%exc.0, %Exception.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "e")
-      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.5 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s353_str_fold_overreject", "print") ^clear.0()
       %type.0 : py.Value = py.loadGlobal("s353_str_fold_overreject", "type") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("s353_str_fold_overreject", "e") ^clear.0()
@@ -53,30 +54,46 @@ module s353_str_fold_overreject {
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%print.0, %tuple.2, %kwargs.2) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.6 : py.Value = py.strLit("e")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %none.1) ^raised.0()
+      %str.7 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.7) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.2 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "e")
-      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.2)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "NameError", "name 'e' is not defined") ^raised.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s353_str_fold_overreject", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.3)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.8 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.8, %none.2) ^unwind.0()
+      %str.9 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^raised.0(%exc.2)
+      jump ^raised.0(%exc.4)
     join.0():
       jump ^head.0()
-    stop.0(%exc.3 : py.Value):
-      %done.0 : base.Bool = py.isStopIteration(%exc.3)
-      branch(%done.0) ^normal.0() ^raised.0(%exc.3)
+    stop.0(%exc.5 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.5)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.5)
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
       jump ^done.0(%comp.0)
-    raised.0(%exc.4 : py.Value):
-      %comp.1 : py.Completion = py.completionRaise(%exc.4)
+    raised.0(%exc.6 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.6)
       jump ^done.0(%comp.1)
     done.0(%comp.2 : py.Completion):
       py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
@@ -87,12 +104,12 @@ module s353_str_fold_overreject {
     unreachable.2():
       unreachable
     exit.0():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.5 : py.Value):
-      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
-      ret(%exc.6)
+    propagate.0(%exc.7 : py.Value):
+      %exc.8 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.7)
+      ret(%exc.8)
   }
   func @|s353_str_fold_overreject.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

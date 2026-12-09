@@ -224,9 +224,8 @@ variable {σ : Type} [Store σ] [Decode σ] {rs : List (List Ty × Ty)} {ps : Li
   {S : Type}
 
 /-- `pySpec` has the laws. -/
-theorem pySpec_laws (tg : Tags σ) : PyCertLaws rs tg (pySpec tg rs ps S) := by
+theorem pySpec_laws (tg : Tags σ) : PyCertLaws rs tg (pySpec (σ := σ) rs ps S) := by
   letI : TagOf σ Value := tg.value
-  letI : Refs σ (Modules σ) := modulesRefs tg.value
   letI : SigOf σ [Value, Value] (Except Value Value) := @funcSig σ _ _ (BEff σ rs) (bInst rs tg)
   letI : SigOf σ [Value, Value, Value, Value] (Except Value Value) :=
     @funcSigD σ _ _ (BEff σ rs) (bInst rs tg)
@@ -234,7 +233,7 @@ theorem pySpec_laws (tg : Tags σ) : PyCertLaws rs tg (pySpec tg rs ps S) := by
     fun _ _ _ _ => refsOK_nil rfl, fun _ _ _ _ _ => trivial, fun _ _ _ _ _ => trivial⟩,
     ⟨fun _ _ _ _ _ => trivial, fun G _ _ o _ => ?_⟩,
     ⟨fun _ _ _ _ _ => trivial, fun G _ _ o _ => ?_⟩,
-    ⟨fun _ _ h => h.1, fun _ _ _ h hp => ⟨hp, h.2⟩⟩, ⟨fun _ _ h => h.2, fun _ _ _ h hp => ⟨h.1, hp⟩⟩,
+    ⟨fun _ _ h => h, fun _ _ _ _ hp => hp⟩, ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩,
     ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩, ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩,
     ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩, ⟨fun _ _ _ => refsOK_nil rfl, fun _ _ _ h _ => h⟩,
     fun _ _ _ _ => trivial⟩
@@ -259,7 +258,7 @@ theorem ImplOK.within {interp : Interp} {tags : (σ : Type) → [Store σ] → @
     ImplWithin interp e o := by
   intro σ _ targs
   letI : Decode σ := ⟨interp σ⟩
-  have h' := h σ targs (pySpec (tags σ) _ _ _) (pySpec_laws (tags σ)) (fun _ _ => trivial)
+  have h' := h σ targs (pySpec (σ := σ) _ _ _) (pySpec_laws (tags σ)) (fun _ _ => trivial)
     (fun _ _ => True) (fun _ _ => trivial)
   unfold ImplWithinAt
   revert h'
@@ -348,7 +347,7 @@ theorem AnyStart.free {e : Level} {α : Type} (m : PyM σ e true α) (tg : Tags 
   unfold StartFree at h2
   rw [@h2 (BEff σ rs) (Out (Dec σ) ps S) (bInst rs tg) #[] ⟨0⟩ s _ Pure.pure
     fun _ => semanticFailure msg]
-  exact (m.2.1 rs ps S tg (pySpec tg rs ps S) (pySpec_laws tg) s #[] (handlesOK_nil s) .writes
+  exact (m.2.1 rs ps S tg (pySpec (σ := σ) rs ps S) (pySpec_laws tg) s #[] (handlesOK_nil s) .writes
     (Level.le_writes e) (fun _ _ => True) (fun _ _ => True) Pure.pure (fun _ => semanticFailure msg)
     (fun _ => ⟨fun _ => Spec.sat_ret.mpr trivial, fun _ => trivial⟩)
     (fun _ => ContOK.fault _)).2 N

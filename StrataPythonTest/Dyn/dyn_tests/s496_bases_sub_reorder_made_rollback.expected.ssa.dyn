@@ -3,66 +3,67 @@ module s496_bases_sub_reorder_made_rollback {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s496_bases_sub_reorder_made_rollback")
       %str.0 : py.Value = py.strLit("s496_bases_sub_reorder_made_rollback")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %list.0 : py.Value = py.mkList
-      %armed.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "armed")
-      %set.2 : base.Unit = base.refSet[py.Value](%armed.cell.0, %list.0)
+      %str.3 : py.Value = py.strLit("armed")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %list.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s496_bases_sub_reorder_made_rollback.Reorder.<body>|, "<body>", "s496_bases_sub_reorder_made_rollback")
-      %str.1 : py.Value = py.strLit("Reorder")
+      %str.4 : py.Value = py.strLit("Reorder")
       %type.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "type") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %type.0)
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.4, %type.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %Reorder.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %Reorder.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "Reorder")
-      %set.3 : base.Unit = base.refSet[py.Value](%Reorder.cell.0, %Reorder.0)
+      %str.5 : py.Value = py.strLit("Reorder")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %Reorder.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s496_bases_sub_reorder_made_rollback.A.<body>|, "<body>", "s496_bases_sub_reorder_made_rollback")
-      %str.2 : py.Value = py.strLit("A")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
-      %str.3 : py.Value = py.strLit("metaclass")
+      %str.6 : py.Value = py.strLit("A")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.6)
+      %str.7 : py.Value = py.strLit("metaclass")
       %Reorder.1 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "Reorder") ^propagate.0()
-      %kwargs.1 : py.Value = py.mkKwargs(%str.3, %Reorder.1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.7, %Reorder.1)
       %A.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "A")
-      %set.4 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %str.8 : py.Value = py.strLit("A")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %A.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s496_bases_sub_reorder_made_rollback.B.<body>|, "<body>", "s496_bases_sub_reorder_made_rollback")
-      %str.4 : py.Value = py.strLit("B")
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.4)
-      %str.5 : py.Value = py.strLit("metaclass")
+      %str.9 : py.Value = py.strLit("B")
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.9)
+      %str.10 : py.Value = py.strLit("metaclass")
       %Reorder.2 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "Reorder") ^propagate.0()
-      %kwargs.2 : py.Value = py.mkKwargs(%str.5, %Reorder.2)
+      %kwargs.2 : py.Value = py.mkKwargs(%str.10, %Reorder.2)
       %B.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "B")
-      %set.5 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %str.11 : py.Value = py.strLit("B")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.11, %B.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s496_bases_sub_reorder_made_rollback.C.<body>|, "<body>", "s496_bases_sub_reorder_made_rollback")
-      %str.6 : py.Value = py.strLit("C")
+      %str.12 : py.Value = py.strLit("C")
       %A.1 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "A") ^propagate.0()
-      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.6, %A.1)
-      %str.7 : py.Value = py.strLit("metaclass")
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.12, %A.1)
+      %str.13 : py.Value = py.strLit("metaclass")
       %Reorder.3 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "Reorder") ^propagate.0()
-      %kwargs.3 : py.Value = py.mkKwargs(%str.7, %Reorder.3)
+      %kwargs.3 : py.Value = py.mkKwargs(%str.13, %Reorder.3)
       %C.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
-      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "C")
-      %set.6 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %str.14 : py.Value = py.strLit("C")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.14, %C.0) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|s496_bases_sub_reorder_made_rollback.U.<body>|, "<body>", "s496_bases_sub_reorder_made_rollback")
-      %str.8 : py.Value = py.strLit("U")
+      %str.15 : py.Value = py.strLit("U")
       %C.1 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "C") ^propagate.0()
-      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.8, %C.1)
-      %str.9 : py.Value = py.strLit("metaclass")
+      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.15, %C.1)
+      %str.16 : py.Value = py.strLit("metaclass")
       %Reorder.4 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "Reorder") ^propagate.0()
-      %kwargs.4 : py.Value = py.mkKwargs(%str.9, %Reorder.4)
+      %kwargs.4 : py.Value = py.mkKwargs(%str.16, %Reorder.4)
       %U.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
-      %U.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "U")
-      %set.7 : base.Unit = base.refSet[py.Value](%U.cell.0, %U.0)
+      %str.17 : py.Value = py.strLit("U")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.17, %U.0) ^propagate.0()
       %armed.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "armed") ^propagate.0()
       %append.0 : py.Value = py.attr(%armed.0, "append") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
@@ -80,32 +81,48 @@ module s496_bases_sub_reorder_made_rollback {
       %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.18 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.18, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "print") ^clear.0()
-      %str.10 : py.Value = py.strLit("write failed:")
+      %str.19 : py.Value = py.strLit("write failed:")
       %e.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "e") ^clear.0()
-      %tuple.7 : py.Value = py.mkTuple(%str.10, %e.0)
+      %tuple.7 : py.Value = py.mkTuple(%str.19, %e.0)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.0, %tuple.7, %kwargs.6) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.20 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.20, %none.1) ^propagate.0()
+      %str.21 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.21) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.22 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.22, %none.2) ^unwind.0()
+      %str.23 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.23) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %print.1 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "print") ^propagate.0()
-      %str.11 : py.Value = py.strLit("C.__bases__:")
+      %str.24 : py.Value = py.strLit("C.__bases__:")
       %C.3 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "C") ^propagate.0()
       %__bases__.1 : py.Value = py.attr(%C.3, "__bases__") ^propagate.0()
       %k.0 : py.Value = py.undef("k")
@@ -118,22 +135,22 @@ module s496_bases_sub_reorder_made_rollback {
               %__name__.0 : py.Value = py.attr(%k.2, "__name__") ^propagate.2()
               %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.0)
               ret(%ok.0)
-            propagate.2(%exc.3 : py.Value):
-              %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
-              ret(%exc.4)
+            propagate.2(%exc.5 : py.Value):
+              %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+              ret(%exc.6)
           }
           %unit.0 : base.Unit = base.unit
           %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
           ret(%ok.1)
-        propagate.1(%exc.5 : py.Value):
-          %exc.6 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.5)
-          ret(%exc.6)
+        propagate.1(%exc.7 : py.Value):
+          %exc.8 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.7)
+          ret(%exc.8)
       }
-      %tuple.8 : py.Value = py.mkTuple(%str.11, %list.1)
+      %tuple.8 : py.Value = py.mkTuple(%str.24, %list.1)
       %kwargs.7 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%print.1, %tuple.8, %kwargs.7) ^propagate.0()
       %print.2 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "print") ^propagate.0()
-      %str.12 : py.Value = py.strLit("N.__mro__:  ")
+      %str.25 : py.Value = py.strLit("N.__mro__:  ")
       %N.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "N") ^propagate.0()
       %__mro__.0 : py.Value = py.attr(%N.0, "__mro__") ^propagate.0()
       %k.3 : py.Value = py.undef("k")
@@ -146,25 +163,25 @@ module s496_bases_sub_reorder_made_rollback {
               %__name__.1 : py.Value = py.attr(%k.5, "__name__") ^propagate.4()
               %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.1)
               ret(%ok.2)
-            propagate.4(%exc.7 : py.Value):
-              %exc.8 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.7)
-              ret(%exc.8)
+            propagate.4(%exc.9 : py.Value):
+              %exc.10 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
+              ret(%exc.10)
           }
           %unit.1 : base.Unit = base.unit
           %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
           ret(%ok.3)
-        propagate.3(%exc.9 : py.Value):
-          %exc.10 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.9)
-          ret(%exc.10)
+        propagate.3(%exc.11 : py.Value):
+          %exc.12 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.11)
+          ret(%exc.12)
       }
-      %tuple.9 : py.Value = py.mkTuple(%str.12, %list.2)
+      %tuple.9 : py.Value = py.mkTuple(%str.25, %list.2)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.2, %tuple.9, %kwargs.8) ^propagate.0()
       %clo.5 : py.Value = py.mkClosure[[]](@|s496_bases_sub_reorder_made_rollback.<lambda>|, "<lambda>", "s496_bases_sub_reorder_made_rollback")
       %A.2 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "A") ^propagate.0()
       %__hash__.0 : base.Unit = py.setAttr(%A.2, "__hash__", %clo.5) ^propagate.0()
       %print.3 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "print") ^catch.1()
-      %str.13 : py.Value = py.strLit("hash(N()):")
+      %str.26 : py.Value = py.strLit("hash(N()):")
       %hash.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "hash") ^catch.1()
       %N.1 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "N") ^catch.1()
       %tuple.10 : py.Value = py.mkTuple
@@ -173,56 +190,72 @@ module s496_bases_sub_reorder_made_rollback {
       %tuple.11 : py.Value = py.mkTuple(%call.4)
       %kwargs.10 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%hash.0, %tuple.11, %kwargs.10) ^catch.1()
-      %tuple.12 : py.Value = py.mkTuple(%str.13, %call.5)
+      %tuple.12 : py.Value = py.mkTuple(%str.26, %call.5)
       %kwargs.11 : py.Value = py.mkKwargs
       %call.6 : py.Value = py.call(%print.3, %tuple.12, %kwargs.11) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.11 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.11)
+    catch.1(%exc.13 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.13)
       %TypeError.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "TypeError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.11, %TypeError.0) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.13, %TypeError.0) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "e")
-      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.11)
+      %str.27 : py.Value = py.strLit("e")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.27, %exc.13) ^unwind.1()
       %print.4 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "print") ^clear.1()
-      %str.14 : py.Value = py.strLit("hash(N()): TypeError")
-      %e.5 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "e") ^clear.1()
-      %tuple.13 : py.Value = py.mkTuple(%str.14, %e.5)
+      %str.28 : py.Value = py.strLit("hash(N()): TypeError")
+      %e.9 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "e") ^clear.1()
+      %tuple.13 : py.Value = py.mkTuple(%str.28, %e.9)
       %kwargs.12 : py.Value = py.mkKwargs
       %call.7 : py.Value = py.call(%print.4, %tuple.13, %kwargs.12) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.6 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.6)
+      %none.3 : py.Value = py.noneLit
+      %str.29 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.29, %none.3) ^propagate.0()
+      %str.30 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.30) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.14 : py.Value):
+      %e.10 : py.Value = py.undef("e")
+      %e.12 : py.Value = py.requireDefined(%e.10, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.12 : py.Value):
-      %e.7 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.7)
-      jump ^unwind.1(%exc.12)
+    clear.1(%exc.15 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.31 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.31, %none.4) ^unwind.1()
+      %str.32 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.32) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.16 : py.Value):
+      %e.13 : py.Value = py.undef("e")
+      %e.15 : py.Value = py.requireDefined(%e.13, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.15)
     next.1():
-      jump ^unwind.1(%exc.11)
-    unwind.1(%exc.13 : py.Value):
+      jump ^unwind.1(%exc.13)
+    unwind.1(%exc.17 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.13)
+      jump ^propagate.0(%exc.17)
     join.1():
       %print.5 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "print") ^propagate.0()
-      %str.15 : py.Value = py.strLit("N.__hash__ is A.__hash__:")
+      %str.33 : py.Value = py.strLit("N.__hash__ is A.__hash__:")
       %N.2 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "N") ^propagate.0()
       %__hash__.1 : py.Value = py.attr(%N.2, "__hash__") ^propagate.0()
       %A.3 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "A") ^propagate.0()
       %__hash__.2 : py.Value = py.attr(%A.3, "__hash__") ^propagate.0()
       %is.0 : py.Value = py.is(%__hash__.1, %__hash__.2)
-      %tuple.14 : py.Value = py.mkTuple(%str.15, %is.0)
+      %tuple.14 : py.Value = py.mkTuple(%str.33, %is.0)
       %kwargs.13 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%print.5, %tuple.14, %kwargs.13) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.5 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.5)
       ret(%ret.0)
-    propagate.0(%exc.14 : py.Value):
-      %exc.15 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.14)
-      ret(%exc.15)
+    propagate.0(%exc.18 : py.Value):
+      %exc.19 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.18)
+      ret(%exc.19)
   }
   func @|s496_bases_sub_reorder_made_rollback.Reorder.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["type"]]
@@ -415,6 +448,7 @@ module s496_bases_sub_reorder_made_rollback {
       %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s496_bases_sub_reorder_made_rollback")
       %type.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "type") ^propagate.0()
       %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
       %cls.4 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
@@ -447,11 +481,11 @@ module s496_bases_sub_reorder_made_rollback {
       %Reorder.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "Reorder") ^propagate.0()
       %kwargs.3 : py.Value = py.mkKwargs(%str.2, %Reorder.0)
       %N.0 : py.Value = py.call(%__build_class__.0, %tuple.2, %kwargs.3) ^propagate.0()
-      %N.cell.0 : base.Ref(py.Value) = py.globalCell("s496_bases_sub_reorder_made_rollback", "N")
-      %set.2 : base.Unit = base.refSet[py.Value](%N.cell.0, %N.0)
+      %str.3 : py.Value = py.strLit("N")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.3, %N.0) ^propagate.0()
       %ValueError.0 : py.Value = py.loadGlobal("s496_bases_sub_reorder_made_rollback", "ValueError") ^propagate.0()
-      %str.3 : py.Value = py.strLit("C's mro() fails")
-      %tuple.3 : py.Value = py.mkTuple(%str.3)
+      %str.4 : py.Value = py.strLit("C's mro() fails")
+      %tuple.3 : py.Value = py.mkTuple(%str.4)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%ValueError.0, %tuple.3, %kwargs.4) ^propagate.0()
       %exc.0 : py.Value = py.toException(%call.2) ^propagate.0()
@@ -461,8 +495,8 @@ module s496_bases_sub_reorder_made_rollback {
     join.0():
       %cls.8 : py.Value = py.requireDefined(%cls.2, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
       %__name__.1 : py.Value = py.attr(%cls.8, "__name__") ^propagate.0()
-      %str.4 : py.Value = py.strLit("N")
-      %eq.1 : py.Value = py.eq(%__name__.1, %str.4) ^propagate.0()
+      %str.5 : py.Value = py.strLit("N")
+      %eq.1 : py.Value = py.eq(%__name__.1, %str.5) ^propagate.0()
       %cond.2 : base.Bool = py.truthy(%eq.1) ^propagate.0()
       branch(%cond.2) ^then.1() ^else.1()
     then.1():

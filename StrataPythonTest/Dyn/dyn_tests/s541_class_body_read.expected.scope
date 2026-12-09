@@ -1,0 +1,12 @@
+module
+  f: local (assigned, referenced)
+  function f
+    ValueError: global implicit (referenced)
+    C: local (assigned)
+    NameError: global implicit (referenced)
+    e: local (assigned, referenced)
+    print: global implicit (referenced)
+    repr: global implicit (referenced)
+    class f.<locals>.C
+      y: local (assigned)
+      undefined_name: global implicit (referenced)

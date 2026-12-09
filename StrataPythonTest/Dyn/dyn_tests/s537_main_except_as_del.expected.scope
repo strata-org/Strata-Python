@@ -1,0 +1,9 @@
+module
+  main: local (assigned, referenced)
+  e: global explicit (declared_global)
+  print: global implicit (referenced)
+  function main
+    e: global explicit (assigned, declared_global)
+    int: global implicit (referenced)
+    ValueError: global implicit (referenced)
+    NameError: global implicit (referenced)

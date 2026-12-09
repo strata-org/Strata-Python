@@ -28,8 +28,9 @@ scenario that the script's first line names says.
   writing far more on its standard error than a message quotes; a verified tree that differs from
   the admitted tree; a task model and a generated module that PySpec warns about; a generated module
   that PySpec can't read (a decorator that no model defines), with PySpec's text as the stage's detail; a
-  generated module that imports a module of the clause forms; a task model with a ghost; a read
-  function of the manifest without a clause form.
+  generated module that imports a module of the clause forms; a task model with a ghost; a task
+  model with an extern type from the script's module, `__main__`; a read function of the manifest
+  without a clause form.
 - The bytecode prefix: the command can't write a `.pyc` under it, even when the manifest's argv
   sets another one, and a `.pyc` beside a source on the import path doesn't run.
 - The working folder: a `.pyc` in the working folder of the command, or of PySpec's interpreter
@@ -344,7 +345,8 @@ the interpreter py isn't an executable file in an absolute folder of PATH -/
   expect "no use-rules" (summary r) "no-verdict runtime-invalid runtime"
   expectWhy "no use-rules" r "the manifest has no trusted entry 'use-rules'"
 
--- Models that PySpec warns about, and a task model with a ghost: no verdict, by the model's origin.
+-- Models that PySpec warns about, a task model with a ghost, and a task model with an extern type
+-- from the script's module: no verdict, by the model's origin.
 #eval show IO Unit from withAbsPython fun python => IO.FS.withTempDir fun dir => do
   let task ← IO.FS.readFile demoTaskPath
   let warned := runtimeFiles (task ++ "\n" ++ warnModel) (generated)
@@ -362,6 +364,13 @@ the interpreter py isn't an executable file in an absolute folder of PATH -/
   let r ← runScript python runtimes plainScript
   expect "ghost" (summary r) "no-verdict runtime-invalid runtime"
   expectWhy "ghost" r "declares or names the ghost"
+  -- PySpec finds no model of `__main__` in the models' folder, so no model's body names the
+  -- script's module.
+  let fromMain := runtimeFiles (task ++ "\nfrom __main__ import U\n") (generated)
+  let runtimes ← writeRuntime (dir / "d") fromMain (manifestOf "test/1" fromMain)
+  let r ← runScript python runtimes plainScript
+  expect "extern from __main__" (summary r) "no-verdict runtime-invalid runtime"
+  expectWhy "extern from __main__" r "PySpec can't read the model of 'demo_task'"
 
 /-- The report of run `r`, with fixed values for what the run doesn't give. -/
 private meta def reportOf (r : Run) : String :=

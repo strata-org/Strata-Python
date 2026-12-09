@@ -1,0 +1,4 @@
+module
+  ValueError: global implicit (referenced)
+  __spec__: local (assigned)
+  print: global implicit (referenced)

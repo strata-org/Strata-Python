@@ -39,8 +39,9 @@ A result with a diagnostic is a failure.
   `args` (a tuple) and `kwargs` (a dict).
 * Names are classified by `PyScope.analyze`.  A function's locals are machine cells declared in
   its entry block, or cell objects for the ones that a closure captures.  A module global is the
-  cell `py.globalCell m x`, and a read of it is `py.loadGlobal m x`, which falls back to the
-  builtin `x` at run time.
+  entry `x` of the module's namespace dict, `py.moduleDict m`: a write is `py.setItem` on it, `del`
+  is `py.delItem`, and a read is `py.loadGlobal m x`, which falls back to the builtin `x` at run
+  time.
 * Every instruction carries the source range of the Python node it lowers.
 * A construct outside the supported subset is a diagnostic at its range.  A rejected
   expression is `py.unsupported`, a rejected statement emits nothing, and a rejected
@@ -568,8 +569,8 @@ def writeName (name : String) (v : ValId) (range : SourceRange) : TransM Unit :=
   | .unresolved => reject "unresolved local" range
 
 /-- `del name` at `range`: raise as a read does, but without the builtins fallback, then
-unassign the name.  In a class body, delete it from the namespace, any failure raising
-`NameError`. -/
+unassign the name.  For a global, or in a class body, delete it from the module's dict or the
+namespace, as CPython's `DELETE_GLOBAL` or `DELETE_NAME` does. -/
 def deleteName (name : String) (range : SourceRange) : TransM Unit := do
   let name ← mangled name
   let undef := do
@@ -581,48 +582,60 @@ def deleteName (name : String) (range : SourceRange) : TransM Unit := do
   | .global =>
     if ← unmodelled name then reject s!"module attribute {name}" range
     else
-      let m := (← read).module
-      discard <| build (requireGlobal m name)
-      discard <| build (writeGlobal m name (← undef))
+      -- CPython deletes a global with `DELETE_GLOBAL` in a function or a class body, and at
+      -- module level when a `global` statement anywhere in the module names it.
+      let sc ← curScope
+      let deleteGlobal :=
+        sc.kind != .module || (sc.symbol? name).map (·.scope) == some .globalExplicit
+      delKey (← build (moduleDict (← read).module)) name undef deleteGlobal
   | .free c | .nsFree _ c =>
     discard <| readFree c name
     discard <| build (clearSlot c name)
-  | .nsName ns =>
-    -- As CPython's `DELETE_NAME`, any failure of `del ns[name]` raises `NameError`.
+  | .nsName ns => delKey ns name undef false
+  | .unresolved => reject "unresolved local" range
+where
+  /-- `del ns[name]`.  As CPython's `DELETE_NAME`, any failure raises `NameError`; as its
+  `DELETE_GLOBAL` (`onlyKeyError`), only a `KeyError` does, and any other exception propagates.
+  The `KeyError` class is read as `builtins.KeyError`, which the semantics never rebinds. -/
+  delKey (ns : ValId) (name : String) (undef : TransM ValId) (onlyKeyError : Bool) :
+      TransM Unit := do
     let key ← build (strLit name)
     let failed ← build (freshLabel [Py.Value] "undefined")
     let done ← build (freshLabel [] "deleted")
     discard <| build (withHandler failed (emitActing (.str .base "del") Py.delItem.ref #[ns, key]))
     jump done.goto
-    discard <| build (startBlockWith failed (.str .base "exc"))
+    let exc ← build (startBlockWith failed (.str .base "exc"))
+    if onlyKeyError then
+      let m ← build (emitConst (.str .base "m") (.str "builtins"))
+      let n ← build (emitConst (.str .base "n") (.str "KeyError"))
+      let cls ← build (emitFailing (.str .base "KeyError") Py.qualifiedRef.ref #[m, n])
+      let missing ← build (freshLabel [] "missing")
+      let raised ← build (freshLabel [] "raised")
+      branch (← build (excMatch exc.id cls)) missing.goto raised.goto
+      build (startBlock raised)
+      build (PyBuild.jump (← build (raiseTo exc.id)))
+      build (startBlock missing)
     discard <| requireDefined (← undef) name "NameError" s!"name '{name}' is not defined"
     build unreachable
     build (startBlock done)
-  | .unresolved => reject "unresolved local" range
 
 /-- `SETUP_ANNOTATIONS`: `__annotations__ = {}`, unless the class namespace or the module's
-globals already have one.  Like CPython, it ignores how the scope binds the name. -/
+dict already has one.  Like CPython, it ignores how the scope binds the name. -/
 def setupAnnotations : TransM Unit := do
-  let ns? := (← read).classNs
-  let v ← match ns? with
-    | some ns => do
-      let key ← build (strLit "__annotations__")
-      let n ← build (emitConst (.str .base "n") (.str "__annotations__"))
-      let miss ← build (emitTotal (stem "__annotations__") Py.undef.ref #[n])
-      build (emitFailing (stem "__annotations__") Py.getOptionalItem.ref #[ns, key, miss])
-    | none => do
-      let cell ← build (globalCell (← read).module "__annotations__")
-      build (readCell cell (stem "__annotations__"))
+  let ns ← match (← read).classNs with
+    | some ns => pure ns
+    | none => build (moduleDict (← read).module)
+  let key ← build (strLit "__annotations__")
+  let n ← build (emitConst (.str .base "n") (.str "__annotations__"))
+  let miss ← build (emitTotal (stem "__annotations__") Py.undef.ref #[n])
+  let v ← build (emitFailing (stem "__annotations__") Py.getOptionalItem.ref #[ns, key, miss])
   let found ← build (freshLabel [] "annotated")
   let make ← build (freshLabel [] "annotations")
   branch (← build (emitTest (.str .base "found") Py.isDefined.ref #[v])) found.goto make.goto
   build (startBlock make)
   let d ← build (emitFailing (.str .base "dict") Py.mkDict.ref #[])
-  match ns? with
-  | some ns =>
-    let key ← build (strLit "__annotations__")
-    discard <| build (emitActing (.str .base "store") Py.setItem.ref #[ns, key, d])
-  | none => discard <| build (writeGlobal (← read).module "__annotations__" d)
+  let key ← build (strLit "__annotations__")
+  discard <| build (emitActing (.str .base "store") Py.setItem.ref #[ns, key, d])
   jump found.goto
   build (startBlock found)
 
@@ -2344,13 +2357,12 @@ def importAlias (a : alias SourceRange) : TransM Unit := do
   writeName imp.name v a.ann
 
 /-- Unbind `name`, bound at `range`, as leaving `except … as name` does with `name = None`,
-then `del name`, which can't fail there.  That leaves the name's slot unassigned (`clearSlot`), and
-a global holding `undef`.  In a class namespace, it stores `None`, then deletes the key, as
-CPython's `STORE_NAME` and `DELETE_NAME` do. -/
+then `del name`.  That leaves the name's slot unassigned (`clearSlot`).  For a global, or in a class
+namespace, it stores `None`, then deletes the key, as CPython's `STORE_NAME` and `DELETE_NAME` do. -/
 def unbindName (name : String) (range : SourceRange) : TransM Unit := do
   let m ← mangled name
   match ← place m with
-  | .nsName _ =>
+  | .global | .nsName _ =>
     writeName name (← build noneLit) range
     deleteName name range
   | .cell c | .free c | .nsFree _ c => discard <| build (clearSlot c m)
@@ -2931,6 +2943,14 @@ def runBody (ctx : Ctx) (st : TState) (range : SourceRange) (act : TransM Unit) 
 function's precondition holds, after its arguments are bound (F1, §5.4). -/
 def startBody : TransM Unit := build Emit.startBody
 
+/-- Get the module's namespace dict at the start of a function or class body whose scope `sc`
+writes a global, a name that it declares `global` and assigns, deletes or imports, so that its
+global writes share it. -/
+def recordGlobals (sc : PyScope.Scope) : TransM Unit := do
+  if sc.symbols.any fun sym =>
+      sym.scope == .globalExplicit && (sym.uses.assigned || sym.uses.imported) then
+    build (recordModuleDict (← read).module)
+
 /-- The `py.loops` attribute of `fn`: the head and `done` of each loop recorded in `st` whose head
 is a block of `fn`.  A loop whose head the builder dropped, such as one in an `except` clause of
 a `try` whose body cannot raise, is not in `fn`, so it has no record. -/
@@ -2993,6 +3013,7 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
         match job.args with
         | none =>
           startBody
+          recordGlobals sc
           let ns ← build (emitFailing (.str .base "ns") Py.getItem.ref #[args, ← build (intLit 0)])
           let annotated := findAnn job.body
           withReader ({ · with classNs := some ns, classAnnotations := annotated }) do
@@ -3023,6 +3044,7 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
               discard <| build (declareLocal sym.name (slotKind sc captured sym.name))
           prologue (params a) dfl args kwargs
           startBody
+          recordGlobals sc
           withReader ({ · with binding := some (params a, dfl, args, kwargs) })
             (transStmts job.body)
   let attrs := match job.classParts with
@@ -3133,6 +3155,7 @@ def translate (moduleName : String) (stmts : Array (stmt SourceRange)) (facts : 
   let (body, st) := builtFunc bodyName #[] range fun _ =>
     runBody ctx st range do
       startBody
+      build (recordModuleDict moduleName)
       writeName "__name__" (← build (strLit moduleName)) .none
       if findAnn stmts then setupAnnotations
       match docstring? stmts, stmts[0]? with

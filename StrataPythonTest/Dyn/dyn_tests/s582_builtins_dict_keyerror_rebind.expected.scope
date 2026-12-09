@@ -1,0 +1,11 @@
+module
+  import builtins: module builtins
+  builtins: local (imported, referenced)
+  ValueError: global implicit (referenced)
+  f: local (assigned, referenced)
+  missing: global explicit (declared_global)
+  NameError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    missing: global explicit (assigned, declared_global)

@@ -1,0 +1,11 @@
+--- stdout 41
+NameError: name 'missing' is not defined
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+builtins = <module object>
+f = <function object>
+--- teardown after 41

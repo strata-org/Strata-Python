@@ -70,25 +70,29 @@ module servicelib.GhostOld {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("servicelib.GhostOld")
       %str.0 : py.Value = py.strLit("servicelib.GhostOld")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.GhostOld", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %__name__.key.0 : py.Value = py.strLit("__name__")
+      %set.0 : base.Unit = py.setItem(%globals.0, %__name__.key.0, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %clo.0 : py.Value = py.mkClosure[[]](@servicelib.GhostOld.acquire, "acquire", "servicelib.GhostOld")
-      %acquire.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.GhostOld", "acquire")
-      %set.2 : base.Unit = base.refSet[py.Value](%acquire.cell.0, %clo.0)
+      %acquire.key.0 : py.Value = py.strLit("acquire")
+      %set.2 : base.Unit = py.setItem(%globals.0, %acquire.key.0, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@servicelib.GhostOld.alloc_count, "alloc_count", "servicelib.GhostOld")
-      %alloc_count.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.GhostOld", "alloc_count")
-      %set.3 : base.Unit = base.refSet[py.Value](%alloc_count.cell.0, %clo.1)
+      %alloc_count.key.0 : py.Value = py.strLit("alloc_count")
+      %set.3 : base.Unit = py.setItem(%globals.0, %alloc_count.key.0, %clo.1) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@servicelib.GhostOld.exists, "exists", "servicelib.GhostOld")
-      %exists.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.GhostOld", "exists")
-      %set.4 : base.Unit = base.refSet[py.Value](%exists.cell.0, %clo.2)
+      %exists.key.0 : py.Value = py.strLit("exists")
+      %set.4 : base.Unit = py.setItem(%globals.0, %exists.key.0, %clo.2) ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@servicelib.GhostOld.__getattr__, "__getattr__", "servicelib.GhostOld")
-      %__getattr__.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.GhostOld", "__getattr__")
-      %set.5 : base.Unit = base.refSet[py.Value](%__getattr__.cell.0, %clo.3)
+      %__getattr__.key.0 : py.Value = py.strLit("__getattr__")
+      %set.5 : base.Unit = py.setItem(%globals.0, %__getattr__.key.0, %clo.3) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
   extern func @servicelib.GhostOld.acquire(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value)
     requires "arguments bind to 'acquire'" {

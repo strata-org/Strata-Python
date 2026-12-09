@@ -178,8 +178,9 @@ def bodyFn (name b : String) : String := s!"  func {name}() -> base.Except(py.Va
 function `code`, as the translation of `def` does. -/
 def bindLines (g code : String) (k : Nat) : String :=
   s!"      %ac.{k} : py.Value = py.mkClosure[[]](@|{ModelModules.adapters}.{code}|, \"{g}\", \"{ModelModules.adapters}\")
-      %ag.{k} : base.Ref(py.Value) = py.globalCell(\"{ModelModules.adapters}\", \"{g}\")
-      %au.{k} : base.Unit = base.refSet[py.Value](%ag.{k}, %ac.{k})
+      %agd.{k} : py.Value = py.moduleDict(\"{ModelModules.adapters}\")
+      %ags.{k} : py.Value = py.strLit(\"{g}\")
+      %au.{k} : base.Unit = py.setItem(%agd.{k}, %ags.{k}, %ac.{k}) ^err.0()
 "
 
 /-- The body of the adapters' module that binds each global of `binds` to its function, then
@@ -331,8 +332,9 @@ def callClient : String := "      %m.0 : py.Value = py.importModule(\"boto3\") ^
 /-- info: ('s3',) -/
 #guard_msgs in
 #eval run (prog adapters "      %n.0 : py.Value = py.noneLit
-      %g.0 : base.Ref(py.Value) = py.globalCell(\"<model adapters>\", \"ad_client\")
-      %u.0 : base.Unit = base.refSet[py.Value](%g.0, %n.0)
+      %gd.0 : py.Value = py.moduleDict(\"<model adapters>\")
+      %gs.0 : py.Value = py.strLit(\"ad_client\")
+      %u.0 : base.Unit = py.setItem(%gd.0, %gs.0, %n.0) ^err.0()
       %m.0 : py.Value = py.importModule(\"boto3\") ^err.0()
       %c.0 : py.Value = py.attr(%m.0, \"client\") ^err.0()
       %s.0 : py.Value = py.strLit(\"s3\")
@@ -391,6 +393,27 @@ def callClient : String := "      %m.0 : py.Value = py.importModule(\"boto3\") ^
 /-- info: --- refused model modules: after its body, the adapters' module doesn't bind ad_client to its function ad_client -/
 #guard_msgs in
 #eval run (prog adapters callClient (adaptersBodyFn [("ad_Config", "ad_Config")]))
+
+-- A body that binds both adapters, then writes a key that is not an exact `str` to the module's
+-- dict, or leaves an adapter's name `undef`.
+/-- info: --- refused model modules: after its body, the adapters' module's dict holds or has held a key that is not an exact str -/
+#guard_msgs in
+#eval run (prog adapters callClient (bodyFn "@|<model adapters>.<module>|"
+  (bindLines "ad_client" "ad_client" 0 ++ bindLines "ad_Config" "ad_Config" 1 ++
+    "      %kd.0 : py.Value = py.moduleDict(\"<model adapters>\")
+      %ki.0 : py.Value = py.intLit(7)
+      %ku.0 : base.Unit = py.setItem(%kd.0, %ki.0, %ki.0) ^err.0()
+      %v.0 : py.Value = py.noneLit")))
+
+/-- info: --- refused model modules: after its body, the adapters' module doesn't bind ad_client to its function ad_client -/
+#guard_msgs in
+#eval run (prog adapters callClient (bodyFn "@|<model adapters>.<module>|"
+  (bindLines "ad_client" "ad_client" 0 ++ bindLines "ad_Config" "ad_Config" 1 ++
+    "      %kd.0 : py.Value = py.moduleDict(\"<model adapters>\")
+      %ks.0 : py.Value = py.strLit(\"ad_client\")
+      %kv.0 : py.Value = py.undef(\"ad_client\")
+      %ku.0 : base.Unit = py.setItem(%kd.0, %ks.0, %kv.0) ^err.0()
+      %v.0 : py.Value = py.noneLit")))
 
 -- The start refuses model modules that the check refuses.
 /-- info: --- refused model modules: the model modules are not sorted by name, or a module is listed twice -/
@@ -451,11 +474,11 @@ def typingBody : String := "      %m.0 : py.Value = py.importModule(\"typing\") 
       IO.println ((o.read? Value).map DynRun.showV |>.getD "no value")
 
 -- A module of the table below a made package is its attribute only when an import made it: with
--- no model module, a translated module's cell of `dataclasses.demo` leaves `dataclasses.demo` a gap,
--- as before model modules; without the cell, `AttributeError`, as CPython.
+-- no model module, a translated module `dataclasses.demo`, which `py.moduleDict` adds to the table,
+-- leaves `dataclasses.demo` a gap; without it, `AttributeError`, as CPython.
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "the attribute dataclasses.demo is not modelled yet" -/
 #guard_msgs in
-#eval run (prog [] "      %g.0 : base.Ref(py.Value) = py.globalCell(\"dataclasses.demo\", \"x\")
+#eval run (prog [] "      %g.0 : py.Value = py.moduleDict(\"dataclasses.demo\")
       %m.0 : py.Value = py.importModule(\"dataclasses\") ^err.0()
       %v.0 : py.Value = py.attr(%m.0, \"demo\") ^err.0()") {}
 
@@ -467,7 +490,7 @@ def typingBody : String := "      %m.0 : py.Value = py.importModule(\"typing\") 
 -- The same with model modules: a translated `botocore.exceptions` is no attribute of `botocore`.
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "the attribute botocore.exceptions is not modelled yet" -/
 #guard_msgs in
-#eval run (prog adapters "      %g.0 : base.Ref(py.Value) = py.globalCell(\"botocore.exceptions\", \"x\")
+#eval run (prog adapters "      %g.0 : py.Value = py.moduleDict(\"botocore.exceptions\")
       %b.0 : py.Value = py.importModule(\"botocore\") ^err.0()
       %v.0 : py.Value = py.attr(%b.0, \"exceptions\") ^err.0()")
 
@@ -554,8 +577,9 @@ boto3 = <module object>
 -/
 #guard_msgs in
 #eval trace (bodyProg adapters none "      %m.0 : py.Value = py.importModule(\"boto3\") ^err.0()
-      %g.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"boto3\")
-      %u.0 : base.Unit = base.refSet[py.Value](%g.0, %m.0)
+      %gd.0 : py.Value = py.moduleDict(\"m\")
+      %gs.0 : py.Value = py.strLit(\"boto3\")
+      %u.0 : base.Unit = py.setItem(%gd.0, %gs.0, %m.0) ^err.0()
       %v.0 : py.Value = py.noneLit")
 
 -- The trace can't print a global that holds a model attribute as CPython's prints the SDK's
@@ -569,8 +593,9 @@ ok
 -/
 #guard_msgs in
 #eval trace (bodyProg adapters none "      %c.0 : py.Value = py.importFrom(\"boto3\", \"client\") ^err.0()
-      %g.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"client\")
-      %u.0 : base.Unit = base.refSet[py.Value](%g.0, %c.0)
+      %gd.0 : py.Value = py.moduleDict(\"m\")
+      %gs.0 : py.Value = py.strLit(\"client\")
+      %u.0 : base.Unit = py.setItem(%gd.0, %gs.0, %c.0) ^err.0()
       %v.0 : py.Value = py.noneLit")
 
 /-- A body of the adapters' module that binds its adapters and its global `region`, and prints
@@ -578,8 +603,9 @@ ok
 def adaptersSetup : String :=
   bindLines "ad_client" "ad_client" 0 ++ bindLines "ad_Config" "ad_Config" 1 ++
   "      %rg.0 : py.Value = py.strLit(\"eu-west-1\")
-      %rc.0 : base.Ref(py.Value) = py.globalCell(\"<model adapters>\", \"region\")
-      %ru.0 : base.Unit = base.refSet[py.Value](%rc.0, %rg.0)
+      %rcd.0 : py.Value = py.moduleDict(\"<model adapters>\")
+      %rcs.0 : py.Value = py.strLit(\"region\")
+      %ru.0 : base.Unit = py.setItem(%rcd.0, %rcs.0, %rg.0) ^err.0()
 " ++ printLines ModelModules.adapters "adapters"
 
 -- The adapters' module's body runs before the program, but what it prints is no output of the

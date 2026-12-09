@@ -1,0 +1,11 @@
+--- stdout 4
+1
+2
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'
+x = 2

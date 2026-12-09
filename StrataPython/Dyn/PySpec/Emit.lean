@@ -132,7 +132,7 @@ def CExpr.isValue : CExpr → Bool
   | _ => true
 
 /-- The class `c`, read when the clause runs: `py.stdClass`, or a model class from its module's
-global cell, a nested one through its outer classes (§12.3, *Class identity*). -/
+dict, a nested one through its outer classes (§12.3, *Class identity*). -/
 def classValue (c : ClassRef) : EM ValId := do
   match c with
   | .std m n => liftPy (emitTotal (nm "cls") Py.stdClass.ref #[← strC m, ← strC n])

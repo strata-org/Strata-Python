@@ -1,0 +1,122 @@
+module s532_del_global_reads_builtin {
+  func @|s532_del_global_reads_builtin.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s532_del_global_reads_builtin")
+      %str.0 : py.Value = py.strLit("s532_del_global_reads_builtin")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s532_del_global_reads_builtin.next, "next", "s532_del_global_reads_builtin")
+      %str.3 : py.Value = py.strLit("next")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@s532_del_global_reads_builtin.main, "main", "s532_del_global_reads_builtin")
+      %str.4 : py.Value = py.strLit("main")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
+      %str.5 : py.Value = py.strLit("next")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.5) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.0 : py.Value):
+      %next.0 : py.Value = py.undef("next")
+      %next.1 : py.Value = py.requireDefined(%next.0, "next", "NameError", "name 'next' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      %print.0 : py.Value = py.loadGlobal("s532_del_global_reads_builtin", "print") ^propagate.0()
+      %main.0 : py.Value = py.loadGlobal("s532_del_global_reads_builtin", "main") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%main.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%call.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+  func @s532_del_global_reads_builtin.next(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %it.0 : py.Value = py.undef("it")
+      %it.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%it.0)
+      %it.1 : py.Value = py.undef("it")
+      %defaults.0 : py.Value = py.mkTuple(%it.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "next", 0, 1, false, false, "it") ^propagate.0()
+      %it.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%int.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s532_del_global_reads_builtin.main(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %it.0 : py.Value = py.undef("it")
+      %it.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%it.0)
+      %r.0 : py.Value = py.undef("r")
+      %r.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%r.0)
+      %_.0 : py.Value = py.undef("_")
+      %_.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%_.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "main", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %iter.0 : py.Value = py.loadGlobal("s532_del_global_reads_builtin", "iter") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %int.1 : py.Value = py.intLit(2)
+      %int.2 : py.Value = py.intLit(3)
+      %list.0 : py.Value = py.mkList(%int.0, %int.1, %int.2)
+      %tuple.0 : py.Value = py.mkTuple(%list.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%iter.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %range.0 : py.Value = py.loadGlobal("s532_del_global_reads_builtin", "range") ^propagate.0()
+      %int.3 : py.Value = py.intLit(2)
+      %tuple.1 : py.Value = py.mkTuple(%int.3)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%range.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %_.1 : py.Value = py.undef("_")
+      %_.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%_.1)
+      %list.1 : py.Value = py.listComp(%call.1) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %next.0 : py.Value = py.loadGlobal("s532_del_global_reads_builtin", "next") ^propagate.2()
+              %it.2 : py.Value = py.requireDefined(%call.0, "it", "UnboundLocalError", "cannot access local variable 'it' where it is not associated with a value") ^propagate.2()
+              %tuple.2 : py.Value = py.mkTuple(%it.2)
+              %kwargs.3 : py.Value = py.mkKwargs
+              %call.2 : py.Value = py.call(%next.0, %tuple.2, %kwargs.3) ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.2)
+              ret(%ok.0)
+            propagate.2(%exc.0 : py.Value):
+              %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%exc.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.2 : py.Value):
+          %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+          ret(%exc.3)
+      }
+      %r.2 : py.Value = py.requireDefined(%list.1, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %list.2 : py.Value = py.loadGlobal("s532_del_global_reads_builtin", "list") ^propagate.0()
+      %it.4 : py.Value = py.requireDefined(%call.0, "it", "UnboundLocalError", "cannot access local variable 'it' where it is not associated with a value") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%it.4)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%list.2, %tuple.3, %kwargs.4) ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%r.2, %call.3)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%tuple.4)
+      ret(%ret.0)
+    propagate.0(%exc.4 : py.Value):
+      %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+      ret(%exc.5)
+  }
+}
+

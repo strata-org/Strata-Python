@@ -263,25 +263,29 @@ where
         | _ => []
       | some _ => []
 
-/-- The `Value` at location `l` of `heap`, if it holds one. -/
-def readValue (heap : Heap PySem.model.at) (l : Nat) : Option Value :=
-  heap.cell l PySem.T.py.Value (fun hl ht => some (heap.valueAt hl ht : Value)) (fun _ => none)
-
-/-- The lines of the globals section: every global of `module` but the dunder names, and
-`__name__`, `__doc__` and `__annotations__` if set, sorted by name.  A global that can't be
-rendered ends the section with its gap's line, after the globals before it. -/
-def globalLines (w : World Run) (heap : Heap PySem.model.at) (module : String) : List String :=
+/-- The lines of the globals section: every entry of the namespace dict of `module` but the dunder
+names, and `__name__`, `__doc__` and `__annotations__` if set, sorted by name, an `undef` value
+skipped.  A global that can't be rendered ends the section with its gap's line, after the globals
+before it; a key that is not an exact `str`, which only an IR program can store, gives a gap line. -/
+def globalLines (w : World Run) (module : String) : List String :=
   match w.modules.map[module]? with
-  | none => []
-  | some e => go (e.cells.toList.filter fun (n, _) =>
-    !(n.startsWith "__" && n.endsWith "__") || n == "__name__" || n == "__doc__" ||
-      n == "__annotations__")
+  | some { dict := some d, .. } => match w.store.get? d with
+    | some { payload := .dict t, .. } =>
+      let named := t.live.toList.filterMap fun (en, v) => match en.key with
+        | .str s => some (s.s, v)
+        | _ => none
+      if named.length != t.live.size then ["--- gap a global whose name is not an exact str"]
+      else go ((named.filter fun (n, _) =>
+          !(n.startsWith "__" && n.endsWith "__") || n == "__name__" || n == "__doc__" ||
+            n == "__annotations__").toArray.qsort (fun a b => a.1 < b.1)).toList
+    | _ => ["--- gap a module's dict that is not a dict"]
+  | _ => []
 where
-  go : List (String × Ref Run Value) → List String
+  go : List (String × Value) → List String
     | [] => []
-    | (n, r) :: rest => match readValue heap r.loc with
-      | some (.undef _) | none => go rest
-      | some v => match render w v with
+    | (n, v) :: rest => match v with
+      | .undef _ => go rest
+      | v => match render w v with
         | .ok s =>
           -- A line break would let the text forge a section's header, such as a gap's.
           if s.contains '\n' then ["--- gap a render with a line break"]
@@ -313,7 +317,7 @@ def bodySections (module : String) (o : Outcome PySem.model) : List String × Bo
   match o.result with
   | .fault f => (stdout ++ [faultLine f], false)
   | .ok _ =>
-    let globals := "--- globals" :: globalLines o.snapshot.world o.snapshot.heap module
+    let globals := "--- globals" :: globalLines o.snapshot.world module
     let gapped := globals.getLast?.any (·.startsWith "--- gap ")
     match o.read? (Except Value Value) with
     | some (.ok _) => (stdout ++ ["--- outcome", "ok"] ++ globals, gapped)
@@ -338,15 +342,38 @@ def resultSection (name : Name) (o : Outcome PySem.model) : List String :=
       | .error msg => [head, s!"--- gap {msg}"]
     | none => [head, "--- fault a result that is not an Except"]
 
+/-- The entry `name` of the namespace dict of the translated module `module` in `w`, as
+`Prim.moduleGlobal` reads it, or `none`: also when the dict holds or has held a key that is not an
+exact `str` (its `strKeys` flag is false, and a deletion doesn't set it back), so that a reader fails closed, and when the entry is `undef`. -/
+def World.moduleGlobal? (w : World Run) (module name : String) :
+    Option Value := do
+  let { dict := some d, .. } ← w.modules.map[module]? | none
+  let { payload := .dict t, .. } ← w.store.get? d | none
+  unless t.strKeys do none
+  match t.strEntry? name with
+  | some (.undef _) => none
+  | v => v
+
+/-- Whether every key written to the namespace dict of the translated module `module` in `w`, if it
+has one, since the dict was made or cleared, is an exact `str` (its `strKeys` flag, which a deletion
+doesn't set back). -/
+def World.moduleStrKeys (w : World Run) (module : String) : Bool :=
+  match w.modules.map[module]?.bind (·.dict) with
+  | none => true
+  | some d =>
+    match w.store.get? d with
+    | some { payload := .dict t, .. } => t.strKeys
+    | _ => false
+
 /-- The first adapter of `rm`, of an attribute or of a method (`RunModels.adapters`), whose name
 the adapters' module, in the snapshot `s`, doesn't bind to a function object of its function of
-that name (`isAdapterObj`): a later assignment of the name, a decorator, or a `del`. -/
+that name (`isAdapterObj`): a later assignment of the name, a decorator, a `del`, or an `undef`
+entry. -/
 def unboundAdapter? (lm : LModule PySem.model.at) (rm : StrataPython.Dyn.RunModels)
     (s : Snapshot PySem.model.at) : Option String :=
   rm.adapters.find? fun f =>
     let bound := do
-      let r ← s.world.modules.cell? StrataPython.Dyn.ModelModules.adapters f
-      let .obj id ← readValue s.heap r.loc | none
+      let .obj id ← s.world.moduleGlobal? StrataPython.Dyn.ModelModules.adapters f | none
       s.world.store.get? id
     !bound.any (isAdapterObj (adapterIndex lm) f)
 
@@ -363,6 +390,8 @@ of the program: the snapshot holds none. These run no program:
   keeps for its model classes' modules (`reservedModule?`);
 * an entry of the adapters' module;
 * a body of the adapters' module that raises or faults;
+* a body of the adapters' module after which that module's dict holds or has held a key that is
+  not an exact `str`;
 * a body of the adapters' module after which that module binds an adapter's name to anything but
   a function object of its function of that name, which a call of the attribute calls. -/
 def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.RunModels)
@@ -397,10 +426,14 @@ def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.R
       | .ok _ => match o.read? (Except Value Value) with
         | some (.ok _) =>
           let s := o.snapshot
-          match unboundAdapter? lm rm s with
-          | some f => .error s!"--- refused model modules: after its body, the adapters' module \
-              doesn't bind {f} to its function {f}"
-          | none => .ok { s with world := { s.world with out := {} } }
+          if !s.world.moduleStrKeys StrataPython.Dyn.ModelModules.adapters then
+            .error "--- refused model modules: after its body, the adapters' module's dict holds or \
+              has held a key that is not an exact str"
+          else
+            match unboundAdapter? lm rm s with
+            | some f => .error s!"--- refused model modules: after its body, the adapters' module \
+                doesn't bind {f} to its function {f}"
+            | none => .ok { s with world := { s.world with out := {} } }
         | _ => .error "--- refused model modules: the body of the adapters' module raised"
 
 /-- **Run the body `body` of the translated module `prog`, whose module is `module`, then each

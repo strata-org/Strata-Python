@@ -16,10 +16,9 @@ With no model module, every call of a built-in reads as the call of the table be
 modules, at every continuation (`callBuiltinRun_read_empty`); this is the erasure for each call,
 not a statement about whole runs.
 
-* The module table's two writers keep the run's model table (`Modules.withCell_models`,
-  `Modules.addNew_models`, in `WorldProps.lean`); with the walk in `TableCert.lean`, by which no
-  operation makes a module table otherwise, every state of a run holds the model table of its start
-  (`modelStart`).
+* The module table's one writer keeps the run's model table (`Modules.addNew_models`, in
+  `WorldProps.lean`); with the walk in `TableCert.lean`, by which no operation makes a module table
+  otherwise, every state of a run holds the model table of its start (`modelStart`).
 * `Assembly.implsWith_empty`: with no model module, the run's bodies are `Assembly.impls`.
 * `callBuiltinRun_hook`, `callBuiltinRun_of_not_hook`: the call of an import hook reads the world's
   model table, an update that keeps the world, then calls with `Assembly.implsWith` it; every

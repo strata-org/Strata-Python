@@ -3,19 +3,23 @@ module m_set_constants_rejected {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("m_set_constants_rejected")
       %str.0 : py.Value = py.strLit("m_set_constants_rejected")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("m_set_constants_rejected", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("m_set_constants_rejected", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
-      %str.1 : py.Value = py.strLit("a set display that CPython folds into a constant")
-      %unsupported.0 : py.Value = py.unsupported(%str.1)
-      %a.cell.0 : base.Ref(py.Value) = py.globalCell("m_set_constants_rejected", "a")
-      %set.2 : base.Unit = base.refSet[py.Value](%a.cell.0, %unsupported.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %str.3 : py.Value = py.strLit("a set display that CPython folds into a constant")
+      %unsupported.0 : py.Value = py.unsupported(%str.3)
+      %str.4 : py.Value = py.strLit("a")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %unsupported.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
 }
 

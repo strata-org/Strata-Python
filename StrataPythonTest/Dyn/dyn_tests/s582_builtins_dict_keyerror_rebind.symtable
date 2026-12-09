@@ -1,0 +1,11 @@
+module top
+  NameError: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  builtins: local (imported, referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  missing: global explicit (declared_global)
+  print: global implicit (referenced)
+  function f
+    missing: global explicit (assigned, declared_global)
+qualnames: f

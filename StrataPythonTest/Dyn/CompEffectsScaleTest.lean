@@ -34,12 +34,16 @@ private def moduleWith (body : String) : String :=
   "module m {
   func @|m.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
+      %d.0 : py.Value = py.moduleDict(\"m\")
       %clo.0 : py.Value = py.mkClosure[[]](@m.main, \"main\", \"m\")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"main\")
-      %set.0 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.0)
+      %key.0 : py.Value = py.strLit(\"main\")
+      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %clo.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
   func @m.main(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -104,12 +108,16 @@ private def sources (n : Nat) : String :=
   "module m {
   func @|m.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
+      %d.0 : py.Value = py.moduleDict(\"m\")
       %clo.0 : py.Value = py.mkClosure[[]](@m.main, \"main\", \"m\")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"main\")
-      %set.0 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.0)
+      %key.0 : py.Value = py.strLit(\"main\")
+      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %clo.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
   func @m.main(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

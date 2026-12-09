@@ -30,8 +30,14 @@ value than the bound arguments, an input whose binding of `h` or whose call of `
 the fold's preconditions or the order of the definitions (with the stage's result and a record
 that says so), a continuation in the record other than the stage's, `main` named as a helper, two copies with one root, and a global of the result that no constant names. The last
 cases are refusals of the stage: a helper that returns through a block parameter, a helper with an attribute, a helper
-whose global `main` reads in its contract, a global that no constant names, and a binding or a
-default that names the function or a parameter by a value read from a cell.
+whose global `main` reads in its contract, a global that no constant names, a binding or a
+default that names the function or a parameter by a value read from a cell, a use of the module's
+dict that the check of `GlobalUses.lean` refuses, a helper's global deleted or written twice, a
+helper's or `main`'s global read through the module's dict, a helper stored with another error
+target than `main`, and a use of the result of a helper's store. The last cases are ones that the
+stage accepts: a write of another global between two helpers' definitions, a second lookup of the
+module's dict that the stores of `h`, or of `h` and `g`, use, and a closure of `h` whose name an
+instruction computes. The inlined module's body keeps that lookup and that instruction.
 -/
 
 namespace StrataPython.Dyn.InlineTest
@@ -44,21 +50,22 @@ private def base : String := r#"module u {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("u")
       %str.0 : py.Value = py.strLit("u")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("u", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %__name__.key.0 : py.Value = py.strLit("__name__")
+      %set.0 : base.Unit = py.setItem(%globals.0, %__name__.key.0, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("u", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__doc__.key.0 : py.Value = py.strLit("__doc__")
+      %set.1 : base.Unit = py.setItem(%globals.0, %__doc__.key.0, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@u.h, "h", "u")
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("u", "h")
-      %set.2 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
+      %h.key.0 : py.Value = py.strLit("h")
+      %set.2 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@u.g, "g", "u")
-      %g.cell.0 : base.Ref(py.Value) = py.globalCell("u", "g")
-      %set.3 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.1)
+      %g.key.0 : py.Value = py.strLit("g")
+      %set.3 : base.Unit = py.setItem(%globals.0, %g.key.0, %clo.1) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@u.main, "main", "u")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell("u", "main")
-      %set.4 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.2)
+      %main.key.0 : py.Value = py.strLit("main")
+      %set.4 : base.Unit = py.setItem(%globals.0, %main.key.0, %clo.2) ^propagate.0()
       %main.0 : py.Value = py.loadGlobal("u", "main") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -385,10 +392,10 @@ private def isOp {isig : InsnSig Py.env} (op : InsnRef Py.env isig) (i : Instruc
   | .ok (m, m', r) =>
     let some bodyIn := m.raw.funcs.find? (fun (f : Func Py.env Info) => f.name == uN "<module>")
       | IO.println "no body"
-    let some blk := bodyIn.blocks.find? (fun (b : Block Py.env Info) => b.instrs.any (isOp Base.refSet.ref))
+    let some blk := bodyIn.blocks.find? (fun (b : Block Py.env Info) => b.instrs.any (isOp Py.setItem.ref))
       | IO.println "no block"
     let some (store, pos) := (blk.instrs.zipIdx.filter fun (p : Instruction Py.env Info × Nat) =>
-        isOp Base.refSet.ref p.1).back?
+        isOp Py.setItem.ref p.1).back?
       | IO.println "no store"
     let drop (f : Func Py.env Info) : Func Py.env Info :=
       if f.name != uN "<module>" then f else
@@ -551,7 +558,7 @@ private def hBindingOf : IO (Array ValId × ValId) := do
     verdict mIn forged r
 
 /-- The module body `body` without the helpers' definitions, and those definitions as the record
-keeps them, at their places in `body`: each code pointer of `h` or `g`, its closure, the cell, the
+keeps them, at their places in `body`: each code pointer of `h` or `g`, its closure, the key, the
 store, and the constants that only they use. -/
 private def withoutDefs (body : Func Py.env Info) :
     Func Py.env Info × Array (Splice.Dropped Py.env Info) := Id.run do
@@ -562,9 +569,9 @@ private def withoutDefs (body : Func Py.env Info) :
     | _ => false).map (·.result.id)
   let clos := (all.filter fun i =>
     isOp Py.mkClosure.ref i && (i.args[0]?.map codes.contains).getD false).map (·.result.id)
-  let stores := all.filter fun i => isOp Base.refSet.ref i && (i.args[1]?.map clos.contains).getD false
-  let cells := stores.filterMap (·.args[0]?)
-  let core : Std.HashSet ValId := (codes ++ clos ++ cells ++ stores.map (·.result.id)).foldl (·.insert ·) {}
+  let stores := all.filter fun i => isOp Py.setItem.ref i && (i.args[2]?.map clos.contains).getD false
+  let keys := stores.filterMap (·.args[1]?)
+  let core : Std.HashSet ValId := (codes ++ clos ++ keys ++ stores.map (·.result.id)).foldl (·.insert ·) {}
   let mut usedBy : Std.HashMap ValId Nat := {}
   for i in all do
     if core.contains i.result.id then
@@ -592,8 +599,8 @@ private def withoutDefs (body : Func Py.env Info) :
 /-- info: rejected: the input breaks inline-helper-def: code runs between the definition of main and a helper's -/
 #guard_msgs in #eval do
   let hDef := "      %clo.0 : py.Value = py.mkClosure[[]](@u.h, \"h\", \"u\")\n" ++
-    "      %h.cell.0 : base.Ref(py.Value) = py.globalCell(\"u\", \"h\")\n" ++
-    "      %set.2 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)\n"
+    "      %h.key.0 : py.Value = py.strLit(\"h\")\n" ++
+    "      %set.2 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()\n"
   let mainCall := "      %call.0 : py.Value = py.call(%main.0, %tuple.0, %kwargs.0) ^propagate.0()\n"
   match ← staged, ← Module.read Py.env ((base.replace hDef "").replace mainCall (mainCall ++ hDef)) "u.dyn" with
   | .error e, _ => IO.println e
@@ -623,12 +630,13 @@ the call's block and is its jump's target. -/
 private def contBase : String := r#"module u {
   func @|u.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
+      %globals.0 : py.Value = py.moduleDict("u")
       %clo.0 : py.Value = py.mkClosure[[]](@u.h, "h", "u")
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("u", "h")
-      %set.0 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
+      %h.key.0 : py.Value = py.strLit("h")
+      %set.0 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@u.main, "main", "u")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell("u", "main")
-      %set.2 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.2)
+      %main.key.0 : py.Value = py.strLit("main")
+      %set.2 : base.Unit = py.setItem(%globals.0, %main.key.0, %clo.2) ^propagate.0()
       %main.0 : py.Value = py.loadGlobal("u", "main") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -773,12 +781,13 @@ private def withAttr : String :=
 private def contractRead : String := r#"module u {
   func @|u.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
+      %globals.0 : py.Value = py.moduleDict("u")
       %clo.0 : py.Value = py.mkClosure[[]](@u.h, "h", "u")
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("u", "h")
-      %set.0 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
+      %h.key.0 : py.Value = py.strLit("h")
+      %set.0 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@u.main, "main", "u")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell("u", "main")
-      %set.1 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.1)
+      %main.key.0 : py.Value = py.strLit("main")
+      %set.1 : base.Unit = py.setItem(%globals.0, %main.key.0, %clo.1) ^propagate.0()
       %main.0 : py.Value = py.loadGlobal("u", "main") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -866,5 +875,109 @@ private def nonConstName : String :=
   match ← stagedOf nonConstName with
   | .ok _ => IO.println "inlined"
   | .error e => IO.println e
+
+/-- Print the stage's outcome on `text`: the number of inlined helpers, or the refusal. -/
+private def stageOutcome (text : String) : IO Unit := do
+  match ← stagedOf text with
+  | .ok (_, _, r) => IO.println s!"inlined {r.copies.size}"
+  | .error e => IO.println e
+
+/-- `base` with `instrs` in the module body, after `main`'s call. -/
+private def afterCall (instrs : String) : String :=
+  base.replace "      %none.1 : py.Value = py.noneLit\n" (instrs ++ "      %none.1 : py.Value = py.noneLit\n")
+
+-- The module's dict used other than as the dict of a dict operation.
+/-- info: refused inline-module-dict: a use of the module's dict that is not the dict of a py.setItem, py.delItem, py.getItem or py.getOptionalItem -/
+#guard_msgs in #eval stageOutcome (afterCall "      %t.9 : py.Value = py.mkTuple(%globals.0)\n")
+
+-- A deletion of h's global after main's call.
+/-- info: refused inline-helper-rebound: the global h of u.h is deleted -/
+#guard_msgs in #eval stageOutcome (afterCall
+  ("      %k.9 : py.Value = py.strLit(\"h\")\n" ++
+   "      %d.9 : base.Unit = py.delItem(%globals.0, %k.9) ^propagate.0()\n"))
+
+-- A second write of g's global.
+/-- info: refused inline-helper-rebound: the global g of u.g is written more than once -/
+#guard_msgs in #eval stageOutcome (afterCall
+  ("      %k.9 : py.Value = py.strLit(\"g\")\n" ++
+   "      %s.9 : base.Unit = py.setItem(%globals.0, %k.9, %none.0) ^propagate.0()\n"))
+
+-- A read of h's global through the module's dict.
+/-- info: refused inline-helper-use: u.h is read through the module's dict -/
+#guard_msgs in #eval stageOutcome (afterCall
+  ("      %k.9 : py.Value = py.strLit(\"h\")\n" ++
+   "      %n.9 : py.Value = py.undef(\"h\")\n" ++
+   "      %r.9 : py.Value = py.getOptionalItem(%globals.0, %k.9, %n.9) ^propagate.0()\n"))
+
+-- A read of main's global through the module's dict.
+/-- info: refused inline-main-use: main is read through the module's dict -/
+#guard_msgs in #eval stageOutcome (afterCall
+  ("      %k.9 : py.Value = py.strLit(\"main\")\n" ++
+   "      %r.9 : py.Value = py.getItem(%globals.0, %k.9) ^propagate.0()\n"))
+
+-- h's store with another error target than main's.
+/-- info: refused inline-helper-def: the helper h is stored with another error target than main -/
+#guard_msgs in #eval stageOutcome ((base.replace
+  "      %set.2 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()"
+  "      %set.2 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^other.0()").replace
+  "    propagate.0(%exc.0 : py.Value):\n      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)\n      ret(%exc.1)\n  }\n  func @u.h("
+  ("    propagate.0(%exc.0 : py.Value):\n      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)\n      ret(%exc.1)\n" ++
+   "    other.0(%exc.2 : py.Value):\n      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)\n      ret(%exc.3)\n  }\n  func @u.h("))
+
+-- A use of the result of h's store.
+/-- info: refused inline-helper-def: the store of u.h has a use -/
+#guard_msgs in #eval stageOutcome (base.replace
+  "      %set.2 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()\n"
+  ("      %set.2 : base.Unit = py.setItem(%globals.0, %h.key.0, %clo.0) ^propagate.0()\n" ++
+   "      %u.9 : base.Ref(base.Unit) = base.refNew[base.Unit](%set.2)\n"))
+
+-- A write of another global between the definitions of h and g.
+/-- info: inlined 2 -/
+#guard_msgs in #eval stageOutcome (base.replace
+  "      %clo.1 : py.Value = py.mkClosure[[]](@u.g, \"g\", \"u\")\n"
+  ("      %k.9 : py.Value = py.strLit(\"x\")\n" ++
+   "      %s.9 : base.Unit = py.setItem(%globals.0, %k.9, %none.0) ^propagate.0()\n" ++
+   "      %clo.1 : py.Value = py.mkClosure[[]](@u.g, \"g\", \"u\")\n"))
+
+/-- `base` with a second lookup of the module's dict, before `h`'s definition, that the stores of
+the globals `keys` use instead of the first one. -/
+private def secondDict (keys : List String) : String :=
+  keys.foldl (init := base.replace
+      "      %clo.0 : py.Value = py.mkClosure[[]](@u.h, \"h\", \"u\")\n"
+      ("      %globals.9 : py.Value = py.moduleDict(\"u\")\n" ++
+       "      %clo.0 : py.Value = py.mkClosure[[]](@u.h, \"h\", \"u\")\n"))
+    fun t k => t.replace s!"py.setItem(%globals.0, %{k}.key.0" s!"py.setItem(%globals.9, %{k}.key.0"
+
+/-- Print the stage's outcome on `text`, and the number of the instructions `op` in the inlined
+module's body. -/
+private def countAfter {isig : InsnSig Py.env} (op : InsnRef Py.env isig) (text : String) : IO Unit := do
+  match ← stagedOf text with
+  | .error e => IO.println e
+  | .ok (_, m', r) =>
+    let body := m'.raw.funcs.find? fun (f : Func Py.env Info) => f.name == uN "<module>"
+    let n := (body.map fun f => f.allBlocks.foldl (init := 0) fun n b =>
+      n + (b.instrs.filter (isOp op)).size).getD 0
+    IO.println s!"inlined {r.copies.size}; {n} in the body"
+
+-- A second lookup of the module's dict that only h's store uses: the body keeps both lookups.
+/-- info: inlined 2; 2 in the body -/
+#guard_msgs in #eval countAfter Py.moduleDict.ref (secondDict ["h"])
+
+-- The same lookup used by the stores of h and g.
+/-- info: inlined 2; 2 in the body -/
+#guard_msgs in #eval countAfter Py.moduleDict.ref (secondDict ["h", "g"])
+
+/-- `base` with `h`'s closure named by a value that `base.refGet` reads from a cell that nothing
+else uses. -/
+private def computedName : String :=
+  base.replace "      %clo.0 : py.Value = py.mkClosure[[]](@u.h, \"h\", \"u\")\n"
+    ("      %s.9 : base.String = const \"h\"\n" ++
+     "      %r.9 : base.Ref(base.String) = base.refNew[base.String](%s.9)\n" ++
+     "      %n.9 : base.String = base.refGet[base.String](%r.9)\n" ++
+     "      %clo.0 : py.Value = py.mkClosure[[]](@u.h, %n.9, \"u\")\n")
+
+-- That closure: the body keeps the read of the cell.
+/-- info: inlined 2; 1 in the body -/
+#guard_msgs in #eval countAfter (Base.refGet.ref (e := Py.env)) computedName
 
 end StrataPython.Dyn.InlineTest

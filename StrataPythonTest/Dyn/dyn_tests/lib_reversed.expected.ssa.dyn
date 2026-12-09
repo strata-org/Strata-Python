@@ -5,39 +5,40 @@ module lib_reversed {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("lib_reversed")
       %str.0 : py.Value = py.strLit("lib_reversed")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@lib_reversed.count, "count", "lib_reversed")
-      %count.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "count")
-      %set.2 : base.Unit = base.refSet[py.Value](%count.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("count")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|lib_reversed.Seq.<body>|, "<body>", "lib_reversed")
-      %str.1 : py.Value = py.strLit("Seq")
-      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.1)
+      %str.4 : py.Value = py.strLit("Seq")
+      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.4)
       %kwargs.0 : py.Value = py.mkKwargs
       %Seq.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %Seq.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "Seq")
-      %set.3 : base.Unit = base.refSet[py.Value](%Seq.cell.0, %Seq.0)
+      %str.5 : py.Value = py.strLit("Seq")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %Seq.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|lib_reversed.Own.<body>|, "<body>", "lib_reversed")
-      %str.2 : py.Value = py.strLit("Own")
-      %tuple.1 : py.Value = py.mkTuple(%clo.2, %str.2)
+      %str.6 : py.Value = py.strLit("Own")
+      %tuple.1 : py.Value = py.mkTuple(%clo.2, %str.6)
       %kwargs.1 : py.Value = py.mkKwargs
       %Own.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %Own.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "Own")
-      %set.4 : base.Unit = base.refSet[py.Value](%Own.cell.0, %Own.0)
+      %str.7 : py.Value = py.strLit("Own")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %Own.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|lib_reversed.NotRev.<body>|, "<body>", "lib_reversed")
-      %str.3 : py.Value = py.strLit("NotRev")
-      %tuple.2 : py.Value = py.mkTuple(%clo.3, %str.3)
+      %str.8 : py.Value = py.strLit("NotRev")
+      %tuple.2 : py.Value = py.mkTuple(%clo.3, %str.8)
       %kwargs.2 : py.Value = py.mkKwargs
       %NotRev.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %NotRev.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "NotRev")
-      %set.5 : base.Unit = base.refSet[py.Value](%NotRev.cell.0, %NotRev.0)
+      %str.9 : py.Value = py.strLit("NotRev")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.9, %NotRev.0) ^propagate.0()
       %reversed.0 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %Seq.1 : py.Value = py.loadGlobal("lib_reversed", "Seq") ^propagate.0()
       %tuple.3 : py.Value = py.mkTuple
@@ -46,8 +47,8 @@ module lib_reversed {
       %tuple.4 : py.Value = py.mkTuple(%call.0)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%reversed.0, %tuple.4, %kwargs.4) ^propagate.0()
-      %r.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "r")
-      %set.6 : base.Unit = base.refSet[py.Value](%r.cell.0, %call.1)
+      %str.10 : py.Value = py.strLit("r")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.10, %call.1) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %type.0 : py.Value = py.loadGlobal("lib_reversed", "type") ^propagate.0()
       %r.0 : py.Value = py.loadGlobal("lib_reversed", "r") ^propagate.0()
@@ -68,8 +69,8 @@ module lib_reversed {
       jump ^head.0()
     head.0():
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "x")
-      %set.7 : base.Unit = base.refSet[py.Value](%x.cell.0, %item.0)
+      %str.11 : py.Value = py.strLit("x")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.11, %item.0) ^raised.0()
       %print.1 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.0()
       %x.0 : py.Value = py.loadGlobal("lib_reversed", "x") ^raised.0()
       %tuple.8 : py.Value = py.mkTuple(%x.0)
@@ -131,8 +132,8 @@ module lib_reversed {
       jump ^head.1()
     head.1():
       %item.1 : py.Value = py.next(%iter.1) ^stop.1()
-      %x.cell.1 : base.Ref(py.Value) = py.globalCell("lib_reversed", "x")
-      %set.8 : base.Unit = base.refSet[py.Value](%x.cell.1, %item.1)
+      %str.12 : py.Value = py.strLit("x")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.12, %item.1) ^raised.1()
       %print.4 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.1()
       %x.1 : py.Value = py.loadGlobal("lib_reversed", "x") ^raised.1()
       %tuple.16 : py.Value = py.mkTuple(%x.1)
@@ -168,8 +169,8 @@ module lib_reversed {
       jump ^head.2()
     head.2():
       %item.2 : py.Value = py.next(%iter.2) ^stop.2()
-      %x.cell.2 : base.Ref(py.Value) = py.globalCell("lib_reversed", "x")
-      %set.9 : base.Unit = base.refSet[py.Value](%x.cell.2, %item.2)
+      %str.13 : py.Value = py.strLit("x")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.13, %item.2) ^raised.2()
       %print.5 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.2()
       %x.2 : py.Value = py.loadGlobal("lib_reversed", "x") ^raised.2()
       %tuple.19 : py.Value = py.mkTuple(%x.2)
@@ -195,16 +196,16 @@ module lib_reversed {
       unreachable
     exit.2():
       %reversed.4 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
-      %str.4 : py.Value = py.strLit("ab")
-      %tuple.20 : py.Value = py.mkTuple(%str.4)
+      %str.14 : py.Value = py.strLit("ab")
+      %tuple.20 : py.Value = py.mkTuple(%str.14)
       %kwargs.19 : py.Value = py.mkKwargs
       %call.16 : py.Value = py.call(%reversed.4, %tuple.20, %kwargs.19) ^propagate.0()
       %iter.3 : py.Value = py.getIter(%call.16) ^propagate.0()
       jump ^head.3()
     head.3():
       %item.3 : py.Value = py.next(%iter.3) ^stop.3()
-      %x.cell.3 : base.Ref(py.Value) = py.globalCell("lib_reversed", "x")
-      %set.10 : base.Unit = base.refSet[py.Value](%x.cell.3, %item.3)
+      %str.15 : py.Value = py.strLit("x")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.15, %item.3) ^raised.3()
       %print.6 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.3()
       %x.3 : py.Value = py.loadGlobal("lib_reversed", "x") ^raised.3()
       %tuple.21 : py.Value = py.mkTuple(%x.3)
@@ -257,15 +258,15 @@ module lib_reversed {
       %int.6 : py.Value = py.intLit(2)
       %int.7 : py.Value = py.intLit(3)
       %list.2 : py.Value = py.mkList(%int.5, %int.6, %int.7)
-      %l.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "l")
-      %set.11 : base.Unit = base.refSet[py.Value](%l.cell.0, %list.2)
+      %str.16 : py.Value = py.strLit("l")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.16, %list.2) ^propagate.0()
       %reversed.7 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %l.0 : py.Value = py.loadGlobal("lib_reversed", "l") ^propagate.0()
       %tuple.28 : py.Value = py.mkTuple(%l.0)
       %kwargs.26 : py.Value = py.mkKwargs
       %call.23 : py.Value = py.call(%reversed.7, %tuple.28, %kwargs.26) ^propagate.0()
-      %r.cell.1 : base.Ref(py.Value) = py.globalCell("lib_reversed", "r")
-      %set.12 : base.Unit = base.refSet[py.Value](%r.cell.1, %call.23)
+      %str.17 : py.Value = py.strLit("r")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.17, %call.23) ^propagate.0()
       %print.8 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %next.1 : py.Value = py.loadGlobal("lib_reversed", "next") ^propagate.0()
       %r.4 : py.Value = py.loadGlobal("lib_reversed", "r") ^propagate.0()
@@ -309,7 +310,7 @@ module lib_reversed {
       %int.12 : py.Value = py.intLit(0)
       %none.4 : py.Value = py.noneLit
       %slice.1 : py.Value = py.mkSlice(%int.11, %int.12, %none.4)
-      %store.0 : base.Unit = py.setItem(%l.2, %slice.1, %list.3) ^propagate.0()
+      %store.13 : base.Unit = py.setItem(%l.2, %slice.1, %list.3) ^propagate.0()
       %print.10 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %count.1 : py.Value = py.loadGlobal("lib_reversed", "count") ^propagate.0()
       %r.8 : py.Value = py.loadGlobal("lib_reversed", "r") ^propagate.0()
@@ -319,15 +320,15 @@ module lib_reversed {
       %tuple.36 : py.Value = py.mkTuple(%call.30)
       %kwargs.34 : py.Value = py.mkKwargs
       %call.31 : py.Value = py.call(%print.10, %tuple.36, %kwargs.34) ^propagate.0()
-      %str.5 : py.Value = py.strLit("x")
+      %str.18 : py.Value = py.strLit("x")
       %int.13 : py.Value = py.intLit(1)
-      %str.6 : py.Value = py.strLit("y")
+      %str.19 : py.Value = py.strLit("y")
       %int.14 : py.Value = py.intLit(2)
-      %str.7 : py.Value = py.strLit("z")
+      %str.20 : py.Value = py.strLit("z")
       %int.15 : py.Value = py.intLit(3)
-      %dict.0 : py.Value = py.mkDict(%str.5, %int.13, %str.6, %int.14, %str.7, %int.15) ^propagate.0()
-      %d.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "d")
-      %set.13 : base.Unit = base.refSet[py.Value](%d.cell.0, %dict.0)
+      %dict.0 : py.Value = py.mkDict(%str.18, %int.13, %str.19, %int.14, %str.20, %int.15) ^propagate.0()
+      %str.21 : py.Value = py.strLit("d")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.21, %dict.0) ^propagate.0()
       %reversed.8 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %d.0 : py.Value = py.loadGlobal("lib_reversed", "d") ^propagate.0()
       %tuple.37 : py.Value = py.mkTuple(%d.0)
@@ -337,8 +338,8 @@ module lib_reversed {
       jump ^head.4()
     head.4():
       %item.4 : py.Value = py.next(%iter.4) ^stop.4()
-      %k.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "k")
-      %set.14 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.4)
+      %str.22 : py.Value = py.strLit("k")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.22, %item.4) ^raised.4()
       %print.11 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.4()
       %k.0 : py.Value = py.loadGlobal("lib_reversed", "k") ^raised.4()
       %tuple.38 : py.Value = py.mkTuple(%k.0)
@@ -368,8 +369,8 @@ module lib_reversed {
       %tuple.39 : py.Value = py.mkTuple(%d.1)
       %kwargs.37 : py.Value = py.mkKwargs
       %call.34 : py.Value = py.call(%reversed.9, %tuple.39, %kwargs.37) ^propagate.0()
-      %it.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "it")
-      %set.15 : base.Unit = base.refSet[py.Value](%it.cell.0, %call.34)
+      %str.23 : py.Value = py.strLit("it")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.23, %call.34) ^propagate.0()
       %print.12 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %it.0 : py.Value = py.loadGlobal("lib_reversed", "it") ^propagate.0()
       %__length_hint__.4 : py.Value = py.attr(%it.0, "__length_hint__") ^propagate.0()
@@ -388,19 +389,19 @@ module lib_reversed {
       %int.16 : py.Value = py.intLit(1)
       %int.17 : py.Value = py.intLit(0)
       %dict.1 : py.Value = py.mkDict(%int.16, %int.17) ^propagate.0()
-      %d2.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "d2")
-      %set.16 : base.Unit = base.refSet[py.Value](%d2.cell.0, %dict.1)
+      %str.24 : py.Value = py.strLit("d2")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.24, %dict.1) ^propagate.0()
       %reversed.10 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %d2.0 : py.Value = py.loadGlobal("lib_reversed", "d2") ^propagate.0()
       %tuple.43 : py.Value = py.mkTuple(%d2.0)
       %kwargs.41 : py.Value = py.mkKwargs
       %call.38 : py.Value = py.call(%reversed.10, %tuple.43, %kwargs.41) ^propagate.0()
-      %it.cell.1 : base.Ref(py.Value) = py.globalCell("lib_reversed", "it")
-      %set.17 : base.Unit = base.refSet[py.Value](%it.cell.1, %call.38)
+      %str.25 : py.Value = py.strLit("it")
+      %store.18 : base.Unit = py.setItem(%globals.0, %str.25, %call.38) ^propagate.0()
       %int.18 : py.Value = py.intLit(0)
       %d2.1 : py.Value = py.loadGlobal("lib_reversed", "d2") ^propagate.0()
       %int.19 : py.Value = py.intLit(2)
-      %store.1 : base.Unit = py.setItem(%d2.1, %int.19, %int.18) ^propagate.0()
+      %store.19 : base.Unit = py.setItem(%d2.1, %int.19, %int.18) ^propagate.0()
       %next.2 : py.Value = py.loadGlobal("lib_reversed", "next") ^catch.0()
       %it.2 : py.Value = py.loadGlobal("lib_reversed", "it") ^catch.0()
       %tuple.44 : py.Value = py.mkTuple(%it.2)
@@ -413,8 +414,8 @@ module lib_reversed {
       %match.0 : base.Bool = py.excMatch(%exc.10, %RuntimeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.18 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.10)
+      %str.26 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.26, %exc.10) ^unwind.0()
       %print.13 : py.Value = py.loadGlobal("lib_reversed", "print") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.0()
       %args.0 : py.Value = py.attr(%e.0, "args") ^clear.0()
@@ -424,61 +425,93 @@ module lib_reversed {
       %kwargs.43 : py.Value = py.mkKwargs
       %call.40 : py.Value = py.call(%print.13, %tuple.45, %kwargs.43) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.5 : py.Value = py.noneLit
+      %str.27 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.27, %none.5) ^propagate.0()
+      %str.28 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.28) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.11 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.19 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.11 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.20 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.11)
+    clear.0(%exc.12 : py.Value):
+      %none.6 : py.Value = py.noneLit
+      %str.29 : py.Value = py.strLit("e")
+      %store.22 : base.Unit = py.setItem(%globals.0, %str.29, %none.6) ^unwind.0()
+      %str.30 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.30) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.13 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.12)
     next.0():
       jump ^unwind.0(%exc.10)
-    unwind.0(%exc.12 : py.Value):
+    unwind.0(%exc.14 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.12)
+      jump ^propagate.0(%exc.14)
     join.0():
       %d2.2 : py.Value = py.loadGlobal("lib_reversed", "d2") ^propagate.0()
       %int.21 : py.Value = py.intLit(2)
-      %del.1 : base.Unit = py.delItem(%d2.2, %int.21) ^propagate.0()
+      %del.3 : base.Unit = py.delItem(%d2.2, %int.21) ^propagate.0()
       %next.3 : py.Value = py.loadGlobal("lib_reversed", "next") ^catch.1()
       %it.3 : py.Value = py.loadGlobal("lib_reversed", "it") ^catch.1()
       %tuple.46 : py.Value = py.mkTuple(%it.3)
       %kwargs.44 : py.Value = py.mkKwargs
       %call.41 : py.Value = py.call(%next.3, %tuple.46, %kwargs.44) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.13 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.13)
+    catch.1(%exc.15 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.15)
       %RuntimeError.1 : py.Value = py.loadGlobal("lib_reversed", "RuntimeError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.13, %RuntimeError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.15, %RuntimeError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.21 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.13)
+      %str.31 : py.Value = py.strLit("e")
+      %store.23 : base.Unit = py.setItem(%globals.0, %str.31, %exc.15) ^unwind.1()
       %print.14 : py.Value = py.loadGlobal("lib_reversed", "print") ^clear.1()
-      %e.3 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.1()
-      %args.1 : py.Value = py.attr(%e.3, "args") ^clear.1()
+      %e.7 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.1()
+      %args.1 : py.Value = py.attr(%e.7, "args") ^clear.1()
       %int.22 : py.Value = py.intLit(0)
       %item.6 : py.Value = py.getItem(%args.1, %int.22) ^clear.1()
       %tuple.47 : py.Value = py.mkTuple(%item.6)
       %kwargs.45 : py.Value = py.mkKwargs
       %call.42 : py.Value = py.call(%print.14, %tuple.47, %kwargs.45) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.4 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.22 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.4)
+      %none.7 : py.Value = py.noneLit
+      %str.32 : py.Value = py.strLit("e")
+      %store.24 : base.Unit = py.setItem(%globals.0, %str.32, %none.7) ^propagate.0()
+      %str.33 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.33) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.16 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %e.10 : py.Value = py.requireDefined(%e.8, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.14 : py.Value):
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.23 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.5)
-      jump ^unwind.1(%exc.14)
+    clear.1(%exc.17 : py.Value):
+      %none.8 : py.Value = py.noneLit
+      %str.34 : py.Value = py.strLit("e")
+      %store.25 : base.Unit = py.setItem(%globals.0, %str.34, %none.8) ^unwind.1()
+      %str.35 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.35) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.18 : py.Value):
+      %e.11 : py.Value = py.undef("e")
+      %e.13 : py.Value = py.requireDefined(%e.11, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.17)
     next.1():
-      jump ^unwind.1(%exc.13)
-    unwind.1(%exc.15 : py.Value):
+      jump ^unwind.1(%exc.15)
+    unwind.1(%exc.19 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.15)
+      jump ^propagate.0(%exc.19)
     join.1():
       %print.15 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %it.4 : py.Value = py.loadGlobal("lib_reversed", "it") ^propagate.0()
@@ -499,9 +532,9 @@ module lib_reversed {
       %tuple.53 : py.Value = py.mkTuple(%tuple.52, %dict.3)
       %list.4 : py.Value = py.mkList
       %tuple.54 : py.Value = py.mkTuple(%list.4)
-      %str.8 : py.Value = py.strLit("x")
+      %str.36 : py.Value = py.strLit("x")
       %int.25 : py.Value = py.intLit(1)
-      %dict.4 : py.Value = py.mkDict(%str.8, %int.25) ^propagate.0()
+      %dict.4 : py.Value = py.mkDict(%str.36, %int.25) ^propagate.0()
       %tuple.55 : py.Value = py.mkTuple(%tuple.54, %dict.4)
       %int.26 : py.Value = py.intLit(5)
       %tuple.56 : py.Value = py.mkTuple(%int.26)
@@ -521,11 +554,11 @@ module lib_reversed {
       %item.7 : py.Value = py.next(%iter.5) ^stop.5()
       %unpack.0 : py.Value = py.unpackSeq(%item.7, 2) ^raised.5()
       %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
-      %args.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "args")
-      %set.24 : base.Unit = base.refSet[py.Value](%args.cell.0, %elem.0)
+      %str.37 : py.Value = py.strLit("args")
+      %store.26 : base.Unit = py.setItem(%globals.0, %str.37, %elem.0) ^raised.5()
       %elem.1 : py.Value = py.tupleGet(%unpack.0, 1)
-      %kwargs.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "kwargs")
-      %set.25 : base.Unit = base.refSet[py.Value](%kwargs.cell.0, %elem.1)
+      %str.38 : py.Value = py.strLit("kwargs")
+      %store.27 : base.Unit = py.setItem(%globals.0, %str.38, %elem.1) ^raised.5()
       %reversed.11 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^catch.2()
       %args.2 : py.Value = py.loadGlobal("lib_reversed", "args") ^catch.2()
       %kwargs.49 : py.Value = py.mkKwargs
@@ -534,47 +567,63 @@ module lib_reversed {
       %args.3 : py.Value = py.argsTuple(%reversed.11, %args.2) ^catch.2()
       %call.46 : py.Value = py.call(%reversed.11, %args.3, %merge.0) ^catch.2()
       jump ^join.2()
-    catch.2(%exc.16 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.16)
+    catch.2(%exc.20 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.20)
       %TypeError.0 : py.Value = py.loadGlobal("lib_reversed", "TypeError") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.16, %TypeError.0) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.20, %TypeError.0) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.26 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.16)
+      %str.39 : py.Value = py.strLit("e")
+      %store.28 : base.Unit = py.setItem(%globals.0, %str.39, %exc.20) ^unwind.2()
       %print.16 : py.Value = py.loadGlobal("lib_reversed", "print") ^clear.2()
-      %e.6 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.2()
-      %args.4 : py.Value = py.attr(%e.6, "args") ^clear.2()
+      %e.14 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.2()
+      %args.4 : py.Value = py.attr(%e.14, "args") ^clear.2()
       %int.27 : py.Value = py.intLit(0)
       %item.8 : py.Value = py.getItem(%args.4, %int.27) ^clear.2()
       %tuple.61 : py.Value = py.mkTuple(%item.8)
       %kwargs.51 : py.Value = py.mkKwargs
       %call.47 : py.Value = py.call(%print.16, %tuple.61, %kwargs.51) ^clear.2()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.7 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.27 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.7)
+      %none.9 : py.Value = py.noneLit
+      %str.40 : py.Value = py.strLit("e")
+      %store.29 : base.Unit = py.setItem(%globals.0, %str.40, %none.9) ^raised.5()
+      %str.41 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.41) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.21 : py.Value):
+      %e.15 : py.Value = py.undef("e")
+      %e.17 : py.Value = py.requireDefined(%e.15, "e", "NameError", "name 'e' is not defined") ^raised.5()
+      unreachable
+    deleted.4():
       jump ^join.2()
-    clear.2(%exc.17 : py.Value):
-      %e.8 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.28 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.8)
-      jump ^unwind.2(%exc.17)
+    clear.2(%exc.22 : py.Value):
+      %none.10 : py.Value = py.noneLit
+      %str.42 : py.Value = py.strLit("e")
+      %store.30 : base.Unit = py.setItem(%globals.0, %str.42, %none.10) ^unwind.2()
+      %str.43 : py.Value = py.strLit("e")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.43) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.23 : py.Value):
+      %e.18 : py.Value = py.undef("e")
+      %e.20 : py.Value = py.requireDefined(%e.18, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.5():
+      jump ^unwind.2(%exc.22)
     next.2():
-      jump ^unwind.2(%exc.16)
-    unwind.2(%exc.18 : py.Value):
+      jump ^unwind.2(%exc.20)
+    unwind.2(%exc.24 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^raised.5(%exc.18)
+      jump ^raised.5(%exc.24)
     join.2():
       jump ^head.5()
-    stop.5(%exc.19 : py.Value):
-      %done.5 : base.Bool = py.isStopIteration(%exc.19)
-      branch(%done.5) ^normal.5() ^raised.5(%exc.19)
+    stop.5(%exc.25 : py.Value):
+      %done.5 : base.Bool = py.isStopIteration(%exc.25)
+      branch(%done.5) ^normal.5() ^raised.5(%exc.25)
     normal.5():
       %comp.15 : py.Completion = py.completionNormal
       jump ^done.5(%comp.15)
-    raised.5(%exc.20 : py.Value):
-      %comp.16 : py.Completion = py.completionRaise(%exc.20)
+    raised.5(%exc.26 : py.Value):
+      %comp.16 : py.Completion = py.completionRaise(%exc.26)
       jump ^done.5(%comp.16)
     done.5(%comp.17 : py.Completion):
       py.Completion.case(%comp.17) ^exit.5() ^unreachable.15() ^propagate.0() ^unreachable.16() ^unreachable.17()
@@ -587,12 +636,12 @@ module lib_reversed {
     exit.5():
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|lib_reversed.Short.<body>|, "<body>", "lib_reversed")
-      %str.9 : py.Value = py.strLit("Short")
-      %tuple.62 : py.Value = py.mkTuple(%clo.4, %str.9)
+      %str.44 : py.Value = py.strLit("Short")
+      %tuple.62 : py.Value = py.mkTuple(%clo.4, %str.44)
       %kwargs.52 : py.Value = py.mkKwargs
       %Short.0 : py.Value = py.call(%__build_class__.3, %tuple.62, %kwargs.52) ^propagate.0()
-      %Short.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "Short")
-      %set.29 : base.Unit = base.refSet[py.Value](%Short.cell.0, %Short.0)
+      %str.45 : py.Value = py.strLit("Short")
+      %store.31 : base.Unit = py.setItem(%globals.0, %str.45, %Short.0) ^propagate.0()
       %reversed.12 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %Short.1 : py.Value = py.loadGlobal("lib_reversed", "Short") ^propagate.0()
       %tuple.63 : py.Value = py.mkTuple
@@ -601,8 +650,8 @@ module lib_reversed {
       %tuple.64 : py.Value = py.mkTuple(%call.48)
       %kwargs.54 : py.Value = py.mkKwargs
       %call.49 : py.Value = py.call(%reversed.12, %tuple.64, %kwargs.54) ^propagate.0()
-      %r.cell.2 : base.Ref(py.Value) = py.globalCell("lib_reversed", "r")
-      %set.30 : base.Unit = base.refSet[py.Value](%r.cell.2, %call.49)
+      %str.46 : py.Value = py.strLit("r")
+      %store.32 : base.Unit = py.setItem(%globals.0, %str.46, %call.49) ^propagate.0()
       %print.17 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %next.4 : py.Value = py.loadGlobal("lib_reversed", "next") ^propagate.0()
       %r.9 : py.Value = py.loadGlobal("lib_reversed", "r") ^propagate.0()
@@ -630,18 +679,18 @@ module lib_reversed {
       %tuple.70 : py.Value = py.mkTuple
       %kwargs.60 : py.Value = py.mkKwargs
       %call.55 : py.Value = py.call(%Short.2, %tuple.70, %kwargs.60) ^propagate.0()
-      %s.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "s")
-      %set.31 : base.Unit = base.refSet[py.Value](%s.cell.0, %call.55)
+      %str.47 : py.Value = py.strLit("s")
+      %store.33 : base.Unit = py.setItem(%globals.0, %str.47, %call.55) ^propagate.0()
       %reversed.13 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %s.0 : py.Value = py.loadGlobal("lib_reversed", "s") ^propagate.0()
       %tuple.71 : py.Value = py.mkTuple(%s.0)
       %kwargs.61 : py.Value = py.mkKwargs
       %call.56 : py.Value = py.call(%reversed.13, %tuple.71, %kwargs.61) ^propagate.0()
-      %r.cell.3 : base.Ref(py.Value) = py.globalCell("lib_reversed", "r")
-      %set.32 : base.Unit = base.refSet[py.Value](%r.cell.3, %call.56)
+      %str.48 : py.Value = py.strLit("r")
+      %store.34 : base.Unit = py.setItem(%globals.0, %str.48, %call.56) ^propagate.0()
       %int.28 : py.Value = py.intLit(1)
       %s.1 : py.Value = py.loadGlobal("lib_reversed", "s") ^propagate.0()
-      %n.134 : base.Unit = py.setAttr(%s.1, "n", %int.28) ^propagate.0()
+      %n.101 : base.Unit = py.setAttr(%s.1, "n", %int.28) ^propagate.0()
       %print.19 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %r.12 : py.Value = py.loadGlobal("lib_reversed", "r") ^propagate.0()
       %__length_hint__.7 : py.Value = py.attr(%r.12, "__length_hint__") ^propagate.0()
@@ -653,12 +702,12 @@ module lib_reversed {
       %call.58 : py.Value = py.call(%print.19, %tuple.73, %kwargs.63) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.5 : py.Value = py.mkClosure[[]](@|lib_reversed.Stop.<body>|, "<body>", "lib_reversed")
-      %str.10 : py.Value = py.strLit("Stop")
-      %tuple.74 : py.Value = py.mkTuple(%clo.5, %str.10)
+      %str.49 : py.Value = py.strLit("Stop")
+      %tuple.74 : py.Value = py.mkTuple(%clo.5, %str.49)
       %kwargs.64 : py.Value = py.mkKwargs
       %Stop.0 : py.Value = py.call(%__build_class__.4, %tuple.74, %kwargs.64) ^propagate.0()
-      %Stop.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "Stop")
-      %set.33 : base.Unit = base.refSet[py.Value](%Stop.cell.0, %Stop.0)
+      %str.50 : py.Value = py.strLit("Stop")
+      %store.35 : base.Unit = py.setItem(%globals.0, %str.50, %Stop.0) ^propagate.0()
       %print.20 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %count.3 : py.Value = py.loadGlobal("lib_reversed", "count") ^propagate.0()
       %reversed.14 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
@@ -677,12 +726,12 @@ module lib_reversed {
       %call.62 : py.Value = py.call(%print.20, %tuple.78, %kwargs.68) ^propagate.0()
       %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.6 : py.Value = py.mkClosure[[]](@|lib_reversed.Bad.<body>|, "<body>", "lib_reversed")
-      %str.11 : py.Value = py.strLit("Bad")
-      %tuple.79 : py.Value = py.mkTuple(%clo.6, %str.11)
+      %str.51 : py.Value = py.strLit("Bad")
+      %tuple.79 : py.Value = py.mkTuple(%clo.6, %str.51)
       %kwargs.69 : py.Value = py.mkKwargs
       %Bad.0 : py.Value = py.call(%__build_class__.5, %tuple.79, %kwargs.69) ^propagate.0()
-      %Bad.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "Bad")
-      %set.34 : base.Unit = base.refSet[py.Value](%Bad.cell.0, %Bad.0)
+      %str.52 : py.Value = py.strLit("Bad")
+      %store.36 : base.Unit = py.setItem(%globals.0, %str.52, %Bad.0) ^propagate.0()
       %reversed.15 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
       %Bad.1 : py.Value = py.loadGlobal("lib_reversed", "Bad") ^propagate.0()
       %tuple.80 : py.Value = py.mkTuple
@@ -691,46 +740,62 @@ module lib_reversed {
       %tuple.81 : py.Value = py.mkTuple(%call.63)
       %kwargs.71 : py.Value = py.mkKwargs
       %call.64 : py.Value = py.call(%reversed.15, %tuple.81, %kwargs.71) ^propagate.0()
-      %r.cell.4 : base.Ref(py.Value) = py.globalCell("lib_reversed", "r")
-      %set.35 : base.Unit = base.refSet[py.Value](%r.cell.4, %call.64)
+      %str.53 : py.Value = py.strLit("r")
+      %store.37 : base.Unit = py.setItem(%globals.0, %str.53, %call.64) ^propagate.0()
       %next.5 : py.Value = py.loadGlobal("lib_reversed", "next") ^catch.3()
       %r.13 : py.Value = py.loadGlobal("lib_reversed", "r") ^catch.3()
       %tuple.82 : py.Value = py.mkTuple(%r.13)
       %kwargs.72 : py.Value = py.mkKwargs
       %call.65 : py.Value = py.call(%next.5, %tuple.82, %kwargs.72) ^catch.3()
       jump ^join.3()
-    catch.3(%exc.21 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.21)
+    catch.3(%exc.27 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.27)
       %ValueError.0 : py.Value = py.loadGlobal("lib_reversed", "ValueError") ^unwind.3()
-      %match.3 : base.Bool = py.excMatch(%exc.21, %ValueError.0) ^unwind.3()
+      %match.3 : base.Bool = py.excMatch(%exc.27, %ValueError.0) ^unwind.3()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.9 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.36 : base.Unit = base.refSet[py.Value](%e.cell.9, %exc.21)
+      %str.54 : py.Value = py.strLit("e")
+      %store.38 : base.Unit = py.setItem(%globals.0, %str.54, %exc.27) ^unwind.3()
       %print.21 : py.Value = py.loadGlobal("lib_reversed", "print") ^clear.3()
-      %str.12 : py.Value = py.strLit("ValueError")
-      %e.9 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.3()
-      %args.5 : py.Value = py.attr(%e.9, "args") ^clear.3()
+      %str.55 : py.Value = py.strLit("ValueError")
+      %e.21 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.3()
+      %args.5 : py.Value = py.attr(%e.21, "args") ^clear.3()
       %int.29 : py.Value = py.intLit(0)
       %item.9 : py.Value = py.getItem(%args.5, %int.29) ^clear.3()
-      %tuple.83 : py.Value = py.mkTuple(%str.12, %item.9)
+      %tuple.83 : py.Value = py.mkTuple(%str.55, %item.9)
       %kwargs.73 : py.Value = py.mkKwargs
       %call.66 : py.Value = py.call(%print.21, %tuple.83, %kwargs.73) ^clear.3()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
-      %e.10 : py.Value = py.undef("e")
-      %e.cell.10 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.37 : base.Unit = base.refSet[py.Value](%e.cell.10, %e.10)
+      %none.11 : py.Value = py.noneLit
+      %str.56 : py.Value = py.strLit("e")
+      %store.39 : base.Unit = py.setItem(%globals.0, %str.56, %none.11) ^propagate.0()
+      %str.57 : py.Value = py.strLit("e")
+      %del.8 : base.Unit = py.delItem(%globals.0, %str.57) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.28 : py.Value):
+      %e.22 : py.Value = py.undef("e")
+      %e.24 : py.Value = py.requireDefined(%e.22, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.3()
-    clear.3(%exc.22 : py.Value):
-      %e.11 : py.Value = py.undef("e")
-      %e.cell.11 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.38 : base.Unit = base.refSet[py.Value](%e.cell.11, %e.11)
-      jump ^unwind.3(%exc.22)
+    clear.3(%exc.29 : py.Value):
+      %none.12 : py.Value = py.noneLit
+      %str.58 : py.Value = py.strLit("e")
+      %store.40 : base.Unit = py.setItem(%globals.0, %str.58, %none.12) ^unwind.3()
+      %str.59 : py.Value = py.strLit("e")
+      %del.9 : base.Unit = py.delItem(%globals.0, %str.59) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.30 : py.Value):
+      %e.25 : py.Value = py.undef("e")
+      %e.27 : py.Value = py.requireDefined(%e.25, "e", "NameError", "name 'e' is not defined") ^unwind.3()
+      unreachable
+    deleted.7():
+      jump ^unwind.3(%exc.29)
     next.3():
-      jump ^unwind.3(%exc.21)
-    unwind.3(%exc.23 : py.Value):
+      jump ^unwind.3(%exc.27)
+    unwind.3(%exc.31 : py.Value):
       %pop.7 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.23)
+      jump ^propagate.0(%exc.31)
     join.3():
       %print.22 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %r.14 : py.Value = py.loadGlobal("lib_reversed", "r") ^propagate.0()
@@ -748,12 +813,12 @@ module lib_reversed {
       %call.69 : py.Value = py.call(%print.22, %tuple.86, %kwargs.76) ^propagate.0()
       %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.7 : py.Value = py.mkClosure[[]](@|lib_reversed.P.<body>|, "<body>", "lib_reversed")
-      %str.13 : py.Value = py.strLit("P")
-      %tuple.87 : py.Value = py.mkTuple(%clo.7, %str.13)
+      %str.60 : py.Value = py.strLit("P")
+      %tuple.87 : py.Value = py.mkTuple(%clo.7, %str.60)
       %kwargs.77 : py.Value = py.mkKwargs
       %P.0 : py.Value = py.call(%__build_class__.6, %tuple.87, %kwargs.77) ^propagate.0()
-      %P.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "P")
-      %set.39 : base.Unit = base.refSet[py.Value](%P.cell.0, %P.0)
+      %str.61 : py.Value = py.strLit("P")
+      %store.41 : base.Unit = py.setItem(%globals.0, %str.61, %P.0) ^propagate.0()
       %reversed.16 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^catch.4()
       %P.1 : py.Value = py.loadGlobal("lib_reversed", "P") ^catch.4()
       %tuple.88 : py.Value = py.mkTuple
@@ -763,46 +828,62 @@ module lib_reversed {
       %kwargs.79 : py.Value = py.mkKwargs
       %call.71 : py.Value = py.call(%reversed.16, %tuple.89, %kwargs.79) ^catch.4()
       jump ^join.4()
-    catch.4(%exc.24 : py.Value):
-      %prev.4 : py.Value = py.pushExcInfo(%exc.24)
+    catch.4(%exc.32 : py.Value):
+      %prev.4 : py.Value = py.pushExcInfo(%exc.32)
       %TypeError.1 : py.Value = py.loadGlobal("lib_reversed", "TypeError") ^unwind.4()
-      %match.4 : base.Bool = py.excMatch(%exc.24, %TypeError.1) ^unwind.4()
+      %match.4 : base.Bool = py.excMatch(%exc.32, %TypeError.1) ^unwind.4()
       branch(%match.4) ^except.4() ^next.4()
     except.4():
-      %e.cell.12 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.40 : base.Unit = base.refSet[py.Value](%e.cell.12, %exc.24)
+      %str.62 : py.Value = py.strLit("e")
+      %store.42 : base.Unit = py.setItem(%globals.0, %str.62, %exc.32) ^unwind.4()
       %print.23 : py.Value = py.loadGlobal("lib_reversed", "print") ^clear.4()
-      %e.12 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.4()
-      %args.6 : py.Value = py.attr(%e.12, "args") ^clear.4()
+      %e.28 : py.Value = py.loadGlobal("lib_reversed", "e") ^clear.4()
+      %args.6 : py.Value = py.attr(%e.28, "args") ^clear.4()
       %int.30 : py.Value = py.intLit(0)
       %item.10 : py.Value = py.getItem(%args.6, %int.30) ^clear.4()
       %tuple.90 : py.Value = py.mkTuple(%item.10)
       %kwargs.80 : py.Value = py.mkKwargs
       %call.72 : py.Value = py.call(%print.23, %tuple.90, %kwargs.80) ^clear.4()
       %pop.8 : base.Unit = py.popExcept(%prev.4)
-      %e.13 : py.Value = py.undef("e")
-      %e.cell.13 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.41 : base.Unit = base.refSet[py.Value](%e.cell.13, %e.13)
+      %none.13 : py.Value = py.noneLit
+      %str.63 : py.Value = py.strLit("e")
+      %store.43 : base.Unit = py.setItem(%globals.0, %str.63, %none.13) ^propagate.0()
+      %str.64 : py.Value = py.strLit("e")
+      %del.10 : base.Unit = py.delItem(%globals.0, %str.64) ^undefined.8()
+      jump ^deleted.8()
+    undefined.8(%exc.33 : py.Value):
+      %e.29 : py.Value = py.undef("e")
+      %e.31 : py.Value = py.requireDefined(%e.29, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.8():
       jump ^join.4()
-    clear.4(%exc.25 : py.Value):
-      %e.14 : py.Value = py.undef("e")
-      %e.cell.14 : base.Ref(py.Value) = py.globalCell("lib_reversed", "e")
-      %set.42 : base.Unit = base.refSet[py.Value](%e.cell.14, %e.14)
-      jump ^unwind.4(%exc.25)
+    clear.4(%exc.34 : py.Value):
+      %none.14 : py.Value = py.noneLit
+      %str.65 : py.Value = py.strLit("e")
+      %store.44 : base.Unit = py.setItem(%globals.0, %str.65, %none.14) ^unwind.4()
+      %str.66 : py.Value = py.strLit("e")
+      %del.11 : base.Unit = py.delItem(%globals.0, %str.66) ^undefined.9()
+      jump ^deleted.9()
+    undefined.9(%exc.35 : py.Value):
+      %e.32 : py.Value = py.undef("e")
+      %e.34 : py.Value = py.requireDefined(%e.32, "e", "NameError", "name 'e' is not defined") ^unwind.4()
+      unreachable
+    deleted.9():
+      jump ^unwind.4(%exc.34)
     next.4():
-      jump ^unwind.4(%exc.24)
-    unwind.4(%exc.26 : py.Value):
+      jump ^unwind.4(%exc.32)
+    unwind.4(%exc.36 : py.Value):
       %pop.9 : base.Unit = py.popExcept(%prev.4)
-      jump ^propagate.0(%exc.26)
+      jump ^propagate.0(%exc.36)
     join.4():
       %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.8 : py.Value = py.mkClosure[[]](@|lib_reversed.M.<body>|, "<body>", "lib_reversed")
-      %str.14 : py.Value = py.strLit("M")
-      %tuple.91 : py.Value = py.mkTuple(%clo.8, %str.14)
+      %str.67 : py.Value = py.strLit("M")
+      %tuple.91 : py.Value = py.mkTuple(%clo.8, %str.67)
       %kwargs.81 : py.Value = py.mkKwargs
       %M.0 : py.Value = py.call(%__build_class__.7, %tuple.91, %kwargs.81) ^propagate.0()
-      %M.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "M")
-      %set.43 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %str.68 : py.Value = py.strLit("M")
+      %store.45 : base.Unit = py.setItem(%globals.0, %str.68, %M.0) ^propagate.0()
       %print.24 : py.Value = py.loadGlobal("lib_reversed", "print") ^propagate.0()
       %type.4 : py.Value = py.loadGlobal("lib_reversed", "type") ^propagate.0()
       %reversed.17 : py.Value = py.loadGlobal("lib_reversed", "reversed") ^propagate.0()
@@ -833,22 +914,22 @@ module lib_reversed {
       jump ^head.6()
     head.6():
       %item.11 : py.Value = py.next(%iter.6) ^stop.6()
-      %v.cell.0 : base.Ref(py.Value) = py.globalCell("lib_reversed", "v")
-      %set.44 : base.Unit = base.refSet[py.Value](%v.cell.0, %item.11)
+      %str.69 : py.Value = py.strLit("v")
+      %store.46 : base.Unit = py.setItem(%globals.0, %str.69, %item.11) ^raised.6()
       %print.25 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.6()
       %v.0 : py.Value = py.loadGlobal("lib_reversed", "v") ^raised.6()
       %tuple.98 : py.Value = py.mkTuple(%v.0)
       %kwargs.88 : py.Value = py.mkKwargs
       %call.79 : py.Value = py.call(%print.25, %tuple.98, %kwargs.88) ^raised.6()
       jump ^head.6()
-    stop.6(%exc.27 : py.Value):
-      %done.6 : base.Bool = py.isStopIteration(%exc.27)
-      branch(%done.6) ^normal.6() ^raised.6(%exc.27)
+    stop.6(%exc.37 : py.Value):
+      %done.6 : base.Bool = py.isStopIteration(%exc.37)
+      branch(%done.6) ^normal.6() ^raised.6(%exc.37)
     normal.6():
       %comp.18 : py.Completion = py.completionNormal
       jump ^done.6(%comp.18)
-    raised.6(%exc.28 : py.Value):
-      %comp.19 : py.Completion = py.completionRaise(%exc.28)
+    raised.6(%exc.38 : py.Value):
+      %comp.19 : py.Completion = py.completionRaise(%exc.38)
       jump ^done.6(%comp.19)
     done.6(%comp.20 : py.Completion):
       py.Completion.case(%comp.20) ^exit.6() ^unreachable.18() ^propagate.0() ^unreachable.19() ^unreachable.20()
@@ -874,11 +955,11 @@ module lib_reversed {
       %item.12 : py.Value = py.next(%iter.7) ^stop.7()
       %unpack.1 : py.Value = py.unpackSeq(%item.12, 2) ^raised.7()
       %elem.2 : py.Value = py.tupleGet(%unpack.1, 0)
-      %k.cell.1 : base.Ref(py.Value) = py.globalCell("lib_reversed", "k")
-      %set.45 : base.Unit = base.refSet[py.Value](%k.cell.1, %elem.2)
+      %str.70 : py.Value = py.strLit("k")
+      %store.47 : base.Unit = py.setItem(%globals.0, %str.70, %elem.2) ^raised.7()
       %elem.3 : py.Value = py.tupleGet(%unpack.1, 1)
-      %v.cell.1 : base.Ref(py.Value) = py.globalCell("lib_reversed", "v")
-      %set.46 : base.Unit = base.refSet[py.Value](%v.cell.1, %elem.3)
+      %str.71 : py.Value = py.strLit("v")
+      %store.48 : base.Unit = py.setItem(%globals.0, %str.71, %elem.3) ^raised.7()
       %print.26 : py.Value = py.loadGlobal("lib_reversed", "print") ^raised.7()
       %k.1 : py.Value = py.loadGlobal("lib_reversed", "k") ^raised.7()
       %v.1 : py.Value = py.loadGlobal("lib_reversed", "v") ^raised.7()
@@ -886,14 +967,14 @@ module lib_reversed {
       %kwargs.91 : py.Value = py.mkKwargs
       %call.82 : py.Value = py.call(%print.26, %tuple.101, %kwargs.91) ^raised.7()
       jump ^head.7()
-    stop.7(%exc.29 : py.Value):
-      %done.7 : base.Bool = py.isStopIteration(%exc.29)
-      branch(%done.7) ^normal.7() ^raised.7(%exc.29)
+    stop.7(%exc.39 : py.Value):
+      %done.7 : base.Bool = py.isStopIteration(%exc.39)
+      branch(%done.7) ^normal.7() ^raised.7(%exc.39)
     normal.7():
       %comp.21 : py.Completion = py.completionNormal
       jump ^done.7(%comp.21)
-    raised.7(%exc.30 : py.Value):
-      %comp.22 : py.Completion = py.completionRaise(%exc.30)
+    raised.7(%exc.40 : py.Value):
+      %comp.22 : py.Completion = py.completionRaise(%exc.40)
       jump ^done.7(%comp.22)
     done.7(%comp.23 : py.Completion):
       py.Completion.case(%comp.23) ^exit.7() ^unreachable.21() ^propagate.0() ^unreachable.22() ^unreachable.23()
@@ -904,12 +985,12 @@ module lib_reversed {
     unreachable.23():
       unreachable
     exit.7():
-      %none.5 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.5)
+      %none.15 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.15)
       ret(%ret.0)
-    propagate.0(%exc.31 : py.Value):
-      %exc.32 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.31)
-      ret(%exc.32)
+    propagate.0(%exc.41 : py.Value):
+      %exc.42 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.41)
+      ret(%exc.42)
   }
   func @lib_reversed.count(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.loops = [{head = "head.0", done = "done.0"}]]

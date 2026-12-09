@@ -21,7 +21,8 @@ set_option autoImplicit false
   closure whose captures cell the typing doesn't know, are rejected.  A rule that reads a cell
   through a retyped ref is rejected at every typing in which the cell is valid, and the certificate
   tactic fails on it.
-* What Python's accounts hold: a world's global cells, and a function value's captures cell.
+* What Python's accounts hold: no ref for a world's module table, and a function value's captures
+  cell.
 -/
 
 namespace StrataPython.Dyn.Sem.CertTest
@@ -30,7 +31,7 @@ open Strata.Dyn Strata.Dyn.Exec Strata.Dyn.RefToRegSound StrataPython.Dyn.Sem
 
 public section
 
-/-- The initial world holds no ref: no global cell, and no function object. -/
+/-- The initial world holds no ref: no function object. -/
 theorem pyAccounts_w0 : pyAccounts.world PySem.model.at.w0 = [] := by
   decide
 
@@ -110,18 +111,14 @@ example : True := by
       dyn_cert [pyAccounts, pyAcct]
   trivial
 
-/-- The initial world with a global cell `x` of a module `m`, at location `0`. -/
-def wCell0 : PySem.model.at.W :=
-  { PySem.model.at.w0 with modules := PySem.model.at.w0.modules.withCell "m" "x" 2 ⟨0, trivial⟩ }
+/-- The initial world with a translated module `m`, whose object is `2` and whose namespace dict
+is `3`. -/
+def wModule0 : PySem.model.at.W :=
+  { PySem.model.at.w0 with modules := PySem.model.at.w0.modules.addNew "m" 2 (some 3) }
 
--- Python's accounts list the module table's cells as the world's refs.
-#guard pyAccounts.world wCell0 == [.cell 0 PySem.T.py.Value]
--- So that world is possible at a typing that gives cell `0` the tag of `py.Value`, and not at the
--- empty typing.
-example : valueAt0.AllValid [.cell 0 PySem.T.py.Value] := by
-  simp [Typing.AllValid, Typing.LocValid, Typing.Valid, valueAt0]
-example : ¬ ({} : Typing).AllValid [.cell 0 PySem.T.py.Value] := by
-  simp [Typing.AllValid, Typing.LocValid, Typing.Valid]
+-- The module table holds no refs: a module's dict is an object of the store, so Python's accounts
+-- list no ref for that world.
+#guard pyAccounts.world wModule0 == []
 
 /-- A function value whose captures cell is `3`. -/
 def fnCaps3 : PySem.model.at.interp (.app 1 [.list [PySem.T.py.Value], PySem.T.py.Value]) :=

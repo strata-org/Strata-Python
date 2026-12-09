@@ -64,7 +64,8 @@ private meta def canonical (name : String) : IO (Except String String) := do
       else if let some d := firstDiff text (← IO.FS.readFile golden) then
         failures := failures.push s!"{golden}: differs at {d}"
   -- `PyCanonical.checkModule` rejects g05's translator output, which the pass changes, and leaves
-  -- it as it is: it never runs the pass.
+  -- it as it is: it never runs the pass. The module body returns from two blocks, its end and the
+  -- block that a failed write of a global jumps to.
   let path := testDir / "g05_tail_not_in_loop.expected.dyn"
   match ← Module.read Py.env (← IO.FS.readFile path) path.toString with
   | .error e => failures := failures.push s!"{path}: does not read back:\n{e}"
@@ -73,7 +74,8 @@ private meta def canonical (name : String) : IO (Except String String) := do
     | .ok _ => failures := failures.push s!"{path}: passes the check before the pass"
     | .error fs =>
       let msgs := fs.toList.map toString
-      unless msgs == ["g05_tail_not_in_loop.e: not canonical"] do
+      unless msgs == ["g05_tail_not_in_loop.<module>: not canonical",
+          "g05_tail_not_in_loop.e: not canonical"] do
         failures := failures.push s!"{path}: rejected with {msgs}"
   -- In g05, the outer loop's latch is `then.0`, the block of `i += 1; continue`, which the pass
   -- leaves as it is.

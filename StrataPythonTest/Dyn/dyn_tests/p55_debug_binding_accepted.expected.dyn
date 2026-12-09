@@ -3,18 +3,19 @@ module p55_debug_binding_accepted {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("p55_debug_binding_accepted")
       %str.0 : py.Value = py.strLit("p55_debug_binding_accepted")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("p55_debug_binding_accepted", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("p55_debug_binding_accepted", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@p55_debug_binding_accepted.never_called, "never_called", "p55_debug_binding_accepted")
-      %never_called.cell.0 : base.Ref(py.Value) = py.globalCell("p55_debug_binding_accepted", "never_called")
-      %set.2 : base.Unit = base.refSet[py.Value](%never_called.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("never_called")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("p55_debug_binding_accepted", "print") ^propagate.0()
-      %str.1 : py.Value = py.strLit("defined")
-      %tuple.0 : py.Value = py.mkTuple(%str.1)
+      %str.4 : py.Value = py.strLit("defined")
+      %tuple.0 : py.Value = py.mkTuple(%str.4)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit

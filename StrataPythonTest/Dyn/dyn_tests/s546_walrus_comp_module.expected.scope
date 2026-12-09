@@ -1,0 +1,21 @@
+module
+  range: global implicit (referenced)
+  n: global explicit (referenced, declared_global)
+  print: global implicit (referenced)
+  f: local (assigned, referenced)
+  m: global explicit (referenced, declared_global)
+  i: local (assigned, referenced, comp_iter)
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    i: local (assigned, referenced, comp_iter)
+    n: global explicit (assigned, declared_global)
+  function f
+    m: global explicit (assigned, declared_global)
+    range: global implicit (referenced)
+    i: local (assigned, referenced, comp_iter)
+    inlined comprehension f.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      i: local (assigned, referenced, comp_iter)
+      m: global explicit (assigned, declared_global)

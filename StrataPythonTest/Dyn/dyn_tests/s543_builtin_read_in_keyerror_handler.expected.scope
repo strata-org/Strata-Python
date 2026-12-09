@@ -1,0 +1,8 @@
+module
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    y: local (assigned, referenced)
+    len: global implicit (referenced)
+    KeyError: global implicit (referenced)
+    str: global implicit (referenced)

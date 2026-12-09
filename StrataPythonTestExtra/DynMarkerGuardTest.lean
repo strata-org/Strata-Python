@@ -29,8 +29,8 @@ runs, so this test edits the printed translation of `li_while` (a loop in a func
 * `between` (li_while, which has two marker statements): `None` is written after the first
   statement's guard holds: the second statement's guard reads the name again and stops with the
   gap.
-* `unbound`: the second write unbinds the name. The guard's read raises `NameError`, as CPython's
-  call does.
+* `unbound`: a deletion unbinds the name after the import. The guard's read raises `NameError`,
+  as CPython's call does.
 
 Each case pins the trace's lines between the program's output and its globals. -/
 
@@ -53,18 +53,26 @@ private meta def translated (python : System.FilePath) (name : String) : IO Stri
   unless r.ok do throw <| .userError s!"{pyFile}: the translator rejects it"
   return r.module.format {}
 
-/-- The import's write of `loop_invariant` at module level. -/
+/-- The end of the import's write of `loop_invariant` into the module's dict, at module level. -/
 private meta def importWrite : String :=
-  "base.refSet[py.Value](%loop_invariant.cell.0, %loop_invariant.0)\n"
+  ", %loop_invariant.0) ^propagate.0()\n"
 
-/-- `text` with `new` written to `loop_invariant`'s global cell right after the import's write. -/
-private meta def rewrite (text new : String) : Except String String := do
+/-- `text` with `lines` right after the import's write of `loop_invariant`. -/
+private meta def afterImport (text lines : String) : Except String String := do
   let parts := text.splitOn importWrite
   unless parts.length == 2 do throw "not exactly one import write of loop_invariant"
-  let indent := "      "
-  return parts[0]! ++ importWrite ++ indent ++ s!"%testVal.0 : py.Value = {new}\n" ++ indent ++
-    "%testSet.0 : base.Unit = base.refSet[py.Value](%loop_invariant.cell.0, %testVal.0)\n" ++
-    parts[1]!
+  return parts[0]! ++ importWrite ++ lines ++ parts[1]!
+
+/-- `text` with `new` written to the global `loop_invariant` right after the import's write. -/
+private meta def rewrite (text new : String) : Except String String :=
+  afterImport text (s!"      %testVal.0 : py.Value = {new}\n" ++
+    "      %testKey.0 : py.Value = py.strLit(\"loop_invariant\")\n" ++
+    "      %testSet.0 : base.Unit = py.setItem(%globals.0, %testKey.0, %testVal.0) ^propagate.0()\n")
+
+/-- `text` with the global `loop_invariant` deleted right after the import's write. -/
+private meta def unbind (text : String) : Except String String :=
+  afterImport text ("      %testKey.0 : py.Value = py.strLit(\"loop_invariant\")\n" ++
+    "      %testDel.0 : base.Unit = py.delItem(%globals.0, %testKey.0) ^propagate.0()\n")
 
 /-- `text` with `None` written to the global `loop_invariant` at the start of the first guard's
 true branch, `guarded.0`, so that only the second guard sees it; `none` without a second guard. -/
@@ -73,9 +81,11 @@ private meta def betweenGuards (text : String) : Option String :=
   if (text.splitOn "py.isMarker(").length < 3 then none else
   match text.splitOn label with
   | [pre, post] => some (pre ++ label ++
-      "      %testCell.0 : base.Ref(py.Value) = py.globalCell(\"__main__\", \"loop_invariant\")\n" ++
+      "      %testDict.0 : py.Value = py.moduleDict(\"__main__\")\n" ++
+      "      %testKey.1 : py.Value = py.strLit(\"loop_invariant\")\n" ++
       "      %testVal.1 : py.Value = py.noneLit()\n" ++
-      "      %testSet.1 : base.Unit = base.refSet[py.Value](%testCell.0, %testVal.1)\n" ++ post)
+      "      %testSet.1 : base.Unit = py.setItem(%testDict.0, %testKey.1, %testVal.1) ^propagate.0()\n" ++
+      post)
   | _ => none
 
 /-- The edits of the test: a name and the edited text. -/
@@ -84,7 +94,7 @@ private meta def cases (text : String) : Except String (List (String × String))
   unless (text.splitOn importLi).length == 2 do throw "not exactly one import of loop_invariant"
   return [("none", ← rewrite text "py.noneLit()"),
     ("OLD", text.replace importLi "py.importFrom(\"pyhard\", \"OLD\")"),
-    ("unbound", ← rewrite text "py.undef(\"loop_invariant\")")] ++
+    ("unbound", ← unbind text)] ++
     (match betweenGuards text with | some t => [("between", t)] | none => [])
 
 /-- The lines of `trace` after the program's output and before `--- globals`. -/

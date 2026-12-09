@@ -1214,3 +1214,26 @@ s647_bases_sub_builtin_slot | yes |
 s648_bases_sub_wrapper_slot | yes |
 s670_bases_sub_wrapper_other_name | yes |
 s671_bases_sub_native_wrapper_slot | yes |
+s530_del_global_twice | yes |
+s531_del_in_except_keyerror | yes |
+s532_del_global_reads_builtin | yes |
+s533_except_as_del | yes |
+s534_except_as_global_in_func | yes |
+s535_except_as_then_read | yes |
+s536_except_as_body_deletes | yes |
+s537_main_except_as_del | yes |
+s538_except_as_name | yes |
+s539_except_as_spec | yes | module attribute __spec__, module attribute __spec__
+s540_global_read_message | yes |
+s541_class_body_read | yes |
+s542_del_then_read | yes |
+s543_builtin_read_in_keyerror_handler | yes |
+s544_global_in_class_body | yes |
+s545_module_annotations_rebound | yes |
+s546_walrus_comp_module | yes |
+s547_global_shadows_builtin | yes |
+s548_module_annotations | yes |
+s580_del_global_or_name | yes |
+s581_builtins_keyerror_rebind | yes |
+s582_builtins_dict_keyerror_rebind | yes |
+s583_name_error_long_name | yes |

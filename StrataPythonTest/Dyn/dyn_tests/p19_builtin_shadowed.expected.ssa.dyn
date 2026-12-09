@@ -3,30 +3,31 @@ module p19_builtin_shadowed {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("p19_builtin_shadowed")
       %str.0 : py.Value = py.strLit("p19_builtin_shadowed")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("p19_builtin_shadowed", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("p19_builtin_shadowed", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %mod.0 : py.Value = py.importModule("sys") ^propagate.0()
-      %sys.cell.0 : base.Ref(py.Value) = py.globalCell("p19_builtin_shadowed", "sys")
-      %set.2 : base.Unit = base.refSet[py.Value](%sys.cell.0, %mod.0)
+      %str.3 : py.Value = py.strLit("sys")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
       %sys.0 : py.Value = py.loadGlobal("p19_builtin_shadowed", "sys") ^propagate.0()
       %argv.0 : py.Value = py.attr(%sys.0, "argv") ^propagate.0()
       %cond.0 : base.Bool = py.truthy(%argv.0) ^propagate.0()
       branch(%cond.0) ^then.0() ^else.0()
     then.0():
       %clo.0 : py.Value = py.mkClosure[[]](@|p19_builtin_shadowed.<lambda>|, "<lambda>", "p19_builtin_shadowed")
-      %len.cell.0 : base.Ref(py.Value) = py.globalCell("p19_builtin_shadowed", "len")
-      %set.3 : base.Unit = base.refSet[py.Value](%len.cell.0, %clo.0)
+      %str.4 : py.Value = py.strLit("len")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.0) ^propagate.0()
       jump ^join.0()
     else.0():
       jump ^join.0()
     join.0():
       %clo.1 : py.Value = py.mkClosure[[]](@p19_builtin_shadowed.f, "f", "p19_builtin_shadowed")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("p19_builtin_shadowed", "f")
-      %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.1)
+      %str.5 : py.Value = py.strLit("f")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %clo.1) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

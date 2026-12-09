@@ -268,7 +268,8 @@ theorem returnSchema_no_false (t : Table) (tp : SpecType) (forceGuard : Bool) :
 
 /-- No condition of a return type's schema reads a parameter, the `**kw` dict, the binding or
 keyword test of the arguments, a ghost or an `OLD`, for every table, type and `forceGuard`. It
-reads the call's result, its own binders and, for a model class, the class's global cell. -/
+reads the call's result, its own binders and, for a model class, the class's entry in its module's
+dict. -/
 theorem returnSchema_no_call_state (t : Table) (tp : SpecType) (forceGuard : Bool) :
     ∀ c ∈ returnSchema t tp forceGuard, c.2.readsCallState = false :=
   fun c hc => (returnSchema_clean t tp forceGuard c hc).2

@@ -1,0 +1,20 @@
+module top
+  D: local (assigned, referenced)
+  __annotations__: local (assigned, referenced)
+  dict: global implicit (referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  sorted: global implicit (referenced)
+  str: global implicit (referenced)
+  x: local (assigned, referenced, annotated)
+  y: local (assigned, referenced, annotated)
+  class D
+    __setitem__: local (assigned)
+    function __setitem__
+      __class__: free (referenced)
+      k: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+      v: local (parameter, referenced)
+qualnames: D, D.__setitem__

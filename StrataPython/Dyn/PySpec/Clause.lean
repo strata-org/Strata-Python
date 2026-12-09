@@ -30,8 +30,8 @@ public section
 inductive ClassRef where
   /-- The class `name` of the standard module `module`, read with `py.stdClass`. -/
   | std (module name : String)
-  /-- A class of a model module, read from its module's global cell when the clause runs; a
-  nested class through its outer classes. -/
+  /-- A class of a model module, read from its module's dict when the clause runs; a nested class
+  through its outer classes. -/
   | model (c : ModelClass)
 deriving Inhabited
 

@@ -401,24 +401,29 @@ private def globals : Built :=
 
 #guard globals.isOk
 
-/-- info: module |py.<module>| {
+/--
+info: module |py.<module>| {
   func @|py.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
       %mod.0 : py.Value = py.importModule("a.b") ^propagate.0()
       %mod.1 : py.Value = py.importModule("a") ^propagate.0()
-      %a.cell.0 : base.Ref(py.Value) = py.globalCell("m", "a")
-      %set.0 : base.Unit = base.refSet[py.Value](%a.cell.0, %mod.1)
+      %globals.0 : py.Value = py.moduleDict("m")
+      %str.0 : py.Value = py.strLit("a")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.0, %mod.1) ^propagate.0()
       %mod.2 : py.Value = py.importModule("a.b") ^propagate.0()
-      %c.cell.0 : base.Ref(py.Value) = py.globalCell("m", "c")
-      %set.1 : base.Unit = base.refSet[py.Value](%c.cell.0, %mod.2)
+      %globals.1 : py.Value = py.moduleDict("m")
+      %str.1 : py.Value = py.strLit("c")
+      %store.1 : base.Unit = py.setItem(%globals.1, %str.1, %mod.2) ^propagate.0()
       %x.0 : py.Value = py.importFrom("a.b", "x") ^propagate.0()
-      %y.cell.0 : base.Ref(py.Value) = py.globalCell("m", "y")
-      %set.2 : base.Unit = base.refSet[py.Value](%y.cell.0, %x.0)
-      %n.5 : py.Value = py.loadGlobal("m", "n") ^propagate.0()
+      %globals.2 : py.Value = py.moduleDict("m")
+      %str.2 : py.Value = py.strLit("y")
+      %store.2 : base.Unit = py.setItem(%globals.2, %str.2, %x.0) ^propagate.0()
+      %n.2 : py.Value = py.loadGlobal("m", "n") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %sum.0 : py.Value = py.add(%n.5, %int.0) ^propagate.0()
-      %n.cell.0 : base.Ref(py.Value) = py.globalCell("m", "n")
-      %set.3 : base.Unit = base.refSet[py.Value](%n.cell.0, %sum.0)
+      %sum.0 : py.Value = py.add(%n.2, %int.0) ^propagate.0()
+      %globals.3 : py.Value = py.moduleDict("m")
+      %str.3 : py.Value = py.strLit("n")
+      %store.3 : base.Unit = py.setItem(%globals.3, %str.3, %sum.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -426,7 +431,8 @@ private def globals : Built :=
       %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
       ret(%exc.1)
   }
-} -/
+}
+-/
 #guard_msgs in
 #eval do IO.println ((← IO.ofExcept globals).1.format {})
 

@@ -3,12 +3,13 @@ module s159_truth_of_notimplemented {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s159_truth_of_notimplemented")
       %str.0 : py.Value = py.strLit("s159_truth_of_notimplemented")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s159_truth_of_notimplemented", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s159_truth_of_notimplemented", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s159_truth_of_notimplemented", "print") ^propagate.0()
       %NotImplemented.0 : py.Value = py.loadGlobal("s159_truth_of_notimplemented", "NotImplemented") ^propagate.0()
       %not.0 : py.Value = py.not(%NotImplemented.0) ^propagate.0()
@@ -16,12 +17,12 @@ module s159_truth_of_notimplemented {
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
       %print.1 : py.Value = py.loadGlobal("s159_truth_of_notimplemented", "print") ^propagate.0()
-      %str.1 : py.Value = py.strLit("__warningregistry__")
-      %globals.0 : py.Value = py.loadGlobal("s159_truth_of_notimplemented", "globals") ^propagate.0()
+      %str.3 : py.Value = py.strLit("__warningregistry__")
+      %globals.1 : py.Value = py.loadGlobal("s159_truth_of_notimplemented", "globals") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
-      %call.1 : py.Value = py.call(%globals.0, %tuple.1, %kwargs.1) ^propagate.0()
-      %in.0 : py.Value = py.in(%str.1, %call.1) ^propagate.0()
+      %call.1 : py.Value = py.call(%globals.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %in.0 : py.Value = py.in(%str.3, %call.1) ^propagate.0()
       %tuple.2 : py.Value = py.mkTuple(%in.0)
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%print.1, %tuple.2, %kwargs.2) ^propagate.0()

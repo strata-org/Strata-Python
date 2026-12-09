@@ -3,15 +3,16 @@ module cc04_comp_cells {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("cc04_comp_cells")
       %str.0 : py.Value = py.strLit("cc04_comp_cells")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@cc04_comp_cells.f, "f", "cc04_comp_cells")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "f")
-      %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("cc04_comp_cells", "print") ^propagate.0()
       %f.0 : py.Value = py.loadGlobal("cc04_comp_cells", "f") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
@@ -21,8 +22,8 @@ module cc04_comp_cells {
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@cc04_comp_cells.runs, "runs", "cc04_comp_cells")
-      %runs.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "runs")
-      %set.3 : base.Unit = base.refSet[py.Value](%runs.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("runs")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %print.1 : py.Value = py.loadGlobal("cc04_comp_cells", "print") ^propagate.0()
       %runs.0 : py.Value = py.loadGlobal("cc04_comp_cells", "runs") ^propagate.0()
       %tuple.2 : py.Value = py.mkTuple
@@ -32,8 +33,8 @@ module cc04_comp_cells {
       %kwargs.3 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.1, %tuple.3, %kwargs.3) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@cc04_comp_cells.nested, "nested", "cc04_comp_cells")
-      %nested.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "nested")
-      %set.4 : base.Unit = base.refSet[py.Value](%nested.cell.0, %clo.2)
+      %str.5 : py.Value = py.strLit("nested")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %clo.2) ^propagate.0()
       %print.2 : py.Value = py.loadGlobal("cc04_comp_cells", "print") ^propagate.0()
       %nested.0 : py.Value = py.loadGlobal("cc04_comp_cells", "nested") ^propagate.0()
       %tuple.4 : py.Value = py.mkTuple
@@ -43,27 +44,27 @@ module cc04_comp_cells {
       %kwargs.5 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%print.2, %tuple.5, %kwargs.5) ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@cc04_comp_cells.reads_itself, "reads_itself", "cc04_comp_cells")
-      %reads_itself.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "reads_itself")
-      %set.5 : base.Unit = base.refSet[py.Value](%reads_itself.cell.0, %clo.3)
+      %str.6 : py.Value = py.strLit("reads_itself")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %clo.3) ^propagate.0()
       %reads_itself.0 : py.Value = py.loadGlobal("cc04_comp_cells", "reads_itself") ^propagate.0()
       %tuple.6 : py.Value = py.mkTuple
       %kwargs.6 : py.Value = py.mkKwargs
       %call.6 : py.Value = py.call(%reads_itself.0, %tuple.6, %kwargs.6) ^propagate.0()
       %int.0 : py.Value = py.intLit(7)
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "x")
-      %set.6 : base.Unit = base.refSet[py.Value](%x.cell.0, %int.0)
+      %str.7 : py.Value = py.strLit("x")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.7, %int.0) ^propagate.0()
       %range.0 : py.Value = py.loadGlobal("cc04_comp_cells", "range") ^propagate.0()
       %int.1 : py.Value = py.intLit(3)
       %tuple.7 : py.Value = py.mkTuple(%int.1)
       %kwargs.7 : py.Value = py.mkKwargs
       %call.7 : py.Value = py.call(%range.0, %tuple.7, %kwargs.7) ^propagate.0()
-      %x.cell.1 : py.CellObj = py.mkCell
+      %x.cell.0 : py.CellObj = py.mkCell
       %list.0 : py.Value = py.listComp(%call.7) ^propagate.0() {
         each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
-          %set.7 : base.Unit = py.cellSet(%x.cell.1, %item.0)
+          %set.0 : base.Unit = py.cellSet(%x.cell.0, %item.0)
           %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
             elt.0():
-              %clo.4 : py.Value = py.mkClosure[[py.CellObj]](@|cc04_comp_cells.<lambda>|, "<lambda>", "cc04_comp_cells", %x.cell.1)
+              %clo.4 : py.Value = py.mkClosure[[py.CellObj]](@|cc04_comp_cells.<lambda>|, "<lambda>", "cc04_comp_cells", %x.cell.0)
               %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%clo.4)
               ret(%ok.0)
           }
@@ -74,8 +75,8 @@ module cc04_comp_cells {
           %exc.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.0)
           ret(%exc.1)
       }
-      %fs.cell.0 : base.Ref(py.Value) = py.globalCell("cc04_comp_cells", "fs")
-      %set.8 : base.Unit = base.refSet[py.Value](%fs.cell.0, %list.0)
+      %str.8 : py.Value = py.strLit("fs")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.8, %list.0) ^propagate.0()
       %print.3 : py.Value = py.loadGlobal("cc04_comp_cells", "print") ^propagate.0()
       %x.0 : py.Value = py.loadGlobal("cc04_comp_cells", "x") ^propagate.0()
       %fs.0 : py.Value = py.loadGlobal("cc04_comp_cells", "fs") ^propagate.0()

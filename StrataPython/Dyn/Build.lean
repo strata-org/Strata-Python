@@ -77,6 +77,9 @@ structure Frame where
   exit : PyTarget [Py.failing]
   /-- The slot holding each local in scope. -/
   locals : Build.StrMap Slot := ∅
+  /-- The namespace dict of a module, by the module's name, that the function's `start` block
+  gets with `py.moduleDict` for its global writes. -/
+  moduleDict : Option (String × ValId) := none
 
 /-- Emitting a Python function, with `α` the annotation a front end threads through —
 `Info` in the translator, `Unit` in a test. -/
@@ -392,21 +395,41 @@ def clearSlot (slot : Slot) (name : String) (info : Option α := none) : PyM α 
 
 /-! ## Globals and imports
 
-A global is a cell too, named by its module and its name rather than recorded in the frame.
-`loadGlobal` reads a name, falling back to the builtins; `requireGlobal` is the cell's checked
-read without that fallback, as `del` needs. -/
+A global is an entry of its module's namespace dict, which `py.moduleDict` gives: a write is
+`py.setItem` on the dict with a `py.strLit` key, and `del` is `py.delItem`.  `loadGlobal` reads a
+name, falling back to the builtins; `requireGlobal` reads the dict's entry without that
+fallback. -/
 
-/-- The cell of the global `name` of `module`. -/
-def globalCell (module name : String) (info : Option α := none) : PyM α ValId := do
+/-- `py.moduleDict` of `module`, at the current point. -/
+def emitModuleDict (module : String) (info : Option α := none) : PyM α ValId := do
   let m ← emitConst (.str .base "m") (.str module) info
+  emitTotal (.str .base "globals") Py.moduleDict.ref #[m] info
+
+/-- Get the namespace dict of `module` at the current point and keep it as the frame's, for the
+global writes that follow. -/
+def recordModuleDict (module : String) (info : Option α := none) : PyM α Unit := do
+  let d ← emitModuleDict module info
+  modify fun f => { f with moduleDict := some (module, d) }
+
+/-- The namespace dict of `module`: the frame's, if it has the dict of `module`, else a new
+`py.moduleDict` at the current point. -/
+def moduleDict (module : String) (info : Option α := none) : PyM α ValId := do
+  if let some (m, d) := (← get).moduleDict then
+    if m == module then return d
+  emitModuleDict module info
+
+/-- The entry `name` of the namespace dict of `module`, or `undef` if it has none. -/
+def globalItem (module name : String) (info : Option α := none) : PyM α ValId := do
+  let d ← moduleDict module info
+  let key ← strLit name info
   let n ← emitConst (.str .base "n") (.str name) info
-  Build.emitApply (env := Py.env) (cellStem name) Py.cell Py.globalCell.ref #[m, n]
-    (info := info)
+  let miss ← emitTotal (stem name) Py.undef.ref #[n] info
+  emitFailing (stem name) Py.getOptionalItem.ref #[d, key, miss] info
 
 /-- The global `name`'s value, raising `NameError` if it is unassigned, without the builtins
-fallback: the check of `DELETE_NAME` and `DELETE_GLOBAL`.  Reads use `loadGlobal`. -/
+fallback.  Reads use `loadGlobal`. -/
 def requireGlobal (module name : String) (info : Option α := none) : PyM α ValId := do
-  let v ← readCell (← globalCell module name info) (stem name) info
+  let v ← globalItem module name info
   let n ← emitConst (.str .base "name") (.str name) info
   let excType ← emitConst (.str .base "e") (.str "NameError") info
   let msg ← emitConst (.str .base "msg") (.str s!"name '{name}' is not defined") info
@@ -418,10 +441,12 @@ def loadGlobal (module name : String) (info : Option α := none) : PyM α ValId 
   let n ← emitConst (.str .base "n") (.str name) info
   emitFailing (stem name) Py.loadGlobal.ref #[m, n] info
 
-/-- Write the global `name` of `module`. -/
+/-- Write the global `name` of `module`: `py.setItem` on the module's dict. -/
 def writeGlobal (module name : String) (v : ValId) (info : Option α := none) :
     PyM α ValId := do
-  writeCell (← globalCell module name info) v info
+  let d ← moduleDict module info
+  let key ← strLit name info
+  emitActing (.str .base "store") Py.setItem.ref #[d, key, v] info
 
 /-- The module object for `module`, a fully qualified name, imported if need be. -/
 def importModule (module : String) (info : Option α := none) : PyM α ValId := do

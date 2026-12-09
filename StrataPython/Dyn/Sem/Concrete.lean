@@ -124,39 +124,17 @@ def handledGet : PyM σ .reads true Value :=
     exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
     by intro _; unfold StartFree; intros; rfl⟩
 
-/-- `k` of the value of the global `name` of `module`, if its cell exists and is defined. -/
-def globalGetT {ε : Eff} {E β : Type} [PyLang σ ε] (module name : String)
-    (k : Option Value → Sem ε E β) : Sem ε E β := do
-  let m ← getThe (Modules σ)
-  match m.cell? module name with
-  | some r =>
-    let v : Value ← readRef r
-    k (match v with | .undef _ => none | v => some v)
-  | none => k none
-
-/-- The value of the global `name` of `module`, if its cell exists and is defined. -/
-def globalGet (module name : String) : PyM σ .reads true (Option Value) :=
-  ⟨fun _ _ _ k _ => globalGetT module name k, by
+/-- The module table. -/
+def modulesGet : PyM σ .reads true (Modules σ) :=
+  ⟨fun _ _ _ k _ => do k (← getThe (Modules σ)), by
     intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
-    letI : Refs σ (Modules σ) := modulesRefs tg.value
-    letI : TagOf σ Value := tg.value
-    have hnp : e' ≠ .pure := Level.ne_pure_up he (by decide)
-    refine ⟨fun g => ?_,
-      fun N => ⟨fun _ w => .inr (Same.refl s w), (fun h => absurd h hnp), Frozen.refl, fun w => ?_⟩⟩
-    · dsimp only [treeOf, globalGetT, Sem.bind, bind, pure, getThe, MonadStateOf.get,
-        Sem.instMonadStateOf, Sem.bindAfter]
-      refine Spec.sat_update.mpr fun w hw => ⟨hw, ?_⟩
-      split
-      · rename_i r hr
-        have hv := valid_of_cell? tg.value (hc.modules.1 g w hw) hr
-        exact Spec.sat_vis.mpr ⟨hc.heap.3 g r hv, fun g₁ _ _ _ => (hk _).1 g₁⟩
-      · exact (hk _).1 g
-    · dsimp only [treeOf, globalGetT, Sem.bind, bind, pure, getThe, MonadStateOf.get,
-        Sem.instMonadStateOf, Sem.bindAfter]
-      split
-      · exact ⟨(fun h => absurd h hnp), fun _ => (hk _).2 N⟩
-      · exact (hk _).2 N,
+    exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
     by intro _; unfold StartFree; intros; rfl⟩
+
+/-- The namespace dict of the module `module`, if the module table has the module with a dict: a
+translated module, after its first `moduleDict`. -/
+def moduleDictId? (module : String) : PyM σ .reads true (Option ObjId) := do
+  return ((← modulesGet).map[module]?).bind (·.dict)
 
 /-- Call the function object `id` with `args` and `kwargs`, one Python call deeper and outside any
 call bracket, and go on with `k` of its result or `ke` of its exception: the depth is read before
@@ -521,13 +499,6 @@ def listChange (l : Value) (f : ListChange) : PyM σ .writes true Unit := do
     PyM.failure s!"object {id} is not a list"
   if !f.ok xs.size then PyM.failure "a list write out of range"
   modifyPayload id (PayloadG.modList f.run) (keepsClosures_modList _)
-
-/-- The module table. -/
-def modulesGet : PyM σ .reads true (Modules σ) :=
-  ⟨fun _ _ _ k _ => do k (← getThe (Modules σ)), by
-    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
-    exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
-    by intro _; unfold StartFree; intros; rfl⟩
 
 /-- The run's model table, which the module table holds from the run's start (`modelStart`). -/
 def modelTable : PyM σ .reads true ModelTable := do return (← modulesGet).models
@@ -1028,15 +999,24 @@ def plainClassAttr (v : Option Value) : Bool :=
     | .tuple _ | .range .. | .slice .. => true
     | _ => false
 
-/-- The global `NotImplemented` of the module `module`, if it is bound. -/
-def notImplementedGlobal (module : String) : PyM σ .reads true (Option Value) :=
-  globalGet module "NotImplemented"
+/-- The global `NotImplemented` of the module `module`: `some (some v)` when its namespace dict
+holds `v` under that name, `some none` when the module has no dict or the dict has no defined
+entry of that name (an `undef` entry is absent, as for every reader of a global), and `none` when
+the dict's keys aren't `plainKeys`, so that the lookup could run code. It reads the table as
+`nsEntry?` does, not with `dictFind`, which calls it through `structuralKeys`. -/
+def notImplementedGlobal (module : String) : PyM σ .reads true (Option (Option Value)) := do
+  let some d ← moduleDictId? module | return some none
+  let some t ← plainDict? d | return none
+  return some (match t.strEntry? "NotImplemented" with
+    | some (.undef _) => none
+    | v => v)
 
 /-- `NotImplemented` as the generated `__eq__` of a class of module `module` reads it: the
-module's global, then the builtins'; `none` when the builtins can't be read without running
-code. -/
+module's global, then the builtins'; `none` when the module's dict or the builtins can't be read
+without running code. -/
 def notImplementedOf? (module : String) : PyM σ .reads true (Option Value) := do
-  if let some v ← notImplementedGlobal module then return some v
+  let some g ← notImplementedGlobal module | return none
+  if let some v := g then return some v
   return (← plainDict? 0).bind (·.strEntry? "NotImplemented")
 
 /-- The compared field names and their values of the object `id`, if its class `cls` passes every
@@ -1292,6 +1272,19 @@ def dictClear (d : Value) : PyM σ .writes true Unit := do
 def dictTable (d : Value) : PyM σ .reads true DictTable := do
   let .obj id := d | PyM.failure "a dict read of a value that is not an object"
   dictOf id
+
+/-- The entry `name` of the namespace dict of the translated module `module`: `none` when the module
+has no dict yet, when its dict has no entry `name`, or when the entry's value is `undef`, which
+every reader of a global takes as absent.  It stops with a gap when a key of the dict is not an
+exact `str` (`strKeys` is false): CPython's lookup may then call a key's `__eq__`. -/
+def moduleGlobal (module name : String) : PyM σ .reads true (Option Value) := do
+  let some d ← moduleDictId? module | return none
+  unless (← dictTable (.obj d)).strKeys do
+    PyM.gap s!"a global of the module {module}, whose dict holds or has held a key that is not an exact str"
+  match ← dictFind (.obj d) (.ofString name) none
+      (fun _ => PyM.gap s!"a global of the module {module}: a key compared with code") with
+  | some (.undef _) => return none
+  | v => return v
 
 /-- Position `i` of the entry array of the dict `d`. -/
 def dictEntryAt (d : Value) (i : Nat) : PyM σ .reads true (EntryAt Value) := do
@@ -2146,10 +2139,13 @@ def funcSetName (f : Value) (name : String) : PyM σ .writes true Unit :=
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a function that is not an object"
 
-/-- The `__dict__` of the object `v`, if it has one. -/
+/-- The `__dict__` of the object `v`, if it has one.  A gap for a translated module's object: its
+namespace dict is in the module table, and its `__dict__` slot is empty. -/
 def objDict (v : Value) : PyM σ .reads true (Option Value) :=
   match v with
-  | .obj id =>
+  | .obj id => do
+    if let some (.module _ _ _ .translated) ← objView v then
+      PyM.gap "the __dict__ of a translated module is not modelled yet"
     ⟨fun _ _ _ k _ => do
       let st ← getThe (ObjStore σ)
       k (((st.get? id).bind (·.dict)).map Value.obj), by
@@ -2315,21 +2311,38 @@ def objEnsureDict (v : Value) : PyM σ .writes true Value := do
   modifyObj id (fun o => { o with dict := some did }) fun _ _ h => h
   pure d
 
-/-- Add the module `name`, whose object is `v`, to the module table. -/
+/-- Add the module `name`, whose object is `id` and whose namespace dict is `dict`, to the module
+table, if the table hasn't it. -/
+def moduleAddEntry (name : String) (id : ObjId) (dict : Option ObjId) : PyM σ .reads true Unit :=
+  ⟨fun _ _ _ k _ => do
+    modifyThe (Modules σ) fun m => m.addNew name id dict
+    k (), by
+    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
+    exact ContOK.modifyThe _ hc.modules (fun _ _ _ => refsOK_nil rfl)
+      (fun _ _ => ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.extends_addNew _ _ _ _, rfl, rfl⟩)
+      (fun hp => absurd hp (Level.ne_pure_up he (by decide))) (hk _),
+    by intro _; unfold StartFree; intros; rfl⟩
+
+/-- Add the module `name`, whose object is `v`, to the module table, with no namespace dict. -/
 def moduleAdd (name : String) (v : Value) : PyM σ .reads true Unit := do
   let .obj id := v | PyM.failure "a module that is not an object"
   if (← modulesGet).map[name]?.isSome then PyM.failure s!"module {name} is already in the table"
-  ⟨fun _ _ _ k _ => do
-    modifyThe (Modules σ) fun m => m.addNew name id
-    k (), by
-    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
-    letI : Refs σ (Modules σ) := modulesRefs tg.value
-    refine ContOK.modifyThe _ hc.modules (fun G m h l hl => ?_) (fun _ w => ?_)
-      (fun hp => absurd hp (Level.ne_pure_up he (by decide))) (hk _)
-    · obtain ⟨k, n, r, hr, rfl⟩ := (mem_modulesRefs tg.value _ l).mp hl
-      exact h _ ((mem_modulesRefs tg.value m _).mpr ⟨k, n, r, Modules.cell?_addNew _ _ _ _ _ _ hr, rfl⟩)
-    · exact ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.extends_addNew _ _ _, rfl, rfl⟩,
-    by intro _; unfold StartFree; intros; rfl⟩
+  moduleAddEntry name id none
+
+/-- The namespace dict of the translated module `module`: the dict of its table entry, or, at the
+module's first `moduleDict`, a new empty dict, which it adds to the table with a new module object.
+A gap for a module whose entry has no dict: `builtins` and the modules that the semantics makes. -/
+def moduleDict (module : String) : PyM σ .reads true Value := do
+  match (← modulesGet).map[module]? with
+  | some ⟨_, some d⟩ => return .obj d
+  | some ⟨_, none⟩ => PyM.gap s!"the namespace dict of the module {module} is not modelled yet"
+  | none =>
+    let d ← (allocDictOf .empty).lift (by decide)
+    let .obj did := d | PyM.failure "a new dict that is not an object"
+    let .obj mid ← (alloc ⟨.builtin .module, none, #[], .module ⟨module, #[], false, .translated⟩⟩).lift
+        (by decide) | PyM.failure "a new module that is not an object"
+    moduleAddEntry module mid (some did)
+    return d
 
 /-- What `f` gives of the payload of the object `v`; `none` for a value that is not an object. A
 class of the run, or an instance of one, stops with a gap (`gatedView`). -/
@@ -2456,7 +2469,7 @@ instance : PyNew (PyM σ .writes true) Value where
 instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr) Value where
   classOf v := (Prim.classOf v).relax.lift Level.AtLeast.le
   handled := Prim.handledGet.relax.lift Level.AtLeast.le
-  globalGet m n := (Prim.globalGet m n).relax.lift Level.AtLeast.le
+  globalGet m n := (Prim.moduleGlobal m n).relax.lift Level.AtLeast.le
   builtinGet n := (Prim.builtinGet n).relax.lift Level.AtLeast.le
   raiseNew cls args fields := (Prim.raiseNew cls args fields).relax.lift Level.AtLeast.le
   dictFind := Prim.dictFind
@@ -2505,6 +2518,7 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
   objDict v := (Prim.objDict v).relax.lift Level.AtLeast.le
   slotGet v i := (Prim.slotGet v i).relax.lift Level.AtLeast.le
   moduleAdd n v := (Prim.moduleAdd n v).relax.lift Level.AtLeast.le
+  moduleDict n := (Prim.moduleDict n).relax.lift Level.AtLeast.le
   depthC := (·.c) <$> Prim.depthGet.relax.lift Level.AtLeast.le
   withDepth n body := Prim.withDepth (Level.ne_pure_up (e := .reads) Level.AtLeast.le (by decide)) n body
   withPyDepth n body :=

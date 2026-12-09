@@ -5,55 +5,56 @@ module lib_sum {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("lib_sum")
       %str.0 : py.Value = py.strLit("lib_sum")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|lib_sum.I.<body>|, "<body>", "lib_sum")
-      %str.1 : py.Value = py.strLit("I")
+      %str.3 : py.Value = py.strLit("I")
       %int.0 : py.Value = py.loadGlobal("lib_sum", "int") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %int.0)
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3, %int.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %I.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %I.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "I")
-      %set.2 : base.Unit = base.refSet[py.Value](%I.cell.0, %I.0)
+      %str.4 : py.Value = py.strLit("I")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %I.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|lib_sum.F.<body>|, "<body>", "lib_sum")
-      %str.2 : py.Value = py.strLit("F")
+      %str.5 : py.Value = py.strLit("F")
       %float.0 : py.Value = py.loadGlobal("lib_sum", "float") ^propagate.0()
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %float.0)
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5, %float.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %F.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %F.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "F")
-      %set.3 : base.Unit = base.refSet[py.Value](%F.cell.0, %F.0)
+      %str.6 : py.Value = py.strLit("F")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %F.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|lib_sum.S.<body>|, "<body>", "lib_sum")
-      %str.3 : py.Value = py.strLit("S")
-      %str.4 : py.Value = py.loadGlobal("lib_sum", "str") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %str.4)
+      %str.7 : py.Value = py.strLit("S")
+      %str.8 : py.Value = py.loadGlobal("lib_sum", "str") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.7, %str.8)
       %kwargs.2 : py.Value = py.mkKwargs
       %S.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %S.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "S")
-      %set.4 : base.Unit = base.refSet[py.Value](%S.cell.0, %S.0)
+      %str.9 : py.Value = py.strLit("S")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.9, %S.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|lib_sum.Acc.<body>|, "<body>", "lib_sum")
-      %str.5 : py.Value = py.strLit("Acc")
-      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.5)
+      %str.10 : py.Value = py.strLit("Acc")
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.10)
       %kwargs.3 : py.Value = py.mkKwargs
       %Acc.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
-      %Acc.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "Acc")
-      %set.5 : base.Unit = base.refSet[py.Value](%Acc.cell.0, %Acc.0)
+      %str.11 : py.Value = py.strLit("Acc")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.11, %Acc.0) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|lib_sum.Countdown.<body>|, "<body>", "lib_sum")
-      %str.6 : py.Value = py.strLit("Countdown")
-      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.6)
+      %str.12 : py.Value = py.strLit("Countdown")
+      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.12)
       %kwargs.4 : py.Value = py.mkKwargs
       %Countdown.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
-      %Countdown.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "Countdown")
-      %set.6 : base.Unit = base.refSet[py.Value](%Countdown.cell.0, %Countdown.0)
+      %str.13 : py.Value = py.strLit("Countdown")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.13, %Countdown.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("lib_sum", "print") ^propagate.0()
       %sum.0 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
       %list.0 : py.Value = py.mkList
@@ -257,8 +258,8 @@ module lib_sum {
       %tuple.32 : py.Value = py.mkTuple(%list.21, %list.22)
       %kwargs.32 : py.Value = py.mkKwargs
       %call.27 : py.Value = py.call(%sum.19, %tuple.32, %kwargs.32) ^propagate.0()
-      %l.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "l")
-      %set.7 : base.Unit = base.refSet[py.Value](%l.cell.0, %call.27)
+      %str.14 : py.Value = py.strLit("l")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.14, %call.27) ^propagate.0()
       %sum.20 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
       %int.33 : py.Value = py.intLit(1)
       %tuple.33 : py.Value = py.mkTuple(%int.33)
@@ -269,8 +270,8 @@ module lib_sum {
       %tuple.37 : py.Value = py.mkTuple(%tuple.35, %tuple.36)
       %kwargs.33 : py.Value = py.mkKwargs
       %call.28 : py.Value = py.call(%sum.20, %tuple.37, %kwargs.33) ^propagate.0()
-      %t.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "t")
-      %set.8 : base.Unit = base.refSet[py.Value](%t.cell.0, %call.28)
+      %str.15 : py.Value = py.strLit("t")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %call.28) ^propagate.0()
       %print.7 : py.Value = py.loadGlobal("lib_sum", "print") ^propagate.0()
       %len.0 : py.Value = py.loadGlobal("lib_sum", "len") ^propagate.0()
       %l.0 : py.Value = py.loadGlobal("lib_sum", "l") ^propagate.0()
@@ -300,9 +301,9 @@ module lib_sum {
       %int.39 : py.Value = py.intLit(2)
       %list.23 : py.Value = py.mkList(%int.38, %int.39)
       %tuple.41 : py.Value = py.mkTuple(%list.23)
-      %str.7 : py.Value = py.strLit("start")
+      %str.16 : py.Value = py.strLit("start")
       %int.40 : py.Value = py.intLit(10)
-      %kwargs.37 : py.Value = py.mkKwargs(%str.7, %int.40)
+      %kwargs.37 : py.Value = py.mkKwargs(%str.16, %int.40)
       %call.32 : py.Value = py.call(%sum.21, %tuple.41, %kwargs.37) ^propagate.0()
       %sum.22 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
       %int.41 : py.Value = py.intLit(1)
@@ -319,8 +320,8 @@ module lib_sum {
       %tuple.44 : py.Value = py.mkTuple
       %kwargs.40 : py.Value = py.mkKwargs
       %call.35 : py.Value = py.call(%Acc.1, %tuple.44, %kwargs.40) ^propagate.0()
-      %a.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "a")
-      %set.9 : base.Unit = base.refSet[py.Value](%a.cell.0, %call.35)
+      %str.17 : py.Value = py.strLit("a")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.17, %call.35) ^propagate.0()
       %print.9 : py.Value = py.loadGlobal("lib_sum", "print") ^propagate.0()
       %sum.23 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
       %a.0 : py.Value = py.loadGlobal("lib_sum", "a") ^propagate.0()
@@ -378,40 +379,40 @@ module lib_sum {
       %tuple.54 : py.Value = py.mkTuple(%int.48, %int.49)
       %unpack.0 : py.Value = py.unpackSeq(%tuple.54, 2) ^propagate.0()
       %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
-      %three.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "three")
-      %set.10 : base.Unit = base.refSet[py.Value](%three.cell.0, %elem.0)
+      %str.18 : py.Value = py.strLit("three")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.18, %elem.0) ^propagate.0()
       %elem.1 : py.Value = py.tupleGet(%unpack.0, 1)
-      %four.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "four")
-      %set.11 : base.Unit = base.refSet[py.Value](%four.cell.0, %elem.1)
+      %str.19 : py.Value = py.strLit("four")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.19, %elem.1) ^propagate.0()
       %print.12 : py.Value = py.loadGlobal("lib_sum", "print") ^propagate.0()
       %sum.27 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
       %int.50 : py.Value = py.intLit(1)
-      %str.8 : py.Value = py.strLit("a")
+      %str.20 : py.Value = py.strLit("a")
       %int.51 : py.Value = py.intLit(2)
-      %str.9 : py.Value = py.strLit("b")
-      %dict.0 : py.Value = py.mkDict(%int.50, %str.8, %int.51, %str.9) ^propagate.0()
+      %str.21 : py.Value = py.strLit("b")
+      %dict.0 : py.Value = py.mkDict(%int.50, %str.20, %int.51, %str.21) ^propagate.0()
       %tuple.55 : py.Value = py.mkTuple(%dict.0)
       %kwargs.50 : py.Value = py.mkKwargs
       %call.45 : py.Value = py.call(%sum.27, %tuple.55, %kwargs.50) ^propagate.0()
       %sum.28 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
       %three.0 : py.Value = py.loadGlobal("lib_sum", "three") ^propagate.0()
       %four.0 : py.Value = py.loadGlobal("lib_sum", "four") ^propagate.0()
-      %set.12 : py.Value = py.mkSet(%three.0, %four.0) ^propagate.0()
-      %tuple.56 : py.Value = py.mkTuple(%set.12)
+      %set.0 : py.Value = py.mkSet(%three.0, %four.0) ^propagate.0()
+      %tuple.56 : py.Value = py.mkTuple(%set.0)
       %kwargs.51 : py.Value = py.mkKwargs
       %call.46 : py.Value = py.call(%sum.28, %tuple.56, %kwargs.51) ^propagate.0()
       %tuple.57 : py.Value = py.mkTuple(%call.45, %call.46)
       %kwargs.52 : py.Value = py.mkKwargs
       %call.47 : py.Value = py.call(%print.12, %tuple.57, %kwargs.52) ^propagate.0()
-      %str.10 : py.Value = py.strLit("")
+      %str.22 : py.Value = py.strLit("")
       %bytes.0 : py.Value = py.bytesLit("x")
-      %list.27 : py.Value = py.mkList(%str.10, %bytes.0)
+      %list.27 : py.Value = py.mkList(%str.22, %bytes.0)
       %iter.0 : py.Value = py.getIter(%list.27) ^propagate.0()
       jump ^head.0()
     head.0():
       %item.3 : py.Value = py.next(%iter.0) ^stop.0()
-      %start.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "start")
-      %set.13 : base.Unit = base.refSet[py.Value](%start.cell.0, %item.3)
+      %str.23 : py.Value = py.strLit("start")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.23, %item.3) ^raised.0()
       %sum.29 : py.Value = py.loadGlobal("lib_sum", "sum") ^catch.0()
       %list.28 : py.Value = py.mkList
       %start.0 : py.Value = py.loadGlobal("lib_sum", "start") ^catch.0()
@@ -425,8 +426,8 @@ module lib_sum {
       %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.24 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.24, %exc.0) ^unwind.0()
       %print.13 : py.Value = py.loadGlobal("lib_sum", "print") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.0()
       %args.0 : py.Value = py.attr(%e.0, "args") ^clear.0()
@@ -436,30 +437,46 @@ module lib_sum {
       %kwargs.54 : py.Value = py.mkKwargs
       %call.49 : py.Value = py.call(%print.13, %tuple.59, %kwargs.54) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.25 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.25, %none.1) ^raised.0()
+      %str.26 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.26) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^raised.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.16 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.27 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.27, %none.2) ^unwind.0()
+      %str.28 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.28) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^raised.0(%exc.2)
+      jump ^raised.0(%exc.4)
     join.0():
       jump ^head.0()
-    stop.0(%exc.3 : py.Value):
-      %done.0 : base.Bool = py.isStopIteration(%exc.3)
-      branch(%done.0) ^normal.0() ^raised.0(%exc.3)
+    stop.0(%exc.5 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.5)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.5)
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
       jump ^done.0(%comp.0)
-    raised.0(%exc.4 : py.Value):
-      %comp.1 : py.Completion = py.completionRaise(%exc.4)
+    raised.0(%exc.6 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.6)
       jump ^done.0(%comp.1)
     done.0(%comp.2 : py.Completion):
       py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
@@ -483,9 +500,9 @@ module lib_sum {
       %int.56 : py.Value = py.intLit(1)
       %list.30 : py.Value = py.mkList(%int.56)
       %tuple.64 : py.Value = py.mkTuple(%list.30)
-      %str.11 : py.Value = py.strLit("begin")
+      %str.29 : py.Value = py.strLit("begin")
       %int.57 : py.Value = py.intLit(3)
-      %dict.3 : py.Value = py.mkDict(%str.11, %int.57) ^propagate.0()
+      %dict.3 : py.Value = py.mkDict(%str.29, %int.57) ^propagate.0()
       %tuple.65 : py.Value = py.mkTuple(%tuple.64, %dict.3)
       %int.58 : py.Value = py.intLit(5)
       %tuple.66 : py.Value = py.mkTuple(%int.58)
@@ -498,11 +515,11 @@ module lib_sum {
       %item.5 : py.Value = py.next(%iter.1) ^stop.1()
       %unpack.1 : py.Value = py.unpackSeq(%item.5, 2) ^raised.1()
       %elem.2 : py.Value = py.tupleGet(%unpack.1, 0)
-      %args.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "args")
-      %set.17 : base.Unit = base.refSet[py.Value](%args.cell.0, %elem.2)
+      %str.30 : py.Value = py.strLit("args")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.30, %elem.2) ^raised.1()
       %elem.3 : py.Value = py.tupleGet(%unpack.1, 1)
-      %kwargs.cell.0 : base.Ref(py.Value) = py.globalCell("lib_sum", "kwargs")
-      %set.18 : base.Unit = base.refSet[py.Value](%kwargs.cell.0, %elem.3)
+      %str.31 : py.Value = py.strLit("kwargs")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.31, %elem.3) ^raised.1()
       %sum.30 : py.Value = py.loadGlobal("lib_sum", "sum") ^catch.1()
       %args.1 : py.Value = py.loadGlobal("lib_sum", "args") ^catch.1()
       %kwargs.55 : py.Value = py.mkKwargs
@@ -511,47 +528,63 @@ module lib_sum {
       %args.2 : py.Value = py.argsTuple(%sum.30, %args.1) ^catch.1()
       %call.50 : py.Value = py.call(%sum.30, %args.2, %merge.0) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.5 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
+    catch.1(%exc.7 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.7)
       %TypeError.1 : py.Value = py.loadGlobal("lib_sum", "TypeError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.5, %TypeError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.7, %TypeError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.19 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.5)
+      %str.32 : py.Value = py.strLit("e")
+      %store.18 : base.Unit = py.setItem(%globals.0, %str.32, %exc.7) ^unwind.1()
       %print.14 : py.Value = py.loadGlobal("lib_sum", "print") ^clear.1()
-      %e.3 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.1()
-      %args.3 : py.Value = py.attr(%e.3, "args") ^clear.1()
+      %e.7 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.1()
+      %args.3 : py.Value = py.attr(%e.7, "args") ^clear.1()
       %int.59 : py.Value = py.intLit(0)
       %item.6 : py.Value = py.getItem(%args.3, %int.59) ^clear.1()
       %tuple.68 : py.Value = py.mkTuple(%item.6)
       %kwargs.57 : py.Value = py.mkKwargs
       %call.51 : py.Value = py.call(%print.14, %tuple.68, %kwargs.57) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.4 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.20 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.4)
+      %none.3 : py.Value = py.noneLit
+      %str.33 : py.Value = py.strLit("e")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.33, %none.3) ^raised.1()
+      %str.34 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.34) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.8 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %e.10 : py.Value = py.requireDefined(%e.8, "e", "NameError", "name 'e' is not defined") ^raised.1()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.6 : py.Value):
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.21 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.5)
-      jump ^unwind.1(%exc.6)
+    clear.1(%exc.9 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.35 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.35, %none.4) ^unwind.1()
+      %str.36 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.36) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.10 : py.Value):
+      %e.11 : py.Value = py.undef("e")
+      %e.13 : py.Value = py.requireDefined(%e.11, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.9)
     next.1():
-      jump ^unwind.1(%exc.5)
-    unwind.1(%exc.7 : py.Value):
+      jump ^unwind.1(%exc.7)
+    unwind.1(%exc.11 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^raised.1(%exc.7)
+      jump ^raised.1(%exc.11)
     join.1():
       jump ^head.1()
-    stop.1(%exc.8 : py.Value):
-      %done.1 : base.Bool = py.isStopIteration(%exc.8)
-      branch(%done.1) ^normal.1() ^raised.1(%exc.8)
+    stop.1(%exc.12 : py.Value):
+      %done.1 : base.Bool = py.isStopIteration(%exc.12)
+      branch(%done.1) ^normal.1() ^raised.1(%exc.12)
     normal.1():
       %comp.3 : py.Completion = py.completionNormal
       jump ^done.1(%comp.3)
-    raised.1(%exc.9 : py.Value):
-      %comp.4 : py.Completion = py.completionRaise(%exc.9)
+    raised.1(%exc.13 : py.Value):
+      %comp.4 : py.Completion = py.completionRaise(%exc.13)
       jump ^done.1(%comp.4)
     done.1(%comp.5 : py.Completion):
       py.Completion.case(%comp.5) ^exit.1() ^unreachable.3() ^propagate.0() ^unreachable.4() ^unreachable.5()
@@ -564,83 +597,115 @@ module lib_sum {
     exit.1():
       %sum.31 : py.Value = py.loadGlobal("lib_sum", "sum") ^catch.2()
       %int.60 : py.Value = py.intLit(1)
-      %str.12 : py.Value = py.strLit("a")
-      %list.32 : py.Value = py.mkList(%int.60, %str.12)
+      %str.37 : py.Value = py.strLit("a")
+      %list.32 : py.Value = py.mkList(%int.60, %str.37)
       %tuple.69 : py.Value = py.mkTuple(%list.32)
       %kwargs.58 : py.Value = py.mkKwargs
       %call.52 : py.Value = py.call(%sum.31, %tuple.69, %kwargs.58) ^catch.2()
       jump ^join.2()
-    catch.2(%exc.10 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.10)
+    catch.2(%exc.14 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.14)
       %TypeError.2 : py.Value = py.loadGlobal("lib_sum", "TypeError") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.10, %TypeError.2) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.14, %TypeError.2) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.22 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.10)
+      %str.38 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.38, %exc.14) ^unwind.2()
       %print.15 : py.Value = py.loadGlobal("lib_sum", "print") ^clear.2()
-      %e.6 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.2()
-      %args.4 : py.Value = py.attr(%e.6, "args") ^clear.2()
+      %e.14 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.2()
+      %args.4 : py.Value = py.attr(%e.14, "args") ^clear.2()
       %int.61 : py.Value = py.intLit(0)
       %item.7 : py.Value = py.getItem(%args.4, %int.61) ^clear.2()
       %tuple.70 : py.Value = py.mkTuple(%item.7)
       %kwargs.59 : py.Value = py.mkKwargs
       %call.53 : py.Value = py.call(%print.15, %tuple.70, %kwargs.59) ^clear.2()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.7 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.23 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.7)
+      %none.5 : py.Value = py.noneLit
+      %str.39 : py.Value = py.strLit("e")
+      %store.22 : base.Unit = py.setItem(%globals.0, %str.39, %none.5) ^propagate.0()
+      %str.40 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.40) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.15 : py.Value):
+      %e.15 : py.Value = py.undef("e")
+      %e.17 : py.Value = py.requireDefined(%e.15, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.2()
-    clear.2(%exc.11 : py.Value):
-      %e.8 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.24 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.8)
-      jump ^unwind.2(%exc.11)
+    clear.2(%exc.16 : py.Value):
+      %none.6 : py.Value = py.noneLit
+      %str.41 : py.Value = py.strLit("e")
+      %store.23 : base.Unit = py.setItem(%globals.0, %str.41, %none.6) ^unwind.2()
+      %str.42 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.42) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.17 : py.Value):
+      %e.18 : py.Value = py.undef("e")
+      %e.20 : py.Value = py.requireDefined(%e.18, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.5():
+      jump ^unwind.2(%exc.16)
     next.2():
-      jump ^unwind.2(%exc.10)
-    unwind.2(%exc.12 : py.Value):
+      jump ^unwind.2(%exc.14)
+    unwind.2(%exc.18 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^propagate.0(%exc.12)
+      jump ^propagate.0(%exc.18)
     join.2():
       %sum.32 : py.Value = py.loadGlobal("lib_sum", "sum") ^catch.3()
-      %str.13 : py.Value = py.strLit("a")
-      %list.33 : py.Value = py.mkList(%str.13)
-      %str.14 : py.Value = py.strLit("")
-      %tuple.71 : py.Value = py.mkTuple(%list.33, %str.14)
+      %str.43 : py.Value = py.strLit("a")
+      %list.33 : py.Value = py.mkList(%str.43)
+      %str.44 : py.Value = py.strLit("")
+      %tuple.71 : py.Value = py.mkTuple(%list.33, %str.44)
       %kwargs.60 : py.Value = py.mkKwargs
       %call.54 : py.Value = py.call(%sum.32, %tuple.71, %kwargs.60) ^catch.3()
       jump ^join.3()
-    catch.3(%exc.13 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.13)
+    catch.3(%exc.19 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.19)
       %TypeError.3 : py.Value = py.loadGlobal("lib_sum", "TypeError") ^unwind.3()
-      %match.3 : base.Bool = py.excMatch(%exc.13, %TypeError.3) ^unwind.3()
+      %match.3 : base.Bool = py.excMatch(%exc.19, %TypeError.3) ^unwind.3()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.9 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.25 : base.Unit = base.refSet[py.Value](%e.cell.9, %exc.13)
+      %str.45 : py.Value = py.strLit("e")
+      %store.24 : base.Unit = py.setItem(%globals.0, %str.45, %exc.19) ^unwind.3()
       %print.16 : py.Value = py.loadGlobal("lib_sum", "print") ^clear.3()
-      %e.9 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.3()
-      %args.5 : py.Value = py.attr(%e.9, "args") ^clear.3()
+      %e.21 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.3()
+      %args.5 : py.Value = py.attr(%e.21, "args") ^clear.3()
       %int.62 : py.Value = py.intLit(0)
       %item.8 : py.Value = py.getItem(%args.5, %int.62) ^clear.3()
       %tuple.72 : py.Value = py.mkTuple(%item.8)
       %kwargs.61 : py.Value = py.mkKwargs
       %call.55 : py.Value = py.call(%print.16, %tuple.72, %kwargs.61) ^clear.3()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
-      %e.10 : py.Value = py.undef("e")
-      %e.cell.10 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.26 : base.Unit = base.refSet[py.Value](%e.cell.10, %e.10)
+      %none.7 : py.Value = py.noneLit
+      %str.46 : py.Value = py.strLit("e")
+      %store.25 : base.Unit = py.setItem(%globals.0, %str.46, %none.7) ^propagate.0()
+      %str.47 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.47) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.20 : py.Value):
+      %e.22 : py.Value = py.undef("e")
+      %e.24 : py.Value = py.requireDefined(%e.22, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.3()
-    clear.3(%exc.14 : py.Value):
-      %e.11 : py.Value = py.undef("e")
-      %e.cell.11 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.27 : base.Unit = base.refSet[py.Value](%e.cell.11, %e.11)
-      jump ^unwind.3(%exc.14)
+    clear.3(%exc.21 : py.Value):
+      %none.8 : py.Value = py.noneLit
+      %str.48 : py.Value = py.strLit("e")
+      %store.26 : base.Unit = py.setItem(%globals.0, %str.48, %none.8) ^unwind.3()
+      %str.49 : py.Value = py.strLit("e")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.49) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.22 : py.Value):
+      %e.25 : py.Value = py.undef("e")
+      %e.27 : py.Value = py.requireDefined(%e.25, "e", "NameError", "name 'e' is not defined") ^unwind.3()
+      unreachable
+    deleted.7():
+      jump ^unwind.3(%exc.21)
     next.3():
-      jump ^unwind.3(%exc.13)
-    unwind.3(%exc.15 : py.Value):
+      jump ^unwind.3(%exc.19)
+    unwind.3(%exc.23 : py.Value):
       %pop.7 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.15)
+      jump ^propagate.0(%exc.23)
     join.3():
       %print.17 : py.Value = py.loadGlobal("lib_sum", "print") ^propagate.0()
       %sum.33 : py.Value = py.loadGlobal("lib_sum", "sum") ^propagate.0()
@@ -693,52 +758,68 @@ module lib_sum {
       %sum.37 : py.Value = py.loadGlobal("lib_sum", "sum") ^catch.4()
       %list.38 : py.Value = py.mkList
       %S.1 : py.Value = py.loadGlobal("lib_sum", "S") ^catch.4()
-      %str.15 : py.Value = py.strLit("a")
-      %tuple.82 : py.Value = py.mkTuple(%str.15)
+      %str.50 : py.Value = py.strLit("a")
+      %tuple.82 : py.Value = py.mkTuple(%str.50)
       %kwargs.71 : py.Value = py.mkKwargs
       %call.65 : py.Value = py.call(%S.1, %tuple.82, %kwargs.71) ^catch.4()
       %tuple.83 : py.Value = py.mkTuple(%list.38, %call.65)
       %kwargs.72 : py.Value = py.mkKwargs
       %call.66 : py.Value = py.call(%sum.37, %tuple.83, %kwargs.72) ^catch.4()
       jump ^join.4()
-    catch.4(%exc.16 : py.Value):
-      %prev.4 : py.Value = py.pushExcInfo(%exc.16)
+    catch.4(%exc.24 : py.Value):
+      %prev.4 : py.Value = py.pushExcInfo(%exc.24)
       %TypeError.4 : py.Value = py.loadGlobal("lib_sum", "TypeError") ^unwind.4()
-      %match.4 : base.Bool = py.excMatch(%exc.16, %TypeError.4) ^unwind.4()
+      %match.4 : base.Bool = py.excMatch(%exc.24, %TypeError.4) ^unwind.4()
       branch(%match.4) ^except.4() ^next.4()
     except.4():
-      %e.cell.12 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.28 : base.Unit = base.refSet[py.Value](%e.cell.12, %exc.16)
+      %str.51 : py.Value = py.strLit("e")
+      %store.27 : base.Unit = py.setItem(%globals.0, %str.51, %exc.24) ^unwind.4()
       %print.18 : py.Value = py.loadGlobal("lib_sum", "print") ^clear.4()
-      %e.12 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.4()
-      %args.6 : py.Value = py.attr(%e.12, "args") ^clear.4()
+      %e.28 : py.Value = py.loadGlobal("lib_sum", "e") ^clear.4()
+      %args.6 : py.Value = py.attr(%e.28, "args") ^clear.4()
       %int.67 : py.Value = py.intLit(0)
       %item.9 : py.Value = py.getItem(%args.6, %int.67) ^clear.4()
       %tuple.84 : py.Value = py.mkTuple(%item.9)
       %kwargs.73 : py.Value = py.mkKwargs
       %call.67 : py.Value = py.call(%print.18, %tuple.84, %kwargs.73) ^clear.4()
       %pop.8 : base.Unit = py.popExcept(%prev.4)
-      %e.13 : py.Value = py.undef("e")
-      %e.cell.13 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.29 : base.Unit = base.refSet[py.Value](%e.cell.13, %e.13)
+      %none.9 : py.Value = py.noneLit
+      %str.52 : py.Value = py.strLit("e")
+      %store.28 : base.Unit = py.setItem(%globals.0, %str.52, %none.9) ^propagate.0()
+      %str.53 : py.Value = py.strLit("e")
+      %del.8 : base.Unit = py.delItem(%globals.0, %str.53) ^undefined.8()
+      jump ^deleted.8()
+    undefined.8(%exc.25 : py.Value):
+      %e.29 : py.Value = py.undef("e")
+      %e.31 : py.Value = py.requireDefined(%e.29, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.8():
       jump ^join.4()
-    clear.4(%exc.17 : py.Value):
-      %e.14 : py.Value = py.undef("e")
-      %e.cell.14 : base.Ref(py.Value) = py.globalCell("lib_sum", "e")
-      %set.30 : base.Unit = base.refSet[py.Value](%e.cell.14, %e.14)
-      jump ^unwind.4(%exc.17)
+    clear.4(%exc.26 : py.Value):
+      %none.10 : py.Value = py.noneLit
+      %str.54 : py.Value = py.strLit("e")
+      %store.29 : base.Unit = py.setItem(%globals.0, %str.54, %none.10) ^unwind.4()
+      %str.55 : py.Value = py.strLit("e")
+      %del.9 : base.Unit = py.delItem(%globals.0, %str.55) ^undefined.9()
+      jump ^deleted.9()
+    undefined.9(%exc.27 : py.Value):
+      %e.32 : py.Value = py.undef("e")
+      %e.34 : py.Value = py.requireDefined(%e.32, "e", "NameError", "name 'e' is not defined") ^unwind.4()
+      unreachable
+    deleted.9():
+      jump ^unwind.4(%exc.26)
     next.4():
-      jump ^unwind.4(%exc.16)
-    unwind.4(%exc.18 : py.Value):
+      jump ^unwind.4(%exc.24)
+    unwind.4(%exc.28 : py.Value):
       %pop.9 : base.Unit = py.popExcept(%prev.4)
-      jump ^propagate.0(%exc.18)
+      jump ^propagate.0(%exc.28)
     join.4():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.11 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.11)
       ret(%ret.0)
-    propagate.0(%exc.19 : py.Value):
-      %exc.20 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.19)
-      ret(%exc.20)
+    propagate.0(%exc.29 : py.Value):
+      %exc.30 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.29)
+      ret(%exc.30)
   }
   func @|lib_sum.I.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["int"]]

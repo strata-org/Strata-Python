@@ -1,0 +1,11 @@
+module
+  x: local (assigned, referenced, annotated)
+  int: global implicit (referenced)
+  y: local (assigned, annotated)
+  str: global implicit (referenced)
+  print: global implicit (referenced)
+  __annotations__: global implicit (referenced)
+  float: global implicit (referenced)
+  w: local (assigned, referenced, annotated)
+  bool: global implicit (referenced)
+  sorted: global implicit (referenced)

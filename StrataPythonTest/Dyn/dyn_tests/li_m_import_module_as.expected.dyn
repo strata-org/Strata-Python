@@ -6,18 +6,19 @@ module li_m_import_module_as {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("li_m_import_module_as")
       %str.0 : py.Value = py.strLit("li_m_import_module_as")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("li_m_import_module_as", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("li_m_import_module_as", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %mod.0 : py.Value = py.importModule("pyhard") ^propagate.0()
-      %p.cell.0 : base.Ref(py.Value) = py.globalCell("li_m_import_module_as", "p")
-      %set.2 : base.Unit = base.refSet[py.Value](%p.cell.0, %mod.0)
+      %str.3 : py.Value = py.strLit("p")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
-      %i.cell.0 : base.Ref(py.Value) = py.globalCell("li_m_import_module_as", "i")
-      %set.3 : base.Unit = base.refSet[py.Value](%i.cell.0, %int.0)
+      %str.4 : py.Value = py.strLit("i")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %int.0) ^propagate.0()
       jump ^head.0()
     head.0():
       %i.0 : py.Value = py.loadGlobal("li_m_import_module_as", "i") ^raised.0()
@@ -29,8 +30,8 @@ module li_m_import_module_as {
       %i.1 : py.Value = py.loadGlobal("li_m_import_module_as", "i") ^raised.0()
       %int.2 : py.Value = py.intLit(1)
       %iAdd.0 : py.Value = py.iAdd(%i.1, %int.2) ^raised.0()
-      %i.cell.1 : base.Ref(py.Value) = py.globalCell("li_m_import_module_as", "i")
-      %set.4 : base.Unit = base.refSet[py.Value](%i.cell.1, %iAdd.0)
+      %str.5 : py.Value = py.strLit("i")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %iAdd.0) ^raised.0()
       jump ^head.0()
     normal.0():
       %comp.0 : py.Completion = py.completionNormal

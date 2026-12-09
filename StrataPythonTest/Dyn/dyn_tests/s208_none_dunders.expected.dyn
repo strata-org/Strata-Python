@@ -3,15 +3,16 @@ module s208_none_dunders {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s208_none_dunders")
       %str.0 : py.Value = py.strLit("s208_none_dunders")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s208_none_dunders", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s208_none_dunders", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("s208_none_dunders", "x")
-      %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %none.1)
+      %str.3 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %none.1) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s208_none_dunders", "print") ^propagate.0()
       %x.0 : py.Value = py.loadGlobal("s208_none_dunders", "x") ^propagate.0()
       %__class__.0 : py.Value = py.attr(%x.0, "__class__") ^propagate.0()
@@ -26,8 +27,8 @@ module s208_none_dunders {
       %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
       %x.1 : py.Value = py.loadGlobal("s208_none_dunders", "x") ^propagate.0()
       %__repr__.0 : py.Value = py.attr(%x.1, "__repr__") ^propagate.0()
-      %r.cell.0 : base.Ref(py.Value) = py.globalCell("s208_none_dunders", "r")
-      %set.3 : base.Unit = base.refSet[py.Value](%r.cell.0, %__repr__.0)
+      %str.4 : py.Value = py.strLit("r")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %__repr__.0) ^propagate.0()
       %print.1 : py.Value = py.loadGlobal("s208_none_dunders", "print") ^propagate.0()
       %r.0 : py.Value = py.loadGlobal("s208_none_dunders", "r") ^propagate.0()
       %tuple.2 : py.Value = py.mkTuple

@@ -4,29 +4,30 @@ module cc27_classdict_closure {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("cc27_classdict_closure")
       %str.0 : py.Value = py.strLit("cc27_classdict_closure")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc27_classdict_closure", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc27_classdict_closure", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("cc27_classdict_closure", "print") ^propagate.0()
       %type.0 : py.Value = py.loadGlobal("cc27_classdict_closure", "type") ^propagate.0()
       %C.0 : py.Value = py.loadGlobal("cc27_classdict_closure", "C") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%C.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %m.5 : py.Value = py.attr(%call.0, "m") ^propagate.0()
+      %m.4 : py.Value = py.attr(%call.0, "m") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
-      %call.1 : py.Value = py.call(%m.5, %tuple.1, %kwargs.1) ^propagate.0()
+      %call.1 : py.Value = py.call(%m.4, %tuple.1, %kwargs.1) ^propagate.0()
       %tuple.2 : py.Value = py.mkTuple(%call.1)
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%type.0, %tuple.2, %kwargs.2) ^propagate.0()
       %__name__.0 : py.Value = py.attr(%call.2, "__name__") ^propagate.0()
       %C.1 : py.Value = py.loadGlobal("cc27_classdict_closure", "C") ^propagate.0()
-      %m.7 : py.Value = py.attr(%C.1, "m") ^propagate.0()
-      %__closure__.0 : py.Value = py.attr(%m.7, "__closure__") ^propagate.0()
+      %m.6 : py.Value = py.attr(%C.1, "m") ^propagate.0()
+      %__closure__.0 : py.Value = py.attr(%m.6, "__closure__") ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %is.0 : py.Value = py.is(%__closure__.0, %none.1)
       %tuple.3 : py.Value = py.mkTuple(%__name__.0, %is.0)

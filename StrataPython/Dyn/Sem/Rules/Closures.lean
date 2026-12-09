@@ -62,21 +62,16 @@ def closureValues (tc : TagOf σ CellObj) (cs : List Type) [ts : TagsOf σ cs] (
     Option (Array Value) :=
   (closureList tc cs ts cells).map List.toArray
 
-/-- The value of the global `__name__` of `module`: `None` if it has no cell, or its cell is
-unassigned. -/
-def moduleName (module : String) : Sem ε E Value := do
-  match (← getThe (Modules σ)).cell? module "__name__" with
-  | some r =>
-    match ← readRef r with
-    | .undef _ => pure .none
-    | v => pure v
-  | none => pure .none
+omit [PyLang σ ε] in
+/-- The value of the global `__name__` of `module`: `None` when the module's dict has none. -/
+def moduleName (module : String) : PyM σ .reads true Value :=
+  (·.getD .none) <$> Prim.moduleGlobal module "__name__"
 
 /-- A new function object of the code `c`, named `name`, whose `__module__` is the `__name__`
 global of `module` and whose captures are `freeCells`. -/
 def allocFunc (c : FuncCode σ) (name module : String) (freeCells : Option (Array Value)) :
     Sem ε E Value := do
-  let m ← moduleName module
+  let m ← runTotalFree "a function's __module__" #[] (moduleName (σ := σ) module)
   modifyGetThe (ObjStore σ) fun st => (Value.obj st.size, (st.alloc (funcObj c name m freeCells)).1)
 
 /-- A function whose globals are those of the module `module`; its `__module__` is that module's

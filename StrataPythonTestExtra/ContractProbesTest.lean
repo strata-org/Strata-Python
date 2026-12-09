@@ -96,8 +96,7 @@ meta def predRegion (two : Bool) : String :=
   let args := if two then "%p.0, %p.1" else "%p.0"
   s!"\{\n\
         body.0({params}):\n\
-          %pc.0 : base.Ref(py.Value) = py.globalCell(\"__main__\", \"pred\")\n\
-          %pf.0 : py.Value = base.refGet[py.Value](%pc.0)\n\
+          %pf.0 : py.Value = py.loadGlobal(\"__main__\", \"pred\") ^pbad.0()\n\
           %pa.0 : py.Value = py.mkTuple({args})\n\
           %pk.0 : py.Value = py.mkKwargs\n\
           %pr.0 : py.Value = py.call(%pf.0, %pa.0, %pk.0) ^pbad.0()\n\
@@ -158,14 +157,13 @@ meta def substMarks (text : String) : Except String (String × Array String × B
     | [] => pure ()
   return (out, names, usesErr)
 
-/-- The instructions that load the operand `o` into `%g.i`: the global, then its attribute. -/
+/-- The instructions that load the operand `o` into `%g.i`: the global, then its attribute. A
+failing load goes to `load.0`, which no handler's push reaches. -/
 meta def loadOperand (o : String) (i : Nat) : String :=
   match o.splitOn "." with
-  | [g, a] => s!"      %cell.{i} : base.Ref(py.Value) = py.globalCell(\"__main__\", \"{g}\")\n\
-      %obj.{i} : py.Value = base.refGet[py.Value](%cell.{i})\n\
+  | [g, a] => s!"      %obj.{i} : py.Value = py.loadGlobal(\"__main__\", \"{g}\") ^load.0()\n\
       %g.{i} : py.Value = py.attr(%obj.{i}, \"{a}\") ^err.0()\n"
-  | _ => s!"      %cell.{i} : base.Ref(py.Value) = py.globalCell(\"__main__\", \"{o}\")\n\
-      %g.{i} : py.Value = base.refGet[py.Value](%cell.{i})\n"
+  | _ => s!"      %g.{i} : py.Value = py.loadGlobal(\"__main__\", \"{o}\") ^load.0()\n"
 
 /-- The function `__probe__` of the instruction `insn`, `<type> = <operation>`, as IR text. -/
 meta def probeFunc (insn : String) (handling : Option String := none) :
@@ -205,8 +203,12 @@ meta def probeFunc (insn : String) (handling : Option String := none) :
       %ok.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%f.0)\n\
       ret(%ok.1)\n"
     | _ => throw s!"the probe's type {ty} is neither py.Value nor base.Bool"
+  let loadBlock := if names.isEmpty then "" else
+    "    load.0(%le.0 : py.Value):\n\
+      %lx.0 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%le.0)\n\
+      ret(%lx.0)\n"
   return s!"  func @__main__.__probe__() -> base.Except(py.Value, py.Value) \{\n\
-    entry.0():\n{String.join loads}{body}{errBlock}  }\n"
+    entry.0():\n{String.join loads}{body}{errBlock}{loadBlock}  }\n"
 
 /-- The run's trace of the probe `pyFile`, whose instruction is `insn`, run while the exception in
 the global `handling` is handled, if given. -/

@@ -19,7 +19,7 @@ The world at the run token `σ` has six parts, each of its own type, so that a r
 it uses:
 
 * `ObjStore σ`, the objects;
-* `Modules σ`, each module's object and its global cells by name, and the run's model table;
+* `Modules σ`, each module's object and its namespace dict, by name, and the run's model table;
 * `Handled`, the exception being handled;
 * `Depth`, the number of the program's Python frames and CPython's C recursion count;
 * `ReprGuard`, the objects whose `repr` is being computed;
@@ -43,11 +43,14 @@ open Strata.Dyn.Exec
 
 @[expose] public section
 
-/-- A module's object id, and its global cells by name.  A cell made on first use holds
-`undef`. -/
+/-- A module's object id, and the id of its namespace dict, the dict that holds its globals: a
+translated module's entry has one, which `py.moduleDict` makes with the entry; the `builtins`
+module and a module that the semantics makes itself, such as `typing`, have none.  A translated
+module's object holds no `__dict__` of its own: the link from the module to its dict is this
+entry, which no update changes (`Modules.Extends`). -/
 structure ModuleEntry (σ : Type) [Store σ] where
   obj : ObjId
-  cells : Std.TreeMap String (Ref σ Value) := {}
+  dict : Option ObjId := none
 
 /-- A class of the run's model modules, as the run's start made it: its module, its name, its
 object, and the methods that the program reads from its instances, each with the function object
@@ -183,28 +186,16 @@ defaults.  The rest of an old object may change, a function's name and module in
 def Obj.imm (o : Obj σ) : Value × Option (FuncCode σ) :=
   (o.cls, match o.payload with | .func f => some f.code | _ => none)
 
-/-- Every entry of the module table of `w` is in that of `w'`, unchanged. -/
+/-- Every entry of the module table of `w` is in that of `w'`, unchanged: the same object and
+the same dict. -/
 def Modules.Extends (m m' : Modules σ) : Prop :=
-  ∀ (k : String) (e : ModuleEntry σ), m.map[k]? = some e →
-    ∃ e', m'.map[k]? = some e' ∧ e'.obj = e.obj ∧
-      ∀ (n : String) (r : Ref σ Value), e.cells[n]? = some r → e'.cells[n]? = some r
+  ∀ (k : String) (e : ModuleEntry σ), m.map[k]? = some e → m'.map[k]? = some e
 
-/-- The module table with the cell `r` of `name` in `module`, whose object is `obj` if the table
-has no entry for `module` yet. -/
-def Modules.withCell (m : Modules σ) (module name : String) (obj : ObjId) (r : Ref σ Value) :
-    Modules σ :=
-  match m.map[module]? with
-  | some e => { m with map := m.map.insert module { e with cells := e.cells.insertIfNew name r } }
-  | none => { m with map := m.map.insert module ⟨obj, (∅ : Std.TreeMap String (Ref σ Value)).insert name r⟩ }
-
-/-- The module table with a new entry for `name`, whose object is `obj` and which has no cells,
+/-- The module table with a new entry for `name`, whose object is `obj` and whose dict is `dict`,
 if the table has none for `name`; the table as it is otherwise. -/
-def Modules.addNew (m : Modules σ) (name : String) (obj : ObjId) : Modules σ :=
-  if (m.map[name]?).isSome then m else { m with map := m.map.insert name ⟨obj, {}⟩ }
-
-/-- The global cell `name` of `module`, if the module table holds it. -/
-def Modules.cell? (m : Modules σ) (module name : String) : Option (Ref σ Value) :=
-  (m.map[module]?).bind fun e => e.cells[name]?
+def Modules.addNew (m : Modules σ) (name : String) (obj : ObjId) (dict : Option ObjId := none) :
+    Modules σ :=
+  if (m.map[name]?).isSome then m else { m with map := m.map.insert name ⟨obj, dict⟩ }
 
 /-- The world `w'` changes none of the state of `w` that an operation must leave alone: the
 objects that existed before the start `s`, the entries of the module table, the exception being
@@ -217,14 +208,12 @@ def Same (s : Start) (w w' : World σ) : Prop :=
 
 /-- Two worlds that a `pure` operation with the start `s` can't tell apart: the same objects since
 `s`, the same class and code for each older object, and the same module table: the same object
-and the same cells for each module. -/
+and the same dict for each module. -/
 def ImmEq (s : Start) (w₁ w₂ : World σ) : Prop :=
   w₁.store.size = w₂.store.size ∧
   (∀ id, s.storeSize ≤ id → w₁.store.get? id = w₂.store.get? id) ∧
   (∀ id, id < s.storeSize → (w₁.store.get? id).map Obj.imm = (w₂.store.get? id).map Obj.imm) ∧
-  (∀ k : String, (w₁.modules.map[k]?).map (ModuleEntry.obj (σ := σ)) =
-    (w₂.modules.map[k]?).map (ModuleEntry.obj (σ := σ))) ∧
-  ∀ (k n : String), w₁.modules.cell? k n = w₂.modules.cell? k n
+  ∀ k : String, w₁.modules.map[k]? = w₂.modules.map[k]?
 
 /-- `o'` has the class of `o`; if `o` is a tuple, its items; and if `o` is a function, its code,
 with the `__defaults__` tuple and the `__kwdefaults__` dict that its calls pass, and its captures'
@@ -277,7 +266,7 @@ every name of `vars(builtins)` to its value. -/
 def w0 : World σ where
   store := ⟨#[⟨.builtin .dict, none, #[], .dict builtinsDict⟩,
     ⟨.builtin .module, some 0, #[], .module ⟨"builtins", #[], false, .builtins⟩⟩]⟩
-  modules := { map := Std.TreeMap.empty.insert "builtins" ⟨1, {}⟩ }
+  modules := { map := Std.TreeMap.empty.insert "builtins" ⟨1, none⟩ }
 
 /-- A table starts its runs from the initial world. -/
 instance : Inhabited (World σ) := ⟨w0⟩

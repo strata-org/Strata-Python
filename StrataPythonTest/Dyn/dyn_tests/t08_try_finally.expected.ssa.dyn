@@ -3,18 +3,19 @@ module t08_try_finally {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("t08_try_finally")
       %str.0 : py.Value = py.strLit("t08_try_finally")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("t08_try_finally", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("t08_try_finally", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@t08_try_finally.work, "work", "t08_try_finally")
-      %work.cell.0 : base.Ref(py.Value) = py.globalCell("t08_try_finally", "work")
-      %set.2 : base.Unit = base.refSet[py.Value](%work.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("work")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@t08_try_finally.cleanup, "cleanup", "t08_try_finally")
-      %cleanup.cell.0 : base.Ref(py.Value) = py.globalCell("t08_try_finally", "cleanup")
-      %set.3 : base.Unit = base.refSet[py.Value](%cleanup.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("cleanup")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %work.0 : py.Value = py.loadGlobal("t08_try_finally", "work") ^finRaise.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -43,12 +44,25 @@ module t08_try_finally {
       jump ^propagate.0(%exc.1)
     join.0():
       %int.0 : py.Value = py.intLit(1)
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("t08_try_finally", "x")
-      %set.4 : base.Unit = base.refSet[py.Value](%x.cell.0, %int.0)
+      %str.5 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %int.0) ^catch.0()
       jump ^join.2()
+    catch.0(%exc.2 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.2)
+      %int.1 : py.Value = py.intLit(0)
+      %str.6 : py.Value = py.strLit("x")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %int.1) ^unwind.0()
+      %pop.2 : base.Unit = py.popExcept(%prev.1)
+      jump ^join.2()
+    unwind.0(%exc.3 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^finRaise.1(%exc.3)
     join.2():
       %comp.2 : py.Completion = py.completionNormal
       jump ^fin.1(%comp.2)
+    finRaise.1(%exc.4 : py.Value):
+      %comp.3 : py.Completion = py.completionRaise(%exc.4)
+      jump ^fin.1(%comp.3)
     fin.1(%pending.1 : py.Completion):
       %prev.2 : py.Value = py.pushPending(%pending.1)
       %cleanup.1 : py.Value = py.loadGlobal("t08_try_finally", "cleanup") ^superseded.1()

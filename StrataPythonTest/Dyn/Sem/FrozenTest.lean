@@ -158,9 +158,6 @@ example (cls : Value) (f : ObjId → ObjData) (k : Value → Sem ε E β) :
         k (.obj n)) := by
   unfold Prim.allocWith; cases cls.isImmClass <;> rfl
 
-example (module name : String) (k : Option Value → Sem ε E β) :
-    (Prim.globalGet (σ := σ) module name).1 hs s k ke = Prim.globalGetT module name k := rfl
-
 example (id : ObjId) (args kwargs : Value) (k : Value → Sem ε E β) :
     (Prim.callClosure (σ := σ) id args kwargs).1 hs s k ke =
       Prim.callClosureT id args kwargs k ke := rfl

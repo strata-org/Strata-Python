@@ -1,0 +1,10 @@
+module top
+  f: local (assigned, referenced)
+  function f
+    NameError: global implicit (referenced)
+    ValueError: global implicit (referenced)
+    e: local (assigned, referenced)
+    print: global implicit (referenced)
+    repr: global implicit (referenced)
+    undefined_name: global implicit (referenced)
+qualnames: f

@@ -3,24 +3,28 @@ module c5_body_finally_vs_loop_exit {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("c5_body_finally_vs_loop_exit")
       %str.0 : py.Value = py.strLit("c5_body_finally_vs_loop_exit")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("c5_body_finally_vs_loop_exit", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("c5_body_finally_vs_loop_exit", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@c5_body_finally_vs_loop_exit.cleanup, "cleanup", "c5_body_finally_vs_loop_exit")
-      %cleanup.cell.0 : base.Ref(py.Value) = py.globalCell("c5_body_finally_vs_loop_exit", "cleanup")
-      %set.2 : base.Unit = base.refSet[py.Value](%cleanup.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("cleanup")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@c5_body_finally_vs_loop_exit.note, "note", "c5_body_finally_vs_loop_exit")
-      %note.cell.0 : base.Ref(py.Value) = py.globalCell("c5_body_finally_vs_loop_exit", "note")
-      %set.3 : base.Unit = base.refSet[py.Value](%note.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("note")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@c5_body_finally_vs_loop_exit.f, "f", "c5_body_finally_vs_loop_exit")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("c5_body_finally_vs_loop_exit", "f")
-      %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.2)
+      %str.5 : py.Value = py.strLit("f")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %clo.2) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
   func @c5_body_finally_vs_loop_exit.cleanup(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

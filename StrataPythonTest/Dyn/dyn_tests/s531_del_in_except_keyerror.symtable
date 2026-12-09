@@ -1,0 +1,16 @@
+module top
+  KeyError: global implicit (referenced)
+  NameError: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  other_undefined: local (assigned)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  undefined_global: global explicit (declared_global)
+  function f
+    KeyError: global implicit (referenced)
+    NameError: global implicit (referenced)
+    e: local (assigned, referenced)
+    repr: global implicit (referenced)
+    undefined_global: global explicit (assigned, declared_global)
+qualnames: f

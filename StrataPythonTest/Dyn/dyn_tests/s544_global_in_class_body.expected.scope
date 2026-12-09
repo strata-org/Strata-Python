@@ -1,0 +1,11 @@
+module
+  x: global explicit (assigned, referenced, declared_global)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class C
+    x: global explicit (assigned, declared_global)
+    m: local (assigned)
+    function C.m
+      params: self
+      self: local (parameter)
+      x: global explicit (assigned, declared_global)

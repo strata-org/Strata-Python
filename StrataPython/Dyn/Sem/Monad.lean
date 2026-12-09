@@ -19,12 +19,12 @@ set_option autoImplicit false
 
 `PyM σ e free α` is a computation of a rule at the effect `e`, generic in the machine's requests and
 in the rule's exits, with the proofs that it reaches only the cells and closures it is given and
-stays within `e`.  Every rule that touches Python's state, except `globalCell`, `mkClosure` and
+stays within `e`.  Every rule that touches Python's state, except `mkClosure` and
 `mkClosureWithDefaults`, runs one `PyM` computation, through `runRule` or `runTotal`, or, when
 `free`, through `runRuleFree` or `runTotalFree`, which don't read the store first.
 
 * `PyLang` is Python's one `@[dyn_lang]` class: the parts of the world, the machine's cells and
-  calls, and the tags of `Value`, of a global cell and of a function's result.
+  calls, and the tags of `Value`, of a cell, of a function's result and of a cell object.
 * A computation takes the operation's regions as `Handles`, its activation's `Start`, and two
   continuations: one for its result, and one for the exception that it raises.  `bind` composes
   continuations, so it builds no intermediate tree.
@@ -36,7 +36,7 @@ stays within `e`.  Every rule that touches Python's state, except `globalCell`, 
   region signature, every start, every handle that is itself proved (`HandlesOK`), and every pair
   of continuations that have both properties (`ContOK`).
 * The `Refs` instances say where values hold refs: a `Value` holds none, the store holds the
-  closure of each function object, and the module table its global cells (`modulesRefs`).
+  closure of each function object, and the module table holds none.
 * `StartFree f`: `f` gives the same tree from every start.
 
 The monad's operations (`pure'`, `bind'`, `tryCatch'`, `lift`) carry the proofs, so that every
@@ -49,9 +49,8 @@ open Strata.Dyn.Exec Strata.Dyn.Exec.Effects
 
 @[expose] public section
 
-/-- Python's capabilities: the parts of the world, the global cells, the calls of translated
-functions, and the tags of `Value`, of a global cell, of a function's result and of a cell
-object. -/
+/-- Python's capabilities: the parts of the world, the machine's cells, the calls of translated
+functions, and the tags of `Value`, of a cell, of a function's result and of a cell object. -/
 @[dyn_lang] class PyLang (σ : outParam Type) [Store σ] [Decode σ] (ε : Eff) where
   store : HasPart ε.W (ObjStore σ)
   modules : HasPart ε.W (Modules σ)
@@ -154,8 +153,8 @@ or its exception. -/
 /-! ## Where values hold refs
 
 `Refs` (`Exec/CertCaps.lean`) gives the refs that a value holds.  A `Value` holds none: an
-object is an id into the store.  The store holds the closure of each function object, and the
-module table holds its global cells. -/
+object is an id into the store.  The store holds the closure of each function object; the module
+table holds ids only. -/
 
 instance : Refs σ Value := ⟨fun _ => []⟩
 
@@ -178,10 +177,7 @@ instance : Refs σ (Obj σ) := ⟨fun o => Refs.refs (σ := σ) o.payload⟩
 /-- The store holds the closures of its function objects. -/
 instance : Refs σ (ObjStore σ) := ⟨fun st => Refs.refs (σ := σ) st.objs⟩
 
-/-- The module table holds its global cells, each of the tag of `Value` in `tg`. -/
-@[instance_reducible] def modulesRefs (tg : TagOf σ Value) : Refs σ (Modules σ) :=
-  ⟨fun m => m.map.toList.flatMap fun e => e.2.cells.toList.map fun c => .cell c.2.loc tg.tag⟩
-
+instance : Refs σ (Modules σ) := ⟨fun _ => []⟩
 instance : Refs σ Handled := ⟨fun _ => []⟩
 instance : Refs σ Depth := ⟨fun _ => []⟩
 instance : Refs σ ReprGuard := ⟨fun _ => []⟩
@@ -239,7 +235,7 @@ structure PyCertLaws (rs : List (List Ty × Ty)) {E : Type} (tg : Tags σ)
   callD : @CallSpec _ _ σ _ _ V (HasCall.mreq (I := Dec σ)) [Value, Value, Value, Value]
     (Except Value Value) (@funcSigD σ _ _ (BEff σ rs) (bInst rs tg)) _ _
   store : PartSpec (σ := σ) V (ObjStore σ)
-  modules : @PartSpec _ _ σ _ V (Modules σ) _ (modulesRefs tg.value)
+  modules : PartSpec (σ := σ) V (Modules σ)
   handled : PartSpec (σ := σ) V Handled
   depth : PartSpec (σ := σ) V Depth
   guard : PartSpec (σ := σ) V ReprGuard

@@ -14,8 +14,8 @@ set_option autoImplicit false
 # Values and checks
 
 Literals, tuples and slices, definedness, the checks, `is`, `assertionError`, `unsupported`, and
-two rules with hard cases: `loadGlobal` (a cell found in the world, then the `builtins` dict) and
-`mkDict` (hashing while it builds).
+two rules with hard cases: `loadGlobal` (the entry of the module's namespace dict, then the
+`builtins` dict) and `mkDict` (hashing while it builds).
 -/
 
 namespace StrataPython.Dyn.Sem.Rules

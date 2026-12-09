@@ -3,16 +3,17 @@ module lib_gap_expandtabs_large {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("lib_gap_expandtabs_large")
       %str.0 : py.Value = py.strLit("lib_gap_expandtabs_large")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_gap_expandtabs_large", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_gap_expandtabs_large", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("lib_gap_expandtabs_large", "print") ^propagate.0()
       %len.0 : py.Value = py.loadGlobal("lib_gap_expandtabs_large", "len") ^propagate.0()
-      %str.1 : py.Value = py.strLit("\t")
-      %expandtabs.0 : py.Value = py.attr(%str.1, "expandtabs") ^propagate.0()
+      %str.3 : py.Value = py.strLit("\t")
+      %expandtabs.0 : py.Value = py.attr(%str.3, "expandtabs") ^propagate.0()
       %int.0 : py.Value = py.intLit(2)
       %int.1 : py.Value = py.intLit(28)
       %pow.0 : py.Value = py.pow(%int.0, %int.1) ^propagate.0()

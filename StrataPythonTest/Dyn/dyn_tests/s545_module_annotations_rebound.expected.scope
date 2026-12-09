@@ -1,0 +1,20 @@
+module
+  D: local (assigned, referenced)
+  dict: global implicit (referenced)
+  x: local (assigned, referenced, annotated)
+  int: global implicit (referenced)
+  __annotations__: local (assigned, referenced)
+  y: local (assigned, referenced, annotated)
+  str: global implicit (referenced)
+  print: global implicit (referenced)
+  sorted: global implicit (referenced)
+  class D (needs __class__ cell)
+    __setitem__: local (assigned)
+    function D.__setitem__
+      params: self, k, v
+      self: local (parameter)
+      k: local (parameter, referenced)
+      v: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)

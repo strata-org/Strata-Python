@@ -1,0 +1,9 @@
+--- stdout 92
+NameError("name 'undefined_name' is not defined") undefined_name ValueError('v') False None
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

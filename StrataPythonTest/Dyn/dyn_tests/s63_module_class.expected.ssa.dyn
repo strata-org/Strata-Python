@@ -3,15 +3,16 @@ module s63_module_class {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s63_module_class")
       %str.0 : py.Value = py.strLit("s63_module_class")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s63_module_class", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s63_module_class", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %mod.0 : py.Value = py.importModule("builtins") ^propagate.0()
-      %|builtins.cell.0| : base.Ref(py.Value) = py.globalCell("s63_module_class", "builtins")
-      %set.2 : base.Unit = base.refSet[py.Value](%|builtins.cell.0|, %mod.0)
+      %str.3 : py.Value = py.strLit("builtins")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s63_module_class", "print") ^propagate.0()
       %|builtins.0| : py.Value = py.loadGlobal("s63_module_class", "builtins") ^propagate.0()
       %__class__.0 : py.Value = py.attr(%|builtins.0|, "__class__") ^propagate.0()

@@ -3,12 +3,13 @@ module repeat_overflow_gap_bytes {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("repeat_overflow_gap_bytes")
       %str.0 : py.Value = py.strLit("repeat_overflow_gap_bytes")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("repeat_overflow_gap_bytes", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("repeat_overflow_gap_bytes", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %bytes.0 : py.Value = py.bytesLit("abcdefg")
       %int.0 : py.Value = py.intLit(2)
       %int.1 : py.Value = py.intLit(63)
@@ -18,8 +19,8 @@ module repeat_overflow_gap_bytes {
       %int.3 : py.Value = py.intLit(7)
       %floorDiv.0 : py.Value = py.floorDiv(%sub.0, %int.3) ^propagate.0()
       %mult.0 : py.Value = py.mult(%bytes.0, %floorDiv.0) ^propagate.0()
-      %b.cell.0 : base.Ref(py.Value) = py.globalCell("repeat_overflow_gap_bytes", "b")
-      %set.2 : base.Unit = base.refSet[py.Value](%b.cell.0, %mult.0)
+      %str.3 : py.Value = py.strLit("b")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mult.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

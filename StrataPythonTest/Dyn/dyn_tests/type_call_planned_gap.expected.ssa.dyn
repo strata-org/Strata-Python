@@ -3,15 +3,16 @@ module type_call_planned_gap {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("type_call_planned_gap")
       %str.0 : py.Value = py.strLit("type_call_planned_gap")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("type_call_planned_gap", "print") ^propagate.0()
-      %str.1 : py.Value = py.strLit("before")
-      %tuple.0 : py.Value = py.mkTuple(%str.1)
+      %str.3 : py.Value = py.strLit("before")
+      %tuple.0 : py.Value = py.mkTuple(%str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
       %type.0 : py.Value = py.loadGlobal("type_call_planned_gap", "type") ^catch.0()
@@ -33,36 +34,52 @@ module type_call_planned_gap {
       %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %ex.cell.0 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "ex")
-      %set.2 : base.Unit = base.refSet[py.Value](%ex.cell.0, %exc.0)
+      %str.4 : py.Value = py.strLit("ex")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %exc.0) ^unwind.0()
       %print.1 : py.Value = py.loadGlobal("type_call_planned_gap", "print") ^clear.0()
-      %str.2 : py.Value = py.strLit("TypeError")
+      %str.5 : py.Value = py.strLit("TypeError")
       %ex.0 : py.Value = py.loadGlobal("type_call_planned_gap", "ex") ^clear.0()
-      %tuple.4 : py.Value = py.mkTuple(%str.2, %ex.0)
+      %tuple.4 : py.Value = py.mkTuple(%str.5, %ex.0)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%print.1, %tuple.4, %kwargs.4) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.6 : py.Value = py.strLit("ex")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %none.1) ^propagate.0()
+      %str.7 : py.Value = py.strLit("ex")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.7) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %ex.1 : py.Value = py.undef("ex")
-      %ex.cell.1 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "ex")
-      %set.3 : base.Unit = base.refSet[py.Value](%ex.cell.1, %ex.1)
+      %ex.2 : py.Value = py.requireDefined(%ex.1, "ex", "NameError", "name 'ex' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %ex.2 : py.Value = py.undef("ex")
-      %ex.cell.2 : base.Ref(py.Value) = py.globalCell("type_call_planned_gap", "ex")
-      %set.4 : base.Unit = base.refSet[py.Value](%ex.cell.2, %ex.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.8 : py.Value = py.strLit("ex")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %none.2) ^unwind.0()
+      %str.9 : py.Value = py.strLit("ex")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %ex.3 : py.Value = py.undef("ex")
+      %ex.4 : py.Value = py.requireDefined(%ex.3, "ex", "NameError", "name 'ex' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.3 : py.Value):
-      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
-      ret(%exc.4)
+    propagate.0(%exc.5 : py.Value):
+      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+      ret(%exc.6)
   }
 }
 

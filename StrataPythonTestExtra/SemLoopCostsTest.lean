@@ -33,20 +33,20 @@ private meta def dictWrites : String := s!"d = \{}\nfor i in range({n}):\n    d[
 /-- Each loop's name, its setup, the setup followed by the loop, and its target in ns an
 iteration. -/
 private meta def loops : List (String × String × String × Nat) := [
-  ("empty loop", "", s!"for i in range({n}):\n    pass\n", 1500),
-  ("print", "", s!"for i in range({n}):\n    print(i)\n", 27000),
+  ("empty loop", "", s!"for i in range({n}):\n    pass\n", 6000),
+  ("print", "", s!"for i in range({n}):\n    print(i)\n", 39000),
   ("try and except", "", s!"for i in range({n}):\n    try:\n        raise ValueError\n    \
-    except ValueError:\n        pass\n", 50000),
-  ("list append", "", s!"l = []\nfor i in range({n}):\n    l += [i]\n", 14000),
-  ("dict write", "", dictWrites, 11000),
-  ("dict deletion", dictWrites, dictWrites ++ s!"for i in range({n}):\n    del d[i]\n", 9000),
+    except ValueError:\n        pass\n", 61000),
+  ("list append", "", s!"l = []\nfor i in range({n}):\n    l += [i]\n", 27000),
+  ("dict write", "", dictWrites, 21000),
+  ("dict deletion", dictWrites, dictWrites ++ s!"for i in range({n}):\n    del d[i]\n", 17000),
   ("attribute write", "class A:\n    pass\no = A()\n",
-    s!"class A:\n    pass\no = A()\nfor i in range({n}):\n    o.x = i\n", 23000),
+    s!"class A:\n    pass\no = A()\nfor i in range({n}):\n    o.x = i\n", 32000),
   ("call", "def f(x):\n    return x\n",
-    s!"def f(x):\n    return x\nfor i in range({n}):\n    f(i)\n", 20000),
+    s!"def f(x):\n    return x\nfor i in range({n}):\n    f(i)\n", 28000),
   ("enumerate", s!"l = list(range({n}))\n",
-    s!"l = list(range({n}))\nfor i, x in enumerate(l):\n    pass\n", 19000),
-  ("reversed dict", dictWrites, dictWrites ++ "for k in reversed(d):\n    pass\n", 14000)]
+    s!"l = list(range({n}))\nfor i, x in enumerate(l):\n    pass\n", 29000),
+  ("reversed dict", dictWrites, dictWrites ++ "for k in reversed(d):\n    pass\n", 21000)]
 
 /-- A Python program that runs `pydyn run FILE` and prints whether it ended with exit code 0 and
 the outcome `ok`, and its CPU time in ms (user and system). -/

@@ -3,15 +3,16 @@ module __main__ {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("__main__")
       %str.0 : py.Value = py.strLit("__main__")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@__main__.main, "main", "__main__")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "main")
-      %set.5 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.3)
+      %str.6 : py.Value = py.strLit("main")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %clo.3) ^propagate.0()
       %main.0 : py.Value = py.loadGlobal("__main__", "main") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -85,16 +86,17 @@ module __main__ {
       %h.b.2 : py.Value = py.tupleGet(%tuple.2, 1)
       jump ^h.start.2()
     h.start.2():
+      %h.globals.0 : py.Value = py.moduleDict("__main__")
       %h.a.4 : py.Value = py.requireDefined(%h.a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^h.propagate.2()
       %h.b.4 : py.Value = py.requireDefined(%h.b.2, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^h.propagate.2()
       %h.add.0 : py.Value = py.add(%h.a.4, %h.b.4) ^h.propagate.2()
-      %h.count.cell.0 : base.Ref(py.Value) = py.globalCell("__main__", "count")
-      %h.set.2 : base.Unit = base.refSet[py.Value](%h.count.cell.0, %h.add.0)
+      %h.str.0 : py.Value = py.strLit("count")
+      %h.store.0 : base.Unit = py.setItem(%h.globals.0, %h.str.0, %h.add.0) ^h.propagate.2()
       %h.print.0 : py.Value = py.loadGlobal("__main__", "print") ^h.propagate.2()
-      %h.str.0 : py.Value = py.strLit("in h")
+      %h.str.1 : py.Value = py.strLit("in h")
       %h.a.6 : py.Value = py.requireDefined(%h.a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^h.propagate.2()
       %h.b.6 : py.Value = py.requireDefined(%h.b.2, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^h.propagate.2()
-      %h.tuple.0 : py.Value = py.mkTuple(%h.str.0, %h.a.6, %h.b.6)
+      %h.tuple.0 : py.Value = py.mkTuple(%h.str.1, %h.a.6, %h.b.6)
       %h.kwargs.1 : py.Value = py.mkKwargs
       %h.call.0 : py.Value = py.call(%h.print.0, %h.tuple.0, %h.kwargs.1) ^h.propagate.2()
       %h.count.0 : py.Value = py.loadGlobal("__main__", "count") ^h.propagate.2()

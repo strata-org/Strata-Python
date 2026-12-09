@@ -3,50 +3,51 @@ module s711_c3_error_meta_name {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s711_c3_error_meta_name")
       %str.0 : py.Value = py.strLit("s711_c3_error_meta_name")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s711_c3_error_meta_name.M.<body>|, "<body>", "s711_c3_error_meta_name")
-      %str.1 : py.Value = py.strLit("M")
+      %str.3 : py.Value = py.strLit("M")
       %type.0 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "type") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %type.0)
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3, %type.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %M.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %M.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "M")
-      %set.2 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %str.4 : py.Value = py.strLit("M")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %M.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s711_c3_error_meta_name.A.<body>|, "<body>", "s711_c3_error_meta_name")
-      %str.2 : py.Value = py.strLit("A")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
-      %str.3 : py.Value = py.strLit("metaclass")
+      %str.5 : py.Value = py.strLit("A")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
+      %str.6 : py.Value = py.strLit("metaclass")
       %M.1 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "M") ^propagate.0()
-      %kwargs.1 : py.Value = py.mkKwargs(%str.3, %M.1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.6, %M.1)
       %A.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "A")
-      %set.3 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %str.7 : py.Value = py.strLit("A")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.7, %A.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s711_c3_error_meta_name.B.<body>|, "<body>", "s711_c3_error_meta_name")
-      %str.4 : py.Value = py.strLit("B")
+      %str.8 : py.Value = py.strLit("B")
       %A.1 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "A") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.4, %A.1)
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.8, %A.1)
       %kwargs.2 : py.Value = py.mkKwargs
       %B.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "B")
-      %set.4 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %str.9 : py.Value = py.strLit("B")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.9, %B.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^catch.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s711_c3_error_meta_name.K.<body>|, "<body>", "s711_c3_error_meta_name")
-      %str.5 : py.Value = py.strLit("K")
+      %str.10 : py.Value = py.strLit("K")
       %A.2 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "A") ^catch.0()
       %B.1 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "B") ^catch.0()
-      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.5, %A.2, %B.1)
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.10, %A.2, %B.1)
       %kwargs.3 : py.Value = py.mkKwargs
       %K.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^catch.0()
-      %K.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "K")
-      %set.5 : base.Unit = base.refSet[py.Value](%K.cell.0, %K.0)
+      %str.11 : py.Value = py.strLit("K")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.11, %K.0) ^catch.0()
       jump ^join.0()
     catch.0(%exc.0 : py.Value):
       %prev.0 : py.Value = py.pushExcInfo(%exc.0)
@@ -54,36 +55,52 @@ module s711_c3_error_meta_name {
       %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.12 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "print") ^clear.0()
-      %str.6 : py.Value = py.strLit("TypeError")
+      %str.13 : py.Value = py.strLit("TypeError")
       %e.0 : py.Value = py.loadGlobal("s711_c3_error_meta_name", "e") ^clear.0()
-      %tuple.4 : py.Value = py.mkTuple(%str.6, %e.0)
+      %tuple.4 : py.Value = py.mkTuple(%str.13, %e.0)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.4, %kwargs.4) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.14 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.14, %none.1) ^propagate.0()
+      %str.15 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.15) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s711_c3_error_meta_name", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.16 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.16, %none.2) ^unwind.0()
+      %str.17 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.17) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.3 : py.Value):
-      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
-      ret(%exc.4)
+    propagate.0(%exc.5 : py.Value):
+      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+      ret(%exc.6)
   }
   func @|s711_c3_error_meta_name.M.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["type"]]

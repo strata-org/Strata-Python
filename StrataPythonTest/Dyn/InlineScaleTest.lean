@@ -82,15 +82,16 @@ private def moduleWith (helpers : List (String × String))
     (calls : List (String × String) → String := callsInBlock) : String :=
   let defs := String.join <| helpers.zipIdx.map fun ((h, _), i) =>
     s!"      %clo.{i} : py.Value = py.mkClosure[[]](@m.{h}, \"{h}\", \"m\")\n" ++
-    s!"      %cell.{i} : base.Ref(py.Value) = py.globalCell(\"m\", \"{h}\")\n" ++
-    s!"      %set.{i} : base.Unit = base.refSet[py.Value](%cell.{i}, %clo.{i})\n"
+    s!"      %key.{i} : py.Value = py.strLit(\"{h}\")\n" ++
+    s!"      %set.{i} : base.Unit = py.setItem(%globals.0, %key.{i}, %clo.{i}) ^propagate.0()\n"
   let calls := calls helpers
   "module m {
   func @|m.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
+      %globals.0 : py.Value = py.moduleDict(\"m\")
 " ++ defs ++ "      %mclo.0 : py.Value = py.mkClosure[[]](@m.main, \"main\", \"m\")
-      %mcell.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"main\")
-      %mset.0 : base.Unit = base.refSet[py.Value](%mcell.0, %mclo.0)
+      %mkey.0 : py.Value = py.strLit(\"main\")
+      %mset.0 : base.Unit = py.setItem(%globals.0, %mkey.0, %mclo.0) ^propagate.0()
       %main.0 : py.Value = py.loadGlobal(\"m\", \"main\") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kw.0 : py.Value = py.mkKwargs

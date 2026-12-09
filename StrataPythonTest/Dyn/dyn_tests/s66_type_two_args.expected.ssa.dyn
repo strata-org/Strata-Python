@@ -3,16 +3,17 @@ module s66_type_two_args {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s66_type_two_args")
       %str.0 : py.Value = py.strLit("s66_type_two_args")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s66_type_two_args", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s66_type_two_args", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %type.0 : py.Value = py.loadGlobal("s66_type_two_args", "type") ^propagate.0()
-      %str.1 : py.Value = py.strLit("X")
+      %str.3 : py.Value = py.strLit("X")
       %tuple.0 : py.Value = py.mkTuple
-      %tuple.1 : py.Value = py.mkTuple(%str.1, %tuple.0)
+      %tuple.1 : py.Value = py.mkTuple(%str.3, %tuple.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%type.0, %tuple.1, %kwargs.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit

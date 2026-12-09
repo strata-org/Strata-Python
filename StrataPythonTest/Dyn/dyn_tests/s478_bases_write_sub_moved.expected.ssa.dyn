@@ -3,37 +3,38 @@ module s478_bases_write_sub_moved {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s478_bases_write_sub_moved")
       %str.0 : py.Value = py.strLit("s478_bases_write_sub_moved")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.A.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.1 : py.Value = py.strLit("A")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("A")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "A")
-      %set.2 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %str.4 : py.Value = py.strLit("A")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %A.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.B.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.2 : py.Value = py.strLit("B")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %str.5 : py.Value = py.strLit("B")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %B.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "B")
-      %set.3 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %str.6 : py.Value = py.strLit("B")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %B.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.C.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.3 : py.Value = py.strLit("C")
+      %str.7 : py.Value = py.strLit("C")
       %A.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "A") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %A.1)
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.7, %A.1)
       %kwargs.2 : py.Value = py.mkKwargs
       %C.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "C")
-      %set.4 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %str.8 : py.Value = py.strLit("C")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %C.0) ^propagate.0()
       %B.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "B") ^propagate.0()
       %tuple.3 : py.Value = py.mkTuple(%B.1)
       %C.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "C") ^propagate.0()
@@ -90,12 +91,12 @@ module s478_bases_write_sub_moved {
       %call.0 : py.Value = py.call(%print.0, %tuple.4, %kwargs.3) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.D.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.4 : py.Value = py.strLit("D")
-      %tuple.5 : py.Value = py.mkTuple(%clo.3, %str.4)
+      %str.9 : py.Value = py.strLit("D")
+      %tuple.5 : py.Value = py.mkTuple(%clo.3, %str.9)
       %kwargs.4 : py.Value = py.mkKwargs
       %D.0 : py.Value = py.call(%__build_class__.3, %tuple.5, %kwargs.4) ^propagate.0()
-      %D.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "D")
-      %set.7 : base.Unit = base.refSet[py.Value](%D.cell.0, %D.0)
+      %str.10 : py.Value = py.strLit("D")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.10, %D.0) ^propagate.0()
       %D.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "D") ^catch.0()
       %tuple.6 : py.Value = py.mkTuple(%D.1)
       %A.2 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "A") ^catch.0()
@@ -107,68 +108,84 @@ module s478_bases_write_sub_moved {
       %match.0 : base.Bool = py.excMatch(%exc.8, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.8)
+      %str.11 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.11, %exc.8) ^unwind.0()
       %print.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "print") ^clear.0()
-      %str.5 : py.Value = py.strLit("TypeError")
+      %str.12 : py.Value = py.strLit("TypeError")
       %e.2 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "e") ^clear.0()
-      %tuple.7 : py.Value = py.mkTuple(%str.5, %e.2)
+      %tuple.7 : py.Value = py.mkTuple(%str.12, %e.2)
       %kwargs.5 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.1, %tuple.7, %kwargs.5) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.13 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.13, %none.1) ^propagate.0()
+      %str.14 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.14) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.9 : py.Value):
       %e.3 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.3)
+      %e.5 : py.Value = py.requireDefined(%e.3, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.9 : py.Value):
-      %e.4 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.4)
-      jump ^unwind.0(%exc.9)
+    clear.0(%exc.10 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.15 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %none.2) ^unwind.0()
+      %str.16 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.16) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.11 : py.Value):
+      %e.6 : py.Value = py.undef("e")
+      %e.8 : py.Value = py.requireDefined(%e.6, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.10)
     next.0():
       jump ^unwind.0(%exc.8)
-    unwind.0(%exc.10 : py.Value):
+    unwind.0(%exc.12 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.10)
+      jump ^propagate.0(%exc.12)
     join.0():
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.A0.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.6 : py.Value = py.strLit("A0")
-      %tuple.8 : py.Value = py.mkTuple(%clo.4, %str.6)
+      %str.17 : py.Value = py.strLit("A0")
+      %tuple.8 : py.Value = py.mkTuple(%clo.4, %str.17)
       %kwargs.6 : py.Value = py.mkKwargs
       %A0.0 : py.Value = py.call(%__build_class__.4, %tuple.8, %kwargs.6) ^propagate.0()
-      %A0.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "A0")
-      %set.11 : base.Unit = base.refSet[py.Value](%A0.cell.0, %A0.0)
+      %str.18 : py.Value = py.strLit("A0")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.18, %A0.0) ^propagate.0()
       %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.5 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.A1.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.7 : py.Value = py.strLit("A1")
+      %str.19 : py.Value = py.strLit("A1")
       %A0.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "A0") ^propagate.0()
-      %tuple.9 : py.Value = py.mkTuple(%clo.5, %str.7, %A0.1)
+      %tuple.9 : py.Value = py.mkTuple(%clo.5, %str.19, %A0.1)
       %kwargs.7 : py.Value = py.mkKwargs
       %A1.0 : py.Value = py.call(%__build_class__.5, %tuple.9, %kwargs.7) ^propagate.0()
-      %A1.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "A1")
-      %set.12 : base.Unit = base.refSet[py.Value](%A1.cell.0, %A1.0)
+      %str.20 : py.Value = py.strLit("A1")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.20, %A1.0) ^propagate.0()
       %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.6 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.C1.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.8 : py.Value = py.strLit("C1")
+      %str.21 : py.Value = py.strLit("C1")
       %A1.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "A1") ^propagate.0()
-      %tuple.10 : py.Value = py.mkTuple(%clo.6, %str.8, %A1.1)
+      %tuple.10 : py.Value = py.mkTuple(%clo.6, %str.21, %A1.1)
       %kwargs.8 : py.Value = py.mkKwargs
       %C1.0 : py.Value = py.call(%__build_class__.6, %tuple.10, %kwargs.8) ^propagate.0()
-      %C1.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "C1")
-      %set.13 : base.Unit = base.refSet[py.Value](%C1.cell.0, %C1.0)
+      %str.22 : py.Value = py.strLit("C1")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.22, %C1.0) ^propagate.0()
       %B.2 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "B") ^propagate.0()
       %tuple.11 : py.Value = py.mkTuple(%B.2)
       %C1.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "C1") ^propagate.0()
       %__bases__.3 : base.Unit = py.setAttr(%C1.1, "__bases__", %tuple.11) ^propagate.0()
       %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.7 : py.Value = py.mkClosure[[]](@|s478_bases_write_sub_moved.E.<body>|, "<body>", "s478_bases_write_sub_moved")
-      %str.9 : py.Value = py.strLit("E")
-      %tuple.12 : py.Value = py.mkTuple(%clo.7, %str.9)
+      %str.23 : py.Value = py.strLit("E")
+      %tuple.12 : py.Value = py.mkTuple(%clo.7, %str.23)
       %kwargs.9 : py.Value = py.mkKwargs
       %E.0 : py.Value = py.call(%__build_class__.7, %tuple.12, %kwargs.9) ^propagate.0()
-      %E.cell.0 : base.Ref(py.Value) = py.globalCell("s478_bases_write_sub_moved", "E")
-      %set.14 : base.Unit = base.refSet[py.Value](%E.cell.0, %E.0)
+      %str.24 : py.Value = py.strLit("E")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.24, %E.0) ^propagate.0()
       %E.1 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "E") ^propagate.0()
       %tuple.13 : py.Value = py.mkTuple(%E.1)
       %A1.2 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "A1") ^propagate.0()
@@ -186,16 +203,16 @@ module s478_bases_write_sub_moved {
               %__name__.2 : py.Value = py.attr(%k.8, "__name__") ^propagate.6()
               %ok.4 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.2)
               ret(%ok.4)
-            propagate.6(%exc.11 : py.Value):
-              %exc.12 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.11)
-              ret(%exc.12)
+            propagate.6(%exc.13 : py.Value):
+              %exc.14 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.13)
+              ret(%exc.14)
           }
           %unit.2 : base.Unit = base.unit
           %ok.5 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.2)
           ret(%ok.5)
-        propagate.5(%exc.13 : py.Value):
-          %exc.14 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.13)
-          ret(%exc.14)
+        propagate.5(%exc.15 : py.Value):
+          %exc.16 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.15)
+          ret(%exc.16)
       }
       %C1.2 : py.Value = py.loadGlobal("s478_bases_write_sub_moved", "C1") ^propagate.0()
       %__mro__.2 : py.Value = py.attr(%C1.2, "__mro__") ^propagate.0()
@@ -209,26 +226,26 @@ module s478_bases_write_sub_moved {
               %__name__.3 : py.Value = py.attr(%k.11, "__name__") ^propagate.8()
               %ok.6 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.3)
               ret(%ok.6)
-            propagate.8(%exc.15 : py.Value):
-              %exc.16 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.15)
-              ret(%exc.16)
+            propagate.8(%exc.17 : py.Value):
+              %exc.18 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.17)
+              ret(%exc.18)
           }
           %unit.3 : base.Unit = base.unit
           %ok.7 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.3)
           ret(%ok.7)
-        propagate.7(%exc.17 : py.Value):
-          %exc.18 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.17)
-          ret(%exc.18)
+        propagate.7(%exc.19 : py.Value):
+          %exc.20 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.19)
+          ret(%exc.20)
       }
       %tuple.14 : py.Value = py.mkTuple(%list.2, %list.3)
       %kwargs.10 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%print.2, %tuple.14, %kwargs.10) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.19 : py.Value):
-      %exc.20 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.19)
-      ret(%exc.20)
+    propagate.0(%exc.21 : py.Value):
+      %exc.22 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.21)
+      ret(%exc.22)
   }
   func @|s478_bases_write_sub_moved.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]

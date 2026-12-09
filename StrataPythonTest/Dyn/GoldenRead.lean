@@ -29,6 +29,8 @@ the diagnostic lines before its module read as comments, and checks both printed
   byte;
 * in full, printing, reading and printing again gives the same text;
 * no name read has a `.` inside a segment;
+* no `py.setItem` stores a `py.undef` result into a `py.moduleDict` result: the semantics reads an
+  entry whose value is undef as no entry, and the translator never makes one;
 * `dotParts`, which splits a class name for `ClassName.parse`, gives every string constant the
   parts `String.splitOn "."` gives it (`StrataPythonTest/Dyn/ClassNameParts.lean`);
 * `PyCanonical.runModule` puts every function in Python's canonical form, and undoing the forwarding
@@ -45,8 +47,8 @@ the diagnostic lines before its module read as comments, and checks both printed
   replaces a function by a stub without a binding, such as a generator lambda, another function
   with the same qualified name may be checked against the stub's signature.  The four are programs
   that the translator rejects because a parameter is declared global or nonlocal, or is named
-  twice: their entry blocks write the global cell, or the enclosing function's cell, of that
-  name, or one cell twice;
+  twice: their entry blocks write the global of that name into the module's dict, write the
+  enclosing function's cell of that name, or write one cell twice;
 * in every translator golden, each machine cell (`base.Ref(py.Value)`) that a `py.mkClosure` or
   a `py.mkClosureWithDefaults` captures is a class's `__class__` cell: every captured variable is a
   cell object (`docs/PythonToDyn.md` §6.6).
@@ -83,7 +85,7 @@ private meta def bindingOps : List String :=
 checks say about each of their functions: programs that the translator rejects, because a parameter
 is declared global or nonlocal, or is named twice. -/
 private meta def notBinding : List (String × List String) :=
-  [("e02_global_param.expected.dyn", ["e02_global_param.f runs py.globalCell"]),
+  [("e02_global_param.expected.dyn", ["e02_global_param.f runs py.moduleDict"]),
    ("e09_duplicate_argument.expected.dyn",
     ["e09_duplicate_argument.f: the cell of a is written twice"]),
    ("e11_nonlocal_param.expected.dyn", ["e11_nonlocal_param.f.g runs py.cellSet"]),
@@ -300,6 +302,22 @@ private meta def entryChecks {α : Type} (sigs : List (String × Sig)) (m : Modu
       | .ok none => (left, bad)
       | .ok (some i) => (left.eraseIdx i, bad)).2
 
+/-- The first function of `m` with a `py.setItem` whose dict is a `py.moduleDict` result and whose
+value is a `py.undef` result, both of that function. -/
+private meta def undefStore? {α : Type} (m : Module Py.env α) : Option String :=
+  m.raw.funcs.toList.findSome? fun f =>
+    let instrs := f.allBlocks.flatMap (·.instrs.toList)
+    let made (op : String) : List ValId := instrs.filterMap fun i => match i with
+      | .apply _ _ r .. => if ToDDM.nameText r.name == op then some i.result.id else none
+      | .const .. => none
+    let dicts := made "py.moduleDict"
+    let undefs := made "py.undef"
+    let bad := instrs.any fun i => match i with
+      | .apply _ _ r _ args .. => ToDDM.nameText r.name == "py.setItem" &&
+          (args[0]?).any dicts.contains && (args[2]?).any undefs.contains
+      | .const .. => false
+    if bad then some s!"{ToDDM.nameText f.name} stores a py.undef into its module's dict" else none
+
 /-- Check one golden, or say what is wrong with it. -/
 private meta def check (path : System.FilePath) : IO (Option String) := do
   let golden ← IO.FS.readFile path
@@ -309,6 +327,8 @@ private meta def check (path : System.FilePath) : IO (Option String) := do
   | .ok m =>
     unless (dottedNames m.raw).isEmpty do
       return some s!"{path}: a name has a `.` inside a segment: {(dottedNames m.raw).map ToDDM.nameText}"
+    if let some why := undefStore? m then
+      return some s!"{path}: {why}"
     if let some s := ClassNameParts.disagreement? m.raw then
       return some s!"{path}: dotParts and String.splitOn differ on {s.quote}"
     if let some d := firstDiff (toString m) text then
@@ -477,6 +497,22 @@ private meta def runCaptures : IO Unit := do
       unless got == want do
         throw <| IO.userError s!"DynReadTest: with %{cell}, machineCaptures gives {got}, not {want}"
 
+/-- The check of the module dict's writes finds a store of a `py.undef` value. -/
+private meta def runUndefStore : IO Unit := do
+  let path := testDir / "s533_except_as_del.expected.dyn"
+  let old := "%none.1 : py.Value = py.noneLit"
+  let golden ← IO.FS.readFile path
+  unless (golden.splitOn old).length == 2 do
+    throw <| IO.userError s!"DynReadTest: {path} does not hold {old} once"
+  match ← Module.read Py.env (golden.replace old "%none.1 : py.Value = py.undef(\"e\")")
+      path.toString with
+  | .error e => throw <| IO.userError s!"DynReadTest: {path}, changed, does not read:\n{e}"
+  | .ok m =>
+    let want := "s533_except_as_del.<module> stores a py.undef into its module's dict"
+    unless undefStore? m == some want do
+      throw <| IO.userError s!"DynReadTest: the check of the dict's writes says {undefStore? m}, \
+        not {want}"
+
 /-- The goldens of `goldenDirs`, each directory's sorted by file name. -/
 public meta def goldenFiles : IO (Array IO.FS.DirEntry) := do
   let mut goldens := #[]
@@ -498,10 +534,10 @@ private meta def runGoldens : IO Unit := do
     for f in failures do IO.println f
     throw <| IO.userError s!"DynReadTest: {failures.size} failure(s)"
 
-/-- Run every check above: the misbind cases, then every golden, even when a misbind case fails,
+/-- Run every check above: the misbind cases and the undef store, then every golden, even when a misbind case fails,
 and throw if any fails. -/
 public meta def runAll : IO Unit := do
-  let misbind ← try runMisbind; pure none catch e => do IO.println e; pure (some e)
+  let misbind ← try runMisbind; runUndefStore; pure none catch e => do IO.println e; pure (some e)
   runCaptures
   runGoldens
   if let some e := misbind then throw e

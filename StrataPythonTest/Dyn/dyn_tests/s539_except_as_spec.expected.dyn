@@ -1,0 +1,50 @@
+-- unsupported: module attribute __spec__ is not supported at 4:0-5:8
+-- unsupported: module attribute __spec__ is not supported at 4:0-5:8
+module s539_except_as_spec {
+  func @|s539_except_as_spec.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s539_except_as_spec")
+      %str.0 : py.Value = py.strLit("s539_except_as_spec")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %ValueError.0 : py.Value = py.loadGlobal("s539_except_as_spec", "ValueError") ^catch.0()
+      %exc.0 : py.Value = py.toException(%ValueError.0) ^catch.0()
+      jump ^catch.0(%exc.0)
+    catch.0(%exc.1 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.1)
+      %ValueError.1 : py.Value = py.loadGlobal("s539_except_as_spec", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.1, %ValueError.1) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.3 : py.Value = py.strLit("__spec__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %exc.1) ^unwind.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.4 : py.Value = py.strLit("__spec__")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %none.1) ^propagate.0()
+      jump ^join.0()
+    next.0():
+      jump ^unwind.0(%exc.1)
+    unwind.0(%exc.3 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.3)
+    join.0():
+      %print.0 : py.Value = py.loadGlobal("s539_except_as_spec", "print") ^propagate.0()
+      %str.6 : py.Value = py.strLit("done")
+      %tuple.0 : py.Value = py.mkTuple(%str.6)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      ret(%ret.0)
+    propagate.0(%exc.4 : py.Value):
+      %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+      ret(%exc.5)
+  }
+}
+

@@ -3,20 +3,21 @@ module servicelib.Storage {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
       %str.0 : py.Value = py.strLit("servicelib.Storage")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|servicelib.Storage.Storage.<body>|, "<body>", "servicelib.Storage")
-      %str.1 : py.Value = py.strLit("Storage")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.2 : py.Value = py.strLit("Storage")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.2)
       %kwargs.0 : py.Value = py.mkKwargs
       %Storage.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-      %set.1 : base.Unit = base.refSet[py.Value](%Storage.cell.0, %Storage.0)
+      %str.3 : py.Value = py.strLit("Storage")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.3, %Storage.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@servicelib.Storage.__getattr__, "__getattr__", "servicelib.Storage")
-      %__getattr__.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "__getattr__")
-      %set.2 : base.Unit = base.refSet[py.Value](%__getattr__.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("__getattr__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
@@ -41,25 +42,27 @@ module servicelib.Storage {
       pre.2():
         %undef.1 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.1)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.2()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.2()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.2()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.2()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.2()
         ret(%sub.0)
       fail.2(%e.1 : py.Value):
         ret(false)
     }
     requires "schema of parameter 'kwargs'" {
       pre.3():
-        %str.0 : py.Value = py.strLit("Bucket")
+        %str.1 : py.Value = py.strLit("Bucket")
         %kw.0 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.0 : py.Value = py.in(%str.0, %kw.0) ^fail.3()
+        %in.0 : py.Value = py.in(%str.1, %kw.0) ^fail.3()
         %cond.0 : base.Bool = py.truthy(%in.0) ^fail.3()
         branch(%cond.0) ^then.0() ^else.0()
       then.0():
         %kw.1 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.1 : py.Value = py.strLit("Bucket")
-        %item.0 : py.Value = py.getItem(%kw.1, %str.1) ^fail.3()
+        %str.2 : py.Value = py.strLit("Bucket")
+        %item.0 : py.Value = py.getItem(%kw.1, %str.2) ^fail.3()
         %cls.0 : py.Value = py.stdClass("builtins", "str")
         %sub.1 : base.Bool = py.typeIsSubclass(%item.0, %cls.0) ^fail.3()
         branch(%sub.1) ^then.1() ^else.1()
@@ -75,15 +78,15 @@ module servicelib.Storage {
       join.0(%b.4 : base.Bool):
         branch(%b.4) ^then.2() ^else.2()
       then.2():
-        %str.2 : py.Value = py.strLit("Key")
+        %str.3 : py.Value = py.strLit("Key")
         %kw.2 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.1 : py.Value = py.in(%str.2, %kw.2) ^fail.3()
+        %in.1 : py.Value = py.in(%str.3, %kw.2) ^fail.3()
         %cond.1 : base.Bool = py.truthy(%in.1) ^fail.3()
         branch(%cond.1) ^then.3() ^else.3()
       then.3():
         %kw.3 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.3 : py.Value = py.strLit("Key")
-        %item.1 : py.Value = py.getItem(%kw.3, %str.3) ^fail.3()
+        %str.4 : py.Value = py.strLit("Key")
+        %item.1 : py.Value = py.getItem(%kw.3, %str.4) ^fail.3()
         %cls.1 : py.Value = py.stdClass("builtins", "str")
         %sub.2 : base.Bool = py.typeIsSubclass(%item.1, %cls.1) ^fail.3()
         branch(%sub.2) ^then.4() ^else.4()
@@ -103,15 +106,15 @@ module servicelib.Storage {
       join.2(%b.10 : base.Bool):
         branch(%b.10) ^then.5() ^else.5()
       then.5():
-        %str.4 : py.Value = py.strLit("Data")
+        %str.5 : py.Value = py.strLit("Data")
         %kw.4 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.2 : py.Value = py.in(%str.4, %kw.4) ^fail.3()
+        %in.2 : py.Value = py.in(%str.5, %kw.4) ^fail.3()
         %cond.2 : base.Bool = py.truthy(%in.2) ^fail.3()
         branch(%cond.2) ^then.6() ^else.6()
       then.6():
         %kw.5 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.5 : py.Value = py.strLit("Data")
-        %item.2 : py.Value = py.getItem(%kw.5, %str.5) ^fail.3()
+        %str.6 : py.Value = py.strLit("Data")
+        %item.2 : py.Value = py.getItem(%kw.5, %str.6) ^fail.3()
         %cls.2 : py.Value = py.stdClass("builtins", "str")
         %sub.3 : base.Bool = py.typeIsSubclass(%item.2, %cls.2) ^fail.3()
         branch(%sub.3) ^then.7() ^else.7()
@@ -141,8 +144,8 @@ module servicelib.Storage {
     requires "Bucket must not be empty" {
       pre.5():
         %kw.6 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.6 : py.Value = py.strLit("Bucket")
-        %item.3 : py.Value = py.getItem(%kw.6, %str.6) ^fail.5()
+        %str.7 : py.Value = py.strLit("Bucket")
+        %item.3 : py.Value = py.getItem(%kw.6, %str.7) ^fail.5()
         %len.0 : py.Value = py.len(%item.3) ^fail.5()
         %int.0 : py.Value = py.intLit(1)
         %gtE.0 : py.Value = py.gtE(%len.0, %int.0) ^fail.5()
@@ -154,8 +157,8 @@ module servicelib.Storage {
     requires "Bucket must match ^[a-z0-9-]+$" {
       pre.6():
         %kw.7 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.7 : py.Value = py.strLit("Bucket")
-        %item.4 : py.Value = py.getItem(%kw.7, %str.7) ^fail.6()
+        %str.8 : py.Value = py.strLit("Bucket")
+        %item.4 : py.Value = py.getItem(%kw.7, %str.8) ^fail.6()
         %match.0 : base.Bool = py.reSearch("^[a-z0-9-]+$", %item.4) ^fail.6()
         ret(%match.0)
       fail.6(%e.4 : py.Value):
@@ -164,8 +167,8 @@ module servicelib.Storage {
     requires "Key must not be empty" {
       pre.7():
         %kw.8 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.8 : py.Value = py.strLit("Key")
-        %item.5 : py.Value = py.getItem(%kw.8, %str.8) ^fail.7()
+        %str.9 : py.Value = py.strLit("Key")
+        %item.5 : py.Value = py.getItem(%kw.8, %str.9) ^fail.7()
         %len.1 : py.Value = py.len(%item.5) ^fail.7()
         %int.1 : py.Value = py.intLit(1)
         %gtE.1 : py.Value = py.gtE(%len.1, %int.1) ^fail.7()
@@ -204,25 +207,27 @@ module servicelib.Storage {
       pre.2():
         %undef.1 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.1)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.2()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.2()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.2()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.2()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.2()
         ret(%sub.0)
       fail.2(%e.1 : py.Value):
         ret(false)
     }
     requires "schema of parameter 'kwargs'" {
       pre.3():
-        %str.0 : py.Value = py.strLit("Bucket")
+        %str.1 : py.Value = py.strLit("Bucket")
         %kw.0 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.0 : py.Value = py.in(%str.0, %kw.0) ^fail.3()
+        %in.0 : py.Value = py.in(%str.1, %kw.0) ^fail.3()
         %cond.0 : base.Bool = py.truthy(%in.0) ^fail.3()
         branch(%cond.0) ^then.0() ^else.0()
       then.0():
         %kw.1 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.1 : py.Value = py.strLit("Bucket")
-        %item.0 : py.Value = py.getItem(%kw.1, %str.1) ^fail.3()
+        %str.2 : py.Value = py.strLit("Bucket")
+        %item.0 : py.Value = py.getItem(%kw.1, %str.2) ^fail.3()
         %cls.0 : py.Value = py.stdClass("builtins", "str")
         %sub.1 : base.Bool = py.typeIsSubclass(%item.0, %cls.0) ^fail.3()
         branch(%sub.1) ^then.1() ^else.1()
@@ -238,15 +243,15 @@ module servicelib.Storage {
       join.0(%b.4 : base.Bool):
         branch(%b.4) ^then.2() ^else.2()
       then.2():
-        %str.2 : py.Value = py.strLit("Key")
+        %str.3 : py.Value = py.strLit("Key")
         %kw.2 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.1 : py.Value = py.in(%str.2, %kw.2) ^fail.3()
+        %in.1 : py.Value = py.in(%str.3, %kw.2) ^fail.3()
         %cond.1 : base.Bool = py.truthy(%in.1) ^fail.3()
         branch(%cond.1) ^then.3() ^else.3()
       then.3():
         %kw.3 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.3 : py.Value = py.strLit("Key")
-        %item.1 : py.Value = py.getItem(%kw.3, %str.3) ^fail.3()
+        %str.4 : py.Value = py.strLit("Key")
+        %item.1 : py.Value = py.getItem(%kw.3, %str.4) ^fail.3()
         %cls.1 : py.Value = py.stdClass("builtins", "str")
         %sub.2 : base.Bool = py.typeIsSubclass(%item.1, %cls.1) ^fail.3()
         branch(%sub.2) ^then.4() ^else.4()
@@ -276,8 +281,8 @@ module servicelib.Storage {
     requires "Bucket must not be empty" {
       pre.5():
         %kw.4 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.4 : py.Value = py.strLit("Bucket")
-        %item.2 : py.Value = py.getItem(%kw.4, %str.4) ^fail.5()
+        %str.5 : py.Value = py.strLit("Bucket")
+        %item.2 : py.Value = py.getItem(%kw.4, %str.5) ^fail.5()
         %len.0 : py.Value = py.len(%item.2) ^fail.5()
         %int.0 : py.Value = py.intLit(1)
         %gtE.0 : py.Value = py.gtE(%len.0, %int.0) ^fail.5()
@@ -289,8 +294,8 @@ module servicelib.Storage {
     requires "Key must not be empty" {
       pre.6():
         %kw.5 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.5 : py.Value = py.strLit("Key")
-        %item.3 : py.Value = py.getItem(%kw.5, %str.5) ^fail.6()
+        %str.6 : py.Value = py.strLit("Key")
+        %item.3 : py.Value = py.getItem(%kw.5, %str.6) ^fail.6()
         %len.1 : py.Value = py.len(%item.3) ^fail.6()
         %int.1 : py.Value = py.intLit(1)
         %gtE.1 : py.Value = py.gtE(%len.1, %int.1) ^fail.6()
@@ -315,13 +320,13 @@ module servicelib.Storage {
       post.1(%r.1 : base.Except(py.Value, py.Value)):
         base.Except.case[py.Value, py.Value](%r.1) ^ok.1() ^raised.1()
       ok.1(%result.1 : py.Value):
-        %str.6 : py.Value = py.strLit("Data")
-        %in.2 : py.Value = py.in(%str.6, %result.1) ^fail.8()
+        %str.7 : py.Value = py.strLit("Data")
+        %in.2 : py.Value = py.in(%str.7, %result.1) ^fail.8()
         %cond.4 : base.Bool = py.truthy(%in.2) ^fail.8()
         branch(%cond.4) ^then.5() ^else.5()
       then.5():
-        %str.7 : py.Value = py.strLit("Data")
-        %item.4 : py.Value = py.getItem(%result.1, %str.7) ^fail.8()
+        %str.8 : py.Value = py.strLit("Data")
+        %item.4 : py.Value = py.getItem(%result.1, %str.8) ^fail.8()
         %cls.3 : py.Value = py.stdClass("builtins", "str")
         %inst.3 : base.Bool = py.isInstance(%item.4, %cls.3) ^fail.8()
         jump ^join.5(%inst.3)
@@ -338,13 +343,13 @@ module servicelib.Storage {
       post.2(%r.2 : base.Except(py.Value, py.Value)):
         base.Except.case[py.Value, py.Value](%r.2) ^ok.2() ^raised.2()
       ok.2(%result.2 : py.Value):
-        %str.8 : py.Value = py.strLit("Found")
-        %in.3 : py.Value = py.in(%str.8, %result.2) ^fail.9()
+        %str.9 : py.Value = py.strLit("Found")
+        %in.3 : py.Value = py.in(%str.9, %result.2) ^fail.9()
         %cond.5 : base.Bool = py.truthy(%in.3) ^fail.9()
         branch(%cond.5) ^then.6() ^else.6()
       then.6():
-        %str.9 : py.Value = py.strLit("Found")
-        %item.5 : py.Value = py.getItem(%result.2, %str.9) ^fail.9()
+        %str.10 : py.Value = py.strLit("Found")
+        %item.5 : py.Value = py.getItem(%result.2, %str.10) ^fail.9()
         %cls.4 : py.Value = py.stdClass("builtins", "bool")
         %inst.4 : base.Bool = py.isInstance(%item.5, %cls.4) ^fail.9()
         jump ^join.6(%inst.4)
@@ -401,10 +406,12 @@ module servicelib.Storage {
       pre.4():
         %undef.3 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.3)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.4()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.4()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.4()
         ret(%sub.0)
       fail.4(%e.1 : py.Value):
         ret(false)
@@ -473,25 +480,27 @@ module servicelib.Storage {
       pre.2():
         %undef.1 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.1)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.2()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.2()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.2()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.2()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.2()
         ret(%sub.0)
       fail.2(%e.1 : py.Value):
         ret(false)
     }
     requires "schema of parameter 'kwargs'" {
       pre.3():
-        %str.0 : py.Value = py.strLit("Bucket")
+        %str.1 : py.Value = py.strLit("Bucket")
         %kw.0 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.0 : py.Value = py.in(%str.0, %kw.0) ^fail.3()
+        %in.0 : py.Value = py.in(%str.1, %kw.0) ^fail.3()
         %cond.0 : base.Bool = py.truthy(%in.0) ^fail.3()
         branch(%cond.0) ^then.0() ^else.0()
       then.0():
         %kw.1 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.1 : py.Value = py.strLit("Bucket")
-        %item.0 : py.Value = py.getItem(%kw.1, %str.1) ^fail.3()
+        %str.2 : py.Value = py.strLit("Bucket")
+        %item.0 : py.Value = py.getItem(%kw.1, %str.2) ^fail.3()
         %cls.0 : py.Value = py.stdClass("builtins", "str")
         %sub.1 : base.Bool = py.typeIsSubclass(%item.0, %cls.0) ^fail.3()
         branch(%sub.1) ^then.1() ^else.1()
@@ -507,15 +516,15 @@ module servicelib.Storage {
       join.0(%b.4 : base.Bool):
         branch(%b.4) ^then.2() ^else.2()
       then.2():
-        %str.2 : py.Value = py.strLit("MaxResults")
+        %str.3 : py.Value = py.strLit("MaxResults")
         %kw.2 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.1 : py.Value = py.in(%str.2, %kw.2) ^fail.3()
+        %in.1 : py.Value = py.in(%str.3, %kw.2) ^fail.3()
         %cond.1 : base.Bool = py.truthy(%in.1) ^fail.3()
         branch(%cond.1) ^then.3() ^else.3()
       then.3():
         %kw.3 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.3 : py.Value = py.strLit("MaxResults")
-        %item.1 : py.Value = py.getItem(%kw.3, %str.3) ^fail.3()
+        %str.4 : py.Value = py.strLit("MaxResults")
+        %item.1 : py.Value = py.getItem(%kw.3, %str.4) ^fail.3()
         %cls.1 : py.Value = py.stdClass("builtins", "int")
         %sub.2 : base.Bool = py.typeIsSubclass(%item.1, %cls.1) ^fail.3()
         branch(%sub.2) ^then.4() ^else.4()
@@ -535,15 +544,15 @@ module servicelib.Storage {
       join.2(%b.10 : base.Bool):
         branch(%b.10) ^then.5() ^else.5()
       then.5():
-        %str.4 : py.Value = py.strLit("NextToken")
+        %str.5 : py.Value = py.strLit("NextToken")
         %kw.4 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %in.2 : py.Value = py.in(%str.4, %kw.4) ^fail.3()
+        %in.2 : py.Value = py.in(%str.5, %kw.4) ^fail.3()
         %cond.2 : base.Bool = py.truthy(%in.2) ^fail.3()
         branch(%cond.2) ^then.6() ^else.6()
       then.6():
         %kw.5 : py.Value = py.extraKwargs(%kwargs.0, "self")
-        %str.5 : py.Value = py.strLit("NextToken")
-        %item.2 : py.Value = py.getItem(%kw.5, %str.5) ^fail.3()
+        %str.6 : py.Value = py.strLit("NextToken")
+        %item.2 : py.Value = py.getItem(%kw.5, %str.6) ^fail.3()
         %cls.2 : py.Value = py.stdClass("builtins", "str")
         %sub.3 : base.Bool = py.typeIsSubclass(%item.2, %cls.2) ^fail.3()
         branch(%sub.3) ^then.7() ^else.7()
@@ -607,10 +616,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -634,17 +645,17 @@ module servicelib.Storage {
     }
     requires "schema of parameter 'Item'" {
       pre.5():
-        %str.0 : py.Value = py.strLit("Name")
+        %str.1 : py.Value = py.strLit("Name")
         %undef.4 : py.Value = py.undef("Item")
         %Item.2 : py.Value = py.argOf(%args.0, %kwargs.0, 1, "Item", %undef.4)
-        %in.0 : py.Value = py.in(%str.0, %Item.2) ^fail.5()
+        %in.0 : py.Value = py.in(%str.1, %Item.2) ^fail.5()
         %cond.0 : base.Bool = py.truthy(%in.0) ^fail.5()
         branch(%cond.0) ^then.1() ^else.1()
       then.1():
         %undef.5 : py.Value = py.undef("Item")
         %Item.3 : py.Value = py.argOf(%args.0, %kwargs.0, 1, "Item", %undef.5)
-        %str.1 : py.Value = py.strLit("Name")
-        %item.0 : py.Value = py.getItem(%Item.3, %str.1) ^fail.5()
+        %str.2 : py.Value = py.strLit("Name")
+        %item.0 : py.Value = py.getItem(%Item.3, %str.2) ^fail.5()
         %cls.1 : py.Value = py.stdClass("builtins", "str")
         %sub.2 : base.Bool = py.typeIsSubclass(%item.0, %cls.1) ^fail.5()
         branch(%sub.2) ^then.2() ^else.2()
@@ -666,8 +677,8 @@ module servicelib.Storage {
       pre.6():
         %undef.6 : py.Value = py.undef("Item")
         %Item.4 : py.Value = py.argOf(%args.0, %kwargs.0, 1, "Item", %undef.6)
-        %str.2 : py.Value = py.strLit("Name")
-        %item.1 : py.Value = py.getItem(%Item.4, %str.2) ^fail.6()
+        %str.3 : py.Value = py.strLit("Name")
+        %item.1 : py.Value = py.getItem(%Item.4, %str.3) ^fail.6()
         %len.0 : py.Value = py.len(%item.1) ^fail.6()
         %int.0 : py.Value = py.intLit(1)
         %gtE.0 : py.Value = py.gtE(%len.0, %int.0) ^fail.6()
@@ -713,10 +724,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -740,15 +753,15 @@ module servicelib.Storage {
     }
     requires "schema of parameter 'kwargs'" {
       pre.5():
-        %str.0 : py.Value = py.strLit("Key")
+        %str.1 : py.Value = py.strLit("Key")
         %kw.0 : py.Value = py.extraKwargs(%kwargs.0, "self", "Bucket")
-        %in.0 : py.Value = py.in(%str.0, %kw.0) ^fail.5()
+        %in.0 : py.Value = py.in(%str.1, %kw.0) ^fail.5()
         %cond.0 : base.Bool = py.truthy(%in.0) ^fail.5()
         branch(%cond.0) ^then.1() ^else.1()
       then.1():
         %kw.1 : py.Value = py.extraKwargs(%kwargs.0, "self", "Bucket")
-        %str.1 : py.Value = py.strLit("Key")
-        %item.0 : py.Value = py.getItem(%kw.1, %str.1) ^fail.5()
+        %str.2 : py.Value = py.strLit("Key")
+        %item.0 : py.Value = py.getItem(%kw.1, %str.2) ^fail.5()
         %cls.1 : py.Value = py.stdClass("builtins", "str")
         %sub.2 : base.Bool = py.typeIsSubclass(%item.0, %cls.1) ^fail.5()
         branch(%sub.2) ^then.2() ^else.2()
@@ -786,8 +799,8 @@ module servicelib.Storage {
     requires "forwarded key must not be empty" {
       pre.8():
         %kw.2 : py.Value = py.extraKwargs(%kwargs.0, "self", "Bucket")
-        %str.2 : py.Value = py.strLit("Key")
-        %item.1 : py.Value = py.getItem(%kw.2, %str.2) ^fail.8()
+        %str.3 : py.Value = py.strLit("Key")
+        %item.1 : py.Value = py.getItem(%kw.2, %str.3) ^fail.8()
         %len.1 : py.Value = py.len(%item.1) ^fail.8()
         %int.1 : py.Value = py.intLit(1)
         %gtE.1 : py.Value = py.gtE(%len.1, %int.1) ^fail.8()
@@ -833,10 +846,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -940,10 +955,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -1089,10 +1106,12 @@ module servicelib.Storage {
       pre.4():
         %undef.3 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.3)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.4()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.4()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.4()
         ret(%sub.0)
       fail.4(%e.1 : py.Value):
         ret(false)
@@ -1230,10 +1249,12 @@ module servicelib.Storage {
       pre.4():
         %undef.3 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.3)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.4()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.4()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.4()
         ret(%sub.0)
       fail.4(%e.1 : py.Value):
         ret(false)
@@ -1361,10 +1382,12 @@ module servicelib.Storage {
       pre.4():
         %undef.3 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.3)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.4()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.4()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.4()
         ret(%sub.0)
       fail.4(%e.1 : py.Value):
         ret(false)
@@ -1500,10 +1523,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -1622,10 +1647,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -1744,10 +1771,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -1876,10 +1905,12 @@ module servicelib.Storage {
       pre.4():
         %undef.3 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.3)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.4()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.4()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.4()
         ret(%sub.0)
       fail.4(%e.1 : py.Value):
         ret(false)
@@ -2024,10 +2055,12 @@ module servicelib.Storage {
       pre.4():
         %undef.3 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.3)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.4()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.4()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.4()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.4()
         ret(%sub.0)
       fail.4(%e.1 : py.Value):
         ret(false)
@@ -2120,8 +2153,8 @@ module servicelib.Storage {
       pre.9():
         %undef.8 : py.Value = py.undef("Items")
         %Items.3 : py.Value = py.argOf(%args.0, %kwargs.0, 1, "Items", %undef.8)
-        %str.0 : py.Value = py.strLit("config")
-        %item.0 : py.Value = py.getItem(%Items.3, %str.0) ^fail.9()
+        %str.1 : py.Value = py.strLit("config")
+        %item.0 : py.Value = py.getItem(%Items.3, %str.1) ^fail.9()
         %undef.9 : py.Value = py.undef("Expected")
         %Expected.3 : py.Value = py.argOf(%args.0, %kwargs.0, 2, "Expected", %undef.9)
         %eq.0 : py.Value = py.eq(%item.0, %Expected.3) ^fail.9()
@@ -2167,10 +2200,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -2274,10 +2309,12 @@ module servicelib.Storage {
       pre.3():
         %undef.2 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.2)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.3()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.3()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.3()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.3()
         ret(%sub.0)
       fail.3(%e.1 : py.Value):
         ret(false)
@@ -2415,10 +2452,12 @@ module servicelib.Storage {
       pre.1():
         %undef.1 : py.Value = py.undef("self")
         %self.1 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "self", %undef.1)
-        %Storage.cell.0 : base.Ref(py.Value) = py.globalCell("servicelib.Storage", "Storage")
-        %Storage.0 : py.Value = base.refGet[py.Value](%Storage.cell.0)
-        %Storage.1 : py.Value = py.requireDefined(%Storage.0, "Storage", "NameError", "name 'Storage' is not defined") ^fail.1()
-        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.1) ^fail.1()
+        %globals.0 : py.Value = py.moduleDict("servicelib.Storage")
+        %str.0 : py.Value = py.strLit("Storage")
+        %Storage.0 : py.Value = py.undef("Storage")
+        %Storage.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %Storage.0) ^fail.1()
+        %Storage.2 : py.Value = py.requireDefined(%Storage.1, "Storage", "NameError", "name 'Storage' is not defined") ^fail.1()
+        %sub.0 : base.Bool = py.typeIsSubclass(%self.1, %Storage.2) ^fail.1()
         ret(%sub.0)
       fail.1(%e.1 : py.Value):
         ret(false)

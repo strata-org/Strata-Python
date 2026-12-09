@@ -3,20 +3,21 @@ module s15_print_sep_before_end {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s15_print_sep_before_end")
       %str.0 : py.Value = py.strLit("s15_print_sep_before_end")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s15_print_sep_before_end", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s15_print_sep_before_end", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s15_print_sep_before_end", "print") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %tuple.0 : py.Value = py.mkTuple(%int.0)
-      %str.1 : py.Value = py.strLit("end")
+      %str.3 : py.Value = py.strLit("end")
       %int.1 : py.Value = py.intLit(3)
-      %str.2 : py.Value = py.strLit("sep")
+      %str.4 : py.Value = py.strLit("sep")
       %int.2 : py.Value = py.intLit(4)
-      %kwargs.0 : py.Value = py.mkKwargs(%str.1, %int.1, %str.2, %int.2)
+      %kwargs.0 : py.Value = py.mkKwargs(%str.3, %int.1, %str.4, %int.2)
       %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)

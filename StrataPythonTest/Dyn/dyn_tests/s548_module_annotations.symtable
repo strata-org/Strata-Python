@@ -1,0 +1,12 @@
+module top
+  __annotations__: global implicit (referenced)
+  bool: global implicit (referenced)
+  float: global implicit (referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  sorted: global implicit (referenced)
+  str: global implicit (referenced)
+  w: local (assigned, referenced, annotated)
+  x: local (assigned, referenced, annotated)
+  y: local (assigned, annotated)
+qualnames: 

@@ -1,0 +1,12 @@
+module top
+  f: local (assigned, referenced)
+  i: local (assigned, referenced, comp_iter)
+  m: global explicit (referenced, declared_global)
+  n: global explicit (referenced, declared_global)
+  print: global implicit (referenced)
+  range: global implicit (referenced)
+  function f
+    i: local (assigned, referenced, comp_iter)
+    m: global explicit (assigned, declared_global)
+    range: global implicit (referenced)
+qualnames: f

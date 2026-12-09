@@ -3,57 +3,58 @@ module s691_bases_cache_delete {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s691_bases_cache_delete")
       %str.0 : py.Value = py.strLit("s691_bases_cache_delete")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s691_bases_cache_delete.U.<body>|, "<body>", "s691_bases_cache_delete")
-      %str.1 : py.Value = py.strLit("U")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("U")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %U.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %U.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "U")
-      %set.2 : base.Unit = base.refSet[py.Value](%U.cell.0, %U.0)
+      %str.4 : py.Value = py.strLit("U")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %U.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s691_bases_cache_delete.V.<body>|, "<body>", "s691_bases_cache_delete")
-      %str.2 : py.Value = py.strLit("V")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %str.5 : py.Value = py.strLit("V")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %V.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %V.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "V")
-      %set.3 : base.Unit = base.refSet[py.Value](%V.cell.0, %V.0)
+      %str.6 : py.Value = py.strLit("V")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %V.0) ^propagate.0()
       %bool.0 : py.Value = py.boolLit(false)
-      %armed.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "armed")
-      %set.4 : base.Unit = base.refSet[py.Value](%armed.cell.0, %bool.0)
+      %str.7 : py.Value = py.strLit("armed")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %bool.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s691_bases_cache_delete.M.<body>|, "<body>", "s691_bases_cache_delete")
-      %str.3 : py.Value = py.strLit("M")
+      %str.8 : py.Value = py.strLit("M")
       %type.0 : py.Value = py.loadGlobal("s691_bases_cache_delete", "type") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %type.0)
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.8, %type.0)
       %kwargs.2 : py.Value = py.mkKwargs
       %M.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %M.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "M")
-      %set.5 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %str.9 : py.Value = py.strLit("M")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.9, %M.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s691_bases_cache_delete.K.<body>|, "<body>", "s691_bases_cache_delete")
-      %str.4 : py.Value = py.strLit("K")
+      %str.10 : py.Value = py.strLit("K")
       %U.1 : py.Value = py.loadGlobal("s691_bases_cache_delete", "U") ^propagate.0()
-      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.4, %U.1)
-      %str.5 : py.Value = py.strLit("metaclass")
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.10, %U.1)
+      %str.11 : py.Value = py.strLit("metaclass")
       %M.1 : py.Value = py.loadGlobal("s691_bases_cache_delete", "M") ^propagate.0()
-      %kwargs.3 : py.Value = py.mkKwargs(%str.5, %M.1)
+      %kwargs.3 : py.Value = py.mkKwargs(%str.11, %M.1)
       %K.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
-      %K.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "K")
-      %set.6 : base.Unit = base.refSet[py.Value](%K.cell.0, %K.0)
+      %str.12 : py.Value = py.strLit("K")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %K.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
       %U.2 : py.Value = py.loadGlobal("s691_bases_cache_delete", "U") ^propagate.0()
       %zzz.0 : base.Unit = py.setAttr(%U.2, "zzz", %int.0) ^propagate.0()
       %bool.1 : py.Value = py.boolLit(true)
-      %armed.cell.1 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "armed")
-      %set.7 : base.Unit = base.refSet[py.Value](%armed.cell.1, %bool.1)
+      %str.13 : py.Value = py.strLit("armed")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.13, %bool.1) ^propagate.0()
       %V.1 : py.Value = py.loadGlobal("s691_bases_cache_delete", "V") ^catch.0()
       %tuple.4 : py.Value = py.mkTuple(%V.1)
       %K.1 : py.Value = py.loadGlobal("s691_bases_cache_delete", "K") ^catch.0()
@@ -65,33 +66,49 @@ module s691_bases_cache_delete {
       %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.14 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.14, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s691_bases_cache_delete", "print") ^clear.0()
-      %str.6 : py.Value = py.strLit("ValueError")
+      %str.15 : py.Value = py.strLit("ValueError")
       %e.0 : py.Value = py.loadGlobal("s691_bases_cache_delete", "e") ^clear.0()
-      %tuple.5 : py.Value = py.mkTuple(%str.6, %e.0)
+      %tuple.5 : py.Value = py.mkTuple(%str.15, %e.0)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.5, %kwargs.4) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.16 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.16, %none.1) ^propagate.0()
+      %str.17 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.17) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.18 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.18, %none.2) ^unwind.0()
+      %str.19 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.19) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %bool.2 : py.Value = py.boolLit(false)
-      %armed.cell.2 : base.Ref(py.Value) = py.globalCell("s691_bases_cache_delete", "armed")
-      %set.11 : base.Unit = base.refSet[py.Value](%armed.cell.2, %bool.2)
+      %str.20 : py.Value = py.strLit("armed")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.20, %bool.2) ^propagate.0()
       %print.1 : py.Value = py.loadGlobal("s691_bases_cache_delete", "print") ^propagate.0()
       %K.2 : py.Value = py.loadGlobal("s691_bases_cache_delete", "K") ^propagate.0()
       %foo.0 : py.Value = py.attr(%K.2, "foo") ^propagate.0()
@@ -106,12 +123,12 @@ module s691_bases_cache_delete {
       %tuple.7 : py.Value = py.mkTuple(%foo.2)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%print.2, %tuple.7, %kwargs.6) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.3 : py.Value):
-      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
-      ret(%exc.4)
+    propagate.0(%exc.5 : py.Value):
+      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+      ret(%exc.6)
   }
   func @|s691_bases_cache_delete.U.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]

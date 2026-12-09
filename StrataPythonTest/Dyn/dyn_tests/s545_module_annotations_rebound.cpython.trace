@@ -1,0 +1,13 @@
+--- stdout 26
+D.__setitem__ y
+['y'] 1 a
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+__annotations__ = <D object>
+__doc__ = None
+__name__ = '__main__'
+x = 1
+y = 'a'

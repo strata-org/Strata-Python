@@ -3,27 +3,28 @@ module t28_try_else {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("t28_try_else")
       %str.0 : py.Value = py.strLit("t28_try_else")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@t28_try_else.risky, "risky", "t28_try_else")
-      %risky.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "risky")
-      %set.2 : base.Unit = base.refSet[py.Value](%risky.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("risky")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@t28_try_else.cleanup, "cleanup", "t28_try_else")
-      %cleanup.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "cleanup")
-      %set.3 : base.Unit = base.refSet[py.Value](%cleanup.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("cleanup")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %risky.0 : py.Value = py.loadGlobal("t28_try_else", "risky") ^catch.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%risky.0, %tuple.0, %kwargs.0) ^catch.0()
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "x")
-      %set.4 : base.Unit = base.refSet[py.Value](%x.cell.0, %call.0)
+      %str.5 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %call.0) ^catch.0()
       %x.0 : py.Value = py.loadGlobal("t28_try_else", "x") ^propagate.0()
-      %y.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "y")
-      %set.5 : base.Unit = base.refSet[py.Value](%y.cell.0, %x.0)
+      %str.6 : py.Value = py.strLit("y")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %x.0) ^propagate.0()
       jump ^join.0()
     catch.0(%exc.0 : py.Value):
       %prev.0 : py.Value = py.pushExcInfo(%exc.0)
@@ -32,8 +33,8 @@ module t28_try_else {
       branch(%match.0) ^except.0() ^next.0()
     except.0():
       %int.0 : py.Value = py.intLit(0)
-      %x.cell.1 : base.Ref(py.Value) = py.globalCell("t28_try_else", "x")
-      %set.6 : base.Unit = base.refSet[py.Value](%x.cell.1, %int.0)
+      %str.7 : py.Value = py.strLit("x")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.7, %int.0) ^unwind.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
       jump ^join.0()
     next.0():
@@ -46,19 +47,22 @@ module t28_try_else {
       %tuple.1 : py.Value = py.mkTuple
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%risky.1, %tuple.1, %kwargs.1) ^catch.1()
-      %a.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "a")
-      %set.7 : base.Unit = base.refSet[py.Value](%a.cell.0, %call.1)
+      %str.8 : py.Value = py.strLit("a")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.8, %call.1) ^catch.1()
       %a.0 : py.Value = py.loadGlobal("t28_try_else", "a") ^finRaise.0()
-      %b.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "b")
-      %set.8 : base.Unit = base.refSet[py.Value](%b.cell.0, %a.0)
+      %str.9 : py.Value = py.strLit("b")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.9, %a.0) ^finRaise.0()
       jump ^join.2()
     catch.1(%exc.2 : py.Value):
       %prev.1 : py.Value = py.pushExcInfo(%exc.2)
       %int.1 : py.Value = py.intLit(1)
-      %a.cell.1 : base.Ref(py.Value) = py.globalCell("t28_try_else", "a")
-      %set.9 : base.Unit = base.refSet[py.Value](%a.cell.1, %int.1)
+      %str.10 : py.Value = py.strLit("a")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.10, %int.1) ^unwind.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
       jump ^join.2()
+    unwind.1(%exc.3 : py.Value):
+      %pop.3 : base.Unit = py.popExcept(%prev.1)
+      jump ^finRaise.0(%exc.3)
     join.2():
       %comp.0 : py.Completion = py.completionNormal
       jump ^fin.0(%comp.0)
@@ -87,8 +91,8 @@ module t28_try_else {
       %tuple.3 : py.Value = py.mkTuple
       %kwargs.3 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%risky.2, %tuple.3, %kwargs.3) ^catch.3()
-      %inner.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "inner")
-      %set.10 : base.Unit = base.refSet[py.Value](%inner.cell.0, %call.3)
+      %str.11 : py.Value = py.strLit("inner")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.11, %call.3) ^catch.3()
       jump ^join.4()
     catch.3(%exc.6 : py.Value):
       %prev.3 : py.Value = py.pushExcInfo(%exc.6)
@@ -97,8 +101,8 @@ module t28_try_else {
       branch(%match.1) ^except.1() ^next.1()
     except.1():
       %int.2 : py.Value = py.intLit(0)
-      %inner.cell.1 : base.Ref(py.Value) = py.globalCell("t28_try_else", "inner")
-      %set.11 : base.Unit = base.refSet[py.Value](%inner.cell.1, %int.2)
+      %str.12 : py.Value = py.strLit("inner")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.12, %int.2) ^unwind.3()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
       jump ^join.4()
     next.1():
@@ -111,15 +115,15 @@ module t28_try_else {
       %tuple.4 : py.Value = py.mkTuple
       %kwargs.4 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%risky.3, %tuple.4, %kwargs.4) ^catch.2()
-      %outer.cell.0 : base.Ref(py.Value) = py.globalCell("t28_try_else", "outer")
-      %set.12 : base.Unit = base.refSet[py.Value](%outer.cell.0, %call.4)
+      %str.13 : py.Value = py.strLit("outer")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.13, %call.4) ^catch.2()
       jump ^join.3()
     catch.2(%exc.8 : py.Value):
       %prev.4 : py.Value = py.pushExcInfo(%exc.8)
       %int.3 : py.Value = py.intLit(1)
       %neg.0 : py.Value = py.uSub(%int.3) ^unwind.2()
-      %outer.cell.1 : base.Ref(py.Value) = py.globalCell("t28_try_else", "outer")
-      %set.13 : base.Unit = base.refSet[py.Value](%outer.cell.1, %neg.0)
+      %str.14 : py.Value = py.strLit("outer")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.14, %neg.0) ^unwind.2()
       %pop.8 : base.Unit = py.popExcept(%prev.4)
       jump ^join.3()
     unwind.2(%exc.9 : py.Value):

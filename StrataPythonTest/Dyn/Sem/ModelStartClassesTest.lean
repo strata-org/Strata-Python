@@ -335,14 +335,21 @@ def instances : IO (Except String (World Run × ObjId × ObjId × ObjId)) := do
     let (st, d) := st.alloc ⟨.obj ddb.cls, none, #[], .plain⟩
     return .ok ({ w with store := st }, e, d, ddb.cls)
 
-/-- The function `@probe.{name}` of `v` (and `c`), which runs `body` and returns its value `%v.1`. -/
+/-- The function `@probe.{name}` of `v` (and `c`), which runs `body` and returns its value `%v.1`,
+or what its steps of the edge `^err.0` raise. -/
 def probeFn (name body : String) : String :=
+  let err := if (body.splitOn "^err.0").length > 1 then
+      "    err.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
+"
+    else ""
   s!"  func @probe.{name}(%v.0 : py.Value, %c.0 : py.Value) -> base.Except(py.Value, py.Value) \{
     entry.0(%v.0 : py.Value, %c.0 : py.Value):
 {body}
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.1)
       ret(%r.0)
-  }
+{err}  }
 "
 
 /-- Lines that set `%v.1` to `pyc.typeIs(x, classes)`. -/
@@ -350,10 +357,11 @@ def typeIsLines (x classes : String) : String :=
   s!"      %t.0 : base.Bool = pyc.typeIs({x}, {classes})
       %v.1 : py.Value = py.boolLit(%t.0)"
 
-/-- Lines that bind the global `g` of the module `module` to `x`. -/
+/-- Lines that bind the global `g` of the module `module` to `x`, in the module's namespace dict. -/
 def bindGlobal (module g x : String) (k : Nat) : String :=
-  s!"      %gc.{k} : base.Ref(py.Value) = py.globalCell(\"{module}\", \"{g}\")
-      %gs.{k} : base.Unit = base.refSet[py.Value](%gc.{k}, {x})
+  s!"      %gd.{k} : py.Value = py.moduleDict(\"{module}\")
+      %gk.{k} : py.Value = py.strLit(\"{g}\")
+      %gs.{k} : base.Unit = py.setItem(%gd.{k}, %gk.{k}, {x}) ^err.0()
 "
 
 /-- The probes. -/
@@ -770,8 +778,9 @@ def mixedFns : String := r#"  func @m.probe(%args.0 : py.Value, %kwargs.0 : py.V
 which)` into `%v.1`. -/
 def mixedLines (which : Nat) : String := "\n".intercalate [
   "      %name.0 : py.Value = py.strLit(\"m\")",
-  "      %name.1 : base.Ref(py.Value) = py.globalCell(\"m\", \"__name__\")",
-  "      %name.2 : base.Unit = base.refSet[py.Value](%name.1, %name.0)",
+  "      %name.1 : py.Value = py.moduleDict(\"m\")",
+  "      %name.3 : py.Value = py.strLit(\"__name__\")",
+  "      %name.2 : base.Unit = py.setItem(%name.1, %name.3, %name.0) ^err.0()",
   "      %p.0 : py.Value = py.mkClosure[[]](@m.probe, \"probe\", \"m\")",
   s!"      %w.0 : py.Value = py.intLit({which})", "      %t.0 : py.Value = py.mkTuple(%x.0, %w.0)",
   "      %k.0 : py.Value = py.mkKwargs", "      %v.1 : py.Value = py.call(%p.0, %t.0, %k.0) ^err.0()"]

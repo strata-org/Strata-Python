@@ -3,15 +3,16 @@ module s308_printf_bytes_high_byte {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s308_printf_bytes_high_byte")
       %str.0 : py.Value = py.strLit("s308_printf_bytes_high_byte")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %bytes.0 : py.Value = py.bytesLit("%5ÿ")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "f")
-      %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %bytes.0)
+      %str.3 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %bytes.0) ^propagate.0()
       %f.0 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "f") ^catch.0()
       %int.0 : py.Value = py.intLit(1)
       %tuple.0 : py.Value = py.mkTuple(%int.0)
@@ -23,59 +24,91 @@ module s308_printf_bytes_high_byte {
       %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "e")
-      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.4 : py.Value = py.strLit("e")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "print") ^clear.0()
-      %str.1 : py.Value = py.strLit("ValueError")
+      %str.5 : py.Value = py.strLit("ValueError")
       %e.0 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "e") ^clear.0()
-      %tuple.1 : py.Value = py.mkTuple(%str.1, %e.0)
+      %tuple.1 : py.Value = py.mkTuple(%str.5, %e.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.1, %kwargs.0) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.6 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %none.1) ^propagate.0()
+      %str.7 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.7) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "e")
-      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "e")
-      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.8 : py.Value = py.strLit("e")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.8, %none.2) ^unwind.0()
+      %str.9 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       %OverflowError.0 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "OverflowError") ^unwind.0()
       %match.1 : base.Bool = py.excMatch(%exc.0, %OverflowError.0) ^unwind.0()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.0)
+      %str.10 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.10, %exc.0) ^unwind.0()
       %print.1 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "print") ^clear.1()
-      %str.2 : py.Value = py.strLit("OverflowError")
-      %e.3 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "e") ^clear.1()
-      %tuple.2 : py.Value = py.mkTuple(%str.2, %e.3)
+      %str.11 : py.Value = py.strLit("OverflowError")
+      %e.7 : py.Value = py.loadGlobal("s308_printf_bytes_high_byte", "e") ^clear.1()
+      %tuple.2 : py.Value = py.mkTuple(%str.11, %e.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.1, %tuple.2, %kwargs.1) ^clear.1()
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      %e.4 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.4)
+      %none.3 : py.Value = py.noneLit
+      %str.12 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.12, %none.3) ^propagate.0()
+      %str.13 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.13) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.4 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %e.10 : py.Value = py.requireDefined(%e.8, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.0()
-    clear.1(%exc.2 : py.Value):
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("s308_printf_bytes_high_byte", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.5)
-      jump ^unwind.0(%exc.2)
+    clear.1(%exc.5 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.14 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.14, %none.4) ^unwind.0()
+      %str.15 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.15) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.6 : py.Value):
+      %e.11 : py.Value = py.undef("e")
+      %e.13 : py.Value = py.requireDefined(%e.11, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.3():
+      jump ^unwind.0(%exc.5)
     next.1():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.3 : py.Value):
+    unwind.0(%exc.7 : py.Value):
       %pop.2 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.3)
+      jump ^propagate.0(%exc.7)
     join.0():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.5 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.5)
       ret(%ret.0)
-    propagate.0(%exc.4 : py.Value):
-      %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
-      ret(%exc.5)
+    propagate.0(%exc.8 : py.Value):
+      %exc.9 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.8)
+      ret(%exc.9)
   }
 }
 

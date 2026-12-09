@@ -3,15 +3,16 @@ module s11_missing_keyword_only {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s11_missing_keyword_only")
       %str.0 : py.Value = py.strLit("s11_missing_keyword_only")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s11_missing_keyword_only", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s11_missing_keyword_only", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@s11_missing_keyword_only.g, "g", "s11_missing_keyword_only")
-      %g.cell.0 : base.Ref(py.Value) = py.globalCell("s11_missing_keyword_only", "g")
-      %set.2 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("g")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %g.0 : py.Value = py.loadGlobal("s11_missing_keyword_only", "g") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs

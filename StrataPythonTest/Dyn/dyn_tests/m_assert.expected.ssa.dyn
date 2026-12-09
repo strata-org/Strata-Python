@@ -5,30 +5,31 @@ module m_assert {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("m_assert")
       %str.0 : py.Value = py.strLit("m_assert")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("m_assert", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("m_assert", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %KeyError.0 : py.Value = py.loadGlobal("m_assert", "KeyError") ^propagate.0()
-      %AssertionError.cell.0 : base.Ref(py.Value) = py.globalCell("m_assert", "AssertionError")
-      %set.2 : base.Unit = base.refSet[py.Value](%AssertionError.cell.0, %KeyError.0)
-      %c.1 : py.Value = py.loadGlobal("m_assert", "c") ^propagate.0()
-      %cond.0 : base.Bool = py.truthy(%c.1) ^propagate.0()
+      %str.3 : py.Value = py.strLit("AssertionError")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %KeyError.0) ^propagate.0()
+      %c.4 : py.Value = py.loadGlobal("m_assert", "c") ^propagate.0()
+      %cond.0 : base.Bool = py.truthy(%c.4) ^propagate.0()
       branch(%cond.0) ^ok.0() ^fail.0()
     fail.0():
       %AssertionError.0 : py.Value = py.assertionError
       %exc.0 : py.Value = py.toException(%AssertionError.0) ^propagate.0()
       jump ^propagate.0(%exc.0)
     ok.0():
-      %c.2 : py.Value = py.loadGlobal("m_assert", "c") ^propagate.0()
-      %cond.1 : base.Bool = py.truthy(%c.2) ^propagate.0()
+      %c.5 : py.Value = py.loadGlobal("m_assert", "c") ^propagate.0()
+      %cond.1 : base.Bool = py.truthy(%c.5) ^propagate.0()
       branch(%cond.1) ^ok.1() ^fail.1()
     fail.1():
       %AssertionError.1 : py.Value = py.assertionError
-      %m.7 : py.Value = py.loadGlobal("m_assert", "m") ^propagate.0()
-      %args.0 : py.Value = py.mkTuple(%m.7)
+      %m.5 : py.Value = py.loadGlobal("m_assert", "m") ^propagate.0()
+      %args.0 : py.Value = py.mkTuple(%m.5)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%AssertionError.1, %args.0, %kwargs.0) ^propagate.0()
       %exc.1 : py.Value = py.toException(%call.0) ^propagate.0()
@@ -44,16 +45,16 @@ module m_assert {
     fail.2():
       %AssertionError.2 : py.Value = py.assertionError
       %a.1 : py.Value = py.loadGlobal("m_assert", "a") ^propagate.0()
-      %str.1 : py.Value = py.strLit("")
-      %fmt.0 : py.Value = py.fmtValue(%a.1, %str.1) ^propagate.0()
+      %str.4 : py.Value = py.strLit("")
+      %fmt.0 : py.Value = py.fmtValue(%a.1, %str.4) ^propagate.0()
       %args.1 : py.Value = py.mkTuple(%fmt.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%AssertionError.2, %args.1, %kwargs.1) ^propagate.0()
       %exc.2 : py.Value = py.toException(%call.1) ^propagate.0()
       jump ^propagate.0(%exc.2)
     ok.2():
-      %c.4 : py.Value = py.loadGlobal("m_assert", "c") ^propagate.0()
-      %cond.4 : base.Bool = py.truthy(%c.4) ^propagate.0()
+      %c.7 : py.Value = py.loadGlobal("m_assert", "c") ^propagate.0()
+      %cond.4 : base.Bool = py.truthy(%c.7) ^propagate.0()
       branch(%cond.4) ^fail.3() ^ok.3()
     fail.3():
       %AssertionError.3 : py.Value = py.assertionError
@@ -84,8 +85,8 @@ module m_assert {
       jump ^head.0()
     head.0():
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
-      %x.cell.0 : base.Ref(py.Value) = py.globalCell("m_assert", "x")
-      %set.3 : base.Unit = base.refSet[py.Value](%x.cell.0, %item.0)
+      %str.5 : py.Value = py.strLit("x")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %item.0) ^raised.0()
       %x.0 : py.Value = py.loadGlobal("m_assert", "x") ^raised.0()
       %cond.7 : base.Bool = py.truthy(%x.0) ^raised.0()
       branch(%cond.7) ^ok.5() ^fail.5()
@@ -118,8 +119,8 @@ module m_assert {
       unreachable
     exit.0():
       %clo.0 : py.Value = py.mkClosure[[]](@m_assert.f, "f", "m_assert")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("m_assert", "f")
-      %set.4 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %str.6 : py.Value = py.strLit("f")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %clo.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

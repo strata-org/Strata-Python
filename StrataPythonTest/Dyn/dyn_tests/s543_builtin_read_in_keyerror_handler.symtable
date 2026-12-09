@@ -1,0 +1,9 @@
+module top
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    KeyError: global implicit (referenced)
+    len: global implicit (referenced)
+    str: global implicit (referenced)
+    y: local (assigned, referenced)
+qualnames: f

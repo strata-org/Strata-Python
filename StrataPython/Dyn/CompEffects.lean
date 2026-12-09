@@ -12,6 +12,7 @@ public import StrataPython.Dyn.FuncIndex
 public import Std.Data.HashMap
 public import Std.Data.HashSet
 import StrataDyn.Build
+import StrataPython.Dyn.GlobalUses
 -- Matching instruction names needs the environment's representation at code-generation time.
 import StrataDyn.Env.WF
 
@@ -56,8 +57,10 @@ makes a source runs either outside every comprehension, so that it is no instruc
 comprehension runs, or inside one, where the rule for calls applies anyway. The rule also misses a
 call behind a join or an operation, such as `iter(xs) if c else xs`.
 
-In the whole module, every import names a module in `modelModules`; every global cell and every
-global read is of the module's own globals, and every module reference (`py.qualifiedRef`) is into
+In the whole module, every import names a module in `modelModules`; every global read is of the
+module's own globals, the module uses its namespace dict only as `GlobalUses.lean` checks (so a
+global changes only through `py.setItem` and `py.delItem` on its module's dict, and the check finds
+each one), and every module reference (`py.qualifiedRef`) is into
 `builtins`, each named by constants; there is no `py.setAttr` or `py.delAttr`, and no read of
 `setattr` or `delattr`. So a module with an annotated def is refused: the translator stores the
 annotations on the new function with `py.setAttr`. The other ways to write an attribute
@@ -88,9 +91,9 @@ depth, is None or exactly a dict, list, str, int, float or bool, by the premise 
 guarantee also rests on two assumptions that the runtime's premises don't state yet: a call of a
 model function rebinds no variable of a function or a comprehension of the script, and no code that
 a model call leaves behind (a raised exception's `__del__`, a trace function) runs after the call.
-Since the list holds no store into a cell, and by model-frames and the first assumption for model
-calls, no instruction that a comprehension runs assigns to a variable of `main` or to a global, and
-only a `for` clause assigns to its own targets.
+Since the list holds no store into a cell or into a module's dict, and by model-frames and the first
+assumption for model calls, no instruction that a comprehension runs assigns to a variable of `main`
+or to a global, and only a `for` clause assigns to its own targets.
 
 `check` gives `Cleared`, which only it can make: the module it checked, and the number of
 comprehension operations in it.
@@ -164,12 +167,7 @@ private def origins (ix : FuncIndex Py.env Info) : Std.HashMap ValId ValId := Id
     out := out.insert cur res
   return out
 
-/-- A global's cell made by `py.globalCell`: the function, and the cell. -/
-private structure CellSite where
-  func : Name
-  cell : ValId
-
-/-- Where the module body stores into a global's cell: the block of its top-level body, the
+/-- Where the module body stores into a global: the block of its top-level body, the
 instruction's position, and the value stored. -/
 private structure Store where
   block : Nat
@@ -178,65 +176,49 @@ private structure Store where
 
 /-- What the check needs to know about the module. -/
 private structure ModIndex where
-  /-- The module's Python name, as its global cells name it. -/
+  /-- The module's Python name, as its `py.moduleDict` and its loads name it. -/
   mod : String
   body : Name
   funcs : Std.HashMap Name (FuncIndex Py.env Info) := {}
-  /-- Every `py.globalCell` of the module's own globals, by the global's name. -/
-  cells : Std.HashMap String (Array CellSite) := {}
-  /-- The module body's stores, by the cell stored into. -/
-  stores : Std.HashMap ValId Store := {}
+  /-- Where the module writes, deletes and reads its globals through its dict. -/
+  uses : GlobalUses.Uses := {}
   /-- The module body's closure instructions (`Py.isClosure`), by their result: the block and
   position. -/
   closures : Std.HashMap ValId (Nat × Nat) := {}
 
-private def ModIndex.ofModule (m : Module Py.env Info) (mod : String) (body : Name) : ModIndex :=
-  let ix : ModIndex := { mod, body }
-  let ix := m.raw.funcs.foldl (init := ix) fun ix fn =>
-    let fi := FuncIndex.ofFunc fn
-    let cells := fn.allBlocks.foldl (init := ix.cells) fun cells b =>
-      b.instrs.foldl (init := cells) fun cells i => match i with
-        | .apply _ d r _ args _ _ =>
-          if r.name == nm Py.globalCell.ref then
-            match args[0]?.bind fi.str?, args[1]?.bind fi.str? with
-            | some md, some g =>
-              if md == mod then cells.alter g (fun o => some ((o.getD #[]).push ⟨fn.name, d.id⟩)) else cells
-            | _, _ => cells
-          else cells
-        | .const .. => cells
-    { ix with funcs := ix.funcs.insert fn.name fi, cells }
-  match m.raw.funcs.find? (·.name == body) with
-  | none => ix
-  | some fn =>
-    let (stores, closures) := fn.blocks.zipIdx.foldl (init := (ix.stores, ix.closures))
-      fun (st, cl) (b, bi) => b.instrs.zipIdx.foldl (init := (st, cl)) fun (st, cl) (i, k) =>
-        match i with
-        | .apply _ d r _ args _ _ =>
-          if r.name == nm Base.refSet.ref then
-            match args[0]?, args[1]? with
-            | some c, some v => (st.insert c ⟨bi, k, v⟩, cl)
-            | _, _ => (st, cl)
-          else if Py.isClosure r.name then (st, cl.insert d.id (bi, k))
-          else (st, cl)
-        | .const .. => (st, cl)
-    { ix with stores, closures }
+/-- The index of the module `m`, or why it uses its dict in a way that `GlobalUses` doesn't
+know. -/
+private def ModIndex.ofModule (m : Module Py.env Info) (mod : String) (body : Name) :
+    Except Refusal ModIndex := do
+  let funcs : Std.HashMap Name (FuncIndex Py.env Info) :=
+    m.raw.funcs.foldl (init := {}) fun s fn => s.insert fn.name (FuncIndex.ofFunc fn)
+  let uses ← match GlobalUses.Uses.ofModule m mod funcs with
+    | .ok u => pure u
+    | .error (info, msg) => .error (info.range, msg)
+  let closures := match m.raw.funcs.find? (·.name == body) with
+    | none => {}
+    | some fn => fn.blocks.zipIdx.foldl (init := {}) fun cl (b, bi) =>
+      b.instrs.zipIdx.foldl (init := cl) fun cl (i, k) => match i with
+        | .apply _ d r .. => if Py.isClosure r.name then cl.insert d.id (bi, k) else cl
+        | .const .. => cl
+  return { mod, body, funcs, uses, closures }
 
-/-- The one store of the global `g`, if the module body makes its only cell and stores into it
-once, and the cell has no other use. -/
+/-- The one store of the global `g`, if the module body's top-level blocks write it once, nothing
+else writes it, and nothing deletes it. -/
 private def ModIndex.onlyStore? (ix : ModIndex) (g : String) : Option Store :=
-  match ix.cells.getD g #[] with
-  | #[⟨f, c⟩] =>
-    if f != ix.body then none
-    else match ix.funcs[f]?, ix.stores[c]? with
-      | some fi, some s => if fi.uses.getD c 0 == 1 then some s else none
+  match ix.uses.writesOf g with
+  | #[s] =>
+    if s.func != ix.body || !(ix.uses.deletesOf g).isEmpty then none
+    else match s.block, s.value with
+      | some bi, some v => some ⟨bi, s.pos, v⟩
       | _, _ => none
   | _ => none
 
-/-- The globals whose store is a closure: the module's functions. -/
+/-- The globals that the module body stores a closure into: the module's functions. -/
 private def ModIndex.funcGlobals (ix : ModIndex) : List String :=
-  ix.cells.toList.filterMap fun (g, sites) =>
-    let isFn := sites.any fun s => s.func == ix.body && match ix.funcs[ix.body]?, ix.stores[s.cell]? with
-      | some fi, some st => match fi.op? st.value with
+  ix.uses.writes.toList.filterMap fun (g, sites) =>
+    let isFn := sites.any fun s => s.func == ix.body && match ix.funcs[ix.body]?, s.value with
+      | some fi, some v => match fi.op? v with
         | some (n, _) => Py.isClosure n
         | none => false
       | _, _ => false
@@ -291,11 +273,11 @@ private def Ctx.modelGlobal (c : Ctx) (g : String) : Bool :=
     | none => false
   | _, _, _ => false
 
-/-- Whether `v` is a built-in, read by `py.loadGlobal` of a global that the module never makes a
-cell for, or a tuple of them: the class operand of `py.excMatch`. -/
+/-- Whether `v` is a built-in, read by `py.loadGlobal` of a global that the module never writes or
+deletes, or a tuple of them: the class operand of `py.excMatch`. -/
 private def Ctx.builtinClass (c : Ctx) (v : ValId) : Bool :=
   let isBuiltin (w : ValId) : Bool := match c.loaded? w with
-    | some g => (c.mi.cells.getD g #[]).isEmpty
+    | some g => !c.mi.uses.changes g
     | none => false
   isBuiltin v || match c.fi.op? v with
     | some (n, args) => n == nm Py.mkTuple.ref && args.all isBuiltin
@@ -307,7 +289,7 @@ private def Ctx.checkCall (c : Ctx) (info : Info) (f t k : ValId) : Except Refus
   match c.loaded? f with
   | some g =>
     if c.modelGlobal g then return
-    if g == "len" && (c.mi.cells.getD "len" #[]).isEmpty &&
+    if g == "len" && !c.mi.uses.changes "len" &&
         c.arity? (nm Py.mkTuple.ref) t == some 1 && noKw then return
     refuse info s!"a call of {g} in a comprehension or as its source: only the model functions of \
       the AWS calls, len and a get method may be called there"
@@ -401,6 +383,15 @@ private def walkInstr (c : Ctx) (inside : Bool) (i : Instruction Py.env Info) (w
             refuse info s!"a read of the function {g} inside a comprehension"
         | none => pure ()
       else if n == nm Py.popExcept.ref then pure ()
+      -- `py.getItem` is allowed below, but not on the module's dict. The check of `GlobalUses.lean`
+      -- makes that dict the first operand of a dict operation only, with a py.strLit key, so
+      -- `dictSite?` finds every operation on it.
+      else if let some (kind, g) := GlobalUses.dictSite? c.fi i then
+        match kind with
+        | .write => refuse info s!"a write of the global {g} inside a comprehension"
+        | .delete => refuse info s!"a delete of the global {g} inside a comprehension"
+        | .read => refuse info s!"a read of the global {g} through the module's dict inside a \
+            comprehension"
       else if n == nm Py.excMatch.ref then
         match args[1]? with
         | some cls => unless c.builtinClass cls do
@@ -461,13 +452,14 @@ def check (m : Module Py.env Info) (modelModules : List String)
   let mod := Strata.Dyn.Build.nameText m.raw.name
   let body : Name := .str m.raw.name "<module>"
   let main : Name := .str m.raw.name mainName
-  let mi := ModIndex.ofModule m mod body
+  let mi ← ModIndex.ofModule m mod body
   for fn in m.raw.funcs do
     unless fn.name == body || fn.name == main do
       refuse fn.info s!"a function other than the module body and {mainName} is left: \
         {Strata.Dyn.Build.nameText fn.name}"
-  -- Every import names a model module; every global cell is one of this module's, and every global
-  -- or module member read is named by constants; nothing writes or deletes an attribute.
+  -- Every import names a model module; every global or module member read is named by constants;
+  -- nothing writes or deletes an attribute. `ModIndex.ofModule` has checked the module's uses of
+  -- its dict.
   for fn in m.raw.funcs do
     let some fi := mi.funcs[fn.name]? | continue
     for b in fn.allBlocks do
@@ -488,13 +480,10 @@ def check (m : Module Py.env Info) (modelModules : List String)
               -- `builtins`'s are modelled.
               if r.name == nm Py.qualifiedRef.ref && md != "builtins" then
                 refuse info s!"a reference into the module {md}, which is not builtins"
-              -- Whatever cells the module has: while a cell is empty, the load reads the built-in.
+              -- Whatever the module writes: while a global is unbound, the load reads the built-in.
               if n == "setattr" || n == "delattr" then
                 refuse info s!"a read of the built-in {n}, which writes attributes"
             | _, _ => refuse info "a read of a global or a module member that constants don't name"
-          if r.name == nm Py.globalCell.ref then
-            unless (args[0]?.bind fi.str?) == some mod && (args[1]?.bind fi.str?).isSome do
-              refuse info "a global cell that constants of this module don't name"
           if r.name == nm Py.importModule.ref || r.name == nm Py.importFrom.ref then
             match args[0]?.bind fi.str? with
             | some md => unless modelModules.contains md do
@@ -526,7 +515,8 @@ def trustedText : String :=
   list holds operations that make a new value, read a value or compare values. It also holds \
   each comprehension's own additions to its result, and the push and pop of an exception \
   handler. Last, it holds calls of the AWS model functions, of len and of a method named get. \
-  The list holds no store into a cell. The check also requires that every push of an exception \
+  The list holds no store into a cell or into a module's dict. \
+  The check also requires that every push of an exception \
   handler inside a comprehension is popped, innermost first, on every path out of the part of \
   the comprehension that makes the push (the element, a key or a value, a condition, what a for \
   clause runs for each item, or what an if clause runs when its condition holds), exception \
@@ -564,7 +554,8 @@ def trustedText : String :=
   raises, or a trace function that it sets. Under these conditions, no instruction that a \
   comprehension runs assigns to a variable of main or to a global variable either, and only a \
   for clause assigns to its own targets. This holds for two reasons. First, the list holds no \
-  store into a cell. Second, by the premise model-frames and the assumption that a call of a \
+  store into a cell or into a module's dict. \
+  Second, by the premise model-frames and the assumption that a call of a \
   model function rebinds no variable of a function or a comprehension of the script, a call of a \
   model function rebinds no name of the script's own module, no variable of main and no target \
   of a for clause."

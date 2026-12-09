@@ -61,7 +61,7 @@ macro "py_lift_ok " hc:term:max t:term:max : tactic =>
 
 open Tactic in
 /-- `py_any_step tg` takes one step towards a goal `AnyStart .writes t`, by the head of the tree
-`t`: a result, a stop, a bind, a map, a runner (its lemma at `pySpec tg`), a start-free run with a
+`t`: a result, a stop, a bind, a map, a runner (its lemma at `pySpec`), a start-free run with a
 failure for its exception (`AnyStart.free`), or an update whose new world has the old one's store by
 definition or is the world itself, each by its lemma; an `if` or a `match` by `split`; and any other
 definition by unfolding it once.  An update at the head of the tree that changes the store fails,

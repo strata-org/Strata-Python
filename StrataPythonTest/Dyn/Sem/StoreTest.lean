@@ -39,12 +39,13 @@ def dropLists (n : Nat) : String := s!"module m \{
       %kwargs.0 : py.Value = py.mkKwargs
       %r.0 : py.Value = py.call(%range.0, %args.0, %kwargs.0) ^err.0()
       %iter.0 : py.Value = py.getIter(%r.0) ^err.0()
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %key.0 : py.Value = py.strLit(\"x\")
       jump ^head.0()
     head.0():
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
       %list.0 : py.Value = py.mkList
-      %x.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"x\")
-      %set.0 : base.Unit = base.refSet[py.Value](%x.0, %list.0)
+      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %list.0) ^err.0()
       jump ^head.0()
     stop.0(%exc.0 : py.Value):
       %done.0 : base.Bool = py.isStopIteration(%exc.0)

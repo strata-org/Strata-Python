@@ -3,27 +3,28 @@ module s151_list_slice_after_index {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s151_list_slice_after_index")
       %str.0 : py.Value = py.strLit("s151_list_slice_after_index")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s151_list_slice_after_index.Drop.<body>|, "<body>", "s151_list_slice_after_index")
-      %str.1 : py.Value = py.strLit("Drop")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("Drop")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %Drop.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %Drop.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "Drop")
-      %set.2 : base.Unit = base.refSet[py.Value](%Drop.cell.0, %Drop.0)
+      %str.4 : py.Value = py.strLit("Drop")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %Drop.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %int.1 : py.Value = py.intLit(2)
       %int.2 : py.Value = py.intLit(3)
       %int.3 : py.Value = py.intLit(4)
       %list.0 : py.Value = py.mkList(%int.0, %int.1, %int.2, %int.3)
-      %xs.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "xs")
-      %set.3 : base.Unit = base.refSet[py.Value](%xs.cell.0, %list.0)
+      %str.5 : py.Value = py.strLit("xs")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %list.0) ^propagate.0()
       %xs.0 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^propagate.0()
       %Drop.1 : py.Value = py.loadGlobal("s151_list_slice_after_index", "Drop") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple
@@ -44,19 +45,19 @@ module s151_list_slice_after_index {
       %call.2 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s151_list_slice_after_index.Insert.<body>|, "<body>", "s151_list_slice_after_index")
-      %str.2 : py.Value = py.strLit("Insert")
-      %tuple.4 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %str.6 : py.Value = py.strLit("Insert")
+      %tuple.4 : py.Value = py.mkTuple(%clo.1, %str.6)
       %kwargs.4 : py.Value = py.mkKwargs
       %Insert.0 : py.Value = py.call(%__build_class__.1, %tuple.4, %kwargs.4) ^propagate.0()
-      %Insert.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "Insert")
-      %set.4 : base.Unit = base.refSet[py.Value](%Insert.cell.0, %Insert.0)
+      %str.7 : py.Value = py.strLit("Insert")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %Insert.0) ^propagate.0()
       %int.4 : py.Value = py.intLit(1)
       %int.5 : py.Value = py.intLit(2)
       %int.6 : py.Value = py.intLit(3)
       %int.7 : py.Value = py.intLit(4)
       %list.1 : py.Value = py.mkList(%int.4, %int.5, %int.6, %int.7)
-      %xs.cell.1 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "xs")
-      %set.5 : base.Unit = base.refSet[py.Value](%xs.cell.1, %list.1)
+      %str.8 : py.Value = py.strLit("xs")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.8, %list.1) ^propagate.0()
       %xs.2 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^propagate.0()
       %none.3 : py.Value = py.noneLit
       %none.4 : py.Value = py.noneLit
@@ -80,26 +81,26 @@ module s151_list_slice_after_index {
       %call.5 : py.Value = py.call(%print.1, %tuple.7, %kwargs.7) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s151_list_slice_after_index.Append.<body>|, "<body>", "s151_list_slice_after_index")
-      %str.3 : py.Value = py.strLit("Append")
-      %tuple.8 : py.Value = py.mkTuple(%clo.2, %str.3)
+      %str.9 : py.Value = py.strLit("Append")
+      %tuple.8 : py.Value = py.mkTuple(%clo.2, %str.9)
       %kwargs.8 : py.Value = py.mkKwargs
       %Append.0 : py.Value = py.call(%__build_class__.2, %tuple.8, %kwargs.8) ^propagate.0()
-      %Append.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "Append")
-      %set.6 : base.Unit = base.refSet[py.Value](%Append.cell.0, %Append.0)
+      %str.10 : py.Value = py.strLit("Append")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.10, %Append.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s151_list_slice_after_index.Back.<body>|, "<body>", "s151_list_slice_after_index")
-      %str.4 : py.Value = py.strLit("Back")
-      %tuple.9 : py.Value = py.mkTuple(%clo.3, %str.4)
+      %str.11 : py.Value = py.strLit("Back")
+      %tuple.9 : py.Value = py.mkTuple(%clo.3, %str.11)
       %kwargs.9 : py.Value = py.mkKwargs
       %Back.0 : py.Value = py.call(%__build_class__.3, %tuple.9, %kwargs.9) ^propagate.0()
-      %Back.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "Back")
-      %set.7 : base.Unit = base.refSet[py.Value](%Back.cell.0, %Back.0)
+      %str.12 : py.Value = py.strLit("Back")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.12, %Back.0) ^propagate.0()
       %int.9 : py.Value = py.intLit(1)
       %int.10 : py.Value = py.intLit(2)
       %int.11 : py.Value = py.intLit(3)
       %list.2 : py.Value = py.mkList(%int.9, %int.10, %int.11)
-      %xs.cell.2 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "xs")
-      %set.8 : base.Unit = base.refSet[py.Value](%xs.cell.2, %list.2)
+      %str.13 : py.Value = py.strLit("xs")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.13, %list.2) ^propagate.0()
       %xs.5 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^propagate.0()
       %Append.1 : py.Value = py.loadGlobal("s151_list_slice_after_index", "Append") ^propagate.0()
       %tuple.10 : py.Value = py.mkTuple
@@ -111,8 +112,8 @@ module s151_list_slice_after_index {
       %call.7 : py.Value = py.call(%Back.1, %tuple.11, %kwargs.11) ^propagate.0()
       %none.5 : py.Value = py.noneLit
       %slice.2 : py.Value = py.getSlice(%xs.5, %call.6, %call.7, %none.5) ^propagate.0()
-      %ys.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "ys")
-      %set.9 : base.Unit = base.refSet[py.Value](%ys.cell.0, %slice.2)
+      %str.14 : py.Value = py.strLit("ys")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.14, %slice.2) ^propagate.0()
       %print.2 : py.Value = py.loadGlobal("s151_list_slice_after_index", "print") ^propagate.0()
       %len.2 : py.Value = py.loadGlobal("s151_list_slice_after_index", "len") ^propagate.0()
       %ys.0 : py.Value = py.loadGlobal("s151_list_slice_after_index", "ys") ^propagate.0()
@@ -130,19 +131,19 @@ module s151_list_slice_after_index {
       %call.9 : py.Value = py.call(%print.2, %tuple.13, %kwargs.13) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|s151_list_slice_after_index.Cut.<body>|, "<body>", "s151_list_slice_after_index")
-      %str.5 : py.Value = py.strLit("Cut")
-      %tuple.14 : py.Value = py.mkTuple(%clo.4, %str.5)
+      %str.15 : py.Value = py.strLit("Cut")
+      %tuple.14 : py.Value = py.mkTuple(%clo.4, %str.15)
       %kwargs.14 : py.Value = py.mkKwargs
       %Cut.0 : py.Value = py.call(%__build_class__.4, %tuple.14, %kwargs.14) ^propagate.0()
-      %Cut.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "Cut")
-      %set.10 : base.Unit = base.refSet[py.Value](%Cut.cell.0, %Cut.0)
+      %str.16 : py.Value = py.strLit("Cut")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.16, %Cut.0) ^propagate.0()
       %int.14 : py.Value = py.intLit(1)
       %int.15 : py.Value = py.intLit(2)
       %int.16 : py.Value = py.intLit(3)
       %int.17 : py.Value = py.intLit(4)
       %list.3 : py.Value = py.mkList(%int.14, %int.15, %int.16, %int.17)
-      %xs.cell.3 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "xs")
-      %set.11 : base.Unit = base.refSet[py.Value](%xs.cell.3, %list.3)
+      %str.17 : py.Value = py.strLit("xs")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.17, %list.3) ^propagate.0()
       %int.18 : py.Value = py.intLit(7)
       %list.4 : py.Value = py.mkList(%int.18)
       %xs.6 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^propagate.0()
@@ -153,7 +154,7 @@ module s151_list_slice_after_index {
       %call.10 : py.Value = py.call(%Cut.1, %tuple.15, %kwargs.15) ^propagate.0()
       %none.6 : py.Value = py.noneLit
       %slice.3 : py.Value = py.mkSlice(%int.19, %call.10, %none.6)
-      %store.0 : base.Unit = py.setItem(%xs.6, %slice.3, %list.4) ^propagate.0()
+      %store.12 : base.Unit = py.setItem(%xs.6, %slice.3, %list.4) ^propagate.0()
       %print.3 : py.Value = py.loadGlobal("s151_list_slice_after_index", "print") ^propagate.0()
       %len.3 : py.Value = py.loadGlobal("s151_list_slice_after_index", "len") ^propagate.0()
       %xs.7 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^propagate.0()
@@ -168,17 +169,17 @@ module s151_list_slice_after_index {
       %call.12 : py.Value = py.call(%print.3, %tuple.17, %kwargs.17) ^propagate.0()
       %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.5 : py.Value = py.mkClosure[[]](@|s151_list_slice_after_index.Boom.<body>|, "<body>", "s151_list_slice_after_index")
-      %str.6 : py.Value = py.strLit("Boom")
-      %tuple.18 : py.Value = py.mkTuple(%clo.5, %str.6)
+      %str.18 : py.Value = py.strLit("Boom")
+      %tuple.18 : py.Value = py.mkTuple(%clo.5, %str.18)
       %kwargs.18 : py.Value = py.mkKwargs
       %Boom.0 : py.Value = py.call(%__build_class__.5, %tuple.18, %kwargs.18) ^propagate.0()
-      %Boom.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "Boom")
-      %set.12 : base.Unit = base.refSet[py.Value](%Boom.cell.0, %Boom.0)
+      %str.19 : py.Value = py.strLit("Boom")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.19, %Boom.0) ^propagate.0()
       %int.21 : py.Value = py.intLit(1)
       %int.22 : py.Value = py.intLit(2)
       %list.5 : py.Value = py.mkList(%int.21, %int.22)
-      %xs.cell.4 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "xs")
-      %set.13 : base.Unit = base.refSet[py.Value](%xs.cell.4, %list.5)
+      %str.20 : py.Value = py.strLit("xs")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.20, %list.5) ^propagate.0()
       %xs.9 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^catch.0()
       %Boom.1 : py.Value = py.loadGlobal("s151_list_slice_after_index", "Boom") ^catch.0()
       %tuple.19 : py.Value = py.mkTuple
@@ -195,10 +196,10 @@ module s151_list_slice_after_index {
       %match.0 : base.Bool = py.excMatch(%exc.0, %KeyError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.21 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.21, %exc.0) ^unwind.0()
       %print.4 : py.Value = py.loadGlobal("s151_list_slice_after_index", "print") ^clear.0()
-      %str.7 : py.Value = py.strLit("KeyError")
+      %str.22 : py.Value = py.strLit("KeyError")
       %len.4 : py.Value = py.loadGlobal("s151_list_slice_after_index", "len") ^clear.0()
       %xs.10 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^clear.0()
       %tuple.20 : py.Value = py.mkTuple(%xs.10)
@@ -210,47 +211,63 @@ module s151_list_slice_after_index {
       %xs.12 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^clear.0()
       %int.24 : py.Value = py.intLit(1)
       %item.5 : py.Value = py.getItem(%xs.12, %int.24) ^clear.0()
-      %tuple.21 : py.Value = py.mkTuple(%str.7, %call.14, %item.4, %item.5)
+      %tuple.21 : py.Value = py.mkTuple(%str.22, %call.14, %item.4, %item.5)
       %kwargs.21 : py.Value = py.mkKwargs
       %call.15 : py.Value = py.call(%print.4, %tuple.21, %kwargs.21) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.9 : py.Value = py.noneLit
+      %str.23 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.23, %none.9) ^propagate.0()
+      %str.24 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.24) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.0 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.0)
+      %e.2 : py.Value = py.requireDefined(%e.0, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.1 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "e")
-      %set.16 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.1)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.10 : py.Value = py.noneLit
+      %str.25 : py.Value = py.strLit("e")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.25, %none.10) ^unwind.0()
+      %str.26 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.26) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.3 : py.Value = py.undef("e")
+      %e.5 : py.Value = py.requireDefined(%e.3, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %int.25 : py.Value = py.intLit(5)
       %list.6 : py.Value = py.mkList(%int.25)
       %xs.13 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^catch.1()
-      %none.9 : py.Value = py.noneLit
+      %none.11 : py.Value = py.noneLit
       %Boom.2 : py.Value = py.loadGlobal("s151_list_slice_after_index", "Boom") ^catch.1()
       %tuple.22 : py.Value = py.mkTuple
       %kwargs.22 : py.Value = py.mkKwargs
       %call.16 : py.Value = py.call(%Boom.2, %tuple.22, %kwargs.22) ^catch.1()
-      %none.10 : py.Value = py.noneLit
-      %slice.5 : py.Value = py.mkSlice(%none.9, %call.16, %none.10)
-      %store.1 : base.Unit = py.setItem(%xs.13, %slice.5, %list.6) ^catch.1()
+      %none.12 : py.Value = py.noneLit
+      %slice.5 : py.Value = py.mkSlice(%none.11, %call.16, %none.12)
+      %store.18 : base.Unit = py.setItem(%xs.13, %slice.5, %list.6) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.3 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+    catch.1(%exc.5 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
       %KeyError.1 : py.Value = py.loadGlobal("s151_list_slice_after_index", "KeyError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.3, %KeyError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.5, %KeyError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "e")
-      %set.17 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.3)
+      %str.27 : py.Value = py.strLit("e")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.27, %exc.5) ^unwind.1()
       %print.5 : py.Value = py.loadGlobal("s151_list_slice_after_index", "print") ^clear.1()
-      %str.8 : py.Value = py.strLit("KeyError")
+      %str.28 : py.Value = py.strLit("KeyError")
       %len.5 : py.Value = py.loadGlobal("s151_list_slice_after_index", "len") ^clear.1()
       %xs.14 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^clear.1()
       %tuple.23 : py.Value = py.mkTuple(%xs.14)
@@ -262,31 +279,47 @@ module s151_list_slice_after_index {
       %xs.16 : py.Value = py.loadGlobal("s151_list_slice_after_index", "xs") ^clear.1()
       %int.27 : py.Value = py.intLit(1)
       %item.7 : py.Value = py.getItem(%xs.16, %int.27) ^clear.1()
-      %tuple.24 : py.Value = py.mkTuple(%str.8, %call.17, %item.6, %item.7)
+      %tuple.24 : py.Value = py.mkTuple(%str.28, %call.17, %item.6, %item.7)
       %kwargs.24 : py.Value = py.mkKwargs
       %call.18 : py.Value = py.call(%print.5, %tuple.24, %kwargs.24) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "e")
-      %set.18 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.2)
+      %none.13 : py.Value = py.noneLit
+      %str.29 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.29, %none.13) ^propagate.0()
+      %str.30 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.30) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.6 : py.Value):
+      %e.6 : py.Value = py.undef("e")
+      %e.8 : py.Value = py.requireDefined(%e.6, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.4 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("s151_list_slice_after_index", "e")
-      %set.19 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.3)
-      jump ^unwind.1(%exc.4)
+    clear.1(%exc.7 : py.Value):
+      %none.14 : py.Value = py.noneLit
+      %str.31 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.31, %none.14) ^unwind.1()
+      %str.32 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.32) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.8 : py.Value):
+      %e.9 : py.Value = py.undef("e")
+      %e.11 : py.Value = py.requireDefined(%e.9, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.7)
     next.1():
-      jump ^unwind.1(%exc.3)
-    unwind.1(%exc.5 : py.Value):
+      jump ^unwind.1(%exc.5)
+    unwind.1(%exc.9 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.5)
+      jump ^propagate.0(%exc.9)
     join.1():
-      %none.11 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.11)
+      %none.15 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.15)
       ret(%ret.0)
-    propagate.0(%exc.6 : py.Value):
-      %exc.7 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.6)
-      ret(%exc.7)
+    propagate.0(%exc.10 : py.Value):
+      %exc.11 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.10)
+      ret(%exc.11)
   }
   func @|s151_list_slice_after_index.Drop.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]

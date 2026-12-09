@@ -937,15 +937,38 @@ s527_bases_sub_slots_kept | agree
 s528_bases_special_write_root | gap | a write to the special name __hash__ of a class during a write to __bases__ is not modelled yet
 s529_setattr_custom_meta_object_hooks | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s52_type_ns_copy | gap | a class made without __module__ in its namespace is not modelled yet
+s530_del_global_twice | agree
+s531_del_in_except_keyerror | agree
+s532_del_global_reads_builtin | agree
+s533_except_as_del | agree
+s534_except_as_global_in_func | agree
+s535_except_as_then_read | agree
+s536_except_as_body_deletes | agree
+s537_main_except_as_del | agree
+s538_except_as_name | agree
+s539_except_as_spec | gap | the translator does not support module attribute __spec__
 s53_type_module | gap | a class made without __module__ in its namespace is not modelled yet
+s540_global_read_message | agree
+s541_class_body_read | agree
+s542_del_then_read | agree
+s543_builtin_read_in_keyerror_handler | agree
+s544_global_in_class_body | agree
+s545_module_annotations_rebound | agree
+s546_walrus_comp_module | agree
+s547_global_shadows_builtin | agree
+s548_module_annotations | agree
 s54_init_subclass_chain | agree
 s55_new_static | agree
 s56_bool_base | agree
 s57_isinstance_class | agree
 s580_bases_rollback_base_chain | agree
+s580_del_global_or_name | agree
 s581_bases_slotted_swap_subclass | gap | a __bases__ write that changes the classes with slots of their own in the MRO is not modelled yet
+s581_builtins_keyerror_rebind | gap | an attribute write to a module is not modelled yet
 s582_bases_slotted_swap_plain_subclass | gap | a __bases__ write that changes the classes with slots of their own in the MRO is not modelled yet
+s582_builtins_dict_keyerror_rebind | gap | the attribute __dict__ of a module, which its type gives, is not modelled yet
 s583_bases_slotted_swap_no_subclass | gap | a __bases__ write that changes the classes with slots of their own in the MRO is not modelled yet
+s583_name_error_long_name | known | CPython cuts the name in a NameError's message at 200 UTF-8 bytes, but the semantics keeps the whole name
 s584_bases_sub_made_during_python_new | agree
 s585_bases_sub_special_write_old_base | gap | a write to the special name __add__ of a class below which a running __bases__ write has recomputed an MRO is not modelled yet
 s586_bases_sub_special_write_side_base | gap | a write to the special name __hash__ of a class below which a running __bases__ write has recomputed an MRO is not modelled yet

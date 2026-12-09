@@ -1,0 +1,7 @@
+module top
+  ValueError: global implicit (referenced)
+  __name__: local (assigned)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+qualnames: f

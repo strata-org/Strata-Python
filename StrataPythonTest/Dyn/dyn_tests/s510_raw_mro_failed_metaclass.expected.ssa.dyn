@@ -3,35 +3,36 @@ module s510_raw_mro_failed_metaclass {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s510_raw_mro_failed_metaclass")
       %str.0 : py.Value = py.strLit("s510_raw_mro_failed_metaclass")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %list.0 : py.Value = py.mkList
-      %keep.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "keep")
-      %set.2 : base.Unit = base.refSet[py.Value](%keep.cell.0, %list.0)
+      %str.3 : py.Value = py.strLit("keep")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %list.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s510_raw_mro_failed_metaclass.MM.<body>|, "<body>", "s510_raw_mro_failed_metaclass")
-      %str.1 : py.Value = py.strLit("MM")
+      %str.4 : py.Value = py.strLit("MM")
       %type.0 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "type") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %type.0)
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.4, %type.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %MM.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %MM.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "MM")
-      %set.3 : base.Unit = base.refSet[py.Value](%MM.cell.0, %MM.0)
+      %str.5 : py.Value = py.strLit("MM")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %MM.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^catch.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s510_raw_mro_failed_metaclass.F.<body>|, "<body>", "s510_raw_mro_failed_metaclass")
-      %str.2 : py.Value = py.strLit("F")
+      %str.6 : py.Value = py.strLit("F")
       %type.1 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "type") ^catch.0()
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %type.1)
-      %str.3 : py.Value = py.strLit("metaclass")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.6, %type.1)
+      %str.7 : py.Value = py.strLit("metaclass")
       %MM.1 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "MM") ^catch.0()
-      %kwargs.1 : py.Value = py.mkKwargs(%str.3, %MM.1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.7, %MM.1)
       %F.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^catch.0()
-      %F.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "F")
-      %set.4 : base.Unit = base.refSet[py.Value](%F.cell.0, %F.0)
+      %str.8 : py.Value = py.strLit("F")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %F.0) ^catch.0()
       jump ^join.0()
     catch.0(%exc.0 : py.Value):
       %prev.0 : py.Value = py.pushExcInfo(%exc.0)
@@ -50,19 +51,19 @@ module s510_raw_mro_failed_metaclass {
       %keep.0 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "keep") ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
       %item.0 : py.Value = py.getItem(%keep.0, %int.0) ^propagate.0()
-      %F.cell.1 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "F")
-      %set.5 : base.Unit = base.refSet[py.Value](%F.cell.1, %item.0)
+      %str.9 : py.Value = py.strLit("F")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.9, %item.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^catch.1()
       %clo.2 : py.Value = py.mkClosure[[]](@|s510_raw_mro_failed_metaclass.X.<body>|, "<body>", "s510_raw_mro_failed_metaclass")
-      %str.4 : py.Value = py.strLit("X")
+      %str.10 : py.Value = py.strLit("X")
       %object.0 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "object") ^catch.1()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.4, %object.0)
-      %str.5 : py.Value = py.strLit("metaclass")
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.10, %object.0)
+      %str.11 : py.Value = py.strLit("metaclass")
       %F.1 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "F") ^catch.1()
-      %kwargs.2 : py.Value = py.mkKwargs(%str.5, %F.1)
+      %kwargs.2 : py.Value = py.mkKwargs(%str.11, %F.1)
       %X.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^catch.1()
-      %X.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "X")
-      %set.6 : base.Unit = base.refSet[py.Value](%X.cell.0, %X.0)
+      %str.12 : py.Value = py.strLit("X")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %X.0) ^catch.1()
       jump ^join.1()
     catch.1(%exc.2 : py.Value):
       %prev.1 : py.Value = py.pushExcInfo(%exc.2)
@@ -70,36 +71,52 @@ module s510_raw_mro_failed_metaclass {
       %match.1 : base.Bool = py.excMatch(%exc.2, %TypeError.0) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.2)
+      %str.13 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.13, %exc.2) ^unwind.1()
       %print.0 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "print") ^clear.0()
-      %str.6 : py.Value = py.strLit("TypeError")
+      %str.14 : py.Value = py.strLit("TypeError")
       %e.0 : py.Value = py.loadGlobal("s510_raw_mro_failed_metaclass", "e") ^clear.0()
-      %tuple.3 : py.Value = py.mkTuple(%str.6, %e.0)
+      %tuple.3 : py.Value = py.mkTuple(%str.14, %e.0)
       %kwargs.3 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^clear.0()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %none.1 : py.Value = py.noneLit
+      %str.15 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %none.1) ^propagate.0()
+      %str.16 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.16) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.3 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.1()
-    clear.0(%exc.3 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s510_raw_mro_failed_metaclass", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.1(%exc.3)
+    clear.0(%exc.4 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.17 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.17, %none.2) ^unwind.1()
+      %str.18 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.18) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.5 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.1():
+      jump ^unwind.1(%exc.4)
     next.1():
       jump ^unwind.1(%exc.2)
-    unwind.1(%exc.4 : py.Value):
+    unwind.1(%exc.6 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.4)
+      jump ^propagate.0(%exc.6)
     join.1():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.5 : py.Value):
-      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
-      ret(%exc.6)
+    propagate.0(%exc.7 : py.Value):
+      %exc.8 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.7)
+      ret(%exc.8)
   }
   func @|s510_raw_mro_failed_metaclass.MM.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["type"]]

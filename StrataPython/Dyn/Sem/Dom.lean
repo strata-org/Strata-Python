@@ -475,7 +475,8 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   classOf : V → m V
   /-- The exception being handled, `None` if none. -/
   handled : m V
-  /-- The value of the global `name` of `module`, if its cell is defined. -/
+  /-- The entry `name` of the namespace dict of the translated module `module`, if it has one
+  whose value is not `undef`. -/
   globalGet : String → String → m (Option V)
   /-- The entry `name` of the `builtins` module's dict, if any. -/
   builtinGet : String → m (Option V)
@@ -571,10 +572,13 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   objDict : V → m (Option V)
   /-- Slot `i` of the object `v`, if it is set. -/
   slotGet : V → Nat → m (Option V)
-  /-- Add the module `name`, whose object is `v`, to the module table: a model invariant (`PyM.failure`) if
-  the table has it.  Only a new entry, which a `reads` operation may add, as it may make a global
-  cell. -/
+  /-- Add the module `name`, whose object is `v`, to the module table, with no namespace dict: a model
+  invariant (`PyM.failure`) if the table has it.  Only a new entry, which a `reads` operation may
+  add. -/
   moduleAdd : String → V → m Unit
+  /-- The namespace dict of the translated module `name`, made empty, with the module's object, at its
+  first use; a gap for a module whose entry has no dict. -/
+  moduleDict : String → m V
   /-- The count of nested C levels, CPython's C recursion count. -/
   depthC : m Nat
   /-- `body` one nested C level deeper by `n`: a gap past the model's limit, below CPython's

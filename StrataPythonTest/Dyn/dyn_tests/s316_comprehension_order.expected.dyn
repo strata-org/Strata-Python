@@ -3,40 +3,41 @@ module s316_comprehension_order {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s316_comprehension_order")
       %str.0 : py.Value = py.strLit("s316_comprehension_order")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %list.0 : py.Value = py.mkList
-      %log.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "log")
-      %set.2 : base.Unit = base.refSet[py.Value](%log.cell.0, %list.0)
+      %str.3 : py.Value = py.strLit("log")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %list.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@s316_comprehension_order.note, "note", "s316_comprehension_order")
-      %note.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "note")
-      %set.3 : base.Unit = base.refSet[py.Value](%note.cell.0, %clo.0)
+      %str.4 : py.Value = py.strLit("note")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s316_comprehension_order.It.<body>|, "<body>", "s316_comprehension_order")
-      %str.1 : py.Value = py.strLit("It")
-      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.1)
+      %str.5 : py.Value = py.strLit("It")
+      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.5)
       %kwargs.0 : py.Value = py.mkKwargs
       %It.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %It.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "It")
-      %set.4 : base.Unit = base.refSet[py.Value](%It.cell.0, %It.0)
+      %str.6 : py.Value = py.strLit("It")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %It.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s316_comprehension_order.K.<body>|, "<body>", "s316_comprehension_order")
-      %str.2 : py.Value = py.strLit("K")
-      %tuple.1 : py.Value = py.mkTuple(%clo.2, %str.2)
+      %str.7 : py.Value = py.strLit("K")
+      %tuple.1 : py.Value = py.mkTuple(%clo.2, %str.7)
       %kwargs.1 : py.Value = py.mkKwargs
       %K.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %K.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "K")
-      %set.5 : base.Unit = base.refSet[py.Value](%K.cell.0, %K.0)
+      %str.8 : py.Value = py.strLit("K")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.8, %K.0) ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@s316_comprehension_order.key, "key", "s316_comprehension_order")
-      %key.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "key")
-      %set.6 : base.Unit = base.refSet[py.Value](%key.cell.0, %clo.3)
+      %str.9 : py.Value = py.strLit("key")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.9, %clo.3) ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@s316_comprehension_order.val, "val", "s316_comprehension_order")
-      %val.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "val")
-      %set.7 : base.Unit = base.refSet[py.Value](%val.cell.0, %clo.4)
+      %str.10 : py.Value = py.strLit("val")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.10, %clo.4) ^propagate.0()
       %It.1 : py.Value = py.loadGlobal("s316_comprehension_order", "It") ^propagate.0()
       %int.0 : py.Value = py.intLit(3)
       %tuple.2 : py.Value = py.mkTuple(%int.0)
@@ -46,8 +47,8 @@ module s316_comprehension_order {
       %x.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%x.0)
       %dict.0 : py.Value = py.dictComp(%call.0) ^propagate.0() {
         each.0(%out.0 : py.DictAcc, %item.0 : py.Value):
-          %set.8 : base.Unit = base.refSet[py.Value](%x.cell.0, %item.0)
-          %store.0 : base.Unit = py.compStore(%out.0) ^propagate.1() {
+          %set.0 : base.Unit = base.refSet[py.Value](%x.cell.0, %item.0)
+          %store.8 : base.Unit = py.compStore(%out.0) ^propagate.1() {
             key.0():
               %key.0 : py.Value = py.loadGlobal("s316_comprehension_order", "key") ^propagate.2()
               %x.1 : py.Value = base.refGet[py.Value](%x.cell.0)
@@ -81,8 +82,8 @@ module s316_comprehension_order {
           %exc.5 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.4)
           ret(%exc.5)
       }
-      %d.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "d")
-      %set.9 : base.Unit = base.refSet[py.Value](%d.cell.0, %dict.0)
+      %str.11 : py.Value = py.strLit("d")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.11, %dict.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^propagate.0()
       %len.0 : py.Value = py.loadGlobal("s316_comprehension_order", "len") ^propagate.0()
       %d.0 : py.Value = py.loadGlobal("s316_comprehension_order", "d") ^propagate.0()
@@ -94,7 +95,7 @@ module s316_comprehension_order {
       %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
       %list.1 : py.Value = py.listComp(%d.1) ^propagate.0() {
         each.1(%out.1 : py.ListAcc, %item.1 : py.Value):
-          %set.10 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.1)
+          %set.1 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.1)
           %append.0 : base.Unit = py.compAppend(%out.1) ^propagate.4() {
             elt.0():
               %k.1 : py.Value = base.refGet[py.Value](%k.cell.0)
@@ -118,7 +119,7 @@ module s316_comprehension_order {
       %k.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%k.3)
       %list.2 : py.Value = py.listComp(%d.2) ^propagate.0() {
         each.2(%out.2 : py.ListAcc, %item.2 : py.Value):
-          %set.11 : base.Unit = base.refSet[py.Value](%k.cell.1, %item.2)
+          %set.2 : base.Unit = base.refSet[py.Value](%k.cell.1, %item.2)
           %append.1 : base.Unit = py.compAppend(%out.2) ^propagate.6() {
             elt.1():
               %d.3 : py.Value = py.loadGlobal("s316_comprehension_order", "d") ^propagate.7()
@@ -143,8 +144,8 @@ module s316_comprehension_order {
       %kwargs.6 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%print.0, %tuple.6, %kwargs.6) ^propagate.0()
       %list.3 : py.Value = py.mkList
-      %log.cell.1 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "log")
-      %set.12 : base.Unit = base.refSet[py.Value](%log.cell.1, %list.3)
+      %str.12 : py.Value = py.strLit("log")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.12, %list.3) ^propagate.0()
       %It.2 : py.Value = py.loadGlobal("s316_comprehension_order", "It") ^propagate.0()
       %int.1 : py.Value = py.intLit(3)
       %tuple.7 : py.Value = py.mkTuple(%int.1)
@@ -152,9 +153,9 @@ module s316_comprehension_order {
       %call.5 : py.Value = py.call(%It.2, %tuple.7, %kwargs.7) ^propagate.0()
       %x.5 : py.Value = py.undef("x")
       %x.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%x.5)
-      %set.13 : py.Value = py.setComp(%call.5) ^propagate.0() {
+      %set.3 : py.Value = py.setComp(%call.5) ^propagate.0() {
         each.3(%out.3 : py.SetAcc, %item.4 : py.Value):
-          %set.14 : base.Unit = base.refSet[py.Value](%x.cell.1, %item.4)
+          %set.4 : base.Unit = base.refSet[py.Value](%x.cell.1, %item.4)
           %add.0 : base.Unit = py.compAdd(%out.3) ^propagate.8() {
             elt.2():
               %K.1 : py.Value = py.loadGlobal("s316_comprehension_order", "K") ^propagate.9()
@@ -178,8 +179,8 @@ module s316_comprehension_order {
           %exc.17 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.16)
           ret(%exc.17)
       }
-      %s.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "s")
-      %set.15 : base.Unit = base.refSet[py.Value](%s.cell.0, %set.13)
+      %str.13 : py.Value = py.strLit("s")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.13, %set.3) ^propagate.0()
       %print.1 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^propagate.0()
       %len.1 : py.Value = py.loadGlobal("s316_comprehension_order", "len") ^propagate.0()
       %s.0 : py.Value = py.loadGlobal("s316_comprehension_order", "s") ^propagate.0()
@@ -191,8 +192,8 @@ module s316_comprehension_order {
       %kwargs.10 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%print.1, %tuple.10, %kwargs.10) ^propagate.0()
       %list.4 : py.Value = py.mkList
-      %log.cell.2 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "log")
-      %set.16 : base.Unit = base.refSet[py.Value](%log.cell.2, %list.4)
+      %str.14 : py.Value = py.strLit("log")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.14, %list.4) ^propagate.0()
       %print.2 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^propagate.0()
       %It.3 : py.Value = py.loadGlobal("s316_comprehension_order", "It") ^propagate.0()
       %int.3 : py.Value = py.intLit(2)
@@ -205,7 +206,7 @@ module s316_comprehension_order {
       %b.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%b.0)
       %list.5 : py.Value = py.listComp(%call.9) ^propagate.0() {
         each.4(%out.4 : py.ListAcc, %item.5 : py.Value):
-          %set.17 : base.Unit = base.refSet[py.Value](%a.cell.0, %item.5)
+          %set.5 : base.Unit = base.refSet[py.Value](%a.cell.0, %item.5)
           %It.4 : py.Value = py.loadGlobal("s316_comprehension_order", "It") ^propagate.10()
           %a.1 : py.Value = base.refGet[py.Value](%a.cell.0)
           %a.2 : py.Value = py.requireDefined(%a.1, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.10()
@@ -214,7 +215,7 @@ module s316_comprehension_order {
           %call.10 : py.Value = py.call(%It.4, %tuple.12, %kwargs.12) ^propagate.10()
           %for.0 : base.Unit = py.compFor(%call.10) ^propagate.10() {
             each.5(%item.6 : py.Value):
-              %set.18 : base.Unit = base.refSet[py.Value](%b.cell.0, %item.6)
+              %set.6 : base.Unit = base.refSet[py.Value](%b.cell.0, %item.6)
               %if.0 : base.Unit = py.compIf ^propagate.11() {
                 cond.0():
                   %a.3 : py.Value = base.refGet[py.Value](%a.cell.0)
@@ -274,8 +275,8 @@ module s316_comprehension_order {
       %kwargs.13 : py.Value = py.mkKwargs
       %call.11 : py.Value = py.call(%print.2, %tuple.14, %kwargs.13) ^propagate.0()
       %clo.5 : py.Value = py.mkClosure[[]](@s316_comprehension_order.stop, "stop", "s316_comprehension_order")
-      %stop.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "stop")
-      %set.19 : base.Unit = base.refSet[py.Value](%stop.cell.0, %clo.5)
+      %str.15 : py.Value = py.strLit("stop")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.15, %clo.5) ^propagate.0()
       %range.0 : py.Value = py.loadGlobal("s316_comprehension_order", "range") ^catch.0()
       %int.4 : py.Value = py.intLit(3)
       %tuple.15 : py.Value = py.mkTuple(%int.4)
@@ -285,7 +286,7 @@ module s316_comprehension_order {
       %x.cell.2 : base.Ref(py.Value) = base.refNew[py.Value](%x.8)
       %list.6 : py.Value = py.listComp(%call.12) ^catch.0() {
         each.6(%out.5 : py.ListAcc, %item.7 : py.Value):
-          %set.20 : base.Unit = base.refSet[py.Value](%x.cell.2, %item.7)
+          %set.7 : base.Unit = base.refSet[py.Value](%x.cell.2, %item.7)
           %append.3 : base.Unit = py.compAppend(%out.5) ^propagate.15() {
             elt.4():
               %stop.0 : py.Value = py.loadGlobal("s316_comprehension_order", "stop") ^propagate.16()
@@ -313,8 +314,8 @@ module s316_comprehension_order {
       branch(%match.0) ^except.0() ^next.0()
     except.0():
       %print.3 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^unwind.0()
-      %str.3 : py.Value = py.strLit("StopIteration from the element")
-      %tuple.17 : py.Value = py.mkTuple(%str.3)
+      %str.16 : py.Value = py.strLit("StopIteration from the element")
+      %tuple.17 : py.Value = py.mkTuple(%str.16)
       %kwargs.16 : py.Value = py.mkKwargs
       %call.14 : py.Value = py.call(%print.3, %tuple.17, %kwargs.16) ^unwind.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
@@ -327,12 +328,12 @@ module s316_comprehension_order {
     join.0():
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.6 : py.Value = py.mkClosure[[]](@|s316_comprehension_order.BadIter.<body>|, "<body>", "s316_comprehension_order")
-      %str.4 : py.Value = py.strLit("BadIter")
-      %tuple.18 : py.Value = py.mkTuple(%clo.6, %str.4)
+      %str.17 : py.Value = py.strLit("BadIter")
+      %tuple.18 : py.Value = py.mkTuple(%clo.6, %str.17)
       %kwargs.17 : py.Value = py.mkKwargs
       %BadIter.0 : py.Value = py.call(%__build_class__.2, %tuple.18, %kwargs.17) ^propagate.0()
-      %BadIter.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "BadIter")
-      %set.21 : base.Unit = base.refSet[py.Value](%BadIter.cell.0, %BadIter.0)
+      %str.18 : py.Value = py.strLit("BadIter")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.18, %BadIter.0) ^propagate.0()
       %BadIter.1 : py.Value = py.loadGlobal("s316_comprehension_order", "BadIter") ^catch.1()
       %tuple.19 : py.Value = py.mkTuple
       %kwargs.18 : py.Value = py.mkKwargs
@@ -341,7 +342,7 @@ module s316_comprehension_order {
       %x.cell.3 : base.Ref(py.Value) = base.refNew[py.Value](%x.9)
       %list.7 : py.Value = py.listComp(%call.15) ^catch.1() {
         each.7(%out.6 : py.ListAcc, %item.8 : py.Value):
-          %set.22 : base.Unit = base.refSet[py.Value](%x.cell.3, %item.8)
+          %set.8 : base.Unit = base.refSet[py.Value](%x.cell.3, %item.8)
           %append.4 : base.Unit = py.compAppend(%out.6) ^propagate.17() {
             elt.5():
               %x.10 : py.Value = base.refGet[py.Value](%x.cell.3)
@@ -366,29 +367,45 @@ module s316_comprehension_order {
       %match.1 : base.Bool = py.excMatch(%exc.38, %ValueError.0) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.23 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.38)
+      %str.19 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.19, %exc.38) ^unwind.1()
       %print.4 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^clear.0()
-      %str.5 : py.Value = py.strLit("ValueError")
+      %str.20 : py.Value = py.strLit("ValueError")
       %e.11 : py.Value = py.loadGlobal("s316_comprehension_order", "e") ^clear.0()
-      %tuple.20 : py.Value = py.mkTuple(%str.5, %e.11)
+      %tuple.20 : py.Value = py.mkTuple(%str.20, %e.11)
       %kwargs.19 : py.Value = py.mkKwargs
       %call.16 : py.Value = py.call(%print.4, %tuple.20, %kwargs.19) ^clear.0()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
+      %none.1 : py.Value = py.noneLit
+      %str.21 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.21, %none.1) ^propagate.0()
+      %str.22 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.22) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.39 : py.Value):
       %e.12 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.24 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.12)
+      %e.14 : py.Value = py.requireDefined(%e.12, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.1()
-    clear.0(%exc.39 : py.Value):
-      %e.13 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.25 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.13)
-      jump ^unwind.1(%exc.39)
+    clear.0(%exc.40 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.23 : py.Value = py.strLit("e")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.23, %none.2) ^unwind.1()
+      %str.24 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.24) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.41 : py.Value):
+      %e.15 : py.Value = py.undef("e")
+      %e.17 : py.Value = py.requireDefined(%e.15, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.1():
+      jump ^unwind.1(%exc.40)
     next.1():
       jump ^unwind.1(%exc.38)
-    unwind.1(%exc.40 : py.Value):
+    unwind.1(%exc.42 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.40)
+      jump ^propagate.0(%exc.42)
     join.1():
       %int.5 : py.Value = py.intLit(1)
       %list.8 : py.Value = py.mkList(%int.5)
@@ -397,16 +414,16 @@ module s316_comprehension_order {
       %x.cell.4 : base.Ref(py.Value) = base.refNew[py.Value](%x.12)
       %dict.1 : py.Value = py.dictComp(%list.9) ^catch.2() {
         each.8(%out.7 : py.DictAcc, %item.9 : py.Value):
-          %set.26 : base.Unit = base.refSet[py.Value](%x.cell.4, %item.9)
-          %store.1 : base.Unit = py.compStore(%out.7) ^propagate.19() {
+          %set.9 : base.Unit = base.refSet[py.Value](%x.cell.4, %item.9)
+          %store.18 : base.Unit = py.compStore(%out.7) ^propagate.19() {
             key.1():
               %x.13 : py.Value = base.refGet[py.Value](%x.cell.4)
               %x.14 : py.Value = py.requireDefined(%x.13, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.20()
               %ok.19 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.14)
               ret(%ok.19)
-            propagate.20(%exc.41 : py.Value):
-              %exc.42 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.41)
-              ret(%exc.42)
+            propagate.20(%exc.43 : py.Value):
+              %exc.44 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.43)
+              ret(%exc.44)
           } {
             value.1():
               %int.6 : py.Value = py.intLit(1)
@@ -416,101 +433,133 @@ module s316_comprehension_order {
           %unit.9 : base.Unit = base.unit
           %ok.21 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.9)
           ret(%ok.21)
-        propagate.19(%exc.43 : py.Value):
-          %exc.44 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.43)
-          ret(%exc.44)
+        propagate.19(%exc.45 : py.Value):
+          %exc.46 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.45)
+          ret(%exc.46)
       }
       jump ^join.2()
-    catch.2(%exc.45 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.45)
+    catch.2(%exc.47 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.47)
       %TypeError.0 : py.Value = py.loadGlobal("s316_comprehension_order", "TypeError") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.45, %TypeError.0) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.47, %TypeError.0) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.27 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.45)
+      %str.25 : py.Value = py.strLit("e")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.25, %exc.47) ^unwind.2()
       %print.5 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^clear.1()
-      %str.6 : py.Value = py.strLit("TypeError")
-      %e.15 : py.Value = py.loadGlobal("s316_comprehension_order", "e") ^clear.1()
-      %tuple.21 : py.Value = py.mkTuple(%str.6, %e.15)
+      %str.26 : py.Value = py.strLit("TypeError")
+      %e.19 : py.Value = py.loadGlobal("s316_comprehension_order", "e") ^clear.1()
+      %tuple.21 : py.Value = py.mkTuple(%str.26, %e.19)
       %kwargs.20 : py.Value = py.mkKwargs
       %call.17 : py.Value = py.call(%print.5, %tuple.21, %kwargs.20) ^clear.1()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.16 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.28 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.16)
+      %none.3 : py.Value = py.noneLit
+      %str.27 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.27, %none.3) ^propagate.0()
+      %str.28 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.28) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.48 : py.Value):
+      %e.20 : py.Value = py.undef("e")
+      %e.22 : py.Value = py.requireDefined(%e.20, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.2()
-    clear.1(%exc.46 : py.Value):
-      %e.17 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.29 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.17)
-      jump ^unwind.2(%exc.46)
+    clear.1(%exc.49 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.29 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.29, %none.4) ^unwind.2()
+      %str.30 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.30) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.50 : py.Value):
+      %e.23 : py.Value = py.undef("e")
+      %e.25 : py.Value = py.requireDefined(%e.23, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.3():
+      jump ^unwind.2(%exc.49)
     next.2():
-      jump ^unwind.2(%exc.45)
-    unwind.2(%exc.47 : py.Value):
+      jump ^unwind.2(%exc.47)
+    unwind.2(%exc.51 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^propagate.0(%exc.47)
+      jump ^propagate.0(%exc.51)
     join.2():
       %int.7 : py.Value = py.intLit(3)
       %x.15 : py.Value = py.undef("x")
       %x.cell.5 : base.Ref(py.Value) = base.refNew[py.Value](%x.15)
       %list.10 : py.Value = py.listComp(%int.7) ^catch.3() {
         each.9(%out.8 : py.ListAcc, %item.10 : py.Value):
-          %set.30 : base.Unit = base.refSet[py.Value](%x.cell.5, %item.10)
+          %set.10 : base.Unit = base.refSet[py.Value](%x.cell.5, %item.10)
           %append.5 : base.Unit = py.compAppend(%out.8) ^propagate.22() {
             elt.6():
               %x.16 : py.Value = base.refGet[py.Value](%x.cell.5)
               %x.17 : py.Value = py.requireDefined(%x.16, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.23()
               %ok.22 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.17)
               ret(%ok.22)
-            propagate.23(%exc.48 : py.Value):
-              %exc.49 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.48)
-              ret(%exc.49)
+            propagate.23(%exc.52 : py.Value):
+              %exc.53 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.52)
+              ret(%exc.53)
           }
           %unit.10 : base.Unit = base.unit
           %ok.23 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.10)
           ret(%ok.23)
-        propagate.22(%exc.50 : py.Value):
-          %exc.51 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.50)
-          ret(%exc.51)
+        propagate.22(%exc.54 : py.Value):
+          %exc.55 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.54)
+          ret(%exc.55)
       }
       jump ^join.3()
-    catch.3(%exc.52 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.52)
+    catch.3(%exc.56 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.56)
       %TypeError.1 : py.Value = py.loadGlobal("s316_comprehension_order", "TypeError") ^unwind.3()
-      %match.3 : base.Bool = py.excMatch(%exc.52, %TypeError.1) ^unwind.3()
+      %match.3 : base.Bool = py.excMatch(%exc.56, %TypeError.1) ^unwind.3()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.31 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.52)
+      %str.31 : py.Value = py.strLit("e")
+      %store.22 : base.Unit = py.setItem(%globals.0, %str.31, %exc.56) ^unwind.3()
       %print.6 : py.Value = py.loadGlobal("s316_comprehension_order", "print") ^clear.2()
-      %str.7 : py.Value = py.strLit("TypeError")
-      %e.19 : py.Value = py.loadGlobal("s316_comprehension_order", "e") ^clear.2()
-      %tuple.22 : py.Value = py.mkTuple(%str.7, %e.19)
+      %str.32 : py.Value = py.strLit("TypeError")
+      %e.27 : py.Value = py.loadGlobal("s316_comprehension_order", "e") ^clear.2()
+      %tuple.22 : py.Value = py.mkTuple(%str.32, %e.27)
       %kwargs.21 : py.Value = py.mkKwargs
       %call.18 : py.Value = py.call(%print.6, %tuple.22, %kwargs.21) ^clear.2()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
-      %e.20 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.32 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.20)
+      %none.5 : py.Value = py.noneLit
+      %str.33 : py.Value = py.strLit("e")
+      %store.23 : base.Unit = py.setItem(%globals.0, %str.33, %none.5) ^propagate.0()
+      %str.34 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.34) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.57 : py.Value):
+      %e.28 : py.Value = py.undef("e")
+      %e.30 : py.Value = py.requireDefined(%e.28, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.3()
-    clear.2(%exc.53 : py.Value):
-      %e.21 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "e")
-      %set.33 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.21)
-      jump ^unwind.3(%exc.53)
+    clear.2(%exc.58 : py.Value):
+      %none.6 : py.Value = py.noneLit
+      %str.35 : py.Value = py.strLit("e")
+      %store.24 : base.Unit = py.setItem(%globals.0, %str.35, %none.6) ^unwind.3()
+      %str.36 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.36) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.59 : py.Value):
+      %e.31 : py.Value = py.undef("e")
+      %e.33 : py.Value = py.requireDefined(%e.31, "e", "NameError", "name 'e' is not defined") ^unwind.3()
+      unreachable
+    deleted.5():
+      jump ^unwind.3(%exc.58)
     next.3():
-      jump ^unwind.3(%exc.52)
-    unwind.3(%exc.54 : py.Value):
+      jump ^unwind.3(%exc.56)
+    unwind.3(%exc.60 : py.Value):
       %pop.7 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.54)
+      jump ^propagate.0(%exc.60)
     join.3():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.7 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.7)
       ret(%ret.0)
-    propagate.0(%exc.55 : py.Value):
-      %exc.56 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.55)
-      ret(%exc.56)
+    propagate.0(%exc.61 : py.Value):
+      %exc.62 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.61)
+      ret(%exc.62)
   }
   func @s316_comprehension_order.note(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -523,13 +572,14 @@ module s316_comprehension_order {
       %set.0 : base.Unit = base.refSet[py.Value](%s.cell.0, %s.2)
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s316_comprehension_order")
       %log.0 : py.Value = py.loadGlobal("s316_comprehension_order", "log") ^propagate.0()
       %s.3 : py.Value = base.refGet[py.Value](%s.cell.0)
       %s.4 : py.Value = py.requireDefined(%s.3, "s", "UnboundLocalError", "cannot access local variable 's' where it is not associated with a value") ^propagate.0()
       %list.0 : py.Value = py.mkList(%s.4)
       %add.0 : py.Value = py.add(%log.0, %list.0) ^propagate.0()
-      %log.cell.0 : base.Ref(py.Value) = py.globalCell("s316_comprehension_order", "log")
-      %set.1 : base.Unit = base.refSet[py.Value](%log.cell.0, %add.0)
+      %str.0 : py.Value = py.strLit("log")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.0, %add.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)

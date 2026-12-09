@@ -120,6 +120,7 @@ instance : PyReads TM Toy where
   objDict _ := pure none
   slotGet _ _ := pure none
   moduleAdd _ _ := pure ()
+  moduleDict _ := pure (.obj 8)
   depthC := pure 0
   withDepth _ body := body
   withPyDepth _ body := body

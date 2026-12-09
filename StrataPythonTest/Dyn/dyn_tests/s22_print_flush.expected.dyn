@@ -3,18 +3,19 @@ module s22_print_flush {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s22_print_flush")
       %str.0 : py.Value = py.strLit("s22_print_flush")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s22_print_flush", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s22_print_flush", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s22_print_flush", "print") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %tuple.0 : py.Value = py.mkTuple(%int.0)
-      %str.1 : py.Value = py.strLit("flush")
+      %str.3 : py.Value = py.strLit("flush")
       %bool.0 : py.Value = py.boolLit(true)
-      %kwargs.0 : py.Value = py.mkKwargs(%str.1, %bool.0)
+      %kwargs.0 : py.Value = py.mkKwargs(%str.3, %bool.0)
       %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)

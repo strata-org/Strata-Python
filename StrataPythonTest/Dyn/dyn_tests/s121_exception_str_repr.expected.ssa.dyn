@@ -3,12 +3,13 @@ module s121_exception_str_repr {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s121_exception_str_repr")
       %str.0 : py.Value = py.strLit("s121_exception_str_repr")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s121_exception_str_repr", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s121_exception_str_repr", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s121_exception_str_repr", "print") ^propagate.0()
       %ValueError.0 : py.Value = py.loadGlobal("s121_exception_str_repr", "ValueError") ^propagate.0()
       %none.1 : py.Value = py.noneLit
@@ -103,9 +104,9 @@ module s121_exception_str_repr {
       %call.20 : py.Value = py.call(%print.6, %tuple.20, %kwargs.20) ^propagate.0()
       %print.7 : py.Value = py.loadGlobal("s121_exception_str_repr", "print") ^propagate.0()
       %ValueError.6 : py.Value = py.loadGlobal("s121_exception_str_repr", "ValueError") ^propagate.0()
-      %str.1 : py.Value = py.strLit("a")
+      %str.3 : py.Value = py.strLit("a")
       %bool.1 : py.Value = py.boolLit(true)
-      %tuple.21 : py.Value = py.mkTuple(%str.1, %bool.1)
+      %tuple.21 : py.Value = py.mkTuple(%str.3, %bool.1)
       %kwargs.21 : py.Value = py.mkKwargs
       %call.21 : py.Value = py.call(%ValueError.6, %tuple.21, %kwargs.21) ^propagate.0()
       %__repr__.2 : py.Value = py.attr(%call.21, "__repr__") ^propagate.0()
@@ -137,11 +138,11 @@ module s121_exception_str_repr {
       %call.26 : py.Value = py.call(%__str__.5, %tuple.26, %kwargs.26) ^propagate.0()
       %OSError.0 : py.Value = py.loadGlobal("s121_exception_str_repr", "OSError") ^propagate.0()
       %int.6 : py.Value = py.intLit(2)
-      %str.2 : py.Value = py.strLit("x")
-      %str.3 : py.Value = py.strLit("a")
+      %str.4 : py.Value = py.strLit("x")
+      %str.5 : py.Value = py.strLit("a")
       %none.5 : py.Value = py.noneLit
-      %str.4 : py.Value = py.strLit("b")
-      %tuple.27 : py.Value = py.mkTuple(%int.6, %str.2, %str.3, %none.5, %str.4)
+      %str.6 : py.Value = py.strLit("b")
+      %tuple.27 : py.Value = py.mkTuple(%int.6, %str.4, %str.5, %none.5, %str.6)
       %kwargs.27 : py.Value = py.mkKwargs
       %call.27 : py.Value = py.call(%OSError.0, %tuple.27, %kwargs.27) ^propagate.0()
       %__str__.6 : py.Value = py.attr(%call.27, "__str__") ^propagate.0()

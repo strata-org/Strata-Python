@@ -388,9 +388,10 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
     PyPure.gap s!"an attribute write to the function {qualname} is not modelled yet"
   -- CPython's module type writes by this generic write, to the module's `__dict__`. The model holds
   -- a made module's attributes in its view, with no dict to write, and a translated module's in its
-  -- global cells (`ModuleKind`); only `builtins` has its dict, which a write would change as
-  -- CPython's does, and stops on too, as `setattr` on it does. So `setattr`, `object.__setattr__`
-  -- and `object.__delattr__` stop here alike, on every module.
+  -- namespace dict, which the module table links to it (`ModuleKind`). A write could change that
+  -- dict, or the dict of `builtins`, as CPython's does, but the model stops there instead, as
+  -- `setattr` on a module does. So `setattr`, `object.__setattr__` and `object.__delattr__` stop
+  -- here alike, on every module.
   | some (.module mod _ writesGap _) => moduleWriteGap mod writesGap
   -- What `functools_wraps` copied from a callable whose copy waits (`wrapsCopyWaits`) is in
   -- CPython's `__dict__`, where a deletion finds it, but not in the model's.
@@ -710,7 +711,7 @@ def setAttr [PyWrites m V] (v : V) (name : String) (val : Option V) : m Unit := 
 /-- The import of the one module `module`, without the packages above it: the module from the module
 table, or, at its first import, the module that a piece's body makes (`importHook`), which adds it
 to the table; a module that no piece makes stops with a gap. So does the translated program's own
-module, whose attributes are its global cells: CPython's module also has the attributes that the
+module, whose attributes are the entries of its namespace dict: CPython's module also has the attributes that the
 import system sets (`__spec__`, …) and a module `__getattr__`, which the model doesn't follow. So
 does a body that raises after it added its module to the table: CPython removes the failed module
 from `sys.modules`, and a rule can't remove a table entry. A body that gives a program a

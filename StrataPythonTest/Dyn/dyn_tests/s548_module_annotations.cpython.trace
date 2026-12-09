@@ -1,0 +1,12 @@
+--- stdout 69
+{'x': <class 'int'>, 'y': <class 'str'>}
+['w', 'x', 'y', 'z'] 1 True
+
+--- outcome
+ok
+--- globals
+__annotations__ = {'x': <class 'int'>, 'y': <class 'str'>, 'z': <class 'float'>, 'w': <class 'bool'>}
+__doc__ = None
+__name__ = '__main__'
+w = True
+x = 1

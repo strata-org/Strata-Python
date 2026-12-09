@@ -325,14 +325,16 @@ public environment Py extends Base where
 
   -- Globals and imports.  A module name is always fully qualified, such as `"a.b"`.
 
-  /-- The cell of the global `name` of `module`: the same cell for the same arguments,
-  written with `refSet` as a local is.  It holds `undef` until its first assignment, and
-  `del` writes `undef` back.  A name read is `loadGlobal`; `del` reads the cell with `refGet`
-  and `requireDefined`. -/
-  pure insn globalCell (module name : String) : cell
-  /-- Read the global `name` of `module`, as CPython's `LOAD_GLOBAL` does: the value of
-  `globalCell module name` if it is defined, else the entry `name` of the `builtins` module's
-  dict (a module that rebinds `__builtins__` is not modelled).  Raises
+  /-- The namespace dict of the module `module`: the exact `dict` that holds its globals, the same
+  dict for the same module, made empty, with the module's object, at the module's first
+  `moduleDict`.
+  A global's assignment is `setItem` on it with a `strLit` key, and `del` is `delItem`; a name
+  read is `loadGlobal`.  Stops with a gap for the `builtins` module and for a module that the
+  semantics makes itself, such as `typing`. -/
+  reads insn moduleDict (module : String) : Value
+  /-- Read the global `name` of `module`, as CPython's `LOAD_GLOBAL` does: the entry `name` of
+  the module's dict if it has one, else the entry `name` of the `builtins` module's dict (a
+  module that rebinds `__builtins__` is not modelled).  Raises
   `NameError(f"name '{name}' is not defined")` if neither exists.  The lookup in the
   `builtins` dict may run a key's `__eq__`. -/
   calls insn loadGlobal (module name : String) (^err (exc : Value)) : Value
@@ -781,8 +783,7 @@ public environment Py extends Base where
   It also holds the class's place in the subclass list of every class: a write removes the class
   from the lists of its old bases and adds it at the end of the lists of its new bases, and the
   other classes keep their order among themselves.  A class's list of subclasses has no location of
-  its own.  The attributes of a module are the contents of its global cells
-  (`globalCell`). -/
+  its own.  The attributes of a module are the entries of its namespace dict (`moduleDict`). -/
   reads insn attrLoc (obj : Value) (name : String) : Loc
   /-- The entry for the key `key` of the dict `obj`, an instance of a subclass included, whether
   it is present or not.  It covers every entry of `obj` whose key's hash, as the dict stored it

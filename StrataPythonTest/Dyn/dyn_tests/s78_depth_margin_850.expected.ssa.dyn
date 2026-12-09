@@ -3,18 +3,19 @@ module s78_depth_margin_850 {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s78_depth_margin_850")
       %str.0 : py.Value = py.strLit("s78_depth_margin_850")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@s78_depth_margin_850.nest_list, "nest_list", "s78_depth_margin_850")
-      %nest_list.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "nest_list")
-      %set.2 : base.Unit = base.refSet[py.Value](%nest_list.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("nest_list")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@s78_depth_margin_850.nest_tuple, "nest_tuple", "s78_depth_margin_850")
-      %nest_tuple.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "nest_tuple")
-      %set.3 : base.Unit = base.refSet[py.Value](%nest_tuple.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("nest_tuple")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %nest_list.0 : py.Value = py.loadGlobal("s78_depth_margin_850", "nest_list") ^propagate.0()
       %int.0 : py.Value = py.intLit(7000)
       %nest_tuple.0 : py.Value = py.loadGlobal("s78_depth_margin_850", "nest_tuple") ^propagate.0()
@@ -27,8 +28,8 @@ module s78_depth_margin_850 {
       %tuple.1 : py.Value = py.mkTuple(%int.0, %dict.0)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%nest_list.0, %tuple.1, %kwargs.1) ^propagate.0()
-      %a.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "a")
-      %set.4 : base.Unit = base.refSet[py.Value](%a.cell.0, %call.1)
+      %str.5 : py.Value = py.strLit("a")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %call.1) ^propagate.0()
       %nest_list.1 : py.Value = py.loadGlobal("s78_depth_margin_850", "nest_list") ^propagate.0()
       %int.3 : py.Value = py.intLit(7000)
       %nest_tuple.1 : py.Value = py.loadGlobal("s78_depth_margin_850", "nest_tuple") ^propagate.0()
@@ -41,44 +42,48 @@ module s78_depth_margin_850 {
       %tuple.3 : py.Value = py.mkTuple(%int.3, %dict.1)
       %kwargs.3 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%nest_list.1, %tuple.3, %kwargs.3) ^propagate.0()
-      %b.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "b")
-      %set.5 : base.Unit = base.refSet[py.Value](%b.cell.0, %call.3)
+      %str.6 : py.Value = py.strLit("b")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %call.3) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s78_depth_margin_850.C.<body>|, "<body>", "s78_depth_margin_850")
-      %str.1 : py.Value = py.strLit("C")
-      %tuple.4 : py.Value = py.mkTuple(%clo.2, %str.1)
+      %str.7 : py.Value = py.strLit("C")
+      %tuple.4 : py.Value = py.mkTuple(%clo.2, %str.7)
       %kwargs.4 : py.Value = py.mkKwargs
       %C.0 : py.Value = py.call(%__build_class__.0, %tuple.4, %kwargs.4) ^propagate.0()
-      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "C")
-      %set.6 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %str.8 : py.Value = py.strLit("C")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.8, %C.0) ^propagate.0()
       %C.1 : py.Value = py.loadGlobal("s78_depth_margin_850", "C") ^propagate.0()
       %int.6 : py.Value = py.intLit(850)
       %tuple.5 : py.Value = py.mkTuple(%int.6)
       %kwargs.5 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%C.1, %tuple.5, %kwargs.5) ^propagate.0()
-      %a.cell.1 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "a")
-      %a.0 : py.Value = base.refGet[py.Value](%a.cell.1)
+      %str.9 : py.Value = py.strLit("a")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.0 : py.Value):
+      %a.0 : py.Value = py.undef("a")
       %a.1 : py.Value = py.requireDefined(%a.0, "a", "NameError", "name 'a' is not defined") ^propagate.0()
-      %a.2 : py.Value = py.undef("a")
-      %a.cell.2 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "a")
-      %set.7 : base.Unit = base.refSet[py.Value](%a.cell.2, %a.2)
-      %b.cell.1 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "b")
-      %b.0 : py.Value = base.refGet[py.Value](%b.cell.1)
+      unreachable
+    deleted.0():
+      %str.10 : py.Value = py.strLit("b")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.10) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.1 : py.Value):
+      %b.0 : py.Value = py.undef("b")
       %b.1 : py.Value = py.requireDefined(%b.0, "b", "NameError", "name 'b' is not defined") ^propagate.0()
-      %b.2 : py.Value = py.undef("b")
-      %b.cell.2 : base.Ref(py.Value) = py.globalCell("s78_depth_margin_850", "b")
-      %set.8 : base.Unit = base.refSet[py.Value](%b.cell.2, %b.2)
+      unreachable
+    deleted.1():
       %print.0 : py.Value = py.loadGlobal("s78_depth_margin_850", "print") ^propagate.0()
-      %str.2 : py.Value = py.strLit("done")
-      %tuple.6 : py.Value = py.mkTuple(%str.2)
+      %str.11 : py.Value = py.strLit("done")
+      %tuple.6 : py.Value = py.mkTuple(%str.11)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%print.0, %tuple.6, %kwargs.6) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)
-    propagate.0(%exc.0 : py.Value):
-      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
-      ret(%exc.1)
+    propagate.0(%exc.2 : py.Value):
+      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%exc.3)
   }
   func @s78_depth_margin_850.nest_list(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.loops = [{head = "head.0", done = "done.0"}]]

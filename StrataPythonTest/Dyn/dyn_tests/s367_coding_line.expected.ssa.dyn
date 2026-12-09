@@ -3,15 +3,16 @@ module s367_coding_line {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s367_coding_line")
       %str.0 : py.Value = py.strLit("s367_coding_line")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s367_coding_line", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s367_coding_line", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
-      %str.1 : py.Value = py.strLit("ÃŠ")
-      %|ÃŠ.cell.0| : base.Ref(py.Value) = py.globalCell("s367_coding_line", "ÃŠ")
-      %set.2 : base.Unit = base.refSet[py.Value](%|ÃŠ.cell.0|, %str.1)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %str.3 : py.Value = py.strLit("ÃŠ")
+      %str.4 : py.Value = py.strLit("ÃŠ")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %str.3) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s367_coding_line", "print") ^propagate.0()
       %|ÃŠ.0| : py.Value = py.loadGlobal("s367_coding_line", "ÃŠ") ^propagate.0()
       %len.0 : py.Value = py.loadGlobal("s367_coding_line", "len") ^propagate.0()

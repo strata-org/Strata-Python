@@ -25,9 +25,8 @@ Key definitions and theorems:
 * `pyAcct` and `pyAccounts`, where the machine's values and Python's world hold refs, and
   `pyCertLaws`, which says that their spec has the laws that the rule monad relies on;
 * `ImplOK.cert`, which turns a rule's `ImplOK` into its certificate;
-* `PySem.okOf.py.globalCell`, `PySem.certOf.py.globalCell`, and the `okOf` and `certOf` of
-  `py.mkClosure` and `py.mkClosureWithDefaults`, the own proofs of the three rules written directly
-  in `Sem`;
+* the `okOf` and `certOf` of `py.mkClosure` and `py.mkClosureWithDefaults`, the own proofs of the
+  two rules written directly in `Sem`;
 * `PySem.certified`: Python's table is certified (`Model.Certified`), which ref-to-reg's soundness
   theorem takes.
 -/
@@ -84,7 +83,7 @@ def pyAccounts : Accounts PySem.model.at where
   acct := pyAcct
   world w :=
     letI : Decode Run := ⟨PySem.interp Run⟩
-    Refs.refs (σ := Run) w.store ++ @Refs.refs Run _ _ (modulesRefs (pyTags Run).value) w.modules
+    Refs.refs (σ := Run) w.store ++ Refs.refs (σ := Run) w.modules
   st _ _ := []
   ref t x := by simp only [pyAcct, RunModel.locOf, cast_eq]
   fn ts r x := by simp only [pyAcct]
@@ -129,7 +128,6 @@ theorem pyCertLaws (rs : List (List Ty × Ty)) (ps : List (List Ty)) {St : Type}
     PyCertLaws rs (pyTags Run) (pyAccounts.spec rs ps StOK) := by
   letI : Decode Run := ⟨PySem.interp Run⟩
   letI : TagOf Run Value := (pyTags Run).value
-  letI : Refs Run (Modules Run) := modulesRefs (pyTags Run).value
   letI : SigOf Run [Value, Value] (Except Value Value) :=
     @funcSig Run _ _ (BEff Run rs) (bInst rs (pyTags Run))
   letI : SigOf Run [Value, Value, Value, Value] (Except Value Value) :=
@@ -209,111 +207,9 @@ theorem ImplOK.cert {e : Level} {o : OpImpl PySem.interp (fun σ _ => World σ)}
 
 /-! ## The rules written in `Sem` directly -/
 
-section
-variable {σ : Type} [Store σ] [Decode σ] {rs : List (List Ty × Ty)} {ps : List (List Ty)}
-  {S : Type}
-
-/-- **`globalCell` satisfies every spec that has the laws**, with its result a valid cell: the cell
-that the module table holds, or the new one, which it adds to the table. -/
-theorem globalCell_sat (tg : Tags σ) (V : Spec Typing (BEff σ rs) (Out (Dec σ) ps S))
-    (hc : PyCertLaws rs tg V) (module name : String) (Q : Typing → Ref σ Value → Prop)
-    (hQ : ∀ g (r : Ref σ Value), g.Valid r.loc tg.value.tag → Q g r) (g : Typing) :
-    V.Sat Q g (@Rules.globalCell σ _ _ (BEff σ rs) (Out (Dec σ) ps S) (bInst rs tg) module name) := by
-  letI : Refs σ (Modules σ) := modulesRefs tg.value
-  letI : TagOf σ Value := tg.value
-  dsimp only [Rules.globalCell, bind, Sem.bind, Sem.bindAfter, pure, newRef, getThe,
-      MonadStateOf.get, Sem.instMonadStateOf]
-  refine Spec.sat_update.mpr fun w hw => ⟨hw, ?_⟩
-  dsimp only
-  split
-  · rename_i r hr
-    exact Spec.sat_ret.mpr (hQ _ _ (valid_of_cell? tg.value (hc.modules.1 g w hw) hr))
-  · simp only [modifyGetThe_eq]
-    refine Spec.sat_vis.mpr ⟨hc.heap.1 g _ (refsOK_nil rfl), fun g₁ _ o ho => ?_⟩
-    have hv := hc.heap.2 g₁ _ o ho
-    refine Spec.Sat.bind (Spec.sat_update.mpr fun w₁ hw₁ => ⟨hc.store.2 g₁ w₁ _ hw₁ ?_, ?_⟩)
-    · split
-      · intro l hl
-        rw [refs_alloc, show Refs.refs (σ := σ) (Rules.moduleObj (σ := σ) module) = [] from rfl,
-          List.append_nil] at hl
-        exact hc.store.1 g₁ w₁ hw₁ l hl
-      · exact hc.store.1 g₁ w₁ hw₁
-    · refine Spec.sat_ret.mpr (Spec.Sat.bind (Spec.sat_update.mpr fun w₂ hw₂ =>
-        ⟨hc.modules.2 g₁ w₂ _ hw₂ (refsOK_withCell tg.value _ _ _ (hc.modules.1 g₁ w₂ hw₂) hv), ?_⟩))
-      exact Spec.sat_ret.mpr (Spec.sat_ret.mpr (hQ _ _ hv))
-
-end
-
-/-- `globalCell`'s certificate at Python's model: its result is a valid cell. -/
-theorem PySem.certOf.py.globalCell (k : Nat) :
-    PySem.model.OpCertified pyAccounts k PySem.impl.py.globalCell := by
-  intro targs G
-  dsimp only [PySem.impl.py.globalCell, Accounts.ImplOK, Accounts.FnOK, Accounts.VarOK]
-  intro a0 _ a1 _
-  letI : Decode Run := ⟨PySem.interp Run⟩
-  exact globalCell_sat (pyTags Run) _ (pyCertLaws _ _ _) a0 a1 _
-    (fun g r h => by
-      show g.AllValid [Loc.cell r.loc PySem.T.py.Value]
-      exact Typing.allValid_singleton.mpr h) G
-
-/-- `globalCell` stays within its declared effect, `pure`: its result is the cell that the world
-holds or that it makes, and it changes only the module table and, for a module's first global,
-the store. -/
-theorem PySem.okOf.py.globalCell :
-    ImplWithin PySem.interp (pyDeclaredEffect "py.globalCell") PySem.impl.py.globalCell := by
-  intro σ _ _
-  letI : Decode σ := ⟨PySem.interp σ⟩
-  intro a0 a1
-  refine .inl ⟨_, rfl, fun _ w₁ w₂ h => ?_, fun w N => ?_⟩
-  · have hcell :
-        (HasPart.get w₁ : Modules σ).cell? a0 a1 = (HasPart.get w₂ : Modules σ).cell? a0 a1 :=
-      h.2.2.2.2 a0 a1
-    have hnew : ((HasPart.get w₁ : Modules σ).map[a0]?).isNone =
-        ((HasPart.get w₂ : Modules σ).map[a0]?).isNone := by
-      have := congrArg Option.isNone (h.2.2.2.1 a0)
-      simp only [Option.isNone_map] at this
-      exact this
-    dsimp only [Sem.bind]
-    rw [hcell, hnew]
-  · dsimp only [bind, Sem.bind, Sem.bindAfter, Rules.globalCell, pure, newRef, getThe,
-      MonadStateOf.get, Sem.instMonadStateOf]
-    change Within spec (startOf w.store) .pure _ N _
-    split
-    · trivial
-    · simp only [modifyGetThe_eq]
-      refine fun o => ⟨fun _ w₂ => ?_, fun _ w₂ w₃ h => ⟨?_, ?_⟩, fun w₂ => ?_, fun w₂ =>
-        ⟨fun _ w₃ => ?_, fun _ w₃ w₄ h => ⟨?_, rfl⟩, fun _ => Frozen.of_store rfl,
-          fun _ => trivial⟩⟩
-      · refine .inr ?_
-        change Same (startOf w.store) w₂ { w₂ with store :=
-          if ((HasPart.get w : Modules σ).map[a0]?).isNone = true then
-            (w₂.store.alloc (Rules.moduleObj a0)).1 else w₂.store }
-        split
-        · exact same_allocObj _ _ w₂
-        · exact ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.Extends.refl _, rfl, rfl⟩
-      · change ImmEq (startOf w.store)
-          { w₂ with store := if ((HasPart.get w : Modules σ).map[a0]?).isNone = true then
-            (w₂.store.alloc (Rules.moduleObj a0)).1 else w₂.store }
-          { w₃ with store := if ((HasPart.get w : Modules σ).map[a0]?).isNone = true then
-            (w₃.store.alloc (Rules.moduleObj a0)).1 else w₃.store }
-        split
-        · exact immEq_allocObj _ h
-        · exact h
-      · have hs : (HasPart.get w₂ : ObjStore σ).size = (HasPart.get w₃ : ObjStore σ).size := h.1
-        dsimp only
-        rw [hs]
-        rfl
-      · change Frozen w₂ { w₂ with store :=
-          if ((HasPart.get w : Modules σ).map[a0]?).isNone = true then
-            (w₂.store.alloc (Rules.moduleObj a0)).1 else w₂.store }
-        split
-        · exact frozen_allocObj _ w₂
-        · exact Frozen.refl w₂
-      · exact .inr ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.extends_withCell _ _ _ _ _, rfl, rfl⟩
-      · exact immEq_withCell h _ _ _ _
-
 /-- **`allocFunc` keeps Python's world valid**, for every state validity: it reads the module's
-`__name__` cell and allocates a function object whose code `c` is valid, with any captures. -/
+`__name__` global, which makes no request, and allocates a function object whose code `c` is valid,
+with any captures. -/
 private theorem allocFunc_sat {St : Type} (StOK : Typing → St → Prop) (G : Typing)
     (c : FuncCode Run) (name module : String) (fc : Option (Array Value))
     (hc : RefsOK (σ := Run) G c) :
@@ -322,7 +218,6 @@ private theorem allocFunc_sat {St : Type} (StOK : Typing → St → Prop) (G : T
     (pyAccounts.spec [] [] StOK).Sat (fun S₁ x => pyAccounts.ResOK S₁ (some PySem.T.py.Value) x) G
       (Rules.allocFunc c name module fc) := by
   letI : Decode Run := ⟨PySem.interp Run⟩
-  letI : Refs Run (Modules Run) := modulesRefs (pyTags Run).value
   have hworld : ∀ (G : Typing) (w : World Run), (pyAccounts.spec [] [] StOK).World G w ↔
       RefsOK (σ := Run) G w.store ∧ RefsOK (σ := Run) G w.modules := fun G w =>
     Typing.allValid_append
@@ -343,20 +238,16 @@ private theorem allocFunc_sat {St : Type} (StOK : Typing → St → Prop) (G : T
     rcases hl with hl | hl
     · exact ((hworld G₂ w').mp hw').1 l hl
     · exact hc l hl
-  dsimp only [Rules.allocFunc, Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe,
-    MonadStateOf.get, Sem.instMonadStateOf, pure]
-  refine Spec.sat_update.mpr fun w hw => ⟨hw, ?_⟩
-  dsimp only
-  split
-  · rename_i r hr
-    have hv := valid_of_cell? (pyTags Run).value ((hworld G w).mp hw).2 hr
-    refine Spec.sat_vis.mpr ⟨hv, fun G₂ he _ _ => ?_⟩
-    simp only [Sem.bind]
-    split <;> exact halloc G₂ _ (RefsOK.mono he hc)
-  · exact halloc G _ hc
+  have hm := (runTotalFree_ok (rs := []) (ps := []) (S := St) "a function's __module__"
+    (Rules.moduleName (σ := Run) module) (pyTags Run) (pyCertLaws [] [] StOK) (fun _ _ => True)
+    (fun _ _ => trivial) #[] (fun s => handlesOK_nil s)).1 G
+  dsimp only [Rules.allocFunc]
+  exact Spec.sat_bind.mpr (Spec.Sat.mono (fun G₂ m h => halloc G₂ m (RefsOK.mono h.1 hc))
+    (Spec.Sat.ext Typing.Extends.refl (fun _ _ _ => Typing.Extends.trans) hm))
 
-/-- **`allocFunc` stays within every effect but `pure`**: it reads the module's `__name__` cell and
-allocates a new function object, which changes no object of the world before it. -/
+/-- **`allocFunc` stays within every effect but `pure`**: it reads the module's `__name__` global,
+whose read is within `reads`, and allocates a new function object, which changes no object of the
+world before it. -/
 private theorem allocFunc_within {σ : Type} [Store σ] (e : Level) (hne : e ≠ .pure) (s : Start)
     (N : Cells) (c : FuncCode σ) (name module : String) (fc : Option (Array Value)) :
     letI : Decode σ := ⟨PySem.interp σ⟩
@@ -366,27 +257,24 @@ private theorem allocFunc_within {σ : Type} [Store σ] (e : Level) (hne : e ≠
       (Rules.allocFunc (σ := σ) (ε := BEff σ []) (E := Out (PySem.interp σ) [] Empty) c name
         module fc) := by
   letI : Decode σ := ⟨PySem.interp σ⟩
-  dsimp only [Rules.allocFunc, Rules.moduleName, bind, Sem.bind, Sem.bindAfter, getThe,
-    MonadStateOf.get, Sem.instMonadStateOf, pure]
-  refine ⟨fun _ w => .inr (Same.refl s w), fun h => absurd h hne, Frozen.refl, fun w => ?_⟩
-  rw [Strata.Dyn.Exec.Effects.Within.after_eq]
-  dsimp only
-  split
-  · refine ⟨fun h => absurd h hne, fun v => ?_⟩
-    dsimp only [Sem.bind]
-    split
-    all_goals
-      simp only [modifyGetThe_eq]
-      exact ⟨fun _ w => .inr (same_allocObj s _ w),
-        fun _ _ _ h => ⟨immEq_allocObj _ h, congrArg (fun n => Sem.ret (Value.obj n)) h.1⟩,
-        fun w => frozen_allocObj _ w, fun _ => trivial⟩
-  · simp only [modifyGetThe_eq]
-    exact ⟨fun _ w => .inr (same_allocObj s _ w),
-      fun _ _ _ h => ⟨immEq_allocObj _ h, congrArg (fun n => Sem.ret (Value.obj n)) h.1⟩,
-      fun w => frozen_allocObj _ w, fun _ => trivial⟩
+  have hle : Level.le .reads e := by cases e <;> first | exact absurd rfl hne | decide
+  have hfree : StartFree @(Rules.moduleName (σ := σ) module).1 :=
+    (Rules.moduleName (σ := σ) module).2.2 rfl
+  unfold StartFree at hfree
+  dsimp only [Rules.allocFunc, runTotalFree]
+  rw [@hfree (BEff σ []) (Out (Dec σ) [] Empty) (bInst [] (pyTags σ)) #[] ⟨0⟩ s]
+  refine Strata.Dyn.Exec.Effects.Within.bind (mid := fun _ _ => True) (fun _ _ _ => ?_) _
+    (((Rules.moduleName (σ := σ) module).2.1 [] [] Empty (pyTags σ) (pySpec (σ := σ) [] [] Empty)
+      (pySpec_laws (pyTags σ)) s #[] (handlesOK_nil s) e hle (fun _ _ => True) (fun _ _ => True)
+      pure _ (fun _ => ⟨fun _ => Spec.sat_ret.mpr trivial, fun _ => trivial⟩)
+      (fun _ => ⟨fun _ => Spec.sat_fault, fun _ => trivial⟩)).2 N)
+  simp only [modifyGetThe_eq]
+  exact ⟨fun _ w => .inr (same_allocObj s _ w),
+    fun _ _ _ h => ⟨immEq_allocObj _ h, congrArg (fun n => Sem.ret (Value.obj n)) h.1⟩,
+    fun w => frozen_allocObj _ w, fun _ => trivial⟩
 
 /-- **`mkClosure` satisfies the machine's spec at Python's accounts**, for every state validity:
-it binds valid cells into a valid code pointer, reads the module's `__name__` cell, and allocates a
+it binds valid cells into a valid code pointer, reads the module's `__name__` global, and allocates a
 function object with that code, so the store stays valid. -/
 theorem mkClosure_implOK (targs : Vector Ty PySem.impl.py.mkClosure.typeArgc)
     (StOK : Typing → PySem.impl.py.mkClosure.St Run targs → Prop) :
@@ -547,8 +435,6 @@ StrataPython.Dyn.Sem.Prim.funcSetName
 StrataPython.Dyn.Sem.Prim.gatedClass
 StrataPython.Dyn.Sem.Prim.gatedView
 StrataPython.Dyn.Sem.Prim.generatedOf?
-StrataPython.Dyn.Sem.Prim.globalGet
-StrataPython.Dyn.Sem.Prim.globalGetT
 StrataPython.Dyn.Sem.Prim.handledGet
 StrataPython.Dyn.Sem.Prim.hashValue
 StrataPython.Dyn.Sem.Prim.immHash
@@ -565,6 +451,10 @@ StrataPython.Dyn.Sem.Prim.modifyObj
 StrataPython.Dyn.Sem.Prim.modifyOwnPayload
 StrataPython.Dyn.Sem.Prim.modifyPayload
 StrataPython.Dyn.Sem.Prim.moduleAdd
+StrataPython.Dyn.Sem.Prim.moduleAddEntry
+StrataPython.Dyn.Sem.Prim.moduleDict
+StrataPython.Dyn.Sem.Prim.moduleDictId?
+StrataPython.Dyn.Sem.Prim.moduleGlobal
 StrataPython.Dyn.Sem.Prim.modulesGet
 StrataPython.Dyn.Sem.Prim.mroEntry?
 StrataPython.Dyn.Sem.Prim.mutSet
@@ -648,7 +538,6 @@ StrataPython.Dyn.Sem.PyFn
 StrataPython.Dyn.Sem.PyLang.call
 StrataPython.Dyn.Sem.PyLang.guard
 StrataPython.Dyn.Sem.PyLang.handled
-StrataPython.Dyn.Sem.PyLang.heap
 StrataPython.Dyn.Sem.PyLang.modules
 StrataPython.Dyn.Sem.PyLang.out
 StrataPython.Dyn.Sem.PyLang.store
@@ -676,7 +565,6 @@ StrataPython.Dyn.Sem.PyM.segIdxLoop._f
 StrataPython.Dyn.Sem.PyM.throw'
 StrataPython.Dyn.Sem.PyM.tryCatch'
 StrataPython.Dyn.Sem.Rules.allocFunc
-StrataPython.Dyn.Sem.Rules.globalCell
 StrataPython.Dyn.Sem.Rules.mkClosure
 StrataPython.Dyn.Sem.Rules.mkClosureWithDefaults
 StrataPython.Dyn.Sem.Rules.moduleName
@@ -725,11 +613,11 @@ StrataPython.Dyn.Sem.writesRecord
   (below := [PyLang, World, Strata.Dyn.Exec.Sem, Depth, PyM])
 
 /-! The run's model table (`Modules.models`) is the one its start makes (`modelStart`): no
-operation makes a module table other than through `Modules.withCell` and `Modules.addNew`, which
-keep it (`Modules.withCell_models`, `Modules.addNew_models`). The walk is trusted, as above. -/
+operation makes a module table other than through `Modules.addNew`, which keeps it
+(`Modules.addNew_models`). The walk is trusted, as above. -/
 #py_part_writers PySem (lang := PyLang)
   (forbidden := [Modules.mk])
-  (trusted := [Modules.withCell, Modules.addNew])
+  (trusted := [Modules.addNew])
 
 /-! No Python rule blocks or fails: a case the rules don't model stops with a gap, and a Python rule
 never stops with `Fault.blocked` (which `assume` gives) or `Fault.failure`, so that a verifier never
@@ -743,11 +631,10 @@ entry in the table, not the helper, so that no Python rule can call the helper. 
   (trusted := [StrataPython.Dyn.Sem.PySem.impl.base.unreachable])
 
 
-/-! Every rule but three runs a definition that is generic in its monad, at `PyM`, with the record's
-instances alone, which the walks above check.  `globalCell`, `mkClosure` and
-`mkClosureWithDefaults` work on the machine's cells and closures, which the record doesn't hand
-out. -/
-#py_rule_shapes Py (exceptions := [py.globalCell, py.mkClosure, py.mkClosureWithDefaults])
+/-! Every rule but two runs a definition that is generic in its monad, at `PyM`, with the record's
+instances alone, which the walks above check.  `mkClosure` and `mkClosureWithDefaults` work on the
+machine's cells and closures, which the record doesn't hand out. -/
+#py_rule_shapes Py (exceptions := [py.mkClosure, py.mkClosureWithDefaults])
 
 #py_rule_theorems PySem for Py (effects := pyDeclaredEffect) (tags := pyTags)
   (accounts := pyAccounts)

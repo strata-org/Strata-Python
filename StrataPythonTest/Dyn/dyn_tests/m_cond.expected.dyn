@@ -5,12 +5,13 @@ module m_cond {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("m_cond")
       %str.0 : py.Value = py.strLit("m_cond")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("m_cond", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("m_cond", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %a.0 : py.Value = py.loadGlobal("m_cond", "a") ^propagate.0()
       %cond.0 : base.Bool = py.truthy(%a.0) ^propagate.0()
       branch(%cond.0) ^and.0() ^else.0()
@@ -20,8 +21,8 @@ module m_cond {
       branch(%cond.1) ^then.0() ^else.0()
     then.0():
       %int.0 : py.Value = py.intLit(1)
-      %r.cell.0 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.2 : base.Unit = base.refSet[py.Value](%r.cell.0, %int.0)
+      %str.3 : py.Value = py.strLit("r")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %int.0) ^propagate.0()
       jump ^join.0()
     else.0():
       jump ^join.0()
@@ -35,8 +36,8 @@ module m_cond {
       branch(%cond.3) ^then.1() ^else.1()
     then.1():
       %int.1 : py.Value = py.intLit(2)
-      %r.cell.1 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.3 : base.Unit = base.refSet[py.Value](%r.cell.1, %int.1)
+      %str.4 : py.Value = py.strLit("r")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %int.1) ^propagate.0()
       jump ^join.1()
     else.1():
       jump ^join.1()
@@ -46,8 +47,8 @@ module m_cond {
       branch(%cond.4) ^else.2() ^then.2()
     then.2():
       %int.2 : py.Value = py.intLit(3)
-      %r.cell.2 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.4 : base.Unit = base.refSet[py.Value](%r.cell.2, %int.2)
+      %str.5 : py.Value = py.strLit("r")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %int.2) ^propagate.0()
       jump ^join.2()
     else.2():
       jump ^join.2()
@@ -60,13 +61,13 @@ module m_cond {
       %cond.6 : base.Bool = py.truthy(%b.2) ^propagate.0()
       branch(%cond.6) ^then.3() ^or.1()
     or.1():
-      %c.4 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %cond.7 : base.Bool = py.truthy(%c.4) ^propagate.0()
+      %c.9 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %cond.7 : base.Bool = py.truthy(%c.9) ^propagate.0()
       branch(%cond.7) ^then.3() ^else.3()
     then.3():
       %int.3 : py.Value = py.intLit(4)
-      %r.cell.3 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.5 : base.Unit = base.refSet[py.Value](%r.cell.3, %int.3)
+      %str.6 : py.Value = py.strLit("r")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %int.3) ^propagate.0()
       jump ^join.3()
     else.3():
       jump ^join.3()
@@ -79,13 +80,13 @@ module m_cond {
       %cond.9 : base.Bool = py.truthy(%a.4) ^propagate.0()
       branch(%cond.9) ^then.4() ^else.4()
     else.5():
-      %c.6 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %cond.10 : base.Bool = py.truthy(%c.6) ^propagate.0()
+      %c.12 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %cond.10 : base.Bool = py.truthy(%c.12) ^propagate.0()
       branch(%cond.10) ^then.4() ^else.4()
     then.4():
       %int.4 : py.Value = py.intLit(5)
-      %r.cell.4 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.6 : base.Unit = base.refSet[py.Value](%r.cell.4, %int.4)
+      %str.7 : py.Value = py.strLit("r")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.7, %int.4) ^propagate.0()
       jump ^join.4()
     else.4():
       jump ^join.4()
@@ -96,14 +97,14 @@ module m_cond {
       %cond.11 : base.Bool = py.truthy(%lt.0) ^propagate.0()
       branch(%cond.11) ^cmp.0() ^else.6()
     cmp.0():
-      %c.8 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %lt.1 : py.Value = py.lt(%b.4, %c.8) ^propagate.0()
+      %c.15 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %lt.1 : py.Value = py.lt(%b.4, %c.15) ^propagate.0()
       %cond.12 : base.Bool = py.truthy(%lt.1) ^propagate.0()
       branch(%cond.12) ^then.6() ^else.6()
     then.6():
       %int.5 : py.Value = py.intLit(6)
-      %r.cell.5 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.7 : base.Unit = base.refSet[py.Value](%r.cell.5, %int.5)
+      %str.8 : py.Value = py.strLit("r")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.8, %int.5) ^propagate.0()
       jump ^join.5()
     else.6():
       jump ^join.5()
@@ -114,19 +115,19 @@ module m_cond {
       %cond.13 : base.Bool = py.truthy(%lt.2) ^propagate.0()
       branch(%cond.13) ^cmp.1() ^else.7()
     cmp.1():
-      %c.10 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %lt.3 : py.Value = py.lt(%b.5, %c.10) ^propagate.0()
+      %c.18 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %lt.3 : py.Value = py.lt(%b.5, %c.18) ^propagate.0()
       %cond.14 : base.Bool = py.truthy(%lt.3) ^propagate.0()
       branch(%cond.14) ^cmp.2() ^else.7()
     cmp.2():
       %d.0 : py.Value = py.loadGlobal("m_cond", "d") ^propagate.0()
-      %lt.4 : py.Value = py.lt(%c.10, %d.0) ^propagate.0()
+      %lt.4 : py.Value = py.lt(%c.18, %d.0) ^propagate.0()
       %cond.15 : base.Bool = py.truthy(%lt.4) ^propagate.0()
       branch(%cond.15) ^then.7() ^else.7()
     then.7():
       %int.6 : py.Value = py.intLit(7)
-      %r.cell.6 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.8 : base.Unit = base.refSet[py.Value](%r.cell.6, %int.6)
+      %str.9 : py.Value = py.strLit("r")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.9, %int.6) ^propagate.0()
       jump ^join.6()
     else.7():
       jump ^join.6()
@@ -140,8 +141,8 @@ module m_cond {
       branch(%cond.17) ^else.8() ^then.8()
     then.8():
       %int.7 : py.Value = py.intLit(8)
-      %r.cell.7 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.9 : base.Unit = base.refSet[py.Value](%r.cell.7, %int.7)
+      %str.10 : py.Value = py.strLit("r")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.10, %int.7) ^propagate.0()
       jump ^join.7()
     else.8():
       jump ^join.7()
@@ -152,14 +153,14 @@ module m_cond {
       %cond.18 : base.Bool = py.truthy(%lt.5) ^propagate.0()
       branch(%cond.18) ^cmp.3() ^then.9()
     cmp.3():
-      %c.13 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %lt.6 : py.Value = py.lt(%b.7, %c.13) ^propagate.0()
+      %c.23 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %lt.6 : py.Value = py.lt(%b.7, %c.23) ^propagate.0()
       %cond.19 : base.Bool = py.truthy(%lt.6) ^propagate.0()
       branch(%cond.19) ^else.9() ^then.9()
     then.9():
       %int.8 : py.Value = py.intLit(9)
-      %r.cell.8 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.10 : base.Unit = base.refSet[py.Value](%r.cell.8, %int.8)
+      %str.11 : py.Value = py.strLit("r")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.11, %int.8) ^propagate.0()
       jump ^join.8()
     else.9():
       jump ^join.8()
@@ -176,8 +177,8 @@ module m_cond {
       %cond.22 : base.Bool = py.truthy(%a.9) ^propagate.0()
       branch(%cond.22) ^then.10() ^else.10()
     else.12():
-      %c.15 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %cond.23 : base.Bool = py.truthy(%c.15) ^propagate.0()
+      %c.26 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %cond.23 : base.Bool = py.truthy(%c.26) ^propagate.0()
       branch(%cond.23) ^then.10() ^else.10()
     else.11():
       %e.0 : py.Value = py.loadGlobal("m_cond", "e") ^propagate.0()
@@ -185,8 +186,8 @@ module m_cond {
       branch(%cond.24) ^then.10() ^else.10()
     then.10():
       %int.9 : py.Value = py.intLit(10)
-      %r.cell.9 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.11 : base.Unit = base.refSet[py.Value](%r.cell.9, %int.9)
+      %str.12 : py.Value = py.strLit("r")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.12, %int.9) ^propagate.0()
       jump ^join.9()
     else.10():
       jump ^join.9()
@@ -202,8 +203,8 @@ module m_cond {
       branch(%cond.26) ^normal.0() ^body.0()
     body.0():
       %int.10 : py.Value = py.intLit(11)
-      %r.cell.10 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.12 : base.Unit = base.refSet[py.Value](%r.cell.10, %int.10)
+      %str.13 : py.Value = py.strLit("r")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.13, %int.10) ^raised.0()
       jump ^head.0()
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
@@ -231,8 +232,8 @@ module m_cond {
       branch(%cond.28) ^body.1() ^normal.1()
     body.1():
       %int.11 : py.Value = py.intLit(12)
-      %r.cell.11 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.13 : base.Unit = base.refSet[py.Value](%r.cell.11, %int.11)
+      %str.14 : py.Value = py.strLit("r")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.14, %int.11) ^raised.1()
       jump ^head.1()
     normal.1():
       %comp.3 : py.Completion = py.completionNormal
@@ -250,8 +251,8 @@ module m_cond {
       unreachable
     else.13():
       %int.12 : py.Value = py.intLit(13)
-      %r.cell.12 : base.Ref(py.Value) = py.globalCell("m_cond", "r")
-      %set.14 : base.Unit = base.refSet[py.Value](%r.cell.12, %int.12)
+      %str.15 : py.Value = py.strLit("r")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.15, %int.12) ^propagate.0()
       jump ^exit.1()
     exit.1():
       %a.12 : py.Value = py.loadGlobal("m_cond", "a") ^propagate.0()
@@ -264,17 +265,17 @@ module m_cond {
       %cond.30 : base.Bool = py.truthy(%bool.0) ^propagate.0()
       branch(%cond.30) ^join.10(%bool.0) ^or.3()
     or.3():
-      %c.20 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      jump ^join.10(%c.20)
+      %c.35 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      jump ^join.10(%c.35)
     join.10(%bool.1 : py.Value):
-      %v.cell.0 : base.Ref(py.Value) = py.globalCell("m_cond", "v")
-      %set.15 : base.Unit = base.refSet[py.Value](%v.cell.0, %bool.1)
+      %str.16 : py.Value = py.strLit("v")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.16, %bool.1) ^propagate.0()
       %b.12 : py.Value = py.loadGlobal("m_cond", "b") ^propagate.0()
       %cond.31 : base.Bool = py.truthy(%b.12) ^propagate.0()
       branch(%cond.31) ^and.5() ^else.14()
     and.5():
-      %c.21 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      %cond.32 : base.Bool = py.truthy(%c.21) ^propagate.0()
+      %c.37 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      %cond.32 : base.Bool = py.truthy(%c.37) ^propagate.0()
       branch(%cond.32) ^then.13() ^else.14()
     then.13():
       %a.13 : py.Value = py.loadGlobal("m_cond", "a") ^propagate.0()
@@ -283,8 +284,8 @@ module m_cond {
       %b.13 : py.Value = py.loadGlobal("m_cond", "b") ^propagate.0()
       jump ^join.12(%b.13)
     join.12(%ifexp.0 : py.Value):
-      %w.cell.0 : base.Ref(py.Value) = py.globalCell("m_cond", "w")
-      %set.16 : base.Unit = base.refSet[py.Value](%w.cell.0, %ifexp.0)
+      %str.17 : py.Value = py.strLit("w")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.17, %ifexp.0) ^propagate.0()
       %a.14 : py.Value = py.loadGlobal("m_cond", "a") ^propagate.0()
       %cond.33 : base.Bool = py.truthy(%a.14) ^propagate.0()
       branch(%cond.33) ^join.13(%a.14) ^or.4()
@@ -293,11 +294,11 @@ module m_cond {
       %cond.34 : base.Bool = py.truthy(%b.14) ^propagate.0()
       branch(%cond.34) ^join.13(%b.14) ^or.5()
     or.5():
-      %c.22 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
-      jump ^join.13(%c.22)
+      %c.39 : py.Value = py.loadGlobal("m_cond", "c") ^propagate.0()
+      jump ^join.13(%c.39)
     join.13(%bool.2 : py.Value):
-      %u.cell.0 : base.Ref(py.Value) = py.globalCell("m_cond", "u")
-      %set.17 : base.Unit = base.refSet[py.Value](%u.cell.0, %bool.2)
+      %str.18 : py.Value = py.strLit("u")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.18, %bool.2) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

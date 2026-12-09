@@ -280,7 +280,8 @@ abbrev IterState := IterStateG Value
 inductive ModuleKind (V : Type) where
   /-- The `builtins` module: its attributes are the entries of the `builtins` dict. -/
   | builtins
-  /-- A translated program's module: its attributes are its global cells. -/
+  /-- A translated program's module: its attributes are the entries of its namespace dict, which the
+  module table holds. -/
   | translated
   /-- A module that a piece's body made (`importHook`): the attributes that the body gave it. -/
   | made (attrs : Array (String × V))

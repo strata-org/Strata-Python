@@ -638,6 +638,7 @@ def moduleBody (t : Table) (m : ModelInput) : Except String {fn : Func Py.env In
   let module := toString m.module
   (buildFuncTyped (qualified module ["<module>"]) #[] {} fun _ => do
     Emit.startBody
+    recordModuleDict module
     let _ ← writeGlobal module "__name__" (← strLit module)
     for sig in m.sigs do
       match sig with
@@ -650,7 +651,7 @@ def moduleBody (t : Table) (m : ModelInput) : Except String {fn : Func Py.env In
           #[← emitConst (nm "m") (.str "builtins"), ← emitConst (nm "n") (.str "__build_class__")]
         let clo ← funcValue (qualified module [d.name, "<body>"]) "<body>" module
         let bases ← d.bases.mapM fun b => do match t.classOf? b with
-          | some bc' => readCell (← globalCell bc'.module bc'.path[0]!) (nm b.name)
+          | some bc' => globalItem bc'.module bc'.path[0]!
           | none => emitFailing (nm b.name) Py.qualifiedRef.ref #[← emitConst (nm "m") (.str (toString b.pythonModule)), ← emitConst (nm "n") (.str b.name)]
         let tup ← emitTotal (nm "tuple") Py.mkTuple.ref (#[clo, ← strLit c.decl.name] ++ bases)
         let kw ← emitTotal (nm "kwargs") Py.mkKwargs.ref #[]

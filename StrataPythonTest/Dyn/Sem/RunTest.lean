@@ -107,9 +107,10 @@ def cpythonCLimit : Nat := 9995
 #eval run "module m {
   func @m.main() -> py.Value {
     entry.0():
-      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"x\")
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"x\")
       %i.0 : py.Value = py.intLit(3)
-      %s.0 : base.Unit = base.refSet[py.Value](%c.0, %i.0)
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %i.0) ^err.0()
       %v.0 : py.Value = py.loadGlobal(\"m\", \"x\") ^err.0()
       ret(%v.0)
     err.0(%e.0 : py.Value):
@@ -147,11 +148,46 @@ def mainTotal (body : String) : String := s!"module m \{
 #guard_msgs in
 #eval run (main "      %v.0 : py.Value = py.loadGlobal(\"m\", \"None\") ^err.0()")
 
--- A global cell that holds `undef` falls back to `builtins`, as after `del`.
+-- A deleted global falls back to `builtins`.
 /-- info: print -/
 #guard_msgs in
-#eval run (main "      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"print\")
+#eval run (main "      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"print\")
+      %i.0 : py.Value = py.intLit(1)
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %i.0) ^err.0()
+      %x.0 : base.Unit = py.delItem(%d.0, %k.0) ^err.0()
       %v.0 : py.Value = py.loadGlobal(\"m\", \"print\") ^err.0()")
+
+-- An entry that holds `undef` reads as absent, so the load falls back to `builtins`. (The
+-- translator never stores `undef`.)
+/-- info: print -/
+#guard_msgs in
+#eval run (main "      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"print\")
+      %u.0 : py.Value = py.undef(\"print\")
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %u.0) ^err.0()
+      %v.0 : py.Value = py.loadGlobal(\"m\", \"print\") ^err.0()")
+
+-- A key of the module's dict that is not an exact str: a global's read stops with a gap, since
+-- the read refuses a dict that holds or has held such a key.
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "a global of the module m, whose dict holds or has held a key that is not an exact str" -/
+#guard_msgs in
+#eval run (main "      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.intLit(1)
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %k.0) ^err.0()
+      %v.0 : py.Value = py.loadGlobal(\"m\", \"x\") ^err.0()")
+
+-- The same dict at each `py.moduleDict` of one module.
+/-- info: True -/
+#guard_msgs in
+#eval run (mainTotal "      %d.0 : py.Value = py.moduleDict(\"m\")
+      %d.1 : py.Value = py.moduleDict(\"m\")
+      %v.0 : py.Value = py.is(%d.0, %d.1)")
+
+-- The builtins module's dict is not modelled.
+/-- info: fault: Strata.Dyn.Exec.Fault.gap "the namespace dict of the module builtins is not modelled yet" -/
+#guard_msgs in
+#eval run (mainTotal "      %v.0 : py.Value = py.moduleDict(\"builtins\")")
 
 -- An unbound name raises `NameError`, with no exception being handled.
 /-- info: exception NameError("name 'nope' is not defined",), context None, traceback <traceback>, fields [(name, 'nope')] -/
@@ -1780,8 +1816,8 @@ def mainTotal (body : String) : String := s!"module m \{
   }
 }"
 
--- After `__name__ = "renamed"`, a new function's `__module__` is `'renamed'`; after `del __name__`
--- (the cell unassigned), it is `None`, as in CPython.
+-- After `__name__ = "renamed"`, a new function's `__module__` is `'renamed'`; after `del __name__`,
+-- it is `None`, as in CPython.
 /-- info: function f of 'renamed' -/
 #guard_msgs in
 #eval run "module m {
@@ -1792,11 +1828,14 @@ def mainTotal (body : String) : String := s!"module m \{
   }
   func @m.main() -> py.Value {
     entry.0():
-      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"__name__\")
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"__name__\")
       %n.0 : py.Value = py.strLit(\"renamed\")
-      %s.0 : base.Unit = base.refSet[py.Value](%c.0, %n.0)
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %n.0) ^err.0()
       %v.0 : py.Value = py.mkClosure[[]](@m.f, \"f\", \"m\")
       ret(%v.0)
+    err.0(%e.0 : py.Value):
+      ret(%e.0)
   }
 }"
 
@@ -1810,11 +1849,15 @@ def mainTotal (body : String) : String := s!"module m \{
   }
   func @m.main() -> py.Value {
     entry.0():
-      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"__name__\")
-      %u.0 : py.Value = py.undef(\"__name__\")
-      %s.0 : base.Unit = base.refSet[py.Value](%c.0, %u.0)
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"__name__\")
+      %n.0 : py.Value = py.strLit(\"m\")
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %n.0) ^err.0()
+      %x.0 : base.Unit = py.delItem(%d.0, %k.0) ^err.0()
       %v.0 : py.Value = py.mkClosure[[]](@m.f, \"f\", \"m\")
       ret(%v.0)
+    err.0(%e.0 : py.Value):
+      ret(%e.0)
   }
 }"
 
@@ -1823,11 +1866,15 @@ def fnsModule : String := "module m {
   func @m.body() -> base.Except(py.Value, py.Value) {
     entry.0():
       %i.0 : py.Value = py.intLit(1)
-      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"x\")
-      %s.0 : base.Unit = base.refSet[py.Value](%c.0, %i.0)
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"x\")
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %i.0) ^err.0()
       %n.0 : py.Value = py.noneLit
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
       ret(%r.0)
+    err.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
   }
   func @m.get() -> base.Except(py.Value, py.Value) {
     entry.0():
@@ -1975,11 +2022,15 @@ ok
   func @m.body() -> base.Except(py.Value, py.Value) \{
     entry.0():
       %s.0 : py.Value = py.intLit({String.ofList (List.replicate 5000 '9')})
-      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"x\")
-      %u.0 : base.Unit = base.refSet[py.Value](%c.0, %s.0)
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %k.0 : py.Value = py.strLit(\"x\")
+      %u.0 : base.Unit = py.setItem(%d.0, %k.0, %s.0) ^err.0()
       %n.0 : py.Value = py.noneLit
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
       ret(%r.0)
+    err.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
   }
   func @m.get() -> base.Except(py.Value, py.Value) \{
     entry.0():

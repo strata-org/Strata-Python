@@ -13,10 +13,9 @@ set_option autoImplicit false
 /-!
 # Where the parts of the world hold refs
 
-Properties of the `Refs` instances of `Monad.lean`, for the store and the module table: a new
-object that a rule makes (`refsOK_alloc_lift`), an update of an object that adds no ref
-(`refsOK_update`), the code of a function object (`refsOK_code`), and the global cells of a
-module table (`valid_of_cell?`, `refsOK_withCell`) keep the refs valid or are valid.
+Properties of the `Refs` instances of `Monad.lean`, for the store: a new object that a rule makes
+(`refsOK_alloc_lift`), an update of an object that adds no ref (`refsOK_update`), and the code of a
+function object (`refsOK_code`) keep the refs valid or are valid.
 
 The inputs of a region handle take exactly their number of values: `noValues_eq_some`,
 `oneValue_eq_some` and `twoValues_eq_some`.
@@ -93,37 +92,6 @@ theorem refsOK_code {G : Typing} {st : ObjStore σ} {id : ObjId} {f : FuncObj σ
   change l ∈ Refs.refs (σ := σ) o.payload
   rw [hp]
   exact hl
-
-/-- The refs of a module table are its global cells, each at the tag of `Value`. -/
-theorem mem_modulesRefs [Decode σ] (tg : TagOf σ Value) (m : Modules σ) (l : Loc) :
-    l ∈ @Refs.refs σ _ _ (modulesRefs tg) m ↔
-      ∃ (k n : String) (r : Ref σ Value), m.cell? k n = some r ∧ l = .cell r.loc tg.tag := by
-  change l ∈ m.map.toList.flatMap (fun e => e.2.cells.toList.map fun c => Loc.cell c.2.loc tg.tag) ↔ _
-  simp only [List.mem_flatMap, List.mem_map, Modules.cell?, Option.bind_eq_some_iff]
-  constructor
-  · rintro ⟨⟨k, e⟩, he, ⟨n, r⟩, hr, rfl⟩
-    exact ⟨k, n, r, ⟨e, Std.TreeMap.mem_toList_iff_getElem?_eq_some.mp he,
-      Std.TreeMap.mem_toList_iff_getElem?_eq_some.mp hr⟩, rfl⟩
-  · rintro ⟨k, n, r, ⟨e, he, hr⟩, rfl⟩
-    exact ⟨(k, e), Std.TreeMap.mem_toList_iff_getElem?_eq_some.mpr he, (n, r),
-      Std.TreeMap.mem_toList_iff_getElem?_eq_some.mpr hr, rfl⟩
-
-/-- A global cell of a module table whose refs are valid is valid, at the tag of `Value`. -/
-theorem valid_of_cell? [Decode σ] (tg : TagOf σ Value) {G : Typing} {m : Modules σ}
-    {module name : String} {r : Ref σ Value} (h : @RefsOK σ _ (Modules σ) (modulesRefs tg) G m)
-    (hr : m.cell? module name = some r) : G.Valid r.loc tg.tag :=
-  h (.cell r.loc tg.tag) ((mem_modulesRefs tg m _).mpr ⟨module, name, r, hr, rfl⟩)
-
-/-- A new global cell that is valid keeps a module table's refs valid. -/
-theorem refsOK_withCell [Decode σ] (tg : TagOf σ Value) {G : Typing} {m : Modules σ} (module name : String)
-    (obj : ObjId) {r : Ref σ Value} (h : @RefsOK σ _ (Modules σ) (modulesRefs tg) G m)
-    (hr : G.Valid r.loc tg.tag) :
-    @RefsOK σ _ (Modules σ) (modulesRefs tg) G (m.withCell module name obj r) := by
-  intro l hl
-  obtain ⟨k, n, r', hr', rfl⟩ := (mem_modulesRefs tg _ l).mp hl
-  rcases Modules.cell?_withCell _ _ _ _ _ k n r' hr' with h' | rfl
-  · exact h _ ((mem_modulesRefs tg m _).mpr ⟨k, n, r', h', rfl⟩)
-  · exact hr
 
 /-- A function on payloads that adds no closure adds no ref to an object. -/
 theorem keepsClosures_obj {f : ObjPayload σ → ObjPayload σ} (hf : KeepsClosures f) :

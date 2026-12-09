@@ -12,10 +12,8 @@ set_option autoImplicit false
 /-!
 # Properties of the world
 
-The module table: adding a cell keeps every entry and cell (`Modules.extends_withCell`), adds
-only the new cell (`Modules.cell?_withCell_eq`, `Modules.cell?_withCell_self`), and keeps two
-worlds that a `pure` operation can't tell apart so (`immEq_withCell`); adding a cell or a module
-keeps the model modules (`Modules.withCell_models`, `Modules.addNew_models`).  `Same` is a preorder
+The module table: a new entry keeps every entry (`Modules.extends_addNew`) and the model modules
+(`Modules.addNew_models`).  `Same` is a preorder
 (`Same.refl`, `Same.trans`), which makes Python's world a `WorldSpec` (`spec`).  A new object, or
 a change of an object made since the start, keeps `Same` and `ImmEq` (`same_allocObj`,
 `immEq_allocObj`, `same_updObj`, `immEq_updObj`).  `Frozen` is a preorder (`Frozen.refl`,
@@ -33,7 +31,7 @@ variable {σ : Type} [Store σ]
 
 /-- Every module table extends itself. -/
 theorem Modules.Extends.refl (m : Modules σ) : m.Extends m :=
-  fun _ e h => ⟨e, h, rfl, fun _ _ h => h⟩
+  fun _ _ h => h
 
 /-- A world is the same as itself: `Same` is reflexive, as a read-only update needs. -/
 theorem Same.refl (s : Start) (w : World σ) : Same s w w :=
@@ -41,10 +39,7 @@ theorem Same.refl (s : Start) (w : World σ) : Same s w w :=
 
 /-- Extending module tables is transitive. -/
 theorem Modules.Extends.trans {m₁ m₂ m₃ : Modules σ} (h₁ : m₁.Extends m₂) (h₂ : m₂.Extends m₃) :
-    m₁.Extends m₃ := fun k e he =>
-  let ⟨e₂, he₂, ho₂, hc₂⟩ := h₁ k e he
-  let ⟨e₃, he₃, ho₃, hc₃⟩ := h₂ k e₂ he₂
-  ⟨e₃, he₃, ho₃.trans ho₂, fun n r hr => hc₃ n r (hc₂ n r hr)⟩
+    m₁.Extends m₃ := fun k e he => h₂ k e (h₁ k e he)
 
 /-- `Same` is transitive: two updates that each keep the state an operation must leave alone keep
 it together. -/
@@ -79,173 +74,25 @@ def spec : Effects.WorldSpec (World σ) Start :=
     same_trans := fun _ _ _ _ => Same.trans, inCall := HasInCall.inCall,
     step := Frozen, step_refl := Frozen.refl }
 
-/-- Adding a cell keeps every entry and every cell of the table. -/
-theorem Modules.extends_withCell (m : Modules σ) (module name : String) (obj : ObjId)
-    (r : Ref σ Value) : m.Extends (m.withCell module name obj r) := by
-  intro k e he
-  unfold Modules.withCell
-  split
-  · rename_i e₀ h₀
-    by_cases hk : module = k
-    · subst hk
-      rw [h₀] at he
-      injection he with he
-      subst he
-      refine ⟨{ e₀ with cells := e₀.cells.insertIfNew name r }, ?_, rfl, fun n r' hn => ?_⟩
-      · simp
-      · simp only [Std.TreeMap.getElem?_insertIfNew, Std.LawfulEqCmp.compare_eq_iff_eq]
-        split
-        · rename_i hc
-          obtain ⟨rfl, hm⟩ := hc
-          exact absurd (Std.TreeMap.mem_iff_isSome_getElem?.mpr (by simp [hn])) hm
-        · exact hn
-    · exact ⟨e, by simp [Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk, he],
-        rfl, fun _ _ h => h⟩
-  · rename_i h₀
-    by_cases hk : module = k
-    · subst hk
-      rw [h₀] at he
-      cases he
-    · exact ⟨e, by simp [Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk, he],
-        rfl, fun _ _ h => h⟩
-
-/-- The cells of a table with a new cell are its old cells and the new one. -/
-theorem Modules.cell?_withCell (m : Modules σ) (module name : String) (obj : ObjId)
-    (r : Ref σ Value) (k n : String) (r' : Ref σ Value)
-    (h : (m.withCell module name obj r).cell? k n = some r') : m.cell? k n = some r' ∨ r' = r := by
-  unfold Modules.withCell at h
-  unfold Modules.cell?
-  split at h
-  · rename_i e₀ h₀
-    by_cases hk : module = k
-    · subst hk
-      simp only [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq,
-        ite_true, Option.bind_some, Std.TreeMap.getElem?_insertIfNew] at h
-      split at h
-      · cases h; exact .inr rfl
-      · exact .inl (by simp [h₀, h])
-    · simp only [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq,
-        hk, ite_false] at h
-      exact .inl h
-  · by_cases hk : module = k
-    · subst hk
-      simp only [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq,
-        ite_true, Option.bind_some] at h
-      split at h
-      · cases h; exact .inr rfl
-      · simp at h
-    · simp only [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq,
-        hk, ite_false] at h
-      exact .inl h
-
-/-- A table with a new cell for `name` of `module`, which it didn't hold, holds that cell. -/
-theorem Modules.cell?_withCell_self (m : Modules σ) (module name : String) (obj : ObjId)
-    (r : Ref σ Value) (h : m.cell? module name = none) :
-    (m.withCell module name obj r).cell? module name = some r := by
-  unfold Modules.withCell
-  split
-  · rename_i e h₀
-    simp only [Modules.cell?, h₀, Option.bind_some] at h
-    have hn : name ∉ e.cells := fun hm => by
-      rw [Std.TreeMap.mem_iff_isSome_getElem?, h] at hm
-      cases hm
-    simp only [Modules.cell?, Std.TreeMap.getElem?_insert_self, Option.bind_some,
-      Std.TreeMap.getElem?_insertIfNew, Std.compare_self, hn, not_false_eq_true, and_self,
-      ite_true]
-  · simp only [Modules.cell?, Std.TreeMap.getElem?_insert_self, Option.bind_some]
-
-/-- The cells of a table with a new cell: the new one for `name` of `module` if the table held
-none, and the old ones otherwise. -/
-theorem Modules.cell?_withCell_eq (m : Modules σ) (module name : String) (obj : ObjId)
-    (r : Ref σ Value) (k n : String) :
-    (m.withCell module name obj r).cell? k n =
-      if k = module ∧ n = name ∧ m.cell? module name = none then some r else m.cell? k n := by
-  unfold Modules.withCell
-  split
-  · rename_i e h₀
-    by_cases hk : k = module
-    · subst hk
-      simp only [Modules.cell?, Std.TreeMap.getElem?_insert_self, Option.bind_some, h₀,
-        Std.TreeMap.getElem?_insertIfNew, Std.LawfulEqCmp.compare_eq_iff_eq,
-        Std.TreeMap.mem_iff_isSome_getElem?, true_and]
-      by_cases hn : name = n
-      · subst hn; cases e.cells[name]? <;> simp
-      · simp [hn, Ne.symm hn]
-    · simp only [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq,
-        Ne.symm hk, hk, ite_false, false_and]
-  · rename_i h₀
-    by_cases hk : k = module
-    · subst hk
-      simp only [Modules.cell?, Std.TreeMap.getElem?_insert_self, Option.bind_some, h₀,
-        Option.bind_none, and_true, true_and, Std.TreeMap.getElem?_insert,
-        Std.LawfulEqCmp.compare_eq_iff_eq]
-      by_cases hn : name = n
-      · subst hn; simp
-      · simp [hn, Ne.symm hn]
-    · simp only [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq,
-        Ne.symm hk, hk, ite_false, false_and]
-
-/-- The module objects of a table with a new cell: `obj` for `module` if the table had no entry
-for it, and the old ones otherwise. -/
-theorem Modules.obj?_withCell (m : Modules σ) (module name : String) (obj : ObjId)
-    (r : Ref σ Value) (k : String) :
-    ((m.withCell module name obj r).map[k]?).map (ModuleEntry.obj (σ := σ)) =
-      if k = module then some (((m.map[module]?).map (ModuleEntry.obj (σ := σ))).getD obj)
-      else (m.map[k]?).map (ModuleEntry.obj (σ := σ)) := by
-  unfold Modules.withCell
-  by_cases hk : k = module
-  · subst hk
-    split <;> rename_i h₀ <;> simp [h₀]
-  · split <;> simp [Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk, Ne.symm hk]
-
-/-- A new module entry keeps every entry and every cell of the table. -/
-theorem Modules.extends_addNew (m : Modules σ) (name : String) (obj : ObjId) :
-    m.Extends (m.addNew name obj) := by
+/-- A new module entry keeps every entry of the table. -/
+theorem Modules.extends_addNew (m : Modules σ) (name : String) (obj : ObjId) (dict : Option ObjId) :
+    m.Extends (m.addNew name obj dict) := by
   intro k e he
   unfold Modules.addNew
   split
-  · exact ⟨e, he, rfl, fun _ _ h => h⟩
+  · exact he
   · rename_i h₀
     by_cases hk : name = k
     · subst hk
       simp only [Option.isSome_iff_ne_none, ne_eq, Decidable.not_not] at h₀
       rw [h₀] at he
       cases he
-    · exact ⟨e, by simp [Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk, he],
-        rfl, fun _ _ h => h⟩
-
-/-- A new module entry adds no cell. -/
-theorem Modules.cell?_addNew (m : Modules σ) (name : String) (obj : ObjId) (k n : String)
-    (r : Ref σ Value) (h : (m.addNew name obj).cell? k n = some r) : m.cell? k n = some r := by
-  unfold Modules.addNew at h
-  split at h
-  · exact h
-  · by_cases hk : name = k
-    · subst hk
-      simp [Modules.cell?] at h
-    · simpa [Modules.cell?, Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk]
-        using h
-
-/-- A new global cell keeps the model modules. -/
-theorem Modules.withCell_models (m : Modules σ) (module name : String) (obj : ObjId)
-    (r : Ref σ Value) : (m.withCell module name obj r).models = m.models := by
-  unfold Modules.withCell; split <;> rfl
+    · simp [Std.TreeMap.getElem?_insert, Std.LawfulEqCmp.compare_eq_iff_eq, hk, he]
 
 /-- A new module keeps the model modules. -/
-theorem Modules.addNew_models (m : Modules σ) (name : String) (obj : ObjId) :
-    (m.addNew name obj).models = m.models := by
+theorem Modules.addNew_models (m : Modules σ) (name : String) (obj : ObjId) (dict : Option ObjId) :
+    (m.addNew name obj dict).models = m.models := by
   unfold Modules.addNew; split <;> rfl
-
-/-- Adding the same cell to two module tables with the same lookups gives tables with the same
-lookups. -/
-theorem immEq_withCell {s : Start} {w₁ w₂ : World σ} (h : ImmEq s w₁ w₂) (module name : String)
-    (obj : ObjId) (r : Ref σ Value) :
-    ImmEq s { w₁ with modules := w₁.modules.withCell module name obj r }
-      { w₂ with modules := w₂.modules.withCell module name obj r } := by
-  obtain ⟨hs, hn, ho, hm, hc⟩ := h
-  refine ⟨hs, hn, ho, fun k => ?_, fun k n => ?_⟩
-  · simp only [Modules.obj?_withCell, hm]
-  · simp only [Modules.cell?_withCell_eq, hc]
 
 /-! ## How the parts of the world change -/
 
@@ -263,9 +110,9 @@ theorem same_allocObj (s : Start) (o : Obj σ) (w : World σ) : Same s w (w.allo
 /-- Two worlds that a `pure` operation can't tell apart stay so after the same allocation. -/
 theorem immEq_allocObj {s : Start} (o : Obj σ) {w₁ w₂ : World σ} (h : ImmEq s w₁ w₂) :
     ImmEq s (w₁.allocObj o) (w₂.allocObj o) := by
-  obtain ⟨hs, hn, ho, hm, hc⟩ := h
+  obtain ⟨hs, hn, ho, hm⟩ := h
   refine ⟨by simp [World.allocObj, ObjStore.size_alloc, hs], fun id hid => ?_, fun id hid => ?_,
-    hm, hc⟩
+    hm⟩
   · simp only [World.allocObj, ObjStore.get?_alloc, hs, hn id hid]
   · simp only [World.allocObj, ObjStore.get?_alloc, hs]
     split
@@ -285,9 +132,9 @@ theorem same_updObj {s : Start} {id : ObjId} (hid : s.storeSize ≤ id) (f : Obj
 object made since the start. -/
 theorem immEq_updObj {s : Start} {id : ObjId} (hid : s.storeSize ≤ id) (f : Obj σ → Obj σ)
     {w₁ w₂ : World σ} (h : ImmEq s w₁ w₂) : ImmEq s (w₁.updObj id f) (w₂.updObj id f) := by
-  obtain ⟨hs, hn, ho, hm, hc⟩ := h
+  obtain ⟨hs, hn, ho, hm⟩ := h
   refine ⟨by simp [World.updObj, ObjStore.size_update, hs], fun id' hid' => ?_,
-    fun id' hid' => ?_, hm, hc⟩
+    fun id' hid' => ?_, hm⟩
   · simp only [World.updObj]
     by_cases he : id = id'
     · subst he; rw [ObjStore.get?_update_self, ObjStore.get?_update_self, hn id hid']

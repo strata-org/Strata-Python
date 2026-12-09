@@ -146,11 +146,11 @@ are in `StrataPython/Dyn/Build.lean`.
   receives the exception as a `py.Value`. The operation's result is its success value. The
   translator passes the label of the enclosing handler as `err`.
 - **Total operations** have no successors. These are the literals, `undef`, `isDefined`,
-  `is`/`isNot`, `mkTuple`/`mkList`/`mkKwargs`, `listToTuple`, `mkSlice`, `tupleGet`,
-  `listAppend`, `isStopIteration`, `strConcat`, `globalCell`, `mkClosure`,
-  `mkClosureWithDefaults`, `assertionError`, `pushExcInfo`, `pushPending`, `popExcept`, the
-  `Completion` constructors, `isMarker`, `unsupported`, and the cell-object operations `mkCell`,
-  `cellGet`, `cellSet` and `cellDel`.
+  `is`/`isNot`, `mkTuple`/`mkList`/`mkKwargs`, `listToTuple`, `mkSlice`, `tupleGet`, `listAppend`,
+  `isStopIteration`, `strConcat`, `moduleDict`, `mkClosure`, `mkClosureWithDefaults`,
+  `assertionError`, `pushExcInfo`, `pushPending`, `popExcept`, the `Completion` constructors,
+  `isMarker`, `unsupported`, and the cell-object operations `mkCell`, `cellGet`, `cellSet` and
+  `cellDel`.
   `mkSet` and `mkDict` raise, because hashing a key and comparing it with a stored key may run
   `__hash__` and `__eq__`. Of the operations for contracts (below), all are total except
   `isInstance`, `typeIsSubclass`, `len`, `reSearch` and the quantifiers. Some operations assume
@@ -259,11 +259,13 @@ are in `StrataPython/Dyn/Build.lean`.
   `co_freevars`), or `None` when it captures nothing. `cell_contents` reads a cell object, and
   raises `ValueError` when it is empty. The `__closure__` of a function that captures a machine
   cell (a class's `__class__` cell), and a write or a delete of `cell_contents`, stop with a gap.
-- **Globals.** `py.globalCell module name` is the cell of a module global: the same cell for
-  the same arguments, read and written like a local's. It holds `undef` until the first
-  assignment, and `del` writes `undef` back. `module` is always fully qualified (`"a.b"`).
-  `py.loadGlobal module name` reads a name as CPython's `LOAD_GLOBAL` does: the global cell
-  if it is defined, else the builtin, else it raises `NameError`.
+- **Globals.** `py.moduleDict module` is the namespace dict of a module, an exact `dict` that
+  holds its globals: the same dict for the same module, empty until the first write. A global `x` is the
+  entry `"x"` of that dict. Writing it is `py.setItem` with the key `py.strLit "x"`, and `del x` is
+  `py.delItem` (§5.1). `module` is always fully qualified (`"a.b"`). The semantics stops with a
+  gap at the dict of the `builtins` module and of a module that it makes itself, such as `typing`.
+  `py.loadGlobal module name` reads a name as CPython's `LOAD_GLOBAL` does: the entry of the
+  module's dict if it has one, else the builtin, else it raises `NameError`.
 - **Imports.** `py.importModule module` returns the module object, importing it and each
   package above it first if need be. `py.importFrom module name` imports `module` and reads
   its attribute `name`, falling back to the submodule `module.name` as CPython's
@@ -524,7 +526,7 @@ read in:
 | Kind, scope | Lowering | Exception if unassigned |
 |---|---|---|
 | `local`, `cell`, `free`, in a function | `refGet` the cell (`cellGet` for a cell object), then `requireDefined` | `UnboundLocalError: cannot access local variable 'x' where it is not associated with a value`; for `free`, `NameError: cannot access free variable 'x' …` |
-| `globalExplicit`, `globalImplicit`, or `local` at module level | `py.loadGlobal m "x"`: the cell `globalCell m "x"` if it is defined, else the entry `"x"` of the `builtins` module's dict | `NameError: name 'x' is not defined` |
+| `globalExplicit`, `globalImplicit`, or `local` at module level | `py.loadGlobal m "x"`: the entry `"x"` of `m`'s dict if it has one, else the entry `"x"` of the `builtins` module's dict | `NameError: name 'x' is not defined` |
 | any kind, in a class body | §6.7 | |
 
 A read of `__debug__` is not a lookup: it is the constant `True`. CPython 3.12's compiler puts
@@ -535,7 +537,7 @@ read captures no variable (`p58`). Every binding of the name in code that the co
 a compile-time error, which the scope pass reports. A binding in an annotation that the compiler
 doesn't compile, e.g. `x: (__debug__ := 1)` in a function body, never runs.
 
-An imported name is read as any other name of its kind: the import statement wrote its cell
+An imported name is read as any other name of its kind: the import statement wrote it
 (§6.1). `loadGlobal` is CPython's `LOAD_GLOBAL`: whether `x` is a global or a builtin is
 decided at each read, so a global assigned from another module and a builtin added at run time
 (`builtins.log = print`) are both found.
@@ -552,15 +554,61 @@ decided at each read, so a global assigned from another module and a builtin add
 ```
 
 `requireDefined` is emitted on every read of a local. Removing redundant checks is a later pass.
-**Writing** a name is `refSet` on its cell: `writeCell` for a function's cell (`cellSet` for a
-cell object), `writeGlobal m "x"` for a global or a module-level `local`. In a class body, writing is
-`py.setItem ns "x" v` (§6.7).
+**Writing** a name is `refSet` on its cell for a function's local (`writeCell`), or `cellSet` on
+its cell object. For a global or a module-level `local`, it is `py.setItem` on the module's dict,
+an exact `dict` (`writeGlobal m "x"`), as it is `py.setItem` on the namespace in a class body (§6.7). The module
+body gets its dict at the start of its `start` block, and so does each function or class body
+that binds or deletes a name that it declares `global`. `x = 1` at module level:
+
+```
+    %globals.0 : py.Value = py.moduleDict("m")
+    ...
+    %str.3 : py.Value = py.strLit("x")
+    %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %int.0) ^propagate.0()
+```
+
+Unless a `global` statement in the module names `x`, `del x` at module level is `py.delItem`, and
+any exception that it raises goes to a block that raises `NameError`, as CPython's `DELETE_NAME`
+does. As in CPython, that exception is never the
+`NameError`'s context:
+
+```
+    %str.4 : py.Value = py.strLit("x")
+    %del.0 : base.Unit = py.delItem(%globals.0, %str.4) ^undefined.0()
+    jump ^deleted.0()
+  undefined.0(%exc.1 : py.Value):
+    %x.0 : py.Value = py.undef("x")
+    %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "name 'x' is not defined") ^propagate.0()
+    unreachable
+```
+
+In a function or a class body that declares `x` `global`, and at module level when a `global`
+statement in the module names `x` (in the module itself, in a class body or in a function),
+CPython deletes `x` with `DELETE_GLOBAL`, which turns only a
+`KeyError` into `NameError`. There the block first matches the exception against
+`builtins.KeyError`, which no rule rebinds, and passes any other exception on:
+
+```
+  undefined.0(%exc.0 : py.Value):
+    %KeyError.0 : py.Value = py.qualifiedRef("builtins", "KeyError") ^propagate.0()
+    %match.0 : base.Bool = py.excMatch(%exc.0, %KeyError.0) ^propagate.0()
+    branch(%match.0) ^missing.0() ^raised.0()
+  raised.0():
+    jump ^propagate.0(%exc.0)
+  missing.0():
+    ...
+```
+
+Leaving `except E as x` for a global `x` writes `None` into `x`, then deletes it, as CPython does.
+No write stores `undef` into a module's dict. An `undef` value in a module's dict still reads as
+absent to every reader of a global (`py.loadGlobal`, and outside the rules the trace's globals and
+the run's check of the adapters), while `py.delItem` and `py.getOptionalItem` see an entry.
 
 ### 5.2 Module body
 
 The top-level statements become `m.<module>`, with no parameters. Every name the module
-binds is a global: reads and writes go through `globalCell m "x"` (§5.1), and the body
-declares no locals. Module-level `def`, `class` and `import` statements run in place and bind
+binds is a global, an entry of the module's dict: reads are `py.loadGlobal`, and writes are
+`py.setItem` on `py.moduleDict m` (§5.1). The body declares no locals. Module-level `def`, `class` and `import` statements run in place and bind
 their name when control reaches them. The function falls off the end with `emitReturnNone`.
 `__name__` is a global holding `py.strLit m`, and `__doc__` one holding the module's docstring,
 or `None` if it has none. A read or `del` of another module attribute that CPython defines
@@ -569,6 +617,28 @@ or `None` if it has none. A read or `del` of another module attribute that CPyth
 would find the `builtins` module's value or raise `NameError`. So is a write to `__builtins__`.
 The exception is `__annotations__` in a module or class body that sets it up (§6.1), and in
 the functions of such a module.
+
+**What changes a global.** The inlining stage (`StrataPython/Dyn/Inline.lean`) and the
+comprehension-effects check (`StrataPython/Dyn/CompEffects.lean`) of the scripts that call AWS
+(§11) must find every write and every delete of a global. Three facts of the semantics give them this:
+
+- the semantics makes a module's dict, empty, at the module's first `py.moduleDict`, and never
+  replaces it or drops it;
+- only `py.moduleDict` gives the program a module's dict, and no rule gives the program a
+  translated module's object: an import of a translated module, and an attribute read on its
+  object, stop with a gap;
+- the rules that read a global through the module table read one entry by its name, and write
+  nothing: `py.loadGlobal`, the reads of `__name__` and `NotImplemented`, the reads of the
+  built-in names that a dataclass's generated code reads as globals (such as `hash`), and the test
+  of whether a global is a given module.
+
+`StrataPythonTest/Dyn/Sem/InlineFactsTest.lean` checks these facts by a walk over the rules.
+`StrataPython/Dyn/GlobalUses.lean` checks, for a module, that each `py.moduleDict` names that
+module, and that each of its results is used only as the dict of a `py.setItem`, `py.delItem`,
+`py.getItem` or `py.getOptionalItem` whose key is a `py.strLit`. In a module that passes that
+check, these operations are all the writes, deletes and reads of a global through its module's
+dict, and each key is an exact `str`, whose hash and comparison run no Python code. The two
+passes refuse a module that fails it.
 
 ### 5.3 `def` and `lambda`
 
@@ -696,7 +766,7 @@ ends at the loop's `done`, which carries on from outside the loop (§6.4). If no
 | `e` | evaluate it, then discard the result | |
 | `pass` | nothing | |
 | `x = e`, `a = b = e` | evaluate `e` once, then assign it to each target left to right | |
-| target `x` | `refSet` on the cell (§5.1) | |
+| target `x` | `refSet` on its cell, or for a global `py.setItem` on the module's dict (§5.1) | |
 | target `o.a` | evaluate `o`, then `py.setAttr o "a" v` | Python evaluates the right-hand side first, then `o` |
 | target `o[k]` | evaluate `o` and `k`, then `py.setItem o k v` | right-hand side first, then `o`, then `k` |
 | target `o[i:j:s]` | evaluate `o`, `i`, `j` and `s`, then `py.setItem o (py.mkSlice i j s) v`, with `None` for an absent bound | as CPython's `STORE_SLICE`, which calls `__setitem__` with a slice |
@@ -713,7 +783,8 @@ ends at the loop's `done`, which carries on from outside the loop (§6.4). If no
 | imports | below | |
 
 **Imports.** Each `Import` in `Table.imports` is lowered where its statement is, and writes
-the bound name's cell: `writeGlobal` at module level, `writeCell` in a function.
+the bound name: its entry of the module's dict (`writeGlobal`) at module level, its cell
+(`writeCell`) in a function.
 
 | Statement | Lowering | Binds |
 |---|---|---|
@@ -1913,7 +1984,7 @@ other path goes through `fin`, which calls `__exit__` once. `with a, b: B` is
 3. **Definedness.** Should definedness stay as `py.undef` values in cells, or become
    `Ref (Option Value)`? Only `undef`, `isDefined` and `requireDefined` would change.
 4. **Module objects and imports.** *Resolved.* A module value is the result of
-   `py.importModule`, written to the bound name's cell. `from a import x` is
+   `py.importModule`, written to the bound name. `from a import x` is
    `py.importFrom`, evaluated once at the import, so the binding is a snapshot. `a.b.f` is
    `py.attr` on the module value (§6.1).
 5. **Special-method lookup.** *Resolved.* CPython looks special methods up on the type, and
@@ -1931,7 +2002,7 @@ other path goes through `fin`, which calls `__exit__` once. `with a, b: B` is
    element and `unpackEx` for one with it, as CPython's `UNPACK_SEQUENCE` and `UNPACK_EX`.
 8. **Global fallback.** *Resolved.* The scope pass classifies a module global and a builtin
    alike as `globalImplicit`, and the split is made at run time by `py.loadGlobal`, which
-   reads the global cell, then `builtins`, as CPython's `LOAD_GLOBAL` does (§5.1).
+   reads the module's dict, then `builtins`, as CPython's `LOAD_GLOBAL` does (§5.1).
 9. **Implicit class-body stores.** *Resolved.* The body first stores `__module__` (the
    module's `__name__`) and `__qualname__` into the namespace, then `__annotations__ = {}` if
    it holds an annotated assignment, then `__doc__` if it starts with a docstring, as
@@ -2779,8 +2850,8 @@ The exceptions are the trusted modeling assumptions of §12.9.
   the module `servicelib.Database`, is built in the outer class's body, as CPython builds it,
   and stored in the outer class's namespace. Its `__qualname__` is `"Database._Exceptions"`. Its
   name is its real path, such as `servicelib.Database.Database._Exceptions`, in its functions'
-  names and in facts. Generated code reads it through its outer class: `base.refGet` of the
-  outer class's global cell, and then `py.attr(outer, "_Exceptions")`.
+  names and in facts. Generated code reads it through its outer class: the outer class's entry
+  in its module's dict, and then `py.attr(outer, "_Exceptions")`.
 * **Overloaded methods.** An `@overload` method inside a class, `__init__` included, is not a
   dispatch, and PySpec gives it no procedure. The class body binds its name to a synthesized
   extern, such as `@servicelib.Storage.Storage.m`, with no clause and no frame. So a call of it
@@ -2891,7 +2962,7 @@ The exceptions are the trusted modeling assumptions of §12.9.
     every atom of its declared type gives `py.isInstance(v, py.stdClass(m, n))` or
     `py.is(v, None)`. Any other atom adds nothing. Such an atom has no test, such as `Any` or
     `BinaryIO`, or it is a model class. Nothing checks yet that the program never rebinds a
-    model class's global cell (§12.9), and an invariant must hold in every state. For example,
+    model class's global (§12.9), and an invariant must hold in every state. For example,
     `type=BinaryIO` and `type=Union[int, BinaryIO]` add nothing, and neither does a ghost
     without `type=`.
   * A model whose initializer the declared type does not accept is rejected, as ToLaurel's
@@ -3021,7 +3092,7 @@ The exceptions are the trusted modeling assumptions of §12.9.
 
   Each stop gives fewer clauses, and past 16 aliases a clause may also lose a class test. A stop
   never gives `false`. Both are weaker, so they are sound. A clause reads
-  only the result, its own binders and, for a model class, the class's global cell (*Class
+  only the result, its own binders and, for a model class, the class's global (*Class
   identity*), never a parameter, a ghost or `OLD` (an overload stub's guard reads the dispatch
   argument, §12.1). `CheckProps.lean` proves both facts. The clauses rely on *Model values*,
   *Model returns* and *Return schemas*, and on the program keeping the declared types (§12.9).
@@ -3034,7 +3105,7 @@ The exceptions are the trusted modeling assumptions of §12.9.
   | `complex` | `complex`, `float` or `int`, PEP 484's numeric tower |
   | `bytes` | `bytes` only: in Python 3.12, PEP 688 ends the promotion of `bytearray` and `memoryview`, so accepting them would be weaker than the declared type |
   | `str`, `bool`, `bytearray`, `dict`, `Exception` | its class |
-  | a model class, or a class of another model module | that class, read from its module's global cell when the clause runs (*Class identity*, below) |
+  | a model class, or a class of another model module | that class, read from its module's dict when the clause runs (*Class identity*, below) |
   | `None` | `py.is(v, None)` |
   | a Literal | `py.strIsOneOf` or `py.intIsOneOf` |
   | a TypedDict | `dict`, and the TypedDict's schema |
@@ -3076,8 +3147,9 @@ The exceptions are the trusted modeling assumptions of §12.9.
     declared types*).
   * For a `str`, a `range` or a mapping that is not a dict, the quantifier raises, so the clause
     is `false`, which is stronger, so it is sound.
-* **Class identity.** A clause reads a model class from its module's global cell when it runs,
-  with `base.refGet` of `py.globalCell(module, name)` and then `py.requireDefined`. A nested
+* **Class identity.** A clause reads a model class from its module's dict when it runs, with
+  `py.getOptionalItem` of `py.moduleDict(module)`, the key `py.strLit(name)` and the fallback
+  `py.undef`, and then `py.requireDefined`. A nested
   class is read through its outer class, as §12.1 says. A program that rebinds
   `servicelib.Storage.Storage` changes what the clauses test, as it would for a library that
   looks its classes up at call time. A library that bound the class earlier, as
@@ -3924,8 +3996,8 @@ bracket's marker, `Depth.bracket` (`docs/Dyn.md` §4). Python keeps them so:
   `spec`'s field `inCall` reads the marker, so it is forbidden too.
 
   Most rules can reach the marker only through the record's instances, and the types of the
-  definitions they run show this. `#py_rule_shapes` checks that every rule except `globalCell`,
-  `mkClosure` and `mkClosureWithDefaults` runs a definition that is generic in its monad, applied at
+  definitions they run show this. `#py_rule_shapes` checks that every rule except `mkClosure`
+  and `mkClosureWithDefaults` runs a definition that is generic in its monad, applied at
   `PyM` with the record's instances only. Its type names neither the world nor the marker, and it
   reaches the world only through those instances. A rule's region handles are `#[]`, its operation's
   own, or an array literal of `regionHandle r inp out`s, each written out for one of its operation's
@@ -3934,7 +4006,7 @@ bracket's marker, `Depth.bracket` (`docs/Dyn.md` §4). Python keeps them so:
   trusted.
 
   The rest is the code below the rule monad: the record's instances at `PyM` and the primitives
-  they use, the monad's own operations, the runners, those three rules, and the propositions and
+  they use, the monad's own operations, the runners, those two rules, and the propositions and
   types they are stated with. Only the walk
   checks the marker in that code. `#py_part_writers` lists these definitions, and a `#guard_msgs`
   test pins the list, so that a new one fails the build and is named there. Two things are trusted
@@ -4067,7 +4139,8 @@ is recorded as caught.
   `NotImplemented` without calling it gives `NotImplemented` for a view in CPython, as
   `StrataPythonTestExtra/ViewPartnersTest.lean` checks; the sequence slots and `%` of `str`,
   `bytes`, `tuple` and `list` are called.
-- Global names, with the fallback to `builtins`, and closures with their cells.
+- Global names, as the entries of their module's namespace dict, with the fallback to `builtins`, and
+  closures with their cells.
 - Calls of function objects, with positional and keyword arguments and `*` and `**` arguments.
   `**` builds a new dict and leaves the operand unchanged.
   These stop with a gap: a keyword that isn't a `str` given to anything but a Python function
@@ -4109,7 +4182,8 @@ is recorded as caught.
   (`TableCert.lean`). It then runs the adapters' module's body, if there is one, as CPython
   imported the SDK first; since the SDK counts as imported before the program starts, what the
   body prints is no output of the program. A body that raises or stops, a body after which the
-  module binds an adapter's name to anything but its function of that name, and a program whose
+  module's dict holds or has held a key that is not an exact `str`, a body after which the module binds an
+  adapter's name to anything but its function of that name, and a program whose
   entry is a function of the adapters' module, run nothing. The module table then holds the
   adapters' module, under its name, which no `import` names. A model module's first import makes a
   module with `__name__` and those names, each bound to its value from the table. The semantics
@@ -4478,22 +4552,22 @@ the translator rejects: the model's `str` is a Lean `String`, which holds no lon
 ### 13.6 Cost
 
 What a step of a translated program costs when `pydyn run` runs it, on top of a plain loop step
-(`n = n + i`, about 2 µs): the fastest of three runs of a loop of 100,000 iterations, minus the
-same loop with the plain step only.
+(`n = n + i` at module level, about 13 µs): the fastest of three runs of a loop of 100,000
+iterations, minus the same loop with the plain step only. Each step reads its operands as globals.
 
 | Step | Cost |
 |---|---|
-| `o.x`, on a class 2 deep (with `object`) | 14 µs |
-| `o.x`, on a class 5 deep, found on the base class | 30 µs |
-| `o.m()` | 36 µs |
-| `A()`, with a user `__init__` | 81 µs |
-| `isinstance(o, A)` | 16 µs |
-| `len(repr(x))` of a `float` | 51 µs |
+| `o.x`, on a class 2 deep (with `object`) | 16 µs |
+| `o.x`, on a class 5 deep, found on the base class | 33 µs |
+| `o.m()` | 38 µs |
+| `A()`, with a user `__init__` | 61 µs |
+| `isinstance(o, A)` | 20 µs |
+| `len(repr(x))` of a `float` | 54 µs |
 | `i in {1, 2, 3}` (a set display of constants, built at each evaluation) | 28 µs |
-| `d["a"]` | 7 µs |
+| `d["a"]` | 8 µs |
 
 Most of an attribute read's cost is per class of the MRO: three namespace lookups of a `str` key
-for each class, about 5 µs a class. The cost of `o.x = i` is in the table of loop costs below.
+for each class, about 5.5 µs a class. The cost of `o.x = i` is in the table of loop costs below.
 
 Each class keeps the list of its subclasses that CPython keeps in `tp_subclasses`, and keeping it
 never scans the whole object store. Making N subclasses of one base adds their links in time linear
@@ -4525,21 +4599,22 @@ reach all three runs of one program. The setup of `del d[i]` and of `reversed(d)
 `d[i] = i` that fills the dict. Each target is the measured cost plus about 25%, so that changes of
 a few percent, from the code's layout in memory, don't make the test fail; a host under heavy load
 for the whole run can still make it fail. The test fails if a loop costs more than its target. The
+loops run at module level, so each step of a loop writes its variable into the module's dict. The
 cost of `print(i)` is with standard output to a pipe, as the test runs it. Its runs take about 10
 minutes, so it runs only when `SEM_LOOPS` is set.
 
 | Loop | Cost an iteration | Target |
 |---|---|---|
-| `for i in range(n): pass` | 1.2 µs | 1.5 µs |
-| `print(i)` | 22 µs | 27 µs |
-| `raise ValueError`, caught by `except ValueError` | 40 µs | 50 µs |
-| `l += [i]` | 11.2 µs | 14 µs |
-| `d[i] = i` | 8.7 µs | 11 µs |
-| `del d[i]` | 7.1 µs | 9 µs |
-| `o.x = i` | 18.1 µs | 23 µs |
-| `f(i)`, where `f` returns its argument | 16.0 µs | 20 µs |
-| `for i, x in enumerate(l)` | 15.1 µs | 19 µs |
-| `for k in reversed(d)` | 10.7 µs | 14 µs |
+| `for i in range(n): pass` | 4.6 µs | 6 µs |
+| `print(i)` | 31 µs | 39 µs |
+| `raise ValueError`, caught by `except ValueError` | 48 µs | 61 µs |
+| `l += [i]` | 21.0 µs | 27 µs |
+| `d[i] = i` | 16.5 µs | 21 µs |
+| `del d[i]` | 13.1 µs | 17 µs |
+| `o.x = i` | 25.6 µs | 32 µs |
+| `f(i)`, where `f` returns its argument | 22.3 µs | 28 µs |
+| `for i, x in enumerate(l)` | 22.7 µs | 29 µs |
+| `for k in reversed(d)` | 16.3 µs | 21 µs |
 
 A non-ASCII `str` also keeps its characters in an array (`PyStr.chars`, 8 bytes a character),
 computed the first time it is indexed, sliced or measured with `len`, so that later indexing and

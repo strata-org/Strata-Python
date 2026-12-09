@@ -28,12 +28,12 @@ namespace StrataPython.Dyn.Sem.RuleTheoremsTest
 
 open Strata.Dyn Strata.Dyn.Exec StrataPython.Dyn.Sem
 
--- `import m` in the translated program `m`, whose globals are cells, stops with a gap.
+-- `import m` in the translated program `m`, once its namespace dict exists, stops with a gap.
 /--
 info: fault: Strata.Dyn.Exec.Fault.gap "import of the translated module m is not modelled yet"
 -/
 #guard_msgs in
-#eval run "      %c.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"x\")
+#eval run "      %c.0 : py.Value = py.moduleDict(\"m\")
       %v.0 : py.Value = py.importModule(\"m\") ^err.0()"
 
 /--

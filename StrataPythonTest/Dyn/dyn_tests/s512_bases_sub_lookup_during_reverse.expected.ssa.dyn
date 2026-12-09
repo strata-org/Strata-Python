@@ -5,66 +5,67 @@ module s512_bases_sub_lookup_during_reverse {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s512_bases_sub_lookup_during_reverse")
       %str.0 : py.Value = py.strLit("s512_bases_sub_lookup_during_reverse")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.A.<body>|, "<body>", "s512_bases_sub_lookup_during_reverse")
-      %str.1 : py.Value = py.strLit("A")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("A")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %A.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "A")
-      %set.2 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %str.4 : py.Value = py.strLit("A")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %A.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.B.<body>|, "<body>", "s512_bases_sub_lookup_during_reverse")
-      %str.2 : py.Value = py.strLit("B")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %str.5 : py.Value = py.strLit("B")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
       %kwargs.1 : py.Value = py.mkKwargs
       %B.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "B")
-      %set.3 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %str.6 : py.Value = py.strLit("B")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.6, %B.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.C.<body>|, "<body>", "s512_bases_sub_lookup_during_reverse")
-      %str.3 : py.Value = py.strLit("C")
+      %str.7 : py.Value = py.strLit("C")
       %A.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "A") ^propagate.0()
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %A.1)
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.7, %A.1)
       %kwargs.2 : py.Value = py.mkKwargs
       %C.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "C")
-      %set.4 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %str.8 : py.Value = py.strLit("C")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.8, %C.0) ^propagate.0()
       %C.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "C") ^propagate.0()
       %tuple.3 : py.Value = py.mkTuple
       %kwargs.3 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%C.1, %tuple.3, %kwargs.3) ^propagate.0()
-      %c.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "c")
-      %set.5 : base.Unit = base.refSet[py.Value](%c.cell.0, %call.0)
+      %str.9 : py.Value = py.strLit("c")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.9, %call.0) ^propagate.0()
       %list.0 : py.Value = py.mkList
-      %seen.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "seen")
-      %set.6 : base.Unit = base.refSet[py.Value](%seen.cell.0, %list.0)
+      %str.10 : py.Value = py.strLit("seen")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.10, %list.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.M.<body>|, "<body>", "s512_bases_sub_lookup_during_reverse")
-      %str.4 : py.Value = py.strLit("M")
+      %str.11 : py.Value = py.strLit("M")
       %type.0 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "type") ^propagate.0()
-      %tuple.4 : py.Value = py.mkTuple(%clo.3, %str.4, %type.0)
+      %tuple.4 : py.Value = py.mkTuple(%clo.3, %str.11, %type.0)
       %kwargs.4 : py.Value = py.mkKwargs
       %M.0 : py.Value = py.call(%__build_class__.3, %tuple.4, %kwargs.4) ^propagate.0()
-      %M.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "M")
-      %set.7 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %str.12 : py.Value = py.strLit("M")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.12, %M.0) ^propagate.0()
       %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.4 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.K.<body>|, "<body>", "s512_bases_sub_lookup_during_reverse")
-      %str.5 : py.Value = py.strLit("K")
+      %str.13 : py.Value = py.strLit("K")
       %C.2 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "C") ^propagate.0()
-      %tuple.5 : py.Value = py.mkTuple(%clo.4, %str.5, %C.2)
-      %str.6 : py.Value = py.strLit("metaclass")
+      %tuple.5 : py.Value = py.mkTuple(%clo.4, %str.13, %C.2)
+      %str.14 : py.Value = py.strLit("metaclass")
       %M.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "M") ^propagate.0()
-      %kwargs.5 : py.Value = py.mkKwargs(%str.6, %M.1)
+      %kwargs.5 : py.Value = py.mkKwargs(%str.14, %M.1)
       %K.0 : py.Value = py.call(%__build_class__.4, %tuple.5, %kwargs.5) ^propagate.0()
-      %K.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "K")
-      %set.8 : base.Unit = base.refSet[py.Value](%K.cell.0, %K.0)
+      %str.15 : py.Value = py.strLit("K")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %K.0) ^propagate.0()
       %bool.0 : py.Value = py.boolLit(true)
       %M.2 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "M") ^propagate.0()
       %on.0 : base.Unit = py.setAttr(%M.2, "on", %bool.0) ^propagate.0()
@@ -77,8 +78,8 @@ module s512_bases_sub_lookup_during_reverse {
       jump ^head.0()
     head.0():
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
-      %s.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "s")
-      %set.9 : base.Unit = base.refSet[py.Value](%s.cell.0, %item.0)
+      %str.16 : py.Value = py.strLit("s")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.16, %item.0) ^raised.0()
       %print.0 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "print") ^raised.0()
       %s.0 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "s") ^raised.0()
       %tuple.7 : py.Value = py.mkTuple(%s.0)
@@ -103,15 +104,15 @@ module s512_bases_sub_lookup_during_reverse {
     unreachable.2():
       unreachable
     exit.0():
-      %str.7 : py.Value = py.strLit("len")
+      %str.17 : py.Value = py.strLit("len")
       %clo.5 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.<lambda>|, "<lambda>", "s512_bases_sub_lookup_during_reverse")
-      %tuple.8 : py.Value = py.mkTuple(%str.7, %clo.5)
-      %str.8 : py.Value = py.strLit("add")
+      %tuple.8 : py.Value = py.mkTuple(%str.17, %clo.5)
+      %str.18 : py.Value = py.strLit("add")
       %clo.6 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.<lambda>.1|, "<lambda>", "s512_bases_sub_lookup_during_reverse")
-      %tuple.9 : py.Value = py.mkTuple(%str.8, %clo.6)
-      %str.9 : py.Value = py.strLit("call")
+      %tuple.9 : py.Value = py.mkTuple(%str.18, %clo.6)
+      %str.19 : py.Value = py.strLit("call")
       %clo.7 : py.Value = py.mkClosure[[]](@|s512_bases_sub_lookup_during_reverse.<lambda>.2|, "<lambda>", "s512_bases_sub_lookup_during_reverse")
-      %tuple.10 : py.Value = py.mkTuple(%str.9, %clo.7)
+      %tuple.10 : py.Value = py.mkTuple(%str.19, %clo.7)
       %tuple.11 : py.Value = py.mkTuple(%tuple.8, %tuple.9, %tuple.10)
       %iter.1 : py.Value = py.getIter(%tuple.11) ^propagate.0()
       jump ^head.1()
@@ -119,19 +120,19 @@ module s512_bases_sub_lookup_during_reverse {
       %item.1 : py.Value = py.next(%iter.1) ^stop.1()
       %unpack.0 : py.Value = py.unpackSeq(%item.1, 2) ^raised.1()
       %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
-      %label.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "label")
-      %set.10 : base.Unit = base.refSet[py.Value](%label.cell.0, %elem.0)
+      %str.20 : py.Value = py.strLit("label")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.20, %elem.0) ^raised.1()
       %elem.1 : py.Value = py.tupleGet(%unpack.0, 1)
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "f")
-      %set.11 : base.Unit = base.refSet[py.Value](%f.cell.0, %elem.1)
+      %str.21 : py.Value = py.strLit("f")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.21, %elem.1) ^raised.1()
       %print.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "print") ^catch.0()
-      %str.10 : py.Value = py.strLit("after")
+      %str.22 : py.Value = py.strLit("after")
       %label.0 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "label") ^catch.0()
       %f.0 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "f") ^catch.0()
       %tuple.12 : py.Value = py.mkTuple
       %kwargs.7 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%f.0, %tuple.12, %kwargs.7) ^catch.0()
-      %tuple.13 : py.Value = py.mkTuple(%str.10, %label.0, %call.2)
+      %tuple.13 : py.Value = py.mkTuple(%str.22, %label.0, %call.2)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.1, %tuple.13, %kwargs.8) ^catch.0()
       jump ^join.0()
@@ -141,10 +142,10 @@ module s512_bases_sub_lookup_during_reverse {
       %match.0 : base.Bool = py.excMatch(%exc.2, %Exception.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "e")
-      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.2)
+      %str.23 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.23, %exc.2) ^unwind.0()
       %print.2 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "print") ^clear.0()
-      %str.11 : py.Value = py.strLit("after")
+      %str.24 : py.Value = py.strLit("after")
       %label.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "label") ^clear.0()
       %type.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "type") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "e") ^clear.0()
@@ -153,34 +154,50 @@ module s512_bases_sub_lookup_during_reverse {
       %call.4 : py.Value = py.call(%type.1, %tuple.14, %kwargs.9) ^clear.0()
       %__name__.0 : py.Value = py.attr(%call.4, "__name__") ^clear.0()
       %e.1 : py.Value = py.loadGlobal("s512_bases_sub_lookup_during_reverse", "e") ^clear.0()
-      %tuple.15 : py.Value = py.mkTuple(%str.11, %label.1, %__name__.0, %e.1)
+      %tuple.15 : py.Value = py.mkTuple(%str.24, %label.1, %__name__.0, %e.1)
       %kwargs.10 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%print.2, %tuple.15, %kwargs.10) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.25 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.25, %none.1) ^raised.1()
+      %str.26 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.26) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.3 : py.Value):
       %e.2 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "e")
-      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.2)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "NameError", "name 'e' is not defined") ^raised.1()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.3 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s512_bases_sub_lookup_during_reverse", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.3)
-      jump ^unwind.0(%exc.3)
+    clear.0(%exc.4 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.27 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.27, %none.2) ^unwind.0()
+      %str.28 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.28) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.5 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.4)
     next.0():
       jump ^unwind.0(%exc.2)
-    unwind.0(%exc.4 : py.Value):
+    unwind.0(%exc.6 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^raised.1(%exc.4)
+      jump ^raised.1(%exc.6)
     join.0():
       jump ^head.1()
-    stop.1(%exc.5 : py.Value):
-      %done.1 : base.Bool = py.isStopIteration(%exc.5)
-      branch(%done.1) ^normal.1() ^raised.1(%exc.5)
+    stop.1(%exc.7 : py.Value):
+      %done.1 : base.Bool = py.isStopIteration(%exc.7)
+      branch(%done.1) ^normal.1() ^raised.1(%exc.7)
     normal.1():
       %comp.3 : py.Completion = py.completionNormal
       jump ^done.1(%comp.3)
-    raised.1(%exc.6 : py.Value):
-      %comp.4 : py.Completion = py.completionRaise(%exc.6)
+    raised.1(%exc.8 : py.Value):
+      %comp.4 : py.Completion = py.completionRaise(%exc.8)
       jump ^done.1(%comp.4)
     done.1(%comp.5 : py.Completion):
       py.Completion.case(%comp.5) ^exit.1() ^unreachable.3() ^propagate.0() ^unreachable.4() ^unreachable.5()
@@ -191,12 +208,12 @@ module s512_bases_sub_lookup_during_reverse {
     unreachable.5():
       unreachable
     exit.1():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.7 : py.Value):
-      %exc.8 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.7)
-      ret(%exc.8)
+    propagate.0(%exc.9 : py.Value):
+      %exc.10 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
+      ret(%exc.10)
   }
   func @|s512_bases_sub_lookup_during_reverse.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.fields = []]

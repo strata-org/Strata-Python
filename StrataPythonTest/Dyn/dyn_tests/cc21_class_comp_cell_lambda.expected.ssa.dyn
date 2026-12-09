@@ -3,15 +3,16 @@ module cc21_class_comp_cell_lambda {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("cc21_class_comp_cell_lambda")
       %str.0 : py.Value = py.strLit("cc21_class_comp_cell_lambda")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc21_class_comp_cell_lambda", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc21_class_comp_cell_lambda", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@cc21_class_comp_cell_lambda.outer, "outer", "cc21_class_comp_cell_lambda")
-      %outer.cell.0 : base.Ref(py.Value) = py.globalCell("cc21_class_comp_cell_lambda", "outer")
-      %set.2 : base.Unit = base.refSet[py.Value](%outer.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("outer")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "print") ^propagate.0()
       %outer.0 : py.Value = py.loadGlobal("cc21_class_comp_cell_lambda", "outer") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple

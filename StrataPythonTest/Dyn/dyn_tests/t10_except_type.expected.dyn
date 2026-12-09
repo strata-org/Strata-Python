@@ -3,25 +3,26 @@ module t10_except_type {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("t10_except_type")
       %str.0 : py.Value = py.strLit("t10_except_type")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
-      %str.1 : py.Value = py.strLit("return")
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %str.3 : py.Value = py.strLit("return")
       %int.0 : py.Value = py.loadGlobal("t10_except_type", "int") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@t10_except_type.risky, "risky", "t10_except_type")
-      %annotations.0 : py.Value = py.mkDict(%str.1, %int.0) ^propagate.0()
+      %annotations.0 : py.Value = py.mkDict(%str.3, %int.0) ^propagate.0()
       %__annotations__.0 : base.Unit = py.setAttr(%clo.0, "__annotations__", %annotations.0) ^propagate.0()
-      %risky.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "risky")
-      %set.2 : base.Unit = base.refSet[py.Value](%risky.cell.0, %clo.0)
+      %str.4 : py.Value = py.strLit("risky")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %clo.0) ^propagate.0()
       %risky.0 : py.Value = py.loadGlobal("t10_except_type", "risky") ^catch.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%risky.0, %tuple.0, %kwargs.0) ^catch.0()
-      %result.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "result")
-      %set.3 : base.Unit = base.refSet[py.Value](%result.cell.0, %call.0)
+      %str.5 : py.Value = py.strLit("result")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %call.0) ^catch.0()
       jump ^join.0()
     catch.0(%exc.0 : py.Value):
       %prev.0 : py.Value = py.pushExcInfo(%exc.0)
@@ -29,112 +30,181 @@ module t10_except_type {
       %match.0 : base.Bool = py.excMatch(%exc.0, %ValueError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.6 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %exc.0) ^unwind.0()
       %int.1 : py.Value = py.intLit(1)
       %neg.0 : py.Value = py.uSub(%int.1) ^clear.0()
-      %result.cell.1 : base.Ref(py.Value) = py.globalCell("t10_except_type", "result")
-      %set.5 : base.Unit = base.refSet[py.Value](%result.cell.1, %neg.0)
-      %str.2 : py.Value = py.loadGlobal("t10_except_type", "str") ^clear.0()
+      %str.7 : py.Value = py.strLit("result")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.7, %neg.0) ^clear.0()
+      %str.8 : py.Value = py.loadGlobal("t10_except_type", "str") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("t10_except_type", "e") ^clear.0()
       %tuple.1 : py.Value = py.mkTuple(%e.0)
       %kwargs.1 : py.Value = py.mkKwargs
-      %call.1 : py.Value = py.call(%str.2, %tuple.1, %kwargs.1) ^clear.0()
-      %msg.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "msg")
-      %set.6 : base.Unit = base.refSet[py.Value](%msg.cell.0, %call.1)
+      %call.1 : py.Value = py.call(%str.8, %tuple.1, %kwargs.1) ^clear.0()
+      %str.9 : py.Value = py.strLit("msg")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.9, %call.1) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.10 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.10, %none.1) ^propagate.0()
+      %str.11 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.11) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.12 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.12, %none.2) ^unwind.0()
+      %str.13 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.13) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %risky.1 : py.Value = py.loadGlobal("t10_except_type", "risky") ^catch.1()
       %tuple.2 : py.Value = py.mkTuple
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%risky.1, %tuple.2, %kwargs.2) ^catch.1()
-      %value.cell.0 : base.Ref(py.Value) = py.globalCell("t10_except_type", "value")
-      %set.9 : base.Unit = base.refSet[py.Value](%value.cell.0, %call.2)
+      %str.14 : py.Value = py.strLit("value")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.14, %call.2) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.3 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+    catch.1(%exc.5 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
       %ValueError.1 : py.Value = py.loadGlobal("t10_except_type", "ValueError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.3, %ValueError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.5, %ValueError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.3)
+      %str.15 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.15, %exc.5) ^unwind.1()
       %int.2 : py.Value = py.intLit(0)
-      %value.cell.1 : base.Ref(py.Value) = py.globalCell("t10_except_type", "value")
-      %set.11 : base.Unit = base.refSet[py.Value](%value.cell.1, %int.2)
+      %str.16 : py.Value = py.strLit("value")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.16, %int.2) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.3)
+      %none.3 : py.Value = py.noneLit
+      %str.17 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.17, %none.3) ^propagate.0()
+      %str.18 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.18) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.6 : py.Value):
+      %e.7 : py.Value = py.undef("e")
+      %e.9 : py.Value = py.requireDefined(%e.7, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
+    clear.1(%exc.7 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.19 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.19, %none.4) ^unwind.1()
+      %str.20 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.20) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.8 : py.Value):
+      %e.10 : py.Value = py.undef("e")
+      %e.12 : py.Value = py.requireDefined(%e.10, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.7)
     next.1():
       %KeyError.0 : py.Value = py.loadGlobal("t10_except_type", "KeyError") ^unwind.1()
-      %match.2 : base.Bool = py.excMatch(%exc.3, %KeyError.0) ^unwind.1()
+      %match.2 : base.Bool = py.excMatch(%exc.5, %KeyError.0) ^unwind.1()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.3)
+      %str.21 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.21, %exc.5) ^unwind.1()
       %int.3 : py.Value = py.intLit(1)
       %neg.1 : py.Value = py.uSub(%int.3) ^clear.2()
-      %value.cell.2 : base.Ref(py.Value) = py.globalCell("t10_except_type", "value")
-      %set.15 : base.Unit = base.refSet[py.Value](%value.cell.2, %neg.1)
+      %str.22 : py.Value = py.strLit("value")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.22, %neg.1) ^clear.2()
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.16 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.5)
+      %none.5 : py.Value = py.noneLit
+      %str.23 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.23, %none.5) ^propagate.0()
+      %str.24 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.24) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.9 : py.Value):
+      %e.13 : py.Value = py.undef("e")
+      %e.15 : py.Value = py.requireDefined(%e.13, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.1()
-    clear.2(%exc.5 : py.Value):
-      %e.6 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.17 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.6)
-      jump ^unwind.1(%exc.5)
+    clear.2(%exc.10 : py.Value):
+      %none.6 : py.Value = py.noneLit
+      %str.25 : py.Value = py.strLit("e")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.25, %none.6) ^unwind.1()
+      %str.26 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.26) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.11 : py.Value):
+      %e.16 : py.Value = py.undef("e")
+      %e.18 : py.Value = py.requireDefined(%e.16, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.5():
+      jump ^unwind.1(%exc.10)
     next.2():
       %Exception.0 : py.Value = py.loadGlobal("t10_except_type", "Exception") ^unwind.1()
-      %match.3 : base.Bool = py.excMatch(%exc.3, %Exception.0) ^unwind.1()
+      %match.3 : base.Bool = py.excMatch(%exc.5, %Exception.0) ^unwind.1()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.9 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.18 : base.Unit = base.refSet[py.Value](%e.cell.9, %exc.3)
+      %str.27 : py.Value = py.strLit("e")
+      %store.18 : base.Unit = py.setItem(%globals.0, %str.27, %exc.5) ^unwind.1()
       %int.4 : py.Value = py.intLit(2)
       %neg.2 : py.Value = py.uSub(%int.4) ^clear.3()
-      %value.cell.3 : base.Ref(py.Value) = py.globalCell("t10_except_type", "value")
-      %set.19 : base.Unit = base.refSet[py.Value](%value.cell.3, %neg.2)
+      %str.28 : py.Value = py.strLit("value")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.28, %neg.2) ^clear.3()
       %pop.4 : base.Unit = py.popExcept(%prev.1)
-      %e.7 : py.Value = py.undef("e")
-      %e.cell.10 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.20 : base.Unit = base.refSet[py.Value](%e.cell.10, %e.7)
+      %none.7 : py.Value = py.noneLit
+      %str.29 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.29, %none.7) ^propagate.0()
+      %str.30 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.30) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.12 : py.Value):
+      %e.19 : py.Value = py.undef("e")
+      %e.21 : py.Value = py.requireDefined(%e.19, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.1()
-    clear.3(%exc.6 : py.Value):
-      %e.8 : py.Value = py.undef("e")
-      %e.cell.11 : base.Ref(py.Value) = py.globalCell("t10_except_type", "e")
-      %set.21 : base.Unit = base.refSet[py.Value](%e.cell.11, %e.8)
-      jump ^unwind.1(%exc.6)
+    clear.3(%exc.13 : py.Value):
+      %none.8 : py.Value = py.noneLit
+      %str.31 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.31, %none.8) ^unwind.1()
+      %str.32 : py.Value = py.strLit("e")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.32) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.14 : py.Value):
+      %e.22 : py.Value = py.undef("e")
+      %e.24 : py.Value = py.requireDefined(%e.22, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.7():
+      jump ^unwind.1(%exc.13)
     next.3():
-      jump ^unwind.1(%exc.3)
-    unwind.1(%exc.7 : py.Value):
+      jump ^unwind.1(%exc.5)
+    unwind.1(%exc.15 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.7)
+      jump ^propagate.0(%exc.15)
     join.1():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.9 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.9)
       ret(%ret.0)
-    propagate.0(%exc.8 : py.Value):
-      %exc.9 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.8)
-      ret(%exc.9)
+    propagate.0(%exc.16 : py.Value):
+      %exc.17 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.16)
+      ret(%exc.17)
   }
   func @t10_except_type.risky(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

@@ -5,12 +5,13 @@ module s322_dunder_arity_messages {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s322_dunder_arity_messages")
       %str.0 : py.Value = py.strLit("s322_dunder_arity_messages")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %BaseException.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "BaseException") ^catch.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -21,8 +22,8 @@ module s322_dunder_arity_messages {
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%__repr__.0, %tuple.1, %kwargs.1) ^catch.0()
       %print.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.0()
-      %str.1 : py.Value = py.strLit("ok")
-      %tuple.2 : py.Value = py.mkTuple(%str.1)
+      %str.3 : py.Value = py.strLit("ok")
+      %tuple.2 : py.Value = py.mkTuple(%str.3)
       %kwargs.2 : py.Value = py.mkKwargs
       %call.2 : py.Value = py.call(%print.0, %tuple.2, %kwargs.2) ^catch.0()
       jump ^join.0()
@@ -32,8 +33,8 @@ module s322_dunder_arity_messages {
       %match.0 : base.Bool = py.excMatch(%exc.0, %Exception.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.4 : py.Value = py.strLit("e")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %exc.0) ^unwind.0()
       %print.1 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.0()
       %type.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.0()
@@ -46,20 +47,36 @@ module s322_dunder_arity_messages {
       %kwargs.4 : py.Value = py.mkKwargs
       %call.4 : py.Value = py.call(%print.1, %tuple.4, %kwargs.4) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.5 : py.Value = py.strLit("e")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %none.1) ^propagate.0()
+      %str.6 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.6) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.2 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.3 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.2)
+      %e.4 : py.Value = py.requireDefined(%e.2, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.3 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.3)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.7 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %none.2) ^unwind.0()
+      %str.8 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.8) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %e.7 : py.Value = py.requireDefined(%e.5, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %BaseException.1 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "BaseException") ^catch.1()
       %tuple.5 : py.Value = py.mkTuple
@@ -67,50 +84,66 @@ module s322_dunder_arity_messages {
       %call.5 : py.Value = py.call(%BaseException.1, %tuple.5, %kwargs.5) ^catch.1()
       %__repr__.1 : py.Value = py.attr(%call.5, "__repr__") ^catch.1()
       %tuple.6 : py.Value = py.mkTuple
-      %str.2 : py.Value = py.strLit("x")
+      %str.9 : py.Value = py.strLit("x")
       %int.1 : py.Value = py.intLit(1)
-      %kwargs.6 : py.Value = py.mkKwargs(%str.2, %int.1)
+      %kwargs.6 : py.Value = py.mkKwargs(%str.9, %int.1)
       %call.6 : py.Value = py.call(%__repr__.1, %tuple.6, %kwargs.6) ^catch.1()
       %print.2 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.1()
-      %str.3 : py.Value = py.strLit("ok")
-      %tuple.7 : py.Value = py.mkTuple(%str.3)
+      %str.10 : py.Value = py.strLit("ok")
+      %tuple.7 : py.Value = py.mkTuple(%str.10)
       %kwargs.7 : py.Value = py.mkKwargs
       %call.7 : py.Value = py.call(%print.2, %tuple.7, %kwargs.7) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.3 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+    catch.1(%exc.5 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
       %Exception.1 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.3, %Exception.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.5, %Exception.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.3)
+      %str.11 : py.Value = py.strLit("e")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.11, %exc.5) ^unwind.1()
       %print.3 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.1()
       %type.1 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.1()
-      %e.4 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.1()
-      %tuple.8 : py.Value = py.mkTuple(%e.4)
+      %e.8 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.1()
+      %tuple.8 : py.Value = py.mkTuple(%e.8)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%type.1, %tuple.8, %kwargs.8) ^clear.1()
       %__name__.1 : py.Value = py.attr(%call.8, "__name__") ^clear.1()
-      %e.5 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.1()
-      %tuple.9 : py.Value = py.mkTuple(%__name__.1, %e.5)
+      %e.9 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.1()
+      %tuple.9 : py.Value = py.mkTuple(%__name__.1, %e.9)
       %kwargs.9 : py.Value = py.mkKwargs
       %call.9 : py.Value = py.call(%print.3, %tuple.9, %kwargs.9) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.6 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.6)
+      %none.3 : py.Value = py.noneLit
+      %str.12 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.12, %none.3) ^propagate.0()
+      %str.13 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.13) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.6 : py.Value):
+      %e.10 : py.Value = py.undef("e")
+      %e.12 : py.Value = py.requireDefined(%e.10, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.4 : py.Value):
-      %e.7 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.7)
-      jump ^unwind.1(%exc.4)
+    clear.1(%exc.7 : py.Value):
+      %none.4 : py.Value = py.noneLit
+      %str.14 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.14, %none.4) ^unwind.1()
+      %str.15 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.15) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.8 : py.Value):
+      %e.13 : py.Value = py.undef("e")
+      %e.15 : py.Value = py.requireDefined(%e.13, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.7)
     next.1():
-      jump ^unwind.1(%exc.3)
-    unwind.1(%exc.5 : py.Value):
+      jump ^unwind.1(%exc.5)
+    unwind.1(%exc.9 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.5)
+      jump ^propagate.0(%exc.9)
     join.1():
       %BaseException.2 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "BaseException") ^catch.2()
       %tuple.10 : py.Value = py.mkTuple
@@ -122,49 +155,65 @@ module s322_dunder_arity_messages {
       %kwargs.11 : py.Value = py.mkKwargs
       %call.11 : py.Value = py.call(%__str__.0, %tuple.11, %kwargs.11) ^catch.2()
       %print.4 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.2()
-      %str.4 : py.Value = py.strLit("ok")
-      %tuple.12 : py.Value = py.mkTuple(%str.4)
+      %str.16 : py.Value = py.strLit("ok")
+      %tuple.12 : py.Value = py.mkTuple(%str.16)
       %kwargs.12 : py.Value = py.mkKwargs
       %call.12 : py.Value = py.call(%print.4, %tuple.12, %kwargs.12) ^catch.2()
       jump ^join.2()
-    catch.2(%exc.6 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.6)
+    catch.2(%exc.10 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.10)
       %Exception.2 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.6, %Exception.2) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.10, %Exception.2) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.6)
+      %str.17 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.17, %exc.10) ^unwind.2()
       %print.5 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.2()
       %type.2 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.2()
-      %e.8 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.2()
-      %tuple.13 : py.Value = py.mkTuple(%e.8)
+      %e.16 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.2()
+      %tuple.13 : py.Value = py.mkTuple(%e.16)
       %kwargs.13 : py.Value = py.mkKwargs
       %call.13 : py.Value = py.call(%type.2, %tuple.13, %kwargs.13) ^clear.2()
       %__name__.2 : py.Value = py.attr(%call.13, "__name__") ^clear.2()
-      %e.9 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.2()
-      %tuple.14 : py.Value = py.mkTuple(%__name__.2, %e.9)
+      %e.17 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.2()
+      %tuple.14 : py.Value = py.mkTuple(%__name__.2, %e.17)
       %kwargs.14 : py.Value = py.mkKwargs
       %call.14 : py.Value = py.call(%print.5, %tuple.14, %kwargs.14) ^clear.2()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.10 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.10)
+      %none.5 : py.Value = py.noneLit
+      %str.18 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.18, %none.5) ^propagate.0()
+      %str.19 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.19) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.11 : py.Value):
+      %e.18 : py.Value = py.undef("e")
+      %e.20 : py.Value = py.requireDefined(%e.18, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.2()
-    clear.2(%exc.7 : py.Value):
-      %e.11 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.11)
-      jump ^unwind.2(%exc.7)
+    clear.2(%exc.12 : py.Value):
+      %none.6 : py.Value = py.noneLit
+      %str.20 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.20, %none.6) ^unwind.2()
+      %str.21 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.21) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.13 : py.Value):
+      %e.21 : py.Value = py.undef("e")
+      %e.23 : py.Value = py.requireDefined(%e.21, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.5():
+      jump ^unwind.2(%exc.12)
     next.2():
-      jump ^unwind.2(%exc.6)
-    unwind.2(%exc.8 : py.Value):
+      jump ^unwind.2(%exc.10)
+    unwind.2(%exc.14 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^propagate.0(%exc.8)
+      jump ^propagate.0(%exc.14)
     join.2():
       %ValueError.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "ValueError") ^catch.3()
-      %str.5 : py.Value = py.strLit("x")
-      %tuple.15 : py.Value = py.mkTuple(%str.5)
+      %str.22 : py.Value = py.strLit("x")
+      %tuple.15 : py.Value = py.mkTuple(%str.22)
       %kwargs.15 : py.Value = py.mkKwargs
       %call.15 : py.Value = py.call(%ValueError.0, %tuple.15, %kwargs.15) ^catch.3()
       %__str__.1 : py.Value = py.attr(%call.15, "__str__") ^catch.3()
@@ -173,45 +222,61 @@ module s322_dunder_arity_messages {
       %kwargs.16 : py.Value = py.mkKwargs
       %call.16 : py.Value = py.call(%__str__.1, %tuple.16, %kwargs.16) ^catch.3()
       %print.6 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.3()
-      %str.6 : py.Value = py.strLit("ok")
-      %tuple.17 : py.Value = py.mkTuple(%str.6)
+      %str.23 : py.Value = py.strLit("ok")
+      %tuple.17 : py.Value = py.mkTuple(%str.23)
       %kwargs.17 : py.Value = py.mkKwargs
       %call.17 : py.Value = py.call(%print.6, %tuple.17, %kwargs.17) ^catch.3()
       jump ^join.3()
-    catch.3(%exc.9 : py.Value):
-      %prev.3 : py.Value = py.pushExcInfo(%exc.9)
+    catch.3(%exc.15 : py.Value):
+      %prev.3 : py.Value = py.pushExcInfo(%exc.15)
       %Exception.3 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.3()
-      %match.3 : base.Bool = py.excMatch(%exc.9, %Exception.3) ^unwind.3()
+      %match.3 : base.Bool = py.excMatch(%exc.15, %Exception.3) ^unwind.3()
       branch(%match.3) ^except.3() ^next.3()
     except.3():
-      %e.cell.9 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.11 : base.Unit = base.refSet[py.Value](%e.cell.9, %exc.9)
+      %str.24 : py.Value = py.strLit("e")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.24, %exc.15) ^unwind.3()
       %print.7 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.3()
       %type.3 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.3()
-      %e.12 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.3()
-      %tuple.18 : py.Value = py.mkTuple(%e.12)
+      %e.24 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.3()
+      %tuple.18 : py.Value = py.mkTuple(%e.24)
       %kwargs.18 : py.Value = py.mkKwargs
       %call.18 : py.Value = py.call(%type.3, %tuple.18, %kwargs.18) ^clear.3()
       %__name__.3 : py.Value = py.attr(%call.18, "__name__") ^clear.3()
-      %e.13 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.3()
-      %tuple.19 : py.Value = py.mkTuple(%__name__.3, %e.13)
+      %e.25 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.3()
+      %tuple.19 : py.Value = py.mkTuple(%__name__.3, %e.25)
       %kwargs.19 : py.Value = py.mkKwargs
       %call.19 : py.Value = py.call(%print.7, %tuple.19, %kwargs.19) ^clear.3()
       %pop.6 : base.Unit = py.popExcept(%prev.3)
-      %e.14 : py.Value = py.undef("e")
-      %e.cell.10 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.10, %e.14)
+      %none.7 : py.Value = py.noneLit
+      %str.25 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.25, %none.7) ^propagate.0()
+      %str.26 : py.Value = py.strLit("e")
+      %del.6 : base.Unit = py.delItem(%globals.0, %str.26) ^undefined.6()
+      jump ^deleted.6()
+    undefined.6(%exc.16 : py.Value):
+      %e.26 : py.Value = py.undef("e")
+      %e.28 : py.Value = py.requireDefined(%e.26, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.6():
       jump ^join.3()
-    clear.3(%exc.10 : py.Value):
-      %e.15 : py.Value = py.undef("e")
-      %e.cell.11 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.11, %e.15)
-      jump ^unwind.3(%exc.10)
+    clear.3(%exc.17 : py.Value):
+      %none.8 : py.Value = py.noneLit
+      %str.27 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.27, %none.8) ^unwind.3()
+      %str.28 : py.Value = py.strLit("e")
+      %del.7 : base.Unit = py.delItem(%globals.0, %str.28) ^undefined.7()
+      jump ^deleted.7()
+    undefined.7(%exc.18 : py.Value):
+      %e.29 : py.Value = py.undef("e")
+      %e.31 : py.Value = py.requireDefined(%e.29, "e", "NameError", "name 'e' is not defined") ^unwind.3()
+      unreachable
+    deleted.7():
+      jump ^unwind.3(%exc.17)
     next.3():
-      jump ^unwind.3(%exc.9)
-    unwind.3(%exc.11 : py.Value):
+      jump ^unwind.3(%exc.15)
+    unwind.3(%exc.19 : py.Value):
       %pop.7 : base.Unit = py.popExcept(%prev.3)
-      jump ^propagate.0(%exc.11)
+      jump ^propagate.0(%exc.19)
     join.3():
       %dict.0 : py.Value = py.mkDict ^catch.4()
       %__contains__.0 : py.Value = py.attr(%dict.0, "__contains__") ^catch.4()
@@ -219,45 +284,61 @@ module s322_dunder_arity_messages {
       %kwargs.20 : py.Value = py.mkKwargs
       %call.20 : py.Value = py.call(%__contains__.0, %tuple.20, %kwargs.20) ^catch.4()
       %print.8 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.4()
-      %str.7 : py.Value = py.strLit("ok")
-      %tuple.21 : py.Value = py.mkTuple(%str.7)
+      %str.29 : py.Value = py.strLit("ok")
+      %tuple.21 : py.Value = py.mkTuple(%str.29)
       %kwargs.21 : py.Value = py.mkKwargs
       %call.21 : py.Value = py.call(%print.8, %tuple.21, %kwargs.21) ^catch.4()
       jump ^join.4()
-    catch.4(%exc.12 : py.Value):
-      %prev.4 : py.Value = py.pushExcInfo(%exc.12)
+    catch.4(%exc.20 : py.Value):
+      %prev.4 : py.Value = py.pushExcInfo(%exc.20)
       %Exception.4 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.4()
-      %match.4 : base.Bool = py.excMatch(%exc.12, %Exception.4) ^unwind.4()
+      %match.4 : base.Bool = py.excMatch(%exc.20, %Exception.4) ^unwind.4()
       branch(%match.4) ^except.4() ^next.4()
     except.4():
-      %e.cell.12 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.12, %exc.12)
+      %str.30 : py.Value = py.strLit("e")
+      %store.14 : base.Unit = py.setItem(%globals.0, %str.30, %exc.20) ^unwind.4()
       %print.9 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.4()
       %type.4 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.4()
-      %e.16 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.4()
-      %tuple.22 : py.Value = py.mkTuple(%e.16)
+      %e.32 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.4()
+      %tuple.22 : py.Value = py.mkTuple(%e.32)
       %kwargs.22 : py.Value = py.mkKwargs
       %call.22 : py.Value = py.call(%type.4, %tuple.22, %kwargs.22) ^clear.4()
       %__name__.4 : py.Value = py.attr(%call.22, "__name__") ^clear.4()
-      %e.17 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.4()
-      %tuple.23 : py.Value = py.mkTuple(%__name__.4, %e.17)
+      %e.33 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.4()
+      %tuple.23 : py.Value = py.mkTuple(%__name__.4, %e.33)
       %kwargs.23 : py.Value = py.mkKwargs
       %call.23 : py.Value = py.call(%print.9, %tuple.23, %kwargs.23) ^clear.4()
       %pop.8 : base.Unit = py.popExcept(%prev.4)
-      %e.18 : py.Value = py.undef("e")
-      %e.cell.13 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.13, %e.18)
+      %none.9 : py.Value = py.noneLit
+      %str.31 : py.Value = py.strLit("e")
+      %store.15 : base.Unit = py.setItem(%globals.0, %str.31, %none.9) ^propagate.0()
+      %str.32 : py.Value = py.strLit("e")
+      %del.8 : base.Unit = py.delItem(%globals.0, %str.32) ^undefined.8()
+      jump ^deleted.8()
+    undefined.8(%exc.21 : py.Value):
+      %e.34 : py.Value = py.undef("e")
+      %e.36 : py.Value = py.requireDefined(%e.34, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.8():
       jump ^join.4()
-    clear.4(%exc.13 : py.Value):
-      %e.19 : py.Value = py.undef("e")
-      %e.cell.14 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.16 : base.Unit = base.refSet[py.Value](%e.cell.14, %e.19)
-      jump ^unwind.4(%exc.13)
+    clear.4(%exc.22 : py.Value):
+      %none.10 : py.Value = py.noneLit
+      %str.33 : py.Value = py.strLit("e")
+      %store.16 : base.Unit = py.setItem(%globals.0, %str.33, %none.10) ^unwind.4()
+      %str.34 : py.Value = py.strLit("e")
+      %del.9 : base.Unit = py.delItem(%globals.0, %str.34) ^undefined.9()
+      jump ^deleted.9()
+    undefined.9(%exc.23 : py.Value):
+      %e.37 : py.Value = py.undef("e")
+      %e.39 : py.Value = py.requireDefined(%e.37, "e", "NameError", "name 'e' is not defined") ^unwind.4()
+      unreachable
+    deleted.9():
+      jump ^unwind.4(%exc.22)
     next.4():
-      jump ^unwind.4(%exc.12)
-    unwind.4(%exc.14 : py.Value):
+      jump ^unwind.4(%exc.20)
+    unwind.4(%exc.24 : py.Value):
       %pop.9 : base.Unit = py.popExcept(%prev.4)
-      jump ^propagate.0(%exc.14)
+      jump ^propagate.0(%exc.24)
     join.4():
       %dict.1 : py.Value = py.mkDict ^catch.5()
       %__getitem__.0 : py.Value = py.attr(%dict.1, "__getitem__") ^catch.5()
@@ -265,45 +346,61 @@ module s322_dunder_arity_messages {
       %kwargs.24 : py.Value = py.mkKwargs
       %call.24 : py.Value = py.call(%__getitem__.0, %tuple.24, %kwargs.24) ^catch.5()
       %print.10 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.5()
-      %str.8 : py.Value = py.strLit("ok")
-      %tuple.25 : py.Value = py.mkTuple(%str.8)
+      %str.35 : py.Value = py.strLit("ok")
+      %tuple.25 : py.Value = py.mkTuple(%str.35)
       %kwargs.25 : py.Value = py.mkKwargs
       %call.25 : py.Value = py.call(%print.10, %tuple.25, %kwargs.25) ^catch.5()
       jump ^join.5()
-    catch.5(%exc.15 : py.Value):
-      %prev.5 : py.Value = py.pushExcInfo(%exc.15)
+    catch.5(%exc.25 : py.Value):
+      %prev.5 : py.Value = py.pushExcInfo(%exc.25)
       %Exception.5 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.5()
-      %match.5 : base.Bool = py.excMatch(%exc.15, %Exception.5) ^unwind.5()
+      %match.5 : base.Bool = py.excMatch(%exc.25, %Exception.5) ^unwind.5()
       branch(%match.5) ^except.5() ^next.5()
     except.5():
-      %e.cell.15 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.17 : base.Unit = base.refSet[py.Value](%e.cell.15, %exc.15)
+      %str.36 : py.Value = py.strLit("e")
+      %store.17 : base.Unit = py.setItem(%globals.0, %str.36, %exc.25) ^unwind.5()
       %print.11 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.5()
       %type.5 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.5()
-      %e.20 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.5()
-      %tuple.26 : py.Value = py.mkTuple(%e.20)
+      %e.40 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.5()
+      %tuple.26 : py.Value = py.mkTuple(%e.40)
       %kwargs.26 : py.Value = py.mkKwargs
       %call.26 : py.Value = py.call(%type.5, %tuple.26, %kwargs.26) ^clear.5()
       %__name__.5 : py.Value = py.attr(%call.26, "__name__") ^clear.5()
-      %e.21 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.5()
-      %tuple.27 : py.Value = py.mkTuple(%__name__.5, %e.21)
+      %e.41 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.5()
+      %tuple.27 : py.Value = py.mkTuple(%__name__.5, %e.41)
       %kwargs.27 : py.Value = py.mkKwargs
       %call.27 : py.Value = py.call(%print.11, %tuple.27, %kwargs.27) ^clear.5()
       %pop.10 : base.Unit = py.popExcept(%prev.5)
-      %e.22 : py.Value = py.undef("e")
-      %e.cell.16 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.18 : base.Unit = base.refSet[py.Value](%e.cell.16, %e.22)
+      %none.11 : py.Value = py.noneLit
+      %str.37 : py.Value = py.strLit("e")
+      %store.18 : base.Unit = py.setItem(%globals.0, %str.37, %none.11) ^propagate.0()
+      %str.38 : py.Value = py.strLit("e")
+      %del.10 : base.Unit = py.delItem(%globals.0, %str.38) ^undefined.10()
+      jump ^deleted.10()
+    undefined.10(%exc.26 : py.Value):
+      %e.42 : py.Value = py.undef("e")
+      %e.44 : py.Value = py.requireDefined(%e.42, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.10():
       jump ^join.5()
-    clear.5(%exc.16 : py.Value):
-      %e.23 : py.Value = py.undef("e")
-      %e.cell.17 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.19 : base.Unit = base.refSet[py.Value](%e.cell.17, %e.23)
-      jump ^unwind.5(%exc.16)
+    clear.5(%exc.27 : py.Value):
+      %none.12 : py.Value = py.noneLit
+      %str.39 : py.Value = py.strLit("e")
+      %store.19 : base.Unit = py.setItem(%globals.0, %str.39, %none.12) ^unwind.5()
+      %str.40 : py.Value = py.strLit("e")
+      %del.11 : base.Unit = py.delItem(%globals.0, %str.40) ^undefined.11()
+      jump ^deleted.11()
+    undefined.11(%exc.28 : py.Value):
+      %e.45 : py.Value = py.undef("e")
+      %e.47 : py.Value = py.requireDefined(%e.45, "e", "NameError", "name 'e' is not defined") ^unwind.5()
+      unreachable
+    deleted.11():
+      jump ^unwind.5(%exc.27)
     next.5():
-      jump ^unwind.5(%exc.15)
-    unwind.5(%exc.17 : py.Value):
+      jump ^unwind.5(%exc.25)
+    unwind.5(%exc.29 : py.Value):
       %pop.11 : base.Unit = py.popExcept(%prev.5)
-      jump ^propagate.0(%exc.17)
+      jump ^propagate.0(%exc.29)
     join.5():
       %list.0 : py.Value = py.mkList
       %__getitem__.1 : py.Value = py.attr(%list.0, "__getitem__") ^catch.6()
@@ -311,45 +408,61 @@ module s322_dunder_arity_messages {
       %kwargs.28 : py.Value = py.mkKwargs
       %call.28 : py.Value = py.call(%__getitem__.1, %tuple.28, %kwargs.28) ^catch.6()
       %print.12 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.6()
-      %str.9 : py.Value = py.strLit("ok")
-      %tuple.29 : py.Value = py.mkTuple(%str.9)
+      %str.41 : py.Value = py.strLit("ok")
+      %tuple.29 : py.Value = py.mkTuple(%str.41)
       %kwargs.29 : py.Value = py.mkKwargs
       %call.29 : py.Value = py.call(%print.12, %tuple.29, %kwargs.29) ^catch.6()
       jump ^join.6()
-    catch.6(%exc.18 : py.Value):
-      %prev.6 : py.Value = py.pushExcInfo(%exc.18)
+    catch.6(%exc.30 : py.Value):
+      %prev.6 : py.Value = py.pushExcInfo(%exc.30)
       %Exception.6 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.6()
-      %match.6 : base.Bool = py.excMatch(%exc.18, %Exception.6) ^unwind.6()
+      %match.6 : base.Bool = py.excMatch(%exc.30, %Exception.6) ^unwind.6()
       branch(%match.6) ^except.6() ^next.6()
     except.6():
-      %e.cell.18 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.20 : base.Unit = base.refSet[py.Value](%e.cell.18, %exc.18)
+      %str.42 : py.Value = py.strLit("e")
+      %store.20 : base.Unit = py.setItem(%globals.0, %str.42, %exc.30) ^unwind.6()
       %print.13 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.6()
       %type.6 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.6()
-      %e.24 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.6()
-      %tuple.30 : py.Value = py.mkTuple(%e.24)
+      %e.48 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.6()
+      %tuple.30 : py.Value = py.mkTuple(%e.48)
       %kwargs.30 : py.Value = py.mkKwargs
       %call.30 : py.Value = py.call(%type.6, %tuple.30, %kwargs.30) ^clear.6()
       %__name__.6 : py.Value = py.attr(%call.30, "__name__") ^clear.6()
-      %e.25 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.6()
-      %tuple.31 : py.Value = py.mkTuple(%__name__.6, %e.25)
+      %e.49 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.6()
+      %tuple.31 : py.Value = py.mkTuple(%__name__.6, %e.49)
       %kwargs.31 : py.Value = py.mkKwargs
       %call.31 : py.Value = py.call(%print.13, %tuple.31, %kwargs.31) ^clear.6()
       %pop.12 : base.Unit = py.popExcept(%prev.6)
-      %e.26 : py.Value = py.undef("e")
-      %e.cell.19 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.21 : base.Unit = base.refSet[py.Value](%e.cell.19, %e.26)
+      %none.13 : py.Value = py.noneLit
+      %str.43 : py.Value = py.strLit("e")
+      %store.21 : base.Unit = py.setItem(%globals.0, %str.43, %none.13) ^propagate.0()
+      %str.44 : py.Value = py.strLit("e")
+      %del.12 : base.Unit = py.delItem(%globals.0, %str.44) ^undefined.12()
+      jump ^deleted.12()
+    undefined.12(%exc.31 : py.Value):
+      %e.50 : py.Value = py.undef("e")
+      %e.52 : py.Value = py.requireDefined(%e.50, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.12():
       jump ^join.6()
-    clear.6(%exc.19 : py.Value):
-      %e.27 : py.Value = py.undef("e")
-      %e.cell.20 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.22 : base.Unit = base.refSet[py.Value](%e.cell.20, %e.27)
-      jump ^unwind.6(%exc.19)
+    clear.6(%exc.32 : py.Value):
+      %none.14 : py.Value = py.noneLit
+      %str.45 : py.Value = py.strLit("e")
+      %store.22 : base.Unit = py.setItem(%globals.0, %str.45, %none.14) ^unwind.6()
+      %str.46 : py.Value = py.strLit("e")
+      %del.13 : base.Unit = py.delItem(%globals.0, %str.46) ^undefined.13()
+      jump ^deleted.13()
+    undefined.13(%exc.33 : py.Value):
+      %e.53 : py.Value = py.undef("e")
+      %e.55 : py.Value = py.requireDefined(%e.53, "e", "NameError", "name 'e' is not defined") ^unwind.6()
+      unreachable
+    deleted.13():
+      jump ^unwind.6(%exc.32)
     next.6():
-      jump ^unwind.6(%exc.18)
-    unwind.6(%exc.20 : py.Value):
+      jump ^unwind.6(%exc.30)
+    unwind.6(%exc.34 : py.Value):
       %pop.13 : base.Unit = py.popExcept(%prev.6)
-      jump ^propagate.0(%exc.20)
+      jump ^propagate.0(%exc.34)
     join.6():
       %int.4 : py.Value = py.intLit(1)
       %list.1 : py.Value = py.mkList(%int.4)
@@ -360,103 +473,135 @@ module s322_dunder_arity_messages {
       %kwargs.32 : py.Value = py.mkKwargs
       %call.32 : py.Value = py.call(%__getitem__.2, %tuple.32, %kwargs.32) ^catch.7()
       %print.14 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.7()
-      %str.10 : py.Value = py.strLit("ok")
-      %tuple.33 : py.Value = py.mkTuple(%str.10)
+      %str.47 : py.Value = py.strLit("ok")
+      %tuple.33 : py.Value = py.mkTuple(%str.47)
       %kwargs.33 : py.Value = py.mkKwargs
       %call.33 : py.Value = py.call(%print.14, %tuple.33, %kwargs.33) ^catch.7()
       jump ^join.7()
-    catch.7(%exc.21 : py.Value):
-      %prev.7 : py.Value = py.pushExcInfo(%exc.21)
+    catch.7(%exc.35 : py.Value):
+      %prev.7 : py.Value = py.pushExcInfo(%exc.35)
       %Exception.7 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.7()
-      %match.7 : base.Bool = py.excMatch(%exc.21, %Exception.7) ^unwind.7()
+      %match.7 : base.Bool = py.excMatch(%exc.35, %Exception.7) ^unwind.7()
       branch(%match.7) ^except.7() ^next.7()
     except.7():
-      %e.cell.21 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.23 : base.Unit = base.refSet[py.Value](%e.cell.21, %exc.21)
+      %str.48 : py.Value = py.strLit("e")
+      %store.23 : base.Unit = py.setItem(%globals.0, %str.48, %exc.35) ^unwind.7()
       %print.15 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.7()
       %type.7 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.7()
-      %e.28 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.7()
-      %tuple.34 : py.Value = py.mkTuple(%e.28)
+      %e.56 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.7()
+      %tuple.34 : py.Value = py.mkTuple(%e.56)
       %kwargs.34 : py.Value = py.mkKwargs
       %call.34 : py.Value = py.call(%type.7, %tuple.34, %kwargs.34) ^clear.7()
       %__name__.7 : py.Value = py.attr(%call.34, "__name__") ^clear.7()
-      %e.29 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.7()
-      %tuple.35 : py.Value = py.mkTuple(%__name__.7, %e.29)
+      %e.57 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.7()
+      %tuple.35 : py.Value = py.mkTuple(%__name__.7, %e.57)
       %kwargs.35 : py.Value = py.mkKwargs
       %call.35 : py.Value = py.call(%print.15, %tuple.35, %kwargs.35) ^clear.7()
       %pop.14 : base.Unit = py.popExcept(%prev.7)
-      %e.30 : py.Value = py.undef("e")
-      %e.cell.22 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.24 : base.Unit = base.refSet[py.Value](%e.cell.22, %e.30)
+      %none.15 : py.Value = py.noneLit
+      %str.49 : py.Value = py.strLit("e")
+      %store.24 : base.Unit = py.setItem(%globals.0, %str.49, %none.15) ^propagate.0()
+      %str.50 : py.Value = py.strLit("e")
+      %del.14 : base.Unit = py.delItem(%globals.0, %str.50) ^undefined.14()
+      jump ^deleted.14()
+    undefined.14(%exc.36 : py.Value):
+      %e.58 : py.Value = py.undef("e")
+      %e.60 : py.Value = py.requireDefined(%e.58, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.14():
       jump ^join.7()
-    clear.7(%exc.22 : py.Value):
-      %e.31 : py.Value = py.undef("e")
-      %e.cell.23 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.25 : base.Unit = base.refSet[py.Value](%e.cell.23, %e.31)
-      jump ^unwind.7(%exc.22)
+    clear.7(%exc.37 : py.Value):
+      %none.16 : py.Value = py.noneLit
+      %str.51 : py.Value = py.strLit("e")
+      %store.25 : base.Unit = py.setItem(%globals.0, %str.51, %none.16) ^unwind.7()
+      %str.52 : py.Value = py.strLit("e")
+      %del.15 : base.Unit = py.delItem(%globals.0, %str.52) ^undefined.15()
+      jump ^deleted.15()
+    undefined.15(%exc.38 : py.Value):
+      %e.61 : py.Value = py.undef("e")
+      %e.63 : py.Value = py.requireDefined(%e.61, "e", "NameError", "name 'e' is not defined") ^unwind.7()
+      unreachable
+    deleted.15():
+      jump ^unwind.7(%exc.37)
     next.7():
-      jump ^unwind.7(%exc.21)
-    unwind.7(%exc.23 : py.Value):
+      jump ^unwind.7(%exc.35)
+    unwind.7(%exc.39 : py.Value):
       %pop.15 : base.Unit = py.popExcept(%prev.7)
-      jump ^propagate.0(%exc.23)
+      jump ^propagate.0(%exc.39)
     join.7():
       %list.2 : py.Value = py.mkList
       %__getitem__.3 : py.Value = py.attr(%list.2, "__getitem__") ^catch.8()
       %int.7 : py.Value = py.intLit(0)
       %tuple.36 : py.Value = py.mkTuple(%int.7)
-      %str.11 : py.Value = py.strLit("x")
+      %str.53 : py.Value = py.strLit("x")
       %int.8 : py.Value = py.intLit(1)
-      %kwargs.36 : py.Value = py.mkKwargs(%str.11, %int.8)
+      %kwargs.36 : py.Value = py.mkKwargs(%str.53, %int.8)
       %call.36 : py.Value = py.call(%__getitem__.3, %tuple.36, %kwargs.36) ^catch.8()
       %print.16 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.8()
-      %str.12 : py.Value = py.strLit("ok")
-      %tuple.37 : py.Value = py.mkTuple(%str.12)
+      %str.54 : py.Value = py.strLit("ok")
+      %tuple.37 : py.Value = py.mkTuple(%str.54)
       %kwargs.37 : py.Value = py.mkKwargs
       %call.37 : py.Value = py.call(%print.16, %tuple.37, %kwargs.37) ^catch.8()
       jump ^join.8()
-    catch.8(%exc.24 : py.Value):
-      %prev.8 : py.Value = py.pushExcInfo(%exc.24)
+    catch.8(%exc.40 : py.Value):
+      %prev.8 : py.Value = py.pushExcInfo(%exc.40)
       %Exception.8 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.8()
-      %match.8 : base.Bool = py.excMatch(%exc.24, %Exception.8) ^unwind.8()
+      %match.8 : base.Bool = py.excMatch(%exc.40, %Exception.8) ^unwind.8()
       branch(%match.8) ^except.8() ^next.8()
     except.8():
-      %e.cell.24 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.26 : base.Unit = base.refSet[py.Value](%e.cell.24, %exc.24)
+      %str.55 : py.Value = py.strLit("e")
+      %store.26 : base.Unit = py.setItem(%globals.0, %str.55, %exc.40) ^unwind.8()
       %print.17 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.8()
       %type.8 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.8()
-      %e.32 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.8()
-      %tuple.38 : py.Value = py.mkTuple(%e.32)
+      %e.64 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.8()
+      %tuple.38 : py.Value = py.mkTuple(%e.64)
       %kwargs.38 : py.Value = py.mkKwargs
       %call.38 : py.Value = py.call(%type.8, %tuple.38, %kwargs.38) ^clear.8()
       %__name__.8 : py.Value = py.attr(%call.38, "__name__") ^clear.8()
-      %e.33 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.8()
-      %tuple.39 : py.Value = py.mkTuple(%__name__.8, %e.33)
+      %e.65 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.8()
+      %tuple.39 : py.Value = py.mkTuple(%__name__.8, %e.65)
       %kwargs.39 : py.Value = py.mkKwargs
       %call.39 : py.Value = py.call(%print.17, %tuple.39, %kwargs.39) ^clear.8()
       %pop.16 : base.Unit = py.popExcept(%prev.8)
-      %e.34 : py.Value = py.undef("e")
-      %e.cell.25 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.27 : base.Unit = base.refSet[py.Value](%e.cell.25, %e.34)
+      %none.17 : py.Value = py.noneLit
+      %str.56 : py.Value = py.strLit("e")
+      %store.27 : base.Unit = py.setItem(%globals.0, %str.56, %none.17) ^propagate.0()
+      %str.57 : py.Value = py.strLit("e")
+      %del.16 : base.Unit = py.delItem(%globals.0, %str.57) ^undefined.16()
+      jump ^deleted.16()
+    undefined.16(%exc.41 : py.Value):
+      %e.66 : py.Value = py.undef("e")
+      %e.68 : py.Value = py.requireDefined(%e.66, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.16():
       jump ^join.8()
-    clear.8(%exc.25 : py.Value):
-      %e.35 : py.Value = py.undef("e")
-      %e.cell.26 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.28 : base.Unit = base.refSet[py.Value](%e.cell.26, %e.35)
-      jump ^unwind.8(%exc.25)
+    clear.8(%exc.42 : py.Value):
+      %none.18 : py.Value = py.noneLit
+      %str.58 : py.Value = py.strLit("e")
+      %store.28 : base.Unit = py.setItem(%globals.0, %str.58, %none.18) ^unwind.8()
+      %str.59 : py.Value = py.strLit("e")
+      %del.17 : base.Unit = py.delItem(%globals.0, %str.59) ^undefined.17()
+      jump ^deleted.17()
+    undefined.17(%exc.43 : py.Value):
+      %e.69 : py.Value = py.undef("e")
+      %e.71 : py.Value = py.requireDefined(%e.69, "e", "NameError", "name 'e' is not defined") ^unwind.8()
+      unreachable
+    deleted.17():
+      jump ^unwind.8(%exc.42)
     next.8():
-      jump ^unwind.8(%exc.24)
-    unwind.8(%exc.26 : py.Value):
+      jump ^unwind.8(%exc.40)
+    unwind.8(%exc.44 : py.Value):
       %pop.17 : base.Unit = py.popExcept(%prev.8)
-      jump ^propagate.0(%exc.26)
+      jump ^propagate.0(%exc.44)
     join.8():
       %BaseExceptionGroup.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "BaseExceptionGroup") ^catch.9()
-      %str.13 : py.Value = py.strLit("m")
+      %str.60 : py.Value = py.strLit("m")
       %ValueError.1 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "ValueError") ^catch.9()
       %tuple.40 : py.Value = py.mkTuple
       %kwargs.40 : py.Value = py.mkKwargs
       %call.40 : py.Value = py.call(%ValueError.1, %tuple.40, %kwargs.40) ^catch.9()
       %list.3 : py.Value = py.mkList(%call.40)
-      %tuple.41 : py.Value = py.mkTuple(%str.13, %list.3)
+      %tuple.41 : py.Value = py.mkTuple(%str.60, %list.3)
       %kwargs.41 : py.Value = py.mkKwargs
       %call.41 : py.Value = py.call(%BaseExceptionGroup.0, %tuple.41, %kwargs.41) ^catch.9()
       %__str__.2 : py.Value = py.attr(%call.41, "__str__") ^catch.9()
@@ -465,45 +610,61 @@ module s322_dunder_arity_messages {
       %kwargs.42 : py.Value = py.mkKwargs
       %call.42 : py.Value = py.call(%__str__.2, %tuple.42, %kwargs.42) ^catch.9()
       %print.18 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.9()
-      %str.14 : py.Value = py.strLit("ok")
-      %tuple.43 : py.Value = py.mkTuple(%str.14)
+      %str.61 : py.Value = py.strLit("ok")
+      %tuple.43 : py.Value = py.mkTuple(%str.61)
       %kwargs.43 : py.Value = py.mkKwargs
       %call.43 : py.Value = py.call(%print.18, %tuple.43, %kwargs.43) ^catch.9()
       jump ^join.9()
-    catch.9(%exc.27 : py.Value):
-      %prev.9 : py.Value = py.pushExcInfo(%exc.27)
+    catch.9(%exc.45 : py.Value):
+      %prev.9 : py.Value = py.pushExcInfo(%exc.45)
       %Exception.9 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.9()
-      %match.9 : base.Bool = py.excMatch(%exc.27, %Exception.9) ^unwind.9()
+      %match.9 : base.Bool = py.excMatch(%exc.45, %Exception.9) ^unwind.9()
       branch(%match.9) ^except.9() ^next.9()
     except.9():
-      %e.cell.27 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.29 : base.Unit = base.refSet[py.Value](%e.cell.27, %exc.27)
+      %str.62 : py.Value = py.strLit("e")
+      %store.29 : base.Unit = py.setItem(%globals.0, %str.62, %exc.45) ^unwind.9()
       %print.19 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.9()
       %type.9 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.9()
-      %e.36 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.9()
-      %tuple.44 : py.Value = py.mkTuple(%e.36)
+      %e.72 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.9()
+      %tuple.44 : py.Value = py.mkTuple(%e.72)
       %kwargs.44 : py.Value = py.mkKwargs
       %call.44 : py.Value = py.call(%type.9, %tuple.44, %kwargs.44) ^clear.9()
       %__name__.9 : py.Value = py.attr(%call.44, "__name__") ^clear.9()
-      %e.37 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.9()
-      %tuple.45 : py.Value = py.mkTuple(%__name__.9, %e.37)
+      %e.73 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.9()
+      %tuple.45 : py.Value = py.mkTuple(%__name__.9, %e.73)
       %kwargs.45 : py.Value = py.mkKwargs
       %call.45 : py.Value = py.call(%print.19, %tuple.45, %kwargs.45) ^clear.9()
       %pop.18 : base.Unit = py.popExcept(%prev.9)
-      %e.38 : py.Value = py.undef("e")
-      %e.cell.28 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.30 : base.Unit = base.refSet[py.Value](%e.cell.28, %e.38)
+      %none.19 : py.Value = py.noneLit
+      %str.63 : py.Value = py.strLit("e")
+      %store.30 : base.Unit = py.setItem(%globals.0, %str.63, %none.19) ^propagate.0()
+      %str.64 : py.Value = py.strLit("e")
+      %del.18 : base.Unit = py.delItem(%globals.0, %str.64) ^undefined.18()
+      jump ^deleted.18()
+    undefined.18(%exc.46 : py.Value):
+      %e.74 : py.Value = py.undef("e")
+      %e.76 : py.Value = py.requireDefined(%e.74, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.18():
       jump ^join.9()
-    clear.9(%exc.28 : py.Value):
-      %e.39 : py.Value = py.undef("e")
-      %e.cell.29 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.31 : base.Unit = base.refSet[py.Value](%e.cell.29, %e.39)
-      jump ^unwind.9(%exc.28)
+    clear.9(%exc.47 : py.Value):
+      %none.20 : py.Value = py.noneLit
+      %str.65 : py.Value = py.strLit("e")
+      %store.31 : base.Unit = py.setItem(%globals.0, %str.65, %none.20) ^unwind.9()
+      %str.66 : py.Value = py.strLit("e")
+      %del.19 : base.Unit = py.delItem(%globals.0, %str.66) ^undefined.19()
+      jump ^deleted.19()
+    undefined.19(%exc.48 : py.Value):
+      %e.77 : py.Value = py.undef("e")
+      %e.79 : py.Value = py.requireDefined(%e.77, "e", "NameError", "name 'e' is not defined") ^unwind.9()
+      unreachable
+    deleted.19():
+      jump ^unwind.9(%exc.47)
     next.9():
-      jump ^unwind.9(%exc.27)
-    unwind.9(%exc.29 : py.Value):
+      jump ^unwind.9(%exc.45)
+    unwind.9(%exc.49 : py.Value):
       %pop.19 : base.Unit = py.popExcept(%prev.9)
-      jump ^propagate.0(%exc.29)
+      jump ^propagate.0(%exc.49)
     join.9():
       %ImportError.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "ImportError") ^catch.10()
       %tuple.46 : py.Value = py.mkTuple
@@ -515,45 +676,61 @@ module s322_dunder_arity_messages {
       %kwargs.47 : py.Value = py.mkKwargs
       %call.47 : py.Value = py.call(%__str__.3, %tuple.47, %kwargs.47) ^catch.10()
       %print.20 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.10()
-      %str.15 : py.Value = py.strLit("ok")
-      %tuple.48 : py.Value = py.mkTuple(%str.15)
+      %str.67 : py.Value = py.strLit("ok")
+      %tuple.48 : py.Value = py.mkTuple(%str.67)
       %kwargs.48 : py.Value = py.mkKwargs
       %call.48 : py.Value = py.call(%print.20, %tuple.48, %kwargs.48) ^catch.10()
       jump ^join.10()
-    catch.10(%exc.30 : py.Value):
-      %prev.10 : py.Value = py.pushExcInfo(%exc.30)
+    catch.10(%exc.50 : py.Value):
+      %prev.10 : py.Value = py.pushExcInfo(%exc.50)
       %Exception.10 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.10()
-      %match.10 : base.Bool = py.excMatch(%exc.30, %Exception.10) ^unwind.10()
+      %match.10 : base.Bool = py.excMatch(%exc.50, %Exception.10) ^unwind.10()
       branch(%match.10) ^except.10() ^next.10()
     except.10():
-      %e.cell.30 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.32 : base.Unit = base.refSet[py.Value](%e.cell.30, %exc.30)
+      %str.68 : py.Value = py.strLit("e")
+      %store.32 : base.Unit = py.setItem(%globals.0, %str.68, %exc.50) ^unwind.10()
       %print.21 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.10()
       %type.10 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.10()
-      %e.40 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.10()
-      %tuple.49 : py.Value = py.mkTuple(%e.40)
+      %e.80 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.10()
+      %tuple.49 : py.Value = py.mkTuple(%e.80)
       %kwargs.49 : py.Value = py.mkKwargs
       %call.49 : py.Value = py.call(%type.10, %tuple.49, %kwargs.49) ^clear.10()
       %__name__.10 : py.Value = py.attr(%call.49, "__name__") ^clear.10()
-      %e.41 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.10()
-      %tuple.50 : py.Value = py.mkTuple(%__name__.10, %e.41)
+      %e.81 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.10()
+      %tuple.50 : py.Value = py.mkTuple(%__name__.10, %e.81)
       %kwargs.50 : py.Value = py.mkKwargs
       %call.50 : py.Value = py.call(%print.21, %tuple.50, %kwargs.50) ^clear.10()
       %pop.20 : base.Unit = py.popExcept(%prev.10)
-      %e.42 : py.Value = py.undef("e")
-      %e.cell.31 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.33 : base.Unit = base.refSet[py.Value](%e.cell.31, %e.42)
+      %none.21 : py.Value = py.noneLit
+      %str.69 : py.Value = py.strLit("e")
+      %store.33 : base.Unit = py.setItem(%globals.0, %str.69, %none.21) ^propagate.0()
+      %str.70 : py.Value = py.strLit("e")
+      %del.20 : base.Unit = py.delItem(%globals.0, %str.70) ^undefined.20()
+      jump ^deleted.20()
+    undefined.20(%exc.51 : py.Value):
+      %e.82 : py.Value = py.undef("e")
+      %e.84 : py.Value = py.requireDefined(%e.82, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.20():
       jump ^join.10()
-    clear.10(%exc.31 : py.Value):
-      %e.43 : py.Value = py.undef("e")
-      %e.cell.32 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.34 : base.Unit = base.refSet[py.Value](%e.cell.32, %e.43)
-      jump ^unwind.10(%exc.31)
+    clear.10(%exc.52 : py.Value):
+      %none.22 : py.Value = py.noneLit
+      %str.71 : py.Value = py.strLit("e")
+      %store.34 : base.Unit = py.setItem(%globals.0, %str.71, %none.22) ^unwind.10()
+      %str.72 : py.Value = py.strLit("e")
+      %del.21 : base.Unit = py.delItem(%globals.0, %str.72) ^undefined.21()
+      jump ^deleted.21()
+    undefined.21(%exc.53 : py.Value):
+      %e.85 : py.Value = py.undef("e")
+      %e.87 : py.Value = py.requireDefined(%e.85, "e", "NameError", "name 'e' is not defined") ^unwind.10()
+      unreachable
+    deleted.21():
+      jump ^unwind.10(%exc.52)
     next.10():
-      jump ^unwind.10(%exc.30)
-    unwind.10(%exc.32 : py.Value):
+      jump ^unwind.10(%exc.50)
+    unwind.10(%exc.54 : py.Value):
       %pop.21 : base.Unit = py.popExcept(%prev.10)
-      jump ^propagate.0(%exc.32)
+      jump ^propagate.0(%exc.54)
     join.10():
       %KeyError.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "KeyError") ^catch.11()
       %tuple.51 : py.Value = py.mkTuple
@@ -565,45 +742,61 @@ module s322_dunder_arity_messages {
       %kwargs.52 : py.Value = py.mkKwargs
       %call.52 : py.Value = py.call(%__str__.4, %tuple.52, %kwargs.52) ^catch.11()
       %print.22 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.11()
-      %str.16 : py.Value = py.strLit("ok")
-      %tuple.53 : py.Value = py.mkTuple(%str.16)
+      %str.73 : py.Value = py.strLit("ok")
+      %tuple.53 : py.Value = py.mkTuple(%str.73)
       %kwargs.53 : py.Value = py.mkKwargs
       %call.53 : py.Value = py.call(%print.22, %tuple.53, %kwargs.53) ^catch.11()
       jump ^join.11()
-    catch.11(%exc.33 : py.Value):
-      %prev.11 : py.Value = py.pushExcInfo(%exc.33)
+    catch.11(%exc.55 : py.Value):
+      %prev.11 : py.Value = py.pushExcInfo(%exc.55)
       %Exception.11 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.11()
-      %match.11 : base.Bool = py.excMatch(%exc.33, %Exception.11) ^unwind.11()
+      %match.11 : base.Bool = py.excMatch(%exc.55, %Exception.11) ^unwind.11()
       branch(%match.11) ^except.11() ^next.11()
     except.11():
-      %e.cell.33 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.35 : base.Unit = base.refSet[py.Value](%e.cell.33, %exc.33)
+      %str.74 : py.Value = py.strLit("e")
+      %store.35 : base.Unit = py.setItem(%globals.0, %str.74, %exc.55) ^unwind.11()
       %print.23 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.11()
       %type.11 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.11()
-      %e.44 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.11()
-      %tuple.54 : py.Value = py.mkTuple(%e.44)
+      %e.88 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.11()
+      %tuple.54 : py.Value = py.mkTuple(%e.88)
       %kwargs.54 : py.Value = py.mkKwargs
       %call.54 : py.Value = py.call(%type.11, %tuple.54, %kwargs.54) ^clear.11()
       %__name__.11 : py.Value = py.attr(%call.54, "__name__") ^clear.11()
-      %e.45 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.11()
-      %tuple.55 : py.Value = py.mkTuple(%__name__.11, %e.45)
+      %e.89 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.11()
+      %tuple.55 : py.Value = py.mkTuple(%__name__.11, %e.89)
       %kwargs.55 : py.Value = py.mkKwargs
       %call.55 : py.Value = py.call(%print.23, %tuple.55, %kwargs.55) ^clear.11()
       %pop.22 : base.Unit = py.popExcept(%prev.11)
-      %e.46 : py.Value = py.undef("e")
-      %e.cell.34 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.36 : base.Unit = base.refSet[py.Value](%e.cell.34, %e.46)
+      %none.23 : py.Value = py.noneLit
+      %str.75 : py.Value = py.strLit("e")
+      %store.36 : base.Unit = py.setItem(%globals.0, %str.75, %none.23) ^propagate.0()
+      %str.76 : py.Value = py.strLit("e")
+      %del.22 : base.Unit = py.delItem(%globals.0, %str.76) ^undefined.22()
+      jump ^deleted.22()
+    undefined.22(%exc.56 : py.Value):
+      %e.90 : py.Value = py.undef("e")
+      %e.92 : py.Value = py.requireDefined(%e.90, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.22():
       jump ^join.11()
-    clear.11(%exc.34 : py.Value):
-      %e.47 : py.Value = py.undef("e")
-      %e.cell.35 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.37 : base.Unit = base.refSet[py.Value](%e.cell.35, %e.47)
-      jump ^unwind.11(%exc.34)
+    clear.11(%exc.57 : py.Value):
+      %none.24 : py.Value = py.noneLit
+      %str.77 : py.Value = py.strLit("e")
+      %store.37 : base.Unit = py.setItem(%globals.0, %str.77, %none.24) ^unwind.11()
+      %str.78 : py.Value = py.strLit("e")
+      %del.23 : base.Unit = py.delItem(%globals.0, %str.78) ^undefined.23()
+      jump ^deleted.23()
+    undefined.23(%exc.58 : py.Value):
+      %e.93 : py.Value = py.undef("e")
+      %e.95 : py.Value = py.requireDefined(%e.93, "e", "NameError", "name 'e' is not defined") ^unwind.11()
+      unreachable
+    deleted.23():
+      jump ^unwind.11(%exc.57)
     next.11():
-      jump ^unwind.11(%exc.33)
-    unwind.11(%exc.35 : py.Value):
+      jump ^unwind.11(%exc.55)
+    unwind.11(%exc.59 : py.Value):
       %pop.23 : base.Unit = py.popExcept(%prev.11)
-      jump ^propagate.0(%exc.35)
+      jump ^propagate.0(%exc.59)
     join.11():
       %NameError.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "NameError") ^catch.12()
       %tuple.56 : py.Value = py.mkTuple
@@ -615,45 +808,61 @@ module s322_dunder_arity_messages {
       %kwargs.57 : py.Value = py.mkKwargs
       %call.57 : py.Value = py.call(%__str__.5, %tuple.57, %kwargs.57) ^catch.12()
       %print.24 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.12()
-      %str.17 : py.Value = py.strLit("ok")
-      %tuple.58 : py.Value = py.mkTuple(%str.17)
+      %str.79 : py.Value = py.strLit("ok")
+      %tuple.58 : py.Value = py.mkTuple(%str.79)
       %kwargs.58 : py.Value = py.mkKwargs
       %call.58 : py.Value = py.call(%print.24, %tuple.58, %kwargs.58) ^catch.12()
       jump ^join.12()
-    catch.12(%exc.36 : py.Value):
-      %prev.12 : py.Value = py.pushExcInfo(%exc.36)
+    catch.12(%exc.60 : py.Value):
+      %prev.12 : py.Value = py.pushExcInfo(%exc.60)
       %Exception.12 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.12()
-      %match.12 : base.Bool = py.excMatch(%exc.36, %Exception.12) ^unwind.12()
+      %match.12 : base.Bool = py.excMatch(%exc.60, %Exception.12) ^unwind.12()
       branch(%match.12) ^except.12() ^next.12()
     except.12():
-      %e.cell.36 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.38 : base.Unit = base.refSet[py.Value](%e.cell.36, %exc.36)
+      %str.80 : py.Value = py.strLit("e")
+      %store.38 : base.Unit = py.setItem(%globals.0, %str.80, %exc.60) ^unwind.12()
       %print.25 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.12()
       %type.12 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.12()
-      %e.48 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.12()
-      %tuple.59 : py.Value = py.mkTuple(%e.48)
+      %e.96 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.12()
+      %tuple.59 : py.Value = py.mkTuple(%e.96)
       %kwargs.59 : py.Value = py.mkKwargs
       %call.59 : py.Value = py.call(%type.12, %tuple.59, %kwargs.59) ^clear.12()
       %__name__.12 : py.Value = py.attr(%call.59, "__name__") ^clear.12()
-      %e.49 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.12()
-      %tuple.60 : py.Value = py.mkTuple(%__name__.12, %e.49)
+      %e.97 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.12()
+      %tuple.60 : py.Value = py.mkTuple(%__name__.12, %e.97)
       %kwargs.60 : py.Value = py.mkKwargs
       %call.60 : py.Value = py.call(%print.25, %tuple.60, %kwargs.60) ^clear.12()
       %pop.24 : base.Unit = py.popExcept(%prev.12)
-      %e.50 : py.Value = py.undef("e")
-      %e.cell.37 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.39 : base.Unit = base.refSet[py.Value](%e.cell.37, %e.50)
+      %none.25 : py.Value = py.noneLit
+      %str.81 : py.Value = py.strLit("e")
+      %store.39 : base.Unit = py.setItem(%globals.0, %str.81, %none.25) ^propagate.0()
+      %str.82 : py.Value = py.strLit("e")
+      %del.24 : base.Unit = py.delItem(%globals.0, %str.82) ^undefined.24()
+      jump ^deleted.24()
+    undefined.24(%exc.61 : py.Value):
+      %e.98 : py.Value = py.undef("e")
+      %e.100 : py.Value = py.requireDefined(%e.98, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.24():
       jump ^join.12()
-    clear.12(%exc.37 : py.Value):
-      %e.51 : py.Value = py.undef("e")
-      %e.cell.38 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.40 : base.Unit = base.refSet[py.Value](%e.cell.38, %e.51)
-      jump ^unwind.12(%exc.37)
+    clear.12(%exc.62 : py.Value):
+      %none.26 : py.Value = py.noneLit
+      %str.83 : py.Value = py.strLit("e")
+      %store.40 : base.Unit = py.setItem(%globals.0, %str.83, %none.26) ^unwind.12()
+      %str.84 : py.Value = py.strLit("e")
+      %del.25 : base.Unit = py.delItem(%globals.0, %str.84) ^undefined.25()
+      jump ^deleted.25()
+    undefined.25(%exc.63 : py.Value):
+      %e.101 : py.Value = py.undef("e")
+      %e.103 : py.Value = py.requireDefined(%e.101, "e", "NameError", "name 'e' is not defined") ^unwind.12()
+      unreachable
+    deleted.25():
+      jump ^unwind.12(%exc.62)
     next.12():
-      jump ^unwind.12(%exc.36)
-    unwind.12(%exc.38 : py.Value):
+      jump ^unwind.12(%exc.60)
+    unwind.12(%exc.64 : py.Value):
       %pop.25 : base.Unit = py.popExcept(%prev.12)
-      jump ^propagate.0(%exc.38)
+      jump ^propagate.0(%exc.64)
     join.12():
       %OSError.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "OSError") ^catch.13()
       %tuple.61 : py.Value = py.mkTuple
@@ -665,119 +874,167 @@ module s322_dunder_arity_messages {
       %kwargs.62 : py.Value = py.mkKwargs
       %call.62 : py.Value = py.call(%__str__.6, %tuple.62, %kwargs.62) ^catch.13()
       %print.26 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^catch.13()
-      %str.18 : py.Value = py.strLit("ok")
-      %tuple.63 : py.Value = py.mkTuple(%str.18)
+      %str.85 : py.Value = py.strLit("ok")
+      %tuple.63 : py.Value = py.mkTuple(%str.85)
       %kwargs.63 : py.Value = py.mkKwargs
       %call.63 : py.Value = py.call(%print.26, %tuple.63, %kwargs.63) ^catch.13()
       jump ^join.13()
-    catch.13(%exc.39 : py.Value):
-      %prev.13 : py.Value = py.pushExcInfo(%exc.39)
+    catch.13(%exc.65 : py.Value):
+      %prev.13 : py.Value = py.pushExcInfo(%exc.65)
       %Exception.13 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "Exception") ^unwind.13()
-      %match.13 : base.Bool = py.excMatch(%exc.39, %Exception.13) ^unwind.13()
+      %match.13 : base.Bool = py.excMatch(%exc.65, %Exception.13) ^unwind.13()
       branch(%match.13) ^except.13() ^next.13()
     except.13():
-      %e.cell.39 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.41 : base.Unit = base.refSet[py.Value](%e.cell.39, %exc.39)
+      %str.86 : py.Value = py.strLit("e")
+      %store.41 : base.Unit = py.setItem(%globals.0, %str.86, %exc.65) ^unwind.13()
       %print.27 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.13()
       %type.13 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "type") ^clear.13()
-      %e.52 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.13()
-      %tuple.64 : py.Value = py.mkTuple(%e.52)
+      %e.104 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.13()
+      %tuple.64 : py.Value = py.mkTuple(%e.104)
       %kwargs.64 : py.Value = py.mkKwargs
       %call.64 : py.Value = py.call(%type.13, %tuple.64, %kwargs.64) ^clear.13()
       %__name__.13 : py.Value = py.attr(%call.64, "__name__") ^clear.13()
-      %e.53 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.13()
-      %tuple.65 : py.Value = py.mkTuple(%__name__.13, %e.53)
+      %e.105 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.13()
+      %tuple.65 : py.Value = py.mkTuple(%__name__.13, %e.105)
       %kwargs.65 : py.Value = py.mkKwargs
       %call.65 : py.Value = py.call(%print.27, %tuple.65, %kwargs.65) ^clear.13()
       %pop.26 : base.Unit = py.popExcept(%prev.13)
-      %e.54 : py.Value = py.undef("e")
-      %e.cell.40 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.42 : base.Unit = base.refSet[py.Value](%e.cell.40, %e.54)
+      %none.27 : py.Value = py.noneLit
+      %str.87 : py.Value = py.strLit("e")
+      %store.42 : base.Unit = py.setItem(%globals.0, %str.87, %none.27) ^propagate.0()
+      %str.88 : py.Value = py.strLit("e")
+      %del.26 : base.Unit = py.delItem(%globals.0, %str.88) ^undefined.26()
+      jump ^deleted.26()
+    undefined.26(%exc.66 : py.Value):
+      %e.106 : py.Value = py.undef("e")
+      %e.108 : py.Value = py.requireDefined(%e.106, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.26():
       jump ^join.13()
-    clear.13(%exc.40 : py.Value):
-      %e.55 : py.Value = py.undef("e")
-      %e.cell.41 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.43 : base.Unit = base.refSet[py.Value](%e.cell.41, %e.55)
-      jump ^unwind.13(%exc.40)
+    clear.13(%exc.67 : py.Value):
+      %none.28 : py.Value = py.noneLit
+      %str.89 : py.Value = py.strLit("e")
+      %store.43 : base.Unit = py.setItem(%globals.0, %str.89, %none.28) ^unwind.13()
+      %str.90 : py.Value = py.strLit("e")
+      %del.27 : base.Unit = py.delItem(%globals.0, %str.90) ^undefined.27()
+      jump ^deleted.27()
+    undefined.27(%exc.68 : py.Value):
+      %e.109 : py.Value = py.undef("e")
+      %e.111 : py.Value = py.requireDefined(%e.109, "e", "NameError", "name 'e' is not defined") ^unwind.13()
+      unreachable
+    deleted.27():
+      jump ^unwind.13(%exc.67)
     next.13():
-      jump ^unwind.13(%exc.39)
-    unwind.13(%exc.41 : py.Value):
+      jump ^unwind.13(%exc.65)
+    unwind.13(%exc.69 : py.Value):
       %pop.27 : base.Unit = py.popExcept(%prev.13)
-      jump ^propagate.0(%exc.41)
+      jump ^propagate.0(%exc.69)
     join.13():
       %int.14 : py.Value = py.intLit(2)
-      %set.44 : py.Value = py.constSet(%int.14) ^catch.14()
-      %__contains__.1 : py.Value = py.attr(%set.44, "__contains__") ^catch.14()
+      %set.0 : py.Value = py.constSet(%int.14) ^catch.14()
+      %__contains__.1 : py.Value = py.attr(%set.0, "__contains__") ^catch.14()
       %tuple.66 : py.Value = py.mkTuple
       %kwargs.66 : py.Value = py.mkKwargs
       %call.66 : py.Value = py.call(%__contains__.1, %tuple.66, %kwargs.66) ^catch.14()
       jump ^join.14()
-    catch.14(%exc.42 : py.Value):
-      %prev.14 : py.Value = py.pushExcInfo(%exc.42)
+    catch.14(%exc.70 : py.Value):
+      %prev.14 : py.Value = py.pushExcInfo(%exc.70)
       %TypeError.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "TypeError") ^unwind.14()
-      %match.14 : base.Bool = py.excMatch(%exc.42, %TypeError.0) ^unwind.14()
+      %match.14 : base.Bool = py.excMatch(%exc.70, %TypeError.0) ^unwind.14()
       branch(%match.14) ^except.14() ^next.14()
     except.14():
-      %e.cell.42 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.45 : base.Unit = base.refSet[py.Value](%e.cell.42, %exc.42)
+      %str.91 : py.Value = py.strLit("e")
+      %store.44 : base.Unit = py.setItem(%globals.0, %str.91, %exc.70) ^unwind.14()
       %print.28 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.14()
-      %e.56 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.14()
-      %tuple.67 : py.Value = py.mkTuple(%e.56)
+      %e.112 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.14()
+      %tuple.67 : py.Value = py.mkTuple(%e.112)
       %kwargs.67 : py.Value = py.mkKwargs
       %call.67 : py.Value = py.call(%print.28, %tuple.67, %kwargs.67) ^clear.14()
       %pop.28 : base.Unit = py.popExcept(%prev.14)
-      %e.57 : py.Value = py.undef("e")
-      %e.cell.43 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.46 : base.Unit = base.refSet[py.Value](%e.cell.43, %e.57)
+      %none.29 : py.Value = py.noneLit
+      %str.92 : py.Value = py.strLit("e")
+      %store.45 : base.Unit = py.setItem(%globals.0, %str.92, %none.29) ^propagate.0()
+      %str.93 : py.Value = py.strLit("e")
+      %del.28 : base.Unit = py.delItem(%globals.0, %str.93) ^undefined.28()
+      jump ^deleted.28()
+    undefined.28(%exc.71 : py.Value):
+      %e.113 : py.Value = py.undef("e")
+      %e.115 : py.Value = py.requireDefined(%e.113, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.28():
       jump ^join.14()
-    clear.14(%exc.43 : py.Value):
-      %e.58 : py.Value = py.undef("e")
-      %e.cell.44 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.47 : base.Unit = base.refSet[py.Value](%e.cell.44, %e.58)
-      jump ^unwind.14(%exc.43)
+    clear.14(%exc.72 : py.Value):
+      %none.30 : py.Value = py.noneLit
+      %str.94 : py.Value = py.strLit("e")
+      %store.46 : base.Unit = py.setItem(%globals.0, %str.94, %none.30) ^unwind.14()
+      %str.95 : py.Value = py.strLit("e")
+      %del.29 : base.Unit = py.delItem(%globals.0, %str.95) ^undefined.29()
+      jump ^deleted.29()
+    undefined.29(%exc.73 : py.Value):
+      %e.116 : py.Value = py.undef("e")
+      %e.118 : py.Value = py.requireDefined(%e.116, "e", "NameError", "name 'e' is not defined") ^unwind.14()
+      unreachable
+    deleted.29():
+      jump ^unwind.14(%exc.72)
     next.14():
-      jump ^unwind.14(%exc.42)
-    unwind.14(%exc.44 : py.Value):
+      jump ^unwind.14(%exc.70)
+    unwind.14(%exc.74 : py.Value):
       %pop.29 : base.Unit = py.popExcept(%prev.14)
-      jump ^propagate.0(%exc.44)
+      jump ^propagate.0(%exc.74)
     join.14():
       %int.15 : py.Value = py.intLit(3)
-      %set.48 : py.Value = py.constSet(%int.15) ^catch.15()
-      %__contains__.2 : py.Value = py.attr(%set.48, "__contains__") ^catch.15()
+      %set.1 : py.Value = py.constSet(%int.15) ^catch.15()
+      %__contains__.2 : py.Value = py.attr(%set.1, "__contains__") ^catch.15()
       %int.16 : py.Value = py.intLit(1)
       %int.17 : py.Value = py.intLit(2)
       %tuple.68 : py.Value = py.mkTuple(%int.16, %int.17)
       %kwargs.68 : py.Value = py.mkKwargs
       %call.68 : py.Value = py.call(%__contains__.2, %tuple.68, %kwargs.68) ^catch.15()
       jump ^join.15()
-    catch.15(%exc.45 : py.Value):
-      %prev.15 : py.Value = py.pushExcInfo(%exc.45)
+    catch.15(%exc.75 : py.Value):
+      %prev.15 : py.Value = py.pushExcInfo(%exc.75)
       %TypeError.1 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "TypeError") ^unwind.15()
-      %match.15 : base.Bool = py.excMatch(%exc.45, %TypeError.1) ^unwind.15()
+      %match.15 : base.Bool = py.excMatch(%exc.75, %TypeError.1) ^unwind.15()
       branch(%match.15) ^except.15() ^next.15()
     except.15():
-      %e.cell.45 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.49 : base.Unit = base.refSet[py.Value](%e.cell.45, %exc.45)
+      %str.96 : py.Value = py.strLit("e")
+      %store.47 : base.Unit = py.setItem(%globals.0, %str.96, %exc.75) ^unwind.15()
       %print.29 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.15()
-      %e.59 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.15()
-      %tuple.69 : py.Value = py.mkTuple(%e.59)
+      %e.119 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.15()
+      %tuple.69 : py.Value = py.mkTuple(%e.119)
       %kwargs.69 : py.Value = py.mkKwargs
       %call.69 : py.Value = py.call(%print.29, %tuple.69, %kwargs.69) ^clear.15()
       %pop.30 : base.Unit = py.popExcept(%prev.15)
-      %e.60 : py.Value = py.undef("e")
-      %e.cell.46 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.50 : base.Unit = base.refSet[py.Value](%e.cell.46, %e.60)
+      %none.31 : py.Value = py.noneLit
+      %str.97 : py.Value = py.strLit("e")
+      %store.48 : base.Unit = py.setItem(%globals.0, %str.97, %none.31) ^propagate.0()
+      %str.98 : py.Value = py.strLit("e")
+      %del.30 : base.Unit = py.delItem(%globals.0, %str.98) ^undefined.30()
+      jump ^deleted.30()
+    undefined.30(%exc.76 : py.Value):
+      %e.120 : py.Value = py.undef("e")
+      %e.122 : py.Value = py.requireDefined(%e.120, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.30():
       jump ^join.15()
-    clear.15(%exc.46 : py.Value):
-      %e.61 : py.Value = py.undef("e")
-      %e.cell.47 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.51 : base.Unit = base.refSet[py.Value](%e.cell.47, %e.61)
-      jump ^unwind.15(%exc.46)
+    clear.15(%exc.77 : py.Value):
+      %none.32 : py.Value = py.noneLit
+      %str.99 : py.Value = py.strLit("e")
+      %store.49 : base.Unit = py.setItem(%globals.0, %str.99, %none.32) ^unwind.15()
+      %str.100 : py.Value = py.strLit("e")
+      %del.31 : base.Unit = py.delItem(%globals.0, %str.100) ^undefined.31()
+      jump ^deleted.31()
+    undefined.31(%exc.78 : py.Value):
+      %e.123 : py.Value = py.undef("e")
+      %e.125 : py.Value = py.requireDefined(%e.123, "e", "NameError", "name 'e' is not defined") ^unwind.15()
+      unreachable
+    deleted.31():
+      jump ^unwind.15(%exc.77)
     next.15():
-      jump ^unwind.15(%exc.45)
-    unwind.15(%exc.47 : py.Value):
+      jump ^unwind.15(%exc.75)
+    unwind.15(%exc.79 : py.Value):
       %pop.31 : base.Unit = py.popExcept(%prev.15)
-      jump ^propagate.0(%exc.47)
+      jump ^propagate.0(%exc.79)
     join.15():
       %clo.0 : py.Value = py.mkClosure[[]](@|s322_dunder_arity_messages.<lambda>|, "<lambda>", "s322_dunder_arity_messages")
       %clo.1 : py.Value = py.mkClosure[[]](@|s322_dunder_arity_messages.<lambda>.1|, "<lambda>", "s322_dunder_arity_messages")
@@ -788,25 +1045,25 @@ module s322_dunder_arity_messages {
       jump ^head.0()
     head.0():
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
-      %call.cell.0 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "call")
-      %set.52 : base.Unit = base.refSet[py.Value](%call.cell.0, %item.0)
+      %str.101 : py.Value = py.strLit("call")
+      %store.50 : base.Unit = py.setItem(%globals.0, %str.101, %item.0) ^raised.0()
       %call.70 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "call") ^catch.16()
       %tuple.70 : py.Value = py.mkTuple
       %kwargs.70 : py.Value = py.mkKwargs
       %call.71 : py.Value = py.call(%call.70, %tuple.70, %kwargs.70) ^catch.16()
       jump ^join.16()
-    catch.16(%exc.48 : py.Value):
-      %prev.16 : py.Value = py.pushExcInfo(%exc.48)
+    catch.16(%exc.80 : py.Value):
+      %prev.16 : py.Value = py.pushExcInfo(%exc.80)
       %TypeError.2 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "TypeError") ^unwind.16()
-      %match.16 : base.Bool = py.excMatch(%exc.48, %TypeError.2) ^unwind.16()
+      %match.16 : base.Bool = py.excMatch(%exc.80, %TypeError.2) ^unwind.16()
       branch(%match.16) ^except.16() ^next.16()
     except.16():
-      %e.cell.48 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.53 : base.Unit = base.refSet[py.Value](%e.cell.48, %exc.48)
+      %str.102 : py.Value = py.strLit("e")
+      %store.51 : base.Unit = py.setItem(%globals.0, %str.102, %exc.80) ^unwind.16()
       %print.30 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "print") ^clear.16()
       %repr.0 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "repr") ^clear.16()
-      %e.62 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.16()
-      %args.0 : py.Value = py.attr(%e.62, "args") ^clear.16()
+      %e.126 : py.Value = py.loadGlobal("s322_dunder_arity_messages", "e") ^clear.16()
+      %args.0 : py.Value = py.attr(%e.126, "args") ^clear.16()
       %int.18 : py.Value = py.intLit(0)
       %item.1 : py.Value = py.getItem(%args.0, %int.18) ^clear.16()
       %tuple.71 : py.Value = py.mkTuple(%item.1)
@@ -816,30 +1073,46 @@ module s322_dunder_arity_messages {
       %kwargs.72 : py.Value = py.mkKwargs
       %call.73 : py.Value = py.call(%print.30, %tuple.72, %kwargs.72) ^clear.16()
       %pop.32 : base.Unit = py.popExcept(%prev.16)
-      %e.63 : py.Value = py.undef("e")
-      %e.cell.49 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.54 : base.Unit = base.refSet[py.Value](%e.cell.49, %e.63)
+      %none.33 : py.Value = py.noneLit
+      %str.103 : py.Value = py.strLit("e")
+      %store.52 : base.Unit = py.setItem(%globals.0, %str.103, %none.33) ^raised.0()
+      %str.104 : py.Value = py.strLit("e")
+      %del.32 : base.Unit = py.delItem(%globals.0, %str.104) ^undefined.32()
+      jump ^deleted.32()
+    undefined.32(%exc.81 : py.Value):
+      %e.127 : py.Value = py.undef("e")
+      %e.129 : py.Value = py.requireDefined(%e.127, "e", "NameError", "name 'e' is not defined") ^raised.0()
+      unreachable
+    deleted.32():
       jump ^join.16()
-    clear.16(%exc.49 : py.Value):
-      %e.64 : py.Value = py.undef("e")
-      %e.cell.50 : base.Ref(py.Value) = py.globalCell("s322_dunder_arity_messages", "e")
-      %set.55 : base.Unit = base.refSet[py.Value](%e.cell.50, %e.64)
-      jump ^unwind.16(%exc.49)
+    clear.16(%exc.82 : py.Value):
+      %none.34 : py.Value = py.noneLit
+      %str.105 : py.Value = py.strLit("e")
+      %store.53 : base.Unit = py.setItem(%globals.0, %str.105, %none.34) ^unwind.16()
+      %str.106 : py.Value = py.strLit("e")
+      %del.33 : base.Unit = py.delItem(%globals.0, %str.106) ^undefined.33()
+      jump ^deleted.33()
+    undefined.33(%exc.83 : py.Value):
+      %e.130 : py.Value = py.undef("e")
+      %e.132 : py.Value = py.requireDefined(%e.130, "e", "NameError", "name 'e' is not defined") ^unwind.16()
+      unreachable
+    deleted.33():
+      jump ^unwind.16(%exc.82)
     next.16():
-      jump ^unwind.16(%exc.48)
-    unwind.16(%exc.50 : py.Value):
+      jump ^unwind.16(%exc.80)
+    unwind.16(%exc.84 : py.Value):
       %pop.33 : base.Unit = py.popExcept(%prev.16)
-      jump ^raised.0(%exc.50)
+      jump ^raised.0(%exc.84)
     join.16():
       jump ^head.0()
-    stop.0(%exc.51 : py.Value):
-      %done.0 : base.Bool = py.isStopIteration(%exc.51)
-      branch(%done.0) ^normal.0() ^raised.0(%exc.51)
+    stop.0(%exc.85 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.85)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.85)
     normal.0():
       %comp.0 : py.Completion = py.completionNormal
       jump ^done.0(%comp.0)
-    raised.0(%exc.52 : py.Value):
-      %comp.1 : py.Completion = py.completionRaise(%exc.52)
+    raised.0(%exc.86 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.86)
       jump ^done.0(%comp.1)
     done.0(%comp.2 : py.Completion):
       py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
@@ -850,12 +1123,12 @@ module s322_dunder_arity_messages {
     unreachable.2():
       unreachable
     exit.0():
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.35 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.35)
       ret(%ret.0)
-    propagate.0(%exc.53 : py.Value):
-      %exc.54 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.53)
-      ret(%exc.54)
+    propagate.0(%exc.87 : py.Value):
+      %exc.88 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.87)
+      ret(%exc.88)
   }
   func @|s322_dunder_arity_messages.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

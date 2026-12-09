@@ -3,21 +3,22 @@ module p58_debug_reads_capture_nothing {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("p58_debug_reads_capture_nothing")
       %str.0 : py.Value = py.strLit("p58_debug_reads_capture_nothing")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("p58_debug_reads_capture_nothing", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("p58_debug_reads_capture_nothing", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@p58_debug_reads_capture_nothing.h, "h", "p58_debug_reads_capture_nothing")
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("p58_debug_reads_capture_nothing", "h")
-      %set.2 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("h")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@p58_debug_reads_capture_nothing.k, "k", "p58_debug_reads_capture_nothing")
-      %k.cell.0 : base.Ref(py.Value) = py.globalCell("p58_debug_reads_capture_nothing", "k")
-      %set.3 : base.Unit = base.refSet[py.Value](%k.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("k")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@p58_debug_reads_capture_nothing.m, "m", "p58_debug_reads_capture_nothing")
-      %m.cell.0 : base.Ref(py.Value) = py.globalCell("p58_debug_reads_capture_nothing", "m")
-      %set.4 : base.Unit = base.refSet[py.Value](%m.cell.0, %clo.2)
+      %str.5 : py.Value = py.strLit("m")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %clo.2) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("p58_debug_reads_capture_nothing", "print") ^propagate.0()
       %h.0 : py.Value = py.loadGlobal("p58_debug_reads_capture_nothing", "h") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
@@ -49,10 +50,10 @@ module p58_debug_reads_capture_nothing {
       %tuple.6 : py.Value = py.mkTuple(%__closure__.1)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.6 : py.Value = py.call(%len.0, %tuple.6, %kwargs.6) ^propagate.0()
-      %m.12 : py.Value = py.loadGlobal("p58_debug_reads_capture_nothing", "m") ^propagate.0()
+      %m.8 : py.Value = py.loadGlobal("p58_debug_reads_capture_nothing", "m") ^propagate.0()
       %tuple.7 : py.Value = py.mkTuple
       %kwargs.7 : py.Value = py.mkKwargs
-      %call.7 : py.Value = py.call(%m.12, %tuple.7, %kwargs.7) ^propagate.0()
+      %call.7 : py.Value = py.call(%m.8, %tuple.7, %kwargs.7) ^propagate.0()
       %tuple.8 : py.Value = py.mkTuple(%call.1, %is.0, %call.4, %call.6, %call.7)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%print.0, %tuple.8, %kwargs.8) ^propagate.0()

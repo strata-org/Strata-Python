@@ -1,4 +1,4 @@
-# The same with a global variable: the comprehension takes the global's cell, which is refused.
+# The same with a global variable: the comprehension writes the global, which is refused.
 g = 0
 
 def main():

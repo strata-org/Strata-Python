@@ -1,0 +1,10 @@
+--- stdout 103
+NameError("name 'undefined_global' is not defined")
+NameError("name 'other_undefined' is not defined")
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

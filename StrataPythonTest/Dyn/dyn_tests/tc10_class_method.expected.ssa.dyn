@@ -3,18 +3,19 @@ module tc10_class_method {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("tc10_class_method")
       %str.0 : py.Value = py.strLit("tc10_class_method")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("tc10_class_method", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("tc10_class_method", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %mod.0 : py.Value = py.importModule("myservice") ^propagate.0()
-      %myservice.cell.0 : base.Ref(py.Value) = py.globalCell("tc10_class_method", "myservice")
-      %set.2 : base.Unit = base.refSet[py.Value](%myservice.cell.0, %mod.0)
+      %str.3 : py.Value = py.strLit("myservice")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@tc10_class_method.f, "f", "tc10_class_method")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("tc10_class_method", "f")
-      %set.3 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

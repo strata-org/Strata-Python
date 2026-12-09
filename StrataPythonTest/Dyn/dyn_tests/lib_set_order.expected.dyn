@@ -3,15 +3,16 @@ module lib_set_order {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("lib_set_order")
       %str.0 : py.Value = py.strLit("lib_set_order")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("lib_set_order", "print") ^propagate.0()
       %list.0 : py.Value = py.loadGlobal("lib_set_order", "list") ^propagate.0()
-      %set.2 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.0 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.0 : py.Value = py.intLit(8)
       %int.1 : py.Value = py.intLit(1)
       %int.2 : py.Value = py.intLit(2)
@@ -19,7 +20,7 @@ module lib_set_order {
       %list.1 : py.Value = py.mkList(%int.0, %int.1, %int.2, %int.3)
       %tuple.0 : py.Value = py.mkTuple(%list.1)
       %kwargs.0 : py.Value = py.mkKwargs
-      %call.0 : py.Value = py.call(%set.2, %tuple.0, %kwargs.0) ^propagate.0()
+      %call.0 : py.Value = py.call(%set.0, %tuple.0, %kwargs.0) ^propagate.0()
       %difference.0 : py.Value = py.attr(%call.0, "difference") ^propagate.0()
       %int.4 : py.Value = py.intLit(2)
       %int.5 : py.Value = py.intLit(3)
@@ -33,7 +34,7 @@ module lib_set_order {
       %tuple.3 : py.Value = py.mkTuple(%call.2)
       %kwargs.3 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^propagate.0()
-      %set.3 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.1 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %list.3 : py.Value = py.mkList
       %range.0 : py.Value = py.loadGlobal("lib_set_order", "range") ^propagate.0()
       %int.6 : py.Value = py.intLit(10)
@@ -47,9 +48,9 @@ module lib_set_order {
       %append.1 : base.Unit = py.listAppend(%list.3, %int.8)
       %tuple.5 : py.Value = py.mkTuple(%list.3)
       %kwargs.5 : py.Value = py.mkKwargs
-      %call.5 : py.Value = py.call(%set.3, %tuple.5, %kwargs.5) ^propagate.0()
-      %s.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "s")
-      %set.4 : base.Unit = base.refSet[py.Value](%s.cell.0, %call.5)
+      %call.5 : py.Value = py.call(%set.1, %tuple.5, %kwargs.5) ^propagate.0()
+      %str.3 : py.Value = py.strLit("s")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %call.5) ^propagate.0()
       %s.0 : py.Value = py.loadGlobal("lib_set_order", "s") ^propagate.0()
       %difference_update.0 : py.Value = py.attr(%s.0, "difference_update") ^propagate.0()
       %range.1 : py.Value = py.loadGlobal("lib_set_order", "range") ^propagate.0()
@@ -71,12 +72,12 @@ module lib_set_order {
       %tuple.9 : py.Value = py.mkTuple(%call.8)
       %kwargs.9 : py.Value = py.mkKwargs
       %call.9 : py.Value = py.call(%print.1, %tuple.9, %kwargs.9) ^propagate.0()
-      %set.5 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.2 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %tuple.10 : py.Value = py.mkTuple
       %kwargs.10 : py.Value = py.mkKwargs
-      %call.10 : py.Value = py.call(%set.5, %tuple.10, %kwargs.10) ^propagate.0()
-      %t.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "t")
-      %set.6 : base.Unit = base.refSet[py.Value](%t.cell.0, %call.10)
+      %call.10 : py.Value = py.call(%set.2, %tuple.10, %kwargs.10) ^propagate.0()
+      %str.4 : py.Value = py.strLit("t")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %call.10) ^propagate.0()
       %t.0 : py.Value = py.loadGlobal("lib_set_order", "t") ^propagate.0()
       %symmetric_difference_update.0 : py.Value = py.attr(%t.0, "symmetric_difference_update") ^propagate.0()
       %dict.0 : py.Value = py.loadGlobal("lib_set_order", "dict") ^propagate.0()
@@ -97,18 +98,18 @@ module lib_set_order {
       %kwargs.13 : py.Value = py.mkKwargs
       %call.13 : py.Value = py.call(%list.7, %tuple.13, %kwargs.13) ^propagate.0()
       %list.8 : py.Value = py.loadGlobal("lib_set_order", "list") ^propagate.0()
-      %set.7 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.3 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %tuple.14 : py.Value = py.mkTuple
       %kwargs.14 : py.Value = py.mkKwargs
-      %call.14 : py.Value = py.call(%set.7, %tuple.14, %kwargs.14) ^propagate.0()
+      %call.14 : py.Value = py.call(%set.3, %tuple.14, %kwargs.14) ^propagate.0()
       %symmetric_difference.0 : py.Value = py.attr(%call.14, "symmetric_difference") ^propagate.0()
-      %set.8 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.4 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.13 : py.Value = py.intLit(11)
       %int.14 : py.Value = py.intLit(3)
       %list.9 : py.Value = py.mkList(%int.13, %int.14)
       %tuple.15 : py.Value = py.mkTuple(%list.9)
       %kwargs.15 : py.Value = py.mkKwargs
-      %call.15 : py.Value = py.call(%set.8, %tuple.15, %kwargs.15) ^propagate.0()
+      %call.15 : py.Value = py.call(%set.4, %tuple.15, %kwargs.15) ^propagate.0()
       %tuple.16 : py.Value = py.mkTuple(%call.15)
       %kwargs.16 : py.Value = py.mkKwargs
       %call.16 : py.Value = py.call(%symmetric_difference.0, %tuple.16, %kwargs.16) ^propagate.0()
@@ -118,7 +119,7 @@ module lib_set_order {
       %tuple.18 : py.Value = py.mkTuple(%call.13, %call.17)
       %kwargs.18 : py.Value = py.mkKwargs
       %call.18 : py.Value = py.call(%print.2, %tuple.18, %kwargs.18) ^propagate.0()
-      %set.9 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.5 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.15 : py.Value = py.intLit(8)
       %int.16 : py.Value = py.intLit(1)
       %int.17 : py.Value = py.intLit(2)
@@ -126,9 +127,9 @@ module lib_set_order {
       %list.10 : py.Value = py.mkList(%int.15, %int.16, %int.17, %int.18)
       %tuple.19 : py.Value = py.mkTuple(%list.10)
       %kwargs.19 : py.Value = py.mkKwargs
-      %call.19 : py.Value = py.call(%set.9, %tuple.19, %kwargs.19) ^propagate.0()
-      %b.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "b")
-      %set.10 : base.Unit = base.refSet[py.Value](%b.cell.0, %call.19)
+      %call.19 : py.Value = py.call(%set.5, %tuple.19, %kwargs.19) ^propagate.0()
+      %str.5 : py.Value = py.strLit("b")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %call.19) ^propagate.0()
       %b.0 : py.Value = py.loadGlobal("lib_set_order", "b") ^propagate.0()
       %difference_update.1 : py.Value = py.attr(%b.0, "difference_update") ^propagate.0()
       %int.19 : py.Value = py.intLit(2)
@@ -146,7 +147,7 @@ module lib_set_order {
       %tuple.22 : py.Value = py.mkTuple(%call.21)
       %kwargs.22 : py.Value = py.mkKwargs
       %call.22 : py.Value = py.call(%print.3, %tuple.22, %kwargs.22) ^propagate.0()
-      %set.11 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.6 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.21 : py.Value = py.intLit(8)
       %int.22 : py.Value = py.intLit(1)
       %int.23 : py.Value = py.intLit(2)
@@ -154,11 +155,11 @@ module lib_set_order {
       %list.13 : py.Value = py.mkList(%int.21, %int.22, %int.23, %int.24)
       %tuple.23 : py.Value = py.mkTuple(%list.13)
       %kwargs.23 : py.Value = py.mkKwargs
-      %call.23 : py.Value = py.call(%set.11, %tuple.23, %kwargs.23) ^propagate.0()
-      %c.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "c")
-      %set.12 : base.Unit = base.refSet[py.Value](%c.cell.0, %call.23)
-      %c.26 : py.Value = py.loadGlobal("lib_set_order", "c") ^catch.0()
-      %difference_update.2 : py.Value = py.attr(%c.26, "difference_update") ^catch.0()
+      %call.23 : py.Value = py.call(%set.6, %tuple.23, %kwargs.23) ^propagate.0()
+      %str.6 : py.Value = py.strLit("c")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %call.23) ^propagate.0()
+      %c.32 : py.Value = py.loadGlobal("lib_set_order", "c") ^catch.0()
+      %difference_update.2 : py.Value = py.attr(%c.32, "difference_update") ^catch.0()
       %int.25 : py.Value = py.intLit(2)
       %int.26 : py.Value = py.intLit(3)
       %list.14 : py.Value = py.mkList
@@ -173,33 +174,49 @@ module lib_set_order {
       %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "e")
-      %set.13 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.7 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.7, %exc.0) ^unwind.0()
       %print.4 : py.Value = py.loadGlobal("lib_set_order", "print") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("lib_set_order", "e") ^clear.0()
       %tuple.25 : py.Value = py.mkTuple(%e.0)
       %kwargs.25 : py.Value = py.mkKwargs
       %call.25 : py.Value = py.call(%print.4, %tuple.25, %kwargs.25) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.8 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.8, %none.1) ^propagate.0()
+      %str.9 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("lib_set_order", "e")
-      %set.14 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("lib_set_order", "e")
-      %set.15 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.10 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.10, %none.2) ^unwind.0()
+      %str.11 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.11) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %print.5 : py.Value = py.loadGlobal("lib_set_order", "print") ^propagate.0()
       %list.16 : py.Value = py.loadGlobal("lib_set_order", "list") ^propagate.0()
-      %c.29 : py.Value = py.loadGlobal("lib_set_order", "c") ^propagate.0()
-      %tuple.26 : py.Value = py.mkTuple(%c.29)
+      %c.40 : py.Value = py.loadGlobal("lib_set_order", "c") ^propagate.0()
+      %tuple.26 : py.Value = py.mkTuple(%c.40)
       %kwargs.26 : py.Value = py.mkKwargs
       %call.26 : py.Value = py.call(%list.16, %tuple.26, %kwargs.26) ^propagate.0()
       %tuple.27 : py.Value = py.mkTuple(%call.26)
@@ -207,7 +224,7 @@ module lib_set_order {
       %call.27 : py.Value = py.call(%print.5, %tuple.27, %kwargs.27) ^propagate.0()
       %print.6 : py.Value = py.loadGlobal("lib_set_order", "print") ^propagate.0()
       %list.17 : py.Value = py.loadGlobal("lib_set_order", "list") ^propagate.0()
-      %set.16 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.7 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %dict.1 : py.Value = py.loadGlobal("lib_set_order", "dict") ^propagate.0()
       %fromkeys.1 : py.Value = py.attr(%dict.1, "fromkeys") ^propagate.0()
       %int.27 : py.Value = py.intLit(17)
@@ -221,23 +238,23 @@ module lib_set_order {
       %call.28 : py.Value = py.call(%fromkeys.1, %tuple.28, %kwargs.28) ^propagate.0()
       %tuple.29 : py.Value = py.mkTuple(%call.28)
       %kwargs.29 : py.Value = py.mkKwargs
-      %call.29 : py.Value = py.call(%set.16, %tuple.29, %kwargs.29) ^propagate.0()
+      %call.29 : py.Value = py.call(%set.7, %tuple.29, %kwargs.29) ^propagate.0()
       %tuple.30 : py.Value = py.mkTuple(%call.29)
       %kwargs.30 : py.Value = py.mkKwargs
       %call.30 : py.Value = py.call(%list.17, %tuple.30, %kwargs.30) ^propagate.0()
       %tuple.31 : py.Value = py.mkTuple(%call.30)
       %kwargs.31 : py.Value = py.mkKwargs
       %call.31 : py.Value = py.call(%print.6, %tuple.31, %kwargs.31) ^propagate.0()
-      %set.17 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.8 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.32 : py.Value = py.intLit(1)
       %int.33 : py.Value = py.intLit(2)
       %int.34 : py.Value = py.intLit(3)
       %list.19 : py.Value = py.mkList(%int.32, %int.33, %int.34)
       %tuple.32 : py.Value = py.mkTuple(%list.19)
       %kwargs.32 : py.Value = py.mkKwargs
-      %call.32 : py.Value = py.call(%set.17, %tuple.32, %kwargs.32) ^propagate.0()
-      %p.cell.0 : base.Ref(py.Value) = py.globalCell("lib_set_order", "p")
-      %set.18 : base.Unit = base.refSet[py.Value](%p.cell.0, %call.32)
+      %call.32 : py.Value = py.call(%set.8, %tuple.32, %kwargs.32) ^propagate.0()
+      %str.12 : py.Value = py.strLit("p")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.12, %call.32) ^propagate.0()
       %p.0 : py.Value = py.loadGlobal("lib_set_order", "p") ^propagate.0()
       %pop.2 : py.Value = py.attr(%p.0, "pop") ^propagate.0()
       %tuple.33 : py.Value = py.mkTuple
@@ -260,13 +277,13 @@ module lib_set_order {
       %call.36 : py.Value = py.call(%print.7, %tuple.36, %kwargs.36) ^propagate.0()
       %print.8 : py.Value = py.loadGlobal("lib_set_order", "print") ^propagate.0()
       %list.20 : py.Value = py.loadGlobal("lib_set_order", "list") ^propagate.0()
-      %set.19 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.9 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.36 : py.Value = py.intLit(17)
       %int.37 : py.Value = py.intLit(1)
       %list.21 : py.Value = py.mkList(%int.36, %int.37)
       %tuple.37 : py.Value = py.mkTuple(%list.21)
       %kwargs.37 : py.Value = py.mkKwargs
-      %call.37 : py.Value = py.call(%set.19, %tuple.37, %kwargs.37) ^propagate.0()
+      %call.37 : py.Value = py.call(%set.9, %tuple.37, %kwargs.37) ^propagate.0()
       %union.0 : py.Value = py.attr(%call.37, "union") ^propagate.0()
       %int.38 : py.Value = py.intLit(33)
       %int.39 : py.Value = py.intLit(2)
@@ -278,14 +295,14 @@ module lib_set_order {
       %kwargs.39 : py.Value = py.mkKwargs
       %call.39 : py.Value = py.call(%list.20, %tuple.39, %kwargs.39) ^propagate.0()
       %list.23 : py.Value = py.loadGlobal("lib_set_order", "list") ^propagate.0()
-      %set.20 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
+      %set.10 : py.Value = py.loadGlobal("lib_set_order", "set") ^propagate.0()
       %int.40 : py.Value = py.intLit(17)
       %int.41 : py.Value = py.intLit(1)
       %int.42 : py.Value = py.intLit(33)
       %list.24 : py.Value = py.mkList(%int.40, %int.41, %int.42)
       %tuple.40 : py.Value = py.mkTuple(%list.24)
       %kwargs.40 : py.Value = py.mkKwargs
-      %call.40 : py.Value = py.call(%set.20, %tuple.40, %kwargs.40) ^propagate.0()
+      %call.40 : py.Value = py.call(%set.10, %tuple.40, %kwargs.40) ^propagate.0()
       %intersection.0 : py.Value = py.attr(%call.40, "intersection") ^propagate.0()
       %int.43 : py.Value = py.intLit(33)
       %int.44 : py.Value = py.intLit(17)
@@ -299,12 +316,12 @@ module lib_set_order {
       %tuple.43 : py.Value = py.mkTuple(%call.39, %call.42)
       %kwargs.43 : py.Value = py.mkKwargs
       %call.43 : py.Value = py.call(%print.8, %tuple.43, %kwargs.43) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.3 : py.Value):
-      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
-      ret(%exc.4)
+    propagate.0(%exc.5 : py.Value):
+      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+      ret(%exc.6)
   }
 }
 

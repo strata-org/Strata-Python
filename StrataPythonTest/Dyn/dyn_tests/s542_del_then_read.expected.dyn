@@ -1,0 +1,85 @@
+module s542_del_then_read {
+  func @|s542_del_then_read.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s542_del_then_read")
+      %str.0 : py.Value = py.strLit("s542_del_then_read")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %str.3 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %int.0) ^propagate.0()
+      %str.4 : py.Value = py.strLit("x")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.4) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.0 : py.Value):
+      %x.0 : py.Value = py.undef("x")
+      %x.1 : py.Value = py.requireDefined(%x.0, "x", "NameError", "name 'x' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      %clo.0 : py.Value = py.mkClosure[[]](@s542_del_then_read.f, "f", "s542_del_then_read")
+      %str.5 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %clo.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s542_del_then_read", "print") ^propagate.0()
+      %f.0 : py.Value = py.loadGlobal("s542_del_then_read", "f") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%call.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+  func @s542_del_then_read.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %x.0 : py.Value = py.loadGlobal("s542_del_then_read", "x") ^catch.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%x.0)
+      ret(%ret.0)
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %NameError.0 : py.Value = py.loadGlobal("s542_del_then_read", "NameError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %NameError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %set.0 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %repr.0 : py.Value = py.loadGlobal("s542_del_then_read", "repr") ^clear.0()
+      %e.1 : py.Value = base.refGet[py.Value](%e.cell.0)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.0 : py.Value = py.mkTuple(%e.3)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%repr.0, %tuple.0, %kwargs.1) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.4 : py.Value = py.undef("e")
+      %set.1 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.4)
+      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.1)
+    clear.0(%exc.1 : py.Value):
+      %e.5 : py.Value = py.undef("e")
+      %set.2 : base.Unit = base.refSet[py.Value](%e.cell.0, %e.5)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+}
+

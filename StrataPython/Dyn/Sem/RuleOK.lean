@@ -102,15 +102,14 @@ def pyPost (G : Typing) : (q : MReq (Dec σ) rs) → q.Out σ → Prop
   | _, _ => True
 
 /-- **A spec of the machine at every token, with the laws**: every request and exit is allowed,
-a new cell's ref is valid, and a world is possible when the closures of its store and the cells
-of its module table are valid.  It shows that `ImplOK` is not vacuous, and gives `ImplWithin`
+a new cell's ref is valid, and a world is possible when the closures of its store are valid.  It shows that `ImplOK` is not vacuous, and gives `ImplWithin`
 from it. -/
-def pySpec (tg : Tags σ) (rs : List (List Ty × Ty)) (ps : List (List Ty)) (S : Type) :
+def pySpec (rs : List (List Ty × Ty)) (ps : List (List Ty)) (S : Type) :
     Spec Typing (BEff σ rs) (Out (Dec σ) ps S) where
   Ext := Typing.Extends
   Pre _ _ := True
   Post := pyPost
-  World G w := RefsOK (σ := σ) G w.store ∧ @RefsOK σ _ (Modules σ) (modulesRefs tg.value) G w.modules
+  World G w := RefsOK (σ := σ) G w.store
   Exit _ _ := True
 
 end

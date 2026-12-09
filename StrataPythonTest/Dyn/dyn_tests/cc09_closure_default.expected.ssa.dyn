@@ -3,22 +3,23 @@ module cc09_closure_default {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("cc09_closure_default")
       %str.0 : py.Value = py.strLit("cc09_closure_default")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc09_closure_default", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc09_closure_default", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@cc09_closure_default.make, "make", "cc09_closure_default")
-      %make.cell.0 : base.Ref(py.Value) = py.globalCell("cc09_closure_default", "make")
-      %set.2 : base.Unit = base.refSet[py.Value](%make.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("make")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %make.0 : py.Value = py.loadGlobal("cc09_closure_default", "make") ^propagate.0()
       %int.0 : py.Value = py.intLit(3)
       %tuple.0 : py.Value = py.mkTuple(%int.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%make.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("cc09_closure_default", "f")
-      %set.3 : base.Unit = base.refSet[py.Value](%f.cell.0, %call.0)
+      %str.4 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %call.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("cc09_closure_default", "print") ^propagate.0()
       %f.0 : py.Value = py.loadGlobal("cc09_closure_default", "f") ^propagate.0()
       %tuple.1 : py.Value = py.mkTuple

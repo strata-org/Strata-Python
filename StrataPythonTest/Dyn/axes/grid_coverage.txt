@@ -482,7 +482,6 @@ observed | py.getItem
 observed | py.getIter
 observed | py.getOptionalItem
 observed | py.getSlice
-observed | py.globalCell
 observed | py.gt
 observed | py.gtE
 observed | py.handledExc
@@ -526,6 +525,7 @@ observed | py.mkSet
 observed | py.mkSlice
 observed | py.mkTuple
 observed | py.mod
+observed | py.moduleDict
 observed | py.mult
 observed | py.next
 observed | py.noneLit

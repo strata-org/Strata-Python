@@ -14,6 +14,7 @@ public import StrataPython.Dyn.Same
 public import StrataPython.Dyn.CompShape
 import StrataDyn.Build
 import StrataPython.Dyn.Sem.Generated.Types
+import StrataPython.Dyn.GlobalUses
 import StrataDyn.LoopRecordAttr
 -- Matching instruction names needs the environment's representation at code-generation time.
 import StrataDyn.Env.WF
@@ -30,33 +31,38 @@ by name instead, and leaves the other functions as they are.
 
 The conditions, each checked on the module, fail closed, and give the rule's ID:
 
+* `inline-module-dict`: the module uses its namespace dict only as `GlobalUses.lean` checks: every
+  `py.moduleDict` is of the module itself, and is used only as the dict of a `py.setItem`,
+  `py.delItem`, `py.getItem` or `py.getOptionalItem` with a `py.strLit` key. So a global changes
+  only through `py.setItem` and `py.delItem` on its module's dict, and the check finds each one.
 * `inline-helper-def`: the helper's only code pointer is the code of one `py.mkClosure` in the
-  module body, with no captured cells; that closure's only use is a `base.refSet` into the cell of a
-  global `g` that `py.globalCell` makes; `main`'s definition and every helper's lie in one block of
-  the module body, on no cycle of its blocks, and nothing between `main`'s closure and the last
-  helper's store runs code. So a helper with a default is refused, since `py.mkClosureWithDefaults`
+  module body, with no captured cells; that closure's only use is a `py.setItem` of it into the
+  entry `g` of the module's dict, and nothing uses the result of that `py.setItem`; `main`'s
+  definition and every helper's lie in one block of the module body, on no cycle of its blocks, every helper's store has the same error target as
+  `main`'s, and nothing between `main`'s closure and the last helper's store runs code. So a helper with a default is refused, since `py.mkClosureWithDefaults`
   makes it, and so is an annotated def, since the translator stores its annotations on the closure.
   `main`'s definition meets the same conditions, except that `main` may have defaults, which its own
   prologue binds. `g` is not a name of the `builtins` module, since a few rules read such a name
   from the module's globals before the builtins.
-* `inline-helper-rebound`: no other `py.globalCell` of `g` in the module, and the cell's only use is
-  that store; the same holds for `main`'s global.
+* `inline-helper-rebound`: that store is the module's only write of `g`, and nothing deletes `g`;
+  the same holds for `main`'s global.
 * `inline-self-module`: every module and global that an instruction names is a constant, and
-  nothing names the script's own module but its global cells and loads.
+  nothing names the script's own module but its `py.moduleDict` and its loads.
 * `inline-helper-signature`: two parameters (the arguments and the keywords) of the types of
   `main`'s arguments and keywords, and `main`'s return type, no contract; one `py.bindArgs`, in the entry block, of the entry's two
   parameters, with no `*args`, no `**kwargs`, every name positional and every default `py.undef`;
   its result read only by `py.tupleGet` with a constant index below the number of names.
 * `inline-helper-loop`: the helper has no loop (no `py.loops` attribute, which the translator
   gives a function with a `for` or `while` loop).
-* `inline-helper-use`: exactly one `py.loadGlobal` of `g` in the module, in `main`'s body, whose
+* `inline-helper-use`: exactly one `py.loadGlobal` of `g` in the module, and no read of `g`
+  through the module's dict, in `main`'s body, whose
   only use is the callee of one `py.call` in the same body, with a `py.mkTuple` of exactly as many
   operands as the helper has names, and an empty `py.mkKwargs` that nothing else uses. After the
   splice, some path still reaches the call's copy, every loop head and done block that `main`'s
   loop records name, and every `for` or `if` clause and addition of a comprehension that is still
   reached.
-* `inline-main-use`: `main`'s global is read only by one `py.loadGlobal` in the module body, whose
-  only use is the callee of one `py.call`.
+* `inline-main-use`: `main`'s global is read only by one `py.loadGlobal` in the module body, and
+  never through the module's dict; the load's only use is the callee of one `py.call`.
 * `inline-helper-return`: every return of the helper's own top-level blocks is `ret(%x)`, `%x`
   made in the same block by `base.ok` or `base.error` and used nowhere else.
 
@@ -82,8 +88,8 @@ structure Record where
   copies : Array (CopyRecord Py.env Info) := #[]
   /-- Each helper's global and function. -/
   helpers : Array (String × Name) := #[]
-  /-- The module body's removed instructions: each helper's code pointer, `py.mkClosure`,
-  `py.globalCell` and `base.refSet`. -/
+  /-- The module body's removed instructions: each helper's code pointer, `py.mkClosure`, the
+  key's `py.strLit` and the `py.setItem`, with their constants. -/
   stores : Array (Dropped Py.env Info) := #[]
 
 /-- What `stage` gives. -/
@@ -121,20 +127,19 @@ private def pushAt {κ β : Type} [BEq κ] [Hashable κ] (m : Std.HashMap κ (Ar
 private def allInstrs (fn : Func Py.env Info) : Array (Instruction Py.env Info) :=
   fn.allBlocks.foldl (init := #[]) fun acc b => acc ++ b.instrs
 
-/-- The two string operands of `py.globalCell`, `py.loadGlobal` and the like. -/
+/-- The two string operands of `py.loadGlobal` and the like. -/
 private def strs2 (ix : FuncIndex Py.env Info) (args : Array ValId) : Option (String × String) := do
   let a ← args[0]?.bind ix.str?
   let b ← args[1]?.bind ix.str?
   return (a, b)
 
-/-- A function's definition in the module body: the code pointer, the closure, the cell and the
-store, each with its position, and the global's name. -/
+/-- A function's definition in the module body: the code pointer, the closure and the store into
+the module's dict, each with its position, and the global's name. -/
 private structure DefStore where
   gname : String
   block : Nat
   code : Nat × Instruction Py.env Info
   clo : Nat × Instruction Py.env Info
-  cell : Nat × Instruction Py.env Info
   store : Nat × Instruction Py.env Info
 
 /-- What the conditions read of the module, each collected in one pass. -/
@@ -146,8 +151,9 @@ private structure Facts where
   main : Func Py.env Info
   mix : FuncIndex Py.env Info
   mod : String
-  /-- The `py.globalCell` and `py.loadGlobal` instructions of the module, by their two names. -/
-  cellsBy : Std.HashMap (String × String) (Array (Name × Instruction Py.env Info)) := {}
+  /-- Where the module writes, deletes and reads its globals through its dict. -/
+  uses : GlobalUses.Uses
+  /-- The `py.loadGlobal` instructions of the module, by their two names. -/
   loadsBy : Std.HashMap (String × String) (Array (Name × Instruction Py.env Info)) := {}
   /-- The code-pointer constants of the module, by the function they point to. -/
   codesBy : Std.HashMap Name (Array (Name × Instruction Py.env Info)) := {}
@@ -173,8 +179,7 @@ private def defsOf (bs : Array (Block Py.env Info)) : Std.HashMap ValId (Nat × 
 
 /-- The facts of the module, in one pass over it. -/
 private def Facts.of (fns : Array (Func Py.env Info)) (ixs : Std.HashMap Name (FuncIndex Py.env Info))
-    (body main : Func Py.env Info) (mod : String) : Facts := Id.run do
-  let mut cellsBy : Std.HashMap (String × String) (Array (Name × Instruction Py.env Info)) := {}
+    (body main : Func Py.env Info) (mod : String) (uses : GlobalUses.Uses) : Facts := Id.run do
   let mut loadsBy : Std.HashMap (String × String) (Array (Name × Instruction Py.env Info)) := {}
   let mut codesBy : Std.HashMap Name (Array (Name × Instruction Py.env Info)) := {}
   for fn in fns do
@@ -184,11 +189,9 @@ private def Facts.of (fns : Array (Func Py.env Info)) (ixs : Std.HashMap Name (F
         match i with
         | .const _ _ (.func t) => codesBy := pushAt codesBy t (fn.name, i)
         | .apply _ _ r _ args _ _ =>
-          if r.name == nm Py.globalCell.ref || r.name == nm Py.loadGlobal.ref then
+          if r.name == nm Py.loadGlobal.ref then
             if let some key := strs2 ix args then
-              if r.name == nm Py.globalCell.ref then
-                cellsBy := pushAt cellsBy key (fn.name, i)
-              else loadsBy := pushAt loadsBy key (fn.name, i)
+              loadsBy := pushAt loadsBy key (fn.name, i)
         | _ => pure ()
   let bodyPos : Std.HashMap ValId (Nat × Nat) := body.blocks.zipIdx.foldl (init := {}) fun m (b, bi) =>
     b.instrs.zipIdx.foldl (init := m) fun m (i, k) => m.insert i.result.id (bi, k)
@@ -198,8 +201,8 @@ private def Facts.of (fns : Array (Func Py.env Info)) (ixs : Std.HashMap Name (F
   let mainDefs := defsOf main.allBlocks.toArray
   let bix := ixs.getD body.name {}
   let mix := ixs.getD main.name {}
-  let facts : Facts := { fns, ixs, body, bix, main, mix, mod }
-  return { facts with cellsBy, loadsBy, codesBy, bodyPos, bodyUsers, mainUsers, bodyDefs, mainDefs }
+  let facts : Facts := { fns, ixs, body, bix, main, mix, mod, uses }
+  return { facts with loadsBy, codesBy, bodyPos, bodyUsers, mainUsers, bodyDefs, mainDefs }
 
 /-- The definition of the function `f` in the module body, by rule `inline-helper-def`; `isMain`
 when `f` is `main`, which may have defaults. -/
@@ -214,7 +217,6 @@ private def defStoreOf (F : Facts) (f : Func Py.env Info) (isMain : Bool) : Chec
   unless F.bix.useCount codeId == 1 do refuse rule f.info s!"{what}'s code is used twice"
   let some (bi, ci) := F.bodyPos[codeId]?
     | refuse rule f.info s!"{what} is defined outside the module body's own blocks"
-  let some blk := F.body.blocks[bi]? | refuse rule f.info "no block"
   -- The closure: the one use of the code.
   let some clo := (F.bodyUsers.getD codeId #[]).find? fun i => match i with
       | .apply _ _ r _ args _ _ =>
@@ -245,34 +247,31 @@ private def defStoreOf (F : Facts) (f : Func Py.env Info) (isMain : Bool) : Chec
     refuse rule f.info s!"{what} has annotations, which the translator stores on its closure"
   unless F.bix.useCount cloId == 1 do refuse rule f.info s!"{what}'s closure has another use"
   let some store := (F.bodyUsers.getD cloId #[]).find? fun i => match i with
-      | .apply _ _ r _ args _ _ => r.name == nm Base.refSet.ref && args[1]? == some cloId
+      | .apply _ _ r _ args _ _ => r.name == nm Py.setItem.ref && args[2]? == some cloId
       | .const .. => false
     | refuse rule f.info s!"{what}'s closure is not stored"
   let some (sb, si) := F.bodyPos[store.result.id]?
     | refuse rule f.info s!"{what}'s closure is not stored in the block that makes it"
   unless sb == bi do refuse rule f.info s!"{what}'s closure is not stored in the block that makes it"
-  let some cellId := store.args[0]? | refuse rule f.info "a store without its cell"
-  let some (cb, li) := F.bodyPos[cellId]?
-    | refuse rule f.info s!"{what}'s closure is stored into a cell that the block doesn't make"
-  let some cell := blk.instrs[li]? | refuse rule f.info "no cell"
-  unless cb == bi do
-    refuse rule f.info s!"{what}'s closure is stored into a cell that the block doesn't make"
-  let .apply _ _ cr _ cargs _ _ := cell | refuse rule f.info "not a cell"
-  unless cr.name == nm Py.globalCell.ref do
-    refuse rule f.info s!"{what}'s closure is stored into a cell that is not a global's"
-  let some (md, g) := strs2 F.bix cargs | refuse rule f.info "a global cell without a name"
-  unless md == F.mod do refuse rule f.info s!"{what} is stored into a global of another module"
-  -- Nothing else writes the global.
-  let cells := F.cellsBy.getD (F.mod, g) #[]
-  unless cells.size == 1 && F.bix.useCount cellId == 1 do
+  -- The store is one of the module's dict writes, which the module's check found.
+  let some (.write, g) := GlobalUses.dictSite? F.bix store
+    | refuse rule f.info s!"{what}'s closure is stored into other than a global of the module"
+  -- The stage removes a helper's store, so nothing may use its result; `main`'s store meets the
+  -- same condition.
+  unless F.bix.useCount store.result.id == 0 do refuse rule f.info s!"the store of {what} has a use"
+  -- Nothing else writes or deletes the global.
+  unless (F.uses.deletesOf g).isEmpty do
+    refuse "inline-helper-rebound" f.info s!"the global {g} of {what} is deleted"
+  unless (F.uses.writesOf g).size == 1 do
     refuse "inline-helper-rebound" f.info s!"the global {g} of {what} is written more than once"
-  return ⟨g, bi, (ci, code), (ki, clo), (li, cell), (si, store)⟩
+  return ⟨g, bi, (ci, code), (ki, clo), (si, store)⟩
 
 /-- The instructions that name a module, and those that also name a member of it. -/
 private def namesModule (r : Name) : Bool × Bool :=
   if r == nm Py.importModule.ref then (true, false)
-  else if r == nm Py.globalCell.ref || r == nm Py.loadGlobal.ref || r == nm Py.qualifiedRef.ref ||
-      r == nm Py.importFrom.ref then (true, true)
+  else if r == nm Py.moduleDict.ref then (true, false)
+  else if r == nm Py.loadGlobal.ref || r == nm Py.qualifiedRef.ref || r == nm Py.importFrom.ref then
+    (true, true)
   else (false, false)
 
 /-- Why `i` names a module or a member that no constant gives, if it does. -/
@@ -286,7 +285,7 @@ private def unnamed? (ix : FuncIndex Py.env Info) (i : Instruction Py.env Info) 
   | .const .. => none
 
 /-- `inline-self-module`: every module and global that an instruction names is a constant, and
-nothing names the script's own module but its global cells and loads. -/
+nothing names the script's own module but its `py.moduleDict` and its loads. -/
 private def checkSelfModule (F : Facts) : CheckM Unit := do
   for fn in F.fns do
     let ix := F.ixs.getD fn.name {}
@@ -295,7 +294,7 @@ private def checkSelfModule (F : Facts) : CheckM Unit := do
         if let some info := unnamed? ix i then
           refuse "inline-self-module" info "a module or a global that no constant names"
         if let .apply info _ r _ args _ _ := i then
-          if (namesModule r.name).1 && r.name != nm Py.globalCell.ref &&
+          if (namesModule r.name).1 && r.name != nm Py.moduleDict.ref &&
               r.name != nm Py.loadGlobal.ref && (args[0]?.bind ix.str?) == some F.mod then
             refuse "inline-self-module" info "the script names its own module"
 
@@ -306,9 +305,14 @@ otherwise no code runs from `main`'s closure to the last helper's store. Either 
 only after every helper's global holds its closure. -/
 private def checkOrder (F : Facts) (mainDef : DefStore) (defs : Array DefStore) : CheckM Unit := do
   let rule := "inline-helper-def"
+  let errOf (i : Instruction Py.env Info) : Array (Label × Array ValId) :=
+    i.succs.map fun t => (t.label, t.args)
   for d in defs do
     unless d.block == mainDef.block do
       refuse rule F.main.info s!"the helper {d.gname} is defined in another block than main"
+    -- Removing the store keeps every edge of the block's other instructions.
+    unless errOf d.store.2 == errOf mainDef.store.2 do
+      refuse rule F.main.info s!"the helper {d.gname} is stored with another error target than main"
   let last := defs.foldl (fun k d => max k d.store.1) mainDef.clo.1
   let some blk := F.body.blocks[mainDef.block]? | refuse rule F.main.info "no block"
   -- The definitions run once: no path of the module body's own blocks leads from their block back
@@ -339,14 +343,17 @@ private def checkOrder (F : Facts) (mainDef : DefStore) (defs : Array DefStore) 
     match i with
     | .const .. => pure ()
     | .apply info _ r _ args _ _ =>
-      let ok := k == mainDef.clo.1 || r.name == nm Py.globalCell.ref ||
-        r.name == nm Base.refSet.ref || (r.name == nm Py.mkClosure.ref && (Py.closureCaptures r.name args).isEmpty)
+      let ok := k == mainDef.clo.1 || r.name == nm Py.strLit.ref ||
+        (r.name == nm Py.setItem.ref && (GlobalUses.dictSite? F.bix i).isSome) ||
+        (r.name == nm Py.mkClosure.ref && (Py.closureCaptures r.name args).isEmpty)
       unless ok do refuse rule info "code runs between the definition of main and a helper's"
 
 /-- `inline-main-use`: `main`'s global is written by its definition only, and read only by one load
 in the module body, the callee of one call. -/
 private def checkMain (F : Facts) (mainDef : DefStore) : CheckM Unit := do
   let rule := "inline-main-use"
+  unless (F.uses.readsOf mainDef.gname).isEmpty do
+    refuse rule F.main.info "main is read through the module's dict"
   let loads := F.loadsBy.getD (F.mod, mainDef.gname) #[]
   let #[(lf, load)] := loads
     | refuse rule F.main.info s!"main is read {loads.size} times; only the module body may call it"
@@ -490,6 +497,8 @@ private def checkUse (F : Facts) (bodyOf : Std.HashMap ValId Nat) (f : Func Py.e
     (g : String) (nPos : Nat) : CheckM (Instruction Py.env Info × Instruction Py.env Info) := do
   let rule := "inline-helper-use"
   let what := Strata.Dyn.Build.nameText f.name
+  unless (F.uses.readsOf g).isEmpty do
+    refuse rule f.info s!"{what} is read through the module's dict"
   let loads := F.loadsBy.getD (F.mod, g) #[]
   let #[(lf, load)] := loads
     | refuse rule f.info s!"{what} is read {loads.size} times; it must have exactly one call"
@@ -512,11 +521,11 @@ private def checkUse (F : Facts) (bodyOf : Std.HashMap ValId Nat) (f : Func Py.e
 /-! ## The splice -/
 
 /-- The values that only `root` and other values of the result use, `root` included, among those
-that `defs` defines in `root`'s block: the operands that nothing needs once `root` is gone. An
-operand joins once every one of its uses is by an instruction already in the result, so the cost is
-that of the result's operands. -/
+that `defs` defines in `root`'s block and that `may` allows: the operands that nothing needs once
+`root` is gone. An operand joins once every one of its uses is by an instruction already in the
+result, so the cost is that of the result's operands. -/
 private def deadIds (ix : FuncIndex Py.env Info) (defs : Std.HashMap ValId (Nat × Instruction Py.env Info))
-    (root : ValId) : Array ValId := Id.run do
+    (root : ValId) (may : ValId → Bool := fun _ => true) : Array ValId := Id.run do
   let some (blk, _) := defs[root]? | return #[root]
   let mut keep : Std.HashSet ValId := ({} : Std.HashSet ValId).insert root
   let mut out : Array ValId := #[root]
@@ -530,7 +539,7 @@ private def deadIds (ix : FuncIndex Py.env Info) (defs : Std.HashMap ValId (Nat 
     for a in i.args do
       let n := usedBy.getD a 0 + 1
       usedBy := usedBy.insert a n
-      if n == ix.useCount a && !keep.contains a && (defs[a]?.map (·.1)) == some blk then
+      if n == ix.useCount a && !keep.contains a && (defs[a]?.map (·.1)) == some blk && may a then
         keep := keep.insert a
         out := out.push a
         todo := todo.push a
@@ -630,10 +639,10 @@ private def spliceOne (copies : Std.HashMap ValId (Splice.Copy Py.env Info))
 
 /-- Each removed function's global and the ids of its definition, read from the input's module
 body: the one `const @F` of the module, in the body, whose one use is a `py.mkClosure` with no
-cells, whose one use is a `base.refSet` into a `py.globalCell` of the module's own global `g`. -/
+cells, whose one use is a `py.setItem` of it into the entry `g` of the module's dict, with the key's
+`py.strLit` if nothing else uses it and it is in the store's block. -/
 private def definitions (m : Module Py.env Info) (body : Func Py.env Info) (removed : Array Name) :
     Except String (Array (String × Name) × Array ValId) := do
-  let mod := Strata.Dyn.Build.nameText m.raw.name
   let codes : Std.HashMap Name (Array (Name × ValId)) := m.raw.funcs.foldl (init := {}) fun acc fn =>
     fn.allBlocks.foldl (init := acc) fun acc b => b.instrs.foldl (init := acc) fun acc i =>
       match i with
@@ -641,6 +650,7 @@ private def definitions (m : Module Py.env Info) (body : Func Py.env Info) (remo
       | _ => acc
   let bx := FuncIndex.ofFunc body
   let users := usersOf body
+  let defs := defsOf body.blocks
   let only (v : ValId) : Option (Instruction Py.env Info) :=
     match users[v]? with
     | some #[i] => if bx.useCount v == 1 then some i else none
@@ -657,22 +667,22 @@ private def definitions (m : Module Py.env Info) (body : Func Py.env Info) (remo
     unless r.name == nm Py.mkClosure.ref && (Py.closureCaptures r.name cargs).isEmpty &&
         cargs[0]? == some code do
       throw s!"{what}'s code pointer is used other than by a closure with no cells"
-    let some (.apply _ sd r' _ sargs _ _) := only cd.id
-      | throw s!"{what}'s closure has other than one use"
-    let some cell := sargs[0]? | throw s!"{what}'s closure isn't stored"
-    unless r'.name == nm Base.refSet.ref && sargs.size == 2 && sargs[1]? == some cd.id do
+    let some st := only cd.id | throw s!"{what}'s closure has other than one use"
+    let .apply _ sd r' _ sargs _ _ := st | throw s!"{what}'s closure has other than one use"
+    unless r'.name == nm Py.setItem.ref && sargs.size == 3 && sargs[2]? == some cd.id do
       throw s!"{what}'s closure is used other than by a store"
-    let some (Instruction.apply _ _ r'' _ gargs _ _) := bx.defs[cell]?
-      | throw s!"{what}'s closure is stored into other than a global cell"
-    unless r''.name == nm Py.globalCell.ref && (gargs[0]?.bind bx.str?) == some mod do
-      throw s!"{what}'s closure is stored into other than a global cell of the module"
-    let some g := gargs[1]?.bind bx.str? | throw s!"{what}'s global has no constant name"
+    -- The module's check, which `conditions` runs on the input, makes every dict of the module its
+    -- own.
+    let some (.write, g) := GlobalUses.dictSite? bx st
+      | throw s!"{what}'s closure is stored into other than a global of the module"
+    let some key := sargs[1]? | throw s!"{what}'s store has no key"
+    let keyOwn := bx.useCount key == 1 && (defs[key]?.map (·.1)) == (defs[sd.id]?.map (·.1))
     pairs := pairs.push (g, fn)
-    ids := ids ++ #[code, cd.id, cell, sd.id]
+    ids := ids ++ #[code, cd.id] ++ (if keyOwn then #[key] else #[]) ++ #[sd.id]
   return (pairs, ids)
 
 /-- The module body of the input with the recorded instructions of `record` put back: each is
-either one of `defs` (the helpers' code pointers, closures, cells and stores, read from the input)
+either one of `defs` (the helpers' code pointers, closures, keys and stores, read from the input)
 or a constant, and only recorded instructions use them. -/
 private def putBack (f f' : Func Py.env Info) (defs : Array ValId) (stores : Array (Dropped Py.env Info)) :
     Except String (Func Py.env Info) := do
@@ -714,7 +724,10 @@ private def conditions (m : Module Py.env Info) (helpers : Array Name) (mainName
   let some body := fns.find? (·.name == bodyN) | refuse "inline-helper-def" m.raw.info "no module body"
   let some main := fns.find? (·.name == mainN) | refuse "inline-helper-def" m.raw.info s!"no {mainName}"
   let ixs : Std.HashMap Name (FuncIndex Py.env Info) := fns.foldl (init := {}) fun s f => s.insert f.name (FuncIndex.ofFunc f)
-  let F := Facts.of fns ixs body main mod
+  let uses ← match GlobalUses.Uses.ofModule m mod ixs with
+    | .ok u => pure u
+    | .error (info, msg) => refuse "inline-module-dict" info msg
+  let F := Facts.of fns ixs body main mod uses
   checkSelfModule F
   let mainDef ← defStoreOf F main true
   checkMain F mainDef
@@ -823,10 +836,13 @@ def check (m : Module Py.env Info) (m' : Module.Raw Py.env Info) (record : Recor
         | .apply _ _ r _ args _ _ =>
           if (unnamed? fx i).isSome then
             throw s!"{Strata.Dyn.Build.nameText f'.name} names a module or a global that no constant names"
-          if r.name == nm Py.globalCell.ref || r.name == nm Py.loadGlobal.ref then
+          if r.name == nm Py.loadGlobal.ref then
             if let some (md, g) := strs2 fx args then
               if md == mod && globals.contains g then
                 throw s!"{Strata.Dyn.Build.nameText f'.name} names the helper's global {g}"
+          if let some (_, g) := GlobalUses.dictSite? fx i then
+            if globals.contains g then
+              throw s!"{Strata.Dyn.Build.nameText f'.name} uses the helper's global {g}"
         | .const .. => pure ()
   for f' in m'.funcs do
     let some f := funcsIn[f'.name]? | throw "a function that the input lacks"
@@ -910,7 +926,7 @@ def trustedText : String :=
   once, before main starts, and never bound again. Its name is not a name of the builtins \
   module. It is called from exactly one place in main, directly, with only positional arguments, \
   one for each of its parameters. Apart from its definition and that call, nothing in the module \
-  loads the helper's global or uses that global's cell. Only the module's body calls main.\n\n\
+  loads the helper's global or reads or writes that global. Only the module's body calls main.\n\n\
   When these checks pass, the following holds under Dyn's Python rules, whatever the calls of \
   model functions return or raise. The module after inlining calls the same model functions as \
   the module before inlining, in the same order and with equal arguments. In both modules, main \
@@ -930,9 +946,10 @@ def trustedText : String :=
   handled, the guarantee depends on cpython: when a call returns or raises, the exception being \
   handled is the same as when the call started. The first fact about Dyn's Python rules is that \
   only the push and pop instructions of exception handlers change the exception being handled. \
-  The second is that a module global changes only through its global cell. Every other way to \
+  The second is that a module global changes only through a write or a delete of its entry in \
+  the module's dict. Every other way to \
   change a module global stops Dyn's machine with a gap. The third is that, apart from the \
-  instruction that loads a global and the reads through a global's cell, Dyn's Python rules read \
+  instruction that loads a global and the reads of the module's dict, Dyn's Python rules read \
   a global of the script's own module in two cases only: when the global's name is a name of the \
   builtins module, and when a rule tests whether the global's value is a given module. Every \
   other way to read such a global stops Dyn's machine with a gap.\n\n\
@@ -1060,9 +1077,16 @@ private def run (m : Module Py.env Info) (helpers : Array Name) (mainName : Stri
       fold := { params := entryParams, drop }, exits,
       pruned := st.pruned.getD g #[], dropped := st.dropped.getD g #[],
       prunedHost := st.prunedHost.getD g #[], prunedCont := st.prunedCont[g]? }
-  -- The module body without the helpers' definitions.
+  -- The module body without the helpers' definitions. Of a definition, the stage removes only the
+  -- store, the closure, the key and the constants that only they use, as the un-inlining check
+  -- reads it. Every other instruction that they use stays, even with no other use, such as the
+  -- lookup of the module's dict, or an instruction that computes the closure's name.
   let removedIds : Std.HashSet ValId := plans.foldl (init := {}) fun s p =>
-    (deadIds F.bix F.bodyDefs p.defStore.store.2.result.id).foldl (·.insert ·) s
+    let store := p.defStore.store.2
+    let own (v : ValId) : Bool :=
+      v == p.defStore.clo.2.result.id || store.args[1]? == some v ||
+        (F.bodyDefs[v]?.any fun (_, i) => i matches .const ..)
+    (deadIds F.bix F.bodyDefs store.result.id own).foldl (·.insert ·) s
   let mut stores : Array (Dropped Py.env Info) := #[]
   let mut bodyBlocks := body.blocks
   for (b, j) in body.blocks.zipIdx do

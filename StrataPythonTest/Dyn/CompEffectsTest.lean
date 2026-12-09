@@ -18,10 +18,11 @@ set_option autoImplicit false
 
 Small modules, read with `Module.read`, for the rules that are easiest to show on Dyn: the pushes
 and pops of handlers inside a comprehension (an exception edge between a push and its pop
-included), `is` between values that aren't `None`, a write of a local or a global cell, a read of
-`main`, the class of an `except`, a `get` used twice, a call of a value that no
-instruction made, a call of a model function imported from another module than the one it is
-allowed from, and a function left besides the module body and `main`. `base` is a module whose
+included), `is` between values that aren't `None`, a write of a local, a write, a delete or a read
+of a global through the module's dict, a read of `main`, the class of an `except`, a `get` used
+twice, a call of a value that no instruction made, a call of a model function imported from another
+module than the one it is allowed from or deleted later, a function left besides the module body and
+`main`, and the uses of the module's dict that the check of `GlobalUses.lean` refuses. `base` is a module whose
 comprehension pushes and pops one handler; each case changes one line of it. The rules for calls,
 imports and sources are tested on translated programs too, in
 `StrataPythonTestExtra/DynInlineTest.lean`.
@@ -36,9 +37,10 @@ handled, pops it, and adds the item. -/
 private def base : String := r#"module m {
   func @|m.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
+      %d.0 : py.Value = py.moduleDict("m")
       %clo.0 : py.Value = py.mkClosure[[]](@m.main, "main", "m")
-      %main.cell.0 : base.Ref(py.Value) = py.globalCell("m", "main")
-      %set.0 : base.Unit = base.refSet[py.Value](%main.cell.0, %clo.0)
+      %key.0 : py.Value = py.strLit("main")
+      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %clo.0) ^propagate.0()
       %main.0 : py.Value = py.loadGlobal("m", "main") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
       %kwargs.0 : py.Value = py.mkKwargs
@@ -142,11 +144,33 @@ private def pop : String := "          %pop.0 : base.Unit = py.popExcept(%prev.0
   "          %c.0 : base.Ref(py.Value) = base.refNew[py.Value](%item.0)\n" ++
   "          %s.0 : base.Unit = base.refSet[py.Value](%c.0, %item.0)\n"))
 
--- A write of a global's cell that main made before the comprehension.
-/-- info: refused: base.refSet inside a comprehension -/
-#guard_msgs in #eval effects (edit "      %list.0 :"
-  "      %g.cell.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"count\")\n      %list.0 :"
-  |>.replace pop (pop ++ "          %s.0 : base.Unit = base.refSet[py.Value](%g.cell.0, %item.0)\n"))
+/-- `base` with the module's dict and the key `"count"` made in main before the comprehension, and
+`instr` after the comprehension's pop. -/
+private def withDict (instr : String) : String :=
+  edit "      %list.0 :"
+    ("      %g.d.0 : py.Value = py.moduleDict(\"m\")\n" ++
+     "      %g.k.0 : py.Value = py.strLit(\"count\")\n      %list.0 :")
+  |>.replace pop (pop ++ instr)
+
+-- A write of a global, through the module's dict that main got before the comprehension.
+/-- info: refused: a write of the global count inside a comprehension -/
+#guard_msgs in #eval effects (withDict
+  "          %s.0 : base.Unit = py.setItem(%g.d.0, %g.k.0, %item.0) ^propagate.1()\n")
+
+-- A deletion of a global.
+/-- info: refused: a delete of the global count inside a comprehension -/
+#guard_msgs in #eval effects (withDict
+  "          %s.0 : base.Unit = py.delItem(%g.d.0, %g.k.0) ^propagate.1()\n")
+
+-- A read of a global through the module's dict.
+/-- info: refused: a read of the global count through the module's dict inside a comprehension -/
+#guard_msgs in #eval effects (withDict
+  "          %s.0 : py.Value = py.getItem(%g.d.0, %g.k.0) ^propagate.1()\n")
+
+-- The module's dict, got inside the comprehension.
+/-- info: refused: py.moduleDict inside a comprehension -/
+#guard_msgs in #eval effects (edit pop (pop ++
+  "          %d.9 : py.Value = py.moduleDict(\"m\")\n"))
 
 -- An instruction between the push and its pop that raises: its error edge goes to a block of its
 -- own, which leaves the region with the push open.
@@ -205,8 +229,8 @@ private def pop : String := "          %pop.0 : base.Unit = py.popExcept(%prev.0
   "          %E.0 : py.Value = py.loadGlobal(\"m\", \"Exception\") ^propagate.1()\n" ++
   "          %match.0 : base.Bool = py.excMatch(%item.0, %E.0) ^propagate.1()\n")).replace
   "      %main.0 : py.Value = py.loadGlobal" ("      %n.9 : py.Value = py.noneLit\n" ++
-  "      %E.cell.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"Exception\")\n" ++
-  "      %set.9 : base.Unit = base.refSet[py.Value](%E.cell.0, %n.9)\n" ++
+  "      %E.k.0 : py.Value = py.strLit(\"Exception\")\n" ++
+  "      %set.9 : base.Unit = py.setItem(%d.0, %E.k.0, %n.9) ^propagate.0()\n" ++
   "      %main.0 : py.Value = py.loadGlobal"))
 
 -- A `get` attribute called twice.
@@ -234,10 +258,10 @@ private def modelCall (md : String) : String :=
     "          %t.0 : py.Value = py.mkTuple\n" ++
     "          %k.0 : py.Value = py.mkKwargs\n" ++
     "          %c.0 : py.Value = py.call(%f.0, %t.0, %k.0) ^propagate.1()\n")).replace
-    "    entry.0():\n      %clo.0" ("    entry.0():\n" ++
+    "      %clo.0" (
     s!"      %f.0 : py.Value = py.importFrom(\"{md}\", \"_pyhard_call_dynamodb_ListTables\") ^propagate.0()\n" ++
-    "      %f.cell.0 : base.Ref(py.Value) = py.globalCell(\"m\", \"_pyhard_call_dynamodb_ListTables\")\n" ++
-    "      %fset.0 : base.Unit = base.refSet[py.Value](%f.cell.0, %f.0)\n" ++
+    "      %f.k.0 : py.Value = py.strLit(\"_pyhard_call_dynamodb_ListTables\")\n" ++
+    "      %fset.0 : base.Unit = py.setItem(%d.0, %f.k.0, %f.0) ^propagate.0()\n" ++
     "      %clo.0")
 
 -- A call of the AWS model function that `effects` allows, imported from its own module.
@@ -248,18 +272,50 @@ private def modelCall (md : String) : String :=
 /-- info: refused: a call of _pyhard_call_dynamodb_ListTables in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there -/
 #guard_msgs in #eval effects (modelCall "demo_task")
 
--- A global cell named by a value that is not a constant.
-/-- info: refused: a global cell that constants of this module don't name -/
+-- The same call, when the module body deletes the global after main's definition.
+/-- info: refused: a call of _pyhard_call_dynamodb_ListTables in a comprehension or as its source: only the model functions of the AWS calls, len and a get method may be called there -/
+#guard_msgs in #eval effects ((modelCall "_pyhard_aws").replace
+  "      %main.0 : py.Value = py.loadGlobal" (
+  "      %f.k.1 : py.Value = py.strLit(\"_pyhard_call_dynamodb_ListTables\")\n" ++
+  "      %del.9 : base.Unit = py.delItem(%d.0, %f.k.1) ^propagate.0()\n" ++
+  "      %main.0 : py.Value = py.loadGlobal"))
+
+-- The dict of a module that no constant names.
+/-- info: refused: a py.moduleDict of another module than m, or of a module that no constant names -/
 #guard_msgs in #eval effects (edit pop (pop ++
   "          %m.9 : base.String = const \"m\"\n" ++
   "          jump ^s.0(%m.9)\n" ++
   "        s.0(%md.0 : base.String):\n" ++
-  "          %c.0 : base.Ref(py.Value) = py.globalCell(%md.0, \"f\")\n"))
+  "          %c.0 : py.Value = py.moduleDict(%md.0)\n"))
 
--- A global cell of another module.
-/-- info: refused: a global cell that constants of this module don't name -/
+-- The dict of another module.
+/-- info: refused: a py.moduleDict of another module than m, or of a module that no constant names -/
 #guard_msgs in #eval effects (edit pop (pop ++
-  "          %c.0 : base.Ref(py.Value) = py.globalCell(\"_pyhard_aws\", \"x\")\n"))
+  "          %c.0 : py.Value = py.moduleDict(\"_pyhard_aws\")\n"))
+
+-- The module's dict, got in a ghost's initializer.
+/-- info: refused: a py.moduleDict in a ghost -/
+#guard_msgs in #eval effects (edit "module m {\n" ("module m {\n" ++
+  "  ghost @m.saved : py.Value = {\n" ++
+  "    init.0():\n" ++
+  "      %d.9 : py.Value = py.moduleDict(\"m\")\n" ++
+  "      ret(%d.9)\n" ++
+  "  }\n"))
+
+-- The module's dict as an element of a tuple, in the module body.
+/-- info: refused: a use of the module's dict that is not the dict of a py.setItem, py.delItem, py.getItem or py.getOptionalItem -/
+#guard_msgs in #eval effects (edit "      %tuple.0 : py.Value = py.mkTuple\n"
+  "      %tuple.0 : py.Value = py.mkTuple\n      %t.9 : py.Value = py.mkTuple(%d.0)\n")
+
+-- The module's dict stored into itself.
+/-- info: refused: a module's dict used as another operand than the dict of a dict operation -/
+#guard_msgs in #eval effects (edit "      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %clo.0)"
+  "      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %d.0)")
+
+-- A key that is not a str literal.
+/-- info: refused: a key of a module's dict that is not a py.strLit of a constant -/
+#guard_msgs in #eval effects (edit "      %set.0 : base.Unit = py.setItem(%d.0, %key.0, %clo.0)"
+  "      %set.0 : base.Unit = py.setItem(%d.0, %clo.0, %clo.0)")
 
 -- A read of a global whose name is not a constant, which could be setattr.
 /-- info: refused: a read of a global or a module member that constants don't name -/

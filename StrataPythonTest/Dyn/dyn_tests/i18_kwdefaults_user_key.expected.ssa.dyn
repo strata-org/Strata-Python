@@ -3,28 +3,29 @@ module i18_kwdefaults_user_key {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("i18_kwdefaults_user_key")
       %str.0 : py.Value = py.strLit("i18_kwdefaults_user_key")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|i18_kwdefaults_user_key.S.<body>|, "<body>", "i18_kwdefaults_user_key")
-      %str.1 : py.Value = py.strLit("S")
-      %str.2 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "str") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %str.2)
+      %str.3 : py.Value = py.strLit("S")
+      %str.4 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "str") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3, %str.4)
       %kwargs.0 : py.Value = py.mkKwargs
       %S.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %S.cell.0 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "S")
-      %set.2 : base.Unit = base.refSet[py.Value](%S.cell.0, %S.0)
+      %str.5 : py.Value = py.strLit("S")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.5, %S.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
-      %str.3 : py.Value = py.strLit("k")
+      %str.6 : py.Value = py.strLit("k")
       %none.1 : py.Value = py.noneLit
-      %kwdefaults.0 : py.Value = py.mkKwargs(%str.3, %int.0)
+      %kwdefaults.0 : py.Value = py.mkKwargs(%str.6, %int.0)
       %clo.1 : py.Value = py.mkClosureWithDefaults[[]](@i18_kwdefaults_user_key.f, "f", "i18_kwdefaults_user_key", %none.1, %kwdefaults.0)
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "f")
-      %set.3 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.1)
+      %str.7 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.7, %clo.1) ^propagate.0()
       %f.0 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "f") ^propagate.0()
       %__kwdefaults__.0 : py.Value = py.attr(%f.0, "__kwdefaults__") ^propagate.0()
       %clear.0 : py.Value = py.attr(%__kwdefaults__.0, "clear") ^propagate.0()
@@ -35,18 +36,18 @@ module i18_kwdefaults_user_key {
       %f.1 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "f") ^propagate.0()
       %__kwdefaults__.1 : py.Value = py.attr(%f.1, "__kwdefaults__") ^propagate.0()
       %S.1 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "S") ^propagate.0()
-      %str.4 : py.Value = py.strLit("k")
-      %tuple.2 : py.Value = py.mkTuple(%str.4)
+      %str.8 : py.Value = py.strLit("k")
+      %tuple.2 : py.Value = py.mkTuple(%str.8)
       %kwargs.2 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%S.1, %tuple.2, %kwargs.2) ^propagate.0()
-      %store.0 : base.Unit = py.setItem(%__kwdefaults__.1, %call.1, %int.1) ^propagate.0()
+      %store.4 : base.Unit = py.setItem(%__kwdefaults__.1, %call.1, %int.1) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "print") ^propagate.0()
       %f.2 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "f") ^propagate.0()
       %int.2 : py.Value = py.intLit(0)
       %tuple.3 : py.Value = py.mkTuple(%int.2)
-      %str.5 : py.Value = py.strLit("k")
+      %str.9 : py.Value = py.strLit("k")
       %int.3 : py.Value = py.intLit(2)
-      %kwargs.3 : py.Value = py.mkKwargs(%str.5, %int.3)
+      %kwargs.3 : py.Value = py.mkKwargs(%str.9, %int.3)
       %call.2 : py.Value = py.call(%f.2, %tuple.3, %kwargs.3) ^propagate.0()
       %tuple.4 : py.Value = py.mkTuple(%call.2)
       %kwargs.4 : py.Value = py.mkKwargs
@@ -62,28 +63,44 @@ module i18_kwdefaults_user_key {
       %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.10 : py.Value = py.strLit("e")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.10, %exc.0) ^unwind.0()
       %print.1 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "print") ^clear.0()
       %e.0 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "e") ^clear.0()
       %tuple.6 : py.Value = py.mkTuple(%e.0)
       %kwargs.6 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%print.1, %tuple.6, %kwargs.6) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.2 : py.Value = py.noneLit
+      %str.11 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.11, %none.2) ^propagate.0()
+      %str.12 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.12) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.3 : py.Value = py.noneLit
+      %str.13 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.13, %none.3) ^unwind.0()
+      %str.14 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.14) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %f.4 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "f") ^catch.1()
       %int.4 : py.Value = py.intLit(1)
@@ -92,34 +109,50 @@ module i18_kwdefaults_user_key {
       %kwargs.7 : py.Value = py.mkKwargs
       %call.6 : py.Value = py.call(%f.4, %tuple.7, %kwargs.7) ^catch.1()
       jump ^join.1()
-    catch.1(%exc.3 : py.Value):
-      %prev.1 : py.Value = py.pushExcInfo(%exc.3)
+    catch.1(%exc.5 : py.Value):
+      %prev.1 : py.Value = py.pushExcInfo(%exc.5)
       %TypeError.1 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "TypeError") ^unwind.1()
-      %match.1 : base.Bool = py.excMatch(%exc.3, %TypeError.1) ^unwind.1()
+      %match.1 : base.Bool = py.excMatch(%exc.5, %TypeError.1) ^unwind.1()
       branch(%match.1) ^except.1() ^next.1()
     except.1():
-      %e.cell.3 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.3, %exc.3)
+      %str.15 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.15, %exc.5) ^unwind.1()
       %print.2 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "print") ^clear.1()
-      %e.3 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "e") ^clear.1()
-      %tuple.8 : py.Value = py.mkTuple(%e.3)
+      %e.7 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "e") ^clear.1()
+      %tuple.8 : py.Value = py.mkTuple(%e.7)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.7 : py.Value = py.call(%print.2, %tuple.8, %kwargs.8) ^clear.1()
       %pop.2 : base.Unit = py.popExcept(%prev.1)
-      %e.4 : py.Value = py.undef("e")
-      %e.cell.4 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.4, %e.4)
+      %none.4 : py.Value = py.noneLit
+      %str.16 : py.Value = py.strLit("e")
+      %store.9 : base.Unit = py.setItem(%globals.0, %str.16, %none.4) ^propagate.0()
+      %str.17 : py.Value = py.strLit("e")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.17) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.6 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      %e.10 : py.Value = py.requireDefined(%e.8, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.2():
       jump ^join.1()
-    clear.1(%exc.4 : py.Value):
-      %e.5 : py.Value = py.undef("e")
-      %e.cell.5 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.9 : base.Unit = base.refSet[py.Value](%e.cell.5, %e.5)
-      jump ^unwind.1(%exc.4)
+    clear.1(%exc.7 : py.Value):
+      %none.5 : py.Value = py.noneLit
+      %str.18 : py.Value = py.strLit("e")
+      %store.10 : base.Unit = py.setItem(%globals.0, %str.18, %none.5) ^unwind.1()
+      %str.19 : py.Value = py.strLit("e")
+      %del.3 : base.Unit = py.delItem(%globals.0, %str.19) ^undefined.3()
+      jump ^deleted.3()
+    undefined.3(%exc.8 : py.Value):
+      %e.11 : py.Value = py.undef("e")
+      %e.13 : py.Value = py.requireDefined(%e.11, "e", "NameError", "name 'e' is not defined") ^unwind.1()
+      unreachable
+    deleted.3():
+      jump ^unwind.1(%exc.7)
     next.1():
-      jump ^unwind.1(%exc.3)
-    unwind.1(%exc.5 : py.Value):
+      jump ^unwind.1(%exc.5)
+    unwind.1(%exc.9 : py.Value):
       %pop.3 : base.Unit = py.popExcept(%prev.1)
-      jump ^propagate.0(%exc.5)
+      jump ^propagate.0(%exc.9)
     join.1():
       %print.3 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "print") ^catch.2()
       %f.5 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "f") ^catch.2()
@@ -131,42 +164,58 @@ module i18_kwdefaults_user_key {
       %kwargs.10 : py.Value = py.mkKwargs
       %call.9 : py.Value = py.call(%print.3, %tuple.10, %kwargs.10) ^catch.2()
       jump ^join.2()
-    catch.2(%exc.6 : py.Value):
-      %prev.2 : py.Value = py.pushExcInfo(%exc.6)
+    catch.2(%exc.10 : py.Value):
+      %prev.2 : py.Value = py.pushExcInfo(%exc.10)
       %ValueError.0 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "ValueError") ^unwind.2()
-      %match.2 : base.Bool = py.excMatch(%exc.6, %ValueError.0) ^unwind.2()
+      %match.2 : base.Bool = py.excMatch(%exc.10, %ValueError.0) ^unwind.2()
       branch(%match.2) ^except.2() ^next.2()
     except.2():
-      %e.cell.6 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.10 : base.Unit = base.refSet[py.Value](%e.cell.6, %exc.6)
+      %str.20 : py.Value = py.strLit("e")
+      %store.11 : base.Unit = py.setItem(%globals.0, %str.20, %exc.10) ^unwind.2()
       %print.4 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "print") ^clear.2()
-      %str.6 : py.Value = py.strLit("raised")
-      %e.6 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "e") ^clear.2()
-      %tuple.11 : py.Value = py.mkTuple(%str.6, %e.6)
+      %str.21 : py.Value = py.strLit("raised")
+      %e.14 : py.Value = py.loadGlobal("i18_kwdefaults_user_key", "e") ^clear.2()
+      %tuple.11 : py.Value = py.mkTuple(%str.21, %e.14)
       %kwargs.11 : py.Value = py.mkKwargs
       %call.10 : py.Value = py.call(%print.4, %tuple.11, %kwargs.11) ^clear.2()
       %pop.4 : base.Unit = py.popExcept(%prev.2)
-      %e.7 : py.Value = py.undef("e")
-      %e.cell.7 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.11 : base.Unit = base.refSet[py.Value](%e.cell.7, %e.7)
+      %none.6 : py.Value = py.noneLit
+      %str.22 : py.Value = py.strLit("e")
+      %store.12 : base.Unit = py.setItem(%globals.0, %str.22, %none.6) ^propagate.0()
+      %str.23 : py.Value = py.strLit("e")
+      %del.4 : base.Unit = py.delItem(%globals.0, %str.23) ^undefined.4()
+      jump ^deleted.4()
+    undefined.4(%exc.11 : py.Value):
+      %e.15 : py.Value = py.undef("e")
+      %e.17 : py.Value = py.requireDefined(%e.15, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.4():
       jump ^join.2()
-    clear.2(%exc.7 : py.Value):
-      %e.8 : py.Value = py.undef("e")
-      %e.cell.8 : base.Ref(py.Value) = py.globalCell("i18_kwdefaults_user_key", "e")
-      %set.12 : base.Unit = base.refSet[py.Value](%e.cell.8, %e.8)
-      jump ^unwind.2(%exc.7)
+    clear.2(%exc.12 : py.Value):
+      %none.7 : py.Value = py.noneLit
+      %str.24 : py.Value = py.strLit("e")
+      %store.13 : base.Unit = py.setItem(%globals.0, %str.24, %none.7) ^unwind.2()
+      %str.25 : py.Value = py.strLit("e")
+      %del.5 : base.Unit = py.delItem(%globals.0, %str.25) ^undefined.5()
+      jump ^deleted.5()
+    undefined.5(%exc.13 : py.Value):
+      %e.18 : py.Value = py.undef("e")
+      %e.20 : py.Value = py.requireDefined(%e.18, "e", "NameError", "name 'e' is not defined") ^unwind.2()
+      unreachable
+    deleted.5():
+      jump ^unwind.2(%exc.12)
     next.2():
-      jump ^unwind.2(%exc.6)
-    unwind.2(%exc.8 : py.Value):
+      jump ^unwind.2(%exc.10)
+    unwind.2(%exc.14 : py.Value):
       %pop.5 : base.Unit = py.popExcept(%prev.2)
-      jump ^propagate.0(%exc.8)
+      jump ^propagate.0(%exc.14)
     join.2():
-      %none.2 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.2)
+      %none.8 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.8)
       ret(%ret.0)
-    propagate.0(%exc.9 : py.Value):
-      %exc.10 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
-      ret(%exc.10)
+    propagate.0(%exc.15 : py.Value):
+      %exc.16 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.15)
+      ret(%exc.16)
   }
   func @|i18_kwdefaults_user_key.S.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["str"]]

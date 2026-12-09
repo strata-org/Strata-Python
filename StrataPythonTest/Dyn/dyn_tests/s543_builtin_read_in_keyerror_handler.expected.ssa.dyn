@@ -1,0 +1,73 @@
+module s543_builtin_read_in_keyerror_handler {
+  func @|s543_builtin_read_in_keyerror_handler.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s543_builtin_read_in_keyerror_handler")
+      %str.0 : py.Value = py.strLit("s543_builtin_read_in_keyerror_handler")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s543_builtin_read_in_keyerror_handler.f, "f", "s543_builtin_read_in_keyerror_handler")
+      %str.3 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s543_builtin_read_in_keyerror_handler", "print") ^propagate.0()
+      %f.0 : py.Value = py.loadGlobal("s543_builtin_read_in_keyerror_handler", "f") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%call.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s543_builtin_read_in_keyerror_handler.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %y.0 : py.Value = py.undef("y")
+      %y.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%y.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %len.0 : py.Value = py.loadGlobal("s543_builtin_read_in_keyerror_handler", "len") ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %KeyError.0 : py.Value = py.loadGlobal("s543_builtin_read_in_keyerror_handler", "KeyError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %KeyError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.0 : py.Value = py.strLit("caught")
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%str.0)
+      ret(%ret.0)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.1 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.1)
+    join.0():
+      %str.1 : py.Value = py.strLit("read ")
+      %str.2 : py.Value = py.loadGlobal("s543_builtin_read_in_keyerror_handler", "str") ^propagate.0()
+      %y.2 : py.Value = py.requireDefined(%len.0, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.0()
+      %len.1 : py.Value = py.loadGlobal("s543_builtin_read_in_keyerror_handler", "len") ^propagate.0()
+      %is.0 : py.Value = py.is(%y.2, %len.1)
+      %tuple.0 : py.Value = py.mkTuple(%is.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%str.2, %tuple.0, %kwargs.1) ^propagate.0()
+      %add.0 : py.Value = py.add(%str.1, %call.0) ^propagate.0()
+      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.0)
+      ret(%ret.1)
+    propagate.0(%exc.2 : py.Value):
+      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%exc.3)
+  }
+}
+

@@ -3,18 +3,22 @@ module bare_import_alias {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("bare_import_alias")
       %str.0 : py.Value = py.strLit("bare_import_alias")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("bare_import_alias", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@bare_import_alias.use_alias, "use_alias", "bare_import_alias")
-      %use_alias.cell.0 : base.Ref(py.Value) = py.globalCell("bare_import_alias", "use_alias")
-      %set.1 : base.Unit = base.refSet[py.Value](%use_alias.cell.0, %clo.0)
+      %str.2 : py.Value = py.strLit("use_alias")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %clo.0) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@bare_import_alias.__getattr__, "__getattr__", "bare_import_alias")
-      %__getattr__.cell.0 : base.Ref(py.Value) = py.globalCell("bare_import_alias", "__getattr__")
-      %set.2 : base.Unit = base.refSet[py.Value](%__getattr__.cell.0, %clo.1)
+      %str.3 : py.Value = py.strLit("__getattr__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.1) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
   }
   extern func @bare_import_alias.use_alias(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value)
     requires "arguments bind to 'use_alias'" {
@@ -33,13 +37,15 @@ module bare_import_alias {
       pre.2():
         %undef.1 : py.Value = py.undef("s")
         %s.6 : py.Value = py.argOf(%args.0, %kwargs.0, 0, "s", %undef.1)
-        %SiblingClass.cell.0 : base.Ref(py.Value) = py.globalCell("SiblingModule", "SiblingClass")
-        %SiblingClass.0 : py.Value = base.refGet[py.Value](%SiblingClass.cell.0)
-        %SiblingClass.1 : py.Value = py.requireDefined(%SiblingClass.0, "SiblingClass", "NameError", "name 'SiblingClass' is not defined") ^fail.2()
-        %sub.0 : base.Bool = py.typeIsSubclass(%s.6, %SiblingClass.1) ^fail.2()
+        %globals.0 : py.Value = py.moduleDict("SiblingModule")
+        %str.0 : py.Value = py.strLit("SiblingClass")
+        %SiblingClass.0 : py.Value = py.undef("SiblingClass")
+        %SiblingClass.1 : py.Value = py.getOptionalItem(%globals.0, %str.0, %SiblingClass.0) ^fail.2()
+        %SiblingClass.2 : py.Value = py.requireDefined(%SiblingClass.1, "SiblingClass", "NameError", "name 'SiblingClass' is not defined") ^fail.2()
+        %sub.0 : base.Bool = py.typeIsSubclass(%s.6, %SiblingClass.2) ^fail.2()
         branch(%sub.0) ^then.0() ^else.0()
       then.0():
-        %inst.0 : base.Bool = py.isInstance(%s.6, %SiblingClass.1) ^fail.2()
+        %inst.0 : base.Bool = py.isInstance(%s.6, %SiblingClass.2) ^fail.2()
         jump ^join.0(%inst.0)
       else.0():
         jump ^join.0(false)

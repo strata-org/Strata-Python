@@ -3,12 +3,13 @@ module s32_number_dunders {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s32_number_dunders")
       %str.0 : py.Value = py.strLit("s32_number_dunders")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s32_number_dunders", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s32_number_dunders", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s32_number_dunders", "print") ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %__add__.0 : py.Value = py.attr(%int.0, "__add__") ^propagate.0()
@@ -63,8 +64,8 @@ module s32_number_dunders {
       %call.7 : py.Value = py.call(%__lt__.0, %tuple.7, %kwargs.7) ^propagate.0()
       %int.10 : py.Value = py.intLit(1)
       %__lt__.1 : py.Value = py.attr(%int.10, "__lt__") ^propagate.0()
-      %str.1 : py.Value = py.strLit("a")
-      %tuple.8 : py.Value = py.mkTuple(%str.1)
+      %str.3 : py.Value = py.strLit("a")
+      %tuple.8 : py.Value = py.mkTuple(%str.3)
       %kwargs.8 : py.Value = py.mkKwargs
       %call.8 : py.Value = py.call(%__lt__.1, %tuple.8, %kwargs.8) ^propagate.0()
       %NotImplemented.2 : py.Value = py.loadGlobal("s32_number_dunders", "NotImplemented") ^propagate.0()
@@ -158,9 +159,9 @@ module s32_number_dunders {
       %call.25 : py.Value = py.call(%print.4, %tuple.25, %kwargs.25) ^propagate.0()
       %int.23 : py.Value = py.loadGlobal("s32_number_dunders", "int") ^propagate.0()
       %__add__.4 : py.Value = py.attr(%int.23, "__add__") ^propagate.0()
-      %str.2 : py.Value = py.strLit("a")
+      %str.4 : py.Value = py.strLit("a")
       %int.24 : py.Value = py.intLit(1)
-      %tuple.26 : py.Value = py.mkTuple(%str.2, %int.24)
+      %tuple.26 : py.Value = py.mkTuple(%str.4, %int.24)
       %kwargs.26 : py.Value = py.mkKwargs
       %call.26 : py.Value = py.call(%__add__.4, %tuple.26, %kwargs.26) ^propagate.0()
       %none.1 : py.Value = py.noneLit

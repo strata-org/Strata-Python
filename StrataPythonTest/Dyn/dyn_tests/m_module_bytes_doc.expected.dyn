@@ -3,16 +3,17 @@ module m_module_bytes_doc {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("m_module_bytes_doc")
       %str.0 : py.Value = py.strLit("m_module_bytes_doc")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("m_module_bytes_doc", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("m_module_bytes_doc", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %bytes.0 : py.Value = py.bytesLit("Only a str constant is a docstring, so __doc__ is None.")
       %__doc__.0 : py.Value = py.loadGlobal("m_module_bytes_doc", "__doc__") ^propagate.0()
-      %doc.cell.0 : base.Ref(py.Value) = py.globalCell("m_module_bytes_doc", "doc")
-      %set.2 : base.Unit = base.refSet[py.Value](%doc.cell.0, %__doc__.0)
+      %str.3 : py.Value = py.strLit("doc")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %__doc__.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

@@ -3,20 +3,21 @@ module s252_index_too_big_names_type {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s252_index_too_big_names_type")
       %str.0 : py.Value = py.strLit("s252_index_too_big_names_type")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s252_index_too_big_names_type", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s252_index_too_big_names_type", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s252_index_too_big_names_type.Big.<body>|, "<body>", "s252_index_too_big_names_type")
-      %str.1 : py.Value = py.strLit("Big")
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1)
+      %str.3 : py.Value = py.strLit("Big")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3)
       %kwargs.0 : py.Value = py.mkKwargs
       %Big.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %Big.cell.0 : base.Ref(py.Value) = py.globalCell("s252_index_too_big_names_type", "Big")
-      %set.2 : base.Unit = base.refSet[py.Value](%Big.cell.0, %Big.0)
+      %str.4 : py.Value = py.strLit("Big")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %Big.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(1)
       %list.0 : py.Value = py.mkList(%int.0)
       %Big.1 : py.Value = py.loadGlobal("s252_index_too_big_names_type", "Big") ^propagate.0()
@@ -24,8 +25,8 @@ module s252_index_too_big_names_type {
       %kwargs.1 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%Big.1, %tuple.1, %kwargs.1) ^propagate.0()
       %item.0 : py.Value = py.getItem(%list.0, %call.0) ^propagate.0()
-      %r.cell.0 : base.Ref(py.Value) = py.globalCell("s252_index_too_big_names_type", "r")
-      %set.3 : base.Unit = base.refSet[py.Value](%r.cell.0, %item.0)
+      %str.5 : py.Value = py.strLit("r")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %item.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

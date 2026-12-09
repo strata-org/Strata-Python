@@ -5,18 +5,19 @@ module s256_oserror_errno_classes {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s256_oserror_errno_classes")
       %str.0 : py.Value = py.strLit("s256_oserror_errno_classes")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s256_oserror_errno_classes", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s256_oserror_errno_classes", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %list.0 : py.Value = py.mkList
-      %names.cell.0 : base.Ref(py.Value) = py.globalCell("s256_oserror_errno_classes", "names")
-      %set.2 : base.Unit = base.refSet[py.Value](%names.cell.0, %list.0)
+      %str.3 : py.Value = py.strLit("names")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %list.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
-      %i.cell.0 : base.Ref(py.Value) = py.globalCell("s256_oserror_errno_classes", "i")
-      %set.3 : base.Unit = base.refSet[py.Value](%i.cell.0, %int.0)
+      %str.4 : py.Value = py.strLit("i")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %int.0) ^propagate.0()
       jump ^head.0()
     head.0():
       %i.0 : py.Value = py.loadGlobal("s256_oserror_errno_classes", "i") ^raised.0()
@@ -29,8 +30,8 @@ module s256_oserror_errno_classes {
       %type.0 : py.Value = py.loadGlobal("s256_oserror_errno_classes", "type") ^raised.0()
       %OSError.0 : py.Value = py.loadGlobal("s256_oserror_errno_classes", "OSError") ^raised.0()
       %i.1 : py.Value = py.loadGlobal("s256_oserror_errno_classes", "i") ^raised.0()
-      %str.1 : py.Value = py.strLit("x")
-      %tuple.0 : py.Value = py.mkTuple(%i.1, %str.1)
+      %str.5 : py.Value = py.strLit("x")
+      %tuple.0 : py.Value = py.mkTuple(%i.1, %str.5)
       %kwargs.0 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%OSError.0, %tuple.0, %kwargs.0) ^raised.0()
       %tuple.1 : py.Value = py.mkTuple(%call.0)
@@ -39,13 +40,13 @@ module s256_oserror_errno_classes {
       %__name__.0 : py.Value = py.attr(%call.1, "__name__") ^raised.0()
       %list.1 : py.Value = py.mkList(%__name__.0)
       %iAdd.0 : py.Value = py.iAdd(%names.0, %list.1) ^raised.0()
-      %names.cell.1 : base.Ref(py.Value) = py.globalCell("s256_oserror_errno_classes", "names")
-      %set.4 : base.Unit = base.refSet[py.Value](%names.cell.1, %iAdd.0)
+      %str.6 : py.Value = py.strLit("names")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %iAdd.0) ^raised.0()
       %i.2 : py.Value = py.loadGlobal("s256_oserror_errno_classes", "i") ^raised.0()
       %int.2 : py.Value = py.intLit(1)
       %add.0 : py.Value = py.add(%i.2, %int.2) ^raised.0()
-      %i.cell.1 : base.Ref(py.Value) = py.globalCell("s256_oserror_errno_classes", "i")
-      %set.5 : base.Unit = base.refSet[py.Value](%i.cell.1, %add.0)
+      %str.7 : py.Value = py.strLit("i")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.7, %add.0) ^raised.0()
       jump ^head.0()
     normal.0():
       %comp.0 : py.Completion = py.completionNormal

@@ -3,15 +3,16 @@ module cc03_except_as {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("cc03_except_as")
       %str.0 : py.Value = py.strLit("cc03_except_as")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("cc03_except_as", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("cc03_except_as", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@cc03_except_as.f, "f", "cc03_except_as")
-      %f.cell.0 : base.Ref(py.Value) = py.globalCell("cc03_except_as", "f")
-      %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %str.3 : py.Value = py.strLit("f")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("cc03_except_as", "print") ^propagate.0()
       %f.0 : py.Value = py.loadGlobal("cc03_except_as", "f") ^propagate.0()
       %tuple.0 : py.Value = py.mkTuple
@@ -21,8 +22,8 @@ module cc03_except_as {
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@cc03_except_as.h, "h", "cc03_except_as")
-      %h.cell.0 : base.Ref(py.Value) = py.globalCell("cc03_except_as", "h")
-      %set.3 : base.Unit = base.refSet[py.Value](%h.cell.0, %clo.1)
+      %str.4 : py.Value = py.strLit("h")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
       %print.1 : py.Value = py.loadGlobal("cc03_except_as", "print") ^propagate.0()
       %h.0 : py.Value = py.loadGlobal("cc03_except_as", "h") ^propagate.0()
       %tuple.2 : py.Value = py.mkTuple
@@ -32,8 +33,8 @@ module cc03_except_as {
       %kwargs.3 : py.Value = py.mkKwargs
       %call.3 : py.Value = py.call(%print.1, %tuple.3, %kwargs.3) ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@cc03_except_as.outer, "outer", "cc03_except_as")
-      %outer.cell.0 : base.Ref(py.Value) = py.globalCell("cc03_except_as", "outer")
-      %set.4 : base.Unit = base.refSet[py.Value](%outer.cell.0, %clo.2)
+      %str.5 : py.Value = py.strLit("outer")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %clo.2) ^propagate.0()
       %print.2 : py.Value = py.loadGlobal("cc03_except_as", "print") ^propagate.0()
       %outer.0 : py.Value = py.loadGlobal("cc03_except_as", "outer") ^propagate.0()
       %tuple.4 : py.Value = py.mkTuple
@@ -43,8 +44,8 @@ module cc03_except_as {
       %kwargs.5 : py.Value = py.mkKwargs
       %call.5 : py.Value = py.call(%print.2, %tuple.5, %kwargs.5) ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@cc03_except_as.outer2, "outer2", "cc03_except_as")
-      %outer2.cell.0 : base.Ref(py.Value) = py.globalCell("cc03_except_as", "outer2")
-      %set.5 : base.Unit = base.refSet[py.Value](%outer2.cell.0, %clo.3)
+      %str.6 : py.Value = py.strLit("outer2")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %clo.3) ^propagate.0()
       %print.3 : py.Value = py.loadGlobal("cc03_except_as", "print") ^propagate.0()
       %outer2.0 : py.Value = py.loadGlobal("cc03_except_as", "outer2") ^propagate.0()
       %tuple.6 : py.Value = py.mkTuple

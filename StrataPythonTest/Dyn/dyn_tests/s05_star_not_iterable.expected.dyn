@@ -3,19 +3,20 @@ module s05_star_not_iterable {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s05_star_not_iterable")
       %str.0 : py.Value = py.strLit("s05_star_not_iterable")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s05_star_not_iterable", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s05_star_not_iterable", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %int.0 : py.Value = py.intLit(5)
-      %n.cell.0 : base.Ref(py.Value) = py.globalCell("s05_star_not_iterable", "n")
-      %set.2 : base.Unit = base.refSet[py.Value](%n.cell.0, %int.0)
+      %str.3 : py.Value = py.strLit("n")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %int.0) ^propagate.0()
       %print.0 : py.Value = py.loadGlobal("s05_star_not_iterable", "print") ^propagate.0()
-      %n.5 : py.Value = py.loadGlobal("s05_star_not_iterable", "n") ^propagate.0()
+      %n.2 : py.Value = py.loadGlobal("s05_star_not_iterable", "n") ^propagate.0()
       %kwargs.0 : py.Value = py.mkKwargs
-      %args.0 : py.Value = py.argsTuple(%print.0, %n.5) ^propagate.0()
+      %args.0 : py.Value = py.argsTuple(%print.0, %n.2) ^propagate.0()
       %call.0 : py.Value = py.call(%print.0, %args.0, %kwargs.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)

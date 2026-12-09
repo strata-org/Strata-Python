@@ -3,24 +3,25 @@ module n03_dictcomp {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("n03_dictcomp")
       %str.0 : py.Value = py.strLit("n03_dictcomp")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("n03_dictcomp", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("n03_dictcomp", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
-      %str.1 : py.Value = py.strLit("a")
-      %str.2 : py.Value = py.strLit("b")
-      %str.3 : py.Value = py.strLit("c")
-      %list.0 : py.Value = py.mkList(%str.1, %str.2, %str.3)
-      %keys.cell.0 : base.Ref(py.Value) = py.globalCell("n03_dictcomp", "keys")
-      %set.2 : base.Unit = base.refSet[py.Value](%keys.cell.0, %list.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %str.3 : py.Value = py.strLit("a")
+      %str.4 : py.Value = py.strLit("b")
+      %str.5 : py.Value = py.strLit("c")
+      %list.0 : py.Value = py.mkList(%str.3, %str.4, %str.5)
+      %str.6 : py.Value = py.strLit("keys")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.6, %list.0) ^propagate.0()
       %keys.0 : py.Value = py.loadGlobal("n03_dictcomp", "keys") ^propagate.0()
       %k.0 : py.Value = py.undef("k")
       %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
       %dict.0 : py.Value = py.dictComp(%keys.0) ^propagate.0() {
         each.0(%out.0 : py.DictAcc, %item.0 : py.Value):
-          %store.0 : base.Unit = py.compStore(%out.0) ^propagate.1() {
+          %store.3 : base.Unit = py.compStore(%out.0) ^propagate.1() {
             key.0():
               %k.2 : py.Value = py.requireDefined(%item.0, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.2()
               %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%k.2)
@@ -48,8 +49,8 @@ module n03_dictcomp {
           %exc.5 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.4)
           ret(%exc.5)
       }
-      %d.cell.0 : base.Ref(py.Value) = py.globalCell("n03_dictcomp", "d")
-      %set.4 : base.Unit = base.refSet[py.Value](%d.cell.0, %dict.0)
+      %str.7 : py.Value = py.strLit("d")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %dict.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
       ret(%ret.0)

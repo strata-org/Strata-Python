@@ -3,52 +3,53 @@ module s703_bases_meta_object_setattr {
     entry.0():
       jump ^start.0()
     start.0():
+      %globals.0 : py.Value = py.moduleDict("s703_bases_meta_object_setattr")
       %str.0 : py.Value = py.strLit("s703_bases_meta_object_setattr")
-      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "__name__")
-      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
-      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "__doc__")
-      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|s703_bases_meta_object_setattr.MU.<body>|, "<body>", "s703_bases_meta_object_setattr")
-      %str.1 : py.Value = py.strLit("MU")
+      %str.3 : py.Value = py.strLit("MU")
       %type.0 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "type") ^propagate.0()
-      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %type.0)
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.3, %type.0)
       %kwargs.0 : py.Value = py.mkKwargs
       %MU.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
-      %MU.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "MU")
-      %set.2 : base.Unit = base.refSet[py.Value](%MU.cell.0, %MU.0)
+      %str.4 : py.Value = py.strLit("MU")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %MU.0) ^propagate.0()
       %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.1 : py.Value = py.mkClosure[[]](@|s703_bases_meta_object_setattr.U.<body>|, "<body>", "s703_bases_meta_object_setattr")
-      %str.2 : py.Value = py.strLit("U")
-      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2)
-      %str.3 : py.Value = py.strLit("metaclass")
+      %str.5 : py.Value = py.strLit("U")
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.5)
+      %str.6 : py.Value = py.strLit("metaclass")
       %MU.1 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "MU") ^propagate.0()
-      %kwargs.1 : py.Value = py.mkKwargs(%str.3, %MU.1)
+      %kwargs.1 : py.Value = py.mkKwargs(%str.6, %MU.1)
       %U.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
-      %U.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "U")
-      %set.3 : base.Unit = base.refSet[py.Value](%U.cell.0, %U.0)
+      %str.7 : py.Value = py.strLit("U")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.7, %U.0) ^propagate.0()
       %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.2 : py.Value = py.mkClosure[[]](@|s703_bases_meta_object_setattr.V.<body>|, "<body>", "s703_bases_meta_object_setattr")
-      %str.4 : py.Value = py.strLit("V")
-      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.4)
-      %str.5 : py.Value = py.strLit("metaclass")
+      %str.8 : py.Value = py.strLit("V")
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.8)
+      %str.9 : py.Value = py.strLit("metaclass")
       %MU.2 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "MU") ^propagate.0()
-      %kwargs.2 : py.Value = py.mkKwargs(%str.5, %MU.2)
+      %kwargs.2 : py.Value = py.mkKwargs(%str.9, %MU.2)
       %V.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
-      %V.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "V")
-      %set.4 : base.Unit = base.refSet[py.Value](%V.cell.0, %V.0)
+      %str.10 : py.Value = py.strLit("V")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.10, %V.0) ^propagate.0()
       %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.3 : py.Value = py.mkClosure[[]](@|s703_bases_meta_object_setattr.K.<body>|, "<body>", "s703_bases_meta_object_setattr")
-      %str.6 : py.Value = py.strLit("K")
+      %str.11 : py.Value = py.strLit("K")
       %U.1 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "U") ^propagate.0()
-      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.6, %U.1)
-      %str.7 : py.Value = py.strLit("metaclass")
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.11, %U.1)
+      %str.12 : py.Value = py.strLit("metaclass")
       %MU.3 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "MU") ^propagate.0()
-      %kwargs.3 : py.Value = py.mkKwargs(%str.7, %MU.3)
+      %kwargs.3 : py.Value = py.mkKwargs(%str.12, %MU.3)
       %K.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
-      %K.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "K")
-      %set.5 : base.Unit = base.refSet[py.Value](%K.cell.0, %K.0)
+      %str.13 : py.Value = py.strLit("K")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.13, %K.0) ^propagate.0()
       %V.1 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "V") ^catch.0()
       %tuple.4 : py.Value = py.mkTuple(%V.1)
       %K.1 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "K") ^catch.0()
@@ -60,63 +61,79 @@ module s703_bases_meta_object_setattr {
       %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
       branch(%match.0) ^except.0() ^next.0()
     except.0():
-      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "e")
-      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %str.14 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.14, %exc.0) ^unwind.0()
       %print.0 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "print") ^clear.0()
-      %str.8 : py.Value = py.strLit("TypeError")
+      %str.15 : py.Value = py.strLit("TypeError")
       %e.0 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "e") ^clear.0()
-      %tuple.5 : py.Value = py.mkTuple(%str.8, %e.0)
+      %tuple.5 : py.Value = py.mkTuple(%str.15, %e.0)
       %kwargs.4 : py.Value = py.mkKwargs
       %call.0 : py.Value = py.call(%print.0, %tuple.5, %kwargs.4) ^clear.0()
       %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.16 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.16, %none.1) ^propagate.0()
+      %str.17 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.17) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
       %e.1 : py.Value = py.undef("e")
-      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "e")
-      %set.7 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
       jump ^join.0()
-    clear.0(%exc.1 : py.Value):
-      %e.2 : py.Value = py.undef("e")
-      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s703_bases_meta_object_setattr", "e")
-      %set.8 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
-      jump ^unwind.0(%exc.1)
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.18 : py.Value = py.strLit("e")
+      %store.8 : base.Unit = py.setItem(%globals.0, %str.18, %none.2) ^unwind.0()
+      %str.19 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.19) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
     next.0():
       jump ^unwind.0(%exc.0)
-    unwind.0(%exc.2 : py.Value):
+    unwind.0(%exc.4 : py.Value):
       %pop.1 : base.Unit = py.popExcept(%prev.0)
-      jump ^propagate.0(%exc.2)
+      jump ^propagate.0(%exc.4)
     join.0():
       %print.1 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "print") ^propagate.0()
       %K.2 : py.Value = py.loadGlobal("s703_bases_meta_object_setattr", "K") ^propagate.0()
       %__mro__.0 : py.Value = py.attr(%K.2, "__mro__") ^propagate.0()
-      %c.9 : py.Value = py.undef("c")
-      %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.9)
+      %c.20 : py.Value = py.undef("c")
+      %c.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%c.20)
       %list.0 : py.Value = py.listComp(%__mro__.0) ^propagate.0() {
         each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
           %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
             elt.0():
-              %c.11 : py.Value = py.requireDefined(%item.0, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.2()
-              %__name__.0 : py.Value = py.attr(%c.11, "__name__") ^propagate.2()
+              %c.22 : py.Value = py.requireDefined(%item.0, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.2()
+              %__name__.0 : py.Value = py.attr(%c.22, "__name__") ^propagate.2()
               %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.0)
               ret(%ok.0)
-            propagate.2(%exc.3 : py.Value):
-              %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
-              ret(%exc.4)
+            propagate.2(%exc.5 : py.Value):
+              %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+              ret(%exc.6)
           }
           %unit.0 : base.Unit = base.unit
           %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
           ret(%ok.1)
-        propagate.1(%exc.5 : py.Value):
-          %exc.6 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.5)
-          ret(%exc.6)
+        propagate.1(%exc.7 : py.Value):
+          %exc.8 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.7)
+          ret(%exc.8)
       }
       %tuple.6 : py.Value = py.mkTuple(%list.0)
       %kwargs.5 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%print.1, %tuple.6, %kwargs.5) ^propagate.0()
-      %none.1 : py.Value = py.noneLit
-      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
       ret(%ret.0)
-    propagate.0(%exc.7 : py.Value):
-      %exc.8 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.7)
-      ret(%exc.8)
+    propagate.0(%exc.9 : py.Value):
+      %exc.10 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.9)
+      ret(%exc.10)
   }
   func @|s703_bases_meta_object_setattr.MU.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["type"]]
