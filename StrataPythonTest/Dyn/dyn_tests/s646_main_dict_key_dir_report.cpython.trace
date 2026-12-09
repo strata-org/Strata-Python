@@ -1,0 +1,12 @@
+--- stdout 7
+before
+
+--- outcome
+raised AttributeError: module '__main__' has no attribute 'totl'
+--- globals
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+m = <module object>
+<K object> = <function object>
+--- teardown after 7

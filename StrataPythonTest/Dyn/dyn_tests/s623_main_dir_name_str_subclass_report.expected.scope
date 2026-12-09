@@ -1,0 +1,10 @@
+module
+  import __main__: module __main__
+  __dir__: local (assigned)
+  __main__: local (imported, referenced)
+  S: local (assigned, referenced)
+  str: global implicit (referenced)
+  AttributeError: global implicit (referenced)
+  function __dir__
+    print: global implicit (referenced)
+  class S

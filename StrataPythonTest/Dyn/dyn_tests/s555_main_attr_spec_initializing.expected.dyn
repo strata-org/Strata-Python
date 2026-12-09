@@ -1,0 +1,171 @@
+module s555_main_attr_spec_initializing {
+  func @|s555_main_attr_spec_initializing.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s555_main_attr_spec_initializing")
+      %str.0 : py.Value = py.strLit("s555_main_attr_spec_initializing")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.3 : py.Value = py.strLit("__main__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s555_main_attr_spec_initializing.Spec.<body>|, "<body>", "s555_main_attr_spec_initializing")
+      %str.4 : py.Value = py.strLit("Spec")
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.4)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %Spec.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.5 : py.Value = py.strLit("Spec")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %Spec.0) ^propagate.0()
+      %Spec.1 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "Spec") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%Spec.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %str.6 : py.Value = py.strLit("__spec__")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %call.0) ^propagate.0()
+      %__main__.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "__main__") ^catch.0()
+      %nothere.0 : py.Value = py.attr(%__main__.0, "nothere") ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %AttributeError.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "AttributeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %AttributeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.7 : py.Value = py.strLit("x")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.7, %exc.0) ^unwind.0()
+      %print.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "print") ^clear.0()
+      %x.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "x") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%x.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.2, %kwargs.2) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.8 : py.Value = py.strLit("x")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.8, %none.1) ^propagate.0()
+      %str.9 : py.Value = py.strLit("x")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
+      %x.1 : py.Value = py.undef("x")
+      %x.2 : py.Value = py.requireDefined(%x.1, "x", "NameError", "name 'x' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      jump ^join.0()
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.10 : py.Value = py.strLit("x")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.10, %none.2) ^unwind.0()
+      %str.11 : py.Value = py.strLit("x")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.11) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %x.3 : py.Value = py.undef("x")
+      %x.4 : py.Value = py.requireDefined(%x.3, "x", "NameError", "name 'x' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.4 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.4)
+    join.0():
+      %print.1 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "print") ^propagate.0()
+      %hasattr.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "hasattr") ^propagate.0()
+      %__main__.1 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "__main__") ^propagate.0()
+      %str.12 : py.Value = py.strLit("nothere")
+      %tuple.3 : py.Value = py.mkTuple(%__main__.1, %str.12)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%hasattr.0, %tuple.3, %kwargs.3) ^propagate.0()
+      %getattr.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "getattr") ^propagate.0()
+      %__main__.2 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "__main__") ^propagate.0()
+      %str.13 : py.Value = py.strLit("nothere")
+      %str.14 : py.Value = py.strLit("dflt")
+      %tuple.4 : py.Value = py.mkTuple(%__main__.2, %str.13, %str.14)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%getattr.0, %tuple.4, %kwargs.4) ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%call.2, %call.3)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%print.1, %tuple.5, %kwargs.5) ^propagate.0()
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      ret(%ret.0)
+    propagate.0(%exc.5 : py.Value):
+      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+      ret(%exc.6)
+  }
+  func @|s555_main_attr_spec_initializing.Spec.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "_initializing", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Spec")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("property")
+      %property.0 : py.Value = py.undef("property")
+      %property.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %property.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%property.1)
+      branch(%found.1) ^join.1(%property.1) ^absent.1()
+    absent.1():
+      %property.2 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "property") ^propagate.0()
+      jump ^join.1(%property.2)
+    join.1(%property.3 : py.Value):
+      %clo.0 : py.Value = py.mkClosure[[]](@s555_main_attr_spec_initializing.Spec._initializing, "_initializing", "s555_main_attr_spec_initializing")
+      %args.1 : py.Value = py.mkTuple(%clo.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %decorated.0 : py.Value = py.call(%property.3, %args.1, %kwargs.1) ^propagate.0()
+      %str.5 : py.Value = py.strLit("_initializing")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %decorated.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s555_main_attr_spec_initializing.Spec._initializing(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "Spec._initializing", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s555_main_attr_spec_initializing", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("spec read")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %bool.0 : py.Value = py.boolLit(true)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%bool.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

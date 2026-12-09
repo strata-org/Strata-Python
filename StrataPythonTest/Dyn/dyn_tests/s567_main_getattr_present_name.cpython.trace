@@ -1,0 +1,14 @@
+--- stdout 23
+[]
+[] 1
+['__path__'] 1
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+calls = ['__path__']
+x = 1
+y = 1
+z = 1

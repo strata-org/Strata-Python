@@ -1,0 +1,10 @@
+--- stdout 15
+module __dir__
+
+--- outcome
+raised ValueError: v
+  cause AttributeError
+--- globals
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

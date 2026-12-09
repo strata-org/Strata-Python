@@ -1,0 +1,12 @@
+module top
+  ValueError: global implicit (referenced)
+  X: local (assigned, referenced)
+  __main__: local (imported, referenced)
+  __name__: local (assigned)
+  e: local (assigned, referenced)
+  class X
+    __repr__: local (assigned)
+    function __repr__
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: X, X.__repr__

@@ -1,0 +1,11 @@
+--- stdout 11
+R.__repr__
+
+--- outcome
+raised ValueError: v
+  cause ValueError
+--- globals
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

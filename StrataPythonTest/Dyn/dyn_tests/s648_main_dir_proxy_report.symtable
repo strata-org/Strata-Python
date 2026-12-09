@@ -1,0 +1,16 @@
+module top
+  Proxy: local (assigned, referenced)
+  __dir__: local (assigned)
+  dir: global implicit (referenced)
+  m: local (imported)
+  names_of: local (assigned)
+  print: global implicit (referenced)
+  function __dir__
+    print: global implicit (referenced)
+  class Proxy
+    __dir__: local (assigned)
+    function __dir__
+      m: global implicit (referenced)
+      names_of: global implicit (referenced)
+      self: local (parameter)
+qualnames: Proxy, Proxy.__dir__, __dir__

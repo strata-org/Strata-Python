@@ -1,0 +1,11 @@
+--- stdout 16
+S._initializing
+
+--- outcome
+raised ImportError: x
+--- globals
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+e = <ImportError object>
+--- teardown after 0

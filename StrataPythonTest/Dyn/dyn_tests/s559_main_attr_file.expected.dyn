@@ -1,0 +1,30 @@
+module s559_main_attr_file {
+  func @|s559_main_attr_file.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s559_main_attr_file")
+      %str.0 : py.Value = py.strLit("s559_main_attr_file")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.3 : py.Value = py.strLit("__main__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s559_main_attr_file", "print") ^propagate.0()
+      %__main__.0 : py.Value = py.loadGlobal("s559_main_attr_file", "__main__") ^propagate.0()
+      %__file__.0 : py.Value = py.attr(%__main__.0, "__file__") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%__file__.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

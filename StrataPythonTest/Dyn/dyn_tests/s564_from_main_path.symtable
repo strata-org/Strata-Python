@@ -1,0 +1,5 @@
+module top
+  __path__: local (assigned)
+  print: global implicit (referenced)
+  x: local (assigned, imported, referenced)
+qualnames: 

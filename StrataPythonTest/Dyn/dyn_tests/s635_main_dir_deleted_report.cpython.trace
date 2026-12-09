@@ -1,0 +1,7 @@
+--- stdout 0
+
+--- outcome
+raised AttributeError: module '__main__' has no attribute 'totl'
+--- globals
+__doc__ = None
+__name__ = '__main__'

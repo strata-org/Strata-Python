@@ -1,0 +1,7 @@
+module top
+  AttributeError: global implicit (referenced)
+  __main__: local (imported, referenced)
+  __name__: local (assigned)
+  print: global implicit (referenced)
+  x: local (assigned, referenced)
+qualnames: 

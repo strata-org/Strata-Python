@@ -1,0 +1,77 @@
+module s550_import_main_global_in_function {
+  func @|s550_import_main_global_in_function.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s550_import_main_global_in_function")
+      %str.0 : py.Value = py.strLit("s550_import_main_global_in_function")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %str.3 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %int.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s550_import_main_global_in_function.f, "f", "s550_import_main_global_in_function")
+      %str.4 : py.Value = py.strLit("f")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.0) ^propagate.0()
+      %f.0 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "f") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%f.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.5 : py.Value = py.strLit("__main__")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %mod.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "print") ^propagate.0()
+      %__main__.0 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "__main__") ^propagate.0()
+      %x.0 : py.Value = py.attr(%__main__.0, "x") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%x.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %int.1 : py.Value = py.intLit(5)
+      %str.6 : py.Value = py.strLit("x")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %int.1) ^propagate.0()
+      %print.1 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "print") ^propagate.0()
+      %x.1 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "x") ^propagate.0()
+      %__main__.1 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "__main__") ^propagate.0()
+      %x.2 : py.Value = py.attr(%__main__.1, "x") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%x.1, %x.2)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.1, %tuple.2, %kwargs.2) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s550_import_main_global_in_function.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %__main__.0 : py.Value = py.undef("__main__")
+      %__main__.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%__main__.0)
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s550_import_main_global_in_function")
+      %int.0 : py.Value = py.intLit(2)
+      %str.0 : py.Value = py.strLit("x")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.0, %int.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "print") ^propagate.0()
+      %x.0 : py.Value = py.loadGlobal("s550_import_main_global_in_function", "x") ^propagate.0()
+      %__main__.2 : py.Value = py.requireDefined(%mod.0, "__main__", "UnboundLocalError", "cannot access local variable '__main__' where it is not associated with a value") ^propagate.0()
+      %x.1 : py.Value = py.attr(%__main__.2, "x") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%x.0, %x.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

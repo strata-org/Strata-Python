@@ -957,9 +957,40 @@ s545_module_annotations_rebound | agree
 s546_walrus_comp_module | agree
 s547_global_shadows_builtin | agree
 s548_module_annotations | agree
+s549_import_main_reads_global | agree
 s54_init_subclass_chain | agree
+s550_import_main_global_in_function | agree
+s551_main_attr_no_builtin | agree
+s552_main_attr_renamed | agree
+s553_main_attr_name_not_str | gap | the missing attribute __main__.nothere of a translated module, whose module's __name__ is not a str, is not modelled yet
+s554_main_attr_name_deleted | gap | the missing attribute __main__.nothere of a translated module, whose module has no __name__, is not modelled yet
+s555_main_attr_spec_initializing | gap | the missing attribute __main__.nothere of a translated module, whose module defines __getattr__ or __spec__, is not modelled yet
+s556_main_attr_spec_submodules | gap | the missing attribute __main__.nothere of a translated module, whose module defines __getattr__ or __spec__, is not modelled yet
+s557_import_main_spec | gap | the import of __main__, whose module defines __spec__, is not modelled yet
+s558_from_main_spec | gap | the import of __main__, whose module defines __spec__, is not modelled yet
+s559_main_attr_file | gap | the missing attribute __main__.__file__ of a translated module is not modelled yet
 s55_new_static | agree
+s560_main_attr_repr | gap | the attribute __repr__ of a module, which its type gives, is not modelled yet
+s561_main_attr_class_rebound | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
+s562_from_main_getattr | gap | from __main__ import of a module that defines __getattr__ or __path__ is not modelled yet
+s563_from_main_getattr_raises | gap | from __main__ import of a module that defines __getattr__ or __path__ is not modelled yet
+s564_from_main_path | gap | from __main__ import of a module that defines __getattr__ or __path__ is not modelled yet
+s565_from_main_missing | gap | from __main__ import nothere of a name that the module lacks is not modelled yet
+s566_from_main_import | agree
+s567_main_getattr_present_name | gap | from __main__ import of a module that defines __getattr__ or __path__ is not modelled yet
+s568_main_getattribute_dict | gap | object.__getattribute__ of this kind of object is not modelled yet
+s569_main_vars | gap | built-in vars is not modelled yet
 s56_bool_base | agree
+s570_main_attr_dict | gap | the attribute __dict__ of a module, which its type gives, is not modelled yet
+s571_main_getattr_dict | gap | the attribute __dict__ of a module, which its type gives, is not modelled yet
+s572_main_type_dict_get | gap | the attribute type.__dict__ is not modelled yet
+s573_main_bound_getattribute | gap | the attribute __getattribute__ of a module, which its type gives, is not modelled yet
+s574_main_dir | gap | built-in dir is not modelled yet
+s575_main_object_setattr | gap | an attribute write to a module is not modelled yet
+s576_main_bound_setattr | gap | the attribute __setattr__ of a module, which its type gives, is not modelled yet
+s577_main_type_setattr | gap | an attribute write to a module is not modelled yet
+s578_main_object_delattr | gap | an attribute write to a module is not modelled yet
+s579_main_bound_delattr | gap | the attribute __delattr__ of a module, which its type gives, is not modelled yet
 s57_isinstance_class | agree
 s580_bases_rollback_base_chain | agree
 s580_del_global_or_name | agree
@@ -987,31 +1018,82 @@ s597_object_delattr_on_class | gap | __delattr__ on a class whose metaclass may 
 s598_type_setattr_on_instance | gap | type's __setattr__ on an object that isn't a class is not modelled yet
 s599_type_delattr_on_instance | gap | type's __delattr__ on an object that isn't a class is not modelled yet
 s59_classmethod_property | agree
+s600_main_attr_write | gap | an attribute write to a module is not modelled yet
+s601_main_attr_del | gap | an attribute write to a module is not modelled yet
+s602_main_setattr_builtin | gap | an attribute write to a module is not modelled yet
+s603_main_hasattr | agree
+s604_from_main_as | agree
+s605_main_class_assign | gap | an attribute write to a module is not modelled yet
+s606_func_globals_vars | gap | the attribute function.__globals__ is not modelled yet
+s607_main_super_setattr | gap | an attribute write to a module is not modelled yet
+s608_dunder_import_main | gap | built-in __import__ is not modelled yet
+s609_importlib_main | gap | import of module importlib is not modelled yet
 s60_pow_ternary | gap | pow with a modulus is not modelled yet
+s610_sys_modules_main | gap | import of module sys is not modelled yet
+s611_func_globals | gap | the attribute function.__globals__ is not modelled yet
+s612_frame_globals | gap | the attribute traceback.tb_frame is not modelled yet
+s613_import_main_sub_as | gap | import of the translated module __main__ is not modelled yet
+s614_import_main_sub | gap | import of the translated module __main__ is not modelled yet
+s615_main_attr_missing_getattr | gap | the missing attribute __main__.nothere of a translated module, whose module defines __getattr__ or __spec__, is not modelled yet
+s616_main_hasattr_getattr | gap | the missing attribute __main__.nothere of a translated module, whose module defines __getattr__ or __spec__, is not modelled yet
+s617_main_dir_report | gap | the traceback's suggestion for an AttributeError of a translated module whose dict holds __dir__ is not modelled yet
+s618_main_getattr_self_report | gap | the traceback's suggestion for a NameError while a translated module's dict holds __getattr__ is not modelled yet
+s619_main_dir_group_member_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s61_object_setattr_type | agree
+s620_main_dir_name_none_report | agree
+s621_main_dir_suppressed_report | agree
+s622_main_dir_cause_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s623_main_dir_name_str_subclass_report | agree
+s624_main_dir_long_chain_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s625_main_dir_subclass_report | agree
+s626_main_notes_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s627_main_name_obj_notes_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s628_main_file_obj_cause_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s629_main_spec_importerror_report | gap | the traceback of an ImportError whose name and name_from are str, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s62_setattr_other_descr | gap | a slot wrapper bound to an object of another type is not modelled yet
+s630_main_dir_importerror_report | gap | the traceback of an ImportError whose name and name_from are str, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s630_object_setattr_meta_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s631_main_dir_systemexit_report | agree
 s631_object_setattr_meta_base_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s632_main_file_and_line_report | gap | the traceback of an exception that may have print_file_and_line, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s632_object_setattr_meta_custom_mro | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s633_main_file_and_line_class_report | gap | the traceback of an exception that may have print_file_and_line, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s633_object_delattr_meta_hooks | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s634_main_dir_other_obj_report | agree
 s634_object_setattr_stale_meta_slot | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s635_main_dir_deleted_report | agree
 s635_object_delattr_meta_delattr_only | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s636_main_name_error_name_none_report | agree
 s636_object_setattr_stale_meta_init | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s637_bases_cache_undo_read | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s637_main_dir_no_obj_report | gap | the traceback's suggestion for an AttributeError of a translated module whose dict holds __dir__ is not modelled yet
 s638_bases_cache_mro_reads | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s638_main_systemexit_code_report | gap | the str() of the code of an uncaught SystemExit, which CPython prints, is not modelled yet
 s639_bases_cache_inside_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s639_main_loader_notes_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
+s640_main_exc_class_getattr_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s640_object_hooks_on_class | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s641_bases_sub_diamond_rollback | agree
+s641_main_importerror_no_name_from_report | agree
+s642_main_exc_dict_key_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
 s642_type_setattr_below_object_hooks | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s643_systemexit_code_user_report | gap | CPython's output is compared only up to its first 0 characters
 s643_type_delattr_below_object_hooks | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s644_main_systemexit_class_code_report | gap | the str() of the code of an uncaught SystemExit, which CPython prints, is not modelled yet
 s644_object_hooks_from_mixin | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s645_main_exc_class_key_report | gap | the str() of an uncaught E
 s645_setattr_name_mismatch | agree
 s646_bases_sub_diamond_rollback_late | agree
+s646_main_dict_key_dir_report | gap | an attribute name that is an instance of a subclass of str is not modelled yet
 s647_bases_sub_builtin_slot | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds list is not modelled yet
+s647_main_dict_key_getattr_report | gap | an attribute name that is an instance of a subclass of str is not modelled yet
 s648_bases_sub_wrapper_slot | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds tuple.__getitem__ as B.__getitem__ is not modelled yet
+s648_main_dir_proxy_report | known | CPython's "Did you mean" suggestion calls the instance's __dir__, which calls dir() of the module, but the semantics doesn't run the instance's __dir__
 s649_getitem_wrapper_iter | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
+s649_main_exc_dict_subclass_report | gap | a write to the attribute BaseException.__dict__ is not modelled yet
 s64_contains_none | agree
+s650_main_importerror_modules_key_report | gap | import of module sys is not modelled yet
 s650_reflected_dunder_lookup | agree
 s651_bound_method_eq | agree
 s652_reflected_nan_gap | gap | the reflected-dunder check on two values that may be one object unequal to itself (a NaN) is not modelled yet

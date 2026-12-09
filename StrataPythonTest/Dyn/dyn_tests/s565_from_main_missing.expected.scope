@@ -1,0 +1,4 @@
+module
+  import nothere: member nothere of __main__
+  x: local (assigned)
+  nothere: local (imported)

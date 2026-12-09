@@ -1,0 +1,3 @@
+module top
+  __main__: local (imported)
+qualnames: 

@@ -8,6 +8,7 @@ public import StrataPython.Dyn.Sem.Table
 public import StrataDyn.Exec.Run
 public import StrataPython.Dyn.Sem.Exceptions
 public import StrataPython.Dyn.Sem.ModelStart
+public import StrataPython.Dyn.FuncIndex
 
 set_option autoImplicit false
 
@@ -263,6 +264,152 @@ where
         | _ => []
       | some _ => []
 
+/-- Whether the class `cls` may be the built-in class `b` or a subclass of it: `true` also for a
+class whose MRO isn't finished (`readying`, `failed`), and for one that a running `__bases__` write
+has recomputed (`reset`). -/
+def isSubBuiltin (st : ObjStore Run) (cls : Value) (b : Builtin) : Bool :=
+  match cls with
+  | .builtin c => c.info.mro.contains b
+  | .obj cid => match st.get? cid with
+    | some { payload := .cls c, .. } => match c.mro with
+      | .c3 t | .custom t => t.any fun | .builtin x => x == b | _ => false
+      | .readying | .failed | .reset _ => true
+    | _ => false
+  | _ => false
+
+/-- Whether an exception's field, `none` when the exception lacks it, may be an exact `str`. -/
+def mayBeExactStr (st : ObjStore Run) : Option Value → Bool
+  | none | some (.str _) => true
+  | some (.obj id) => (st.get? id matches some { cls := .builtin .str, .. })
+  | some _ => false
+
+/-- Whether the namespace dict of the module entry `en` may hold `name`: it holds it, it holds or
+has held a key that is not an exact `str`, or it is not a dict. A module without a dict has none of
+the program's names. -/
+def ModuleEntry.mayHold (st : ObjStore Run) (en : ModuleEntry Run) (name : String) : Bool :=
+  match en.dict with
+  | none => false
+  | some d => match st.get? d with
+    | some { payload := .dict t, .. } => !t.strKeys || match t.strEntry? name with
+      | none | some (.undef _) => false
+      | some _ => true
+    | _ => true
+
+/-- Whether the dict of the module entry `en` may make CPython's `repr` of the module run code of
+the program, as `importlib._bootstrap._module_repr` reads it: the dict may hold a key that is not an
+exact `str`, a `__name__` or `__file__` that is not an exact `str`, or a `__spec__` or `__loader__`
+that is not `None`. Dyn's module lacks the `__file__`, `__spec__` and `__loader__` that CPython's
+runner gives it, so such an entry is the program's own. -/
+def ModuleEntry.reprMayRunCode (st : ObjStore Run) (en : ModuleEntry Run) : Bool :=
+  match en.dict with
+  | none => false
+  | some d => match st.get? d with
+    | some { payload := .dict t, .. } =>
+      let entry (n : String) : Option Value := match t.strEntry? n with
+        | some (.undef _) => none
+        | v => v
+      !t.strKeys ||
+        ["__name__", "__file__"].any (fun n => (entry n).any fun v => !mayBeExactStr st (some v)) ||
+        ["__spec__", "__loader__"].any fun n => (entry n).any fun v => !(v matches .none)
+    | _ => true
+
+/-- Whether CPython may find the attribute `name` of an exception of the class `cls` whose instance
+dict is `dict`: the dict may hold it (it holds it or a key that is not a plain `str`, or it is not a
+dict), or a user class of `cls`'s MRO defines it, `__getattr__` or `__getattribute__`; `true` for a
+class whose MRO isn't finished (`readying`, `failed`) or that a running `__bases__` write has
+recomputed (`reset`). -/
+def excMayHave (st : ObjStore Run) (cls : Value) (dict : Option ObjId) (name : String) : Bool :=
+  let inDict := match dict with
+    | none => false
+    | some d => match st.get? d with
+      | some { payload := .dict t, .. } => !t.plainKeys || (t.strEntry? name).isSome
+      | _ => true
+  let mro : Option (List Value) := match cls with
+    | .builtin _ => some []
+    | .obj cid => match st.get? cid with
+      | some { payload := .cls c, .. } => match c.mro with
+        | .c3 t | .custom t => some (cls :: t.toList)
+        | .readying | .failed | .reset _ => none
+      | _ => none
+    | _ => none
+  inDict || match mro with
+    | none => true
+    | some mro =>
+      [name, "__getattr__", "__getattribute__"].any fun n => mro.any (userDefines st n [·])
+
+/-- A gap's message when CPython's report of the uncaught exception `e` (its traceback printer, or
+the exit message of a `SystemExit`) may reach a translated module directly, and so run its code,
+which the trace doesn't run. The check applies only while a translated module's dict holds `__dir__`
+or `__getattr__`, or may make the module's `repr` run code (`ModuleEntry.reprMayRunCode`). It covers
+the report's steps that reach such a module directly, before any other code of the program runs:
+* the printer prints the `__cause__`, or the `__context__` unless it is suppressed, and the members
+  of an exception group, each with its `str`, which may be a module's `repr`: such a report stops;
+* it prints the `str` of each of the exception's notes; when the exception has
+  `print_file_and_line` (every `SyntaxError` has it), it prints the exception's `filename`, and its
+  `msg` in place of the exception, with `msg`'s own suggestion: an exception that may have
+  `__notes__` or `print_file_and_line` stops;
+* for its "Did you mean" suggestion, it calls `dir(obj)` for an exception of exactly the class
+  `AttributeError` whose `name` is an exact `str`, which runs the `__dir__` that the dict of a
+  module `obj` holds; `hasattr(self, name)` for such a `NameError` raised in a function whose local
+  `self` is a module, which runs the module's `__getattr__`; and for such an `ImportError` whose
+  `name_from` is an exact `str` too, it reads the `__spec__` of the module `sys.modules[name]` and
+  calls `dir` on the module. The trace doesn't keep the frame, so such a `NameError` stops while a
+  translated module's dict may hold `__getattr__`, and such an `ImportError` always;
+* for a `SystemExit`, CPython prints no traceback, but the `str` of its `code` when that is neither
+  `None` nor an `int`: a `SystemExit` whose `code` may be other than `None`, a `bool`, an `int`, a
+  `float` or an exact `str` stops.
+The `str` of `e` itself is checked where its outcome line is made (`excLines`), which stops for an
+exception group and a `SyntaxError` already, so the checks for those two guard a later model of
+their `str`. The check misses a module that the report reaches only through a user object's code,
+such as an `AttributeError`'s `obj` whose `__dir__` calls `dir()` of the module: the run then gives
+no gap. -/
+def reportGap? (w : World Run) (e : Value) : Option String :=
+  let mods := w.modules.map.toList.map (·.2)
+  let getattrHook := mods.any (·.mayHold w.store "__getattr__")
+  if !getattrHook &&
+      !mods.any fun en => en.mayHold w.store "__dir__" || en.reprMayRunCode w.store then
+    none
+  else match e with
+    | .obj id => match w.store.get? id with
+      | some { cls, dict, payload := .exc x, .. } =>
+        let field (n : String) : Option Value := (x.fields.find? (·.1 == n)).map (·.2)
+        let named := mayBeExactStr w.store (field "name")
+        let objMods := mods.filter fun en => match field "obj" with
+          | none => true
+          | some (.obj o) => en.obj == o
+          | some _ => false
+        let gap (what : String) : Option String :=
+          some s!"the traceback of {what}, while CPython's traceback printer may run code of a \
+            translated module, is not modelled yet"
+        if isSubBuiltin w.store cls .SystemExit then
+          let plainCode := match field "code" with
+            | none | some .none | some (.bool _) | some (.int _) | some (.float _)
+            | some (.str _) => true
+            | some _ => false
+          if plainCode && !excMayHave w.store cls dict "code" then none
+          else some "the str() of the code of an uncaught SystemExit, which CPython prints, \
+            is not modelled yet"
+        else if !(x.cause matches .none) || !x.suppressContext && !(x.context matches .none) then
+          gap "an exception with a cause or a context"
+        else if isSubBuiltin w.store cls .BaseExceptionGroup then gap "an exception group"
+        else if excMayHave w.store cls dict "__notes__" then gap "an exception that may have notes"
+        else if isSubBuiltin w.store cls .SyntaxError ||
+            excMayHave w.store cls dict "print_file_and_line" then
+          gap "an exception that may have print_file_and_line"
+        else if named && (cls matches .builtin .AttributeError) &&
+            objMods.any (·.mayHold w.store "__dir__") then
+          some "the traceback's suggestion for an AttributeError of a translated module whose dict \
+            holds __dir__ is not modelled yet"
+        else if named && (cls matches .builtin .NameError) && getattrHook then
+          some "the traceback's suggestion for a NameError while a translated module's dict holds \
+            __getattr__ is not modelled yet"
+        else if named && (cls matches .builtin .ImportError) &&
+            (field "name_from").any (mayBeExactStr w.store <| some ·) then
+          gap "an ImportError whose name and name_from are str"
+        else none
+      | _ => none
+    | _ => none
+
 /-- The lines of the globals section: every entry of the namespace dict of `module` but the dunder
 names, and `__name__`, `__doc__` and `__annotations__` if set, sorted by name, an `undef` value
 skipped.  A global that can't be rendered ends the section with its gap's line, after the globals
@@ -321,7 +468,14 @@ def bodySections (module : String) (o : Outcome PySem.model) : List String × Bo
     let gapped := globals.getLast?.any (·.startsWith "--- gap ")
     match o.read? (Except Value Value) with
     | some (.ok _) => (stdout ++ ["--- outcome", "ok"] ++ globals, gapped)
-    | some (.error e) => match excLines o.snapshot.world.store 100 e with
+    | some (.error e) =>
+      let lines : RenderM (List String) := do
+        let ls ← excLines o.snapshot.world.store 100 e
+        -- `python FILE` prints the exception with CPython's traceback printer, which may run code
+        -- of the program.
+        if let some msg := reportGap? o.snapshot.world e then throw msg
+        pure ls
+      match lines with
       | .ok ls => (stdout ++ "--- outcome" :: ls ++ globals, gapped)
       -- The section's header comes first: the run has ended, so its output is complete.  The
       -- exception's type comes before the gap, so that the gap can't hide a wrong outcome.
@@ -377,6 +531,39 @@ def unboundAdapter? (lm : LModule PySem.model.at) (rm : StrataPython.Dyn.RunMode
       s.world.store.get? id
     !bound.any (isAdapterObj (adapterIndex lm) f)
 
+/-- Whether the instruction `r` names a module, as its first operand: an import (`py.importModule`,
+`py.importFrom`), a reference to a member (`py.qualifiedRef`), a namespace dict (`py.moduleDict`) or
+a global load (`py.loadGlobal`). -/
+def namesModuleOp (r : Name) : Bool :=
+  r == (Py.importModule.ref : InsnRef Py.env _).name || r == (Py.importFrom.ref : InsnRef Py.env _).name ||
+    r == (Py.qualifiedRef.ref : InsnRef Py.env _).name || r == (Py.moduleDict.ref : InsnRef Py.env _).name ||
+    r == (Py.loadGlobal.ref : InsnRef Py.env _).name
+
+/-- **A function of the adapters' module in `prog` that could reach the program's globals**, if
+there is one: one that names `__main__`, a module below it, a module of the program (the module of a
+function of `prog` outside the adapters' module), or a module that no constant gives, in an
+instruction that names a module (`namesModuleOp`), or that holds a code pointer to a function
+outside the adapters' module, in any block or region. The inlining stage and the
+comprehension-effects check see only the program, whose own module `import __main__` gives; an
+adapter that named that module, or ran a function of the program, would reach the program's globals
+where neither looks. -/
+def adaptersNameProgram? {α : Type} (prog : Module Py.env α) : Option Name :=
+  let own : Std.HashSet String := prog.raw.funcs.foldl (init := {}) fun acc fn =>
+    match StrataPython.Dyn.ModelModules.moduleOf fn.name with
+    | some p => if p == StrataPython.Dyn.ModelModules.adapters then acc else acc.insert p
+    | none => acc
+  let named (m : String) : Bool := m == "__main__" || m.startsWith "__main__." || own.contains m
+  prog.raw.funcs.findSome? fun fn =>
+    if !StrataPython.Dyn.ModelModules.inAdapters fn.name then none else
+    let ix := FuncIndex.ofFunc fn
+    fn.allBlocks.findSome? fun b => b.instrs.findSome? fun i =>
+      match i with
+      | .apply _ _ r _ args _ _ =>
+        if namesModuleOp r.name && ((args[0]?.bind ix.str?).all named) then some fn.name else none
+      | .const _ _ (.func t) =>
+        if StrataPython.Dyn.ModelModules.inAdapters t then none else some fn.name
+      | .const .. => none
+
 /-- **The snapshot that a run of `lm`'s function `entry` with the model modules `rm` starts from**,
 with the fuel `fuel`; or the trace's line of why it doesn't run. With no model module and no
 class, the initial snapshot. Otherwise the world that `modelStart` makes, after the body of the
@@ -389,13 +576,17 @@ of the program: the snapshot holds none. These run no program:
 * a set with a class beside a module of the program whose name starts with `<`, which the run
   keeps for its model classes' modules (`reservedModule?`);
 * an entry of the adapters' module;
+* an adapters' module that could reach the program's globals (`adaptersNameProgram?`, read
+  from `prog`, the module that `lm` links);
 * a body of the adapters' module that raises or faults;
 * a body of the adapters' module after which that module's dict holds or has held a key that is
   not an exact `str`;
 * a body of the adapters' module after which that module binds an adapter's name to anything but
   a function object of its function of that name, which a call of the attribute calls. -/
-def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.RunModels)
-    (entry : Name) (fuel : Nat) : Except String (Snapshot PySem.model.at) :=
+def startRun {α : Type} (prog : Module Py.env α) {lm : LModule PySem.model.at}
+    (_hl : link PySem.model prog = .ok lm) (hw : WF lm)
+    (rm : StrataPython.Dyn.RunModels) (entry : Name) (fuel : Nat) :
+    Except String (Snapshot PySem.model.at) :=
   if rm.modules.isEmpty && rm.classes.isEmpty then .ok .initial else
   -- The check comes first, so that a refusal below names only modules of one line; a name of the
   -- program's, which no check reads, is escaped (`ModelModules.lineSafe`).
@@ -413,6 +604,12 @@ def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.R
     .error s!"--- refused model modules: the module \
       {StrataPython.Dyn.ModelModules.lineSafe m} of the program has a name that starts with `<`, \
       which the run keeps for the modules of its model classes"
+  else
+  if let some f := adaptersNameProgram? prog then
+    .error s!"--- refused model modules: the function \
+      {StrataPython.Dyn.ModelModules.lineSafe (nameStr f)} of the adapters' module names __main__, \
+      a module of the program or a module that no constant gives, or holds a code pointer to a \
+      function outside the adapters' module"
   else
   match modelStart lm rm with
   | .error msg => .error s!"--- refused model modules: {msg}"
@@ -444,10 +641,10 @@ globals ends the trace.  With model modules, the body runs from the start that `
 or not at all. -/
 def runModuleThen {α : Type} (prog : Module Py.env α) (body : Name) (module : String)
     (fns : List Name) (opts : RunOptions := {}) : String :=
-  match prepare PySem.model prog body with
+  match hp : prepare PySem.model prog body with
   | .error f => faultLine f
   | .ok ⟨lm, hw, i⟩ =>
-    match startRun hw opts.models body opts.fuel with
+    match startRun prog (link_of_prepare hp) hw opts.models body opts.fuel with
     | .error line => line ++ "\n"
     | .ok snap =>
     let o := runPrepared hw i #[] opts.fuel (fun _ => 0) snap

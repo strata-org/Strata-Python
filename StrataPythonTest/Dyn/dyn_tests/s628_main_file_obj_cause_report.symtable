@@ -1,0 +1,11 @@
+module top
+  R: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  __file__: local (assigned)
+  __main__: local (imported, referenced)
+  class R
+    __repr__: local (assigned)
+    function __repr__
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: R, R.__repr__

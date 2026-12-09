@@ -1,0 +1,21 @@
+module
+  import __main__: module __main__
+  __main__: local (imported)
+  __dir__: local (assigned)
+  K: local (assigned, referenced)
+  str: global implicit (referenced)
+  E: local (assigned, referenced)
+  type: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  __name__: global implicit (referenced)
+  print: global implicit (referenced)
+  function __dir__
+  class K
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    __eq__: local (assigned)
+    function K.__eq__
+      params: self, other
+      self: local (parameter)
+      other: local (parameter)
+      ValueError: global implicit (referenced)

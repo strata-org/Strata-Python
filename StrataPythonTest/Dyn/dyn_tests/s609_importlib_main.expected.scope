@@ -1,0 +1,6 @@
+module
+  import importlib: module importlib
+  importlib: local (imported, referenced)
+  m: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)

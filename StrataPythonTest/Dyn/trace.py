@@ -859,7 +859,9 @@ def slots_run_code(e):
                 v = d.__get__(e)
             except Exception:  # a slot that isn't set
                 continue
-            if name != "obj" and not plain(v):
+            # The `obj` and `name` of an `AttributeError`, a `NameError` or an `ImportError`,
+            # which their `__str__` doesn't read.
+            if name != "obj" and name != "name" and not plain(v):
                 return True
     return False
 
@@ -889,6 +891,74 @@ def str_runs_code(e):
     if any(id(k) not in BUILTIN_CLASSES and "__str__" in namespace(k) for k in mro(t)):
         return True
     return not plain(exc_args(e)) or slots_run_code(e)
+
+
+attr_error_name = AttributeError.__dict__["name"].__get__
+attr_error_obj = AttributeError.__dict__["obj"].__get__
+name_error_name = NameError.__dict__["name"].__get__
+import_error_name = ImportError.__dict__["name"].__get__
+import_error_name_from = ImportError.__dict__["name_from"].__get__
+exc_dict = BaseException.__dict__["__dict__"].__get__
+
+
+def holds(keys, names):
+    """Whether a dict whose keys are `keys` may hold one of the `str`s `names` as CPython's lookup
+    reads it: a key is one of `names`, or isn't an exact `str`, which may equal one of `names` or run
+    code when the lookup compares it.  It compares only exact `str`s, so it runs none of the
+    program's code."""
+    return any(type(k) is not str or k in names for k in keys)
+
+
+def may_have(e, name):
+    """Whether CPython may find the attribute `name` of the exception `e`, as the semantics' check
+    reads it: `e`'s instance dict may hold it, or the namespace of a class of `e` that isn't builtin
+    may hold it, `__getattr__` or `__getattribute__` (`holds`; unlike the semantics' check, it also
+    counts a key of a built-in type such as an `int`).  It runs none of the program's code, not even
+    an `__iter__` of a subclass of `dict` that is the instance dict."""
+    return holds(dict.__iter__(exc_dict(e)), (name,)) or any(
+        id(k) not in BUILTIN_CLASSES and
+        holds(namespace(k), (name, "__getattr__", "__getattribute__"))
+        for k in mro(type(e)))
+
+
+def report_runs_code(e, module, globs, loader):
+    """Whether CPython's traceback printer, which reports the uncaught exception `e` that isn't a
+    SystemExit, can reach the program's module `module`, whose dict is `globs`, directly, and so run
+    its code, as the semantics' check (`reportGap?`) reads it.  This needs `globs` to hold
+    `__dir__`, `__getattr__` or a key that isn't an exact `str` (`holds`), or an entry that the
+    module's `repr` reads and that isn't plain: a `__name__` or `__file__` that isn't a `str`, a
+    `__spec__` that isn't None, or a `__loader__` that is neither None nor `loader`, the module's
+    own.  Then the printer may reach the module when `e` has a cause, or a context that isn't
+    suppressed, is an exception group, may have notes or `print_file_and_line`, or is exactly an
+    `AttributeError` of `module`, a `NameError` or an `ImportError` of `module` whose "Did you
+    mean" suggestion runs.  A report that first runs a user object's code, such as the `__dir__` of
+    an `AttributeError`'s `obj` that calls `dir()` of the module, isn't checked yet, as in the
+    semantics' check.  It runs none of the program's code."""
+    hooks = holds(globs, ("__dir__", "__getattr__"))
+    if not hooks:  # every key of `globs` is an exact `str`, so these reads run no program code
+        loader_now = globs.get("__loader__")
+        hooks = any(n in globs and type(globs[n]) is not str for n in ("__name__", "__file__")) or \
+            globs.get("__spec__") is not None or \
+            loader_now is not None and loader_now is not loader
+    if not hooks:
+        return False
+    if cause(e) is not None or not suppress_context(e) and context(e) is not None:
+        return True
+    t = type(e)
+    if any(k is BaseExceptionGroup or k is SyntaxError for k in mro(t)) or \
+            may_have(e, "__notes__") or may_have(e, "print_file_and_line"):
+        return True
+    if t is AttributeError:
+        return type(attr_error_name(e)) is str and attr_error_obj(e) is module and \
+            holds(globs, ("__dir__",))
+    if t is NameError:
+        return type(name_error_name(e)) is str and holds(globs, ("__getattr__",))
+    if t is ImportError:
+        # `sys.modules` read without comparing a key that isn't an exact `str`, as `holds` does.
+        name = import_error_name(e)
+        return type(name) is str and type(import_error_name_from(e)) is str and \
+            any(type(k) is not str or k == name and v is module for k, v in dict.items(modules))
+    return False
 
 
 exc_traceback = BaseException.__dict__["__traceback__"].__get__
@@ -1054,7 +1124,8 @@ def main(path):
         first_annotations = globs["__annotations__"] = {}
         globs["__builtins__"] = builtins
         globs["__cached__"] = None
-        globs["__loader__"] = importlib._bootstrap_external.SourceFileLoader("__main__", abs_path)
+        own_loader = globs["__loader__"] = \
+            importlib._bootstrap_external.SourceFileLoader("__main__", abs_path)
         real, real_err = sys.stdout, sys.stderr
         # The program's `sys.stdout` is built as `python FILE` builds it when its standard output is a
         # pipe: a text stream that holds its text until a flush, over a buffered byte stream of the
@@ -1227,10 +1298,13 @@ def main(path):
             # program replaced `sys.stderr` or `sys.excepthook`, or changed a standard stream's
             # attributes or the `io` module, and then its tracebacks name the program's file as
             # this script runs it, not as `python FILE` does: the output from here on may differ.
+            # It also may differ when the report reaches the program's module, whose code it may
+            # run.
             if kept is not None and (
                     sys_vars.get("stderr") is not real_err or report_reaches_program() or
                     not is_exit(kept) and
                     sys_vars.get("excepthook") is not default_excepthook or
+                    not is_exit(kept) and report_runs_code(kept, module, globs, own_loader) or
                     is_exit(kept) and (not plain(exit_code(kept)) or str_runs_code(kept) or
                                        exit_runs_code(kept))):
                 cut_here()

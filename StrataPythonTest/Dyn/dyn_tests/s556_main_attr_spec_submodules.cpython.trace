@@ -1,0 +1,10 @@
+--- stdout 94
+cannot access submodule 'nothere' of module '__main__' (most likely due to a circular import)
+
+--- outcome
+ok
+--- globals
+Spec = <class 'Spec'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 94

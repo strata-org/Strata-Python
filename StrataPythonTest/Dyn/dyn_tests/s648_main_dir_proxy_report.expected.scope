@@ -1,0 +1,17 @@
+module
+  import m: module __main__
+  m: local (imported)
+  names_of: local (assigned)
+  dir: global implicit (referenced)
+  __dir__: local (assigned)
+  Proxy: local (assigned, referenced)
+  print: global implicit (referenced)
+  function __dir__
+    print: global implicit (referenced)
+  class Proxy
+    __dir__: local (assigned)
+    function Proxy.__dir__
+      params: self
+      self: local (parameter)
+      names_of: global implicit (referenced)
+      m: global implicit (referenced)

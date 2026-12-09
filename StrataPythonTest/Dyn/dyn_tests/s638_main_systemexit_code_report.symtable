@@ -1,0 +1,11 @@
+module top
+  SystemExit: global implicit (referenced)
+  __getattr__: local (assigned)
+  __main__: local (imported, referenced)
+  __name__: local (assigned)
+  e: local (assigned, referenced)
+  function __getattr__
+    AttributeError: global implicit (referenced)
+    name: local (parameter, referenced)
+    print: global implicit (referenced)
+qualnames: __getattr__

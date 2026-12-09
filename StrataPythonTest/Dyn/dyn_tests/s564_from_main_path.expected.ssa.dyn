@@ -1,0 +1,35 @@
+module s564_from_main_path {
+  func @|s564_from_main_path.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s564_from_main_path")
+      %str.0 : py.Value = py.strLit("s564_from_main_path")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %list.0 : py.Value = py.mkList
+      %str.3 : py.Value = py.strLit("__path__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %list.0) ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("x")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %int.0) ^propagate.0()
+      %x.0 : py.Value = py.importFrom("__main__", "x") ^propagate.0()
+      %str.5 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %x.0) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s564_from_main_path", "print") ^propagate.0()
+      %x.1 : py.Value = py.loadGlobal("s564_from_main_path", "x") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%x.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

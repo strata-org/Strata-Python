@@ -1,0 +1,68 @@
+module s631_main_dir_systemexit_report {
+  func @|s631_main_dir_systemexit_report.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s631_main_dir_systemexit_report")
+      %str.0 : py.Value = py.strLit("s631_main_dir_systemexit_report")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s631_main_dir_systemexit_report.__dir__, "__dir__", "s631_main_dir_systemexit_report")
+      %str.3 : py.Value = py.strLit("__dir__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.4 : py.Value = py.strLit("__main__")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %mod.0) ^propagate.0()
+      %__main__.0 : py.Value = py.loadGlobal("s631_main_dir_systemexit_report", "__main__") ^catch.0()
+      %totl.0 : py.Value = py.attr(%__main__.0, "totl") ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %AttributeError.0 : py.Value = py.loadGlobal("s631_main_dir_systemexit_report", "AttributeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %AttributeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %SystemExit.0 : py.Value = py.loadGlobal("s631_main_dir_systemexit_report", "SystemExit") ^unwind.0()
+      %int.0 : py.Value = py.intLit(3)
+      %tuple.0 : py.Value = py.mkTuple(%int.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%SystemExit.0, %tuple.0, %kwargs.0) ^unwind.0()
+      %exc.1 : py.Value = py.toException(%call.0) ^unwind.0()
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @s631_main_dir_systemexit_report.__dir__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "__dir__", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s631_main_dir_systemexit_report", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("module __dir__")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %str.1 : py.Value = py.strLit("total")
+      %list.0 : py.Value = py.mkList(%str.1)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%list.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

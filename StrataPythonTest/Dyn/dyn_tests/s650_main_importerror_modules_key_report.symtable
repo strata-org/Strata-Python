@@ -1,0 +1,19 @@
+module top
+  ImportError: global implicit (referenced)
+  K: local (assigned, referenced)
+  __getattr__: local (assigned)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  sys: local (imported, referenced)
+  function __getattr__
+    name: local (parameter)
+  class K
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    function __eq__
+      ValueError: global implicit (referenced)
+      other: local (parameter)
+      self: local (parameter)
+qualnames: K, K.__eq__, __getattr__

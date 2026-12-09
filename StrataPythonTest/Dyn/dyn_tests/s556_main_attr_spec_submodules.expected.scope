@@ -1,0 +1,11 @@
+module
+  import __main__: module __main__
+  __main__: local (imported, referenced)
+  Spec: local (assigned, referenced)
+  __spec__: local (assigned)
+  AttributeError: global implicit (referenced)
+  x: local (assigned, referenced)
+  print: global implicit (referenced)
+  class Spec
+    _initializing: local (assigned)
+    _uninitialized_submodules: local (assigned)

@@ -1,0 +1,106 @@
+module s563_from_main_getattr_raises {
+  func @|s563_from_main_getattr_raises.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s563_from_main_getattr_raises")
+      %str.0 : py.Value = py.strLit("s563_from_main_getattr_raises")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s563_from_main_getattr_raises.__getattr__, "__getattr__", "s563_from_main_getattr_raises")
+      %str.3 : py.Value = py.strLit("__getattr__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("x")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %int.0) ^propagate.0()
+      %x.0 : py.Value = py.importFrom("__main__", "x") ^catch.0()
+      %str.5 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %x.0) ^catch.0()
+      %print.0 : py.Value = py.loadGlobal("s563_from_main_getattr_raises", "print") ^catch.0()
+      %str.6 : py.Value = py.strLit("imported")
+      %x.1 : py.Value = py.loadGlobal("s563_from_main_getattr_raises", "x") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple(%str.6, %x.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %RuntimeError.0 : py.Value = py.loadGlobal("s563_from_main_getattr_raises", "RuntimeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %RuntimeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.7 : py.Value = py.strLit("e")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.7, %exc.0) ^unwind.0()
+      %print.1 : py.Value = py.loadGlobal("s563_from_main_getattr_raises", "print") ^clear.0()
+      %str.8 : py.Value = py.strLit("RuntimeError")
+      %e.0 : py.Value = py.loadGlobal("s563_from_main_getattr_raises", "e") ^clear.0()
+      %tuple.1 : py.Value = py.mkTuple(%str.8, %e.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.1, %tuple.1, %kwargs.1) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.9 : py.Value = py.strLit("e")
+      %store.6 : base.Unit = py.setItem(%globals.0, %str.9, %none.1) ^propagate.0()
+      %str.10 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.10) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.1 : py.Value):
+      %e.1 : py.Value = py.undef("e")
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      jump ^join.0()
+    clear.0(%exc.2 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.11 : py.Value = py.strLit("e")
+      %store.7 : base.Unit = py.setItem(%globals.0, %str.11, %none.2) ^unwind.0()
+      %str.12 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.12) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.3 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.2)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.4 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.4)
+    join.0():
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      ret(%ret.0)
+    propagate.0(%exc.5 : py.Value):
+      %exc.6 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.5)
+      ret(%exc.6)
+  }
+  func @s563_from_main_getattr_raises.__getattr__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %name.0 : py.Value = py.undef("name")
+      %name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%name.0)
+      %name.1 : py.Value = py.undef("name")
+      %defaults.0 : py.Value = py.mkTuple(%name.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "__getattr__", 0, 1, false, false, "name") ^propagate.0()
+      %name.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %RuntimeError.0 : py.Value = py.loadGlobal("s563_from_main_getattr_raises", "RuntimeError") ^propagate.0()
+      %str.0 : py.Value = py.strLit("getattr ")
+      %name.5 : py.Value = py.requireDefined(%name.2, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.0()
+      %add.0 : py.Value = py.add(%str.0, %name.5) ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%add.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%RuntimeError.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %exc.0 : py.Value = py.toException(%call.0) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+}
+

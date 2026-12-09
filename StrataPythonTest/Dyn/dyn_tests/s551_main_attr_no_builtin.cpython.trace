@@ -1,0 +1,8 @@
+--- stdout 52
+module '__main__' has no attribute 'len' | len True
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'

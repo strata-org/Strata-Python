@@ -1,0 +1,9 @@
+module
+  helper: local (assigned)
+  m: local (assigned, referenced)
+  __import__: global implicit (referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  function helper
+    params: x
+    x: local (parameter, referenced)

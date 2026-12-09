@@ -17,7 +17,8 @@ Generic over the record of primitives, CPython 3.12's attribute protocol, over t
 * `getAttr v name`, `PyObject_GetAttr`: a user `__getattribute__`, or the generic lookup of
   `_PyObject_GenericGetAttrWithDict` (data descriptors with a `__get__` on the type, the instance
   dict, other descriptors and class attributes), `type_getattro` on a class, `super_getattro` on
-  a `super` object, a module's globals; then `__getattr__` when the lookup raises
+  a `super` object, a module's attributes (a translated module's are the entries of its namespace
+  dict); then `__getattr__` when the lookup raises
   `AttributeError`;
 * `setAttr v name val`, `PyObject_SetAttr` and `PyObject_DelAttr`: a user `__setattr__` or
   `__delattr__`, else data descriptors, then the instance dict; `type.__setattr__` on a class.
@@ -32,17 +33,64 @@ namespace StrataPython.Dyn.Sem.Proto
 section
 variable {m : Type → Type 1} {V : Type}
 
-/-- The value of the attribute `name` of the module object `v`, named `mod`: an entry of the
-`builtins` dict for the `builtins` module (`isBuiltins`). An attribute of a translated module, one
-of its globals, stops with a gap, as the import of such a module does. -/
-def moduleAttr [PyReads m V] (v : V) (mod : String) (gapped : Array String) (isBuiltins : Bool)
-    (name : String) : m V := do
+/-- The value of the attribute `name` of the `builtins` module object `v`, named `mod`: an entry of
+the `builtins` dict. -/
+def moduleAttr [PyReads m V] (v : V) (mod : String) (gapped : Array String) (name : String) :
+    m V := do
   if gapped.contains name then PyPure.gap s!"the attribute {mod}.{name} is not modelled yet"
-  unless isBuiltins do
-    PyPure.gap s!"the attribute {mod}.{name} of a translated module is not modelled yet"
   match ← PyReads.builtinGet name with
   | some x => pure x
   | none => raiseAttr v name s!"module '{mod}' has no attribute '{name}'"
+
+/-- The attribute `name` of the translated module object `v`, named `mod`, once the attributes of
+the module type are ruled out, as CPython's `module_getattro` reads it: the entry `name` of the
+module's namespace dict, with no fallback to the builtins. A name that the dict lacks stops with a
+gap when it is a dunder name (CPython's runner gives the script's module `__file__`, `__loader__`
+and others, which Dyn's module lacks), when the dict holds `__getattr__` (CPython calls it) or
+`__spec__` (CPython reads `__spec__._initializing`, which may run code), and when the dict's
+`__name__` is missing or not an exact `str` (CPython's message is another one then). Otherwise it
+raises CPython's `AttributeError`, which names the module by the `__name__` that its dict holds. -/
+def translatedModuleAttr [PyReads m V] (v : V) (mod name : String) : m V := do
+  let some w ← PyReads.moduleGet mod |
+    PyPure.modelInvariant s!"the object of the translated module {mod} outside the module table"
+  unless (← PyPure.identical v w) matches .yes do
+    PyPure.modelInvariant s!"a second object of the translated module {mod}"
+  if let some x ← PyReads.globalGet mod name then return x
+  let what := s!"the missing attribute {mod}.{name} of a translated module"
+  if name.startsWith "__" && name.endsWith "__" then PyPure.gap s!"{what} is not modelled yet"
+  if (← PyReads.globalGet mod "__getattr__").isSome ||
+      (← PyReads.globalGet mod "__spec__").isSome then
+    PyPure.gap s!"{what}, whose module defines __getattr__ or __spec__, is not modelled yet"
+  let some nameV ← PyReads.globalGet mod "__name__" |
+    PyPure.gap s!"{what}, whose module has no __name__, is not modelled yet"
+  let some (.str s) ← PyPure.immView nameV |
+    PyPure.gap s!"{what}, whose module's __name__ is not a str, is not modelled yet"
+  raiseAttr v name s!"module '{s.s}' has no attribute '{name}'"
+
+/-- The module `{mod}.{name}` of the module table, if the table has it and it is a made module,
+which only a model module's hook makes below a package: CPython's import sets a submodule as an
+attribute of its package. Any other module of that name, such as a translated module that
+`py.moduleDict` added to the table, stops with a gap. -/
+def submoduleOf [PyReads m V] (mod name : String) : m (Option V) := do
+  let some sub ← PyReads.moduleGet s!"{mod}.{name}" | return none
+  let some (.module _ _ _ (.made _)) ← PyReads.objView sub |
+    PyPure.gap s!"the attribute {mod}.{name} is not modelled yet"
+  return some sub
+
+/-- A gap where CPython's import of the translated module `mod` (`__main__`), which `sys.modules`
+holds, may run Python code that Dyn doesn't run: when the module's dict holds `__spec__` (CPython
+reads `__spec__._initializing`), and, for `from mod import …` (`fromList`), when it holds
+`__getattr__` (CPython calls it for `__path__`) or `__path__` (importlib's `_handle_fromlist` then
+imports submodules). CPython's runner sets the script's `__spec__` to `None`, which Dyn's module
+reads as absent. -/
+def mainImportGaps [PyReads m V] (mod : String) (fromList : Bool) : m Unit := do
+  if (← PyReads.globalGet mod "__spec__").isSome then
+    PyPure.gap s!"the import of {mod}, whose module defines __spec__, is not modelled yet"
+  if fromList then
+    if (← PyReads.globalGet mod "__getattr__").isSome ||
+        (← PyReads.globalGet mod "__path__").isSome then
+      PyPure.gap s!"from {mod} import of a module that defines __getattr__ or __path__ is not \
+        modelled yet"
 
 /-- A gap where `v`'s instance dict decides an attribute, if `v` is a built-in constant whose type
 gives its instances a `__dict__` (`exit`, `help`, `builtins.__spec__`): the model holds no dict for
@@ -203,7 +251,10 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
     if (← lookupType (← PyReads.classOf v) name).isSome then
       PyPure.gap s!"the attribute {name} of a module, which its type gives, is not modelled yet"
     if gapped.contains name then PyPure.gap s!"the attribute {mod}.{name} is not modelled yet"
-    let .made attrs := kind | moduleAttr v mod gapped (kind matches .builtins) name
+    let attrs ← match kind with
+      | .builtins => return ← moduleAttr v mod gapped name
+      | .translated => return ← translatedModuleAttr v mod name
+      | .made attrs => pure attrs
     let own := attrs.find? (·.1 == name)
     -- CPython's import sets each imported submodule on its package, over any attribute that the
     -- package's body gave the same name; a package's attribute that is the submodule itself is
@@ -212,11 +263,10 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
     -- hook makes below a package. The SDK counts as imported before the program starts, and a
     -- later import sets nothing, so this is CPython's answer only by the duty of the set's writer
     -- to list a model submodule only if its package binds it so for the whole run (`RunModels`).
-    if let some sub ← PyReads.moduleGet s!"{mod}.{name}" then
+    if let some sub ← submoduleOf mod name then
       if let some (_, x) := own then
         if (← PyPure.identical x sub) matches .yes then return x
-      else if (name.splitOn ".").length == 1 then
-        if let some (.module _ _ _ (.made _)) ← PyReads.objView sub then return sub
+      else if (name.splitOn ".").length == 1 then return sub
       PyPure.gap s!"the attribute {mod}.{name} is not modelled yet"
     if let some (_, x) := own then return x
     -- A module that a piece's body made has only the attributes that the body gave it. CPython's
@@ -710,17 +760,21 @@ def setAttr [PyWrites m V] (v : V) (name : String) (val : Option V) : m Unit := 
 
 /-- The import of the one module `module`, without the packages above it: the module from the module
 table, or, at its first import, the module that a piece's body makes (`importHook`), which adds it
-to the table; a module that no piece makes stops with a gap. So does the translated program's own
-module, whose attributes are the entries of its namespace dict: CPython's module also has the attributes that the
-import system sets (`__spec__`, …) and a module `__getattr__`, which the model doesn't follow. So
-does a body that raises after it added its module to the table: CPython removes the failed module
-from `sys.modules`, and a rule can't remove a table entry. A body that gives a program a
-module object (a modelled `__import__` or `sys.modules`, for example) goes through `importModule`,
-or tests the module's kind (`ModuleKind`). -/
-def importOne [PyCalls m V] (module : String) : m V := do
+to the table; a module that no piece makes stops with a gap. A translated module gives its object
+only to an import of `__main__`, the name under which the script runs, as the import's whole name
+(`whole`), not as a package step, and only past `mainImportGaps` (`fromList` tells whether the
+import is a `from` import). Any other import of a translated module stops with a gap, as does a package step, such as `__main__` in
+`import __main__.sub` (CPython raises `ModuleNotFoundError` there). So does a body that raises
+after it added its module to the table: CPython removes the failed module from `sys.modules`, and
+a rule can't remove a table entry. A body that gives a program a module object (a modelled
+`__import__` or `sys.modules`, for example) goes through `importModule`, or tests the module's kind
+(`ModuleKind`). -/
+def importOne [PyCalls m V] (module : String) (whole fromList : Bool) : m V := do
   if let some v ← PyReads.moduleGet module then
     if let some (.module _ _ _ .translated) ← PyReads.objView v then
-      PyPure.gap s!"import of the translated module {module} is not modelled yet"
+      unless whole && module == "__main__" do
+        PyPure.gap s!"import of the translated module {module} is not modelled yet"
+      mainImportGaps module fromList
     return v
   let hook := PyPure.imm (m := m) (.bound (PyPure.imm (m := m) .none) .module (importHook module) .method)
   let args := PyPure.imm (m := m) (.tuple #[])
@@ -736,13 +790,14 @@ def importOne [PyCalls m V] (module : String) : m V := do
   return v
 
 /-- **`import module`**: each package above the module first, outermost first (`a`, then `a.b`, for
-`a.b.c`), as CPython's import does, then the module itself, each by `importOne`. -/
-def importModule [PyCalls m V] (module : String) : m V := do
+`a.b.c`), as CPython's import does, then the module itself, each by `importOne`; `fromList` tells
+whether the import is a `from` import. -/
+def importModule [PyCalls m V] (module : String) (fromList : Bool) : m V := do
   importCheck
   let parts := module.splitOn "."
   for i in List.range (parts.length - 1) do
-    discard <| importOne (".".intercalate (parts.take (i + 1)))
-  importOne module
+    discard <| importOne (".".intercalate (parts.take (i + 1))) false false
+  importOne module true fromList
 
 /-- `from module import name`: an entry of the `builtins` module, or CPython's `ImportError`;
 any other module stops with a gap. -/
@@ -751,7 +806,7 @@ def importFrom [PyCalls m V] (module name : String) : m V := do
   if module != "builtins" then
     -- `IMPORT_FROM` reads the attribute of the imported module; a missing one, whose
     -- `ImportError` names the module's file, stops with a gap.
-    let mod ← importModule module
+    let mod ← importModule module true
     return ← tryCatch (getAttrRaw mod name) fun x => do
       if ← isAttributeError x then
         PyPure.gap s!"from {module} import {name} of a name that the module lacks is not modelled yet"

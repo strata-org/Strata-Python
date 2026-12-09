@@ -1,0 +1,8 @@
+--- stdout 0
+
+--- outcome
+raised ImportError: cannot import name 'nothere' from '__main__' (unknown location)
+--- globals
+__doc__ = None
+__name__ = '__main__'
+x = 1

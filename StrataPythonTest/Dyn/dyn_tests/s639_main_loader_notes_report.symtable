@@ -1,0 +1,12 @@
+module top
+  L: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  __loader__: local (assigned)
+  __main__: local (imported, referenced)
+  e: local (assigned, referenced)
+  class L
+    __repr__: local (assigned)
+    function __repr__
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: L, L.__repr__

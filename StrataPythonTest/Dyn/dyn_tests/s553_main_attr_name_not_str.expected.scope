@@ -1,0 +1,7 @@
+module
+  import __main__: module __main__
+  __main__: local (imported, referenced)
+  __name__: local (assigned)
+  AttributeError: global implicit (referenced)
+  x: local (assigned, referenced)
+  print: global implicit (referenced)

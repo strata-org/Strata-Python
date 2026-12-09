@@ -224,7 +224,7 @@ lacks (`3`); and `from builtins import __dict__` (otherwise). -/
     let imp := Value.ofString "__import__"
     if k == 0 then
       PyWrites.dictSet (Value.obj 0) imp Value.none none fun _ => pure false
-      return ← Proto.importModule "builtins"
+      return ← Proto.importModule "builtins" false
     if k == 1 then
       discard <| PyWrites.dictDelete (Value.obj 0) imp none fun _ => pure false
       return ← Proto.importFrom "builtins" "len"
@@ -1902,11 +1902,11 @@ class that gaps `g`, subscripted by `1` (`37`). -/
     | 7 => do
       let mod ← PyPure.allocObj (.builtin .module) (.module "m" #[] false #[("a", .int 3)])
       Proto.getAttr mod "a"
-    | 8 => Proto.importModule "nosuch"
+    | 8 => Proto.importModule "nosuch" false
     | 18 => do
       let mod ← PyPure.allocObj (.builtin .module) (.module "t" #[] false #[])
       PyReads.moduleAdd "t" mod
-      Proto.importModule "t"
+      Proto.importModule "t" false
     | 19 => do
       let l ← PyPure.allocList #[.builtin .int]
       pure (.bool (← Builtins.isinstanceN 5 (.int 1) l))
@@ -2093,24 +2093,24 @@ isn't a C type, `U.__dict__["__doc__"]` (`20`), `U.__doc__` when `U` holds and g
     | 2 => Proto.binaryTail "|" .or (.builtin .int) (.builtin .str)
     | 3 => Proto.importFrom "q" "a"
     | 4 => Proto.importFrom "q" "b"
-    | 6 => do Proto.getAttr (← Proto.importModule "q") "__name__"
-    | 7 => do Proto.getAttr (← Proto.importModule "q") "b"
-    | 8 => do Proto.getAttr (← Proto.importModule "g") "x"
-    | 9 => do Proto.getAttr (← Proto.importModule "h") "x"
+    | 6 => do Proto.getAttr (← Proto.importModule "q" false) "__name__"
+    | 7 => do Proto.getAttr (← Proto.importModule "q" false) "b"
+    | 8 => do Proto.getAttr (← Proto.importModule "g" false) "x"
+    | 9 => do Proto.getAttr (← Proto.importModule "h" false) "x"
     | 10 => do
-      discard <| Proto.importModule "p.s"
-      Proto.getAttr (← Proto.importModule "p") "s"
-    | 11 => Proto.importModule "z.s"
-    | 12 => do Proto.getAttr (← Proto.importModule "p.s") "s"
-    | 13 => Proto.importModule "r"
-    | 14 => Proto.importModule "r2"
+      discard <| Proto.importModule "p.s" false
+      Proto.getAttr (← Proto.importModule "p" false) "s"
+    | 11 => Proto.importModule "z.s" false
+    | 12 => do Proto.getAttr (← Proto.importModule "p.s" false) "s"
+    | 13 => Proto.importModule "r" false
+    | 14 => Proto.importModule "r2" false
     | 15 => do
-      let sub ← Proto.importModule "o.p"
-      let p ← Proto.getAttr (← Proto.importModule "o") "p"
+      let sub ← Proto.importModule "o.p" false
+      let p ← Proto.getAttr (← Proto.importModule "o" false) "p"
       pure (.bool ((← PyPure.identical p sub) matches .yes))
     | 16 => do
-      let w1 ← Proto.importModule "w"
-      let w2 ← Proto.importModule "w"
+      let w1 ← Proto.importModule "w" false
+      let w2 ← Proto.importModule "w" false
       pure (.bool ((← PyPure.identical w1 w2) matches .yes))
     | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 => do
       let ns ← PyPure.allocDict
@@ -2130,8 +2130,8 @@ isn't a C type, `U.__dict__["__doc__"]` (`20`), `U.__doc__` when `U` holds and g
         (if k == 18 then "x" else if k == 24 then "__module__" else "__doc__")
       Proto.getItem (← Proto.getAttr c "__dict__") key
     | _ => do
-      let q1 ← Proto.importModule "q"
-      let q2 ← Proto.importModule "q"
+      let q1 ← Proto.importModule "q" false
+      let q2 ← Proto.importModule "q" false
       pure (.bool ((← PyPure.identical q1 q2) matches .yes))
     : PyM σ .writes true Value)
 

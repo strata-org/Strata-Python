@@ -1,0 +1,16 @@
+module top
+  K: local (assigned, referenced)
+  m: local (imported, referenced)
+  print: global implicit (referenced)
+  setattr: global implicit (referenced)
+  str: global implicit (referenced)
+  class K
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    function __eq__
+      ValueError: global implicit (referenced)
+      other: local (parameter)
+      self: local (parameter)
+  function lambda
+qualnames: <lambda>, K, K.__eq__

@@ -1,0 +1,13 @@
+--- stdout 12
+spec read
+1
+
+--- outcome
+ok
+--- globals
+Spec = <class 'Spec'>
+__doc__ = None
+__name__ = '__main__'
+x = 1
+y = 1
+--- teardown after 12

@@ -1,0 +1,9 @@
+module top
+  __getattr__: local (assigned)
+  print: global implicit (referenced)
+  x: local (assigned, imported, referenced)
+  function __getattr__
+    AttributeError: global implicit (referenced)
+    name: local (parameter, referenced)
+    print: global implicit (referenced)
+qualnames: __getattr__

@@ -1,0 +1,3 @@
+module
+  import __main__: module __main__ (loads __main__.sub)
+  __main__: local (imported)

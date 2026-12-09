@@ -1,0 +1,5 @@
+module
+  import sys: module sys
+  sys: local (imported, referenced)
+  helper: local (assigned)
+  print: global implicit (referenced)

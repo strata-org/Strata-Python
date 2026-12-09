@@ -1,0 +1,4 @@
+module top
+  nothere: local (imported)
+  x: local (assigned)
+qualnames: 

@@ -1,0 +1,11 @@
+--- stdout 11
+X.__repr__
+
+--- outcome
+raised ValueError: v
+--- globals
+X = <class 'X'>
+__doc__ = None
+__name__ = <X object>
+e = <ValueError object>
+--- teardown after 0

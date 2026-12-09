@@ -1,0 +1,7 @@
+module
+  import __main__: module __main__
+  __main__: local (imported, referenced)
+  helper: local (assigned)
+  object: global implicit (referenced)
+  print: global implicit (referenced)
+  globals: global implicit (referenced)

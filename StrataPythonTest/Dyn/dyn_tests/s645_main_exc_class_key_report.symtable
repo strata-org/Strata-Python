@@ -1,0 +1,20 @@
+module top
+  E: local (assigned, referenced)
+  K: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  __dir__: local (assigned)
+  __main__: local (imported)
+  __name__: global implicit (referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  function __dir__
+  class K
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    function __eq__
+      ValueError: global implicit (referenced)
+      other: local (parameter)
+      self: local (parameter)
+qualnames: K, K.__eq__, __dir__

@@ -1,0 +1,10 @@
+module
+  import x: member x of __main__
+  __getattr__: local (assigned)
+  x: local (assigned, imported, referenced)
+  print: global implicit (referenced)
+  function __getattr__
+    params: name
+    name: local (parameter, referenced)
+    print: global implicit (referenced)
+    AttributeError: global implicit (referenced)

@@ -169,6 +169,10 @@ def sourceGlobal [PyReads m V] (mod : String) (n : SourceName) : m V := do
 `__module__`. -/
 def globalsName [PyReads m V] (mod : String) : m (Option V) := PyReads.globalGet mod "__name__"
 
+/-- Whether the module table has the module `mod`. -/
+def moduleLoaded [PyReads m V] (mod : String) : m Bool :=
+  return (← PyReads.moduleGet mod).isSome
+
 /-- Whether the global `name` of the module `mod` is the module `target` of the module table. -/
 def globalIsModule [PyReads m V] (mod name target : String) : m Bool := do
   let some md ← PyReads.moduleGet target | return false
@@ -715,7 +719,7 @@ def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := 
   let some (.str modS) ← PyPure.immView modV |
     PyPure.gap "a dataclass whose __module__ is not a str is not modelled yet"
   let mod := modS.s
-  if mod.startsWith "<" || (← PyReads.moduleGet mod).isNone then
+  if mod.startsWith "<" || !(← moduleLoaded mod) then
     PyPure.gap "a dataclass whose __module__ is not a loaded module is not modelled yet"
   -- The generated functions' `__module__` is their globals' `__name__`.
   let funcModule ← match ← globalsName mod with

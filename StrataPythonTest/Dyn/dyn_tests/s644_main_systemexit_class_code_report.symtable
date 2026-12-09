@@ -1,0 +1,15 @@
+module top
+  E: local (assigned, referenced)
+  SystemExit: global implicit (referenced)
+  X: local (assigned, referenced)
+  __main__: local (imported)
+  __name__: local (assigned)
+  class X
+    __repr__: local (assigned)
+    function __repr__
+      print: global implicit (referenced)
+      self: local (parameter)
+  class E
+    __main__: global implicit (referenced)
+    code: local (assigned)
+qualnames: E, X, X.__repr__

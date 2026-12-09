@@ -1,0 +1,7 @@
+module top
+  A: local (assigned, referenced)
+  __dir__: local (assigned)
+  function __dir__
+    print: global implicit (referenced)
+  class A
+qualnames: A, __dir__

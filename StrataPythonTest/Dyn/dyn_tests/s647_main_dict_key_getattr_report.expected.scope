@@ -1,0 +1,20 @@
+module
+  import m: module __main__
+  m: local (imported, referenced)
+  K: local (assigned, referenced)
+  str: global implicit (referenced)
+  setattr: global implicit (referenced)
+  print: global implicit (referenced)
+  totl: global implicit (referenced)
+  class K
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    __eq__: local (assigned)
+    function K.__eq__
+      params: self, other
+      self: local (parameter)
+      other: local (parameter)
+      ValueError: global implicit (referenced)
+  lambda <lambda>
+    params: name
+    name: local (parameter)

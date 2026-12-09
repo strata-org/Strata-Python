@@ -1,0 +1,15 @@
+module
+  import __main__: module __main__
+  import z: member x of __main__
+  calls: local (assigned, referenced)
+  __getattr__: local (assigned)
+  x: local (assigned)
+  __main__: local (imported, referenced)
+  print: global implicit (referenced)
+  y: local (assigned, referenced)
+  z: local (imported, referenced)
+  function __getattr__
+    params: name
+    name: local (parameter, referenced)
+    calls: global implicit (referenced)
+    AttributeError: global implicit (referenced)

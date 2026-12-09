@@ -1,0 +1,9 @@
+module
+  __dir__: local (assigned)
+  S: local (assigned, referenced)
+  str: global implicit (referenced)
+  e: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  function __dir__
+    print: global implicit (referenced)
+  class S

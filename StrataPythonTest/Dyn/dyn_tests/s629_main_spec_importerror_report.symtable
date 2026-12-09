@@ -1,0 +1,12 @@
+module top
+  ImportError: global implicit (referenced)
+  S: local (assigned, referenced)
+  __spec__: local (assigned)
+  e: local (assigned, referenced)
+  class S
+    _initializing: local (assigned)
+    property: global implicit (referenced)
+    function _initializing
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: S, S._initializing

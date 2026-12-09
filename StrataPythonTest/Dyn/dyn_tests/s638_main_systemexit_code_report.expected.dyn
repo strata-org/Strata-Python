@@ -1,0 +1,74 @@
+module s638_main_systemexit_code_report {
+  func @|s638_main_systemexit_code_report.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s638_main_systemexit_code_report")
+      %str.0 : py.Value = py.strLit("s638_main_systemexit_code_report")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s638_main_systemexit_code_report.__getattr__, "__getattr__", "s638_main_systemexit_code_report")
+      %str.3 : py.Value = py.strLit("__getattr__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.4 : py.Value = py.strLit("__main__")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %mod.0) ^propagate.0()
+      %str.5 : py.Value = py.strLit("__name__")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.5) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.0 : py.Value):
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.requireDefined(%__name__.0, "__name__", "NameError", "name '__name__' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      %SystemExit.0 : py.Value = py.loadGlobal("s638_main_systemexit_code_report", "SystemExit") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%SystemExit.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %call.0) ^propagate.0()
+      %__main__.0 : py.Value = py.loadGlobal("s638_main_systemexit_code_report", "__main__") ^propagate.0()
+      %e.1 : py.Value = py.loadGlobal("s638_main_systemexit_code_report", "e") ^propagate.0()
+      %code.1 : base.Unit = py.setAttr(%e.1, "code", %__main__.0) ^propagate.0()
+      %e.2 : py.Value = py.loadGlobal("s638_main_systemexit_code_report", "e") ^propagate.0()
+      %exc.1 : py.Value = py.toException(%e.2) ^propagate.0()
+      jump ^propagate.0(%exc.1)
+    propagate.0(%exc.2 : py.Value):
+      %exc.3 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.2)
+      ret(%exc.3)
+  }
+  func @s638_main_systemexit_code_report.__getattr__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %name.0 : py.Value = py.undef("name")
+      %name.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%name.0)
+      %name.1 : py.Value = py.undef("name")
+      %defaults.0 : py.Value = py.mkTuple(%name.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "__getattr__", 0, 1, false, false, "name") ^propagate.0()
+      %name.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%name.cell.0, %name.2)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s638_main_systemexit_code_report", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("module __getattr__")
+      %name.3 : py.Value = base.refGet[py.Value](%name.cell.0)
+      %name.5 : py.Value = py.requireDefined(%name.3, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%str.0, %name.5)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %AttributeError.0 : py.Value = py.loadGlobal("s638_main_systemexit_code_report", "AttributeError") ^propagate.0()
+      %name.6 : py.Value = base.refGet[py.Value](%name.cell.0)
+      %name.8 : py.Value = py.requireDefined(%name.6, "name", "UnboundLocalError", "cannot access local variable 'name' where it is not associated with a value") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%name.8)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%AttributeError.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %exc.0 : py.Value = py.toException(%call.1) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+}
+

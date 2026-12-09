@@ -1,0 +1,7 @@
+module
+  x: local (assigned)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    import y: member x of __main__
+    y: local (imported, referenced)

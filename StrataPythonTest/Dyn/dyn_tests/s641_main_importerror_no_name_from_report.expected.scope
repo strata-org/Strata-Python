@@ -1,0 +1,5 @@
+module
+  __dir__: local (assigned)
+  ImportError: global implicit (referenced)
+  function __dir__
+    print: global implicit (referenced)

@@ -1,0 +1,80 @@
+module s554_main_attr_name_deleted {
+  func @|s554_main_attr_name_deleted.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s554_main_attr_name_deleted")
+      %str.0 : py.Value = py.strLit("s554_main_attr_name_deleted")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.3 : py.Value = py.strLit("__main__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
+      %str.4 : py.Value = py.strLit("__name__")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.4) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.0 : py.Value):
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.requireDefined(%__name__.0, "__name__", "NameError", "name '__name__' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      %__main__.0 : py.Value = py.loadGlobal("s554_main_attr_name_deleted", "__main__") ^catch.0()
+      %nothere.0 : py.Value = py.attr(%__main__.0, "nothere") ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.1 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.1)
+      %AttributeError.0 : py.Value = py.loadGlobal("s554_main_attr_name_deleted", "AttributeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.1, %AttributeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.5 : py.Value = py.strLit("x")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %exc.1) ^unwind.0()
+      %print.0 : py.Value = py.loadGlobal("s554_main_attr_name_deleted", "print") ^clear.0()
+      %x.0 : py.Value = py.loadGlobal("s554_main_attr_name_deleted", "x") ^clear.0()
+      %tuple.0 : py.Value = py.mkTuple(%x.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.0) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.6 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %none.1) ^propagate.0()
+      %str.7 : py.Value = py.strLit("x")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.7) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.2 : py.Value):
+      %x.1 : py.Value = py.undef("x")
+      %x.2 : py.Value = py.requireDefined(%x.1, "x", "NameError", "name 'x' is not defined") ^propagate.0()
+      unreachable
+    deleted.1():
+      jump ^join.0()
+    clear.0(%exc.3 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.8 : py.Value = py.strLit("x")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.8, %none.2) ^unwind.0()
+      %str.9 : py.Value = py.strLit("x")
+      %del.2 : base.Unit = py.delItem(%globals.0, %str.9) ^undefined.2()
+      jump ^deleted.2()
+    undefined.2(%exc.4 : py.Value):
+      %x.3 : py.Value = py.undef("x")
+      %x.4 : py.Value = py.requireDefined(%x.3, "x", "NameError", "name 'x' is not defined") ^unwind.0()
+      unreachable
+    deleted.2():
+      jump ^unwind.0(%exc.3)
+    next.0():
+      jump ^unwind.0(%exc.1)
+    unwind.0(%exc.5 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.5)
+    join.0():
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      ret(%ret.0)
+    propagate.0(%exc.6 : py.Value):
+      %exc.7 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.6)
+      ret(%exc.7)
+  }
+}
+

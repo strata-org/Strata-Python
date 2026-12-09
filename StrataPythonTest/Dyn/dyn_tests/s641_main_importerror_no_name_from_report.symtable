@@ -1,0 +1,6 @@
+module top
+  ImportError: global implicit (referenced)
+  __dir__: local (assigned)
+  function __dir__
+    print: global implicit (referenced)
+qualnames: __dir__

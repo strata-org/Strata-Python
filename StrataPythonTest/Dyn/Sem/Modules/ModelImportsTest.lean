@@ -627,9 +627,9 @@ ok
 #eval show IO Unit from do
   match ← Module.read Py.env (bodyProg adapters (some adaptersSetup) noop) "t.dyn" with
   | .error e => IO.println s!"read: {e}"
-  | .ok m => match prepare PySem.model m (.str (.str .base "m") "body") with
+  | .ok m => match hp : prepare PySem.model m (.str (.str .base "m") "body") with
     | .error f => IO.println s!"fault: {repr f}"
-    | .ok ⟨_, hw, _⟩ => match startRun hw models (.str (.str .base "m") "body") 1000 with
+    | .ok ⟨_, hw, _⟩ => match startRun m (link_of_prepare hp) hw models (.str (.str .base "m") "body") 1000 with
       | .error line => IO.println line
       | .ok snap => IO.println (snap.world.modules.map.toList.map (·.1))
 
@@ -675,6 +675,120 @@ ok
 #eval trace (bodyProg adapters (some (bindLines "ad_client" "ad_client" 0 ++
     "      %v.0 : py.Value = py.importModule(\"mm\") ^err.0()")) (printLines "m" "program"))
   { modules := #[("mm", #[attr "client"])] }
+
+-- The inlining stage and the comprehension-effects check see only the program, which reaches its
+-- own module only by `import __main__`. So the start refuses an adapters' module that names
+-- `__main__`, a module below it or a module of the program, in an import, a reference to a member,
+-- a namespace dict or a global load, in its body or in any other of its functions, and one that
+-- names a module by anything but a constant, or holds a code pointer to a function outside the
+-- adapters' module, which it could run.
+/-- Lines `line` of the adapters' module's body, after it binds its adapters. -/
+def adaptersWith (line : String) : String :=
+  bindLines "ad_client" "ad_client" 0 ++ bindLines "ad_Config" "ad_Config" 1 ++ line
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %v.0 : py.Value = py.importModule(\"__main__\") ^err.0()")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %v.0 : py.Value = py.importFrom(\"__main__\", \"helper\") ^err.0()")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %v.0 : py.Value = py.loadGlobal(\"__main__.sub\", \"x\") ^err.0()")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %v.0 : py.Value = py.moduleDict(\"m\")")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %v.0 : py.Value = py.qualifiedRef(\"m\", \"helper\") ^err.0()")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %s.9 : base.String = const \"boto3\"
+      %c.9 : base.Ref(base.String) = base.refNew[base.String](%s.9)
+      %q.9 : base.String = base.refGet[base.String](%c.9)
+      %v.0 : py.Value = py.importModule(%q.9) ^err.0()")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %r.9 : base.Except(py.Value, py.Value) = base.callCode[[], base.Except(py.Value, py.Value)](@m.body)
+      %v.0 : py.Value = py.noneLit")) (printLines "m" "program"))
+
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace ((bodyProg adapters (some (adaptersWith
+    "      %u.9 : base.Unit = base.callCode[[], base.Unit](@|aux.touch|)
+      %v.0 : py.Value = py.noneLit")) (printLines "m" "program")).replace "module m {" "module m {
+  func @|aux.touch|() -> base.Unit {
+    entry.0():
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      %u.0 : base.Unit = base.unit
+      ret(%u.0)
+  }")
+
+-- An instruction inside a region counts too.
+/-- info: --- refused model modules: the function <model adapters>.<module> of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %xs.9 : py.Value = py.mkList()
+      %v.0 : py.Value = py.listComp(%xs.9) ^err.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %mm.0 : py.Value = py.importModule(\"__main__\") ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%mm.0)
+              ret(%ok.0)
+            propagate.2(%exc.4 : py.Value):
+              %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+              ret(%exc.5)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.0 : py.Value):
+          %exc.1 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.0)
+          ret(%exc.1)
+      }")) (printLines "m" "program"))
+
+-- A function of the adapters' module other than its body, such as a nested function, counts too.
+/-- info: --- refused model modules: the function <model adapters>.ad_client.inner of the adapters' module names __main__, a module of the program or a module that no constant gives, or holds a code pointer to a function outside the adapters' module -/
+#guard_msgs in
+#eval run (prog adapters noop (bodyFn "@|<model adapters>.ad_client.inner|"
+    "      %v.0 : py.Value = py.importModule(\"__main__\") ^err.0()"))
+
+-- An adapters' module that names a model module and its own module, and holds code pointers to its
+-- own functions, starts.
+/-- info: --- stdout 8
+program
+
+--- outcome
+ok
+--- globals
+-/
+#guard_msgs in
+#eval trace (bodyProg adapters (some (adaptersWith
+    "      %b.9 : py.Value = py.importModule(\"boto3\") ^err.0()
+      %v.0 : py.Value = py.loadGlobal(\"<model adapters>\", \"len\") ^err.0()")) (printLines "m" "program"))
 
 #guard ModelModules.collides "m" "m"
 #guard ModelModules.collides "a" "a.m"

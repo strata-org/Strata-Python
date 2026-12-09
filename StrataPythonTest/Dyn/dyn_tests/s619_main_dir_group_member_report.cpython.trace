@@ -1,0 +1,11 @@
+--- stdout 15
+module __dir__
+
+--- outcome
+raised ValueError: v
+  context ExceptionGroup
+--- globals
+__doc__ = None
+__name__ = '__main__'
+err = <AttributeError object>
+--- teardown after 0

@@ -1,0 +1,12 @@
+--- stdout 19
+before
+module hook
+
+--- outcome
+raised AttributeError: 'Proxy' object has no attribute 'totl'
+--- globals
+Proxy = <class 'Proxy'>
+__doc__ = None
+__name__ = '__main__'
+m = <module object>
+names_of = <builtin_function_or_method object>

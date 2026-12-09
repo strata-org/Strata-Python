@@ -957,9 +957,40 @@ s545_module_annotations_rebound | reject | mro-bypass, unmodelled-dunder
 s546_walrus_comp_module | reject | global-nonlocal, walrus
 s547_global_shadows_builtin | reject | rebinding, rigid-shapes, unmodelled-builtin
 s548_module_annotations | reject | unmodelled-builtin, unmodelled-dunder
+s549_import_main_reads_global | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
 s54_init_subclass_chain | reject | unmodelled-dunder
+s550_import_main_global_in_function | reject | global-nonlocal, unmodelled-dunder, unmodelled-member, unmodelled-module
+s551_main_attr_no_builtin | reject | identity, module-value, unmodelled-dunder, unmodelled-member, unmodelled-module
+s552_main_attr_renamed | reject | identity, module-value, unmodelled-dunder, unmodelled-member, unmodelled-module
+s553_main_attr_name_not_str | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
+s554_main_attr_name_deleted | reject | rigid-shapes, unmodelled-dunder, unmodelled-member, unmodelled-module
+s555_main_attr_spec_initializing | reject | module-value, unmodelled-dunder, unmodelled-member, unmodelled-module
+s556_main_attr_spec_submodules | reject | class-body, unmodelled-dunder, unmodelled-member, unmodelled-module
+s557_import_main_spec | reject | identity, unmodelled-dunder, unmodelled-member, unmodelled-module
+s558_from_main_spec | reject | unmodelled-dunder, unmodelled-module
+s559_main_attr_file | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
 s55_new_static | reject | dynamic-code, identity, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s560_main_attr_repr | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
+s561_main_attr_class_rebound | reject | unmodelled-dunder, unmodelled-member, unmodelled-module
+s562_from_main_getattr | reject | dynamic-import, unmodelled-module
+s563_from_main_getattr_raises | reject | dynamic-import, unmodelled-module
+s564_from_main_path | reject | unmodelled-dunder, unmodelled-module
+s565_from_main_missing | reject | unmodelled-module
+s566_from_main_import | reject | unmodelled-module
+s567_main_getattr_present_name | reject | dynamic-import, unmodelled-dunder, unmodelled-member, unmodelled-module
+s568_main_getattribute_dict | reject | dynamic-code, module-value, unmodelled-builtin, unmodelled-dunder, unmodelled-module
+s569_main_vars | reject | dynamic-code, module-value, unmodelled-dunder, unmodelled-module
 s56_bool_base | reject | computed-base
+s570_main_attr_dict | reject | dynamic-code, rigid-shapes, unmodelled-dunder, unmodelled-module
+s571_main_getattr_dict | reject | dynamic-code, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
+s572_main_type_dict_get | reject | dynamic-code, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
+s573_main_bound_getattribute | reject | dynamic-code, unmodelled-dunder, unmodelled-member, unmodelled-module
+s574_main_dir | reject | module-value, unmodelled-builtin, unmodelled-dunder, unmodelled-module
+s575_main_object_setattr | reject | module-value, unmodelled-builtin, unmodelled-dunder, unmodelled-module
+s576_main_bound_setattr | reject | rigid-shapes, unmodelled-dunder, unmodelled-member, unmodelled-module
+s577_main_type_setattr | reject | dynamic-code, module-value, unmodelled-dunder, unmodelled-module
+s578_main_object_delattr | reject | dynamic-code, module-value, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-module
+s579_main_bound_delattr | reject | dynamic-code, rigid-shapes, unmodelled-dunder, unmodelled-member, unmodelled-module
 s57_isinstance_class | reject | mro-bypass
 s580_bases_rollback_base_chain | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, nested-class, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s580_del_global_or_name | reject | class-body, global-nonlocal, nested-class, rigid-shapes
@@ -987,31 +1018,82 @@ s597_object_delattr_on_class | reject | class-body, computed-base, dynamic-code,
 s598_type_setattr_on_instance | reject | class-body, dynamic-code, mro-bypass, rigid-shapes, unmodelled-dunder
 s599_type_delattr_on_instance | reject | class-body, dynamic-code, mro-bypass, rigid-shapes, unmodelled-dunder
 s59_classmethod_property | reject | function-decorator
+s600_main_attr_write | reject | rigid-shapes, unmodelled-dunder, unmodelled-module
+s601_main_attr_del | reject | dynamic-code, rigid-shapes, unmodelled-dunder, unmodelled-module
+s602_main_setattr_builtin | reject | rigid-shapes, unmodelled-dunder, unmodelled-module
+s603_main_hasattr | reject | module-value, unmodelled-dunder, unmodelled-member, unmodelled-module
+s604_from_main_as | reject | unmodelled-dunder, unmodelled-module
+s605_main_class_assign | reject | dynamic-code, frozen-class-graph, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
+s606_func_globals_vars | reject | dynamic-code, identity, module-value, unmodelled-dunder, unmodelled-module
+s607_main_super_setattr | reject | dynamic-code, module-value, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-module
+s608_dunder_import_main | reject | dynamic-import
+s609_importlib_main | reject | dynamic-import, unmodelled-member
 s60_pow_ternary | reject | unmodelled-dunder
+s610_sys_modules_main | reject | introspection, unmodelled-module
+s611_func_globals | reject | dynamic-code, identity
+s612_frame_globals | reject | identity, introspection
+s613_import_main_sub_as | reject | unmodelled-module
+s614_import_main_sub | reject | unmodelled-dunder, unmodelled-module
+s615_main_attr_missing_getattr | reject | dynamic-import, unmodelled-dunder, unmodelled-member, unmodelled-module
+s616_main_hasattr_getattr | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-member, unmodelled-module
+s617_main_dir_report | reject | dynamic-import, unmodelled-dunder, unmodelled-member, unmodelled-module
+s618_main_getattr_self_report | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-module
+s619_main_dir_group_member_report | reject | dynamic-import, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-module
 s61_object_setattr_type | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s620_main_dir_name_none_report | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-module
+s621_main_dir_suppressed_report | reject | dynamic-import, unmodelled-dunder, unmodelled-member, unmodelled-module
+s622_main_dir_cause_report | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-module
+s623_main_dir_name_str_subclass_report | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-module
+s624_main_dir_long_chain_report | reject | dynamic-import, rigid-shapes, unmodelled-dunder
+s625_main_dir_subclass_report | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-module
+s626_main_notes_report | reject | dynamic-import, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
+s627_main_name_obj_notes_report | reject | module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
+s628_main_file_obj_cause_report | reject | module-value, unmodelled-dunder, unmodelled-module
+s629_main_spec_importerror_report | reject | unmodelled-builtin, unmodelled-dunder
 s62_setattr_other_descr | reject | class-body, mro-bypass, unmodelled-dunder
+s630_main_dir_importerror_report | reject | dynamic-import, unmodelled-builtin
 s630_object_setattr_meta_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s631_main_dir_systemexit_report | reject | dynamic-import, unmodelled-dunder, unmodelled-member, unmodelled-module
 s631_object_setattr_meta_base_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s632_main_file_and_line_report | reject | dynamic-import, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
 s632_object_setattr_meta_custom_mro | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s633_main_file_and_line_class_report | reject | class-body, dynamic-import, module-value, unmodelled-dunder, unmodelled-module
 s633_object_delattr_meta_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s634_main_dir_other_obj_report | reject | dynamic-import
 s634_object_setattr_stale_meta_slot | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s635_main_dir_deleted_report | reject | dynamic-import, rigid-shapes, unmodelled-dunder, unmodelled-member, unmodelled-module
 s635_object_delattr_meta_delattr_only | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s636_main_name_error_name_none_report | reject | dynamic-import, module-value, unmodelled-dunder, unmodelled-module
 s636_object_setattr_stale_meta_init | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s637_bases_cache_undo_read | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-member
+s637_main_dir_no_obj_report | reject | dynamic-import
 s638_bases_cache_mro_reads | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s638_main_systemexit_code_report | reject | dynamic-import, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
 s639_bases_cache_inside_mro | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-member
+s639_main_loader_notes_report | reject | module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
 s63_module_class | reject | builtins-module, dynamic-code, identity, module-value, unmodelled-member
+s640_main_exc_class_getattr_report | reject | dynamic-import, mro-bypass
 s640_object_hooks_on_class | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s641_bases_sub_diamond_rollback | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-dunder, unmodelled-member
+s641_main_importerror_no_name_from_report | reject | dynamic-import, unmodelled-builtin
+s642_main_exc_dict_key_report | reject | dynamic-import, rigid-shapes
 s642_type_setattr_below_object_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s643_systemexit_code_user_report | reject | rigid-shapes
 s643_type_delattr_below_object_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s644_main_systemexit_class_code_report | reject | class-body, module-value, unmodelled-dunder, unmodelled-module
 s644_object_hooks_from_mixin | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s645_main_exc_class_key_report | reject | class-body, dynamic-code, dynamic-import, mro-bypass, unmodelled-dunder, unmodelled-module, user-equality
 s645_setattr_name_mismatch | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s646_bases_sub_diamond_rollback_late | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s646_main_dict_key_dir_report | reject | class-body, module-value, mro-bypass, rigid-shapes, unmodelled-dunder, unmodelled-member, unmodelled-module, user-equality
 s647_bases_sub_builtin_slot | reject | frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s647_main_dict_key_getattr_report | reject | class-body, module-value, mro-bypass, rigid-shapes, unmodelled-dunder, unmodelled-module, user-equality
 s648_bases_sub_wrapper_slot | reject | class-body, dynamic-code, frozen-class-graph, unmodelled-dunder
+s648_main_dir_proxy_report | reject | dynamic-import, module-value, unmodelled-builtin, unmodelled-dunder, unmodelled-module
 s649_getitem_wrapper_iter | reject | class-body, dynamic-code, unmodelled-dunder
+s649_main_exc_dict_subclass_report | reject | dynamic-import, mro-bypass, rigid-shapes, unmodelled-dunder
 s64_contains_none | reject | class-body, unmodelled-dunder
+s650_main_importerror_modules_key_report | reject | class-body, dynamic-import, introspection, mro-bypass, unmodelled-builtin, unmodelled-dunder, unmodelled-module, user-equality
 s650_reflected_dunder_lookup | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax, user-equality
 s651_bound_method_eq | reject | class-body, unmodelled-builtin, unmodelled-dunder, user-equality
 s652_reflected_nan_gap | reject | class-body, unmodelled-builtin, unmodelled-dunder

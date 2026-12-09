@@ -1,0 +1,12 @@
+module
+  import __main__: module __main__
+  __getattr__: local (assigned)
+  __main__: local (imported, referenced)
+  __name__: local (assigned)
+  e: local (assigned, referenced)
+  SystemExit: global implicit (referenced)
+  function __getattr__
+    params: name
+    name: local (parameter, referenced)
+    print: global implicit (referenced)
+    AttributeError: global implicit (referenced)

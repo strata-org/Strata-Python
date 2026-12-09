@@ -1,0 +1,12 @@
+--- stdout 127
+spec read
+partially initialized module '__main__' has no attribute 'nothere' (most likely due to a circular import)
+False dflt
+
+--- outcome
+ok
+--- globals
+Spec = <class 'Spec'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 127

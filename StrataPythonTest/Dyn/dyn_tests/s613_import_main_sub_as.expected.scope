@@ -1,0 +1,3 @@
+module
+  import s: module __main__.sub
+  s: local (imported)

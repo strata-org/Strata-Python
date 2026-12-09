@@ -1,0 +1,8 @@
+--- stdout 24
+via __getattr__ nothere
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'

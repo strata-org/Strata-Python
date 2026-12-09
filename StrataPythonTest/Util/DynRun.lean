@@ -48,10 +48,10 @@ def runMain (showObj : Obj Run → Option String) (text : String) (fuel : Nat :=
   match ← Module.read Py.env text "t.dyn" with
   | .error e => IO.println s!"read: {e}"
   | .ok m =>
-    match prepare PySem.model m (.str (.str .base "m") "main") with
+    match hp : prepare PySem.model m (.str (.str .base "m") "main") with
     | .error f => IO.println s!"fault: {repr f}"
     | .ok ⟨_, hw, i⟩ =>
-    match startRun hw models (.str (.str .base "m") "main") fuel with
+    match startRun m (link_of_prepare hp) hw models (.str (.str .base "m") "main") fuel with
     | .error line => IO.println line
     | .ok snap =>
     let o : Outcome PySem.model := runPrepared hw i #[] fuel (fun _ => 0) snap

@@ -950,9 +950,11 @@ def trustedText : String :=
   the module's dict. Every other way to \
   change a module global stops Dyn's machine with a gap. The third is that, apart from the \
   instruction that loads a global and the reads of the module's dict, Dyn's Python rules read \
-  a global of the script's own module in two cases only: when the global's name is a name of the \
-  builtins module, and when a rule tests whether the global's value is a given module. Every \
-  other way to read such a global stops Dyn's machine with a gap.\n\n\
+  a global of the script's own module in three cases only: when the global's name is a name of \
+  the builtins module, when a rule tests whether the global's value is a given module, and when \
+  the script imports __main__ or reads an attribute of the module object that this import gives \
+  it. The inlining stage refuses a script that names its own module in an import. Every other \
+  way to read such a global stops Dyn's machine with a gap.\n\n\
   Each time PyHard runs, it undoes the inlining and requires the result to equal the module \
   before inlining exactly, source ranges included. That the copies keep the module's meaning is \
   tested on Dyn's machine, not proved."

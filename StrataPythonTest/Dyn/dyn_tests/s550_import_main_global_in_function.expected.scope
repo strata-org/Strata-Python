@@ -1,0 +1,11 @@
+module
+  import __main__: module __main__
+  x: global explicit (assigned, referenced, declared_global)
+  f: local (assigned, referenced)
+  __main__: local (imported, referenced)
+  print: global implicit (referenced)
+  function f
+    import __main__: module __main__
+    x: global explicit (assigned, referenced, declared_global)
+    __main__: local (imported, referenced)
+    print: global implicit (referenced)

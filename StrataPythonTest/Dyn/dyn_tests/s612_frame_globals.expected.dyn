@@ -1,0 +1,96 @@
+module s612_frame_globals {
+  func @|s612_frame_globals.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s612_frame_globals")
+      %str.0 : py.Value = py.strLit("s612_frame_globals")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s612_frame_globals.helper, "helper", "s612_frame_globals")
+      %str.3 : py.Value = py.strLit("helper")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %ValueError.0 : py.Value = py.loadGlobal("s612_frame_globals", "ValueError") ^catch.0()
+      %str.4 : py.Value = py.strLit("x")
+      %tuple.0 : py.Value = py.mkTuple(%str.4)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%ValueError.0, %tuple.0, %kwargs.0) ^catch.0()
+      %exc.0 : py.Value = py.toException(%call.0) ^catch.0()
+      jump ^catch.0(%exc.0)
+    catch.0(%exc.1 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.1)
+      %ValueError.1 : py.Value = py.loadGlobal("s612_frame_globals", "ValueError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.1, %ValueError.1) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %str.5 : py.Value = py.strLit("e")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.5, %exc.1) ^unwind.0()
+      %print.0 : py.Value = py.loadGlobal("s612_frame_globals", "print") ^clear.0()
+      %e.0 : py.Value = py.loadGlobal("s612_frame_globals", "e") ^clear.0()
+      %__traceback__.0 : py.Value = py.attr(%e.0, "__traceback__") ^clear.0()
+      %tb_frame.0 : py.Value = py.attr(%__traceback__.0, "tb_frame") ^clear.0()
+      %f_globals.0 : py.Value = py.attr(%tb_frame.0, "f_globals") ^clear.0()
+      %str.6 : py.Value = py.strLit("helper")
+      %item.0 : py.Value = py.getItem(%f_globals.0, %str.6) ^clear.0()
+      %helper.0 : py.Value = py.loadGlobal("s612_frame_globals", "helper") ^clear.0()
+      %is.0 : py.Value = py.is(%item.0, %helper.0)
+      %tuple.1 : py.Value = py.mkTuple(%is.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.1) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %none.1 : py.Value = py.noneLit
+      %str.7 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.7, %none.1) ^propagate.0()
+      %str.8 : py.Value = py.strLit("e")
+      %del.0 : base.Unit = py.delItem(%globals.0, %str.8) ^undefined.0()
+      jump ^deleted.0()
+    undefined.0(%exc.2 : py.Value):
+      %e.1 : py.Value = py.undef("e")
+      %e.3 : py.Value = py.requireDefined(%e.1, "e", "NameError", "name 'e' is not defined") ^propagate.0()
+      unreachable
+    deleted.0():
+      jump ^join.0()
+    clear.0(%exc.3 : py.Value):
+      %none.2 : py.Value = py.noneLit
+      %str.9 : py.Value = py.strLit("e")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.9, %none.2) ^unwind.0()
+      %str.10 : py.Value = py.strLit("e")
+      %del.1 : base.Unit = py.delItem(%globals.0, %str.10) ^undefined.1()
+      jump ^deleted.1()
+    undefined.1(%exc.4 : py.Value):
+      %e.4 : py.Value = py.undef("e")
+      %e.6 : py.Value = py.requireDefined(%e.4, "e", "NameError", "name 'e' is not defined") ^unwind.0()
+      unreachable
+    deleted.1():
+      jump ^unwind.0(%exc.3)
+    next.0():
+      jump ^unwind.0(%exc.1)
+    unwind.0(%exc.5 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.5)
+    join.0():
+      %none.3 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.3)
+      ret(%ret.0)
+    propagate.0(%exc.6 : py.Value):
+      %exc.7 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.6)
+      ret(%exc.7)
+  }
+  func @s612_frame_globals.helper(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "helper", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(1)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%int.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

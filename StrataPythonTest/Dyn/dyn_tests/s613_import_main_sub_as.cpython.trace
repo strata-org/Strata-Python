@@ -1,0 +1,7 @@
+--- stdout 0
+
+--- outcome
+raised ModuleNotFoundError: No module named '__main__.sub'; '__main__' is not a package
+--- globals
+__doc__ = None
+__name__ = '__main__'

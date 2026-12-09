@@ -1,0 +1,5 @@
+module
+  import x: member x of __main__
+  __path__: local (assigned)
+  x: local (assigned, imported, referenced)
+  print: global implicit (referenced)

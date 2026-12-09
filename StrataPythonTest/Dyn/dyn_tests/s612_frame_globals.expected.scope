@@ -1,0 +1,6 @@
+module
+  helper: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  function helper

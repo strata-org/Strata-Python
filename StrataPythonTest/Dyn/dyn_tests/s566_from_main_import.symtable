@@ -1,0 +1,7 @@
+module top
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  x: local (assigned)
+  function f
+    y: local (imported, referenced)
+qualnames: f

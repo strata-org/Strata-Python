@@ -1,0 +1,10 @@
+module top
+  __main__: local (imported, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  x: global explicit (assigned, referenced, declared_global)
+  function f
+    __main__: local (imported, referenced)
+    print: global implicit (referenced)
+    x: global explicit (assigned, referenced, declared_global)
+qualnames: f

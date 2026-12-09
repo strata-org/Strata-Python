@@ -1,0 +1,11 @@
+--- stdout 4
+1
+2
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+x = 2

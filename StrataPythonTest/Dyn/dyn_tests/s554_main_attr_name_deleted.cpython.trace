@@ -1,0 +1,7 @@
+--- stdout 34
+module has no attribute 'nothere'
+
+--- outcome
+ok
+--- globals
+__doc__ = None

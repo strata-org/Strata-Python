@@ -1,0 +1,14 @@
+--- stdout 34
+spec read
+imported
+spec read
+True
+
+--- outcome
+ok
+--- globals
+Spec = <class 'Spec'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+--- teardown after 34

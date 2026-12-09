@@ -1,0 +1,11 @@
+module top
+  AttributeError: global implicit (referenced)
+  ExceptionGroup: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  __dir__: local (assigned)
+  __main__: local (imported, referenced)
+  e: local (assigned, referenced)
+  err: local (assigned, referenced)
+  function __dir__
+    print: global implicit (referenced)
+qualnames: __dir__

@@ -624,13 +624,32 @@ comprehension-effects check (`StrataPython/Dyn/CompEffects.lean`) of the scripts
 
 - the semantics makes a module's dict, empty, at the module's first `py.moduleDict`, and never
   replaces it or drops it;
-- only `py.moduleDict` gives the program a module's dict, and no rule gives the program a
-  translated module's object: an import of a translated module, and an attribute read on its
-  object, stop with a gap;
+- only `py.moduleDict` gives the program a module's dict. Only `import __main__` and
+  `from __main__ import …` give it a translated module's object, and that object's `__dict__`, a
+  write or a deletion of its attributes, and `vars` and `dir` on it stop with a gap, as `globals()`
+  does;
 - the rules that read a global through the module table read one entry by its name, and write
   nothing: `py.loadGlobal`, the reads of `__name__` and `NotImplemented`, the reads of the
-  built-in names that a dataclass's generated code reads as globals (such as `hash`), and the test
-  of whether a global is a given module.
+  built-in names that a dataclass's generated code reads as globals (such as `hash`), the test of
+  whether a global is a given module, an attribute read on the module's object, and the import's
+  tests for `__spec__`, `__getattr__` and `__path__`.
+
+An attribute read on the object of `__main__` follows CPython's `module_getattro`. A name that the
+module type defines, such as `__class__`, `__dict__` or `__repr__`, stops with a gap. A name in the
+module's dict gives its entry, with no fallback to the builtins:
+
+```python
+x = 1
+import __main__
+print(x, __main__.x)     # 1 1
+__main__.len             # AttributeError: module '__main__' has no attribute 'len'
+```
+
+A missing name raises CPython's `AttributeError`, unless it is a dunder name, or the dict holds
+`__getattr__` or `__spec__`, or the dict's `__name__` is missing or not exactly a `str`; those stop
+with a gap. The import stops with a gap when the dict holds `__spec__`, and a `from` import also
+when it holds `__getattr__` or `__path__`. The inlining stage and the comprehension-effects check
+refuse a script that names its own module in an import.
 
 `StrataPythonTest/Dyn/Sem/InlineFactsTest.lean` checks these facts by a walk over the rules.
 `StrataPython/Dyn/GlobalUses.lean` checks, for a module, that each `py.moduleDict` names that
@@ -4164,8 +4183,8 @@ is recorded as caught.
   with the buffer protocol.
 - `import builtins` and `from builtins import name`. The import of any other module runs the body
   that a part of the built-in library gives for it, or the hook of a model module of the run, and
-  stops with a gap while neither gives one; an import of the translated program's own module stops
-  with a gap.
+  stops with a gap while neither gives one. `import __main__` and `from __main__ import x` give the
+  script's own module (§5.2); every other import of a translated module stops with a gap.
 - Model modules. A run may give the semantics a set of model modules, an SDK's modules such as
   `boto3`, each with the names the program reads from it, each with its adapter: a function of the
   adapters' module `<model adapters>`. Its name is no dotted name of identifiers, so no `import`
@@ -4179,7 +4198,12 @@ is recorded as caught.
   function of a `def` without defaults: the code of a `def` with a default takes its defaults
   first, §5.3) or that names two of them, makes each adapter's function object, and records each attribute's value
   in the world's model table, which no rule writes, as the check of the rules' writers shows
-  (`TableCert.lean`). It then runs the adapters' module's body, if there is one, as CPython
+  (`TableCert.lean`). The inlining stage and the comprehension-effects check see only the program,
+  which reaches its own module only by `import __main__` (§5.2). So the start also refuses an
+  adapters' module that names `__main__`, a module below it or a module of the program in an
+  import, a reference to a member, a namespace dict or a global load, one that names a module there
+  by anything but a constant, and one that holds a code pointer to a function outside the adapters'
+  module. It then runs the adapters' module's body, if there is one, as CPython
   imported the SDK first; since the SDK counts as imported before the program starts, what the
   body prints is no output of the program. A body that raises or stops, a body after which the
   module's dict holds or has held a key that is not an exact `str`, a body after which the module binds an
@@ -4316,8 +4340,19 @@ is recorded as caught.
   class's metaclass defines `__subclasscheck__`, a class whose `__new__` comes from another
   built-in base than its `tp_new`, an `AttributeError` without `name` and `obj` that an
   attribute read raises, an exception whose class defines `__get__`, `__set__` or `__delete__`,
-  and the `str()` of an uncaught exception whose class defines `__str__`. A traceback is opaque:
-  its attributes and `with_traceback` stop with a gap.
+  the `str()` of an uncaught exception whose class defines `__str__`, and an uncaught exception
+  whose report in CPython may reach a translated module directly, before it runs any other code of
+  the program. That is checked while a translated module's dict holds `__dir__` or `__getattr__`, or
+  an entry that the module's `repr` reads and that isn't plain (a `__name__` or `__file__` that
+  isn't a `str`, a `__spec__` or `__loader__` that isn't `None`). Then the report stops for an
+  exception with a cause or a printed context, an exception group, an exception that may have notes
+  or `print_file_and_line`, an exception of exactly the class `AttributeError`, `NameError` or
+  `ImportError` whose "Did you mean" suggestion may call the module's `__dir__` or `__getattr__` or
+  read its `__spec__`, and a `SystemExit` whose `code`, whose `str` CPython prints, may be other
+  than `None`, an `int`, a `float` or an exact `str`. A report that first runs a user object's code,
+  such as the `__dir__` of an `AttributeError`'s `obj` that calls `dir()` of the module, isn't
+  checked yet: the run then gives no gap. A traceback is opaque: its attributes and `with_traceback`
+  stop with a gap.
 - Iteration: `for` loops, `iter` (with a sentinel too), `next` (with a default), `len` and `range`
   (with slicing and `range.__reversed__`), over the
   built-in containers and their iterators, user iterators and objects with `__getitem__`; and

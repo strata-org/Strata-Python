@@ -1,0 +1,7 @@
+module top
+  __main__: local (imported, referenced)
+  helper: local (assigned)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  vars: global implicit (referenced)
+qualnames: 

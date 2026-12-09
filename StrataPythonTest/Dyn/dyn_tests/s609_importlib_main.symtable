@@ -1,0 +1,6 @@
+module top
+  hasattr: global implicit (referenced)
+  importlib: local (imported, referenced)
+  m: local (assigned, referenced)
+  print: global implicit (referenced)
+qualnames: 

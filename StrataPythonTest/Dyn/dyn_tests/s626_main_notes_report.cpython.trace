@@ -1,0 +1,10 @@
+--- stdout 56
+module __getattr__ __name__
+module __getattr__ __file__
+
+--- outcome
+raised ValueError: v
+--- globals
+__doc__ = None
+e = <ValueError object>
+--- teardown after 0

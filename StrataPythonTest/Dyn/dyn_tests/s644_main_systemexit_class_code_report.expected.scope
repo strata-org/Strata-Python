@@ -1,0 +1,16 @@
+module
+  import __main__: module __main__
+  __main__: local (imported)
+  X: local (assigned, referenced)
+  __name__: local (assigned)
+  E: local (assigned, referenced)
+  SystemExit: global implicit (referenced)
+  class X
+    __repr__: local (assigned)
+    function X.__repr__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+  class E
+    code: local (assigned)
+    __main__: global implicit (referenced)

@@ -13,7 +13,7 @@ set_option autoImplicit false
 # What changes the handled exception, and what changes and reads the module globals
 
 Inlining a helper function into its caller removes a call and a frame, and keeps every other
-instruction. Three facts about the Python rules make that keep every run, and these checks pin them:
+instruction. Four facts about the Python rules make that keep every run, and these checks pin them:
 
 * **F1.** Only `py.pushExcInfo`, `py.pushPending` and `py.popExcept` change the exception being
   handled. Every definition that the rules reach reads and writes the `Handled` part only through
@@ -31,19 +31,39 @@ instruction. Three facts about the Python rules make that keep every run, and th
   `Prim.moduleDictId?` is read only by `Prim.moduleGlobal` and `Prim.notImplementedGlobal`. So a
   program writes a global only by an operation on the dict that `py.moduleDict` gave it.
 * **F3.** Apart from the rule of `py.loadGlobal`, a rule reads a global of the script's own module
-  in two cases only: when its name is a name of the `builtins` module, and to test whether its value
-  is a given module. By F2's checks, a global's value is read out of its module's dict only by
-  `Prim.moduleGlobal`, by `Prim.notImplementedGlobal` (which reads `NotImplemented`), and by the
-  program through the dict that `py.moduleDict` gave it. Apart from the field `globalGet` of the
-  `PyReads` instance at `PyM`, only these definitions name `Prim.moduleGlobal`,
-  `Prim.moduleDictId?` or the field `PyReads.globalGet`:
+  in three cases only: when its name is a name of the `builtins` module, to test whether its value
+  is a given module, and when the program imports `__main__` or reads an attribute of the module
+  object that this import gives it (F4). By F2's checks, a global's value is read out of its
+  module's dict only by `Prim.moduleGlobal`, by `Prim.notImplementedGlobal` (which reads
+  `NotImplemented`), and by the program through the dict that `py.moduleDict` gave it.
+  Apart from the field `globalGet` of the `PyReads` instance at `PyM`, only these definitions name
+  `Prim.moduleGlobal`, `Prim.moduleDictId?` or the field `PyReads.globalGet`:
   * `Proto.loadGlobal`, which only the rule of `py.loadGlobal` reaches;
   * `Modules.sourceGlobal`, whose names are a `Modules.SourceName`, each a name of the `builtins`
     module (the `#guard` on `sourceNames`);
   * `Modules.globalsName`, `Rules.moduleName` and `Prim.notImplementedGlobal`, which read `__name__`
     and `NotImplemented`;
-  * `Modules.globalIsModule`, which gives only whether the global is the module of a given name.
-* All three rest on no rule saving the whole world and putting it back: only the core's own tree
+  * `Modules.globalIsModule`, which gives only whether the global is the module of a given name;
+  * `Proto.translatedModuleAttr`, an attribute read of a translated module's object, and
+    `Proto.mainImportGaps`, the tests of the import of `__main__` for `__spec__`, `__getattr__` and
+    `__path__`. Only `Proto.getAttrCore` names the first, and only `Proto.importOne` the second.
+* **F4.** Only the import of `__main__` gives the program a translated module's object. Only the
+  rules of `py.importModule` and `py.importFrom` reach `Proto.importOne`, `Proto.importModule` and
+  `Proto.importFrom`. Only `Prim.modulesGet` reads the module table's entries (F2;
+  `Prim.storeAndTable` reads only its model table), and it is named only by the primitives of F2 and
+  by the field `moduleGet` of the `PyReads` instance at `PyM`. That field is
+  named only by `Proto.importOne`, which gives a translated module's object only for `__main__`, and
+  by definitions that give the program no translated module's object: `Modules.modelGlobal`,
+  `Modules.builtinsUnchanged`, `Modules.modelClass?` and `Modules.checkStrAnnotation` read modules
+  that a piece made, `Modules.globalIsModule` and `Proto.translatedModuleAttr` test a module's
+  identity, `Modules.moduleLoaded` tests that the table has a module, `Prim.modelTable` reads only
+  the run's model table, and `Proto.submoduleOf` gives only a made module and stops with a gap on
+  any other module. The inlining stage and the comprehension-effects check refuse a script that
+  names its own module in an import, and the run's start refuses an adapters' module that names it
+  or holds a code pointer to a function outside its own module (`adaptersNameProgram?`). So a
+  program that both checks accept, in a run that the start accepts, never reaches the reads of F3's
+  third case.
+* All four rest on no rule saving the whole world and putting it back: only the core's own tree
   functions write the whole world, and only the world's own instances give a part of it.
 
 Each check walks every definition that an operation of the table reaches, outside the trusted
@@ -114,6 +134,39 @@ def DictIdRead.ops : List (Sem ε E Unit) := [dictIdRead (σ := σ)]
 /-- The rule of `py.loadGlobal` run by another rule, with a name that it chooses. -/
 def ruleCall (err : Target E [Value]) : Sem ε E Unit := Rules.loadGlobal (σ := σ) "m" "g" err *> pure ()
 def RuleCall.ops (err : Target E [Value]) : List (Sem ε E Unit) := [ruleCall (σ := σ) err]
+
+/-- The script's module object taken out of the module table by another rule. -/
+def tableObject : Sem ε E Unit :=
+  runTotalFree "x" #[] (do
+    let ms ← Prim.modulesGet (σ := σ)
+    pure ((ms.map["__main__"]?).map fun e => Value.obj e.obj)) *> pure ()
+def TableObject.ops : List (Sem ε E Unit) := [tableObject (σ := σ)]
+
+/-- The script's module object taken by another rule, through the class field. -/
+def fieldObject : Sem ε E Unit :=
+  runTotalFree "x" #[] (PyReads.moduleGet "__main__" : PyM σ .reads true (Option Value)) *> pure ()
+def FieldObject.ops : List (Sem ε E Unit) := [fieldObject (σ := σ)]
+
+/-- The import of the script's module, run by another rule. -/
+def importCall : Sem ε E Unit :=
+  runTotalFree "x" #[] (Proto.importOne (m := PyM σ .calls true) "__main__" true false) *> pure ()
+def ImportCall.ops : List (Sem ε E Unit) := [importCall (σ := σ)]
+
+/-- The rule of `py.importModule` run by another rule. -/
+def importRule (err : Target E [Value]) : Sem ε E Unit :=
+  Rules.importModule (σ := σ) "__main__" err *> pure ()
+def ImportRule.ops (err : Target E [Value]) : List (Sem ε E Unit) := [importRule (σ := σ) err]
+
+/-- The attribute read of a translated module, on a value that another rule chooses. -/
+def attrCall : Sem ε E Unit :=
+  runTotalFree "x" #[]
+    (Proto.translatedModuleAttr (m := PyM σ .reads true) Value.none "__main__" "g") *> pure ()
+def AttrCall.ops : List (Sem ε E Unit) := [attrCall (σ := σ)]
+
+/-- The import tests of `__main__`, run by another rule. -/
+def gapsCall : Sem ε E Unit :=
+  runTotalFree "x" #[] (Proto.mainImportGaps (m := PyM σ .reads true) "__main__" true)
+def GapsCall.ops : List (Sem ε E Unit) := [gapsCall (σ := σ)]
 
 /-- A module's entry removed from the table, so that the next `py.moduleDict` makes a new dict. -/
 def tableErase : Sem ε E Unit := modifyThe (Modules σ) fun m => { m with map := m.map.erase "m" }
@@ -220,8 +273,41 @@ macro "#check_global_reads " t:ident : command => `(command|
   #py_part_writers $t (lang := PyLang)
     (forbidden := [Prim.moduleGlobal, Prim.moduleDictId?, PyReads.globalGet])
     (trusted := [Proto.loadGlobal, Modules.sourceGlobal, Modules.globalsName, Modules.globalIsModule,
-      Rules.moduleName, Prim.notImplementedGlobal])
+      Rules.moduleName, Prim.notImplementedGlobal, Proto.translatedModuleAttr, Proto.mainImportGaps])
     (allowed := [instPyReadsPyMValueOfAtLeastReads]))
+
+/-- F4: the module table's entries, and so a module's object, are taken out of the table only by
+the primitives of F2 and the field `moduleGet` of the `PyReads` instance at `PyM`, which only these
+definitions name. The instance may name `Prim.modulesGet` in that field, and the walk still checks
+its other fields. -/
+macro "#check_module_objects " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Prim.modulesGet, PyReads.moduleGet])
+    (trusted := [Prim.moduleAdd, Prim.moduleAddEntry, Prim.moduleDict, Prim.moduleDictId?,
+      Proto.importOne, Modules.modelGlobal, Modules.builtinsUnchanged, Modules.modelClass?,
+      Modules.checkStrAnnotation, Modules.globalIsModule, Proto.translatedModuleAttr,
+      Modules.moduleLoaded, Prim.modelTable, Proto.submoduleOf])
+    (allowed := [instPyReadsPyMValueOfAtLeastReads]))
+
+/-- F4: the imports are reached only through the rules of `py.importModule` and `py.importFrom`. -/
+macro "#check_imports " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Proto.importOne, Proto.importModule, Proto.importFrom, Rules.importModule,
+      Rules.importFrom])
+    (trusted := [PySem.impl.py.importModule, PySem.impl.py.importFrom]))
+
+/-- F3 and F4: only `Proto.getAttrCore` names `Proto.translatedModuleAttr`. The other checks still
+walk `Proto.getAttrCore`. -/
+macro "#check_attr_reader " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Proto.translatedModuleAttr])
+    (trusted := [Proto.getAttrCore]))
+
+/-- F3 and F4: only `Proto.importOne` names `Proto.mainImportGaps`. -/
+macro "#check_import_tests " t:ident : command => `(command|
+  #py_part_writers $t (lang := PyLang)
+    (forbidden := [Proto.mainImportGaps])
+    (trusted := [Proto.importOne]))
 
 /-- F3: the load of a global is reached only through the rule of `py.loadGlobal`. -/
 macro "#check_global_loads " t:ident : command => `(command|
@@ -297,6 +383,10 @@ macro "#check_part_instances " t:ident : command => `(command|
 #check_module_dicts PySem
 #check_global_reads PySem
 #check_global_loads PySem
+#check_module_objects PySem
+#check_imports PySem
+#check_attr_reader PySem
+#check_import_tests PySem
 #check_world_writes PySem
 #check_part_instances PySem
 
@@ -417,3 +507,39 @@ error: #py_part_writers: RuleCall.ops reaches ruleCall (_private.StrataPythonTes
 -/
 #guard_msgs in
 #check_global_loads RuleCall
+
+/--
+error: #py_part_writers: TableObject.ops reaches tableObject (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.TableObject.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.tableObject), which names Prim.modulesGet outside the trusted primitives
+-/
+#guard_msgs in
+#check_module_objects TableObject
+
+/--
+error: #py_part_writers: FieldObject.ops reaches fieldObject (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.FieldObject.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.fieldObject), which names PyReads.moduleGet outside the trusted primitives
+-/
+#guard_msgs in
+#check_module_objects FieldObject
+
+/--
+error: #py_part_writers: ImportCall.ops reaches importCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.ImportCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.importCall), which names Proto.importOne outside the trusted primitives
+-/
+#guard_msgs in
+#check_imports ImportCall
+
+/--
+error: #py_part_writers: ImportRule.ops reaches importRule (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.ImportRule.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.importRule), which names Rules.importModule outside the trusted primitives
+-/
+#guard_msgs in
+#check_imports ImportRule
+
+/--
+error: #py_part_writers: AttrCall.ops reaches attrCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.AttrCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.attrCall), which names Proto.translatedModuleAttr outside the trusted primitives
+-/
+#guard_msgs in
+#check_attr_reader AttrCall
+
+/--
+error: #py_part_writers: GapsCall.ops reaches gapsCall (_private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.GapsCall.ops → _private.StrataPythonTest.Dyn.Sem.InlineFactsTest.0.StrataPython.Dyn.Sem.InlineFactsTest.gapsCall), which names Proto.mainImportGaps outside the trusted primitives
+-/
+#guard_msgs in
+#check_import_tests GapsCall

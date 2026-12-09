@@ -1,0 +1,10 @@
+module top
+  RuntimeError: global implicit (referenced)
+  __getattr__: local (assigned)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  x: local (assigned, imported, referenced)
+  function __getattr__
+    RuntimeError: global implicit (referenced)
+    name: local (parameter, referenced)
+qualnames: __getattr__

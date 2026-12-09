@@ -1,0 +1,14 @@
+module
+  import y: member x of __main__
+  Spec: local (assigned, referenced)
+  __spec__: local (assigned)
+  x: local (assigned)
+  y: local (imported, referenced)
+  print: global implicit (referenced)
+  class Spec
+    _initializing: local (assigned)
+    property: global implicit (referenced)
+    function Spec._initializing
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)

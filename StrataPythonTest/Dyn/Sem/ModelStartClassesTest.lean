@@ -241,9 +241,9 @@ def startLine (text : String) (rm : RunModels := models) : IO String := do
   let main : Name := .str (.str .base "m") "main"
   match ← Module.read Py.env text "t.dyn" with
   | .error e => return s!"read: {e}"
-  | .ok m => match prepare PySem.model m main with
+  | .ok m => match hp : prepare PySem.model m main with
     | .error f => return s!"fault: {repr f}"
-    | .ok ⟨_, hw, _⟩ => return match startRun hw rm main 1000 with
+    | .ok ⟨_, hw, _⟩ => return match startRun m (link_of_prepare hp) hw rm main 1000 with
       | .error line => line
       | .ok _ => "started"
 
@@ -897,10 +897,10 @@ def runMethod (f : String) (dict : Array (DictEntry × Value) := #[]) : IO Strin
   | .error e => return s!"read: {e}"
   | .ok m =>
     let entry : Name := .str (.str .base "m") f
-    match prepare PySem.model m entry with
+    match hp : prepare PySem.model m entry with
     | .error e => return s!"fault: {repr e}"
     | .ok ⟨_, hw, i⟩ =>
-      match startRun hw methodModels entry 1000 with
+      match startRun m (link_of_prepare hp) hw methodModels entry 1000 with
       | .error line => return line
       | .ok snap =>
         let (w, args) := methodArgs dict snap.world

@@ -1,0 +1,10 @@
+--- stdout 19
+getattr __path__
+1
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+x = 1

@@ -1,0 +1,8 @@
+module
+  helper: local (assigned)
+  main: local (assigned, referenced)
+  print: global implicit (referenced)
+  function helper
+  function main
+    g: local (assigned, referenced)
+    helper: global implicit (referenced)

@@ -1,0 +1,21 @@
+module
+  import sys: module sys
+  sys: local (imported, referenced)
+  __getattr__: local (assigned)
+  K: local (assigned, referenced)
+  str: global implicit (referenced)
+  e: local (assigned, referenced)
+  ImportError: global implicit (referenced)
+  print: global implicit (referenced)
+  function __getattr__
+    params: name
+    name: local (parameter)
+  class K
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    __eq__: local (assigned)
+    function K.__eq__
+      params: self, other
+      self: local (parameter)
+      other: local (parameter)
+      ValueError: global implicit (referenced)

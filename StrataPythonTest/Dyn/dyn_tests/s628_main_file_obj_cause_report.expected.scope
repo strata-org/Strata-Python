@@ -1,0 +1,12 @@
+module
+  import __main__: module __main__
+  __main__: local (imported, referenced)
+  R: local (assigned, referenced)
+  __file__: local (assigned)
+  ValueError: global implicit (referenced)
+  class R
+    __repr__: local (assigned)
+    function R.__repr__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)

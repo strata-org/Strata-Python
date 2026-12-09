@@ -35,10 +35,17 @@ PySpec model with `py.getItem` or `py.getOptionalItem` on the dict; a plain name
 - no ghost's region holds a `py.moduleDict`.
 
 The semantics changes m's dict only through such a `py.setItem` or `py.delItem` once the module
-exists, and no other instruction hands the program the dict or m's object (`docs/PythonToDyn.md` §5.2). So, in a module that passes, these sites are all the
-writes, deletes and dict reads of each global, and each key is an exact str, whose comparison runs
-no Python code. Inline (`Inline.lean`) and the comprehension-effects check (`CompEffects.lean`)
-read their conditions on globals from them.
+exists, and no other instruction hands the program the dict. When m is `__main__`,
+`import __main__` hands the program m's object, but a read of the object's `__dict__`, and a write
+or a deletion of its attributes, stop with a gap (`docs/PythonToDyn.md` §5.2). An attribute read on
+the object, as in `from __main__ import x`, reads one entry and writes nothing, as `py.loadGlobal`
+does, and this file doesn't collect it either. The inlining stage (`Inline.lean`) and the
+comprehension-effects check (`CompEffects.lean`) refuse a script that names its own module in an
+import. So, in a module that passes, these sites are all the writes and deletes of each global, and
+each key is an exact str, whose comparison runs no Python code. Every other read of m's dict writes
+nothing: `py.loadGlobal`, an attribute read on m's object, and the reads that some rules make,
+such as of `__name__` (§5.2). The two passes read their conditions on globals from these
+sites.
 
 The check visits each instruction of the module at most twice and does one hash lookup per operand,
 so it takes time linear in the size of the module.

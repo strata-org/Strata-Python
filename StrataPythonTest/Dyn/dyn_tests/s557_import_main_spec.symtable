@@ -1,0 +1,16 @@
+module top
+  Spec: local (assigned, referenced)
+  __main__: local (imported)
+  __spec__: local (assigned)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  class Spec
+    _initializing: local (assigned)
+    property: global implicit (referenced)
+    function _initializing
+      print: global implicit (referenced)
+      self: local (parameter)
+  function f
+    f: global implicit (referenced)
+    m: local (imported, referenced)
+qualnames: Spec, Spec._initializing, f

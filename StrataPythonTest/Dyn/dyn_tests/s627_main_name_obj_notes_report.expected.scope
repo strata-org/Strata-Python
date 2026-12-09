@@ -1,0 +1,13 @@
+module
+  import __main__: module __main__
+  X: local (assigned, referenced)
+  __main__: local (imported, referenced)
+  __name__: local (assigned)
+  e: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  class X
+    __repr__: local (assigned)
+    function X.__repr__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)

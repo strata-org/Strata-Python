@@ -38,7 +38,7 @@ variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
 
 @[dyn_sem Py.importModule] def importModule (module : String) (err : Target E [Value]) :
     Sem ε E Value :=
-  runRuleFree err #[] (Proto.importModule (m := PyM σ .calls true) module)
+  runRuleFree err #[] (Proto.importModule (m := PyM σ .calls true) module false)
 
 @[dyn_sem Py.importFrom] def importFrom (module name : String) (err : Target E [Value]) :
     Sem ε E Value :=

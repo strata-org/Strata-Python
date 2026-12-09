@@ -2008,6 +2008,50 @@ raised ValueError
 #guard_msgs in
 #eval runLineBreak "      %exc.0 : py.Value = py.toException(%call.2) ^err.0()"
 
+/-- The trace of a body that stores the global `key` (an IR value, `%k.0`) and then raises a
+`NameError`. -/
+def nameErrorAfterStore (key : String) : IO Unit := do
+  match ← Module.read Py.env s!"module m \{
+  func @m.body() -> base.Except(py.Value, py.Value) \{
+    entry.0():
+      %d.0 : py.Value = py.moduleDict(\"m\")
+      {key}
+      %i.0 : py.Value = py.intLit(2)
+      %s.0 : base.Unit = py.setItem(%d.0, %k.0, %i.0) ^err.0()
+      %u.0 : py.Value = py.undef(\"x\")
+      %v.0 : py.Value = py.requireDefined(%u.0, \"x\", \"NameError\", \"no x\") ^err.0()
+      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
+      ret(%r.0)
+    err.0(%e.0 : py.Value):
+      %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
+      ret(%r.1)
+  }
+}" "t.dyn" with
+  | .error e => IO.println s!"read: {e}"
+  | .ok m => IO.print (runModuleThen m (.str (.str .base "m") "body") "m" [])
+
+-- A module's dict that has held a key that is not an exact `str` may hold `__getattr__`, which
+-- CPython's traceback printer may call for the suggestion of an uncaught `NameError`: a gap.
+/-- info: --- stdout 0
+
+--- outcome
+raised NameError
+--- gap the traceback's suggestion for a NameError while a translated module's dict holds __getattr__ is not modelled yet
+-/
+#guard_msgs in
+#eval nameErrorAfterStore "%k.0 : py.Value = py.intLit(1)"
+
+-- With only `str` keys and no `__getattr__`, the outcome is the exception.
+/-- info: --- stdout 0
+
+--- outcome
+raised NameError: no x
+--- globals
+y = 2
+-/
+#guard_msgs in
+#eval nameErrorAfterStore "%k.0 : py.Value = py.strLit(\"y\")"
+
 -- So does a gap in the globals: a global `int` too long to print.
 /-- info: --- stdout 0
 
@@ -2129,6 +2173,18 @@ gap: the str() of an uncaught E -/
       .reset #[.builtin .ValueError, .builtin .Exception, .builtin .BaseException,
         .builtin .object]] do
     IO.println (outcomeText (excLines (mroStateStore strTail m) 100 (.obj 5)))
+
+-- With the MRO of the exception's class unknown, the report's checks answer "may", so that
+-- `reportGap?` stops with a gap; with a finished MRO (`c3` for `E`, `custom` for `S`), they are exact.
+#guard [(ClassMro.readying : ClassMro Value), .failed,
+    .reset #[.builtin .ValueError, .builtin .Exception, .builtin .BaseException,
+      .builtin .object]].all fun m =>
+  isSubBuiltin (mroStateStore strTail m) (.obj 4) .SystemExit &&
+    excMayHave (mroStateStore strTail m) (.obj 4) none "__notes__"
+#guard isSubBuiltin (mroStateStore strTail valueErrorTail) (.obj 4) .ValueError
+#guard !isSubBuiltin (mroStateStore strTail valueErrorTail) (.obj 4) .SystemExit
+#guard !excMayHave (mroStateStore strTail valueErrorTail) (.obj 4) none "__notes__"
+#guard isSubBuiltin (mroStateStore strTail valueErrorTail) (.obj 0) .str
 
 -- The model of `pyhard`: its `loop_invariant` and `OLD` are marker values. Each import gives the
 -- same `OLD`, and the module's attribute is the value that `from pyhard import` reads.

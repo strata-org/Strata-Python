@@ -1,0 +1,11 @@
+--- stdout 11
+X.__repr__
+
+--- outcome
+raised E: 0
+--- globals
+E = <class 'E'>
+X = <class 'X'>
+__doc__ = None
+__name__ = <X object>
+--- teardown after 0

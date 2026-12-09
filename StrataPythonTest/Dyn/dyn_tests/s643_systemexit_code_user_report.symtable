@@ -1,0 +1,10 @@
+module top
+  SystemExit: global implicit (referenced)
+  X: local (assigned, referenced)
+  e: local (assigned, referenced)
+  class X
+    __str__: local (assigned)
+    function __str__
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: X, X.__str__

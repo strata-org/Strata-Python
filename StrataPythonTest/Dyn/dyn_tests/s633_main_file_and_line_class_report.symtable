@@ -1,0 +1,17 @@
+module top
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  __dir__: local (assigned)
+  __main__: local (imported)
+  function __dir__
+    print: global implicit (referenced)
+  class E
+    AttributeError: global implicit (referenced)
+    __main__: global implicit (referenced)
+    filename: local (assigned)
+    lineno: local (assigned)
+    msg: local (assigned)
+    offset: local (assigned)
+    print_file_and_line: local (assigned)
+    text: local (assigned)
+qualnames: E, __dir__

@@ -1,0 +1,15 @@
+module top
+  D: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  __dir__: local (assigned)
+  dict: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  function __dir__
+  class D
+    __iter__: local (assigned)
+    function __iter__
+      dict: global implicit (referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+qualnames: D, D.__iter__, __dir__

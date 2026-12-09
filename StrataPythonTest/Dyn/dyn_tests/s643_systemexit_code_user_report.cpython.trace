@@ -1,0 +1,11 @@
+--- stdout 10
+X.__str__
+
+--- outcome
+raised SystemExit: 
+--- globals
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+e = <SystemExit object>
+--- teardown after 0

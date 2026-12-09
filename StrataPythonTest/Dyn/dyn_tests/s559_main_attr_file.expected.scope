@@ -1,0 +1,4 @@
+module
+  import __main__: module __main__
+  __main__: local (imported, referenced)
+  print: global implicit (referenced)

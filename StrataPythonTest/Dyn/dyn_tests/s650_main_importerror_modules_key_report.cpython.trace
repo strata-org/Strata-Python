@@ -1,0 +1,12 @@
+--- stdout 7
+before
+
+--- outcome
+raised ImportError: no bar
+--- globals
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+e = <ImportError object>
+sys = <module object>
+--- teardown after 7
