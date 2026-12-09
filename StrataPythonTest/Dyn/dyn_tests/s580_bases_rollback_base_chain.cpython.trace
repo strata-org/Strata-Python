@@ -1,0 +1,18 @@
+--- stdout 114
+ValueError no
+during the write: True False
+KeyError 'x'
+['X', 'A', 'object'] ['A']
+after the rollback: False True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+X = <class 'X'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'
+armed = [False]
+keep = [<class 'R'>]

@@ -349,6 +349,34 @@ info: fault: Strata.Dyn.Exec.Fault.gap
 /-- info: StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool true] -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.resetReads(10) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.bool false, StrataPython.Dyn.Sem.Value.bool true] -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(0) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.str { s := "object", ascii := true, ascii_eq := _ } -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(1) ^err.0()"
+/--
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.str { s := "A", ascii := true, ascii_eq := _ },
+    StrataPython.Dyn.Sem.Value.str { s := "object", ascii := true, ascii_eq := _ }]
+-/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(2) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool false] -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(3) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.str { s := "B", ascii := true, ascii_eq := _ } -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(4) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.str { s := "compatible", ascii := true, ascii_eq := _ } -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(5) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.str { s := "B", ascii := true, ascii_eq := _ } -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(6) ^err.0()"
+/-- info: StrataPython.Dyn.Sem.Value.bool true -/
+#guard_msgs in
+#eval run "      %v.0 : py.Value = pt.baseReads(7) ^err.0()"
 /-- info: fault: Strata.Dyn.Exec.Fault.gap "model invariant: object 2 is not a class" -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.basesPrims(8) ^err.0()"

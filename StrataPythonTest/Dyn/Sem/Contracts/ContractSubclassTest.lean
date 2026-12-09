@@ -44,7 +44,7 @@ public def subclassOf (name : String) (base : Builtin) : PyM σ .writes false Va
   PyPure.allocObj (.builtin .type) (.cls
     { name, qualname := name, «module» := "m", bases := #[.builtin base],
       mro := .c3 #[.builtin base, .builtin .object], ns := ← PyPure.allocDict,
-      solidBase := .builtin base.info.solidBase })
+      base := .builtin base, solidBase := .builtin base.info.solidBase })
 
 /-- A `bool`. -/
 public def bv (b : Bool) : Value := .bool b

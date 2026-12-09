@@ -340,8 +340,9 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     | none => pure ""
   let weakrefs ← weakrefsOf bases slotsV.isSome
   let cls ← PyPure.allocObj mcls <| .cls
-    { name, qualname, «module» := modName, bases, mro := if own?.isSome then .readying else .c3 tail,
-      ns, solidBase := solid, instanceDict, slots, weakrefs }
+    { name, qualname, «module» := modName, bases, base := best,
+      mro := if own?.isSome then .readying else .c3 tail, ns, solidBase := solid, instanceDict,
+      slots, weakrefs }
   -- CPython's `type_new_set_classcell` runs here, before `mro()`; the model fills the `__class__`
   -- cell after `__build_class__` returns.
   -- The class's own `mro()`, which leaves the class failed when it raises.

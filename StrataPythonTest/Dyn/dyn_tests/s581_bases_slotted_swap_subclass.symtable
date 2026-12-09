@@ -1,0 +1,20 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  K: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  Z: local (assigned)
+  e: local (assigned, referenced)
+  isinstance: global implicit (referenced)
+  k: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __slots__: local (assigned)
+  class B
+    __slots__: local (assigned)
+  class C
+    __slots__: local (assigned)
+  class K
+  class Z
+qualnames: A, B, C, K, Z

@@ -80,14 +80,14 @@ def mroRaw? [PyReads m V] (c : V) : m (Option (Array V)) := do
   | .readying | .failed => pure none
 
 /-- CPython's `type_is_subtype_base_chain(a, c)` for a class object `c`: whether `c` is `a` or a
-class of `a`'s chain of `tp_base`s, each the `bestBase` of the bases of the one before. The chain
+class of `a`'s chain of stored `tp_base`s (`ClassObj.base`). The chain
 ends at the first built-in type, which `c` is not. -/
 def baseChainHas [PyReads m V] (c : V) : Nat → V → m Bool
   | 0, _ => PyPure.gap "a chain of bases longer than the model follows"
   | n + 1, a => do
     if ← isOp a c then return true
     let some cd ← classData? a | return false
-    baseChainHas c n (← bestBase cd.bases)
+    baseChainHas c n cd.base
 
 /-- The MRO of the new base `b`, the base first; a gap while its `mro()` hasn't returned, and after
 it raised. -/
@@ -139,7 +139,7 @@ def layoutRoot [PyReads m V] : Nat → V → m V
   | 0, _ => PyPure.gap "a chain of bases longer than the model follows"
   | n + 1, t => do
     let some cd ← classData? t | return t
-    let p ← bestBase cd.bases
+    let p := cd.base
     if (← classData? p).isNone || !cd.slots.isEmpty then return t
     if (← layoutFlags t) != (← layoutFlags p) then return t
     layoutRoot n p
@@ -164,7 +164,7 @@ def checkLayoutCompatible [PyReads m V] (oldBase newBase : V) : m Unit := do
     let some nbd ← classData? nb | PyPure.modelInvariant "a layout root that is not a class object"
     let some obd ← classData? ob | PyPure.modelInvariant "a layout root that is not a class object"
     -- `same_slots_added`, after the two `tp_base`s.
-    if !(← isOp (← bestBase nbd.bases) (← bestBase obd.bases)) || nbd.slots != obd.slots then
+    if !(← isOp nbd.base obd.base) || nbd.slots != obd.slots then
       differs
   -- `Py_TPFLAGS_PREHEADER`: an instance dict and weak references that CPython keeps before the
   -- object.
@@ -287,7 +287,7 @@ def typeSetBases [PyWrites m V] (self args _kwargs : V) : m V := do
     for b in bases do
       if !(← isOp b newBase) && (← instanceDictOf b) then
         PyPure.gap "a __bases__ write that brings an instance dict from a base other than the best base is not modelled yet"
-  checkLayoutCompatible (← bestBase cd.bases) newBase
+  checkLayoutCompatible cd.base newBase
   -- The classes with slots of their own after the class must stay the same. The new MRO holds the
   -- classes of C3's order (a metaclass's own `mro()` may order them otherwise), so the same classes
   -- in the same order are enough. When C3 has no order, the new MRO raises or gaps below.
@@ -313,7 +313,7 @@ def typeSetBases [PyWrites m V] (self args _kwargs : V) : m V := do
     for k in mro do
       if (← classData? k).isSome then based := based.push k
   for k in based do PyWrites.classCountNewBase k true
-  PyWrites.classSetBases self bases
+  PyWrites.classSetBases self bases newBase
   PyWrites.classMarkWrite self (some self)
   -- `mro_invoke` looks the metaclass's `mro` up once, after the new bases are set; an `mro()` that
   -- deletes itself before it raises still ran.
@@ -334,7 +334,7 @@ def typeSetBases [PyWrites m V] (self args _kwargs : V) : m V := do
   -- CPython's `undo` doesn't clear the class's tag, so the cache cuts stay when the metaclass's own
   -- `mro()` ran. Without it, no Python code ran (`c3HooksGap`).
   let newMro ← tryCatch (newMroOf self mcls own c3) fun x => do
-    PyWrites.classSetBases self cd.bases
+    PyWrites.classSetBases self cd.bases cd.base
     release own.isSome
     throw x
   -- From here to `release`, nothing raises a Python exception, as in `type_set_bases` after

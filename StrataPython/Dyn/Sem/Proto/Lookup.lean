@@ -675,16 +675,16 @@ def bestBase [PyReads m V] (bases : Array V) : m V := do
 
 /-- Whether the model can tell that `type.__new__` put no `name` descriptor, `__dict__` or
 `__weakref__`, into the namespace of the class object `c`.  It puts a `__dict__` only when `c`'s
-instances have a `__dict__` and the instances of `c`'s best base have none (CPython's `add_dict`),
-and a `__bases__` write keeps both facts, since its layout check refuses a new best base whose
-instances differ from the old best base's in having a `__dict__`.  A subclass of `type` gets no
-`__weakref__`, since `type`'s instances already take weak references; its solid base is `type`,
-because such a class can't have slots of its own. -/
+instances have a `__dict__` and the instances of `c`'s `tp_base` (`ClassObj.base`) have none
+(CPython's `add_dict`), and a `__bases__` write keeps both facts, since its layout check refuses a
+new `tp_base` whose instances differ from the old one's in having a `__dict__`.  A subclass of
+`type` gets no `__weakref__`, since `type`'s instances already take weak references; its solid base
+is `type`, because such a class can't have slots of its own. -/
 def noImplicitDescr [PyReads m V] (name : String) (c : V) : m Bool := do
   if name == "__dict__" then
     let some cd ← classData? c | return false
     if !cd.instanceDict then return true
-    let b ← bestBase cd.bases
+    let b := cd.base
     match ← classData? b with
     | some bd => return bd.instanceDict
     | none => match ← PyPure.immView b with
@@ -725,8 +725,8 @@ def tpNewFuel : Nat := 1000
 
 /-- **`PyType_IsSubtype(a, b)`** for the classes `a` and `b`. For a class with an MRO, whether `b`
 is in it (`isSubclass`). For a class whose `mro()` hasn't returned, or raised, CPython's
-`type_is_subtype_base_chain`: whether `b` is on `a`'s chain of `tp_base`s, compared by identity,
-which reads no MRO; a class's `tp_base` is `bestBase` of its bases, as `type_new` sets it. From the
+`type_is_subtype_base_chain`: whether `b` is on `a`'s chain of stored `tp_base`s
+(`ClassObj.base`), compared by identity, which reads no MRO. From the
 first class on the chain that has an MRO, the walk takes at most as many steps as that MRO holds,
 since outside a write to `__bases__` the rest of the chain lies in it. During such a write, a class's
 MRO can be shorter than its new chain; the walk then goes on along the chain, as CPython's walk does.
@@ -760,15 +760,16 @@ where
       | none => chain n next
   /-- The `tp_base` of the class `c`; `none` for `object`. -/
   baseOf (c : V) : m (Option V) := do
-    let bases ← match ← PyPure.immView c with
-      | some (.builtin t) => pure (t.info.bases.map fun x => PyPure.imm (m := m) (.builtin x))
-      | some _ => PyPure.gap "a base that is not a class"
-      | none => match ← classData? c with
-        | some cd => pure cd.bases
-        | none => PyPure.gap "a base that is not a class"
-    -- `object` ends the chain.
-    if bases.isEmpty then return none
-    return some (← bestBase bases)
+    match ← PyPure.immView c with
+    | some (.builtin t) =>
+      let bases := t.info.bases.map fun x => PyPure.imm (m := m) (.builtin x)
+      -- `object` ends the chain.
+      if bases.isEmpty then return none
+      return some (← bestBase bases)
+    | some _ => PyPure.gap "a base that is not a class"
+    | none => match ← classData? c with
+      | some cd => return some cd.base
+      | none => PyPure.gap "a base that is not a class"
   /-- The size of the MRO of the class `c`, with `c` itself; `none` while it has none. -/
   mroSize? (c : V) : m (Option Nat) := do
     match ← PyPure.immView c with
@@ -793,13 +794,13 @@ def tpNewOf [PyReads m V] : Nat → V → m (TpNew V)
       PyPure.gap "an instance creation of a class during a write to its __bases__ is not modelled yet"
     -- A class with one base, a C3 MRO and no `__new__` of its own has its base's MRO after
     -- itself and its base as `tp_base`, so it has its base's `tp_new`.
-    if let #[b] := cd.bases then
+    if cd.bases.size == 1 then
       match cd.mro with
-      | .c3 _ => if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOf n b
+      | .c3 _ => if (← dictFindStr cd.ns "__new__").isNone then return ← tpNewOf n cd.base
       | .custom _ | .readying | .failed | .reset _ => pure ()
     if let some f ← lookupType c "__new__" then
       if !((← PyPure.immView f) matches some (.bound _ _ "__new__" _)) then return .slot c
-    tpNewOf n (← bestBase cd.bases)
+    tpNewOf n cd.base
 
 /-- `tp_new_wrapper`'s `staticbase` of the class `c`: the first class of its chain of `tp_base`s
 whose `tp_new` is not `slot_tp_new`, with the built-in type whose `tp_new` that class has; it
@@ -811,7 +812,7 @@ def staticBaseOf [PyReads m V] : Nat → V → m (V × Builtin)
     | .builtin b => pure (c, b)
     | .slot d =>
       let some cd ← classData? d | PyPure.gap "a base that is not a class"
-      staticBaseOf n (← bestBase cd.bases)
+      staticBaseOf n cd.base
 
 /-- A metaclass's own `__call__` for a call of the class `cls`, other than `type`'s: `type_call`
 runs only when there is none. -/

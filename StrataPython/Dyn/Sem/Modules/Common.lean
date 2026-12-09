@@ -397,14 +397,14 @@ def modelClassWith [PyWrites m V] [PyNew m V] (spec : ClassSpec) (mcls : V) (bas
   let key := modelClassModule spec.module spec.qualname
   let ns ← PyPure.allocDict
   let tail ← c3Tail bases
+  if bases.isEmpty then PyPure.modelInvariant s!"the model's class {spec.qualname} without a base"
+  let base ← bestBase bases
   -- A class with slots of its own and a C type are their own solid base: each C type that a piece
   -- makes has fields of its own in CPython.
   let solid ← if !spec.slots.isEmpty || spec.cType then pure (PyPure.imm (m := m) .none)
-    else match bases[0]? with
-      | some b => solidBaseOf b
-      | none => PyPure.modelInvariant s!"the model's class {spec.qualname} without a base"
+    else solidBaseOf base
   let c ← PyPure.allocObj mcls <| .cls
-    { name := spec.name, qualname := spec.qualname, «module» := spec.module, bases,
+    { name := spec.name, qualname := spec.qualname, «module» := spec.module, bases, base,
       mro := .c3 tail, ns, solidBase := solid, instanceDict := spec.instanceDict,
       slots := spec.slots, immutable := spec.immutable, gapped := spec.gapped,
       writesGap := spec.writesGap, instanceWritesGap := spec.instanceWritesGap,

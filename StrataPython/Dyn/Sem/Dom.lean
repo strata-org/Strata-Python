@@ -80,6 +80,8 @@ structure ClassData (V : Type) where
   qualname : String
   module : String
   bases : Array V
+  /-- Its `tp_base` (`Store.lean`'s `ClassObj.base`). -/
+  base : V
   /-- Its method resolution order after the class itself, with how it was made. -/
   mro : ClassMro V
   /-- Its namespace: a dict, which no rule hands to Python code. -/
@@ -793,8 +795,8 @@ class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V whe
   classNoteNumDelete : V → String → m Unit
   /-- Move the class `c`'s links from the classes of `old` to those of `new`. -/
   classRelink : V → Array V → Array V → m Unit
-  /-- Set the bases of the class `c`. -/
-  classSetBases : V → Array V → m Unit
+  /-- Set the bases of the class `c`, and its `tp_base`. -/
+  classSetBases : V → Array V → V → m Unit
   /-- Set the class of the running write to `__bases__` that holds the class `c`, or clear it
   (`none`). -/
   classMarkWrite : V → Option V → m Unit

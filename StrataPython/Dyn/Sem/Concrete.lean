@@ -1763,7 +1763,7 @@ def newPayload : NewObj Value → Option PayloadData
   | .cls c => match c.ns with
     | .obj n => some <| .cls
         { name := c.name, qualname := c.qualname, «module» := c.module, bases := c.bases,
-          mro := c.mro, ns := n, solidBase := c.solidBase,
+          base := c.base, mro := c.mro, ns := n, solidBase := c.solidBase,
           instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
           gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
           tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
@@ -1793,7 +1793,7 @@ def allocObj (cls : Value) (o : NewObj Value) : PyM σ .pure true Value :=
 /-- The class `c` of an object, as generic code sees it. -/
 def classDataOf (c : ClassObj) : ClassData Value :=
   { name := c.name, qualname := c.qualname, «module» := c.module, bases := c.bases,
-    mro := c.mro, ns := .obj c.ns, solidBase := c.solidBase,
+    base := c.base, mro := c.mro, ns := .obj c.ns, solidBase := c.solidBase,
     instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
     gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
     tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
@@ -1994,10 +1994,10 @@ def classModify (c : Value) (f : ObjPayload σ → ObjPayload σ) (hf : KeepsClo
     PyM σ .writes true Unit :=
   classModifyChecked c (fun _ _ => none) f hf ht hcode
 
-/-- Set the bases of the class `c` to `bases`. -/
-def classSetBases (c : Value) (bases : Array Value) : PyM σ .writes true Unit :=
+/-- Set the bases of the class `c` to `bases`, and its `tp_base` to `base`. -/
+def classSetBases (c : Value) (bases : Array Value) (base : Value) : PyM σ .writes true Unit :=
   classModify c (fun
-    | .cls k => .cls { k with bases }
+    | .cls k => .cls { k with bases, base }
     | p => p) (by keeps_closures)
 
 /-- Set the class of the running write to `__bases__` that holds the class `c` to `w`, or clear it
@@ -2584,7 +2584,7 @@ calls it knows (`PyCalls.typePlan?`), which meets its law by `hplan`. -/
   classSetName c n q := (Prim.classSetName c n q).relax
   classNoteNumDelete c name := (Prim.classNoteNumDelete c name).relax
   classRelink c o n := (Prim.classRelink c o n).relax
-  classSetBases c b := (Prim.classSetBases c b).relax
+  classSetBases c b p := (Prim.classSetBases c b p).relax
   classMarkWrite c w := (Prim.classMarkWrite c w).relax
   classCountNewBase c up := (Prim.classCountNewBase c up).relax
   classCountReadying c up := (Prim.classCountReadying c up).relax

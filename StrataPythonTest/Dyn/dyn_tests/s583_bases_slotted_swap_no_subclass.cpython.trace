@@ -1,0 +1,11 @@
+--- stdout 57
+TypeError: multiple bases have instance lay-out conflict
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'

@@ -107,6 +107,10 @@ structure ClassObj where
   qualname : String
   module : String
   bases : Array Value
+  /-- Its `tp_base`: the base of `bases` whose layout its instances extend, as `type.__new__`
+  chose it with `best_base`, or as a write to its `__bases__` chose it (a write that raises puts
+  the old one back). -/
+  base : Value
   /-- Its method resolution order after the class itself.  It is set when the class is allocated,
   except for a class whose metaclass has its own `mro()`: that class is `readying` until
   `classSetMro` finishes it once, when the `mro()` call returns or raises.  After that, only a write
@@ -177,7 +181,7 @@ structure ClassObj where
   cacheCuts : Nat := 0
 
 instance : Inhabited ClassObj :=
-  ⟨⟨"", "", "", #[], .c3 #[], 0, .none, true, #[], false, #[], false,
+  ⟨⟨"", "", "", #[], .none, .c3 #[], 0, .none, true, #[], false, #[], false,
   false, none, false, .allowed, false, [], #[], none, 0, 0, none, 0⟩⟩
 
 /-- The code of a translated function, with its cells bound in, and the defaults that its calls

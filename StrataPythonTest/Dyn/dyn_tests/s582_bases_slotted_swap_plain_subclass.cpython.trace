@@ -1,0 +1,15 @@
+--- stdout 124
+['K', 'C', 'A', 'object']
+['K', 'C', 'B', 'A', 'object']
+TypeError: multiple bases have instance lay-out conflict
+True True
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'

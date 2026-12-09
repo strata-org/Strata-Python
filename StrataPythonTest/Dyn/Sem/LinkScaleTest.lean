@@ -34,7 +34,7 @@ open Strata.Dyn.ScaleTiming Strata.Dyn.Exec
 /-- A class with no bases and no links. -/
 def classA : ClassObj :=
   { name := "A", qualname := "A", «module» := "m", bases := #[], mro := .c3 #[], ns := 0,
-    solidBase := .builtin .object }
+    base := .builtin .object, solidBase := .builtin .object }
 
 /-- A store with one object, the class `classA`, as object 0. -/
 def oneClass : ObjStore Run := { objs := #[{ cls := .builtin .type, payload := .cls classA }] }
