@@ -239,12 +239,6 @@ def copyDict [PyWrites m V] (self x : V) : m Unit := do
     PyPure.gap "a walk of a dict whose comparisons may run user code is not modelled yet"
   for (k, v, h) in ← PyReads.dictEntries x do PyWrites.dictSet self k v (some h) (keyEq k)
 
-/-- Whether the class of `x` keeps `dict.__iter__`, the test of `dict_merge`'s fast path. -/
-def keepsDictIter [PyReads m V] (x : V) : m Bool := do
-  match ← lookupType (← PyReads.classOf x) "__iter__" with
-  | some f => return ((← PyPure.immView f) matches some (.descr .dict "__iter__" _))
-  | none => return false
-
 /-- The first step of `PyDict_Merge(self, x)` (`dict_merge`): a dict (a subclass too) that keeps
 `dict.__iter__` merged at once; else the keys protocol over the list that `x.keys()` returns, or
 over the keys gathered from its iterator (`PyMapping_Keys`), which looks `keys` up once. -/

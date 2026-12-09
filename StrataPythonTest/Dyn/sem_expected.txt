@@ -292,7 +292,7 @@ lib_gap_self_extend_iter | gap | a list subclass extended by itself through a us
 lib_gap_setdefault_collision | gap | a dict lookup after a false __eq__ depends on CPython's table layout
 lib_gap_sorted_residual | gap | a looping built-in was reached inside an operation
 lib_gap_str_buffer | gap | decoding an object with __buffer__ is not modelled yet
-lib_gap_str_subclass_format | gap | str.__format__ of an instance of a subclass of str is not modelled yet
+lib_gap_str_subclass_format | gap | a % format that is an instance of a subclass of str is not modelled yet
 lib_gap_translate_surrogate | gap | a lone surrogate is not modelled
 lib_gap_type_zip_sub | gap | a subclass of zip is not modelled
 lib_gap_udecode_buffer | gap | a UnicodeDecodeError of an object with __buffer__ is not modelled yet
@@ -883,6 +883,6 @@ tc14_overload_dispatch | gap | import of module cloudkit is not modelled yet
 tc15_arg_count | gap | import of module math is not modelled yet
 tc16_unknown_attr | gap | import of module math is not modelled yet
 tc17_transitive_dispatch | gap | import of module cloudkit is not modelled yet
-type_call_planned | agree
+type_call_planned | gap | whether str(x) runs __init__ on a result that is an instance of a subclass of str depends on CPython's call specialisation
 type_call_planned_gap | gap | a class whose __new__ comes from another built-in base than its tp_new is not modelled yet
 type_call_planned_raise | agree

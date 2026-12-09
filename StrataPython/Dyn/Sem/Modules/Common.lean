@@ -364,7 +364,7 @@ def setOnClass [PyWrites m V] (cls : V) (name : String) (v : V) : m Unit := do
   | "__module__" | "__doc__" =>
     PyWrites.dictSet cd.ns (strValue (m := m) name) v none fun _ => pure false
   | "__qualname__" =>
-    let some q ← str? v |
+    let some q ← strArg? "a class __qualname__" v |
       raiseBuiltin "TypeError" s!"can only assign string to {cd.name}.__qualname__, not '{← typeName v}'"
     PyWrites.classSetName cls cd.name q
   | _ => setAttr cls name (some v)

@@ -285,7 +285,8 @@ def codecName [PyCalls m V] (fn what : String) : Option V → m (Option String)
     return some s
 
 /-- **`str.__new__(cls, object='', encoding='utf-8', errors='strict')`**: `str(object)` without
-a codec name; with one, the decoding of a `bytes`. -/
+a codec name; with one, the decoding of a `bytes`. For a subclass constructor, copy the resulting
+string data even if the conversion already returned a subclass instance. -/
 def strNew [PyWrites m V] (_self args kwargs : V) : m V := do
   let (cls, xs) ← classAndArgs .str args
   let sig : BuiltinSig :=
@@ -311,9 +312,8 @@ def strNew [PyWrites m V] (_self args kwargs : V) : m V := do
       | .ok s => pure (strValue (m := m) s)
       | .error e => raiseCodecError e
   if ← isExact cls .str then return v
-  match ← PyPure.immView v with
-  | some (.str t) => newSubInstance cls (.str t)
-  | _ => PyPure.modelInvariant "str() gave a value that is not a str"
+  let some t ← strPart? v | PyPure.modelInvariant "str() gave a value that is not a str"
+  newSubInstance cls (.str t)
 
 /-- **`bytes.__bytes__(self)`**: an exact `bytes` itself; a subclass instance's octets as a plain
 `bytes`. -/

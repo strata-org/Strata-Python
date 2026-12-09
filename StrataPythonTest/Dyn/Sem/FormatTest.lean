@@ -586,6 +586,14 @@ def unmodelled (r : Except Failure String) : Bool :=
 -- Widths count code points.
 #guard gives (formatStr "中😀é" "x^8") "xx中😀éxxx"
 
+-- A spec that neither pads nor truncates gives the object itself (CPython 3.12:
+-- `type(format(S('abc'), '<2'))` is `S`); one that does, or an empty string, a new `str`, even
+-- when its text is the same (`type(format(S('ab '), '3.2'))` is `str`).
+#guard (formatStrObj "abc" "<2").toOption == some none
+#guard (formatStrObj "abc" ".5").toOption == some none
+#guard (formatStrObj "ab " "3.2").toOption == some (some "ab ")
+#guard (formatStrObj "" "s").toOption == some (some "")
+
 -- What a str spec can't have.
 #guard raises (formatStr "abc" "+") "ValueError" "Sign not allowed in string format specifier"
 #guard raises (formatStr "abc" " ") "ValueError" "Space not allowed in string format specifier"

@@ -754,7 +754,7 @@ false, as in CPython.
 | `{k: v, **d}` | as CPython: `py.mkDict k v …` for each run of pairs (keys and values interleaved, each key before its value), and `py.dictUpdate` for each `**d`, last one winning. The first run is the dict; a later run is built, then added by `dictUpdate` |
 | a set of more than 30 elements, not all constants, a long dict run | as CPython (`STACK_USE_GUIDELINE`): a set starts empty and adds each element as it is evaluated (`setAdd`). A dict run is cut into chunks of 17 pairs; a chunk of more than 15 pairs starts empty and adds each pair (`dictSet`), and each later chunk is added by `dictUpdate`. So an unhashable key raises before the next element is evaluated |
 | `'lit' % (a, b)` | as CPython 3.12's AST optimizer rewrites it (`optimize_format` in `Python/ast_opt.c`): when the left operand is a `str` constant, the right one a tuple display without `*`, every unit `%s`, `%r` or `%a` with a width and a precision of at most two digits, and the number of units the number of items, the f-string of the literals (`%%` as `%`) and of a field `{item!c:>W.P}` for each unit, so each item is formatted before the next one is evaluated. Otherwise the `%` stays. A left operand that CPython may fold into a `str` constant (`'%s' + '%s'`) is rejected; another constant, a `bytes` one included, keeps its `%`. The check rejects some operands that CPython doesn't fold into a `str`, such as `('a', 1)[-1]` (folded into `1`) or `'a' + 1` (not folded), so that it never misses a fold. A binary operator may give a `str` when one of its operands may. A subscript of a tuple display at a non-negative int literal in range may give a `str` when that item may, even if another item can't be folded. Any other subscript may give a `str` when the subscripted value has a `str` constant among its leaves. A move to another Python version must check this again |
-| `f"a{x}b"` | as CPython's `FORMAT_VALUE` and `BUILD_STRING`: a total `py.strConcat` over `strLit` parts and fields, or the lone part itself. A field `{x!r:spec}` evaluates `x`, then `spec` (itself an f-string, `""` if absent), then applies `py.repr` (`py.str`, `py.ascii`), then `py.fmtValue x spec`. None of these looks up a builtin: CPython ignores `builtins.repr = …` here |
+| `f"a{x}b"` | as CPython's `FORMAT_VALUE` and `BUILD_STRING`: a total `py.strConcat` over `strLit` parts and fields, or the lone part itself. The join reads the string data of any subclass result and produces an exact `str` without calling user code. A field `{x!r:spec}` evaluates `x`, then `spec` (itself an f-string, `""` if absent), then applies `py.repr` (`py.str`, `py.ascii`), then `py.fmtValue x spec`. None of these looks up a builtin: CPython ignores `builtins.repr = …` here |
 | `(x := e)` | evaluate `e`, write it to `x` (§5.1), and use the value `e`. In a comprehension, the target is the enclosing function's local, a `cell` only if a nested scope captures it (§6.8) |
 | `lambda` | §5.3, as an expression |
 | comprehensions | §6.8 |
@@ -4162,6 +4162,12 @@ is recorded as caught.
     with `__buffer__`, an attribute name that is an instance of a subclass of `str`, a key of
     `str.maketrans` that is an instance of a subclass of `int`, `issubclass()` of an object that
     has `__bases__` but is not a class, and `issubclass()` over tuples nested deeper than 100;
+  - a call `str(x)` of the program's, with one argument by position, that gives an instance of a
+    subclass of `str` whose class has an `__init__` of the program's: CPython 3.12 runs that
+    `__init__` until the call site is specialised (`CALL_NO_KW_STR_1`), and skips it after.
+    The same gap stops a call of `str` the program makes in any other form that passes one
+    argument by position and no keyword, such as `str(*t)` or `str` as a key function; a built-in's
+    own call, such as a property's getter or `type.__call__`, runs it, as `type_call` does;
   - a padding (`ljust`, `rjust`, `center`, `zfill`, `expandtabs`) or a `replace` whose result is
     longer than the model holds, where CPython may raise `MemoryError`;
   - `float()` of a hash whose number the model doesn't know, and an instance of a subclass of

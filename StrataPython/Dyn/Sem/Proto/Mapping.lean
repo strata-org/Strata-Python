@@ -53,6 +53,12 @@ def mergeItem [PyCalls m V] [PyNew m V] (dup : Bool) (merged other k : V) : m Un
   let h ← hash k
   PyNew.dictSetNew merged k v (some h) (keyEq k)
 
+/-- Whether the class of `x` keeps `dict.__iter__`, the test of `dict_merge`'s fast path. -/
+def keepsDictIter [PyReads m V] (x : V) : m Bool := do
+  match ← lookupType (← PyReads.classOf x) "__iter__" with
+  | some f => return ((← PyPure.immView f) matches some (.descr .dict "__iter__" _))
+  | none => return false
+
 /-- The entries of the dict `other` merged into `merged`, as `dict_merge`'s fast path does. -/
 def mergeDict [PyCalls m V] [PyNew m V] (dup : Bool) (merged other : V) : m Unit := do
   guardDictWalk other merged
@@ -74,9 +80,7 @@ def mergeStep [PyCalls m V] [PyNew m V] (dup : Bool) (d other : V) (st : Option 
     | none =>
       let merged ← PyReads.dictCopy d
       -- `PyDict_Check(b) && Py_TYPE(b)->tp_iter == dict_iter`.
-      let keepsIter ← match ← lookupType (← PyReads.classOf other) "__iter__" with
-        | some f => pure ((← PyPure.immView f) matches some (.descr .dict "__iter__" _))
-        | none => pure false
+      let keepsIter ← keepsDictIter other
       if (← isDictLike other) && keepsIter then
         mergeDict dup merged other
         return .done merged

@@ -296,8 +296,18 @@ def reprBody [PyCalls m V] (info : GenInfo V) (self : V) : m V := pyFrame do
     PyPure.gap "the repr of a dataclass whose class's __qualname__ is not a str is not modelled yet"
   let mut parts : Array String := #[]
   for n in info.names do
-    parts := parts.push s!"{n}={← reprTextOf (← getAttr self n)}"
+    let r ← reprOf (← getAttr self n)
+    -- The f-string formats the result of `!r`, which can have a subclass's `__format__`.
+    let s ← formatOf r (strValue (m := m) "")
+    parts := parts.push s!"{n}={← textOf s}"
   return strValue (m := m) s!"{qnText}({", ".intercalate parts.toList})"
+
+/-- An exact string can be interpolated as text. A repr result of a subclass can run its own
+`__format__` at the interpolation. -/
+def exactReprField [PyCalls m V] (v : V) : m String := do
+  let some s ← str? (← reprOf v) |
+    PyPure.gap "a dataclass format field whose repr is a str subclass is not modelled yet"
+  return s
 
 /-- The bodies of the generated methods, by native key. -/
 def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V := do
@@ -398,7 +408,7 @@ def genBody [PyWrites m V] [PyNew m V] (key : String) (fn args kwargs : V) : m V
     if hit then
       let what := if setting then "cannot assign to field" else "cannot delete field"
       let some fe := info.frozenError | PyPure.modelInvariant "a frozen method without its error"
-      PyReads.raiseNew fe #[strValue (m := m) s!"{what} {← reprTextOf nameV}"] #[]
+      PyReads.raiseNew fe #[strValue (m := m) s!"{what} {← exactReprField nameV}"] #[]
     let sup ← sourceGlobal info.module .super
     let s ← callN dispatchDepth sup (PyPure.imm (m := m) (.tuple #[info.cls, self])) (← PyPure.allocDict)
     let f ← getAttr s (if setting then "__setattr__" else "__delattr__")
@@ -565,11 +575,12 @@ def formatAnnotation [PyCalls m V] (a : V) : m String := do
     return out ++ strip run
   if (← gaParts? a).isSome then return ← strTextOf a
   if ← isType a then
-    let qn ← strOf! (← getAttr a "__qualname__")
+    let some qn ← str? (← getAttr a "__qualname__") |
+      PyPure.gap "a dataclass annotation class whose __qualname__ is not an exact str is not modelled yet"
     return match mdText with
       | some "builtins" | Option.none => qn
       | some t => s!"{t}.{qn}"
-  reprTextOf a
+  exactReprField a
 
 /-- **`str(inspect.signature(cls))` with every `' -> None'` removed**, for a class whose first own
 `__init__` along its MRO is this model's generated one, or whose MRO has only `object`'s
@@ -618,7 +629,7 @@ def docSignature [PyCalls m V] (cls : V) : m String := do
       match d with
       -- `Signature.__str__` and `Parameter.__str__`, CPython's frames below a default's `__repr__`
       -- (`gap_depth_nested_dataclass`).
-      | some v => return s!"{n}: {ann} = {← PyReads.withPyDepth 2 (reprTextOf v)}"
+      | some v => return s!"{n}: {ann} = {← PyReads.withPyDepth 2 (exactReprField v)}"
       | Option.none => return s!"{n}: {ann}"
     let mut parts : Array String := #[]
     let nreq := info.stdParams.size - dfl.size

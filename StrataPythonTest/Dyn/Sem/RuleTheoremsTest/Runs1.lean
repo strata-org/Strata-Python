@@ -333,7 +333,7 @@ def subclassModule (k : Nat) (j e : Nat := 0) : String := s!"module m \{
 #guard_msgs in
 #eval runText (subclassModule 2) true
 
-/-- info: fault: Strata.Dyn.Exec.Fault.gap "str.__format__ of an instance of a subclass of str is not modelled yet" -/
+/-- info: StrataPython.Dyn.Sem.Value.tuple #[StrataPython.Dyn.Sem.Value.obj 12, StrataPython.Dyn.Sem.Value.bool true] -/
 #guard_msgs in
 #eval runText (subclassModule 3) true
 

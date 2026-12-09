@@ -4,7 +4,7 @@
   SPDX-License-Identifier: Apache-2.0 OR MIT
 -/
 module
-public import StrataPython.Dyn.Sem.Proto.Attrs
+public import StrataPython.Dyn.Sem.Proto.Mapping
 public import StrataPython.Dyn.Sem.Builtins.Bind
 public import StrataPython.Dyn.Sem.Mro
 
@@ -315,6 +315,11 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     -- A layout conflict with an earlier base comes before the next base's checks.
     discard <| bestBase (bases.extract 0 (i + 1))
   let best ← bestBase bases
+  -- For a nonempty dict subclass without dict's iterator, PyDict_Copy can call the program's
+  -- keys() and __getitem__ instead of copying the backing table.
+  if !(← isDict ns0) && (← PyReads.dictLen ns0) != 0 then
+    unless ← keepsDictIter ns0 do
+      PyPure.gap "type.__new__ with a namespace that overrides dict.__iter__ is not modelled yet"
   -- A `__classcell__` or `__classdictcell__` that the class body didn't set (it sets neither)
   -- must be a cell, which `type.__new__` fills.
   for n in ["__classcell__", "__classdictcell__"] do

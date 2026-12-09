@@ -135,10 +135,25 @@ call is the value's whole life. -/
 def startTpNew (self : V) (t : Builtin) (args kwargs : V) : m (Option (CallStep S V)) :=
   PyMachines.startStep (PyPure.imm (m := m) (.bound self t "__new__" .tpNew)) args kwargs
 
-/-- `typeInitStep`'s call of `__init__` on `obj`: the entry `init` bound to `obj` and its class
-`t`, then called on the call's arguments, which may suspend as a `typeInit` frame; `TypeError`
-unless it returns `None`; then `obj`. -/
-def initStepCall (obj args kwargs init t : V) : m (CallStep S V) := do
+/-- Stops with a gap when a program's `str(x)` would run the program's `__init__` (`init`, of the
+class `t`) on `obj`, an instance of a subclass of `str` (a `__str__` may return one): `cls` is
+`str`, called with one argument by position and no keyword. CPython 3.12 runs that `__init__` on
+a call site's first runs but not once the site is specialised (`CALL_NO_KW_STR_1`), so the
+outcome is not a function of the program; a built-in's call (`callN`) always runs it, as
+`type_call` does. -/
+def strInitGap (cls obj args kwargs init t : V) : m Unit := do
+  if !((← PyPure.immView cls) matches some (.builtin .str)) then return
+  let some (.tuple xs) ← PyPure.immView args | return
+  if xs.size != 1 || (← PyReads.dictLen kwargs) != 0 then return
+  if (← PyPure.immView obj).isSome || (← isOwnSlot "__init__" init t) then return
+  PyPure.gap "whether str(x) runs __init__ on a result that is an instance of a subclass of str \
+    depends on CPython's call specialisation"
+
+/-- `typeInitStep`'s call of `__init__` on `obj`, the result of a call of `cls`: the entry `init`
+bound to `obj` and its class `t`, then called on the call's arguments, which may suspend as a
+`typeInit` frame; `TypeError` unless it returns `None`; then `obj`. `strInitGap` stops first. -/
+def initStepCall (cls obj args kwargs init t : V) : m (CallStep S V) := do
+  strInitGap cls obj args kwargs init t
   let initF ← descrGetN dispatchDepth init (some obj) t
   match ← stepCall initF args kwargs with
   | .suspend fs => return .suspend (HasLoopPart.inj (OpsLoopState.typeInit obj) :: fs)
@@ -150,13 +165,13 @@ def initStepCall (obj args kwargs init t : V) : m (CallStep S V) := do
 /-- `type.__call__` after `__new__` made `obj`: `__init__` when `obj` is an instance of `cls`,
 which may suspend as a `typeInit` frame; then `obj`. -/
 def typeInitStepSlow (cls obj args kwargs : V) : m (CallStep S V) :=
-  initPart (initStepCall obj args kwargs) (.done obj) cls obj
+  initPart (initStepCall cls obj args kwargs) (.done obj) cls obj
 
 /-- `typeInitStepSlow` with the lookups on built-in types taken from `ip`, the `__init__` part of
 a plan (`PyCalls.typePlan?`): `initPartFast`.  At the rule monad it is `typeInitStepSlow`
 (`typeInitStepFast_eq`, `TypePlanCorrect.lean`). -/
 def typeInitStepFast (ip : Builtin → InitPlan V) (cls obj args kwargs : V) : m (CallStep S V) :=
-  initPartFast ip (initStepCall obj args kwargs) (.done obj) cls obj
+  initPartFast ip (initStepCall cls obj args kwargs) (.done obj) cls obj
 
 /-- **`type.__call__` after `__new__` made `obj`**: `typeInitStepSlow`, or `typeInitStepFast` when
 the instance knows the call of `cls` (`PyCalls.typePlan?`). -/

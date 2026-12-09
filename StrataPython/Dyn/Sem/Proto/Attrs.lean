@@ -322,9 +322,9 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
       match ← PyPure.immView d with
       | some (.descr .function "__name__" _) =>
         let some x := val | return ← raiseBuiltin "TypeError" "__name__ must be set to a string object"
-        let some (.str sv) ← PyPure.immView x |
+        let some s ← strArg? "a function __name__" x |
           return ← raiseBuiltin "TypeError" "__name__ must be set to a string object"
-        return ← PyWrites.funcSetName v sv.s
+        return ← PyWrites.funcSetName v s
       | some (.descr .function "__annotations__" _) =>
         -- `func_set_annotations`: `None` and a deletion clear it, and a read then makes a new
         -- empty dict.

@@ -45,6 +45,13 @@ def strOf (cls : Builtin) (args : Array Value) : Option String :=
 #guard strOf .SyntaxError #[.ofString "msg"] == none
 -- An argument whose `str` needs its protocol has no text yet.
 #guard strOf .ValueError #[.obj 3] == none
+-- The caller's view of an argument, by the method that gives its text: here the object 3 is a
+-- `str` subclass instance with the text `k` whose `__repr__`, but not its `__str__`, is `str`'s.
+def viewK (slot : String) (v : Value) : Value :=
+  if slot == "__repr__" && v == .obj 3 then .ofString "k" else v
+#guard excStr (.builtin .KeyError) (.tuple #[.obj 3]) viewK == some "'k'"
+#guard excStr (.builtin .ValueError) (.tuple #[.obj 3, .int 1]) viewK == some "('k', 1)"
+#guard excStr (.builtin .ValueError) (.tuple #[.obj 3]) viewK == none
 
 /-! ## Chaining to the handled exception -/
 

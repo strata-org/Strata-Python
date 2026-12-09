@@ -684,6 +684,11 @@ def formatFloatWith (bits : UInt64) (spec : Spec) : Except Failure String := do
 
 /-! ## `str.__format__` -/
 
+/-- Whether the parsed spec `spec` neither pads nor truncates the str `s`: the fast path of
+`format_string_internal`, which writes `s` itself. -/
+def Spec.keepsStr (spec : Spec) (s : String) : Bool :=
+  spec.width.all (· ≤ s.length) && spec.precision.all (· ≥ s.length)
+
 /-- CPython's `format_string_internal`: the str `s` for the parsed spec `spec`, whose type is
 `'s'`.  The precision is the most characters of `s` to keep.  A new string longer than `maxLength`
 is not modelled. -/
@@ -696,8 +701,7 @@ def formatStringWith (s : String) (spec : Spec) : Except Failure String := do
     throw (valueError "Alternate form (#) not allowed in string format specifier")
   if spec.align == '=' then
     throw (valueError "'=' alignment not allowed in string format specifier")
-  -- Without padding or truncation, CPython returns `s` itself.
-  if spec.width.all (· ≤ s.length) && spec.precision.all (· ≥ s.length) then return s
+  if spec.keepsStr s then return s
   let cs := match spec.precision with
     | some p => s.toList.take p
     | none => s.toList
@@ -737,14 +741,21 @@ def formatFloat (bits : UInt64) (spec : String) (typeName : String := "float") :
     | '\x00' | 'e' | 'E' | 'f' | 'F' | 'g' | 'G' | 'n' | '%' => formatFloatWith bits s
     | t => throw (unknownType t typeName)
 
+/-- `str.__format__` of a nonempty spec `spec` for a `str` `s`, of the type `typeName` for messages:
+the new text, or `none` when CPython gives the `str` object itself.  The unicode writer gives back
+the one string that it was handed, so a nonempty `s` that the spec keeps (`Spec.keepsStr`) is the
+object itself, even an instance of a subclass of `str`; an empty result is the exact `''`. -/
+def formatStrObj (s : String) (spec : String) (typeName : String := "str") :
+    Except Failure (Option String) := do
+  let p ← parseSpec spec typeName 's' '<'
+  if p.type != 's' then throw (unknownType p.type typeName)
+  let r ← formatStringWith s p
+  return if !s.isEmpty && p.keepsStr s then none else some r
+
 /-- `format(s, spec)` for a `str` `s` (`str.__format__`), of the type `typeName` for messages. -/
 def formatStr (s : String) (spec : String) (typeName : String := "str") : Except Failure String :=
   if spec.isEmpty then .ok s
-  else do
-    let p ← parseSpec spec typeName 's' '<'
-    match p.type with
-    | 's' => formatStringWith s p
-    | t => throw (unknownType t typeName)
+  else return (← formatStrObj s spec typeName).getD s
 
 end
 

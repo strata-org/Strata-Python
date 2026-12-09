@@ -1,12 +1,12 @@
 --- stdout 148
-S.__init__ 1
-S.__init__ 1
-S x
 FileNotFoundError 2 x [Errno 2] x
 KeyError KeyError('k') 'k'
 list_reverseiterator [3, 2, 1]
 ExceptionGroup 1
 5 7 bool
+S.__init__ 1
+S.__init__ 1
+S x
 
 --- outcome
 ok

@@ -25,9 +25,8 @@ Generic over the record, the bodies of CPython 3.12's `exceptions.c` for these c
 * `BaseExceptionGroup.__new__` with CPython's checks, `message` and `exceptions`, and `__str__`.
 
 A field that is never set is absent from the exception's fields, as CPython's `NULL`: it reads as
-`None`, but `OSError.__str__` tells it apart from a field set to `None`. A `str` or a `repr` of an
-argument other than `None`, a `bool`, an `int`, a `float` or a `str` stops with a gap, as does
-`with_traceback`.
+`None`, but `OSError.__str__` tells it apart from a field set to `None`. Exception arguments use
+the ordinary string conversion protocols. `with_traceback` stops with a gap.
 -/
 
 namespace StrataPython.Dyn.Sem.Builtins
@@ -133,12 +132,13 @@ def importErrorInit [PyWrites m V] (self args kwargs : V) : m V := do
   PyWrites.excSet self (.field "msg" msg)
   pure (PyPure.imm (m := m) .none)
 
-/-- `str` of an exception from its arguments: `""`, the argument's `str`, or the tuple's `repr`. -/
-def argsStr [PyCalls m V] (xs : Array V) : m String := do
+/-- `str` of an exception from its arguments: `""`, the argument's `str` object (even a subclass),
+or the tuple's string representation. -/
+def argsStr [PyCalls m V] (xs : Array V) : m V :=
   match xs with
-  | #[] => pure ""
-  | #[x] => argStr x
-  | _ => strTextOf (PyPure.imm (m := m) (.tuple xs))
+  | #[] => pure (strValue (m := m) "")
+  | #[x] => strOf x
+  | _ => strOf (PyPure.imm (m := m) (.tuple xs))
 
 /-- The arguments of a slot wrapper that takes none, such as `__str__` and `__repr__`: CPython's
 "expected 0 arguments" and "takes no keyword arguments". -/
@@ -148,13 +148,13 @@ def wrapperNoArgs [PyReads m V] (name : String) (args kwargs : V) : m Unit :=
 /-- **`BaseException.__str__`**. -/
 def baseExcStr [PyWrites m V] (self args kwargs : V) : m V := do
   wrapperNoArgs "__str__" args kwargs
-  return PyPure.imm (m := m) (.str (.ofString (← argsStr (← excArgs self))))
+  argsStr (← excArgs self)
 
-/-- **`KeyError.__str__`**: the `repr` of a single argument, else `BaseException.__str__`. -/
+/-- **`KeyError.__str__`**: the `repr` object of a single argument, else `BaseException.__str__`. -/
 def keyErrorStr [PyWrites m V] (self args kwargs : V) : m V := do
   wrapperNoArgs "__str__" args kwargs
   match ← excArgs self with
-  | #[x] => return PyPure.imm (m := m) (.str (.ofString (← reprTextOf x)))
+  | #[x] => reprOf x
   | _ => baseExcStr self args kwargs
 
 /-- The field `n` of the exception `e`, `none` if it is unset. -/

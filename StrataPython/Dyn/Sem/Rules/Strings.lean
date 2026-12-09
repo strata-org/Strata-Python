@@ -39,7 +39,7 @@ variable {σ : Type} [Store σ] [Decode σ] {ε : Eff} {E : Type} [PyLang σ ε]
   runRuleFree err #[] (Proto.formatOf (m := PyM σ .calls true) val spec)
 
 @[dyn_sem Py.strConcat] def strConcat (parts : Array Value) : Sem ε E Value :=
-  runTotalFree "py.strConcat" #[] (Proto.concatStrs (m := PyM σ .pure true) parts)
+  runTotalFree "py.strConcat" #[] (Proto.concatStrs (m := PyM σ .reads true) parts)
 
 end
 

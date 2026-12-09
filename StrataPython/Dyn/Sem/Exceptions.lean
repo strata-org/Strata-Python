@@ -13,8 +13,9 @@ set_option autoImplicit false
 # The text of an exception
 
 `excStr` is `str(e)` for an exception of a built-in class whose text is `BaseException`'s or
-`KeyError`'s, for arguments that are immediates, and `none` for other arguments; the full `str`
-of an exception, through its arguments' own `str` and `repr`, is `Proto/Repr.lean`'s.
+`KeyError`'s, for arguments that are immediates or that its caller views as immediates, and `none`
+for other arguments; the full `str` of an exception, through its arguments' own `str` and `repr`,
+is `Proto/Repr.lean`'s.
 -/
 
 namespace StrataPython.Dyn.Sem
@@ -48,14 +49,19 @@ def ownStr (b : Builtin) : Bool :=
 
 /-- `str(e)` for an exception of the built-in class `cls` with the arguments `args`: the empty
 string for no argument, `str` of a single argument (`repr` of it for `KeyError`), and `repr` of
-the tuple otherwise; `none` for a class whose `__str__` gives another text (`ownStr`). -/
-def excStr (cls : Value) (args : Value) : Option String :=
+the tuple otherwise; `none` for a class whose `__str__` gives another text (`ownStr`).  `view`
+gives an argument, with the special method that gives its text (`__str__` or `__repr__`), as an
+immediate of the same text where one exists, such as the built-in part of an instance of a subclass
+of `str` whose method is `str`'s. -/
+def excStr (cls : Value) (args : Value) (view : String → Value → Value := fun _ v => v) :
+    Option String :=
   match cls with
   | .builtin b => if ownStr b then none else
     match args with
     | .tuple #[] => some ""
-    | .tuple #[a] => if b == .KeyError then immRepr a else immStr a
-    | .tuple _ => immRepr args
+    | .tuple #[a] =>
+      if b == .KeyError then immRepr (view "__repr__" a) else immStr (view "__str__" a)
+    | .tuple xs => immRepr (.tuple (xs.map (view "__repr__")))
     | _ => none
   | _ => none
 

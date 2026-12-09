@@ -41,12 +41,16 @@ variable {m : Type → Type 1} {V : Type}
 /-- The `str` whose text is `s`. -/
 def strValue [PyPure m V] (s : String) : V := PyPure.imm (m := m) (.str (.ofString s))
 
+/-- The string data of `v`, including the built-in part of a subclass instance. -/
+def strPart? [PyReads m V] (v : V) : m (Option PyStr) := do
+  match ← PyPure.immView v with
+  | some (.str s) => pure (some s)
+  | some _ => pure none
+  | none => PyReads.strView v
+
 /-- The text of `v` if it is a `str` or an instance of a subclass of `str` (`PyUnicode_Check`). -/
 def strText? [PyReads m V] (v : V) : m (Option String) := do
-  match ← PyPure.immView v with
-  | some (.str s) => pure (some s.s)
-  | some _ => pure none
-  | none => return (← PyReads.strView v).map (·.s)
+  return (← strPart? v).map (·.s)
 
 /-- The number of `v`, an `int`, `bool` or `float` or an instance of a subclass of `int` or `float`. -/
 def numOf? [PyReads m V] (v : V) : m (Option Arith.Num) := do
@@ -350,8 +354,9 @@ def formatResult [PyCalls m V] (r : Except Format.Failure String) : m V :=
 
 /-- The `__format__` of the built-in type `b` on the value `v` of the class `t` with the spec
 `sp`, or `none` when the tables give that `__format__`'s body.  An empty spec gives `str(v)` (the
-`format_obj` of `int`, `float` and `str`, and `object.__format__`); `str`'s with another spec, on
-an instance of a subclass of `str`, stops with a gap, since CPython may give that instance. -/
+`format_obj` of `int`, `float` and `str`, and `object.__format__`); `str`'s with another spec gives
+`v` itself, even an instance of a subclass of `str`, when the spec changes nothing, else a new
+`str` (`Format.formatStrObj`). -/
 def builtinFormat [PyCalls m V] (b : Builtin) (v t : V) (sp : String) : m (Option V) := do
   match b with
   | .object =>
@@ -369,11 +374,11 @@ def builtinFormat [PyCalls m V] (b : Builtin) (v t : V) (sp : String) : m (Optio
     let tn ← tpNameOf t
     match b with
     | .str =>
-      -- CPython gives an instance of a subclass of `str` itself when the spec changes nothing.
-      if (← PyPure.immView v).isNone then
-        PyPure.gap "str.__format__ of an instance of a subclass of str is not modelled yet"
       let some x ← strText? v | PyPure.modelInvariant "str.__format__ of a value that is not a str"
-      return some (← formatResult (Format.formatStr x sp tn))
+      match Format.formatStrObj x sp tn with
+      | .ok none => return some v
+      | .ok (some s) => return some (strValue (m := m) s)
+      | .error f => ofFailure f
     | _ =>
       match ← numOf? v with
       | some (.int i) => return some (← formatResult (Format.formatInt i sp tn))
@@ -419,15 +424,13 @@ def printCall [PyWrites m V] (args kwargs : V) : m V := do
   PyWrites.write fin
   pure (PyPure.imm (m := m) .none)
 
-/-- **`BUILD_STRING`**: the concatenation of `parts`, each a `str`.  A part that is an instance of a
-subclass of `str` (a `__format__` may give one) stops with a gap, since a `pure` operation reads
-no object. -/
-def concatStrs [PyPure m V] (parts : Array V) : m V := do
+/-- **`BUILD_STRING`**: an exact `str` made by joining the parts' string data, including subclass
+instances returned by `__format__`, without calling their methods. -/
+def concatStrs [PyReads m V] (parts : Array V) : m V := do
   let mut out := ""
   for p in parts do
-    let some (.str s) ← PyPure.immView p |
-      PyPure.gap "an f-string part that is an instance of a subclass of str is not modelled yet"
-    out := out ++ s.s
+    let some s ← strText? p | PyPure.modelInvariant "an f-string part that is not a str"
+    out := out ++ s
   return strValue (m := m) out
 
 /-- **`format(v, spec)`**, CPython's `PyObject_Format`: for an empty spec, an exact `str` as it is

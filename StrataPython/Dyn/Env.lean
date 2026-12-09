@@ -640,9 +640,9 @@ public environment Py extends Base where
   conversion (`FORMAT_VALUE`).  Raises what `__format__` raises, or `TypeError` if it does
   not return a `str`. -/
   calls insn fmtValue (val spec : Value) (^err (exc : Value)) : Value
-  /-- The concatenation of `parts`, each a `str`: CPython's `BUILD_STRING`.  Total: joining
-  `str`s runs no user code. -/
-  pure insn strConcat (*parts : Value) : Value
+  /-- The concatenation of `parts`, each a `str`: CPython's `BUILD_STRING`. It reads the string
+  data of subclass instances but does not run user code. -/
+  reads insn strConcat (*parts : Value) : Value
   /-- A stand-in for a construct the translator does not handle. -/
   insn unsupported (name : Value) : Value
 

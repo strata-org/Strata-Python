@@ -71,7 +71,7 @@ private def notWrites : List (String × Effect) :=
   ("py.notIn", .calls), ("py.objLoc", .reads), ("py.pow", .calls), ("py.rShift", .calls),
   ("py.reSearch", .reads), ("py.reachLoc", .reads), ("py.repr", .calls),
   ("py.requireDefined", .reads), ("py.stdClass", .pure), ("py.str", .calls),
-  ("py.strConcat", .pure), ("py.strIsOneOf", .pure), ("py.strLit", .pure), ("py.sub", .calls),
+  ("py.strConcat", .reads), ("py.strIsOneOf", .pure), ("py.strLit", .pure), ("py.sub", .calls),
   ("py.truthy", .calls), ("py.tupleGet", .pure), ("py.typeIsSubclass", .reads), ("py.uAdd", .calls),
   ("py.uSub", .calls), ("py.undef", .pure)]
 
