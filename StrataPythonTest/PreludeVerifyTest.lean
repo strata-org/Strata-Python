@@ -42,7 +42,7 @@ private def verifyPrelude (runtime : Laurel.LaurelProgram) : IO (Array Message) 
   IO.FS.withTempDir fun tempDir => do
     let r ← EIO.toIO (IO.Error.userError ∘ toString)
       (_root_.Core.verify prog tempDir
-        (options := .quiet)
+        (options := { Core.VerifyOptions.quiet with vcgen := .symexec .always })
         (moreFns := StrataPython.RuntimeFactory)
         (externalPhases := [Strata.frontEndPhase]))
     return r.flatMap (fun vcr => (toMessage vcr []).toArray)
@@ -105,8 +105,8 @@ private def unprovedOpaqueBodyChecks (runtime : Laurel.LaurelProgram) (bugFindin
     IO (List String) := do
   let (prog, _, names) ← opaqueBodiesProgram runtime
   let base : Core.VerifyOptions := if bugFinding then
-      { Core.VerifyOptions.quiet with checkMode := .bugFinding, checkLevel := .full }
-    else .quiet
+      { Core.VerifyOptions.quiet with checkMode := .bugFinding, checkLevel := .full, vcgen := .symexec .always }
+    else { Core.VerifyOptions.quiet with vcgen := .symexec .always }
   let options := { base with proceduresToVerify := some names }
   IO.FS.withTempDir fun tempDir => do
     let rs ← EIO.toIO (IO.Error.userError ∘ toString)

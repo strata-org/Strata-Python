@@ -3,7 +3,7 @@ PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminat
 PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_assert_false.py(2, 4): ✅ pass - assert(…)
 test_assert_false.py(3, 7): ✅ pass - Check PGt exception
-test_assert_false.py(4, 8): ✅ pass - unreachable
 test_assert_false.py(5, 4): ✅ pass - reachable
+test_assert_false.py(4, 8): ✅ pass - unreachable
 DETAIL: 7 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

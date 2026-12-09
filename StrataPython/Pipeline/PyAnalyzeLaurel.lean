@@ -35,25 +35,28 @@ def reportRuntimeCopiesAtCallSites (phase : Core.PipelinePhase) : Core.PipelineP
       | other => other
     { phase with phase := { phase.phase with origin := some origin } }
 
-/-- The phase of the default Core order after which `buildVerificationPipeline` places the
-    bug-finding phases: the check that no body is a CFG, after which the inlining phases may
-    assume structured bodies. -/
-public def inlineAnchorPhase : String := "assertNoCFGBodies"
+/-- The phase of the default Core order of `options` after which `buildVerificationPipeline`
+    places the bug-finding phases. Under `--vcgen symexec`, which verifies the control-flow bodies
+    Laurel emits, it is type checking; under the other modes it is the check that no body is a
+    CFG, after which the inlining phases may assume structured bodies. -/
+public def inlineAnchorPhase (options : Core.VerifyOptions) : String :=
+  if options.vcgen matches .symexec _ then "typeCheck" else "assertNoCFGBodies"
 
 /-- The pipeline this front end verifies with: the default Core order, with the
-    bug-finding phases placed where structured bodies still exist (`inlineAnchorPhase`).
+    bug-finding phases placed where the calls are not yet eliminated (`inlineAnchorPhase`).
     Verification must be given the same options, since the filter phases read them. -/
 public def buildVerificationPipeline (options : Core.VerifyOptions)
     (inlinePhases : List Core.PipelinePhase) :
     Except String (Core.ValidatedPipeline Core.ProgramFactSet.empty) :=
-  Strata.Core.splicePhasesAfter inlineAnchorPhase (inlinePhases.map reportRuntimeCopiesAtCallSites)
+  Strata.Core.splicePhasesAfter (inlineAnchorPhase options)
+    (inlinePhases.map reportRuntimeCopiesAtCallSites)
     (Strata.Core.corePipelinePhases (options := options)
       (moreFns := StrataPython.RuntimeFactory))
     |>.bind Strata.Core.validatePipeline
 
 /-- The user error for options under which `buildVerificationPipeline` cannot assemble the
-    pipeline, or `none` when it can: the default orders of `--vcgen symexec`, `usp` and `uwp` run
-    no `inlineAnchorPhase`, and those of the Lean modes do not deliver what the verification back
+    pipeline, or `none` when it can: the default orders of `--vcgen usp` and `uwp` run no
+    `inlineAnchorPhase`, and those of the Lean modes do not deliver what the verification back
     end requires. Decided on the pipeline without the bug-finding phases, which only need a
     place after `inlineAnchorPhase`. -/
 public def unsupportedVCGenIssue? (options : Core.VerifyOptions) : Option String :=
@@ -66,7 +69,7 @@ public def unsupportedVCGenIssue? (options : Core.VerifyOptions) : Option String
         "pyAnalyzeLaurel checks its obligations with an SMT solver, which the Lean modes do not use"
       else s!"its verification pipeline cannot be assembled under it ({e})"
     some s!"pyAnalyzeLaurel does not support --vcgen {options.vcgen.flagName}: {reason}. Use \
-      --vcgen wp or symbolic."
+      --vcgen symexec."
 
 /-- The outcome of the full pyAnalyzeLaurel pipeline.
     Error details are derived from the accumulated messages in PipelineContext. -/

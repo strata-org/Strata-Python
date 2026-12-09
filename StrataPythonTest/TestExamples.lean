@@ -74,7 +74,7 @@ public def processPythonFile (pythonCmd : System.FilePath) (input : InputContext
       pure (translateDiags.map (·.toDiagnostic files)).toArray
     | some core =>
       let options : Core.VerifyOptions :=
-        { Core.VerifyOptions.quiet with removeIrrelevantAxioms := .Precise }
+        { Core.VerifyOptions.quiet with removeIrrelevantAxioms := .Precise, vcgen := .symexec .always }
       let vcResults ← IO.FS.withTempDir fun vcDir =>
         EIO.toIO (fun f => IO.Error.userError (toString f))
           (_root_.Core.verify core vcDir options

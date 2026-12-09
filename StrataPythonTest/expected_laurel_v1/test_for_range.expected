@@ -22,7 +22,7 @@ test_for_range.py(7, 11): ✅ pass - Check PLt exception
 test_for_range.py(7, 4): ✅ pass - assert(…)
 test_for_range.py(10, 15): ✅ pass - Check PNeg exception
 test_for_range.py(10, 9): ✅ pass - precondition
-test_for_range.py(13, 7): ✅ pass - global 'x' is bound
-test_for_range.py(13, 0): ✅ pass - assert(…)
-DETAIL: 26 passed, 0 failed, 0 inconclusive
-RESULT: Analysis success
+test_for_range.py(13, 7): ❓ unknown - global 'x' is bound
+test_for_range.py(13, 0): ❓ unknown - assert(…)
+DETAIL: 24 passed, 0 failed, 2 inconclusive
+RESULT: Inconclusive

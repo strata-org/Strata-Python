@@ -101,7 +101,7 @@ public def verifyCore (coreProgram : Core.Program) (userSources : List String :=
   let options : Core.VerifyOptions :=
     { Core.VerifyOptions.default with
       stopOnFirstError := false, verbose := .quiet, solver := "z3",
-      checkMode := .bugFinding, checkLevel := .full,
+      checkMode := .bugFinding, checkLevel := .full, vcgen := .symexec .always,
       proceduresToVerify := some entryPoints }
   match StrataPython.Pipeline.buildVerificationPipeline options inlinePhases with
   | .error e =>

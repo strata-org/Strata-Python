@@ -43,7 +43,7 @@ meta def getPropertySummaries (pythonCmd : System.FilePath) (source : String)
     let (core, _diags) ← match ← pyTranslateLaurel ionFile.toString |>.toBaseIO with
       | .ok r => pure r
       | .error msg => throw <| .userError s!"pyTranslateLaurel failed: {msg}"
-    let results ← match ← verifyProgram core Core.VerifyOptions.quiet
+    let results ← match ← verifyProgram core { Core.VerifyOptions.quiet with vcgen := .symexec .always }
         (moreFns := RuntimeFactory) |>.toBaseIO with
       | .ok r => pure r
       | .error msg => throw <| .userError s!"verifyCore failed: {msg}"

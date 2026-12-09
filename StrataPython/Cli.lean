@@ -311,8 +311,17 @@ def pyAnalyzeLaurelCommand
     let pyAnalyzeBase : VerifyOptions :=
       { VerifyOptions.default with
         verbose := .quiet, removeIrrelevantAxioms := .Precise,
+        vcgen := .symexec .always,
         vcDirectory := baseVcDir }
-    let options ← parseVerifyOptions pflags pyAnalyzeBase (inputFile := some filePath)
+    let parsedOptions ← parseVerifyOptions pflags pyAnalyzeBase (inputFile := some filePath)
+    let options : VerifyOptions :=
+      { parsedOptions with
+        vcgen := match parsedOptions.vcgen with
+          | .wp | .symbolic => .symexec .always
+          | v => v }
+    if parsedOptions.vcgen matches .wp | .symbolic then
+      IO.eprintln s!"note: pyAnalyzeLaurel verifies control-flow bodies with --vcgen symexec; \
+        --vcgen {parsedOptions.vcgen.flagName} is run as --vcgen symexec."
     if let some issue := pyAnalyzeFlagIssue? options then
       exitPyAnalyzeUserError issue
     if options.celMode == .gating then

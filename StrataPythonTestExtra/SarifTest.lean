@@ -111,7 +111,8 @@ def compilePython (pythonCmd dialectFile pyFile outDir : System.FilePath)
 def cliOptions (flags : List (String × String)) : IO Core.VerifyOptions := do
   let pflags := flags.foldl (fun acc (k, v) => ParsedFlags.insert acc k (some v)) {}
   let base := { Core.VerifyOptions.default with
-    verbose := .quiet, removeIrrelevantAxioms := .Precise, checkMode := .deductive }
+    verbose := .quiet, removeIrrelevantAxioms := .Precise, checkMode := .deductive,
+    vcgen := .symexec .always }
   parseVerifyOptions pflags base
 
 /-- Run the analysis pipeline on a compiled Ion file under `options` and return the
@@ -273,7 +274,7 @@ info: gating usp: refused
 gating uwp: refused
 advisory usp: refused
 off uwp: refused
-gating symexec: refused
+gating symexec: runs
 off lean-comp: refused
 gating lean-step: refused
 gating wp: runs
@@ -307,7 +308,7 @@ path-cap wp: runs
 
 -- The refusal of a Lean mode gives its reason in one sentence, not the validation report.
 /--
-info: pyAnalyzeLaurel does not support --vcgen lean-comp: pyAnalyzeLaurel checks its obligations with an SMT solver, which the Lean modes do not use. Use --vcgen wp or symbolic.
+info: pyAnalyzeLaurel does not support --vcgen lean-comp: pyAnalyzeLaurel checks its obligations with an SMT solver, which the Lean modes do not use. Use --vcgen symexec.
 -/
 #guard_msgs in
 #eval do

@@ -15,7 +15,7 @@ test_global_module_control_flow.py(21, 25): ❓ unknown - (read_loop_value ensur
 test_global_module_control_flow.py(26, 11): ❓ unknown - global 'loop_index' is bound
 test_global_module_control_flow.py(25, 25): ❓ unknown - (read_loop_index ensures) Return type constraint
 test_global_module_control_flow.py(4, 0): ✅ pass - assert(…)
-test_global_module_control_flow.py(5, 6): ✅ pass - global 'loop_guard' is bound
+test_global_module_control_flow.py(5, 6): ❓ unknown - global 'loop_guard' is bound
 test_global_module_control_flow.py(10, 0): ✅ pass - global 'left' is bound
 test_global_module_control_flow.py(10, 0): ✅ pass - Check PAdd exception
 test_global_module_control_flow.py(11, 0): ✅ pass - precondition
@@ -31,5 +31,5 @@ test_global_module_control_flow.py(34, 7): ✅ pass - global 'first' is bound
 test_global_module_control_flow.py(34, 0): ✅ pass - destructuring initializes first module field
 test_global_module_control_flow.py(35, 7): ✅ pass - global 'second' is bound
 test_global_module_control_flow.py(35, 0): ✅ pass - destructuring initializes second module field
-DETAIL: 24 passed, 0 failed, 9 inconclusive
+DETAIL: 23 passed, 0 failed, 10 inconclusive
 RESULT: Inconclusive

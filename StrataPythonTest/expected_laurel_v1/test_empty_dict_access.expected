@@ -10,9 +10,9 @@ PythonRuntimeLaurelPart.lean(12408-12421): ✅ pass - List_contains_terminates_0
 PythonRuntimeLaurelPart.lean(12763-12779): ✅ pass - List_get_non_neg$asFunction_terminates_0
 test_empty_dict_access.py(3, 4): ✅ pass - assert(…)
 test_empty_dict_access.py(4, 7): ✅ pass - precondition
-test_empty_dict_access.py(5, 12): ✅ pass - precondition
 test_empty_dict_access.py(7, 12): ✅ pass - Check PNeg exception
 test_empty_dict_access.py(8, 16): ✅ pass - Check PNeg exception
 test_empty_dict_access.py(8, 4): ✅ pass - missing key guarded
+test_empty_dict_access.py(5, 12): ✅ pass - precondition
 DETAIL: 16 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success
