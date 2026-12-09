@@ -514,6 +514,9 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   entries `dict` and its slot values `slots` (`none` for an unset slot): a model invariant (`PyM.failure`) when
   they don't fit the class's layout or `dict` repeats a name. -/
   allocInstance : V → BuiltinPart V → Array (String × V) → Array (Option V) → m V
+  /-- An upper bound on the number of distinct objects that a chain of links visits (the concrete
+  store gives its object count). Readers use it only as fuel. -/
+  storeSize : m Nat
   /-- What the object `v` is, other than a container; `none` for an immediate. -/
   objView : V → m (Option (ObjView V))
   /-- The `__dict__` of the object `v` (a dict), if it has one. -/

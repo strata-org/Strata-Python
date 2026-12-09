@@ -114,6 +114,7 @@ instance : PyReads TM Toy where
   setCopy _ _ := pure (.obj 4)
   setSlotAt _ _ := pure .past
   allocInstance _ _ _ _ := pure (.obj 6)
+  storeSize := pure 0
   objView _ := pure none
   objDict _ := pure none
   slotGet _ _ := pure none

@@ -2053,6 +2053,13 @@ def callFunc (f args kwargs : Value) : PyM σ .calls true Value := do
   | .obj id => callClosure id args kwargs
   | _ => PyM.gap "a call of a value other than a function object is not modelled yet"
 
+/-- The current number of objects in the store. -/
+def storeSize : PyM σ .reads true Nat :=
+  ⟨fun _ _ _ k _ => do k (← getThe (ObjStore σ)).size, by
+    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
+    exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
+    by intro _; unfold StartFree; intros; rfl⟩
+
 /-- The module table. -/
 def modulesGet : PyM σ .reads true (Modules σ) :=
   ⟨fun _ _ _ k _ => do k (← getThe (Modules σ)), by
@@ -2256,6 +2263,7 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
   setCopy s frozen := (Prim.setCopy s frozen).relax.lift Level.AtLeast.le
   setSlotAt s i := (Prim.setSlotAt s i).relax.lift Level.AtLeast.le
   allocInstance c p d sl := (Prim.allocInstance c p d sl).relax.lift Level.AtLeast.le
+  storeSize := Prim.storeSize.relax.lift Level.AtLeast.le
   objView v := (Prim.objView v).relax.lift Level.AtLeast.le
   objDict v := (Prim.objDict v).relax.lift Level.AtLeast.le
   slotGet v i := (Prim.slotGet v i).relax.lift Level.AtLeast.le

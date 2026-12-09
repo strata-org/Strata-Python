@@ -82,7 +82,7 @@ def contextOf? [PyReads m V] (o : V) : m (Option V) := do
 
 /-- `_PyErr_SetObject`'s cut of the `__context__` chain from `o` on: the first exception of the
 chain whose `__context__` is `e` loses it, so that no cycle forms; a chain that is already a cycle
-is walked once, by Floyd's algorithm with CPython's `slow` pointer and toggle. -/
+is detected by Floyd's algorithm with CPython's `slow` pointer and toggle. -/
 def cutCycle [PyWrites m V] (e : V) : Nat → V → V → Bool → m Unit
   | 0, _, _, _ => PyPure.gap "a __context__ chain longer than the model follows"
   | fuel + 1, o, slow, toggle => do
@@ -100,7 +100,9 @@ def chainContext [PyWrites m V] (e : V) : m Unit := do
   let h ← PyReads.handled
   if (← PyPure.immView h) matches some .none then return
   if (← PyPure.identical h e) == .yes then return
-  cutCycle e walkFuel h h false
+  -- Following the links cannot grow the store. Two steps per object suffice to
+  -- cover the tail and cycle; the extra two leave one full toggle pair of slack.
+  cutCycle e (2 * (← PyReads.storeSize) + 2) h h false
   PyWrites.excSet e (.context h)
 
 /-- A gap if the metaclass of the class `c` has its own `__subclasscheck__`: `_PyErr_SetObject`
