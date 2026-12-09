@@ -8,6 +8,7 @@ public import StrataDyn.Base
 public import StrataDyn.Exec
 public import StrataDyn.Exec.Base
 public import StrataDyn.DSL
+public import StrataDyn.Attr
 import StrataDyn.Env.WF
 
 set_option autoImplicit false
@@ -357,6 +358,9 @@ structure Supplied (α : Type) where
 
 /-- `info`, annotating what the source states. -/
 def Supplied.source {α : Type} (info : α) : Supplied α := ⟨info, .source⟩
+
+/-- What an annotation prints, its attributes, is its `info`'s. -/
+instance {α : Type} [HasAttrs α] : HasAttrs (Supplied α) := ⟨(HasAttrs.attrs ·.info)⟩
 
 end
 

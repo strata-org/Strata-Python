@@ -56,6 +56,12 @@ inductive PlainTerm where
   | .branch _ t f => [t, f]
   | _ => []
 
+/-- Every edge of `p`. -/
+@[expose] def PlainTerm.targets : PlainTerm → List Target.Raw
+  | .jump k => [k]
+  | .branch _ t f => [t, f]
+  | .unreachable => []
+
 /-- The terminator that `p` reads as, annotated `info`. -/
 @[expose] def PlainTerm.term (info : α) : PlainTerm → Terminator env α
   | .jump k => .jump info k
@@ -110,6 +116,32 @@ omit [base ≼ env] in
 theorem Instruction.Plain.under {i : Instruction env α} (binder : Name → Bool) (h : i.Plain) :
     i.PlainUnder binder :=
   ⟨h.1, .inl h.2⟩
+
+/-- `i` with `f` applied to each of its regions. -/
+@[expose] def Instruction.mapRegions (f : Region env α → Region env α) :
+    Instruction env α → Instruction env α
+  | .const info d c => .const info d c
+  | .apply info d r typeArgs args succs regions => .apply info d r typeArgs args succs (regions.map f)
+
+omit [base ≼ env] in
+/-- Rewriting the regions of an instruction that falls through without any keeps it so. -/
+theorem Instruction.Plain.mapRegions {i : Instruction env α} (f : Region env α → Region env α)
+    (h : i.Plain) : (i.mapRegions f).Plain := by
+  cases i with
+  | const => exact h
+  | apply => simpa [Instruction.mapRegions, Instruction.Plain, Instruction.succs,
+      Instruction.regions] using h
+
+omit [base ≼ env] in
+/-- Rewriting the regions of an instruction keeps the operation it applies and its successors,
+so whether it falls through and keeps regions only as `binder` allows. -/
+theorem Instruction.PlainUnder.mapRegions {binder : Name → Bool} {i : Instruction env α}
+    (f : Region env α → Region env α) (h : i.PlainUnder binder) :
+    (i.mapRegions f).PlainUnder binder := by
+  cases i with
+  | const => exact h
+  | apply => simpa [Instruction.mapRegions, Instruction.PlainUnder, Instruction.succs,
+      Instruction.regions, Instruction.applies] using h
 
 /-- Every instruction of the block is `plain`, and it ends in a jump, a branch or
 `unreachable`. -/

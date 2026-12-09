@@ -214,6 +214,15 @@ inductive Place where
   | pathCondition (within : Place)
 deriving BEq, Repr
 
+/-- The place, in words. -/
+def Place.word : Place → String
+  | .command => "command"
+  | .precondition => "precondition"
+  | .postcondition => "postcondition"
+  | .definition => "definition"
+  | .invariant supplier => s!"invariant of the {supplier.word}"
+  | .pathCondition within => s!"path condition within the {within.word}"
+
 /-- A statement of a converted program: the procedure or the function with a definition it is
 in, its label, what it does, where it is, and the annotation of the instruction, terminator or
 clause it came from.  A path condition's label is the label
@@ -230,6 +239,16 @@ structure Statement (α : Type) where
   role : Role
   place : Place
   origin : α
+  /-- Of a check, the gaps its proof may depend on, each by the label of its own check, an
+  assertion of kind unmodelled: its own procedure's and those of the procedures it calls, and,
+  for a call's precondition, those of the caller's paths to the call.  A gap stops every path of
+  Core's that reaches it, where the source's run goes on, so a check whose proof depends on a gap
+  whose own check fails may hold in Core and fail in the source.  A check of a callee's body is
+  proved for every input its `requires` allows, so a gap on a caller's path to the call does not
+  weaken it.  Recorded where the chain meets the conversion (`Pipeline.toCore`), by procedure,
+  not by path, over the calls of the source, of the module converted and of the code a pass
+  removed (`Lower.Stage.removed`); no verdict here reads it. -/
+  gapsBefore : Array String := #[]
 
 /-- The sites `sites`, each an assumption or a guard's receipt with its annotation, as the path
 conditions of the statement `label` of `procedure` they are within, `within`. -/
@@ -326,6 +345,15 @@ inductive Reason where
   /-- The `requires` clause at this position of a function with a body, which Core assumes where
   nothing checks it, needs what the lowering models in a way its branches do not decide. -/
   | requiresUnmodelled (index : Nat)
+  /-- The `requires` clause at this position of a function without a body, which each caller
+  asserts at its call, needs what the lowering models in a way its branches do not decide: the
+  clause's check is the gap's, so no check of kind unmodelled records it for the checks after the
+  call. -/
+  | callRequiresUnmodelled (index : Nat)
+  /-- The checked `ensures` clause at this position, which each caller assumes after its call,
+  needs what the lowering models in a way its branches do not decide: the clause's own check is
+  the gap's, so no check of kind unmodelled records it for the checks after the call. -/
+  | ensuresUnmodelled (index : Nat)
   /-- A free binder, wherever it stands, whose body needs what the lowering models in a way it does
   not decide: it would hold where the lowering does not model it, as a `requires` clause would be
   assumed there (`requiresUnmodelled`).  Its fault parts are where it holds. -/
@@ -409,6 +437,10 @@ def Reason.text : Reason → String
   | .notExpression op => s!"{op.escaped} is not an expression, so a contract cannot apply it"
   | .requiresUnmodelled i => s!"the requires clause {i} is assumed where nothing checks it, and \
       its branches do not decide what the lowering models"
+  | .ensuresUnmodelled i => s!"the ensures clause {i} is assumed after each call, and its \
+      branches do not decide what the lowering models"
+  | .callRequiresUnmodelled i => s!"the requires clause {i} is asserted at each call, and its \
+      branches do not decide what the lowering models"
   | .freeUnmodelled => "a free quantifier whose body needs what the lowering models, which it \
       would make hold where the lowering does not model it"
   | .handleValue v => s!"%{v.escaped} has a type that holds a cell or a code pointer, which has no Core value"

@@ -18,6 +18,13 @@ only their control flow is lowered. These shapes include frames and ghost region
 them to other passes: `casesInput_cased` makes the result admissible input again, and
 `demotable_cased` gives the two body shapes of `StrataDyn/Shape.lean` that demotion assumes.
 
+Each is one definition over what a body's instruction must be (`plain`, as `PlainControlBy` is):
+`Instruction.Plain`, falling through without regions, gives the strict shapes, and
+`Instruction.PlainUnder binder` those in which an instruction applying a logical binder, such as
+a quantifier, keeps its regions, which are an expression's and add no edge to the body
+(`CasesInputUnder`, `CasedUnder`).  Case lowering rewrites the binders' regions as it does a
+clause's.
+
 The instances run only as compiled code. Besides the name tests of the body shapes,
 `Terminator.CaseControl` looks the operation up in the environment's hash map, which the kernel
 does not reduce.
@@ -39,36 +46,55 @@ instance (t : Terminator env α) : Decidable t.CaseControl := by
   cases t
   infer_instance
 
-/-- Every instruction of every function's body falls through: bodies have no nested regions
-and no second exits. Specification instructions are not constrained. -/
-@[expose] def FlatBodies (m : Module.Raw env α) : Prop :=
-  ∀ fn ∈ m.funcs, ∀ b ∈ fn.blocks, ∀ i ∈ b.instrs, i.Plain
+/-- Every instruction of every function's body is `plain`. Specification instructions are not
+constrained. -/
+abbrev FlatBodiesBy (plain : Instruction env α → Prop) (m : Module.Raw env α) : Prop :=
+  ∀ fn ∈ m.funcs, ∀ b ∈ fn.blocks, ∀ i ∈ b.instrs, plain i
 
-instance (m : Module.Raw env α) : Decidable (FlatBodies m) :=
-  inferInstanceAs (Decidable (∀ fn ∈ m.funcs, ∀ b ∈ fn.blocks, ∀ i ∈ b.instrs, i.Plain))
+/-- The input of Cases, a body's instructions `plain`: flat bodies, and only base control or
+case terminators throughout, specifications included. -/
+abbrev CasesInputBy (plain : Instruction env α → Prop) (m : Module.Raw env α) : Prop :=
+  FlatBodiesBy plain m ∧ ∀ b ∈ m.allBlocks, b.term.CaseControl
+
+/-- The output of Cases, a body's instructions `plain`: flat bodies, and only plain
+terminators with bare branch arms throughout, specifications included. -/
+abbrev CasedBy (plain : Instruction env α → Prop) (m : Module.Raw env α) : Prop :=
+  FlatBodiesBy plain m ∧ ∀ b ∈ m.allBlocks, b.term.PlainControl ∧ b.term.BareBranch
+
+instance (plain : Instruction env α → Prop) [DecidablePred plain] (m : Module.Raw env α) :
+    Decidable (CasesInputBy plain m) :=
+  inferInstanceAs (Decidable (_ ∧ _))
+
+instance (plain : Instruction env α → Prop) [DecidablePred plain] (m : Module.Raw env α) :
+    Decidable (CasedBy plain m) :=
+  inferInstanceAs (Decidable (_ ∧ _))
 
 /-- The input of Cases: flat bodies, and only base control or case terminators throughout,
 specifications included. -/
-@[expose] def CasesInput (m : Module.Raw env α) : Prop :=
-  FlatBodies m ∧ ∀ b ∈ m.allBlocks, b.term.CaseControl
-
-instance (m : Module.Raw env α) : Decidable (CasesInput m) :=
-  inferInstanceAs (Decidable (_ ∧ _))
+abbrev CasesInput (m : Module.Raw env α) : Prop := CasesInputBy Instruction.Plain m
 
 /-- The output of Cases: flat bodies, and only plain terminators with bare branch arms
 throughout, specifications included. -/
-@[expose] def Cased (m : Module.Raw env α) : Prop :=
-  FlatBodies m ∧ ∀ b ∈ m.allBlocks, b.term.PlainControl ∧ b.term.BareBranch
+abbrev Cased (m : Module.Raw env α) : Prop := CasedBy Instruction.Plain m
 
-instance (m : Module.Raw env α) : Decidable (Cased m) :=
-  inferInstanceAs (Decidable (_ ∧ _))
+/-- The input of Cases in which an instruction applying an operation `binder` holds of may keep
+its regions. -/
+abbrev CasesInputUnder (binder : Name → Bool) (m : Module.Raw env α) : Prop :=
+  CasesInputBy (·.PlainUnder binder) m
+
+/-- The output of Cases in which an instruction applying an operation `binder` holds of may
+keep its regions. -/
+abbrev CasedUnder (binder : Name → Bool) (m : Module.Raw env α) : Prop :=
+  CasedBy (·.PlainUnder binder) m
 
 /-- Lowered control is also admissible input: a second application needs no case accessors. -/
-theorem casesInput_cased {m : Module.Raw env α} (h : Cased m) : CasesInput m :=
+theorem casesInput_cased {plain : Instruction env α → Prop} {m : Module.Raw env α}
+    (h : CasedBy plain m) : CasesInputBy plain m :=
   ⟨h.1, fun b hb => .inl (h.2 b hb).1⟩
 
 /-- Cases supplies the plain control and bare branches that demotion assumes of bodies. -/
-theorem demotable_cased {m : Module.Raw env α} (h : Cased m) : PlainControl m ∧ BareBranches m :=
+theorem demotable_cased {plain : Instruction env α → Prop} {m : Module.Raw env α}
+    (h : CasedBy plain m) : PlainControlBy plain m ∧ BareBranches m :=
   ⟨fun fn hfn b hb => ⟨h.1 fn hfn b hb, (h.2 b (Module.Raw.mem_allBlocks hfn hb)).1⟩,
     fun _ hfn b hb => (h.2 b (Module.Raw.mem_allBlocks hfn hb)).2⟩
 

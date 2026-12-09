@@ -27,7 +27,14 @@ literal nor a constructor, such as an opaque type, has no default yet, so `demot
 function with a block parameter of that type.
 
 The input shape (`Demotable`) is plain control with bare branches, which case lowering
-provides (`demotable_cased`).  The pass takes the proof and does not decide it: with it, the
+provides (`demotable_cased`).  Each shape is one definition over what a body's instruction must
+be, as plain control is (`PlainControlBy`): `demote` is `demoteBy` at `Instruction.Plain`, and
+`demoteUnder binder` at `Instruction.PlainUnder binder`, where an instruction applying an
+operation `binder` holds of keeps its regions, an expression's.  A logical binder's, a
+quantifier's, demotion leaves as they are: a demoted parameter keeps its value's name, read from
+its cell where its block starts, so a region that reads it reads that value.  A loop invariant,
+which comes before the block's reads and sees nothing the block defines, reads each demoted
+parameter it uses from its cell where its region starts (`readIn`).  The pass takes the proof and does not decide it: with it, the
 writes of an edge go before the edge's jump, and the result has the input's blocks.  The result
 (`Demoted`) is in plain control without block parameters by construction.  That every cell is
 private (`PrivateCells`) and that the result is well formed are decided on what the pass
@@ -94,13 +101,15 @@ deriving DecidableEq
 
 end Demote
 
-/-- The shape `demote` assumes: plain control, and no arguments on the arms of branches. -/
-@[expose] def Demotable {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) : Prop :=
-  PlainControl m ∧ BareBranches m
+/-- The shape `demoteBy plain` assumes: plain control, a body's instructions `plain`, and no
+arguments on the arms of branches. -/
+abbrev DemotableBy {env : Env Unit} [base ≼ env] {α : Type} (plain : Instruction env α → Prop)
+    (m : Module.Raw env α) : Prop :=
+  PlainControlBy plain m ∧ BareBranches m
 
-instance {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) :
-    Decidable (Demotable m) :=
-  inferInstanceAs (Decidable (PlainControl m ∧ BareBranches m))
+/-- The shape `demote` assumes: plain control, and no arguments on the arms of branches. -/
+abbrev Demotable {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) : Prop :=
+  DemotableBy Instruction.Plain m
 
 section
 variable {env : Env Unit} [base ≼ env] {α : Type}
@@ -165,14 +174,22 @@ instance (m : Module.Raw env α) : Decidable (PrivateCells m) :=
 
 end
 
+/-- The shape `demoteBy plain` establishes: plain control, a body's instructions `plain`,
+parameters only on entry blocks, and every reference a private cell. -/
+abbrev DemotedBy {env : Env Unit} [base ≼ env] {α : Type} (plain : Instruction env α → Prop)
+    (m : Module.Raw env α) : Prop :=
+  PlainControlBy plain m ∧ NoBlockParams m ∧ PrivateCells m
+
 /-- The shape `demote` establishes: plain control, parameters only on entry blocks, and every
 reference a private cell. -/
-@[expose] def Demoted {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) : Prop :=
-  PlainControl m ∧ NoBlockParams m ∧ PrivateCells m
+abbrev Demoted {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) : Prop :=
+  DemotedBy Instruction.Plain m
 
-instance {env : Env Unit} [base ≼ env] {α : Type} (m : Module.Raw env α) :
-    Decidable (Demoted m) :=
-  inferInstanceAs (Decidable (PlainControl m ∧ NoBlockParams m ∧ PrivateCells m))
+/-- `Demoted`, but that an instruction applying an operation `binder` holds of may keep its
+regions. -/
+abbrev DemotedUnder {env : Env Unit} [base ≼ env] {α : Type} (binder : Name → Bool)
+    (m : Module.Raw env α) : Prop :=
+  DemotedBy (·.PlainUnder binder) m
 
 namespace Demote
 
@@ -261,45 +278,79 @@ private def edge (cells : Cells env) (t : Terminator env α) (ht : t.PlainContro
     | none => return (#[], ⟨t, ht⟩)
   | _ => return (#[], ⟨t, ht⟩)
 
-/-- `b`, in plain control, with the parameters `params`, the instructions `pre` before its own
-and the writes of its edge after them. -/
-private def block (cells : Cells env) (params : Array (ValDecl env)) (pre : Array (Plain env α))
-    (b : Block env α) (hb : b.PlainControl) :
-    M { b' : Block env α // b'.PlainControl ∧ b'.params = params } := do
-  let (post, t) ← edge cells b.term hb.2
-  return ⟨{ b with params, instrs := pre.map (·.val) ++ b.instrs ++ post.map (·.val), term := t },
-    ⟨fun i hi => by
-      simp only [Array.mem_append, Array.mem_map] at hi
-      obtain (⟨p, -, rfl⟩ | hi) | ⟨p, -, rfl⟩ := hi
-      · exact p.property
-      · exact hb.1 i hi
-      · exact p.property, t.property⟩, rfl⟩
+/-- The region `r` of a loop invariant at the start of a block whose parameters are demoted,
+each `(s, v)` of `reads` read from its cell where `r` starts, as `v`, in place of the parameter
+`s.param`: the block's own reads come after its invariants, which see nothing the block
+defines.  It is the parameter as the block is entered, since each edge into the block writes
+its arguments to the cells before it jumps. -/
+private def readIn (info : α) (reads : Array (Slot env × ValId)) (r : Region env α) :
+    Region env α :=
+  if reads.isEmpty then r else
+  let σ (v : ValId) : ValId := ((reads.find? (·.1.param.id == v)).map (·.2)).getD v
+  match (r.mapUses σ).blocks.toList with
+  | [] => r
+  | e :: bs =>
+    let loads := reads.map fun (s, v) => (readCell info { s.param with id := v } s.cell).val
+    ⟨⟨{ e with instrs := loads ++ e.instrs } :: bs⟩⟩
 
-/-- A function in the shape that `demote` establishes. -/
-private abbrev Out (env : Env Unit) [base ≼ env] (α : Type) :=
-  { fn' : Func env α // fn'.PlainControl ∧ fn'.NoBlockParams ∧ fn'.PrivateCells }
+variable {plain : Instruction env α → Prop} (hp : ∀ i : Instruction env α, i.Plain → plain i)
+  (hr : ∀ (i : Instruction env α) (f : Region env α → Region env α), plain i →
+    plain (i.mapRegions f))
+
+/-- `b`, in plain control, its instructions `plain`, with the parameters `params`, the
+instructions `pre` after its loop invariants and before its other instructions, and the writes
+of its edge after them.  Each invariant reads a parameter of `slots`, the block's demoted
+parameters, from its cell (`readIn`). -/
+private def block (fn : Func env α) (cells : Cells env) (params : Array (ValDecl env))
+    (pre : Array (Plain env α)) (slots : Array (Slot env)) (b : Block env α)
+    (hb : b.PlainControlBy plain) :
+    M { b' : Block env α // b'.PlainControlBy plain ∧ b'.params = params } := do
+  let (post, t) ← edge cells b.term hb.2
+  let lead := (b.instrs.toList.takeWhile (·.isLoopInvariant)).length
+  let own ← b.instrs.attach.mapIdxM fun k ⟨i, hi⟩ => do
+    if k < lead then
+      let used := Body.usedValues (Block.withNestedList (i.regions.toList.flatMap (·.blocks.toList)))
+      let reads ← (slots.filter (used.contains ·.param.id)).mapM fun s =>
+        return (s, ← fresh (nameOf fn s.param.id).splitNum.1)
+      return (⟨i.mapRegions (readIn b.info reads), hr i _ (hb.1 i hi)⟩ : { j // plain j })
+    else return ⟨i, hb.1 i hi⟩
+  let instrs := (own.extract 0 lead).map (·.val) ++ pre.map (·.val) ++
+    (own.extract lead).map (·.val) ++ post.map (·.val)
+  return ⟨{ b with params, instrs, term := t },
+    ⟨fun i hi => by
+      simp only [instrs, Array.mem_append, Array.mem_map] at hi
+      obtain ((⟨p, -, rfl⟩ | ⟨p, -, rfl⟩) | ⟨p, -, rfl⟩) | ⟨p, -, rfl⟩ := hi
+      · exact p.property
+      · exact hp _ p.property
+      · exact p.property
+      · exact hp _ p.property, t.property⟩, rfl⟩
+
+/-- A function in the shape that `demoteBy plain` establishes. -/
+private abbrev Out (env : Env Unit) [base ≼ env] (α : Type) (plain : Instruction env α → Prop) :=
+  { fn' : Func env α // fn'.PlainControlBy plain ∧ fn'.NoBlockParams ∧ fn'.PrivateCells }
 
 /-- `fn`, if every reference of it is a private cell. -/
-private def check (fn : Func env α) (h : fn.PlainControl ∧ fn.NoBlockParams) :
-    Except Error (Out env α) :=
+private def check (fn : Func env α) (h : fn.PlainControlBy plain ∧ fn.NoBlockParams) :
+    Except Error (Out env α plain) :=
   if hc : fn.PrivateCells then .ok ⟨fn, h.1, h.2, hc⟩ else .error .notPrivate
 
 /-- `fn`, in plain control, demoted. -/
-private def func (defaults : Defaults env) (fn : Func env α) (hfn : fn.PlainControl) :
-    Except Error (Out env α) :=
+private def func (defaults : Defaults env) (fn : Func env α) (hfn : fn.PlainControlBy plain) :
+    Except Error (Out env α plain) :=
   match hbs : fn.blocks.toList with
   | [] => check fn ⟨hfn, by simp [Func.NoBlockParams, hbs]⟩
   | entry :: rest => do
-    have hin : ∀ b ∈ entry :: rest, b.PlainControl := fun b hb =>
+    have hin : ∀ b ∈ entry :: rest, b.PlainControlBy plain := fun b hb =>
       hfn b (Array.mem_toList_iff.mp (hbs ▸ hb))
     let demoted : M _ := do
       let owned ← rest.mapM fun b => return (b.label, ← slots fn b)
       let cells : Cells env := .ofList owned
       let allocs ← owned.toArray.flatMapM fun (owner, ss) =>
         ss.flatMapM (alloc defaults fn entry.info owner)
-      let entry' ← block cells entry.params allocs entry (hin entry (.head _))
+      let entry' ← block hp hr fn cells entry.params allocs #[] entry (hin entry (.head _))
       let rest' ← rest.attach.mapM fun ⟨b, hb⟩ =>
-        block cells #[] ((cells.getD b.label #[]).map fun s => readCell b.info s.param s.cell) b
+        let slots := cells.getD b.label #[]
+        block hp hr fn cells #[] (slots.map fun s => readCell b.info s.param s.cell) slots b
           (hin b (.tail _ hb))
       return (entry', rest')
     let ((entry', rest'), s) ← demoted.run (.of fn.names)
@@ -316,15 +367,21 @@ private def func (defaults : Defaults env) (fn : Func env α) (hfn : fn.PlainCon
 
 end Demote
 
-/-- **Demotion**: the module `m`, which is `Demotable`, with every parameter of every block but a
-function's entry demoted to a private cell that first holds its type's default value; or each
-function concerned with the reason (`Demote.Error`).  The module's name, ghosts and annotation
-stay. -/
-def demote {env : Env Unit} [base ≼ env] {α : Type} (defaults : Demote.Defaults env)
-    (m : Module env α) (h : Demotable m.raw) :
-    Except (Array (Name × Demote.Error)) { m' : Module env α // Demoted m'.raw } :=
+/-- **Demotion**, a body's instructions `plain`, which every instruction that falls through
+without regions is (`hp`): the module `m`, which is `DemotableBy plain`, with every parameter of
+every block but a function's entry demoted to a private cell that first holds its type's default
+value; or each function concerned with the reason (`Demote.Error`).  The module's name, ghosts
+and annotation stay, and so do the regions of an instruction `plain` lets keep them: a logical
+binder's read a demoted parameter as the value its block reads from the cell, and a leading loop
+invariant's from the cell itself. -/
+def demoteBy {env : Env Unit} [base ≼ env] {α : Type} {plain : Instruction env α → Prop}
+    (hp : ∀ i : Instruction env α, i.Plain → plain i)
+    (hr : ∀ (i : Instruction env α) (f : Region env α → Region env α), plain i →
+      plain (i.mapRegions f))
+    (defaults : Demote.Defaults env) (m : Module env α) (h : DemotableBy plain m.raw) :
+    Except (Array (Name × Demote.Error)) { m' : Module env α // DemotedBy plain m'.raw } :=
   let results := m.raw.funcs.attach.map fun ⟨fn, hfn⟩ =>
-    (fn.name, Demote.func defaults fn (h.1 fn hfn))
+    (fn.name, Demote.func hp hr defaults fn (h.1 fn hfn))
   let errs := results.filterMap fun
     | (n, .error e) => some (n, e)
     | _ => none
@@ -334,7 +391,7 @@ def demote {env : Env Unit} [base ≼ env] {α : Type} (defaults : Demote.Defaul
     | _ => none
   match hc : Module.Raw.check { m.raw with funcs := funcs.map (·.val) } with
   | .ok m' =>
-    have hm' : ∀ fn ∈ m'.raw.funcs, fn.PlainControl ∧ fn.NoBlockParams ∧ fn.PrivateCells :=
+    have hm' : ∀ fn ∈ m'.raw.funcs, fn.PlainControlBy plain ∧ fn.NoBlockParams ∧ fn.PrivateCells :=
       fun fn hfn => by
         rw [Module.Raw.raw_of_check hc] at hfn
         obtain ⟨g, -, rfl⟩ := Array.mem_map.mp hfn
@@ -342,6 +399,20 @@ def demote {env : Env Unit} [base ≼ env] {α : Type} (defaults : Demote.Defaul
     .ok ⟨m', fun fn hfn => (hm' fn hfn).1, fun fn hfn => (hm' fn hfn).2.1,
       fun fn hfn => (hm' fn hfn).2.2⟩
   | .error names => .error (names.map (·, .illFormed))
+
+/-- **Demotion** (`demoteBy`) of a module in the shape case lowering returns (`Demotable`). -/
+def demote {env : Env Unit} [base ≼ env] {α : Type} (defaults : Demote.Defaults env)
+    (m : Module env α) (h : Demotable m.raw) :
+    Except (Array (Name × Demote.Error)) { m' : Module env α // Demoted m'.raw } :=
+  demoteBy (fun _ h => h) (fun _ f h => h.mapRegions f) defaults m h
+
+/-- **Demotion** (`demoteBy`) of a module in which an instruction applying an operation `binder`
+holds of may keep its regions. -/
+def demoteUnder {env : Env Unit} [base ≼ env] {α : Type} (binder : Name → Bool)
+    (defaults : Demote.Defaults env) (m : Module env α)
+    (h : DemotableBy (·.PlainUnder binder) m.raw) :
+    Except (Array (Name × Demote.Error)) { m' : Module env α // DemotedUnder binder m'.raw } :=
+  demoteBy (fun _ h => h.under binder) (fun _ f h => h.mapRegions f) defaults m h
 
 end
 

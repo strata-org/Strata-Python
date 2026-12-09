@@ -29,6 +29,16 @@ public def choices : Array Name :=
 /-- Whether `name` is one of `choices`. -/
 public def chooses (name : Name) : Bool := choices.contains name
 
+/-- Whether `i` computes a value an expression may stand for: it at most reads the state, has no
+successors, neither chooses its result (`chooses`) nor makes a cell (`base.refNew`, whose effect
+is `pure` though a run allocates it and Core states it). -/
+public def computesValue {env : Env Unit} [base ≼ env] {α : Type} (i : Instruction env α) : Bool :=
+  match i with
+  | .const .. => true
+  | .apply _ _ r _ _ succs _ =>
+    (i.effect == .pure || i.effect == .reads) && succs.isEmpty && !chooses r.name &&
+      r.name != (Base.refNew.ref (e := env)).name
+
 section
 variable {env : Env Unit} [base ≼ env] {α : Type}
 

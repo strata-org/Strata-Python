@@ -482,8 +482,10 @@ def clauseStep [Core.Target env] (X : ProcCx env α) (isEnsures : Bool) (i : Nat
   let n₀ := (← get).size
   let (needs, ret) ← readRegion { X.R with checked := !c.free } s!"{X.name}${site}" c.region args {}
   let made := (← get).extract n₀
-  let unchecked := !isEnsures && !fn.extern && !c.free
-  if unchecked && !needs.total .unmodelled then fail (.requiresUnmodelled i)
+  -- A gap in a clause has no check of its own: the clause's check or assumption is the gap's.
+  if !c.free && !needs.total .unmodelled then
+    fail (if isEnsures then .ensuresUnmodelled i
+      else if fn.extern then .callRequiresUnmodelled i else .requiresUnmodelled i)
   let label ← labelOr (if isEnsures then ensuresLabel fn i else requiresLabel fn i)
   let value := (ret.map (·.expr)).getD (boolLit false)
   -- A checked clause whose value applies its domain checks the value alone, each argument once.

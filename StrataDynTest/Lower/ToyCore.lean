@@ -6,6 +6,7 @@
 module
 public import StrataDynTest.Lower.ToyEnv
 public import StrataDyn.Lower.Exec
+public import StrataDyn.Lower.Audit
 public import StrataDyn.DDMRead
 public import StrataDyn.Exec.Run
 public import Strata.Languages.Core.DDMTransform.ASTtoCST
@@ -153,14 +154,41 @@ def supplied (suppliers : List (String × Core.Supplier)) (m : Module CoreToy.en
   ({ raw with funcs } : Module.Raw CoreToy.env (Core.Supplied Info)).check.mapError
     fun names => s!"not well formed: {names.map (·.escaped)}"
 
+/-- `m` with every annotation the source's (`Core.Supplied.source`): a module written by hand, as
+the chain's stages are from the loop-head pass on. -/
+def sourced {env : Env Unit} [base ≼ env] {α : Type} (m : Module env α) :
+    Except String (Module env (Core.Supplied α)) :=
+  (m.raw.map Core.Supplied.source).check.mapError fun names => s!"not well formed: {names.map (·.escaped)}"
+
+/-- The conversion `r`, its statements table checked against its program as the chain's end
+checks its own (`Lower.Audit.check`), or why not, as text. -/
+def audited {ε α : Type} [ToString ε] (r : Except ε (Converted α)) : Except String (Converted α) := do
+  let c ← r.mapError toString
+  (Lower.Audit.check c.program c.statements).mapError toString
+  return c
+
+/-- That each assumption of the conversion `c` on the lowering's word is a gap's or names a
+premise (`Lower.Audit.checkPremises`), or why not, as text: what the tests of the chain's stages
+check of what it emits. -/
+def premises {α : Type} (c : Converted α) : Except String Unit :=
+  (Lower.Audit.checkPremises c.program c.statements).mapError toString
+
+/-- The conversion `r`, audited (`audited`), its premises checked (`premises`). -/
+def premised {ε α : Type} [ToString ε] (r : Except ε (Converted α)) : Except String (Converted α) := do
+  let c ← audited r
+  premises c
+  return c
+
 /-- The module `m` as a Core program, its boundary decided (`DemotedUnder`, then
 `Lower.toCore`, or `Lower.toCoreSupplied` with the loop invariants `suppliers` names stated as it
-says), or why not; for verification only if `approximate`, on a stage that declares that its
-functions count their depth if `countsDepth`. -/
+says), its statements table checked against it as the chain's end checks its own
+(`Lower.Audit.check`), or why not; for verification only if `approximate`, on a stage that
+declares that its functions count their depth if `countsDepth`. -/
 def toCore (m : Module CoreToy.env Info) (onlyUsedTypes : Bool := true)
     (definable : Name → Bool := fun _ => false) (approximate : Bool := false)
     (suppliers : List (String × Core.Supplier) := []) (countsDepth : Bool := false) :
     Except String (Converted Info) :=
+  audited <|
   if suppliers.isEmpty then
     if h : DemotedUnder Core.keepsRegions m.raw then
       (Lower.toCore { module := m, shape := h, approximate, countsDepth } onlyUsedTypes
@@ -320,7 +348,7 @@ def statements (text : String) (definable : List String := [])
 /-- Run the function `f` of the module and of its conversion `c` on `inputs`, and print what each
 did, and whether they agree; or that Core's run, the specification's monitor, stopped at a loop
 invariant, which Dyn's engine skips (`Seen.stopped`). -/
-def runBoth (m : Module CoreToy.env Info) (c : Converted Info) (f : String) (inputs : Array Input)
+def runBoth {β : Type} (m : Module CoreToy.env β) (c : Converted Info) (f : String) (inputs : Array Input)
     (oracle : Nat → Nat := fun _ => 0) : IO Unit := do
   let dyn : Seen := match prepare CoreToySem.model m (nm ["toy", f]) with
     | .error e => .other s!"does not prepare: {repr e}"

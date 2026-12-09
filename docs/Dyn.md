@@ -1959,7 +1959,7 @@ A Dyn module whose operations are Core's vocabulary, in Core's control form, bec
 program of unstructured procedures that Core's own type checker accepts. The program runs on
 Core's interpreter, and Strata's verifier checks it; its loops keep their invariants. The
 stages that take a source language's module to that form (fragments, regions, cases, demotion,
-the threading of the heap) are not here. What is here is the target they write into, the
+the threading of the heap) are §10. What is here is the target they write into, the
 conversion, the run, and the comparison of the verifier's outcomes with an inventory of the
 program's sites. No theorem relates a Dyn module's runs to its Core program's yet: the tests run
 both on the same inputs and compare what each does. Such a theorem is about the `Core.Program`
@@ -2047,15 +2047,18 @@ boundary's control form; its contracts, frames and environment are decided there
   (`Lower.stateUse`): an input if it only reads one, `inout` if it writes one. An extern writes
   every state variable but the frozen globals, every field's map included, since it may make an
   object, and no global if its `writes` frame names only objects of its parameters; what a call
-  keeps of the field maps is the heap threading's to state after it.
+  keeps of the field maps the heap threading states after it: each field its frame does not
+  name, and each frozen field, at every object allocated before the call (§10).
 - A contract becomes the procedure's `spec`: each clause one expression, a branch an `if`,
   "defined and value" where checked, "defined implies value" where free. An assumption in a
   clause, a downcast or a bare fact, is a guard: part of where the clause is defined, read as
   known only past it, so a checked clause fails where a guard on its path fails and a free one
   assumes nothing there. A strict quantifier owes its body's guards at every index; a tolerant
   one holds where they do, its fault parts its antecedent, and one whose body needs what the
-  lowering models is refused wherever it stands; a trigger, and any region in it, takes its
-  assumptions as known. The label says what it
+  lowering models is refused wherever it stands. A trigger means nothing, to Core, whose
+  quantifier holds of its body alone, or to Dyn's engine, which runs no quantifier: it is a hint
+  of the instances a prover tries, so neither what it needs nor what it assumes is stated, and a
+  gap in one stops no path. The label says what it
   is: `property` for an extern's `requires`, `fault` for the premise of a function with a body,
   `specification` for a `free ensures`; its site, `@requires.0` or `@ensures.0`, is no value's,
   and a `requires` label names its procedure between two `$` before it
@@ -2110,7 +2113,16 @@ neither a command of its own. A receipt is trusted nowhere, the region asserting
 keeps the cast's site for what its class does not establish (a dictionary's keys, an integer's
 number), which a consumer of the table checks; a guarded bare fact, which the region checks
 wholly, has none. Each says its procedure, its label, whether it asserts under a kind, assumes
-under a justification or is a receipt, where it is, and the annotation of what it came from. Where it
+under a justification or is a receipt, where it is, the annotation of what it came from, and, of a
+check, the gaps its proof may depend on, each by its own check, an assertion of kind unmodelled:
+a gap stops every path of Core's that reaches it, where the source's run goes on, so a check whose
+proof depends on a gap whose own check fails may hold in Core and fail in the source. A check of
+a procedure records the gaps of the procedure and of each procedure it calls, directly or not; a
+precondition, those of each caller of its procedure, which asserts it at the call; and a gap's own
+check, the others (`Lower.Pipeline.toCore` records them, by procedure and not by path, over the
+calls of the source, of the module converted and of the code a pass removes, so a call, the
+source's or a fragment's, in a block the lowering drops after a gap still counts). A check of a callee's body is proved for every input its `requires` allows, so a gap on
+a caller's path to the call does not weaken it. Where it
 is says where the program asserts it and where it assumes it: a precondition is assumed at its
 procedure's entry and asserted at each call, a postcondition asserted at its body's exit and
 assumed after each call. So what a program trusts is read off this table (and, for a procedure
@@ -2137,8 +2149,9 @@ condition of another kind than a fault's to be defined, a region read as an expr
 branch or `unreachable`, or no value, an operation in a clause that has no expression, the
 state at the call read outside an `ensures` clause, or a map of it read at the call's result,
 a map of it or a frozen one observed whole, a
-`requires` clause that Core would assume where the lowering does not model it, and the
-program Core's checker rejects. A refusal is a reason at a site (`Lower.Located`), the shape
+`requires` clause or a checked `ensures` clause that needs what the lowering models in a way its
+branches do not decide, since a gap in a clause has no check of its own and the clause's check or
+assumption would stand for it, and the program Core's checker rejects. A refusal is a reason at a site (`Lower.Located`), the shape
 every pass towards Core refuses in.
 
 ### Running
@@ -2181,3 +2194,158 @@ whose it is, so an entry speaks of all the obligations with its label: listed `k
 expected. The verifier's run is a report (`Verify.Report`: the options, each result or the
 error, the attributions, the comparison and its verdict), which the command prints; the exit
 status says whether the outcomes match.
+
+## 10. From a source module to Core's form
+
+A source language's checked module reaches the form §9's conversion takes by a chain of passes,
+each a Dyn module that runs: its region owners are decided to be those the chain keeps, each
+operation becomes the code a table gives it in a Core-shaped target, the facts at its loop heads become their
+invariants, cases are lowered, block parameters are demoted to cells, and the heap becomes state
+variables. `Lower.Pipeline.run` chains them (`StrataDyn/Lower/Pipeline.lean`) and keeps every
+stage it made, each with the proof of its shape and whether an approximation went into it
+(`Lower.Stage`). The last is the stage `Lower.toCore` takes, with the functions threading made
+that the conversion is to define; `Lower.Pipeline.toCore` composes the chain with the conversion,
+those functions offered as definable. A pass that refuses says where and why: a closed reason of
+its own (`Lower.Located`), and the chain's error is the sum of them.
+
+`Pipeline.toCore` also checks the statements table of the program it returns against the
+program (`Lower.Audit.check`, `StrataDyn/Lower/Audit.lean`): each row has a role the conversion
+gives a row of its place, each command's the kind or the justification its label is written for,
+and, for the statements the program labels itself, each command (an
+assertion, an assumption, a marker, which must assume `true`, or a cover), precondition and
+postcondition (checked or free) occurs as often in the table as in the program, by procedure,
+kind and label; else it refuses with the mismatch. It checks the catalog of the program's loop
+invariants too (`Lower.Audit.checkCatalog`), which a consumer reads by procedure, head and
+position: at each entry's position the program's head holds an invariant of the expression the
+head asserts under the entry's label, the entry has its row of its supplier, and each invariant
+of a head has one entry. Entries are matched to a head's invariants by label and expression, not
+by occurrence, so two equal invariants of one head can be exchanged undetected. The table's
+domains, definitions and path conditions, which the program does not label, are checked only for
+their place and role, and its origins not at all. A bare conversion (`Lower.toCore`) is not
+checked: the audit is of the pair a consumer of the table receives, not a refusal of the
+conversion's.
+
+### Regions
+
+An operation that owns regions, such as a loop over a collection with its body, has no
+first-order code: how often it runs its body, on what, and what it does with the result is its
+semantics. The chain lowers no such owner itself: `regions` (`StrataDyn/Lower/Regions.lean`)
+admits a module whose bodies own no region but a loop invariant's (below, "Loop heads") and a
+`base.old`'s, and refuses any other owner, and a terminal operation with regions, at the first.
+A contract's regions are left alone: they are specification, which the conversion reads.
+
+### Fragments
+
+A *fragment* is what one source operation is in the target: an open graph entered with the
+operation's operands and left by one exit per outcome, the result's and each successor's
+(`StrataDyn/Lower/Fragment.lean`, built with the typed emitters of `Fragment/Build.lean`).
+`lower` replaces each operation by its fragment from a table (`Lower.Table`) and reconnects
+control, so no instruction keeps a successor (`NoSuccessors`, proved of the result for every
+table). A fragment's type also carries that it is *closed*: it defines each value once and uses only
+those, its transfers name only its own blocks, never its entry, and its exits, and it never returns
+from the function it lands in; so a mistaken table may say what an operation means, but cannot
+capture a value or a block of the caller, and its fragment leaves only by a declared exit. A table
+that has no fragment of an operation or no image of a type says why as data (`Fragment.Error`, a
+closed sum), which the chain's error carries whole. `Lower.Table.ofPolicy` is the table a
+language starts from: types by the generator's one rule (`Core.Policy.headOf`: the vocabulary's
+own, a source datatype's image, a primitive's representation), the same-shaped target operation
+for the base's operations and the source datatypes'; it covers no other operation, and a case
+only where its datatype's image declares the source's constructors in the source's order. A
+fragment's formals take the operation's operands at their types, mapped, which `lower` checks
+of each. A language's fragment may end an arm it does not model with a *gap* (an assertion of
+kind `unmodelled`, then the assumption of `false` on the lowering's word that stops the path),
+which the policy's table finds in every function it lowers and marks approximate, whatever the
+fragments' own flags: an assumption on the lowering's word of a value that may be a literal
+`false`: the literal, in its block or another, or a parameter of a block that some jump to it
+passes such a value, along a path from the literal, around a loop too. The search may mark a function no run of which assumes `false`, which
+only marks more approximate. A stage with one never runs. A `base.old` in an `ensures` clause is
+inlined between the marks of the state at the call. In a clause's region, an operation whose
+fragment writes is refused (`clauseWrites`): a clause changes no state.
+
+### Loop heads
+
+A fact the lowering checks is an assertion then the assumption of the same condition; at the
+head of a loop it is an invariant. `Stage.invariants` makes each fact and each gap among a
+head's leading instructions, after the source's loop invariants, a loop invariant
+(`base.loopInvariant`, §4): its region computes the condition apart from the block, a gap's
+with every leading computation since the gap before it, so that a computation that faults
+before the gap is reached still fails first; its annotation says who states it, the analysis
+or the lowering (`Core.Supplied`), every other the source. A head is the target of a back edge,
+as mainline's loop analysis finds it, the same heads the conversion reads. A source's loop
+invariant at a head that stays one keeps its region through every stage: the regions pass keeps
+it, the lowering lowers it as a clause's and refuses a `base.old` or a write in it, case
+lowering lowers its control, demotion keeps it first in its block and has it read a demoted
+parameter from its cell, and threading threads it as a contract's region. Where the lowering
+drops every block a head's back edges leave from, which a gap cuts off, the head is no loop's
+any more, and `Stage.unlooped` makes each of its invariants the check it still is where the
+block is entered: its region spliced into the body and the property it returns asserted. It
+refuses one whose region would mean other than a specification there (`notSpecInLostHead`): an
+assumption, a choice, a call, a write, an allocation, a reading of the state at a call or its
+havoc, or a free binder, at any depth. `Pipeline.toCore`, the one public way to the conversion
+that reads who states an invariant, checks that the program holds each of the source's
+invariants the lowering kept as the source's: an invariant by its catalog entry and its row,
+a lost head's check by its assertion's row, and never in the catalog.
+
+### Cases and demotion
+
+Mainline's case lowering (§7) and demotion (§8), as stages: the target's policy names the testers
+and guarded selectors cases apply, and a demoted cell first holds its type's placeholder, a
+value no run reads (`Core.placeholders`): for a reference type, its constructor at address `0`.
+So whether the module makes a reference from an address is decided before demotion, and the
+demoted stage carries it (`Padded`).
+
+### The heap
+
+`Stage.thread` replaces each heap instruction by reads and writes of the state variables, the
+allocation counter and one map per field, and states what Core cannot see across a call or a
+loop. Assumed, and listed in the statements table of §9, each a premise of a kind of the
+registry (`Lower.Premise`), which says what discharges it, and named after what it speaks of and
+its kind:
+
+* after a call of an extern, as its specification: that the counter did not go down and the
+  result's references are allocated (`next.reply`, `allocated.reply`); that every object
+  allocated before it keeps each field its `writes` frame does not name, only where the frame's
+  tests hold (`<T_f>.frame`); and that it keeps each field the policy makes *frozen*
+  (`Core.Policy.Object.frozen`) whatever its frame (`<T_f>.frozen`). The first is
+  the image of the typed semantics' law of a reply, which holds of every extern: a reply changes
+  only the object store, keeps every older object and returns fresh plain data. That law comes,
+  for an SDK model, from the assumptions about the SDK and the model's contract, and for a summary
+  of a built-in, from the summary being true, as does the frame. The law says nothing of fields,
+  so the last rests on the policy, which may freeze only fields no extern writes at an object it
+  did not make: for an SDK extern, the SDK law's frozen-parts clause, at the fields the policy
+  names; for a built-in's summary, a property of the built-in that the proof owes.
+  All three are stated at each call, not as
+  a free `ensures` of the extern, since the conversion's rule for a map of the state at the call
+  refuses the quantified clause;
+* on the lowering's word: after a call of a function with a body that may allocate, that the
+  counter did not go down (`next.call`); after a `core.havocState`, the policy's own summary of an
+  operation, that the counter did not go down and the frozen fields are kept (`next.havoc`,
+  `<T_f>.havoc`); and at an entry's start, that the counter is not negative and what it is given is
+  allocated (`next.start`, `allocated.start`).
+
+The tests of the chain's stages check that every assumption on the lowering's word in what it
+emits is a gap's, after its own check, or names a kind of the registry
+(`Lower.Audit.checkPremises`). Checked, as the invariant of the
+loop's head: that every object allocated on entry keeps each field but those the loop writes.
+A frozen global (`Core.Policy.Global.frozen`) is one no extern is given to write.
+What a value's references are is a function per type, made once and named apart from the
+module's functions, which the conversion defines. A target without object types has no counter,
+no value holds a reference, and nothing of either is stated; its globals' equations after a call
+still are. Threading picks the state variables by role, the counter, the fields' maps and the
+globals, never by name. A module that states `core.havocState` itself, or applies
+`core.allocated`, which Dyn's engine does not run, is approximate once threaded, since threading
+interprets either for verification only.
+
+Refused, where threading cannot keep its promise: a module that writes the counter or a field's
+map itself; one that makes a reference from an address, which names no object (a heap read there
+faults, a map read does not), checked before demotion adds its placeholders. For a module
+demoted outside the pipeline, the check cannot tell a placeholder from a forged reference and
+refuses either. Also refused: a function with a body and a `writes` frame, which nothing checks
+against its body; a write of a frozen field at an object other than one its block made before it
+with no call between, which would break the premise above;
+`core.allocated` other than as what an assumption assumes, since its fact may say less than the
+operation; a module with ghosts. A clause that reads at the call what that state does not name
+the conversion refuses (§9).
+
+Not here: a theorem relating a source module's runs to the last stage's; the tests run each
+stage against the source, and the last against its Core program.

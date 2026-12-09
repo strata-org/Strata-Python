@@ -88,11 +88,13 @@ same module without the one feature, which converts.
   the cell the call returns, which the state at the call does not have, with the map read
   inside the state at the call or closed around it, the field frozen or not, the map passed
   through a map of maps, a sequence, an update, a block's argument or a join, or the key made
-  from the counter at the call.  Twins: the field read after the call; the field of the
-  parameter's cell, which the state at the call has.
+  from the counter at the call or from a quantifier's index below it, the clause that every cell
+  allocated before the call keeps its field.  Twins: the field read after the call; the field of
+  the parameter's cell, which the state at the call has.
 * `wholeMap`: an equality of the field's map at the call with the current one; of the current
   one with a constant map under a frozen field; a map read of a map parameter, or an update of
-  it, at the field's map as its key, at the call or frozen.  Twins: the field compared at the
+  it, at the field's map as its key, at the call or frozen; the frozen field's map after the call
+  read at a quantifier's index, in that clause.  Twins: the field compared at the
   parameter; the field not frozen; the map parameter read at a constant map.
 * `atCallUneven`: an `ensures` clause whose arms reach a join, one inside the state at the call
   and one past it, refused at the join's start; one that closes the state at the call where it
@@ -121,9 +123,16 @@ same module without the one feature, which converts.
 * `notExpression`: `core.chooseInt` in a `requires` clause.  Twin: a literal instead.
 * `requiresUnmodelled`: the `requires` clause of a function with a body asserting of kind
   unmodelled.  Twin: without the assertion.
+* `ensuresUnmodelled`: a checked `ensures` clause asserting of kind unmodelled, of a function
+  called before a check (an extern's `ensures` is free).  Twin: without the assertion.
+* `callRequiresUnmodelled`: the `requires` clause of an extern asserting of kind unmodelled, called
+  before a check.  Twin: without the assertion.
 * `freeUnmodelled`: a free quantifier asserting of kind unmodelled wherever it stands: a body's
   command, its value assumed or not, inside another binder's body, in a trigger as a command and
   inside another's body, and in an extern's `free ensures`.  Twins: asserting of kind fault.
+
+A gap in a strict quantifier's trigger is not refused: a trigger means nothing to Core, whose
+quantifier holds of its body alone, so the program is its twin's without the gap.
 
 What a module that reads and is demoted cannot have is `internal` (a ghost in a body, an edge
 into the entry block or with arguments, a contract region with a cycle), each shown here by the
@@ -1364,6 +1373,52 @@ info: .toy.make:.post#0:5: .core.mapSelect reads a map of the state at the call 
 #eval twins (verdict (afterCall "%k.0") frozenCell) (verdict (afterCall "%c.0") frozenCell)
   (.atCallReadsFresh Core.Vocab.mapSelect.name (val "k" 0))
 
+/-- An extern's free `ensures` that every cell allocated before the call keeps its field at
+`cell`: the field's map after the call and at the call read at `cell`, under the quantifier over
+the addresses below the counter at the call, as Thread would state it of a frozen field. -/
+private def keptBefore (cell : String) : String := s!"module toy \{
+  extern func @toy.touch(%c.0 : core.Cell) -> base.Unit
+    free ensures \{
+      post.0(%r.0 : base.Unit):
+        %cs.0 : base.Unit = core.callState
+        %n.0 : base.Int = core.varGet_next
+        %n.1 : base.Int = core.atCall[base.Int](%n.0)
+        %cs.1 : base.Unit = core.callState
+        %was.0 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+        %was.1 : core.Map(core.Cell, base.Int) = core.atCall[core.Map(core.Cell, base.Int)](%was.0)
+        %now.0 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+        %all.0 : base.Bool = core.forallInt \{
+          every.0(%index.0 : base.Int):
+            %from.0 : base.Bool = core.le(0, %index.0)
+            %under.0 : base.Bool = core.lt(%index.0, %n.1)
+            %allocated.0 : base.Bool = core.boolAnd(%from.0, %under.0)
+            %ref.0 : core.Cell = core.refCell(%index.0)
+            %a.0 : base.Int = core.mapSelect[core.Cell, base.Int](%now.0, {cell})
+            %b.0 : base.Int = core.mapSelect[core.Cell, base.Int](%was.1, {cell})
+            %same.0 : base.Bool = core.same[base.Int](%a.0, %b.0)
+            %later.0 : base.Bool = core.boolNot(%allocated.0)
+            %kept.0 : base.Bool = core.boolOr(%later.0, %same.0)
+            ret(%kept.0)
+        }
+        ret(%all.0)
+    }
+}"
+
+-- So a frozen field kept at every cell that exists cannot be an extern's clause: the map at the
+-- call read at the reference made of the quantifier's index is refused, though the index is below
+-- the counter at the call, and so, under the frozen field, is the map after the call; at the
+-- parameter's cell it converts.  Thread states it after each call instead (`ThreadTest`).
+/--
+info: .toy.touch:.every#0:6: .core.mapSelect reads a map of the state at the call at %.ref#0, which may name an object that state does not have
+.toy.touch:.every#0:5: .core.mapSelect observes %.now#0 whole, a map of the state at the call or a frozen one, at objects not yet made
+-/
+#guard_msgs in
+#eval do
+  twins (verdict (keptBefore "%ref.0")) (verdict (keptBefore "%c.0"))
+    (.atCallReadsFresh Core.Vocab.mapSelect.name (val "ref" 0))
+  twins (verdict (keptBefore "%ref.0") frozenCell) (verdict (keptBefore "%c.0") frozenCell)
+    (.wholeMap Core.Vocab.mapSelect.name (val "now" 0))
+
 /-- An extern whose clause compares `lhs` and `rhs`, each built after `%cs.0` opens the state at
 the call; `%was.0` is the field's map at the call and `%now.0` after it. -/
 private def compared (lhs rhs : String) : String := s!"module toy \{
@@ -2055,6 +2110,87 @@ private def zero := "        %y.0 : base.Int = const 0\n"
   }
 }")
   (.requiresUnmodelled 0)
+
+/-- `g`, whose `ensures` clause asserts of kind unmodelled where `gap`, and `f`, which calls `g`
+and then checks its parameter. -/
+private def ensuresGap (gap : Bool) := s!"module toy \{
+  func @toy.g(%b.0 : base.Bool) -> base.Int
+    ensures \{
+      post.0(%res.0 : base.Int):
+        %p.0 : base.Bool = core.gt(%res.0, 0)
+{if gap then "        %a.0 : base.Unit = core.assertUnmodelled(%p.0)\n" else ""}        ret(%p.0)
+    } \{
+    entry.0(%b.0 : base.Bool):
+      ret(7)
+  }
+  func @toy.f(%b.0 : base.Bool) -> base.Int \{
+    entry.0(%b.0 : base.Bool):
+      %r.0 : base.Int = base.callCode[[base.Bool], base.Int](@toy.g, %b.0)
+      %a.0 : base.Unit = core.assertProperty(%b.0)
+      ret(%r.0)
+  }
+}"
+
+/-- info: .toy.g: the ensures clause 0 is assumed after each call, and its branches do not decide what the lowering models -/
+#guard_msgs in
+#eval twins (verdict (ensuresGap true)) (verdict (ensuresGap false)) (.ensuresUnmodelled 0)
+
+/-- The extern `g`, whose `requires` clause asserts of kind unmodelled where `gap`, and `f`, which
+calls `g` and then checks its parameter. -/
+private def externRequiresGap (gap : Bool) := s!"module toy \{
+  extern func @toy.g(%n.0 : base.Int) -> base.Int
+    requires \{
+      pre.0():
+        %p.0 : base.Bool = core.gt(%n.0, 0)
+{if gap then "        %a.0 : base.Unit = core.assertUnmodelled(%p.0)\n" else ""}        ret(%p.0)
+    }
+  func @toy.f(%b.0 : base.Bool) -> base.Int \{
+    entry.0(%b.0 : base.Bool):
+      %r.0 : base.Int = base.callCode[[base.Int], base.Int](@toy.g, 1)
+      %a.0 : base.Unit = core.assertProperty(%b.0)
+      ret(%r.0)
+  }
+}"
+
+/-- info: .toy.g: the requires clause 0 is asserted at each call, and its branches do not decide what the lowering models -/
+#guard_msgs in
+#eval twins (verdict (externRequiresGap true)) (verdict (externRequiresGap false))
+  (.callRequiresUnmodelled 0)
+
+/-- The extern `g`, whose `requires` clause is a strict quantifier over the integers whose trigger
+has a gap where `gap`, an assertion of kind unmodelled and the assumption of `false`. -/
+private def triggerGap (gap : Bool) := s!"module toy \{
+  extern func @toy.g(%x.0 : base.Int) -> base.Int
+    requires \{
+      pre.0():
+        %q.0 : base.Bool = core.forallIntTrigger[base.Int] \{
+          p.0(%i.0 : base.Int):
+            ret(true)
+        } \{
+          t.0(%j.0 : base.Int):
+{if gap then "            %b.0 : base.Bool = const false
+            %u.0 : base.Unit = core.assertUnmodelled(%b.0)
+            %a.0 : base.Unit = core.assumeLowering(%b.0)\n" else ""}            %v.0 : base.Int = core.add(%j.0, 2)
+            ret(%v.0)
+        }
+        ret(%q.0)
+    }
+}"
+
+/-- info: a gap in a trigger: converted, the twin's program: true, a gap's check: false -/
+#guard_msgs in
+#eval show IO Unit from do
+  let _ : Core.Target CoreToy.env := ⟨toyPolicy, ⟨⟩⟩
+  let converted (text : String) : IO (Converted Info) := do
+    let m ← IO.ofExcept ((← Module.read CoreToy.env text "toy.dyn").mapError toString)
+    if h : DemotedUnder Core.keepsRegions m.raw then
+      IO.ofExcept ((Lower.toCore (.first m h)).mapError toString)
+    else throw (.userError "not demoted")
+  let c ← converted (triggerGap true)
+  let twin ← converted (triggerGap false)
+  IO.println s!"a gap in a trigger: converted, the twin's program: \
+    {toString c.program == toString twin.program}, a gap's check: \
+    {c.statements.any (·.role matches .asserts .unmodelled)}"
 
 /-! ## Loop invariants -/
 

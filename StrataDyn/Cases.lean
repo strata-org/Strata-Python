@@ -242,16 +242,30 @@ private def lower (ops : CaseOps) (m : Module.Raw env α) : Except Error (Module
   let funcs ← m.funcs.mapM fun fn => (func cx fn).mapError (refused fn.name)
   return { m with funcs, ghosts }
 
-/-- Decide the output shape of a rewritten module, then its well-formedness. -/
-private def certify (m : Module.Raw env α) :
-    Except Error { m' : Module env α // Cased m'.raw } :=
-  if hs : Cased m then
+/-- Decide the output shape of a rewritten module, a body's instructions `plain`, then its
+well-formedness. -/
+private def certifyBy (plain : Instruction env α → Prop) [DecidablePred plain]
+    (m : Module.Raw env α) : Except Error { m' : Module env α // CasedBy plain m'.raw } :=
+  if hs : CasedBy plain m then
     match hc : m.check with
     | .ok m' => .ok ⟨m', Module.Raw.raw_of_check hc ▸ hs⟩
     | .error names => .error (.illFormed names)
   else .error .internal
 
+/-- Decide the output shape of a rewritten module, then its well-formedness. -/
+private def certify (m : Module.Raw env α) :
+    Except Error { m' : Module env α // Cased m'.raw } :=
+  certifyBy Instruction.Plain m
+
 end Cases
+
+/-- Lower cases and branch arguments throughout a well-formed module in Cases' input shape, a
+body's instructions `plain`.  The result is well formed and in the output shape: both are
+decided on it. -/
+def casesBy {env : Env Unit} [base ≼ env] {α : Type} (plain : Instruction env α → Prop)
+    [DecidablePred plain] (ops : CaseOps) (m : Module env α) (_ : CasesInputBy plain m.raw) :
+    Except Cases.Error { m' : Module env α // CasedBy plain m'.raw } :=
+  Cases.lower ops m.raw >>= Cases.certifyBy plain
 
 /-- Lower cases and branch arguments throughout a well-formed module in Cases' input shape.
 The result is well formed and in the output shape: both are decided on it. -/
@@ -259,6 +273,14 @@ def cases {env : Env Unit} [base ≼ env] {α : Type} (ops : CaseOps)
     (m : Module env α) (_ : CasesInput m.raw) :
     Except Cases.Error { m' : Module env α // Cased m'.raw } :=
   Cases.lower ops m.raw >>= Cases.certify
+
+/-- Lower cases and branch arguments throughout a well-formed module in which an instruction
+applying an operation `binder` holds of may keep its regions, a logical binder's, which are
+lowered as a clause's are. -/
+def casesUnder {env : Env Unit} [base ≼ env] {α : Type} (binder : Name → Bool) (ops : CaseOps)
+    (m : Module env α) (h : CasesInputUnder binder m.raw) :
+    Except Cases.Error { m' : Module env α // CasedUnder binder m'.raw } :=
+  casesBy (·.PlainUnder binder) ops m h
 
 end
 

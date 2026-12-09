@@ -12,9 +12,10 @@ set_option autoImplicit false
 /-!
 # What a function uses
 
-The values a block, an instruction or a function uses, one per use, and how often; and the
-functions a function holds a code constant of, which are the functions it calls.  Regions count
-as part of the instruction that owns them, and a function's contract as part of the function.
+The values a block, an instruction or a function uses, one per use, and how often; what a call
+calls; and the functions a function holds a code constant of, which are the functions it calls.
+Regions count as part of the instruction that owns them, and a function's contract as part of
+the function.
 -/
 
 namespace Strata.Dyn
@@ -51,11 +52,36 @@ def codeConstants (bs : List (Block env α)) : Std.HashMap ValId Name :=
     | .const _ d (.func f) => s.insert d.id f
     | _ => s
 
-/-- The functions `fn` holds a code constant of. -/
-def Func.callees (fn : Func env α) : List Name :=
-  fn.allBlocks.flatMap fun b => b.instrs.toList.filterMap fun
+/-- What a call (`base.callCode`) calls: the function a code constant names, or a code pointer
+that no code constant names. -/
+inductive CallTarget where
+  | code (callee : Name)
+  | pointer
+
+/-- The function a call calls by a code constant; none for a code pointer. -/
+def CallTarget.callee? : CallTarget → Option Name
+  | .code callee => some callee
+  | .pointer => none
+
+/-- What `i` calls, if it is a call, with `codes` the function each code constant of its function
+names, by the value it defines; none for any other instruction. -/
+def Instruction.callTarget? [base ≼ env] (codes : Std.HashMap ValId Name) :
+    Instruction env α → Option CallTarget
+  | .apply _ _ r _ args _ _ =>
+    if r.name == (Base.callCode.ref (e := env)).name then
+      some ((args[0]? >>= (codes[·]?)).elim .pointer .code)
+    else none
+  | .const .. => none
+
+/-- The functions the instructions of `b` hold a code constant of, not those of its regions. -/
+def Block.callees (b : Block env α) : List Name :=
+  b.instrs.toList.filterMap fun
     | .const _ _ (.func f) => some f
     | _ => none
+
+/-- The functions `fn` holds a code constant of. -/
+def Func.callees (fn : Func env α) : List Name :=
+  fn.allBlocks.flatMap Block.callees
 
 end
 

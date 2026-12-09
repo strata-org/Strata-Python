@@ -18,9 +18,9 @@ conversion to Core (`StrataDyn/Lower/Convert.lean`) reads a demoted module in wh
 binders of the Core vocabulary (`Core.logicalOwner`, the quantifiers) and the loop invariants
 keep their regions (`Core.keepsRegions`), which are expressions, and its functions' contracts:
 
-* `DemotedUnder binder`: `Demoted`, but that an instruction applying an operation `binder` holds
+* `DemotedUnder binder` (`StrataDyn/Demote.lean`): `Demoted`, but that an instruction applying an operation `binder` holds
   of may keep its regions.  A demoted module is one under any binder (`Demoted.under`): this
-  file's one theorem, it stays beside the two predicates it relates.
+  file's one theorem.
 * `ContractsPlain`: the regions of every contract, its clauses and the regions of its `writes`
   frame, are bodies in plain control, the logical binders' regions kept; a `writes` frame names
   no cell, only an extern has one, and no contract has a `reads` frame.  An extern's frame is a
@@ -35,18 +35,10 @@ public section
 
 variable {env : Env Unit} [base ≼ env] {α : Type}
 
-/-- `Demoted`, but that an instruction applying an operation `binder` holds of may keep its
-regions. -/
-@[expose] def DemotedUnder (binder : Name → Bool) (m : Module.Raw env α) : Prop :=
-  PlainControlUnder binder m ∧ NoBlockParams m ∧ PrivateCells m
-
-instance (binder : Name → Bool) (m : Module.Raw env α) : Decidable (DemotedUnder binder m) :=
-  inferInstanceAs (Decidable (PlainControlUnder binder m ∧ NoBlockParams m ∧ PrivateCells m))
-
 /-- A demoted module is demoted under any binders. -/
 theorem Demoted.under {m : Module.Raw env α} (binder : Name → Bool) (h : Demoted m) :
     DemotedUnder binder m :=
-  ⟨h.1.under binder, h.2.1, h.2.2⟩
+  ⟨PlainControl.under binder h.1, h.2.1, h.2.2⟩
 
 /-- The function has a `writes` frame only if it is an extern: a frame is a premise of an
 extern, and a claim about a body that nothing checks. -/

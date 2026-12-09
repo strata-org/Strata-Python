@@ -68,7 +68,7 @@ def StateUse.params (u : StateUse env) (f : Name) : Array (StateVar env × Bool)
     else none
 
 /-- `xs` with each element of `ys` whose key no element before it has, in order. -/
-private def mergeBy {β κ : Type} [BEq κ] (key : β → κ) (xs ys : Array β) : Array β :=
+def mergeBy {β κ : Type} [BEq κ] (key : β → κ) (xs ys : Array β) : Array β :=
   ys.foldl (fun acc y => if acc.any (key · == key y) then acc else acc.push y) xs
 
 /-- `step` applied to `x` until a round adds nothing, by `size`, or for `fuel` rounds: the
@@ -97,19 +97,28 @@ theorem untilStable_sublist {β : Type} {L : List β} (size : List β → Nat)
     ∀ fuel, (untilStable size step fuel x).Sublist L :=
   untilStable_inv (P := (·.Sublist L)) size step hx fun y _ => hstep y
 
+/-- By caller, what `own` gives it and each function it calls, through any chain of the calls
+`edges` lists, each a caller with functions it calls; a caller may be listed more than once. -/
+def closeOver {β : Type} [BEq β] (edges : Array (Name × List Name))
+    (own : Std.HashMap Name (Array β)) : Std.HashMap Name (Array β) :=
+  let union := mergeBy (β := β) id
+  -- Each round adds to a caller what its callees have so far, so as many rounds as there are
+  -- callers reach every function a chain of calls does.
+  untilStable (fun sets => sets.fold (fun n _ xs => n + xs.size) 0)
+    (fun sets => edges.foldl (init := sets) fun sets (f, gs) =>
+      sets.insert f (gs.foldl (fun xs g => union xs (sets.getD g #[])) (sets.getD f #[])))
+    edges.size own
+
+/-- Each function of `m` with the functions it calls. -/
+def callEdges (m : Module.Raw env α) : Array (Name × List Name) :=
+  m.funcs.map fun fn => (fn.name, fn.callees)
+
 /-- By function of `m`, what `direct` gives it and each function it calls, through any chain
 of calls. -/
 def throughCalls {β : Type} [BEq β] (m : Module.Raw env α)
     (direct : Func env α → Array β) : Std.HashMap Name (Array β) :=
-  let union := mergeBy (β := β) id
-  let callees := m.funcs.map fun fn => (fn.name, fn.callees)
-  -- Each round adds to a function what its callees have so far, so as many rounds as there
-  -- are functions reach every function a chain of calls does.
-  let own := m.funcs.foldl (fun sets fn => sets.insert fn.name (direct fn)) {}
-  untilStable (fun sets => sets.fold (fun n _ xs => n + xs.size) 0)
-    (fun sets => callees.foldl (init := sets) fun sets (f, gs) =>
-      sets.insert f (gs.foldl (fun xs g => union xs (sets.getD g #[])) (sets.getD f #[])))
-    m.funcs.size own
+  closeOver (callEdges m)
+    (m.funcs.foldl (fun sets fn => sets.insert fn.name (direct fn)) {})
 
 /-- A `writes` frame as it is read here: the parameters, by position, whose objects it names,
 and the tests it is defined under, each a tester applied to a parameter.  A region is defined

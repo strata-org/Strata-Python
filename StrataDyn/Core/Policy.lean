@@ -81,8 +81,8 @@ structure Policy.Global where
   body does not write and the havoc of the state does not choose. -/
   frozen : Bool := false
 
-/-- What each source primitive becomes, where the target's declarations go, and the object
-types and globals the target holds. -/
+/-- What each source primitive becomes, where the target's declarations go, and the object types
+and globals the target holds. -/
 structure Policy where
   /-- The environment namespace of the target's own declarations: `core`. -/
   targetNamespace : String := "core"

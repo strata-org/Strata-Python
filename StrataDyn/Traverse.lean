@@ -70,20 +70,21 @@ def Region.traverseBlocksList (f : Block env α → m (List (Block env α))) :
 
 end
 
-/-- Traverse a clause's region, retaining its status and message. -/
-def Clause.traverseRegions (f : Region env α → m (Region env α)) (c : Clause env α) :
-    m (Clause env α) := do
-  return { c with region := ← f c.region }
+/-- Traverse a clause's region, retaining its status and message.  The result may be over
+another environment, `env'`, as a pass that changes vocabulary needs. -/
+def Clause.traverseRegions {env' : Env Unit} (f : Region env α → m (Region env' α))
+    (c : Clause env α) : m (Clause env' α) := do
+  return { region := ← f c.region, free := c.free, message := c.message }
 
 /-- Traverse a frame region; a cell entry stays as it is. -/
-def FrameEntry.traverseRegions (f : Region env α → m (Region env α)) :
-    FrameEntry env α → m (FrameEntry env α)
+def FrameEntry.traverseRegions {env' : Env Unit} (f : Region env α → m (Region env' α)) :
+    FrameEntry env α → m (FrameEntry env' α)
   | .cell v => pure (.cell v)
   | .region r => do return .region (← f r)
 
 /-- Traverse contract regions in their printed order. -/
-def Contract.traverseRegions (f : Region env α → m (Region env α)) (c : Contract env α) :
-    m (Contract env α) := do
+def Contract.traverseRegions {env' : Env Unit} (f : Region env α → m (Region env' α))
+    (c : Contract env α) : m (Contract env' α) := do
   return {
     requires := ← c.requires.mapM (·.traverseRegions f)
     ensures := ← c.ensures.mapM (·.traverseRegions f)

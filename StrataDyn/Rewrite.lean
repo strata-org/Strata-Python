@@ -69,6 +69,56 @@ mutual
 
 end
 
+mutual
+
+/-- `t` with `val` applied to each value it uses and `label` to each block it names, regions
+included. -/
+@[expose] def Terminator.rename (val : ValId → ValId) (label : Label → Label) :
+    Terminator env α → Terminator env α
+  | .apply info r typeArgs args succs ⟨regions⟩ =>
+    .apply info r typeArgs (args.map val) (succs.map fun k => ⟨label k.label, k.args.map val⟩)
+      ⟨Region.renameList val label regions⟩
+
+/-- `i` with `val` applied to each value it defines or uses and `label` to each block it names,
+regions included. -/
+@[expose] def Instruction.rename (val : ValId → ValId) (label : Label → Label) :
+    Instruction env α → Instruction env α
+  | .const info result c => .const info { result with id := val result.id } c
+  | .apply info result r typeArgs args succs ⟨regions⟩ =>
+    .apply info { result with id := val result.id } r typeArgs (args.map val)
+      (succs.map fun k => ⟨label k.label, k.args.map val⟩) ⟨Region.renameList val label regions⟩
+
+/-- `Instruction.rename` on each. -/
+@[expose] def Instruction.renameList (val : ValId → ValId) (label : Label → Label) :
+    List (Instruction env α) → List (Instruction env α)
+  | [] => []
+  | i :: is => i.rename val label :: Instruction.renameList val label is
+
+/-- `b` with `val` applied to each value it defines or uses and `label` to each block it is or
+names. -/
+@[expose] def Block.rename (val : ValId → ValId) (label : Label → Label) : Block env α → Block env α
+  | ⟨l, params, ⟨instrs⟩, term, info⟩ =>
+    ⟨label l, params.map fun p => { p with id := val p.id }, ⟨Instruction.renameList val label instrs⟩,
+      term.rename val label, info⟩
+
+/-- `Block.rename` on each. -/
+@[expose] def Block.renameList (val : ValId → ValId) (label : Label → Label) :
+    List (Block env α) → List (Block env α)
+  | [] => []
+  | b :: bs => b.rename val label :: Block.renameList val label bs
+
+/-- `r` with `val` and `label` applied throughout (`Block.rename`). -/
+@[expose] def Region.rename (val : ValId → ValId) (label : Label → Label) : Region env α → Region env α
+  | ⟨⟨blocks⟩⟩ => ⟨⟨Block.renameList val label blocks⟩⟩
+
+/-- `Region.rename` on each. -/
+@[expose] def Region.renameList (val : ValId → ValId) (label : Label → Label) :
+    List (Region env α) → List (Region env α)
+  | [] => []
+  | r :: rs => r.rename val label :: Region.renameList val label rs
+
+end
+
 /-- `fn` with `f` applied to each use of its body, regions included.  Its contract stays as it
 is. -/
 @[expose] def Func.mapUses (f : ValId → ValId) (fn : Func env α) : Func env α :=

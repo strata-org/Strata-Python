@@ -7,6 +7,8 @@ module
 public import StrataDyn.Exec.Sem
 public import StrataDyn.Exec.Base
 public import StrataDyn.Core.Policy
+-- For `targetName`'s body: the shape of a heap instruction's name (`heapOpName_shape`).
+import all StrataDyn.Core.Policy
 public import StrataDyn.Core.Vocab
 
 set_option autoImplicit false
@@ -42,6 +44,10 @@ allocation takes its address from the counter's variable, so the heap instructio
 state variables of the threaded heap share it; the objects and the field maps are two
 representations, and a module uses one.  A field read or write at an address the heap has no
 object of the type at faults (`Fault.failure`).
+
+Which heap operation an instruction is (`Policy.heapOp?`) is a search of every object type's
+instruction names; compiled code first tests the shape all of them have
+(`Policy.heapOp?_eq_heapOpGuarded?`, a `@[csimp]` equation).
 -/
 
 namespace Strata.Dyn.Core
@@ -78,6 +84,51 @@ def heapOpName (p : Policy) (o : Object) : HeapOp → Name
   | .new => p.targetName s!"heapNew_{o.name}"
   | .get f => p.targetName s!"heapGet_{o.name}_{f.name}"
   | .set f => p.targetName s!"heapSet_{o.name}_{f.name}"
+
+/-- The object type and heap operation the instruction `name` is, if it is one. -/
+def heapOp? (p : Policy) (name : Name) : Option (Object × HeapOp) :=
+  p.objects.findSome? fun o => (o.ops.find? (p.heapOpName o · == name)).map (o, ·)
+
+/-- `heapOp?`, deciding first on the shape every heap instruction's name has
+(`heapOpName_shape`): one component under the target namespace, starting with `heap`.  Most
+instructions a pass asks about fail that test, and so build no object type's instruction
+names. -/
+def heapOpGuarded? (p : Policy) (name : Name) : Option (Object × HeapOp) :=
+  match name with
+  | .str (.str .base ns) s =>
+    if ns == p.targetNamespace && s.startsWith "heap" then p.heapOp? name else none
+  | _ => none
+
+/-- A heap instruction's name is one component under the target namespace, starting with
+`heap`. -/
+private theorem heapOpName_shape (p : Policy) (o : Object) (op : HeapOp) :
+    ∃ s, p.heapOpName o op = .str (.str .base p.targetNamespace) s ∧ s.startsWith "heap" := by
+  cases op <;>
+    exact ⟨_, rfl, by simp [String.startsWith_string_iff, String.toList_append, toString]⟩
+
+/-- A name no heap instruction has is no heap operation. -/
+private theorem heapOp?_eq_none {p : Policy} {name : Name} (h : ∀ o op, p.heapOpName o op ≠ name) :
+    p.heapOp? name = none := by
+  simp [heapOp?, Array.findSome?_eq_none_iff, Array.find?_eq_none, h]
+
+/-- Compiled code decides on the name's shape first. -/
+@[csimp] theorem heapOp?_eq_heapOpGuarded? : @heapOp? = @heapOpGuarded? := by
+  funext p name
+  unfold heapOpGuarded?
+  split
+  · next ns s =>
+    split
+    · rfl
+    · next hg =>
+      refine heapOp?_eq_none fun o op he => hg ?_
+      obtain ⟨s', hs', hst⟩ := heapOpName_shape p o op
+      rw [hs'] at he
+      cases he
+      simp [hst]
+  · next hn =>
+    refine heapOp?_eq_none fun o op he => ?_
+    obtain ⟨s', hs', -⟩ := heapOpName_shape p o op
+    exact hn _ _ (hs' ▸ he).symm
 
 /-- `core.Map k v`. -/
 def mapType (k v : TypeExpr.Raw) : TypeExpr.Raw := .app Vocab.Map.name #[k, v]
