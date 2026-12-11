@@ -129,10 +129,30 @@ def renderN (st : ObjStore Run) : Nat → List ObjId → Value → RenderM Strin
 /-- `render v`. -/
 def render (st : ObjStore Run) (v : Value) : RenderM String := renderN st 100 [] v
 
-/-- `str(e)` for an exception `e` of the class `cls`: for a user class, that of the first built-in
-class of its MRO, when no user class before it defines `__str__`; `none` otherwise, since a user
-`__str__` runs code that the trace can't run. An `ImportError` whose `msg` is a `str` gives it, as
-`ImportError.__str__` does. -/
+/-- Whether a user class of the MRO `mro`, before its first built-in class, defines `name`, or has
+a namespace that the trace can't read. -/
+def userDefines (st : ObjStore Run) (name : String) (mro : List Value) : Bool :=
+  mro.takeWhile (!· matches .builtin _) |>.any fun v => match v with
+    | .obj cid => match st.get? cid with
+      | some { payload := .cls c, .. } => match st.get? c.ns with
+        | some { payload := .dict t, .. } => t.live.any fun (e, _) => e.key == .str (.ofString name)
+        | _ => true
+      | _ => true
+    | _ => false
+
+/-- The built-in class whose `name` the classes `mro` give, as `_PyType_Lookup` finds it: the first
+class whose namespace holds `name` (`Builtin.ownNames` for a built-in class); `none` when that is
+a user class, or a user class before it has a namespace that the trace can't read. -/
+def builtinOwner? (st : ObjStore Run) (name : String) : List Value → Option Builtin
+  | [] => none
+  | .builtin b :: rest =>
+    if b.ownNames.any (·.1 == name) then some b else builtinOwner? st name rest
+  | v :: rest => if userDefines st name [v] then none else builtinOwner? st name rest
+
+/-- `str(e)` for an exception `e` of the class `cls`: for a user class, that of the built-in class
+whose `__str__` it inherits (`builtinOwner?`), such as `KeyError` for `class E(ValueError,
+KeyError)`; `none` when a user class defines it first, since a user `__str__` runs code that the
+trace can't run. An `ImportError` whose `msg` is a `str` gives it, as `ImportError.__str__` does. -/
 def excStrOf (st : ObjStore Run) (cls : Value) (e : ExcState) : Option String :=
   let builtinStr (b : Value) : Option String := match b with
     | .builtin bt =>
@@ -145,18 +165,7 @@ def excStrOf (st : ObjStore Run) (cls : Value) (e : ExcState) : Option String :=
   match cls with
   | .obj id => match st.get? id with
     | some { payload := .cls c, .. } =>
-      let defines (v : Value) : Bool := match v with
-        | .obj cid => match st.get? cid with
-          | some { payload := .cls c', .. } => match st.get? c'.ns with
-            | some { payload := .dict t, .. } =>
-              t.live.any fun (e, _) => e.key == .str (.ofString "__str__")
-            | _ => true
-          | _ => true
-        | _ => false
-      match c.mro.toList.find? (· matches .builtin _) with
-      | some b => if c.mro.toList.takeWhile (!· matches .builtin _) |>.any defines then none
-        else builtinStr b
-      | none => none
+      (builtinOwner? st "__str__" c.mro.toList).bind fun b => builtinStr (.builtin b)
     | _ => none
   | _ => builtinStr cls
 
