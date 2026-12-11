@@ -14,9 +14,10 @@ CPython takes `str(e)` from the first class of the MRO whose namespace holds `__
 `class E(ValueError, KeyError)` gets `KeyError.__str__`, which gives the `repr` of a single
 argument, since `ValueError` defines none. These programs end with such an exception, beside one
 with `ValueError` alone and one with `KeyError` first. A program class's `__str__` found first on
-the MRO, even after a built-in class, stops the run with a gap, as does an argument that is an
-instance of a subclass of `str` whose `__repr__` is the program's, which `KeyError.__str__` would
-call. The test compares traces with CPython 3.12.
+the MRO, even after a built-in class, stops the run with a gap, as does one under a key that is an
+instance of a subclass of `str`, and an argument that is an instance of a subclass of `str` whose
+`__repr__` is the program's, which `KeyError.__str__` would call. The test compares traces with
+CPython 3.12.
 
 Needs the compiled `pydyn` and CPython 3.12.
 -/
@@ -43,6 +44,21 @@ raise E('a')
   ("programStrAfterBuiltin", .gap "the str() of an uncaught E", r#"class A(Exception):
     def __str__(self): return 'A!'
 class E(ValueError, A): pass
+raise E('a')
+"#),
+  -- CPython finds `__str__` under a key that is an instance of a subclass of `str`, which equals
+  -- the name; the trace doesn't read such a namespace.
+  ("subclassKeyByType", .gap "the str() of an uncaught E", r#"class S(str): pass
+E = type('E', (ValueError, KeyError),
+         {S('__str__'): lambda self: 'user str', '__module__': '__main__'})
+raise E('a')
+"#),
+  ("subclassKeyByMetaclass", .gap "the str() of an uncaught E", r#"class S(str): pass
+class M(type):
+    def __new__(mcs, name, bases, ns):
+        ns[S('__str__')] = lambda self: 'user str'
+        return super().__new__(mcs, name, bases, ns)
+class E(ValueError, KeyError, metaclass=M): pass
 raise E('a')
 "#),
   ("twoBasesSubclassArg", .gap "the str() of an uncaught E", r#"class S(str):

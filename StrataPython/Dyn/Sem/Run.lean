@@ -130,12 +130,15 @@ def renderN (st : ObjStore Run) : Nat → List ObjId → Value → RenderM Strin
 def render (st : ObjStore Run) (v : Value) : RenderM String := renderN st 100 [] v
 
 /-- Whether a user class of the MRO `mro`, before its first built-in class, defines `name`, or has
-a namespace that the trace can't read. -/
+a namespace that the trace can't read: `name` is gapped, or a key of the namespace is one whose
+comparison may run code (an object not exactly of a built-in type, or a frozenset: `plainKeys`
+fails), such as an instance of a subclass of `str`, under which CPython finds the name
+(`nsEntry?`'s reading). -/
 def userDefines (st : ObjStore Run) (name : String) (mro : List Value) : Bool :=
   mro.takeWhile (!· matches .builtin _) |>.any fun v => match v with
     | .obj cid => match st.get? cid with
-      | some { payload := .cls c, .. } => match st.get? c.ns with
-        | some { payload := .dict t, .. } => t.live.any fun (e, _) => e.key == .str (.ofString name)
+      | some { payload := .cls c, .. } => c.gapped.contains name || match st.get? c.ns with
+        | some { payload := .dict t, .. } => !t.plainKeys || (t.strEntry? name).isSome
         | _ => true
       | _ => true
     | _ => false
