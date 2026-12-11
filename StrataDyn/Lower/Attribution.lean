@@ -70,7 +70,7 @@ def cutChecks (program : _root_.Core.Program) (verified : String → Bool := fun
     let targetsOf (l : String) (cfg : _root_.Core.DetCFG) : List String :=
       match cfg.blocks.lookup l with
       | some b => match b.transfer with
-        | .condGoto _ t f _ => [t, f]
+        | .condGoto _ t f _ | .nondetGoto t f _ => [t, f]
         | .finish _ => []
       | none => []
     for (l, b) in cut.blocks do

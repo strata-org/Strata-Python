@@ -153,9 +153,10 @@ def withMetaData (md : Imperative.MetaData Core.Expression) : Cmd → Cmd
 
 /-- A transfer with the metadata `md`. -/
 def transferWithMetaData (md : Imperative.MetaData Core.Expression) :
-    Imperative.DetTransferCmd String Core.Expression →
-      Imperative.DetTransferCmd String Core.Expression
+    Imperative.TransferCmd String Core.Expression →
+      Imperative.TransferCmd String Core.Expression
   | .condGoto p t f _ => .condGoto p t f md
+  | .nondetGoto t f _ => .nondetGoto t f md
   | .finish _ => .finish md
 
 /-- The constant map of the value `d`, at the map sort `τ`, which fixes its key sort. -/

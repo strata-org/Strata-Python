@@ -97,7 +97,7 @@ def procOf (p : Core.Program) (name : String) : IO Core.Procedure := do
   | none => throw <| .userError s!"no procedure {name}"
 
 /-- The block `l` of procedure `pr`'s body. -/
-def blockOf (pr : Core.Procedure) (l : String) : IO (Imperative.DetBlock String Core.Command Core.Expression) := do
+def blockOf (pr : Core.Procedure) (l : String) : IO (Imperative.BasicBlock String Core.Command Core.Expression) := do
   match pr.body with
   | .cfg g _ => match g.blocks.lookup l with
     | some b => return b

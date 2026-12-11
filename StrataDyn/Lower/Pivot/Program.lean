@@ -373,7 +373,7 @@ def headStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n
 operand, a return's or a branch's condition, read once through the map. -/
 def termStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n) (b : Block env α)
     (P : InPlace) :
-    FM (Array Convert.Cmd × Imperative.DetTransferCmd String Core.Expression × Array (Statement α) × InPlace) :=
+    FM (Array Convert.Cmd × Imperative.TransferCmd String Core.Expression × Array (Statement α) × InPlace) :=
   located bp.label b.instrs.size do
   let fn := X.E.fn
   let termInfo := b.term.info
@@ -388,7 +388,7 @@ def termStep [Core.Target env] (X : ProcCx env α) (bp : PBlock env X.p.Λ X.p.n
         (pathRows X.name label .command x.sites).push
           { procedure := X.name, label, role := .asserts .property, place := .command, origin := x.origin },
       P)
-  | .goto t => return (#[], .goto (X.labelAt t) md, #[], P)
+  | .goto t => return (#[], .jump (X.labelAt t) md, #[], P)
   | .branch c t f =>
     let ((e, _), P) ← X.operand P c.val true
     return (#[], .condGoto e (X.labelAt t) (X.labelAt f) md, #[], P)
@@ -412,7 +412,7 @@ def dropRead (cmds : Array Convert.Cmd) (dropped : Std.HashSet Nat) :
 /-- What a block of a procedure becomes: its Core block, its rows, its loop heads' catalog, the
 locals it declares ahead and those of its values read in place. -/
 structure BlockOut (env : Env Unit) (α : Type) where
-  block : String × Imperative.DetBlock String Convert.Cmd Core.Expression
+  block : String × Imperative.BasicBlock String Convert.Cmd Core.Expression
   rows : Array (Statement α)
   catalog : Array Invariant
   ahead : Array (ValDecl env × α)

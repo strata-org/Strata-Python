@@ -127,7 +127,7 @@ def rewriteFirst {β : Type} (f : β → Option β) : List β → Option (List �
 
 /-- `p` with the first command of a procedure's blocks that `f` rewrites rewritten, if one is. -/
 def rewriteCmd (f : Core.Command → Option Core.Command) (p : Core.Program) : Option Core.Program :=
-  let inBlock (lb : String × Imperative.DetBlock String Core.Command Core.Expression) :=
+  let inBlock (lb : String × Imperative.BasicBlock String Core.Command Core.Expression) :=
     (rewriteFirst f lb.2.cmds).map fun cmds => (lb.1, { lb.2 with cmds })
   let inDecl : Core.Decl → Option Core.Decl
     | .proc proc md => match proc.body with

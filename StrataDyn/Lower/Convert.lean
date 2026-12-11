@@ -60,7 +60,7 @@ and returns what the checker returns:
   (`Func.WF`), so on every path it is assigned before it is read, and a value that a
   placeholder gave it would be one more fact of every verification condition.  A `base.Unit`
   result of a command (`assert`, `assume`, `refSet`) is declared only when it is used.
-* `jump` as `goto` (Core's deterministic CFG has `goto` as the diagonal `condGoto`), `branch`
+* `jump` as `goto` (Core's CFG has `jump` as the diagonal `condGoto`), `branch`
   as `condGoto`, `unreachable` as `assert false` of kind `fault` then `finish`, and `ret v` as `out := v`,
   then an `assert` of each checked `ensures` clause, the postcondition's own expression (`exitLabel`),
   then `finish`: Core's semantics raises no event where a body finishes, so the postcondition is so an
