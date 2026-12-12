@@ -1016,8 +1016,15 @@ def pythonToCore (signatures : Signatures) (insideMod : Array (stmt SourceRange)
   let func_defs := func_defs_and_infos.fst
   let func_infos := func_defs_and_infos.snd
 
-  {decls := class_ty_decls ++ func_defs ++ class_defs ++
-    [.proc (pythonFuncToCore "__main__" [] non_func_blocks none default func_infos) .empty]}
+  let procs := func_defs ++ class_defs ++
+    [.proc (pythonFuncToCore "__main__" [] non_func_blocks none default func_infos) .empty]
+  -- Python functions and methods may call each other in any order, so the procedures form one
+  -- Core procedure block, tagged with the name of its first member.
+  let tag := match procs.head? with
+    | some (.proc p _) => p.header.name.name
+    | _ => ""
+  let tagged := procs.map (·.withProcBlockTag tag)
+  {decls := class_ty_decls ++ tagged}
 
 end -- public section
 end StrataPython
