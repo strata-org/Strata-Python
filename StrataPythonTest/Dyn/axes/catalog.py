@@ -1417,7 +1417,6 @@ CALLS = {
     "bytes_new": ([], ["r = (bytes([65, 66]), bytes(2), bytes('ab', 'ascii'))"], "result"),
     "enumerate_new": ([], ["r = list(enumerate('ab', 1))"], "result"),
     "property_set_name": ([], ["class C:\n    p = property(lambda s: 1)", "r = C().p"], "result"),
-    "bool_invert": ([], ["r = (~True, ~False)"], "result"),
     "frozenset_ops": ([], ["a = frozenset({1, 2})", "b = frozenset({2, 3})",
                            "r = (a | b, a & b, a - b, a ^ b, a < b, a <= a, a == b, a != b, a > b, a >= a, len(a), 1 in a, hash(a) == hash(frozenset({2, 1})))"],
                       "result"),
@@ -1446,7 +1445,6 @@ CALLS_ENTRIES = {
                      ("iterator", "__length_hint__")],
     "init_subclass": [("object", "__init_subclass__")],
     "property_set_name": [("property", "__set_name__")],
-    "bool_invert": [("bool", "__invert__")],
 }
 
 
@@ -1462,6 +1460,8 @@ SYNTAX = {
                ["m = M()", "a = m @ 1", "b = 1 @ m", "m @= 2", "r = (a, b, m)"], "result"),
     "matmul_int": ([], ["r = 2 @ 3"], "raises:TypeError"),
     "uadd": ([], ["r = (+3, +1.5, +True)"], "result"),
+    # CPython's compiler folds `~True` and `~False` into constants, so no `bool.__invert__` runs.
+    "bool_invert": ([], ["r = (~True, ~False)"], "result"),
     "comparisons": ([], ["r = (1 <= 2, 'a' <= 'b', [1] <= [2], (1,) <= (0,), 2 > 1, 'b' > 'a')"],
                     "result"),
     "not_in": ([], ["r = (1 not in [1, 2], 'z' not in 'ab', 3 not in {1: 2})"], "result"),

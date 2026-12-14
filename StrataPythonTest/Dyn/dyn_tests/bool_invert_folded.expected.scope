@@ -1,0 +1,22 @@
+module
+  x: local (assigned, referenced)
+  y: local (assigned)
+  z: local (assigned)
+  n: local (assigned)
+  t: local (assigned)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  C: local (assigned, referenced)
+  w: local (assigned)
+  d: local (assigned)
+  cv: local (assigned)
+  q: local (assigned)
+  __warningregistry__: global implicit (referenced)
+  seen: local (assigned)
+  NameError: global implicit (referenced)
+  function f
+  function g
+    params: a
+    a: local (parameter, referenced)
+  class C
+    v: local (assigned)

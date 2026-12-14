@@ -35,7 +35,9 @@ on a NaN.
 These results are not modelled:
 * an int result that may have more than `2 ^ 32` bits, from `**` or `<<`, for which CPython raises
   `MemoryError` if the machine doesn't have the memory;
-* `~` on a bool, whose `DeprecationWarning` CPython records in the module's `__warningregistry__`;
+* `~` on a bool at run time, whose `DeprecationWarning` CPython records in the module's
+  `__warningregistry__` (the translator folds `~True` and `~False` written in the source, as
+  CPython's compiler does);
 * the `OverflowError` of a float power, which has two arguments (an errno and a message);
 * a negative float to a power that is not an integer, for which CPython computes a complex number,
   or raises `OverflowError` ("complex exponentiation") when that overflows.
@@ -549,10 +551,12 @@ def intUnary (op : UnaryOp) (i : Int) : Int :=
   | .abs => i.natAbs
 
 /-- `op a` for the number `a`.  A bool acts as its int and gives an int: `-True` is `-1`.  `~` on
-a bool is not modelled: CPython 3.12 gives `-2` for `~True`, but also issues a
+a bool is not modelled: CPython 3.12 gives `-2` for `~b` with `b = True`, but also issues a
 `DeprecationWarning`, which records the warning in the module's `__warningregistry__` even when
-the warning is ignored.  `-` flips the sign bit of a float, a NaN's too, and `abs` clears it.
-`none` for `~` on a float, for which CPython raises `TypeError`. -/
+the warning is ignored. The translator folds `~True` and `~False` written in the source, as
+CPython's compiler does, so they never reach `unary`.  `-` flips the sign bit of a float, a
+NaN's too, and `abs` clears it.  `none` for `~` on a float, for which CPython raises
+`TypeError`. -/
 def unary (op : UnaryOp) (a : Num) : Option (Except Failure Num) :=
   match a with
   | .float x =>

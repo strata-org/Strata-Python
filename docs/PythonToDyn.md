@@ -739,6 +739,7 @@ false, as in CPython.
 | name | §5.1 |
 | `a op b` | evaluate `a`, then `b`, then `py.add`/`sub`/`mult`/`matMult`/`div`/`floorDiv`/`mod`/`pow`/`lShift`/`rShift`/`bitAnd`/`bitOr`/`bitXor` |
 | `-a`, `+a`, `~a`, `not a` | `py.uSub`, `py.uAdd`, `py.invert`, `py.not` |
+| `~True`, `~False` | the `int` constants `-2` and `-1`, as CPython 3.12's AST optimizer folds them. Its `DeprecationWarning` is issued while CPython compiles, so it writes no `__warningregistry__` into the program's module ("Warnings" in §13). CPython 3.14 no longer folds them: a move to another Python version must check this again |
 | `a < b` (single comparison) | `py.lt`, …, `py.in`, `py.notIn`, `py.is`, `py.isNot` |
 | `a < b < c` | evaluate `a`, `b`, then `%r = py.lt`. `truthy %r`, then branch: true evaluates `c` and compares `b` with `c`; false jumps to `join(%r)`. `b` is evaluated once |
 | `a and b` / `a or b` | see the example below |
@@ -1416,6 +1417,10 @@ every other place that states one of them repeats its wording here, or links her
     CPython 3.12's `enum.IntFlag` breaks this (`~` of a flag gives a flag, not `-x - 1`), and so
     do `enum.IntEnum` and `enum.StrEnum`, whose `repr` differs from that of `int` and `str`
     (`a160_model_int_subclass`).
+11. *No warning errors at compile time.* No warning filter turns a warning into an error when
+    CPython compiles a program module, including the compile whose `.pyc` a later run reuses.
+    Under `-W error` or `PYTHONWARNINGS=error`, CPython doesn't fold `~True` (§6.3), whose `~`
+    then raises `DeprecationWarning` at run time, and `x = "\d"` is a `SyntaxError`.
 
 *The trees that the pass checks.* The rules compare the positions of the AST's nodes, and the pass
 trusts nothing about those positions: it rejects source texts whose positions the exporter gets
@@ -3808,6 +3813,8 @@ That claim trusts these assumptions about the CPython run:
   own raising depth with 100 frames below, for the natives and callback paths that they cover, but
   nothing proves it;
 - no `-O` (so `assert` statements run and `__debug__` is `True`);
+- that no warning filter turns a warning into an error when CPython compiles a program module, as
+  item 11 of "The trusted assumptions of an admitted verdict" (§6.10) says;
 - that the `pyhard` module is the one that PyHard ships, imported before the program starts, as
   §12.9 says: the model of `pyhard` (`Modules/Pyhard.lean`) stands for it;
 - in a run with model modules (§13.3), that each SDK module of the set is imported before the
@@ -4309,8 +4316,14 @@ is recorded as caught.
   wrapper of a method that has a slot of its own.
 - Warnings: the semantics emits no warning. A warning records itself in the module's
   `__warningregistry__`, which a program can read, so where CPython 3.12 warns, the semantics
-  stops with a gap: `~` on a `bool`, an `__index__` that returns a `bool` or an instance of a
-  subclass of `int`, and the truth of `NotImplemented` (each a `DeprecationWarning`).
+  stops with a gap: `~` on a `bool` at run time, an `__index__` that returns a `bool` or an
+  instance of a subclass of `int`, and the truth of `NotImplemented` (each a
+  `DeprecationWarning`). The translator folds `~True` and `~False` written in the source, as
+  CPython's compiler does (§6.3). The compiler's warning writes the registry of `sys` under
+  `python FILE`, or of the code that calls the compiler, and never that of a program module,
+  unless the program calls the compiler itself (`exec`, `eval`, `compile`), which the model
+  doesn't model. The model reaches `sys` nowhere (`import sys` stops with a gap), so a model of
+  `sys` must account for that registry.
 - Contracts: the operations on a call's arguments (`py.argOf`, `py.extraKwargs`, `py.bindsTo`) and
   the tests (`py.stdClass`, `py.isInstance`, `py.typeIsSubclass`, `py.len`, `py.strIsOneOf`,
   `py.intIsOneOf`, `py.isImmutableScalar`, `py.dictKeysWithin`, `py.reSearch`), each as its

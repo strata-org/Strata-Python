@@ -3670,7 +3670,6 @@ c_ValueError | agree
 c_Warning | agree
 c_ZeroDivisionError | agree
 call_all | agree
-call_bool_invert | gap | not modelled: ~ on a bool, which warns
 call_bytes_new | agree
 call_callable | agree
 call_callable_iterator | agree
@@ -4933,6 +4932,7 @@ res_str_sub_mul_one | agree
 res_tuple_sub_add_empty | agree
 syn_assert | agree
 syn_bare_raise | agree
+syn_bool_invert | agree
 syn_comparisons | agree
 syn_def_defaults | agree
 syn_del_attr | agree

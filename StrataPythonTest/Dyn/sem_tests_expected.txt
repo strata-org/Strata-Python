@@ -1258,7 +1258,7 @@ test_pyresid_gt_single_gen_comp | agree
 test_pyresid_gt_ternary | agree
 test_pyresid_gt_typing_allowlist | agree
 test_pyresid_gt_uadd_ok | agree
-test_pyresid_gt_unary_invert_ok | gap | not modelled: ~ on a bool, which warns
+test_pyresid_gt_unary_invert_ok | agree
 test_pyresid_ix_alias_strong | agree
 test_pyresid_ix_alloc_loop_try | agree
 test_pyresid_ix_corr_eafp | agree

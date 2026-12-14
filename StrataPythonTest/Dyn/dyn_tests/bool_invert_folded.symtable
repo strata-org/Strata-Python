@@ -1,0 +1,22 @@
+module top
+  C: local (assigned, referenced)
+  NameError: global implicit (referenced)
+  __warningregistry__: global implicit (referenced)
+  cv: local (assigned)
+  d: local (assigned)
+  f: local (assigned, referenced)
+  g: local (assigned, referenced)
+  n: local (assigned)
+  q: local (assigned)
+  seen: local (assigned)
+  t: local (assigned)
+  w: local (assigned)
+  x: local (assigned, referenced)
+  y: local (assigned)
+  z: local (assigned)
+  function f
+  function g
+    a: local (parameter, referenced)
+  class C
+    v: local (assigned)
+qualnames: C, f, g

@@ -1,0 +1,36 @@
+module bool_invert_runtime_gap {
+  func @|bool_invert_runtime_gap.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("bool_invert_runtime_gap")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %bool.0 : py.Value = py.boolLit(true)
+      %b.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "b")
+      %set.2 : base.Unit = base.refSet[py.Value](%b.cell.0, %bool.0)
+      %b.0 : py.Value = py.loadGlobal("bool_invert_runtime_gap", "b") ^propagate.0()
+      %invert.0 : py.Value = py.invert(%b.0) ^propagate.0()
+      %v.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "v")
+      %set.3 : base.Unit = base.refSet[py.Value](%v.cell.0, %invert.0)
+      %int.0 : py.Value = py.intLit(0)
+      %not.0 : py.Value = py.not(%int.0) ^propagate.0()
+      %invert.1 : py.Value = py.invert(%not.0) ^propagate.0()
+      %a.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "a")
+      %set.4 : base.Unit = base.refSet[py.Value](%a.cell.0, %invert.1)
+      %__debug__.0 : py.Value = py.loadGlobal("bool_invert_runtime_gap", "__debug__") ^propagate.0()
+      %invert.2 : py.Value = py.invert(%__debug__.0) ^propagate.0()
+      %c.cell.0 : base.Ref(py.Value) = py.globalCell("bool_invert_runtime_gap", "c")
+      %set.5 : base.Unit = base.refSet[py.Value](%c.cell.0, %invert.2)
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

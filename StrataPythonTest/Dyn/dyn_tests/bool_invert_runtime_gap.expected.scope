@@ -1,0 +1,6 @@
+module
+  b: local (assigned, referenced)
+  v: local (assigned)
+  a: local (assigned)
+  c: local (assigned)
+  __debug__: global implicit (referenced)

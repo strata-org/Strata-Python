@@ -901,3 +901,5 @@ repeat_overflow_gap | yes |
 repeat_overflow_gap_bytes | yes |
 exc_text_line_break | yes |
 exc_type_name_line_break | yes |
+bool_invert_folded | yes |
+bool_invert_runtime_gap | yes |

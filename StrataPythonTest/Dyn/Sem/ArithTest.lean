@@ -347,8 +347,8 @@ def un (op : UnaryOp) (a : Num) : Except Failure Num :=
 #guard gives (bin .mul (.bool true) (.int (-5))) (.int (-5))  -- True * (-5): -5
 
 -- Other operators on bools give ints or floats; ~ on a bool is not modelled.
-#guard unmodelled (un .invert (.bool true)) "~ on a bool, which warns"  -- ~True: not modelled
-#guard unmodelled (un .invert (.bool false)) "~ on a bool, which warns"  -- ~False: not modelled
+#guard unmodelled (un .invert (.bool true)) "~ on a bool, which warns"  -- ~ on True at run time: not modelled
+#guard unmodelled (un .invert (.bool false)) "~ on a bool, which warns"  -- ~ on False at run time: not modelled
 #guard gives (un .neg (.bool true)) (.int (-1))  -- -True: -1
 #guard gives (un .pos (.bool true)) (.int 1)  -- +True: 1
 #guard gives (un .abs (.bool false)) (.int 0)  -- abs(False): 0
@@ -1498,7 +1498,7 @@ def un (op : UnaryOp) (a : Num) : Except Failure Num :=
 -- ~2.0: TypeError
 #guard raises (un .invert (.float 0x4000000000000000)) "TypeError"
   "bad operand type for unary ~: 'float'"
-#guard unmodelled (un .invert (.bool false)) "~ on a bool, which warns"  -- ~False: not modelled
+#guard unmodelled (un .invert (.bool false)) "~ on a bool, which warns"  -- ~ on False at run time: not modelled
 -- 95736964065761067302858473674628247344 < (-5.0320329730530466e+268): False
 #guard compare .lt (.int 95736964065761067302858473674628247344) (.float 0xF7B8625693DC682C) ==
   false

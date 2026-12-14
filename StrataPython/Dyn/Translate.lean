@@ -1482,6 +1482,14 @@ def transExpr (e : expr SourceRange) : TransM ValId := withExprFacts e <| withRa
     let a ← transExpr l
     binOp op a (← transExpr r)
   | .UnaryOp _ op x => do
+    -- CPython 3.12's AST optimizer folds `~True` and `~False` into `-2` and `-1` (§6.3). Its
+    -- warning comes during the compile and writes no `__warningregistry__` into the program's
+    -- module. A `~` on a `bool` at run time does write one, so it stays a gap.
+    if op matches .Invert _ then
+      match x with
+      | .Constant _ (.ConTrue _) _ => return ← build (intLit (-2))
+      | .Constant _ (.ConFalse _) _ => return ← build (intLit (-1))
+      | _ => pure ()
     let v ← transExpr x
     match op with
     | .Not _ => build (emitFailing (.str .base "not") Py.not_.ref #[v])
