@@ -1,0 +1,15 @@
+--- stdout 60
+AttributeError 'X4' object has no attribute 'f'
+False False
+
+--- outcome
+ok
+--- globals
+M4 = <class 'M4'>
+Mixin = <class 'Mixin'>
+X4 = <class 'X4'>
+__doc__ = None
+__name__ = '__main__'
+a = False
+b = False
+x4 = <X4 object>

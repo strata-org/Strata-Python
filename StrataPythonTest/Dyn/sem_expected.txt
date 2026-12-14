@@ -935,6 +935,7 @@ s525_bases_sub_new_to_python | agree
 s526_bases_sub_new_moves | agree
 s527_bases_sub_slots_kept | agree
 s528_bases_special_write_root | gap | a write to the special name __hash__ of a class during a write to __bases__ is not modelled yet
+s529_setattr_custom_meta_object_hooks | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s52_type_ns_copy | gap | a class made without __module__ in its namespace is not modelled yet
 s53_type_module | gap | a class made without __module__ in its namespace is not modelled yet
 s54_init_subclass_chain | agree
@@ -957,11 +958,11 @@ s591_special_write_long_chain | agree
 s592_bases_sub_special_write_success | gap | a write to the special name __add__ of a class below which a running __bases__ write has recomputed an MRO is not modelled yet
 s593_bases_sub_moved_away | gap | a __bases__ write whose walk reaches a subclass that another __bases__ write has moved away is not modelled yet
 s594_bases_sub_moved_away_slots | gap | a __bases__ write whose walk reaches a subclass that another __bases__ write has moved away is not modelled yet
-s595_object_setattr_on_class | known | a wrong result of setAttr's write through a metaclass whose __setattr__ is object's, where CPython raises TypeError and the model writes (docs/PythonToDyn.md §13.5)
+s595_object_setattr_on_class | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s596_bases_sub_nested_write_over_held | gap | a __bases__ write to a class over a class that a running __bases__ write holds is not modelled yet
-s597_object_delattr_on_class | known | a wrong result of setAttr's deletion through a metaclass whose __delattr__ is object's, where CPython raises TypeError and the model deletes (docs/PythonToDyn.md §13.5)
-s598_type_setattr_on_instance | known | a wrong result of setAttr's write through type's __setattr__ on an instance of a class that isn't a metaclass, where CPython raises TypeError and the model writes (docs/PythonToDyn.md §13.5)
-s599_type_delattr_on_instance | known | a wrong result of setAttr's deletion through type's __delattr__ on an instance of a class that isn't a metaclass, where CPython raises TypeError and the model deletes (docs/PythonToDyn.md §13.5)
+s597_object_delattr_on_class | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s598_type_setattr_on_instance | gap | type's __setattr__ on an object that isn't a class is not modelled yet
+s599_type_delattr_on_instance | gap | type's __delattr__ on an object that isn't a class is not modelled yet
 s59_classmethod_property | agree
 s60_pow_ternary | gap | pow with a modulus is not modelled yet
 s61_object_setattr_type | agree
@@ -970,14 +971,19 @@ s630_object_setattr_meta_hooks | gap | object.__setattr__ on a class whose metac
 s631_object_setattr_meta_base_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s632_object_setattr_meta_custom_mro | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s633_object_delattr_meta_hooks | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
-s634_object_setattr_stale_meta_slot | known | a wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and __delattr__, where the model raises TypeError and CPython writes (docs/PythonToDyn.md §13.5)
+s634_object_setattr_stale_meta_slot | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
 s635_object_delattr_meta_delattr_only | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
-s636_object_setattr_stale_meta_init | known | a wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and __delattr__, where the model calls a class's new __init__ and CPython doesn't (docs/PythonToDyn.md §13.5)
+s636_object_setattr_stale_meta_init | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s637_bases_cache_undo_read | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s638_bases_cache_mro_reads | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s639_bases_cache_inside_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
+s640_object_hooks_on_class | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s641_bases_sub_diamond_rollback | agree
+s642_type_setattr_below_object_hooks | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s643_type_delattr_below_object_hooks | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
+s644_object_hooks_from_mixin | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s645_setattr_name_mismatch | agree
 s646_bases_sub_diamond_rollback_late | agree
 s647_bases_sub_builtin_slot | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds list is not modelled yet
 s648_bases_sub_wrapper_slot | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds tuple.__getitem__ as B.__getitem__ is not modelled yet
@@ -1010,6 +1016,10 @@ s672_getitem_wrapper_reversed | gap | whether a class whose __getitem__ is tuple
 s673_getitem_native_wrapper_iter | gap | whether a class whose __getitem__ is GenericAlias's slot wrapper has sq_item is not modelled yet
 s674_getitem_native_wrapper_reversed | gap | whether a class whose __getitem__ is UnionType's slot wrapper has sq_item is not modelled yet
 s675_getitem_wrapper_tuple_sub | gap | whether a class whose __getitem__ is str's slot wrapper has sq_item is not modelled yet
+s676_setattr_custom_meta_mro | agree
+s677_setattr_meta_type_hooks_first | agree
+s678_setattr_meta_during_bases_write | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds type is not modelled yet
+s679_setattr_meta_wrapper_other_name | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s67_property_setter | agree
 s680_bases_cache_after_undo | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s681_bases_cache_during_walk | gap | an attribute write that CPython's method cache may not see is not modelled yet
@@ -1035,8 +1045,8 @@ s699_bases_cache_c3_eq | agree
 s69_del_unset_slot | agree
 s701_bases_cache_c3_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s702_set_name_own_bases | agree
-s703_bases_meta_object_setattr | gap | a __bases__ write on a class whose metaclass may use object's own write is not modelled yet
-s704_bases_meta_object_delattr | gap | a __bases__ write on a class whose metaclass may use object's own write is not modelled yet
+s703_bases_meta_object_setattr | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
+s704_bases_meta_object_delattr | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
 s705_bases_write_getitem_wrapper_iter | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds tuple.__getitem__ as B.__getitem__ is not modelled yet
 s706_bases_write_getitem_wrapper_after | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
 s707_bases_write_getitem_wrapper_history | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds tuple.__getitem__ as B.__getitem__ is not modelled yet
@@ -1065,12 +1075,16 @@ s727_bases_cache_sub_cut_after_undo | gap | an attribute write that CPython's me
 s728_bases_cache_sub_cut_in_walk | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s729_bases_cache_nested_undo | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s72_ne_once | agree
+s730_bases_write_custom_meta_mro | agree
+s731_bases_write_shadowed_object_hooks | agree
 s732_bases_cache_diamond_retag | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s733_bases_cache_diamond_c3_fail | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s734_bases_cache_diamond_success | agree
 s735_bases_cache_diamond_later_raise | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s736_bases_cache_diamond_sibling_raises | agree
 s737_bases_cache_diamond_retag_below | gap | an attribute write that CPython's method cache may not see is not modelled yet
+s738_bases_direct_type_setattr | gap | built-in method type.__setattr__ is not modelled yet
+s739_bases_user_hook_type_setattr | gap | built-in method type.__setattr__ is not modelled yet
 s73_lt_count | agree
 s740_meta_mro_write_weakref | gap | a write or deletion of __weakref__ on a class whose MRO is not finished is not modelled yet
 s741_meta_mro_del_weakref | gap | a write or deletion of __weakref__ on a class whose MRO is not finished is not modelled yet
@@ -1079,6 +1093,7 @@ s743_c3_error_hash_int | gap | an MRO error whose message a metaclass's own hook
 s744_c3_error_inherited_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s745_c3_error_conflict_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s74_getattr_side | agree
+s750_meta_mro_object_before_type | gap | an mro() result that reorders built-in types or classes with slots is not modelled yet
 s752_bases_sub_namespace_key_old_mro | agree
 s753_bases_sub_namespace_user_eq_below | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
 s754_bases_sub_namespace_key_diamond_old_base | agree

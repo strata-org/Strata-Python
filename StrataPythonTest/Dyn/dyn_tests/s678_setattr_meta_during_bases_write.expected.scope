@@ -1,0 +1,30 @@
+module
+  U: local (assigned, referenced)
+  V: local (assigned, referenced)
+  W: local (assigned, referenced)
+  armed: local (assigned)
+  MM: local (assigned, referenced)
+  type: global implicit (referenced)
+  S: local (assigned, referenced)
+  C: local (assigned)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class U
+  class V
+  class W
+  class MM
+    mro: local (assigned)
+    function MM.mro
+      params: cls
+      cls: local (parameter, referenced)
+      armed: global implicit (referenced)
+      C: global implicit (referenced)
+      print: global implicit (referenced)
+      hasattr: global implicit (referenced)
+      type: global implicit (referenced)
+  class S
+  class C
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

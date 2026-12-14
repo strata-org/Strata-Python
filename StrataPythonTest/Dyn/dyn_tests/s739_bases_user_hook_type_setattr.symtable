@@ -1,0 +1,26 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class X
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+  class M
+    __setattr__: local (assigned)
+    function __setattr__
+      cls: local (parameter, referenced)
+      n: local (parameter, referenced)
+      type: global implicit (referenced)
+      v: local (parameter, referenced)
+  class A
+  class B
+  class C
+qualnames: A, B, C, M, M.__setattr__, X

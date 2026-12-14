@@ -1,6 +1,6 @@
-# A wrong result of setAttr's write through a metaclass that holds object's own __setattr__ and
-# __delattr__ (docs/PythonToDyn.md §13.5). After "del Y.__setattr__" through N, CPython's type slot
-# of Y is unchanged, so CPython's object.__setattr__ writes to Z, but the model raises TypeError.
+# "del Y.__setattr__" through N leaves CPython's type slot of Y unchanged, so CPython's
+# object.__setattr__ writes Z's dict. The model stops with a gap at that deletion, which goes
+# through object's __delattr__ on a class.
 class N(type):
     __setattr__ = object.__setattr__
     __delattr__ = object.__delattr__

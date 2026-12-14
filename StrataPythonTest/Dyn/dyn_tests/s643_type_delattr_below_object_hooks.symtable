@@ -1,0 +1,18 @@
+module top
+  N: local (assigned, referenced)
+  N3: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  Y3: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class N
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+  class N3
+    __delattr__: local (assigned)
+    type: global implicit (referenced)
+  class Y3
+    a: local (assigned)
+qualnames: N, N3, Y3

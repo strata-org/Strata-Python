@@ -1,0 +1,29 @@
+--- stdout 174
+['Meta', 'MB', 'MA', 'type', 'object']
+1
+2
+False
+['Meta2', 'type', 'X', 'object']
+1
+False
+C2's new __init__
+['Meta3', 'MB', 'MA', 'type', 'object']
+1
+Meta3's __delattr__ x
+1
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+C2 = <class 'C2'>
+C3 = <class 'C3'>
+MA = <class 'MA'>
+MB = <class 'MB'>
+MM = <class 'MM'>
+Meta = <class 'Meta'>
+Meta2 = <class 'Meta2'>
+Meta3 = <class 'Meta3'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

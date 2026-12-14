@@ -1,0 +1,30 @@
+module
+  X: local (assigned, referenced)
+  type: global implicit (referenced)
+  MA: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  print: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  class X
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+    __delattr__: local (assigned)
+  class MA
+    __setattr__: local (assigned)
+    type: global implicit (referenced)
+    __delattr__: local (assigned)
+  class Meta
+  class A
+    x: local (assigned)
+  class B
+    x: local (assigned)
+  class C
+  class D
+  inlined comprehension <listcomp>
+    params: .0
+    .0: local (parameter)
+    k: local (assigned, referenced, comp_iter)

@@ -4188,8 +4188,7 @@ is recorded as caught.
   It stops with a gap as well when, at the end of a write that succeeds, a class on the final MRO
   of the class or of a subclass has a namespace key whose type isn't `str`: CPython then looks up
   the name of every type slot along that MRO, where such a key may run its own `__eq__`.
-  It stops with a gap, too, where the metaclass may write the class by `object`'s own `__setattr__`
-  or `__delattr__`. A metaclass's own `mro()`, the class's or a subclass's, may give a class
+  A metaclass's own `mro()`, the class's or a subclass's, may give a class
   CPython's method-cache tag through the written class's new bases only. CPython's writes to the
   classes after the written class in its old MRO may then not reach that cache. And CPython's
   recomputation of a class whose metaclass has its own `mro` clears only that class's own tag.
@@ -4226,6 +4225,10 @@ is recorded as caught.
   `TypeError` when a class that its message names has a metaclass with its own `__getattribute__`
   or `__name__`, or, for an MRO conflict, its own `__hash__`: CPython runs these while it builds
   the message.
+- A write or deletion of a class's attribute stops with a gap where the metaclass, or a class along
+  its MRO, holds `object`'s own `__setattr__` or `__delattr__`, unless the metaclass's lookups of
+  both names find `type`'s own. So does `type`'s `__setattr__` or `__delattr__` on an object that
+  isn't a class.
 - Exceptions: `raise` and `raise ... from` with an exception or `None`, `try`, `except` with a
   class or a tuple of classes, `finally`, a bare `raise`, and `with`. The built-in exception
   classes, made by calling them, with their `args`, their fields (e.g. `OSError`'s `errno` and
@@ -4454,24 +4457,6 @@ These give a wrong result. Each is pinned by a program of the differential test 
   `x: (await y)`, that isn't in the scope of a `lambda` or a generator expression inside the
   annotation. CPython 3.12's symbol table makes such a function a coroutine function, although its
   compiler never compiles the annotation, so a call returns a coroutine.
-- A write to a class through a metaclass that holds `object`'s own `__setattr__` and
-  `__delattr__`, as in `class N(type): __setattr__ = object.__setattr__; __delattr__ =
-  object.__delattr__`. CPython writes the class's dict by `object`'s generic write, which leaves
-  the class's type slots as they were. The model writes the class as `type.__setattr__` does, and
-  looks up the class's special methods, such as `__init__`, in its dict. So for a class `Y` whose
-  metaclass is `N`, after `Y.__init__ = f`, CPython's `Y()` doesn't call `f`, but the model's does.
-  And when `Y` is itself a metaclass that holds `object`'s own `__setattr__` and `__delattr__`,
-  after `del Y.__setattr__` and `del Y.__delattr__`, CPython's `object.__setattr__` writes a class
-  whose metaclass is `Y`, but the model raises TypeError. Pinned by
-  `s636_object_setattr_stale_meta_init` and `s634_object_setattr_stale_meta_slot`.
-- A write or a deletion through only one of `object`'s own `__setattr__` and `__delattr__` that a
-  metaclass holds, as in `class M(type): __setattr__ = object.__setattr__`, and through `type`'s own
-  that a class that isn't a metaclass holds, as in `class K: __setattr__ = type.__setattr__`.
-  CPython's wrapper of each method refuses a target of the other kind with a TypeError, such as
-  "can't apply this __setattr__ to M object" for `X.a = 1` on a class `X` whose metaclass is `M`.
-  The model writes or deletes as the target's own write does. Pinned by
-  `s595_object_setattr_on_class`, `s597_object_delattr_on_class`, `s598_type_setattr_on_instance`
-  and `s599_type_delattr_on_instance`.
 - A write of a special method's name to a class, such as `D.__delattr__ = f`, where a class of
   `D`'s MRO has a namespace key whose own `__eq__` is user code, such as an instance of a `str`
   subclass with the hash of `"__setattr__"`. CPython then looks up `__setattr__` and `__delattr__`,

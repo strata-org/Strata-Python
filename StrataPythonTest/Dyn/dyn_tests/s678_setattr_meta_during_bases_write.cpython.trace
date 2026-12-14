@@ -1,0 +1,17 @@
+--- stdout 51
+in mro() 1
+False
+['S', 'W', 'V', 'type', 'object']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+MM = <class 'MM'>
+S = <class 'S'>
+U = <class 'U'>
+V = <class 'V'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+armed = True

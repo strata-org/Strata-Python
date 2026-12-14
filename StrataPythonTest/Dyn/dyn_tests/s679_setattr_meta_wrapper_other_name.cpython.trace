@@ -1,10 +1,11 @@
---- stdout 14
+--- stdout 57
 start
-deleted
+TypeError can't apply this __setattr__ to M object
 
 --- outcome
 ok
 --- globals
+C = <class 'C'>
 M = <class 'M'>
 X = <class 'X'>
 __doc__ = None

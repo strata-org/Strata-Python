@@ -1,0 +1,16 @@
+--- stdout 30
+1
+2 ['D', 'C', 'B', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+MA = <class 'MA'>
+Meta = <class 'Meta'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

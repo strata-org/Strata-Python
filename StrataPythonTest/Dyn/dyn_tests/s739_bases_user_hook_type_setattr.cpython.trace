@@ -1,0 +1,14 @@
+--- stdout 72
+TypeError can't apply this __setattr__ to M object
+['C', 'A', 'object']
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

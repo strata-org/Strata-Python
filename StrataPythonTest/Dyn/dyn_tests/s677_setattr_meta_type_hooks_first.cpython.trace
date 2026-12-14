@@ -1,0 +1,15 @@
+--- stdout 48
+['Meta', 'MA', 'X', 'type', 'object']
+1
+2
+False
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+MA = <class 'MA'>
+Meta = <class 'Meta'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

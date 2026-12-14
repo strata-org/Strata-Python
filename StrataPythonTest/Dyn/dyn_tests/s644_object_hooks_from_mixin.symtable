@@ -1,0 +1,21 @@
+module top
+  AttributeError: global implicit (referenced)
+  M4: local (assigned, referenced)
+  Mixin: local (assigned, referenced)
+  X4: local (assigned, referenced)
+  a: local (assigned, referenced)
+  b: local (assigned, referenced)
+  e: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  x4: local (assigned, referenced)
+  class Mixin
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+  class M4
+  class X4
+  function lambda
+    self: local (parameter)
+qualnames: <lambda>, M4, Mixin, X4

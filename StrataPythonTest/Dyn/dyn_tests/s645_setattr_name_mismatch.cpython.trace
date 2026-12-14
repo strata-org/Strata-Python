@@ -1,0 +1,14 @@
+--- stdout 113
+TypeError expected 1 argument, got 2
+TypeError  expected 2 arguments, got 1
+TypeError expected 1 argument, got 2
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+M = <class 'M'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+k = <K object>

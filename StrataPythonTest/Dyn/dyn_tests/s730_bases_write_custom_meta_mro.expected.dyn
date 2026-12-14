@@ -1,0 +1,479 @@
+module s730_bases_write_custom_meta_mro {
+  func @|s730_bases_write_custom_meta_mro.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s730_bases_write_custom_meta_mro")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.MM.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.1 : py.Value = py.strLit("MM")
+      %type.0 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "type") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %type.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %MM.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %MM.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "MM")
+      %set.2 : base.Unit = base.refSet[py.Value](%MM.cell.0, %MM.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.MA.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.2 : py.Value = py.strLit("MA")
+      %type.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "type") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %type.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %MA.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %MA.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "MA")
+      %set.3 : base.Unit = base.refSet[py.Value](%MA.cell.0, %MA.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.MB.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.3 : py.Value = py.strLit("MB")
+      %type.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "type") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %type.2)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %MB.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %MB.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "MB")
+      %set.4 : base.Unit = base.refSet[py.Value](%MB.cell.0, %MB.0)
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.Meta.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.4 : py.Value = py.strLit("Meta")
+      %MA.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "MA") ^propagate.0()
+      %MB.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "MB") ^propagate.0()
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.4, %MA.1, %MB.1)
+      %str.5 : py.Value = py.strLit("metaclass")
+      %MM.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "MM") ^propagate.0()
+      %kwargs.3 : py.Value = py.mkKwargs(%str.5, %MM.1)
+      %Meta.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
+      %Meta.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "Meta")
+      %set.5 : base.Unit = base.refSet[py.Value](%Meta.cell.0, %Meta.0)
+      %print.0 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "print") ^propagate.0()
+      %Meta.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "Meta") ^propagate.0()
+      %__mro__.0 : py.Value = py.attr(%Meta.1, "__mro__") ^propagate.0()
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %list.0 : py.Value = py.listComp(%__mro__.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %set.6 : base.Unit = base.refSet[py.Value](%k.cell.0, %item.0)
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %k.1 : py.Value = base.refGet[py.Value](%k.cell.0)
+              %k.2 : py.Value = py.requireDefined(%k.1, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.2()
+              %__name__.0 : py.Value = py.attr(%k.2, "__name__") ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.0)
+              ret(%ok.0)
+            propagate.2(%exc.0 : py.Value):
+              %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%exc.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.2 : py.Value):
+          %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+          ret(%exc.3)
+      }
+      %tuple.4 : py.Value = py.mkTuple(%list.0)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.4, %kwargs.4) ^propagate.0()
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.A.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.6 : py.Value = py.strLit("A")
+      %tuple.5 : py.Value = py.mkTuple(%clo.4, %str.6)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.4, %tuple.5, %kwargs.5) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "A")
+      %set.7 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.B.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.7 : py.Value = py.strLit("B")
+      %tuple.6 : py.Value = py.mkTuple(%clo.5, %str.7)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %B.0 : py.Value = py.call(%__build_class__.5, %tuple.6, %kwargs.6) ^propagate.0()
+      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "B")
+      %set.8 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.C.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.8 : py.Value = py.strLit("C")
+      %A.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "A") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple(%clo.6, %str.8, %A.1)
+      %str.9 : py.Value = py.strLit("metaclass")
+      %Meta.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "Meta") ^propagate.0()
+      %kwargs.7 : py.Value = py.mkKwargs(%str.9, %Meta.2)
+      %C.0 : py.Value = py.call(%__build_class__.6, %tuple.7, %kwargs.7) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "C")
+      %set.9 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|s730_bases_write_custom_meta_mro.D.<body>|, "<body>", "s730_bases_write_custom_meta_mro")
+      %str.10 : py.Value = py.strLit("D")
+      %C.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "C") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple(%clo.7, %str.10, %C.1)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %D.0 : py.Value = py.call(%__build_class__.7, %tuple.8, %kwargs.8) ^propagate.0()
+      %D.cell.0 : base.Ref(py.Value) = py.globalCell("s730_bases_write_custom_meta_mro", "D")
+      %set.10 : base.Unit = base.refSet[py.Value](%D.cell.0, %D.0)
+      %print.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "print") ^propagate.0()
+      %D.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "D") ^propagate.0()
+      %x.0 : py.Value = py.attr(%D.1, "x") ^propagate.0()
+      %tuple.9 : py.Value = py.mkTuple(%x.0)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.1, %tuple.9, %kwargs.9) ^propagate.0()
+      %B.1 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "B") ^propagate.0()
+      %tuple.10 : py.Value = py.mkTuple(%B.1)
+      %C.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "C") ^propagate.0()
+      %__bases__.0 : base.Unit = py.setAttr(%C.2, "__bases__", %tuple.10) ^propagate.0()
+      %print.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "print") ^propagate.0()
+      %D.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "D") ^propagate.0()
+      %x.1 : py.Value = py.attr(%D.2, "x") ^propagate.0()
+      %D.3 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "D") ^propagate.0()
+      %__mro__.1 : py.Value = py.attr(%D.3, "__mro__") ^propagate.0()
+      %k.3 : py.Value = py.undef("k")
+      %k.cell.1 : base.Ref(py.Value) = base.refNew[py.Value](%k.3)
+      %list.1 : py.Value = py.listComp(%__mro__.1) ^propagate.0() {
+        each.1(%out.1 : py.ListAcc, %item.1 : py.Value):
+          %set.11 : base.Unit = base.refSet[py.Value](%k.cell.1, %item.1)
+          %append.1 : base.Unit = py.compAppend(%out.1) ^propagate.3() {
+            elt.1():
+              %k.4 : py.Value = base.refGet[py.Value](%k.cell.1)
+              %k.5 : py.Value = py.requireDefined(%k.4, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.4()
+              %__name__.1 : py.Value = py.attr(%k.5, "__name__") ^propagate.4()
+              %ok.2 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.1)
+              ret(%ok.2)
+            propagate.4(%exc.4 : py.Value):
+              %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+              ret(%exc.5)
+          }
+          %unit.1 : base.Unit = base.unit
+          %ok.3 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.1)
+          ret(%ok.3)
+        propagate.3(%exc.6 : py.Value):
+          %exc.7 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.6)
+          ret(%exc.7)
+      }
+      %tuple.11 : py.Value = py.mkTuple(%x.1, %list.1)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.2, %tuple.11, %kwargs.10) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.8 : py.Value):
+      %exc.9 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.8)
+      ret(%exc.9)
+  }
+  func @|s730_bases_write_custom_meta_mro.MM.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "mro", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MM")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s730_bases_write_custom_meta_mro.MM.mro, "mro", "s730_bases_write_custom_meta_mro")
+      %str.4 : py.Value = py.strLit("mro")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.MA.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MA")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.MB.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MB")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.Meta.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["MA", "MB"]]
+    #[py.keywords = [{name = "metaclass", value = "MM"}]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Meta")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = 1}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = 2}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(2)
+      %str.4 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["A"]]
+    #[py.keywords = [{name = "metaclass", value = "Meta"}]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s730_bases_write_custom_meta_mro.D.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["C"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s730_bases_write_custom_meta_mro.MM.mro(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %cls.0 : py.Value = py.undef("cls")
+      %cls.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%cls.0)
+      %r.0 : py.Value = py.undef("r")
+      %r.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%r.0)
+      %cls.1 : py.Value = py.undef("cls")
+      %defaults.0 : py.Value = py.mkTuple(%cls.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "MM.mro", 0, 1, false, false, "cls") ^propagate.0()
+      %cls.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %set.0 : base.Unit = base.refSet[py.Value](%cls.cell.0, %cls.2)
+      jump ^start.0()
+    start.0():
+      %type.0 : py.Value = py.loadGlobal("s730_bases_write_custom_meta_mro", "type") ^propagate.0()
+      %mro.0 : py.Value = py.attr(%type.0, "mro") ^propagate.0()
+      %cls.3 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.4 : py.Value = py.requireDefined(%cls.3, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%cls.4)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%mro.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %set.1 : base.Unit = base.refSet[py.Value](%r.cell.0, %call.0)
+      %cls.5 : py.Value = base.refGet[py.Value](%cls.cell.0)
+      %cls.6 : py.Value = py.requireDefined(%cls.5, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %__name__.0 : py.Value = py.attr(%cls.6, "__name__") ^propagate.0()
+      %str.0 : py.Value = py.strLit("Meta")
+      %eq.0 : py.Value = py.eq(%__name__.0, %str.0) ^propagate.0()
+      %cond.0 : base.Bool = py.truthy(%eq.0) ^propagate.0()
+      branch(%cond.0) ^then.0() ^else.0()
+    then.0():
+      %r.1 : py.Value = base.refGet[py.Value](%r.cell.0)
+      %r.2 : py.Value = py.requireDefined(%r.1, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %int.0 : py.Value = py.intLit(0)
+      %item.0 : py.Value = py.getItem(%r.2, %int.0) ^propagate.0()
+      %r.3 : py.Value = base.refGet[py.Value](%r.cell.0)
+      %r.4 : py.Value = py.requireDefined(%r.3, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %int.1 : py.Value = py.intLit(2)
+      %item.1 : py.Value = py.getItem(%r.4, %int.1) ^propagate.0()
+      %r.5 : py.Value = base.refGet[py.Value](%r.cell.0)
+      %r.6 : py.Value = py.requireDefined(%r.5, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %int.2 : py.Value = py.intLit(1)
+      %item.2 : py.Value = py.getItem(%r.6, %int.2) ^propagate.0()
+      %list.0 : py.Value = py.mkList(%item.0, %item.1, %item.2)
+      %r.7 : py.Value = base.refGet[py.Value](%r.cell.0)
+      %r.8 : py.Value = py.requireDefined(%r.7, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %int.3 : py.Value = py.intLit(3)
+      %none.0 : py.Value = py.noneLit
+      %none.1 : py.Value = py.noneLit
+      %slice.0 : py.Value = py.getSlice(%r.8, %int.3, %none.0, %none.1) ^propagate.0()
+      %add.0 : py.Value = py.add(%list.0, %slice.0) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.0)
+      ret(%ret.0)
+    else.0():
+      jump ^join.0()
+    join.0():
+      %r.9 : py.Value = base.refGet[py.Value](%r.cell.0)
+      %r.10 : py.Value = py.requireDefined(%r.9, "r", "UnboundLocalError", "cannot access local variable 'r' where it is not associated with a value") ^propagate.0()
+      %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%r.10)
+      ret(%ret.1)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

@@ -1,0 +1,14 @@
+--- stdout 92
+['Meta', 'MB', 'X', 'type', 'object']
+TypeError can't apply this __setattr__ to Meta object
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+MB = <class 'MB'>
+MM = <class 'MM'>
+Meta = <class 'Meta'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

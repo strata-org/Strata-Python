@@ -1,0 +1,390 @@
+module s731_bases_write_shadowed_object_hooks {
+  func @|s731_bases_write_shadowed_object_hooks.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s731_bases_write_shadowed_object_hooks")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.X.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.1 : py.Value = py.strLit("X")
+      %type.0 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "type") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple(%clo.0, %str.1, %type.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %X.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %X.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "X")
+      %set.2 : base.Unit = base.refSet[py.Value](%X.cell.0, %X.0)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.MA.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.2 : py.Value = py.strLit("MA")
+      %type.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "type") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.1, %str.2, %type.1)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %MA.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %MA.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "MA")
+      %set.3 : base.Unit = base.refSet[py.Value](%MA.cell.0, %MA.0)
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.2 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.Meta.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.3 : py.Value = py.strLit("Meta")
+      %MA.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "MA") ^propagate.0()
+      %X.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "X") ^propagate.0()
+      %tuple.2 : py.Value = py.mkTuple(%clo.2, %str.3, %MA.1, %X.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %Meta.0 : py.Value = py.call(%__build_class__.2, %tuple.2, %kwargs.2) ^propagate.0()
+      %Meta.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "Meta")
+      %set.4 : base.Unit = base.refSet[py.Value](%Meta.cell.0, %Meta.0)
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.A.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.4 : py.Value = py.strLit("A")
+      %tuple.3 : py.Value = py.mkTuple(%clo.3, %str.4)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.3, %tuple.3, %kwargs.3) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "A")
+      %set.5 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.4 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.B.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.5 : py.Value = py.strLit("B")
+      %tuple.4 : py.Value = py.mkTuple(%clo.4, %str.5)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %B.0 : py.Value = py.call(%__build_class__.4, %tuple.4, %kwargs.4) ^propagate.0()
+      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "B")
+      %set.6 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.C.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.6 : py.Value = py.strLit("C")
+      %A.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "A") ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%clo.5, %str.6, %A.1)
+      %str.7 : py.Value = py.strLit("metaclass")
+      %Meta.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "Meta") ^propagate.0()
+      %kwargs.5 : py.Value = py.mkKwargs(%str.7, %Meta.1)
+      %C.0 : py.Value = py.call(%__build_class__.5, %tuple.5, %kwargs.5) ^propagate.0()
+      %C.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "C")
+      %set.7 : base.Unit = base.refSet[py.Value](%C.cell.0, %C.0)
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.6 : py.Value = py.mkClosure[[]](@|s731_bases_write_shadowed_object_hooks.D.<body>|, "<body>", "s731_bases_write_shadowed_object_hooks")
+      %str.8 : py.Value = py.strLit("D")
+      %C.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "C") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%clo.6, %str.8, %C.1)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %D.0 : py.Value = py.call(%__build_class__.6, %tuple.6, %kwargs.6) ^propagate.0()
+      %D.cell.0 : base.Ref(py.Value) = py.globalCell("s731_bases_write_shadowed_object_hooks", "D")
+      %set.8 : base.Unit = base.refSet[py.Value](%D.cell.0, %D.0)
+      %print.0 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "print") ^propagate.0()
+      %D.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "D") ^propagate.0()
+      %x.0 : py.Value = py.attr(%D.1, "x") ^propagate.0()
+      %tuple.7 : py.Value = py.mkTuple(%x.0)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.7, %kwargs.7) ^propagate.0()
+      %B.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "B") ^propagate.0()
+      %tuple.8 : py.Value = py.mkTuple(%B.1)
+      %C.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "C") ^propagate.0()
+      %__bases__.0 : base.Unit = py.setAttr(%C.2, "__bases__", %tuple.8) ^propagate.0()
+      %print.1 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "print") ^propagate.0()
+      %D.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "D") ^propagate.0()
+      %x.1 : py.Value = py.attr(%D.2, "x") ^propagate.0()
+      %D.3 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "D") ^propagate.0()
+      %__mro__.0 : py.Value = py.attr(%D.3, "__mro__") ^propagate.0()
+      %k.0 : py.Value = py.undef("k")
+      %k.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%k.0)
+      %list.0 : py.Value = py.listComp(%__mro__.0) ^propagate.0() {
+        each.0(%out.0 : py.ListAcc, %item.0 : py.Value):
+          %append.0 : base.Unit = py.compAppend(%out.0) ^propagate.1() {
+            elt.0():
+              %k.2 : py.Value = py.requireDefined(%item.0, "k", "UnboundLocalError", "cannot access local variable 'k' where it is not associated with a value") ^propagate.2()
+              %__name__.0 : py.Value = py.attr(%k.2, "__name__") ^propagate.2()
+              %ok.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%__name__.0)
+              ret(%ok.0)
+            propagate.2(%exc.0 : py.Value):
+              %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+              ret(%exc.1)
+          }
+          %unit.0 : base.Unit = base.unit
+          %ok.1 : base.Except(py.Value, base.Unit) = base.ok[py.Value, base.Unit](%unit.0)
+          ret(%ok.1)
+        propagate.1(%exc.2 : py.Value):
+          %exc.3 : base.Except(py.Value, base.Unit) = base.error[py.Value, base.Unit](%exc.2)
+          ret(%exc.3)
+      }
+      %tuple.9 : py.Value = py.mkTuple(%x.1, %list.0)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.1, %tuple.9, %kwargs.8) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.4 : py.Value):
+      %exc.5 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.4)
+      ret(%exc.5)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.X.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "__setattr__", value = "object.__setattr__"}, {name = "__delattr__", value = "object.__delattr__"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("X")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("object")
+      %object.0 : py.Value = py.undef("object")
+      %object.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %object.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%object.1)
+      branch(%found.1) ^join.1(%object.1) ^absent.1()
+    absent.1():
+      %object.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "object") ^propagate.0()
+      jump ^join.1(%object.2)
+    join.1(%object.3 : py.Value):
+      %__setattr__.0 : py.Value = py.attr(%object.3, "__setattr__") ^propagate.0()
+      %str.5 : py.Value = py.strLit("__setattr__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__setattr__.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("object")
+      %object.4 : py.Value = py.undef("object")
+      %object.5 : py.Value = py.getOptionalItem(%ns.0, %str.6, %object.4) ^propagate.0()
+      %found.2 : base.Bool = py.isDefined(%object.5)
+      branch(%found.2) ^join.2(%object.5) ^absent.2()
+    absent.2():
+      %object.6 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "object") ^propagate.0()
+      jump ^join.2(%object.6)
+    join.2(%object.7 : py.Value):
+      %__delattr__.0 : py.Value = py.attr(%object.7, "__delattr__") ^propagate.0()
+      %str.7 : py.Value = py.strLit("__delattr__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.7, %__delattr__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.MA.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["type"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "__setattr__", value = "type.__setattr__"}, {name = "__delattr__", value = "type.__delattr__"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("MA")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("type")
+      %type.0 : py.Value = py.undef("type")
+      %type.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %type.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%type.1)
+      branch(%found.1) ^join.1(%type.1) ^absent.1()
+    absent.1():
+      %type.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "type") ^propagate.0()
+      jump ^join.1(%type.2)
+    join.1(%type.3 : py.Value):
+      %__setattr__.0 : py.Value = py.attr(%type.3, "__setattr__") ^propagate.0()
+      %str.5 : py.Value = py.strLit("__setattr__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__setattr__.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("type")
+      %type.4 : py.Value = py.undef("type")
+      %type.5 : py.Value = py.getOptionalItem(%ns.0, %str.6, %type.4) ^propagate.0()
+      %found.2 : base.Bool = py.isDefined(%type.5)
+      branch(%found.2) ^join.2(%type.5) ^absent.2()
+    absent.2():
+      %type.6 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "type") ^propagate.0()
+      jump ^join.2(%type.6)
+    join.2(%type.7 : py.Value):
+      %__delattr__.0 : py.Value = py.attr(%type.7, "__delattr__") ^propagate.0()
+      %str.7 : py.Value = py.strLit("__delattr__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.7, %__delattr__.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.Meta.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["MA", "X"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("Meta")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = 1}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %str.4 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "x", value = 2}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %int.1 : py.Value = py.intLit(2)
+      %str.4 : py.Value = py.strLit("x")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %int.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.C.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["A"]]
+    #[py.keywords = [{name = "metaclass", value = "Meta"}]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("C")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s731_bases_write_shadowed_object_hooks.D.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["C"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s731_bases_write_shadowed_object_hooks", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("D")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

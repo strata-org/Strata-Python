@@ -1,0 +1,20 @@
+module top
+  C: local (assigned, referenced)
+  MA: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  X: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class X
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+  class MA
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    type: global implicit (referenced)
+  class Meta
+  class C
+qualnames: C, MA, Meta, X

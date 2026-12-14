@@ -1,0 +1,32 @@
+module top
+  C: local (assigned, referenced)
+  MB: local (assigned, referenced)
+  MM: local (assigned, referenced)
+  Meta: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  e: local (assigned, referenced)
+  k: local (assigned, referenced, comp_iter)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class X
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    object: global implicit (referenced)
+  class MB
+  class MM
+    mro: local (assigned)
+    function mro
+      cls: local (parameter, referenced)
+      r: local (assigned, referenced)
+      type: global implicit (referenced)
+  class Meta
+    __delattr__: local (assigned)
+    __setattr__: local (assigned)
+    type: global implicit (referenced)
+    function __delattr__
+      cls: local (parameter)
+      n: local (parameter, referenced)
+      print: global implicit (referenced)
+  class C
+qualnames: C, MB, MM, MM.mro, Meta, Meta.__delattr__, X

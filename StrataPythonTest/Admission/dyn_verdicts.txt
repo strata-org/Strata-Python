@@ -935,6 +935,7 @@ s525_bases_sub_new_to_python | reject | dynamic-code, frozen-class-graph, mro-by
 s526_bases_sub_new_moves | reject | frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder
 s527_bases_sub_slots_kept | reject | frozen-class-graph, identity, unmodelled-builtin, unmodelled-dunder, user-equality
 s528_bases_special_write_root | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s529_setattr_custom_meta_object_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, slice, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s52_type_ns_copy | reject | dynamic-code
 s53_type_module | reject | dynamic-code, unmodelled-dunder
 s54_init_subclass_chain | reject | unmodelled-dunder
@@ -977,7 +978,12 @@ s637_bases_cache_undo_read | reject | class-body, computed-base, dynamic-code, f
 s638_bases_cache_mro_reads | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s639_bases_cache_inside_mro | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-member
 s63_module_class | reject | builtins-module, dynamic-code, identity, module-value, unmodelled-member
+s640_object_hooks_on_class | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s641_bases_sub_diamond_rollback | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-dunder, unmodelled-member
+s642_type_setattr_below_object_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s643_type_delattr_below_object_hooks | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s644_object_hooks_from_mixin | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s645_setattr_name_mismatch | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s646_bases_sub_diamond_rollback_late | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s647_bases_sub_builtin_slot | reject | frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder
 s648_bases_sub_wrapper_slot | reject | class-body, dynamic-code, frozen-class-graph, unmodelled-dunder
@@ -1010,6 +1016,10 @@ s672_getitem_wrapper_reversed | reject | class-body, dynamic-code, generator-exp
 s673_getitem_native_wrapper_iter | reject | class-body, dynamic-code, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s674_getitem_native_wrapper_reversed | reject | class-body, dynamic-code, generator-expression, unmodelled-builtin, unmodelled-dunder
 s675_getitem_wrapper_tuple_sub | reject | class-body, dynamic-code, generator-expression, mro-bypass, unmodelled-dunder
+s676_setattr_custom_meta_mro | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, slice, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s677_setattr_meta_type_hooks_first | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
+s678_setattr_meta_during_bases_write | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s679_setattr_meta_wrapper_other_name | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s67_property_setter | reject | rigid-shapes
 s680_bases_cache_after_undo | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s681_bases_cache_during_walk | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
@@ -1065,12 +1075,16 @@ s727_bases_cache_sub_cut_after_undo | reject | class-body, computed-base, dynami
 s728_bases_cache_sub_cut_in_walk | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s729_bases_cache_nested_undo | reject | class-body, computed-base, dynamic-code, frozen-class-graph, global-nonlocal, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s72_ne_once | reject | global-nonlocal, user-equality
+s730_bases_write_custom_meta_mro | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, slice, unmodelled-dunder, unmodelled-member
+s731_bases_write_shadowed_object_hooks | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s732_bases_cache_diamond_retag | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s733_bases_cache_diamond_c3_fail | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, slice, unmodelled-dunder, unmodelled-member
 s734_bases_cache_diamond_success | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s735_bases_cache_diamond_later_raise | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s736_bases_cache_diamond_sibling_raises | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s737_bases_cache_diamond_retag_below | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s738_bases_direct_type_setattr | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s739_bases_user_hook_type_setattr | reject | class-body, computed-base, dynamic-code, frozen-class-graph, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s73_lt_count | reject | global-nonlocal, unmodelled-builtin
 s740_meta_mro_write_weakref | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder, unmodelled-member
 s741_meta_mro_del_weakref | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
@@ -1079,6 +1093,7 @@ s743_c3_error_hash_int | reject | class-body, class-creation, computed-base, dyn
 s744_c3_error_inherited_hash | reject | class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, unmodelled-dunder, user-equality
 s745_c3_error_conflict_getattribute | reject | class-creation, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
 s74_getattr_side | reject | global-nonlocal, mro-bypass
+s750_meta_mro_object_before_type | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-member
 s752_bases_sub_namespace_key_old_mro | reject | computed-base, dynamic-code, frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
 s753_bases_sub_namespace_user_eq_below | reject | computed-base, dynamic-code, frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
 s754_bases_sub_namespace_key_diamond_old_base | reject | computed-base, dynamic-code, frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality

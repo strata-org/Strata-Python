@@ -339,13 +339,27 @@ result holds C3's classes (`acceptMro`), so for a custom MRO the answer true is 
 check then stops with a gap even where CPython raises TypeError. A class whose MRO a running write
 to `__bases__` has recomputed (`reset`) also makes the answer true, even when its new MRO is C3's:
 its type slots still follow its old MRO. The namespaces are read as they are now. CPython's slots
-follow them, except after a write by `object`'s own write, which leaves the slots unchanged. -/
-def objectHookOnMeta [PyReads m V] (mc : V) : m Bool := do
+follow them, except after a write by `object`'s own write, which leaves the slots unchanged.
+
+With `customMro := false`, a custom MRO alone doesn't make the answer true. `setAttr` uses that.
+There the hook is `type`'s and `mc`'s slot isn't `type`'s own write (`typeOwnSetAttr`), so it is
+`slot_tp_setattro`. CPython's `hackcheck` then walks `mc`'s chain of `tp_base`s and refuses the
+hook only at a class on it whose slot is `object`'s write. Such a class derives from `type`, and
+has that slot only when its lookups of both names find `object`'s wrappers. `acceptMro` keeps the
+built-in types in C3's order, so `type` comes before `object` in that class's MRO, and the
+wrappers are in the namespace of a class other than `object`. That class is along `mc`'s MRO,
+whose namespaces this function reads whatever the flag. `objectSlotCheck` passes
+`customMro := true`: its `hackcheck` searches `mc`'s MRO, whose order a custom MRO changes, for
+the class that defines `mc`'s slot. -/
+def objectHookOnMeta [PyReads m V] (mc : V) (customMro : Bool := true) : m Bool := do
   let some mro ← mroOf mc | PyPure.gap "a metaclass that is not a class"
   for c in mro do
     if (← PyPure.immView c) matches some (.builtin .object) then continue
     if let some cd ← classData? c then
-      unless cd.mro matches .c3 _ do return true
+      match cd.mro with
+      | .c3 _ => pure ()
+      | .custom _ => if customMro then return true
+      | .readying | .failed | .reset _ => return true
     for n in ["__setattr__", "__delattr__"] do
       if let some v ← lookupOwnK c n (PyPure.imm (m := m) (.str (.ofString n))) then
         if let some (.descr .object n' _) ← PyPure.immView v then
@@ -569,11 +583,6 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
     -- `type`'s own `__bases__` runs `type_set_bases`, whose body is the method table's
     -- (`typeSetBasesHook`); its `check_set_special_type_attr` refuses a deletion first.
     if (← PyPure.immView d) matches some (.descr .type "__bases__" .getset) then
-      -- When the metaclass may write its classes by `object`'s own write (`objectHookOnMeta`),
-      -- CPython may refuse this write with hackcheck's TypeError, but `setAttr` takes those hooks
-      -- for `type`'s own and comes here (`docs/PythonToDyn.md` §13.5).
-      if ← objectHookOnMeta (← PyReads.classOf cls) then
-        PyPure.gap "a __bases__ write on a class whose metaclass may use object's own write is not modelled yet"
       let some x := val |
         raiseBuiltin "TypeError" s!"cannot delete '__bases__' attribute of immutable type '{← classTpName cls}'"
       discard <| PyCalls.callBuiltin (PyPure.imm (m := m) (.bound cls .type typeSetBasesHook .getset))
@@ -629,8 +638,34 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
     if name == "__next__" && cd.mro matches .readying then
       PyPure.gap "a deletion of __next__ from a class whose MRO is not finished is not modelled yet"
 
+/-- Whether the `tp_setattro` slot of the metaclass `mc`, which writes the attributes of `mc`'s
+classes, is `type`'s own write (`type_setattro`). By `update_one_slot`, it is when the lookup of
+`__setattr__` along `mc`'s MRO finds `type`'s own `__setattr__`, and the lookup of `__delattr__`
+finds `type`'s own `__delattr__`, whatever the order of that MRO. The slot follows the namespaces as
+they are now:
+- `type`'s write of either name to a class along `mc`'s MRO runs `update_slot`, which recomputes the
+  slots of that class and of its subclasses;
+- `update_slot` skips a subclass that holds the name itself, and the subclasses below it. Their
+  lookups still find the same entry: the class written isn't a built-in type, and `acceptMro` puts
+  each class before each of its bases that isn't one, so the skipped class comes before the class
+  written in each of their MROs;
+- `object`'s own write doesn't recompute the slots, and the model stops with a gap at every such
+  write to a class.
+While a running write to `__bases__` has recomputed `mc`'s MRO, `mc`'s slot still follows its old
+MRO, and `mroOf` stops with a gap. -/
+def typeOwnSetAttr [PyReads m V] (mc : V) : m Bool := do
+  let some mro ← mroOf mc | return false
+  for n in ["__setattr__", "__delattr__"] do
+    let some v ← lookupMro mro.toList n | return false
+    let some (.descr b n' _) ← PyPure.immView v | return false
+    unless b == .type && n' == n do return false
+  return true
+
 /-- **`setattr(v, name, x)`** (`val = some x`) or **`delattr(v, name)`** (`none`), CPython's
-`PyObject_SetAttr`: a user `__setattr__` or `__delattr__`, else by the kind of `v`. -/
+`PyObject_SetAttr`: a user `__setattr__` or `__delattr__`, else by the kind of `v`. These stop with
+a gap: a built-in hook on a class whose metaclass doesn't have `type`'s own write as its slot
+(`typeOwnSetAttr`) and may use `object`'s own write (`objectHookOnMeta`, where a custom MRO alone
+doesn't count), and `type`'s hook on an object that isn't a class. -/
 def setAttr [PyWrites m V] (v : V) (name : String) (val : Option V) : m Unit := do
   let t ← PyReads.classOf v
   let hookName := if val.isSome then "__setattr__" else "__delattr__"
@@ -648,6 +683,21 @@ def setAttr [PyWrites m V] (v : V) (name : String) (val : Option V) : m Unit := 
         | none => #[nameV]
       discard <| callFound hookName hook v t args (← PyPure.allocDict)
       return
+    -- CPython refuses `type`'s hook on an object that isn't a class. On a class whose metaclass
+    -- doesn't have `type`'s own write as its slot and may use `object`'s own write, it may refuse
+    -- the hook, or write the class's dict without `update_slot`. A custom MRO alone doesn't
+    -- matter here (`objectHookOnMeta`'s `customMro`). This is the check for a write to
+    -- `__bases__` too, as `typeSetAttr` runs only from here. The model doesn't run the built-in
+    -- `type.__setattr__` or `type.__delattr__` yet. A model of them needs its own `hackcheck`, as
+    -- `objectSlotCheck` is for `object`'s.
+    if let some (.descr b _ _) ← PyPure.immView hook then
+      if ← isType v then
+        let msg := s!"{hookName} on a class whose metaclass may use object's own write is not modelled yet"
+        if b == .object then PyPure.gap msg
+        else unless ← typeOwnSetAttr t do
+          if ← objectHookOnMeta t (customMro := false) then PyPure.gap msg
+      else if b == .type then
+        PyPure.gap s!"type's {hookName} on an object that isn't a class is not modelled yet"
   let write : m Unit := do
     if ← isType v then return ← typeSetAttr v name val
     genericSetAttr v t name val
