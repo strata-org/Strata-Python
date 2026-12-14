@@ -375,10 +375,23 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     | some mv => pure ((← strArg? "a class __module__" mv).getD "")
     | none => pure ""
   let weakrefs ← weakrefsOf bases slotsV.isSome
+  -- CPython's namespace may hold a `__weakref__` entry that `type.__new__` adds when the instances
+  -- get weak references that the best base doesn't give them.  `weakrefEntry` is false only where
+  -- it holds none:
+  -- - The class body set `__weakref__`: the namespace keeps the body's value, and so does the
+  --   model's.  A deletion of it in the metaclass's own `mro()`, before CPython adds the entry,
+  --   stops with a gap.
+  -- - The class has `__slots__` and one base: only a `__weakref__` slot adds the entry then, and
+  --   the model stops with a gap on such a slot.
+  -- - The instances have no dict: a base other than the best base gives weak references without a
+  --   dict only through a `__weakref__` slot, or through a built-in type such as `set`, which makes
+  --   the best base `set` or a subclass of it, so the best base gives them already.
+  let bodyWeakref := (← dictFindStr ns "__weakref__").isSome
+  let weakrefEntry := instanceDict && (slotsV.isNone || bases.size > 1) && !bodyWeakref
   let cls ← PyPure.allocObj mcls <| .cls
     { name, qualname, «module» := modName, bases, base := best,
       mro := if own?.isSome then .readying else .c3 tail, ns, solidBase := solid, instanceDict,
-      slots, weakrefs }
+      slots, weakrefEntry, weakrefs }
   -- `type_new_set_classcell`, before the class's own `mro()` below: the cell gets the class, and
   -- the class's dict loses the key.
   if let some c := classCell? then

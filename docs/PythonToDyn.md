@@ -4553,7 +4553,9 @@ is recorded as caught.
   docstring whose signature is not the generated `__init__`'s or `object`'s or whose class has a
   built-in base other than `object` before its first own `__init__`, an annotation whose class
   defines `__class__` or that is an instance of a `str` subclass, an `__annotations__` that is an
-  instance of a `dict` subclass, a docstring annotation whose `__module__` is not a `str` or `None`, a change
+  instance of a `dict` subclass, a key of the class's namespace that is an instance of a `str`
+  subclass or of a user class and whose hash, as stored or as `inspect.get_annotations`'s copy of
+  the namespace computes it, is the hash of `"__dict__"` or `"__weakref__"`, a docstring annotation whose `__module__` is not a `str` or `None`, a change
   of the keys of the class's namespace or of `__dataclass_fields__` at the same size while the port
   walks them, `Field[T]`, a dataclass with `__abstractmethods__`, and the annotations of a generated
   method. A write to an attribute of its functions, or of the methods that `dataclass`

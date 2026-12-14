@@ -1,0 +1,16 @@
+--- stdout 49
+hash 1
+made
+hash 2
+hash 3
+RuntimeError boom
+done
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>

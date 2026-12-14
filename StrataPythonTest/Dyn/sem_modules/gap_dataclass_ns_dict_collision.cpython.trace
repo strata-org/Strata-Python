@@ -1,0 +1,15 @@
+--- stdout 34
+made
+eq __dict__
+eq __dict__
+done
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+armed = True
+dataclasses = <module object>

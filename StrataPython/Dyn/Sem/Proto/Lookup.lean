@@ -684,9 +684,10 @@ def bestBase [PyReads m V] (bases : Array V) : m V := do
 `__weakref__`, into the namespace of the class object `c`.  It puts a `__dict__` only when `c`'s
 instances have a `__dict__` and the instances of `c`'s `tp_base` (`ClassObj.base`) have none
 (CPython's `add_dict`), and a `__bases__` write keeps both facts, since its layout check refuses a
-new `tp_base` whose instances differ from the old one's in having a `__dict__`.  A subclass of
-`type` gets no `__weakref__`, since `type`'s instances already take weak references; its solid base
-is `type`, because such a class can't have slots of its own. -/
+new `tp_base` whose instances differ from the old one's in having a `__dict__`.  It puts no
+`__weakref__` where `ClassData.weakrefEntry` is false, and none in a subclass of `type`, since
+`type`'s instances already take weak references; its solid base is `type`, because such a class
+can't have slots of its own. -/
 def noImplicitDescr [PyReads m V] (name : String) (c : V) : m Bool := do
   if name == "__dict__" then
     let some cd ← classData? c | return false
@@ -697,6 +698,8 @@ def noImplicitDescr [PyReads m V] (name : String) (c : V) : m Bool := do
     | none => match ← PyPure.immView b with
       | some (.builtin t) => return t.info.instanceDict
       | _ => return false
+  if let some cd ← classData? c then
+    if !cd.weakrefEntry then return true
   return (← PyPure.immView (← solidBaseOf c)) matches some (.builtin .type)
 
 /-- A gap for `__dict__` and `__weakref__` when a user class comes before the first class of `mro`

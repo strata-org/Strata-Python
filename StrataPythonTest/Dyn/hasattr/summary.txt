@@ -2,8 +2,8 @@ e | 78 agree | 1 gap
 E | 69 agree | 10 gap
 d | 78 agree | 1 gap
 D | 69 agree | 10 gap
-c | 78 agree | 1 gap
-C | 69 agree | 10 gap
+c | 79 agree | 0 gap
+C | 70 agree | 9 gap
 f | 70 agree | 9 gap
 c.m | 68 agree | 11 gap
 C.cm | 68 agree | 11 gap
@@ -12,7 +12,7 @@ K() | 78 agree | 1 gap
 pr | 74 agree | 5 gap
 st | 72 agree | 7 gap
 cl | 72 agree | 7 gap
-sp | 74 agree | 5 gap
+sp | 75 agree | 4 gap
 object() | 78 agree | 1 gap
 (1).__add__ | 73 agree | 6 gap
 [].append | 73 agree | 6 gap

@@ -642,6 +642,9 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
     -- `type`'s own `__annotations__` writes the class's namespace, as the code below does.
     if (← isDataDescr d) && !((← PyPure.immView d) matches some (.descr .type "__annotations__" _)) then
       PyPure.gap "a class attribute write through the metaclass's data descriptor is not modelled yet"
+  -- A write replaces the `__weakref__` entry that CPython's namespace may hold and the model's
+  -- doesn't, and a deletion removes it.
+  if name == "__weakref__" then implicitDescrGap name #[cls]
   -- A write of `__new__` changes the class's `tp_new` by `update_one_slot`'s rules, which depend
   -- on the `tp_new` the class had before, so the class's namespace no longer tells it.
   if (name.startsWith "__" && name.endsWith "__") &&

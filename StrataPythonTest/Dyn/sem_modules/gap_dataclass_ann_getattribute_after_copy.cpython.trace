@@ -1,0 +1,20 @@
+--- stdout 52
+hash
+made
+hash
+hash
+class read
+class read
+C(x: int)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+armed = False
+dataclasses = <module object>
+--- teardown after 52

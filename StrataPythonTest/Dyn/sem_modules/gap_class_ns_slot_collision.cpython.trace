@@ -1,0 +1,14 @@
+--- stdout 76
+start
+made C, compared with ['__repr__']
+made D, compared with ['__repr__']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+D = <class 'D'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+seen = {'__repr__'}

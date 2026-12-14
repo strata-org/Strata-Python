@@ -1,0 +1,14 @@
+--- stdout 15
+made
+done 3 []
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+calls = 3
+dataclasses = <module object>
+seen = set()

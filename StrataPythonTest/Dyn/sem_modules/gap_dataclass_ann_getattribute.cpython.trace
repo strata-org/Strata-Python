@@ -1,0 +1,18 @@
+--- stdout 77
+hash
+made
+getattribute __class__
+hash
+hash
+getattribute __class__
+ValueError
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>

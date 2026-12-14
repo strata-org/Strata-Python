@@ -696,6 +696,62 @@ def liveWalk [PyCalls m V] (d : V) (body : V → V → m Unit) : m Unit := do
     if i ≥ size then return
     if let .entry k v _ ← PyReads.dictEntryAt d i then body k v
 
+/-- The gaps of `inspect.get_annotations`'s checks of the `__annotations__` value `a` of a
+dataclass: an instance of a dict subclass, whose `bool(ann)` and `dict(ann)` could run user code,
+and an object whose `__class__` lookup, which `isinstance(ann, ...)` makes, could run user code
+(`checkDefaultClassLookup`).  An exact dict has neither. -/
+def annotationsGaps [PyReads m V] (a : V) : m Unit := do
+  if ← isDict a then return
+  if (← builtinBase? a) == some .dict then
+    PyPure.gap "a dataclass __annotations__ that is an instance of a dict subclass is not modelled yet"
+  checkDefaultClassLookup a "a dataclass __annotations__"
+
+/-- **`dict(vars(cls))`** for the class `cls` with the data `cd`: a copy of its namespace, made as
+`dict_merge` makes it from a mappingproxy, from a snapshot of the keys, each key hashed for the
+lookup and again for the insert.  The copy is dropped. -/
+def copyNamespace [PyWrites m V] (cls : V) (cd : ClassData V) : m Unit := do
+  -- CPython's namespace of a user class may also hold `__dict__` and `__weakref__`, which the
+  -- model's doesn't: their lookup and their insert compare them with the keys of the same hash.  A
+  -- class whose instances have no dict has no `__dict__`, and `ClassData.weakrefEntry` rules
+  -- `__weakref__` out.  The model checks each name that it can't rule out this way.
+  let descrGaps (d : V) : m Unit := do
+    if cd.instanceDict then discard <| dictFindStr d "__dict__"
+    if cd.weakrefEntry then discard <| dictFindStr d "__weakref__"
+  descrGaps cd.ns
+  useBuiltin "vars"
+  let proxy ← getAttr cls "__dict__"
+  useBuiltin "dict"
+  let copy ← PyPure.allocDict
+  for (k, _, stored) in ← PyReads.dictEntries cd.ns do
+    let v ← getItem proxy k
+    let h ← hash k
+    PyWrites.dictSet copy k v (some h) (keyEq k)
+    -- When a key's insert hash differs from its stored hash, CPython's later inserts of `__dict__`
+    -- and `__weakref__` into the copy may compare those names with the key under its new hash.
+    if h != stored then descrGaps copy
+
+/-- **`inspect.get_annotations(cls)`** for the dataclass `cls` with the data `cd`, one Python frame
+below `_process_class`: its annotations, in order. -/
+def getAnnotations [PyWrites m V] (cls : V) (cd : ClassData V) : m (Array (String × V)) := pyFrame do
+  -- `ann = cls.__dict__.get('__annotations__')`, read once; a getset descriptor counts as `None`.
+  let ann ← match ← dictFindStr cd.ns "__annotations__" with
+    | none => pure none
+    | some a =>
+      if (← PyPure.immView a) matches some .none then pure none
+      else if (← PyPure.immView (← PyReads.classOf a)) matches some (.builtin .getset_descriptor) then
+        pure none
+      else pure (some a)
+  if let some a := ann then annotationsGaps a
+  -- `obj_locals = dict(vars(cls))`, whose keys' `__hash__` may change `ann` or its class.
+  copyNamespace cls cd
+  let some a := ann | return #[]
+  if !(← isDict a) then
+    annotationsGaps a
+    raiseT "ValueError" s!"{← reprTextOf cls}.__annotations__ is neither a dict nor None"
+  (← PyReads.dictEntries a).mapM fun (k, v, _) => do
+    let some n ← str? k | PyPure.gap "a dataclass annotation whose name is not a str"
+    pure (n, v)
+
 /-- **`_process_class(cls, ...)`** with the options `opts` (in `optionNames`' order). -/
 def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := pyFrame do
   let #[initV, reprV, eqV, orderV, unsafeV, frozenV, matchV, kwOnlyV, slotsV, weakV] := opts |
@@ -751,20 +807,7 @@ def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := 
       let some n ← str? (← fieldGet f "name") | PyPure.gap "a dataclass base field without a str name"
       fields := put fields n f
     if ← truthy (← getAttr (← getAttr b "__dataclass_params__") "frozen") then anyFrozenBase := true
-  -- `inspect.get_annotations(cls)`.
-  let anns ← match ← dictFindStr cd.ns "__annotations__" with
-    | Option.none => pure #[]
-    | some a =>
-      if (← PyPure.immView a) matches some .none then pure #[] else
-      if !(← isDict a) then
-        -- A proxy can pass `isinstance(ann, dict)` and make `dict(ann)` call user code.
-        if (← builtinBase? a) == some .dict then
-          PyPure.gap "a dataclass __annotations__ that is an instance of a dict subclass is not modelled yet"
-        checkDefaultClassLookup a "a dataclass __annotations__"
-        raiseBuiltin "ValueError" s!"{← reprTextOf cls}.__annotations__ is neither a dict nor None"
-      (← PyReads.dictEntries a).mapM fun (k, v, _) => do
-        let some n ← str? k | PyPure.gap "a dataclass annotation whose name is not a str"
-        pure (n, v)
+  let anns ← getAnnotations cls cd
   -- Stop on unsupported annotations before an earlier field can run a default descriptor.
   for (_, t) in anns do checkFieldAnnotation t
   let mut got : Array V := #[]

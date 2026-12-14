@@ -92,6 +92,10 @@ structure ClassData (V : Type) where
   solidBase : V
   instanceDict : Bool := true
   slots : Array String := #[]
+  /-- Whether CPython's namespace of the class may hold the `__weakref__` entry that `type.__new__`
+  puts there, which the model's namespace doesn't hold: decided when the class is made, since a
+  later write of `__bases__` keeps the entry. -/
+  weakrefEntry : Bool := true
   immutable : Bool := false
   gapped : Array String := #[]
   writesGap : Bool := false

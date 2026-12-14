@@ -2,6 +2,8 @@ alias_descriptors | gap | built-in method wrapper_descriptor.__get__ is not mode
 alias_receiver_order | gap | CPython's output is compared only up to its first 973 characters
 alias_repr_list | gap | a list argument that shrinks while its repr is written
 alias_repr_order | agree
+dataclass_ann_getset | agree
+dataclass_ann_neither_ns_hash | gap | a class namespace with a key that is not exactly a str is not modelled yet
 dataclass_annotation_explicit_doc | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
 dataclass_annotation_format_depth_control | agree
 dataclass_annotation_getter_reset | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
@@ -28,6 +30,14 @@ dataclass_kw_only_precheck_class_descriptor | gap | a dataclass annotation whose
 dataclass_kw_only_precheck_str_subclass | gap | a dataclass annotation that is an instance of a str subclass is not modelled yet
 dataclass_many_kw_only | agree
 dataclass_module_name | agree
+dataclass_ns_copy_adds_annotation | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_copy_deletes_annotation | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_copy_rebinds_annotations | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_hash_weakref_slots | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_hash_writes_weakref_slots | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_key_deletes | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_key_hash | gap | a class namespace with a key that is not exactly a str is not modelled yet
+dataclass_ns_key_hash_raises | gap | a class namespace with a key that is not exactly a str is not modelled yet
 dataclass_ns_walk_last | agree
 dataclass_options | agree
 dataclass_order_deep | agree
@@ -58,9 +68,14 @@ depth_union_repr | gap | a C recursion depth over 9000
 ga_basics | agree
 gap_alias_str_subclass_name | gap | an attribute name that is an instance of a subclass of str is not modelled yet
 gap_class_member | gap | the attribute GenericAlias.__origin__ is not modelled yet
+gap_class_ns_collision | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_class_ns_slot_collision | gap | a class namespace with a key that is not exactly a str is not modelled yet
 gap_dataclass_abstract | gap | a dataclass with __abstractmethods__ is not modelled yet
+gap_dataclass_ann_class_property | gap | a class namespace with a key that is not exactly a str is not modelled yet
 gap_dataclass_ann_class_reads | gap | a dataclass annotation whose class defines __class__ is not modelled yet
 gap_dataclass_ann_dict_subclass | gap | a dataclass __annotations__ that is an instance of a dict subclass is not modelled yet
+gap_dataclass_ann_getattribute | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ann_getattribute_after_copy | gap | a class namespace with a key that is not exactly a str is not modelled yet
 gap_dataclass_ann_module | gap | a dataclass docstring annotation whose __module__ is not a str is not modelled yet
 gap_dataclass_annotations_proxy | gap | a dataclass __annotations__ with a non-default __class__ lookup is not modelled yet
 gap_dataclass_builtin_base | gap | the docstring of a dataclass with a built-in base is not modelled yet
@@ -83,6 +98,15 @@ gap_dataclass_initvar | gap | the attribute dataclasses.InitVar is not modelled 
 gap_dataclass_metaclass | gap | a dataclass whose metaclass is not type is not modelled yet
 gap_dataclass_metadata | gap | field(metadata=...) is not modelled yet
 gap_dataclass_module_write | gap | an attribute write to the module dataclasses is not modelled yet
+gap_dataclass_ns_dict_collision | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_eq_gained | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_hash_deletes_weakref | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_hash_dict | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_hash_weakref | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_hash_weakref_bases | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_hash_writes_weakref | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_hash_writes_weakref_bases | gap | a class namespace with a key that is not exactly a str is not modelled yet
+gap_dataclass_ns_key_named_dict | gap | a class namespace with a key that is not exactly a str is not modelled yet
 gap_dataclass_ns_walk_swap | gap | a walk over a dict whose keys change at the same size is not modelled yet
 gap_dataclass_option_type | gap | a dataclass option eq that is not a bool is not modelled yet
 gap_dataclass_replace_swap | gap | a walk over a dict whose keys change at the same size is not modelled yet
@@ -104,6 +128,7 @@ gap_depth_dataclass_default_format | gap | Python call depth over 900
 gap_depth_dataclass_frozen | gap | Python call depth over 900
 gap_depth_dataclass_instance_format | gap | Python call depth over 900
 gap_depth_dataclass_list_annotation | gap | Python call depth over 900
+gap_depth_dataclass_ns_copy | gap | a class namespace with a key that is not exactly a str is not modelled yet
 gap_depth_default_factory | gap | Python call depth over 900
 gap_depth_dict | gap | Python call depth over 900
 gap_depth_dict_key | gap | Python call depth over 900

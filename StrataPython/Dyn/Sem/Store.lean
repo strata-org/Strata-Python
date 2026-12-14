@@ -134,6 +134,9 @@ structure ClassObj where
   instanceDict : Bool := true
   /-- Its own slot names, each with a `member` descriptor in the namespace. -/
   slots : Array String := #[]
+  /-- Whether CPython's namespace of the class may hold the `__weakref__` entry that `type.__new__`
+  puts there (`ClassData.weakrefEntry`). -/
+  weakrefEntry : Bool := true
   /-- `setattr` and `delattr` on the class raise `TypeError`. -/
   immutable : Bool := false
   /-- Names whose lookup gaps. -/
@@ -188,7 +191,7 @@ structure ClassObj where
   cacheCuts : Nat := 0
 
 instance : Inhabited ClassObj :=
-  ⟨⟨"", "", "", #[], .none, .c3 #[], 0, .none, true, #[], false, #[], false,
+  ⟨⟨"", "", "", #[], .none, .c3 #[], 0, .none, true, #[], true, false, #[], false,
   false, none, false, .allowed, false, [], #[], none, 0, 0, none, 0⟩⟩
 
 /-- The code of a translated function, with its cells bound in, and the defaults that its calls

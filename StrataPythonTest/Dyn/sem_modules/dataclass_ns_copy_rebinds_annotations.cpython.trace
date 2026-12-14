@@ -1,0 +1,13 @@
+--- stdout 31
+C(x: int)
+{'z': <class 'int'>}
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+armed = False
+dataclasses = <module object>

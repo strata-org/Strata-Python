@@ -1,0 +1,13 @@
+--- stdout 10
+C(x: int)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+anns = {'x': <class 'int'>}
+armed = True
+dataclasses = <module object>

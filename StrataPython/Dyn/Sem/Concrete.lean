@@ -1838,7 +1838,8 @@ def newPayload : NewObj Value → Option PayloadData
     | .obj n => some <| .cls
         { name := c.name, qualname := c.qualname, «module» := c.module, bases := c.bases,
           base := c.base, mro := c.mro, ns := n, solidBase := c.solidBase,
-          instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
+          instanceDict := c.instanceDict, slots := c.slots, weakrefEntry := c.weakrefEntry,
+          immutable := c.immutable,
           gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
           tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
           numDundersDeleted := c.numDundersDeleted, weakrefs := c.weakrefs }
@@ -1869,7 +1870,8 @@ def allocObj (cls : Value) (o : NewObj Value) : PyM σ .pure true Value :=
 def classDataOf (c : ClassObj) : ClassData Value :=
   { name := c.name, qualname := c.qualname, «module» := c.module, bases := c.bases,
     base := c.base, mro := c.mro, ns := .obj c.ns, solidBase := c.solidBase,
-    instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
+    instanceDict := c.instanceDict, slots := c.slots, weakrefEntry := c.weakrefEntry,
+    immutable := c.immutable,
     gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
     tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
     numDundersDeleted := c.numDundersDeleted, subclasses := c.subclasses, weakrefs := c.weakrefs, newBaseOf := c.newBaseOf,

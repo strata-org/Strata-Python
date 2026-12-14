@@ -1,0 +1,13 @@
+--- stdout 29
+getset_descriptor
+D()
+[]
+D()
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>

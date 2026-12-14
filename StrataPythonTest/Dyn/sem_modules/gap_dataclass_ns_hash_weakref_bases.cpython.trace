@@ -1,0 +1,15 @@
+--- stdout 28
+made
+done 3 ['__weakref__']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+calls = 3
+dataclasses = <module object>
+seen = {'__weakref__'}

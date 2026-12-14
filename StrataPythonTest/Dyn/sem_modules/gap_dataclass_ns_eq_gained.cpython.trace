@@ -1,0 +1,17 @@
+--- stdout 38
+made
+eq x __dict__
+eq x __dict__
+done
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>
+eq = <function object>
+go = True

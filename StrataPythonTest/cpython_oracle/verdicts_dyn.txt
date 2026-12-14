@@ -335,7 +335,7 @@ test_descr.ClassPropertiesAndMethods.test_set_class | gap | a write to the attri
 test_descr.ClassPropertiesAndMethods.test_slots | gap | import of module re is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_slots_descriptor | gap | import of module abc is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_slots_multiple_inheritance | gap | import of module test is not modelled yet
-test_descr.ClassPropertiesAndMethods.test_slots_special | gap | the __weakref__ that a user class's namespace holds is not modelled yet
+test_descr.ClassPropertiesAndMethods.test_slots_special | gap | a __weakref__ slot is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_slots_trash | agree
 test_descr.ClassPropertiesAndMethods.test_specialized_method_calls_check_types | gap | import of module collections is not modelled yet
 test_descr.ClassPropertiesAndMethods.test_specials | gap | built-in id is not modelled yet

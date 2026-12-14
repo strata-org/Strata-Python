@@ -1,0 +1,19 @@
+--- stdout 57
+hash x
+hash z
+made
+hash x
+hash x
+hash z
+hash z
+done True
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+D = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>

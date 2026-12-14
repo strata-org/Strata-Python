@@ -1,0 +1,14 @@
+--- stdout 30
+changed
+decorated
+fields True
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+armed = False
+dataclasses = <module object>

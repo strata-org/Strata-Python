@@ -1,0 +1,14 @@
+--- stdout 29
+C(x: int, y: str)
+['x', 'y']
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+anns = {'x': <class 'int'>, 'y': <class 'str'>}
+armed = True
+dataclasses = <module object>

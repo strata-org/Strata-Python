@@ -1,0 +1,20 @@
+--- stdout 126
+hash x
+made
+hash x
+hash x
+ValueError <class '__main__.C'>.__annotations__ is neither a dict nor None
+hash g
+hash g
+hash g
+G()
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+G = <class 'G'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>

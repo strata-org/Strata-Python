@@ -1,0 +1,12 @@
+--- stdout 20
+made
+done C(x: int)
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclasses = <module object>
