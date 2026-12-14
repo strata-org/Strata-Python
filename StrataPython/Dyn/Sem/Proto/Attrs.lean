@@ -134,6 +134,19 @@ def nativeAttrGap [PyReads m V] (v : V) (name : String) : m Unit := do
     if f.gapped.contains name then
       PyPure.gap s!"the attribute {name} of the built-in {f.qualname} is not modelled yet"
 
+/-- Whether `staticmethod(f)` and `classmethod(f)` leave out `functools_wraps`'s reads of `f`
+(`wrapperInit`), so that what they would copy gaps where it is read on the wrapper: `f` is an
+immediate, or an object of exactly a built-in type that is not a class, a `super` object, an
+exception or a member descriptor, since the reads of those may run user code (a `__doc__`
+descriptor, the `__eq__` of a key in an exception's `__dict__`, a metaclass's `__getattribute__`)
+and write (a class's new `__annotations__`). -/
+def wrapsCopyWaits [PyReads m V] (f : V) : m Bool := do
+  if (← PyPure.immView f).isSome then return true
+  if ← isType f then return false
+  match ← PyReads.objView f with
+  | some (.super ..) | some (.exc _) | some (.member ..) => return false
+  | _ => return (← PyPure.immView (← PyReads.classOf f)) matches some (.builtin _)
+
 /-- The lookup of `getAttr` without a user `__getattr__`: by the kind of `v`. -/
 def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
   if ← isType v then return ← typeGetAttr v name
@@ -150,15 +163,13 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
   | some (.classmethod none) | some (.staticmethod none) =>
     PyPure.gap s!"the attribute {name} of an unset classmethod or staticmethod is not modelled yet"
   | some (.classmethod (some f)) | some (.staticmethod (some f)) =>
-    -- What `functools_wraps` copies from a function, a built-in or an object of a built-in type
-    -- that the model doesn't hold.
+    -- What `functools_wraps` copies from a callable whose copy waits (`wrapsCopyWaits`), and that
+    -- the model doesn't hold.
     if ["__module__", "__name__", "__qualname__", "__doc__", "__annotations__", "__dict__"].contains name then
       let held ← match ← PyReads.objDict v with
         | some d => pure (name != "__dict__" && (← dictFindStr d name).isSome)
         | none => pure false
-      let plain := (← PyPure.immView f).isSome ||
-        (← PyPure.immView (← PyReads.classOf f)) matches some (.builtin _)
-      if plain && !held then
+      if (← wrapsCopyWaits f) && !held then
         PyPure.gap s!"the {name} of a classmethod or staticmethod of a function is not modelled yet"
     genericGetAttr v (← PyReads.classOf v) name
   | some (.super thisType obj) => superGetAttr v thisType obj name
@@ -305,6 +316,16 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
   -- CPython's does, and stops on too, as `setattr` on it does. So `setattr`, `object.__setattr__`
   -- and `object.__delattr__` stop here alike, on every module.
   | some (.module mod _ writesGap _) => moduleWriteGap mod writesGap
+  -- What `functools_wraps` copied from a callable whose copy waits (`wrapsCopyWaits`) is in
+  -- CPython's `__dict__`, where a deletion finds it, but not in the model's.
+  | some (.classmethod (some f)) | some (.staticmethod (some f)) =>
+    if val.isNone && ["__module__", "__name__", "__qualname__", "__doc__", "__annotations__"].contains name
+        && (← wrapsCopyWaits f) then
+      let held ← match ← PyReads.objDict v with
+        | some d => pure (← dictFindStr d name).isSome
+        | none => pure false
+      if !held then
+        PyPure.gap s!"a deletion of the {name} of a classmethod or staticmethod is not modelled yet"
   | _ => pure ()
   if let some cd ← classData? t then
     if cd.instanceWritesGap then

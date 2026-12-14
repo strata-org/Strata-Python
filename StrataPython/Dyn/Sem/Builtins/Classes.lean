@@ -855,9 +855,11 @@ def wrapsNames : List String := ["__module__", "__name__", "__qualname__", "__do
 
 /-- **`classmethod.__init__(self, f)`** and **`staticmethod.__init__`**, CPython's `cm_init` and
 `sm_init`: the callable, then `functools_wraps`, which copies `wrapsNames` from it that it has. A
-function object's `__module__` and `__name__` and a built-in function's names are copied; the
-attributes that the model doesn't hold for them gap where they are read (`getAttrCore`); any other
-callable's are read and written with the attribute protocol. -/
+function object's `__module__` and `__name__` and a built-in function's or static built-in type's
+names are copied; the attributes that the model doesn't hold for them gap where they are read
+(`getAttrCore`) or deleted (`genericSetAttr`), and so do those of the other callables whose copy
+waits (`wrapsCopyWaits`); any other callable's, a class's and a `super` object's included, are read
+and written with the attribute protocol. -/
 def wrapperInit [PyWrites m V] (static : Bool) (self args kwargs : V) : m V := do
   let n := if static then "staticmethod" else "classmethod"
   -- On an instance of a subclass, `functools_wraps` writes with the subclass's own protocol.
@@ -866,10 +868,24 @@ def wrapperInit [PyWrites m V] (static : Bool) (self args kwargs : V) : m V := d
   if (← PyReads.dictLen kwargs) > 0 then raiseBuiltin "TypeError" s!"{n}() takes no keyword arguments"
   let xs ← tupleItems args
   let #[f] := xs | raiseBuiltin "TypeError" s!"{n} expected 1 argument, got {xs.size}"
+  -- CPython's `__dict__` holds what the first `__init__` copied, which the model doesn't always
+  -- hold (a copy that waits writes nothing), and the new copy doesn't remove a name it lacks.
+  if (← PyReads.objView self) matches some (.staticmethod (some _)) | some (.classmethod (some _)) then
+    PyPure.gap s!"a second {n}.__init__ on a wrapper is not modelled yet"
+  -- The copy below may leave a name that a write put in the wrapper's `__dict__`, which the model
+  -- doesn't tell apart from a name of the callable.
+  if let some d ← PyReads.objDict self then
+    for k in wrapsNames do
+      if (← dictFindStr d k).isSome then
+        PyPure.gap s!"a {n}.__init__ on a wrapper whose __dict__ holds {k} is not modelled yet"
   PyWrites.stateSet self (if static then .staticmethod (some f) else .classmethod (some f))
   let str (s : String) : V := PyPure.imm (m := m) (.str (.ofString s))
   match ← PyPure.immView f with
   | some (.builtin b) =>
+    -- A heap type's `__annotations__` read writes its namespace, and a built-in object that is
+    -- neither a function nor a type (`exit`) has the names of its class, if any.
+    if b.info.heapType || b.info.kind == .other then
+      PyPure.gap s!"a {n} of the built-in {b.info.name} is not modelled yet"
     for (k, v) in [("__module__", b.info.module), ("__name__", b.info.name),
         ("__qualname__", b.info.qualname)] do
       setAttr self k (some (str v))
@@ -879,9 +895,7 @@ def wrapperInit [PyWrites m V] (static : Bool) (self args kwargs : V) : m V := d
       setAttr self "__module__" (some mo)
       setAttr self "__name__" (some (str name))
     | _ =>
-      -- Reading an attribute of an object of exactly a built-in type runs no user code, so the
-      -- copy waits: what it would give gaps where it is read (`getAttrCore`).
-      if (← PyPure.immView (← PyReads.classOf f)) matches some (.builtin _) then
+      if ← wrapsCopyWaits f then
         return PyPure.imm (m := m) .none
       for k in wrapsNames do
         let v ← tryCatch (some <$> getAttrRaw f k) fun x => do

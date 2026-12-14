@@ -270,7 +270,8 @@ def main():
         else:
             name = getattr(obj, "__name__", k) if kind == "function" else k
             qual = getattr(obj, "__qualname__", name) if kind == "function" else k
-            mod = "builtins"
+            # `open` is `_io.open`.
+            mod = obj.__module__ if kind == "function" else "builtins"
             tpn, bases, mro, solid, itemsize, basetype, heaptype = "", [], [], k, 0, False, False
             instdict = False
             immutable = False

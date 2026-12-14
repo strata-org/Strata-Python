@@ -14,10 +14,14 @@ CPython 3.12 gives a function without annotations a new empty dict at the first 
 `__annotations__`, and keeps it, so that every later read gives the same dict. A class whose own
 namespace has no `__annotations__` gets a new empty dict there in the same way, also after
 `del C.__annotations__`, and also when a base has annotations; the programs see it in the class's
-`__dict__`. These programs read both, also through `hasattr`, `getattr` and `staticmethod`,
-beside the cases that stop with a gap: a C type and a model's class of `typing`, whose namespaces
-the model doesn't hold as CPython's dict, and a class whose entry is `None`. The test compares
-traces with CPython 3.12.
+`__dict__`. These programs read both, also through `hasattr`, `getattr`, and the copy of a
+class's (or a `super` object's) names that `staticmethod` and `classmethod` make, beside the cases
+that stop with a gap: a C type and a model's class of `typing`, whose namespaces the model doesn't
+hold as CPython's dict, and a class whose entry is `None`. The copy of `staticmethod` and
+`classmethod` also stops with a gap where the model can't follow CPython's: on a built-in heap type
+or a built-in object such as `exit`, on an exception or a member descriptor, at a second `__init__`
+or one after a write to the wrapper, and at the deletion of a name that the model didn't copy. The
+test compares traces with CPython 3.12.
 
 Needs the compiled `pydyn` and CPython 3.12.
 -/
@@ -113,6 +117,221 @@ print(getattr(D, "__annotations__", 5), D.__dict__["__annotations__"] is D.__ann
 class C(metaclass=M): pass
 s = staticmethod(C)
 print(s.__annotations__, s.__annotations__ is C.__annotations__)
+"#),
+  -- On a class, `staticmethod` and `classmethod` read `__module__`, `__name__`, `__qualname__`,
+  -- `__doc__` and `__annotations__` in this order, with the attribute protocol.
+  ("staticmethodOfClass", .agree, r#"class C: pass
+sm = staticmethod(C)
+print(hasattr(C(), "__annotations__"), C().__annotations__, C.__dict__["__annotations__"])
+"#),
+  ("classmethodOfClass", .agree, r#"class C: pass
+cm = classmethod(C)
+print(hasattr(C(), "__annotations__"), C.__dict__["__annotations__"])
+"#),
+  ("staticmethodRunsDocGet", .agree, r#"class D:
+    def __get__(self, obj, cls=None):
+        print("doc get")
+        return "doc"
+class C:
+    __doc__ = D()
+sm = staticmethod(C)
+print("made")
+"#),
+  -- A `__doc__` that raises stops the copy before `__annotations__` is read.
+  ("staticmethodDocRaises", .agree, r#"class D:
+    def __get__(self, obj, cls=None):
+        raise KeyError("x")
+class C:
+    __doc__ = D()
+try:
+    staticmethod(C)
+except KeyError as e:
+    print("KeyError", e)
+print(hasattr(C(), "__annotations__"))
+"#),
+  -- The copied names of a class, and an AttributeError of a subclass, which the copy passes over.
+  ("staticmethodCopiesNames", .agree, r#"class Outer:
+    class C:
+        "the doc"
+sm = staticmethod(Outer.C)
+cm = classmethod(Outer.C)
+print(sm.__name__, sm.__qualname__, sm.__module__, sm.__doc__)
+print(cm.__name__, cm.__qualname__, cm.__module__, cm.__doc__)
+"#),
+  ("staticmethodPassesAttributeError", .agree, r#"class MyAE(AttributeError): pass
+class D:
+    def __get__(self, obj, cls=None):
+        raise MyAE("nope")
+class C:
+    __doc__ = D()
+sm = staticmethod(C)
+print(C.__dict__["__annotations__"], sm.__name__)
+"#),
+  -- A `super` object's reads run the `__get__` of a descriptor of a base.
+  ("staticmethodOfSuper", .agree, r#"class D:
+    def __get__(self, obj, cls=None):
+        print("doc get", type(obj).__name__, cls.__name__)
+        return "doc"
+class A:
+    __doc__ = D()
+class B(A):
+    def m(self):
+        return classmethod(super())
+s = staticmethod(super(B, B()))
+B().m()
+print("made")
+"#),
+  -- A built-in type's names are copied as data.
+  ("staticmethodOfBuiltinType", .agree, r#"class K:
+    f = staticmethod(ValueError)
+    h = staticmethod(int)
+print(K.f("a"), K.h("3"), K.__dict__["h"].__name__, K.__dict__["f"].__qualname__)
+"#),
+  -- The same copy of a C type or of a model's class of `typing` reads their `__annotations__`,
+  -- which stops with a gap as below.
+  ("staticmethodOfCTypeGaps",
+    .gap "the __annotations__ of a class whose namespace has none is not modelled yet",
+    r#"t = type(list[int])
+s = staticmethod(t)
+print("made")
+"#),
+  ("staticmethodOfModelClassGaps",
+    .gap "the __annotations__ of a class whose namespace has none is not modelled yet",
+    r#"import typing
+s = staticmethod(typing.ForwardRef)
+print("made")
+"#),
+  -- A second `__init__` on a wrapper copies the new callable's names over the old ones.
+  ("staticmethodInitAgainGaps",
+    .gap "a second staticmethod.__init__ on a wrapper is not modelled yet",
+    r#"class C:
+    "C doc"
+def g(): pass
+sm = staticmethod(C)
+sm.__init__(g)
+print(sm.__qualname__)
+"#),
+  ("classmethodInitAgainGaps",
+    .gap "a second classmethod.__init__ on a wrapper is not modelled yet",
+    r#"class A:
+    "A doc"
+class B(A): pass
+def g():
+    "g doc"
+cm = classmethod(super(B, B()))
+cm.__init__(g)
+print(cm.__doc__)
+"#),
+  -- After a first copy that the model doesn't make (a module's names gap where they are read),
+  -- CPython's wrapper keeps the names that the second callable lacks.
+  ("staticmethodInitAfterWaitGaps",
+    .gap "a second staticmethod.__init__ on a wrapper is not modelled yet",
+    r#"import typing
+class A: pass
+class B(A): pass
+sm = staticmethod(typing)
+sm.__init__(super(B, B()))
+print(sm.__name__)
+"#),
+  ("classmethodInitAfterWaitGaps",
+    .gap "a second classmethod.__init__ on a wrapper is not modelled yet",
+    r#"class A: pass
+class B(A): pass
+def g(): pass
+cm = classmethod(staticmethod(g))
+cm.__init__(super(B, B()))
+print(hasattr(cm, "__name__"), hasattr(cm, "__qualname__"), hasattr(cm, "__annotations__"))
+"#),
+  -- A built-in function's names.
+  ("staticmethodOfBuiltinFunction", .agree, r#"s = staticmethod(len)
+print(s.__module__, s.__name__, s.__qualname__)
+"#),
+  -- `open`'s module is `_io`, which its TypeErrors name too. CPython's trace can't rule out code
+  -- that a program with `open` runs at its teardown, so the test compares the whole output, and
+  -- the outcome and globals, under this verdict.
+  ("classmethodOfOpen",
+    .gap "CPython's output is compared only up to its first 70 characters",
+    r#"o = classmethod(open)
+print(o.__module__, o.__name__, o.__qualname__)
+try:
+    open(**1)
+except TypeError as e:
+    print(e)
+"#),
+  -- A deletion of a name that CPython's copy put in the wrapper's `__dict__`, and the model's
+  -- didn't: a function's `__doc__`, a built-in function's `__doc__`.
+  ("staticmethodDeleteGaps",
+    .gap "a deletion of the __doc__ of a classmethod or staticmethod is not modelled yet",
+    r#"def f(): pass
+sm = staticmethod(f)
+del sm.__doc__
+print("ok")
+"#),
+  ("classmethodDeleteGaps",
+    .gap "a deletion of the __doc__ of a classmethod or staticmethod is not modelled yet",
+    r#"cm = classmethod(len)
+object.__delattr__(cm, "__doc__")
+print("ok")
+"#),
+  -- A deletion of a name that the model copied.
+  ("staticmethodDeleteCopied", .agree, r#"def f(): pass
+sm = staticmethod(f)
+del sm.__module__
+print(sm.__name__)
+"#),
+  -- A name that a write put in the wrapper's `__dict__` before its first `__init__`.
+  ("staticmethodWrittenThenInitGaps",
+    .gap "a staticmethod.__init__ on a wrapper whose __dict__ holds __qualname__ is not modelled yet",
+    r#"class C: pass
+sm = staticmethod.__new__(staticmethod)
+sm.__qualname__ = "x"
+staticmethod.__init__(sm, C)
+print(sm.__qualname__)
+"#),
+  -- The copy of an exception reads its `__dict__`, whose key's `__eq__` runs.
+  ("staticmethodOfExceptionGaps",
+    .gap "a namespace whose keys run user code is not modelled yet",
+    r#"class S(str):
+    __hash__ = str.__hash__
+    def __eq__(self, o):
+        print("eq", o)
+        return str.__eq__(self, o)
+e = ValueError()
+e.y = 0
+e.__dict__[S("__name__")] = 1
+s = staticmethod(e)
+print("made")
+"#),
+  -- The copy of a member descriptor reads its owner's `__qualname__` through the metaclass.
+  ("staticmethodOfMemberGaps",
+    .gap "the attribute member_descriptor.__name__ is not modelled yet",
+    r#"class M(type): pass
+class C(metaclass=M):
+    __slots__ = ("x",)
+d = C.x
+def ga(cls, name):
+    print("ga", name)
+    return "Q"
+M.__getattribute__ = ga
+s = staticmethod(d)
+print("made")
+"#),
+  -- A built-in heap type's `__annotations__` read writes its namespace, and `exit` has the names
+  -- of its class.
+  ("staticmethodOfHeapTypeGaps",
+    .gap "a staticmethod of the built-in ExceptionGroup is not modelled yet",
+    r#"eg = ExceptionGroup("x", [ValueError()])
+print(hasattr(eg, "__annotations__"))
+s = staticmethod(ExceptionGroup)
+print(hasattr(eg, "__annotations__"))
+"#),
+  ("staticmethodOfExitGaps",
+    .gap "a staticmethod of the built-in exit is not modelled yet",
+    r#"s = staticmethod(exit)
+try:
+    print(s.__name__)
+except AttributeError as e:
+    print("AttributeError", e)
 "#),
   -- CPython's `types.GenericAlias` is a static type, which raises AttributeError; the model's C
   -- type doesn't say whether CPython's is static.

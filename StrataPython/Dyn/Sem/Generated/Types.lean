@@ -384,7 +384,7 @@ def Builtin.info : Builtin → BuiltinInfo
   | .«next» => ⟨.function, "next", "next", "builtins", "", #[], #[], .«next», 0, false, false, false, false, .other⟩
   | .«object» => ⟨.type, "object", "object", "builtins", "object", #[], #[.«object»], .«object», 0, true, false, false, true, .addr⟩
   | .«oct» => ⟨.function, "oct", "oct", "builtins", "", #[], #[], .«oct», 0, false, false, false, false, .other⟩
-  | .«open» => ⟨.function, "open", "open", "builtins", "", #[], #[], .«open», 0, false, false, false, false, .other⟩
+  | .«open» => ⟨.function, "open", "open", "_io", "", #[], #[], .«open», 0, false, false, false, false, .other⟩
   | .«ord» => ⟨.function, "ord", "ord", "builtins", "", #[], #[], .«ord», 0, false, false, false, false, .other⟩
   | .«pow» => ⟨.function, "pow", "pow", "builtins", "", #[], #[], .«pow», 0, false, false, false, false, .other⟩
   | .«print» => ⟨.function, "print", "print", "builtins", "", #[], #[], .«print», 0, false, false, false, false, .other⟩
