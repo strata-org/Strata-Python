@@ -1,0 +1,7 @@
+module top
+  C: local (assigned, referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  x: local (assigned, referenced)
+  class C
+qualnames: C

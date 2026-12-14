@@ -1,0 +1,6 @@
+module
+  C: local (assigned, referenced)
+  int: global implicit (referenced)
+  x: local (assigned, referenced)
+  print: global implicit (referenced)
+  class C

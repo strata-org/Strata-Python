@@ -560,6 +560,9 @@ s368_sym_hash_member | yes |
 s369_sym_hash_member_second | yes |
 s333_class_annotations | yes |
 s370_long_class_name_write | yes |
+s651_bound_method_eq | yes |
+s658_int_method_alias_known | yes |
+s659_bound_method_self_gap | yes |
 s334_comp_clauses_calls | yes |
 s335_comp_functions_calls | yes |
 s129_iter_builtins | yes |

@@ -809,6 +809,9 @@ s61_object_setattr_type | reject | rigid-shapes, unmodelled-builtin, unmodelled-
 s62_setattr_other_descr | reject | class-body, mro-bypass, unmodelled-dunder
 s63_module_class | reject | builtins-module, dynamic-code, identity, module-value, unmodelled-member
 s64_contains_none | reject | class-body, unmodelled-dunder
+s651_bound_method_eq | reject | class-body, unmodelled-builtin, unmodelled-dunder, user-equality
+s658_int_method_alias_known | reject | computed-base, unmodelled-dunder, unmodelled-member
+s659_bound_method_self_gap | reject | unmodelled-dunder
 s65_meta_class_getitem | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
 s66_type_two_args | reject | dynamic-code
 s67_property_setter | reject | rigid-shapes

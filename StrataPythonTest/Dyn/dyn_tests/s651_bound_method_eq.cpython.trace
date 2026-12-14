@@ -1,0 +1,31 @@
+--- stdout 232
+True False True False False
+True False
+False True
+False True False
+True 1
+E.__eq__ 1
+False False
+E.__eq__ 3
+E.__eq__ 3
+True False
+KeyError 'eq'
+TypeError '<' not supported between instances of 'method' and 'method'
+True False False
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+A2 = <class 'A2'>
+A3 = <class 'A3'>
+B = <class 'B'>
+E = <class 'E'>
+F = <class 'F'>
+H = <class 'H'>
+K = <class 'K'>
+__doc__ = None
+__name__ = '__main__'
+h = <H object>
+l = []
+m = <method object>

@@ -809,6 +809,9 @@ s61_object_setattr_type | agree
 s62_setattr_other_descr | gap | a slot wrapper bound to an object of another type is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
 s64_contains_none | agree
+s651_bound_method_eq | agree
+s658_int_method_alias_known | known | §13.5: int's __floor__, __ceil__, __trunc__ and conjugate are one C function in CPython, so two of them bound to one object are equal; the model compares built-in methods by name
+s659_bound_method_self_gap | gap | == of two bound methods whose selves may be one object is not modelled yet
 s65_meta_class_getitem | agree
 s66_type_two_args | agree
 s67_property_setter | agree

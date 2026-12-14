@@ -1,0 +1,76 @@
+module
+  H: local (assigned, referenced)
+  h: local (assigned, referenced)
+  m: local (assigned, referenced)
+  print: global implicit (referenced)
+  K: local (assigned, referenced)
+  E: local (assigned)
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  A2: local (assigned, referenced)
+  F: local (assigned)
+  A3: local (assigned, referenced)
+  KeyError: global implicit (referenced)
+  e: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  l: local (assigned, referenced)
+  class H
+    r: local (assigned)
+    c: local (assigned)
+    classmethod: global implicit (referenced)
+    function H.r
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+    function H.c
+      params: cls
+      cls: local (parameter)
+  class K
+  class E
+    __init__: local (assigned)
+    __call__: local (assigned)
+    __eq__: local (assigned)
+    function E.__init__
+      params: self, n
+      self: local (parameter, referenced)
+      n: local (parameter, referenced)
+    function E.__call__
+      params: self, *a
+      self: local (parameter, referenced)
+      a: local (parameter)
+      str: global implicit (referenced)
+    function E.__eq__
+      params: self, o
+      self: local (parameter, referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+  class A
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    E: global implicit (referenced)
+  class B
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    E: global implicit (referenced)
+  class A2
+    x: local (assigned)
+    classmethod: global implicit (referenced)
+    E: global implicit (referenced)
+    y: local (assigned)
+  class F
+    __call__: local (assigned)
+    __eq__: local (assigned)
+    function F.__call__
+      params: self, *a
+      self: local (parameter)
+      a: local (parameter)
+    function F.__eq__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+      KeyError: global implicit (referenced)
+  class A3
+    x: local (assigned)
+    classmethod: global implicit (referenced)
+    F: global implicit (referenced)
+    y: local (assigned)

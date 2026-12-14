@@ -903,9 +903,14 @@ def modelMethodEq? [PyPure m V] (a b : V) : m (Option Bool) := do
 /-- `a op b`, one C level deeper (CPython's `PyObject_RichCompare`), with
 `fuel` the nested levels left before `Depth.c` reaches its limit: the
 numbers; `str` and `bytes` by their code points and octets; tuples and lists member by member, the first
-members that are not equal (by `==` with the identity shortcut) deciding; `==` and `!=` of other
-values by identity; otherwise `TypeError` ("'<' not supported between instances of 'int' and
-'str'"). -/
+members that are not equal (by `==` with the identity shortcut) deciding; `==` and `!=` of two
+Python methods by their functions (`==`) and their selves (`is`), as CPython's
+`method_richcompare` does (`modelMethodEq?` for methods of a model module's function), and of two
+method-wrappers or built-in methods by their type, name and kind and their selves (`is`), as
+`wrapper_richcompare` and `meth_richcompare` do, except that the model counts two names of one C
+function, such as `int.__floor__` and `int.__ceil__`, as different;
+`==` and `!=` of other values by identity; otherwise `TypeError` ("'<' not supported between
+instances of 'int' and 'str'"). -/
 def richCompareN [PyCalls m V] : Nat → Arith.CmpOp → V → V → m Bool
   | 0, _, _, _ => PyPure.gap "a comparison nested deeper than the model follows"
   | fuel + 1, op, a, b => do
@@ -933,6 +938,17 @@ def richCompareN [PyCalls m V] : Nat → Arith.CmpOp → V → V → m Bool
           (PyPure.imm (m := m) (.tuple #[a₂, b₂, c₂]))
       | some (.tuple xs), some (.tuple ys) =>
         seqCompare (fun o x y => do pauseStep; richCompareN fuel o x y) op xs ys
+      | some (.method f₁ s₁), some (.method f₂ s₂) =>
+        -- `method_richcompare`: the functions by `==` with the identity shortcut, which may run a
+        -- user `__eq__`, then the selves by identity; methods of a model module's function as
+        -- `modelMethodEq?` gives them.
+        if op != .eq && op != .ne then
+          let msg := s!"'{cmpSymbol op}' not supported between instances of '{← typeName a}' and '{← typeName b}'"
+          raiseBuiltin "TypeError" msg
+        let same ← match ← modelMethodEq? a b with
+          | some r => pure r
+          | none => if ← sameOrEq (richCompareN fuel .eq) f₁ f₂ then sameSelf s₁ s₂ else pure false
+        return if op == .eq then same else !same
       | _, _ =>
         if ← dunderOperands a b then
           -- `PyObject_RichCompareBool`'s truth of a dunder's result; without one, `==` and `!=`
@@ -950,16 +966,30 @@ def richCompareN [PyCalls m V] : Nat → Arith.CmpOp → V → V → m Bool
         otherCheck a b
         match op with
         | .eq | .ne =>
-          let same ← match ← modelMethodEq? a b with
-            | some r => pure r
-            | none => match ← PyPure.identical a b with
-              | .yes => pure true
-              | .no => pure false
-              | .unknown => PyPure.gap "== of two equal values of this kind is not modelled yet"
+          let same ← match ← PyPure.identical a b with
+            | .yes => pure true
+            | .no => pure false
+            | .unknown =>
+              -- Two method-wrappers or built-in methods of one descriptor or C function
+              -- (`wrapper_richcompare`, `meth_richcompare`) are equal when their selves are one
+              -- object.
+              match ← PyPure.immView a, ← PyPure.immView b with
+              | some (.bound s₁ t₁ n₁ k₁), some (.bound s₂ t₂ n₂ k₂) =>
+                if t₁ == t₂ && n₁ == n₂ && k₁ == k₂ then sameSelf s₁ s₂
+                else PyPure.gap "== of two equal values of this kind is not modelled yet"
+              | _, _ => PyPure.gap "== of two equal values of this kind is not modelled yet"
           return if op == .eq then same else !same
         | _ =>
           let msg := s!"'{cmpSymbol op}' not supported between instances of '{← typeName a}' and '{← typeName b}'"
           raiseBuiltin "TypeError" msg
+where
+  /-- Whether the selves of two bound methods are one object, as CPython's comparisons of bound
+  methods check; a gap where the model doesn't know. -/
+  sameSelf (s₁ s₂ : V) : m Bool := do
+    match ← PyPure.identical s₁ s₂ with
+    | .yes => pure true
+    | .no => pure false
+    | .unknown => PyPure.gap "== of two bound methods whose selves may be one object is not modelled yet"
 
 /-- `a op b`, as `richCompareN` from the top. -/
 def richCompare [PyCalls m V] (op : Arith.CmpOp) (a b : V) : m Bool := do

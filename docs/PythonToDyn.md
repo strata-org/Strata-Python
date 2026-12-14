@@ -4347,7 +4347,12 @@ The semantics knows of no difference from CPython that isn't a gap or a bug (§1
 These give a wrong result. Each is pinned by a corpus program, with a `known` verdict whose reason
 names this section, until it is fixed.
 
-None is known. (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
+- `==` of two built-in methods compares their names, where CPython compares their C functions.
+  int's `__floor__`, `__ceil__`, `__trunc__` and `conjugate` are one C function, so
+  `(5).__floor__ == (5).__ceil__` is `True` in CPython and `False` in the model
+  (`s658_int_method_alias_known`).
+
+(A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was
 `True`. The exporter now writes such a literal with its code points, as a `ConStringCp`, which
 the translator rejects: the model's `str` is a Lean `String`, which holds no lone surrogate.)
