@@ -97,6 +97,12 @@ structure ClassData (V : Type) where
   asBase : BaseRule := .allowed
   cType : Bool := false
 
+/-- Whether the model holds the class's namespace as CPython holds the class's dict, so that a name
+missing there is missing in CPython too, and a write there is CPython's: not a C type, not an
+immutable class, and not a class whose writes gap. -/
+def ClassData.nsFollowsCPython {V : Type} (cd : ClassData V) : Bool :=
+  !cd.cType && !cd.immutable && !cd.writesGap
+
 /-- An exception's state as generic code reads it (`Store.lean`'s `ExcState`): `args` (a tuple),
 `__context__`, `__cause__`, `__suppress_context__`, `__traceback__`, and the fields of its class
 (`StopIteration.value`, `NameError.name`, ...) by name. -/
@@ -149,9 +155,10 @@ inductive ObjView (V : Type) where
   /-- An instance of a user class, or of a subclass of a built-in type. -/
   | inst
   | cls (c : ClassData V)
-  /-- A translated function: its `__name__`, its `__module__`, its `__annotations__` once set,
-  whether it is a class body, its captures' objects (`FuncObj.freeCells`) and its defaults
-  (`FuncDefaults`); never its closure. -/
+  /-- A translated function: its `__name__`, its `__module__`, its `__annotations__` (`none` until a
+  read or a write gives it a dict, and after a deletion or a write of `None`), whether it is a class
+  body, its captures' objects (`FuncObj.freeCells`) and its defaults (`FuncDefaults`); never its
+  closure. -/
   | func (name : String) (module : V) (annotations : Option V) (classBody : Bool)
       (freeCells : Option (Array V)) (defaults : FuncDefaults V)
   | native (f : NativeData V)
@@ -762,8 +769,8 @@ class PyWrites (m : Type → Type 1) (V : outParam Type) extends PyCalls m V whe
   classSetName : V → String → String → m Unit
   /-- Set the `__name__` of the function `f`. -/
   funcSetName : V → String → m Unit
-  /-- Set the `__annotations__` of the function `f`. -/
-  funcSetAnnotations : V → V → m Unit
+  /-- Set the `__annotations__` of the function `f`; `none` empties it, as CPython's `NULL`. -/
+  funcSetAnnotations : V → Option V → m Unit
   /-- The `__dict__` of the object `v`, made empty first if it has none yet. -/
   objEnsureDict : V → m V
   /-- Set the state of the property, `classmethod`, `staticmethod` or cell object `v` to `s`, an

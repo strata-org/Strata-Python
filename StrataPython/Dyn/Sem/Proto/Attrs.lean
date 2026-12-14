@@ -330,14 +330,15 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
           return ← raiseBuiltin "TypeError" "__name__ must be set to a string object"
         return ← PyWrites.funcSetName v s
       | some (.descr .function "__annotations__" _) =>
-        -- `func_set_annotations`: `None` and a deletion clear it, and a read then makes a new
-        -- empty dict.
-        let x ← match val with
-          | none => PyPure.allocDict
-          | some x => if (← PyPure.immView x) matches some .none then PyPure.allocDict else pure x
-        if !(← isDict x) then
-          return ← raiseBuiltin "TypeError" "__annotations__ must be set to a dict object"
-        return ← PyWrites.funcSetAnnotations v x
+        -- `func_set_annotations`: `None` and a deletion empty it, and the next read makes a new
+        -- empty dict (`funcAnnotationsGet`).
+        let x? ← match val with
+          | none => pure none
+          | some x => if (← PyPure.immView x) matches some .none then pure none else pure (some x)
+        if let some x := x? then
+          if !(← isDict x) then
+            return ← raiseBuiltin "TypeError" "__annotations__ must be set to a dict object"
+        return ← PyWrites.funcSetAnnotations v x?
       | some (.descr t' n k) =>
         if t'.info.mro.contains .BaseException then return ← excSetAttr v t' n k val
         return ← PyPure.gap s!"a write to the attribute {t'.info.name}.{n} is not modelled yet"
@@ -393,8 +394,9 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
     if r.isNone then noAttr
 
 /-- An attribute write or deletion on the class `cls`, as `type.__setattr__` does it: an immutable
-type refuses, and a built-in type that isn't immutable gaps; a name that the model doesn't follow
-there gaps; else the namespace. -/
+type refuses, and a built-in type that isn't immutable gaps; a class whose namespace the model
+doesn't hold as CPython's dict (`ClassData.nsFollowsCPython`) gaps, and so does a name that the
+model doesn't follow there; else the namespace. -/
 def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Unit := do
   match ← PyPure.immView cls with
   | some (.builtin b) =>
@@ -405,7 +407,8 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
   let some cd ← classData? cls | PyPure.gap "an attribute write to a class that is not a class"
   if cd.immutable then
     raiseBuiltin "TypeError" s!"cannot set '{name}' attribute of immutable type '{← classTpName cls}'"
-  if cd.writesGap then PyPure.gap s!"an attribute write to the class {cd.name} is not modelled yet"
+  if !cd.nsFollowsCPython then
+    PyPure.gap s!"an attribute write to the class {cd.name} is not modelled yet"
   if name == "__del__" then PyPure.gap "a class with a finalizer is not modelled yet"
   -- `type.__setattr__` is the generic write on the class: a data descriptor of the metaclass first.
   if let some d ← lookupType (← PyReads.classOf cls) name then

@@ -323,6 +323,13 @@ def _root_.StrataPython.Dyn.Sem.Builtin.isDictView : Builtin → Bool
   | .«dict_keys» | .«dict_values» | .«dict_items» => true
   | _ => false
 
+/-- Whether a read of the getset `name` of the built-in type `t` runs a piece's body under
+`getsetHook name`, in a call, so that it can write: a dict view's `mapping`, and the
+`__annotations__` of a function and of a class, which make and keep a new dict when there is none. -/
+def _root_.StrataPython.Dyn.Sem.Builtin.getsetHasBody (t : Builtin) (name : String) : Bool :=
+  (t.isDictView && name == "mapping") ||
+    (name == "__annotations__" && (t == .function || t == .type))
+
 /-- Whether `v` is an object whose class is exactly a class of dict views (never a subclass, which
 CPython forbids): a dict view, whose operators are its class's own table entries, which a part
 fills, as CPython's C slots. -/
@@ -373,24 +380,6 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
   | .type, "__dict__" => match ← classData? obj with
     | some cd => PyPure.allocObj (PyPure.imm (m := m) (.builtin .mappingproxy)) (.mappingProxy cd.ns obj)
     | none => gapIt
-  -- `type_get_annotations`: a class's own namespace entry, never a base's; a static type (one
-  -- that CPython defines statically in C) has none.
-  | .type, "__annotations__" => match ← PyPure.immView obj with
-    | some (.builtin b) =>
-      if b.info.heapType then
-        PyPure.gap s!"the __annotations__ of the heap type {b.info.name} is not modelled yet"
-      let nameV := PyPure.imm (m := m) (.str (.ofString "__annotations__"))
-      raiseBuiltin "AttributeError"
-        s!"type object '{← classTpName obj}' has no attribute '__annotations__'"
-        #[("name", nameV), ("obj", obj)]
-    | _ => match ← classData? obj with
-      | some cd => match ← dictFindStr cd.ns "__annotations__" with
-        | some a =>
-          -- An entry with a `__get__` is bound first, which the model doesn't follow here.
-          if ← classIs a .dict then pure a
-          else PyPure.gap "a class's __annotations__ entry that is not a dict is not modelled yet"
-        | none => PyPure.gap "the __annotations__ of a class whose namespace has none is not modelled yet"
-      | none => gapIt
   | .type, "__doc__" => match ← classData? obj with
     | some cd => do
       -- A class without `__doc__` in its namespace is one that a piece made (`type.__new__`
@@ -413,9 +402,6 @@ def builtinGetsetGet [PyReads m V] (t : Builtin) (name : String) (obj : V) : m V
     | some (.native { kind := .function, «module», .. }) =>
       return PyPure.imm (m := m) (.str (.ofString «module»))
     | _ => gapIt
-  | .function, "__annotations__" => match ← PyReads.objView obj with
-    | some (.func _ _ (some a) _ _ _) => pure a
-    | _ => PyPure.gap "the __annotations__ of a function that has none set is not modelled yet"
   -- A read of `__defaults__` or `__kwdefaults__` of a function made by `py.mkClosure` stops with
   -- a gap: the IR doesn't give its defaults.
   | .function, "__defaults__" => match ← PyReads.objView obj with
@@ -968,9 +954,9 @@ def descrGetN [PyCalls m V] : Nat → V → Option V → V → m V
       | .tpNew => PyPure.modelInvariant "a type's tp_new outside a class call"
       | .getset | .member => if noObj then pure d else do
           descrCheck (PyPure.imm (m := m) (.builtin t)) name obj
-          -- A getset of a dict view's class (`mapping`) is a piece's body under its hook name,
+          -- Some getsets are a piece's body under their hook name (`Builtin.getsetHasBody`),
           -- which no call of the getset descriptor reaches.
-          if k == .getset && t.isDictView then
+          if k == .getset && t.getsetHasBody name then
             return ← PyCalls.callBuiltin
               (PyPure.imm (m := m) (.bound obj t (getsetHook name) .method))
               (PyPure.imm (m := m) (.tuple #[])) (← PyPure.allocDict)

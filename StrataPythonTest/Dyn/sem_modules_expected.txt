@@ -8,7 +8,7 @@ dataclass_annotation_getter_reset | gap | a dataclass annotation with a non-defa
 dataclass_annotation_init_false | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
 dataclass_annotation_module_reads | agree
 dataclass_annotations_fixed_aliases | agree
-dataclass_basic | gap | the __annotations__ of a function that has none set is not modelled yet
+dataclass_basic | gap | the attribute __annotations__ of the function P.__init__ is not modelled yet
 dataclass_doc_base_init | agree
 dataclass_doc_none | agree
 dataclass_eq_near_limit | agree

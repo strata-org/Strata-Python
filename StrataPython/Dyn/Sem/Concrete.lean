@@ -1916,11 +1916,11 @@ def classSetName (c : Value) (name qualname : String) : PyM σ .writes true Unit
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a class that is not an object"
 
-/-- Set the `__annotations__` of the function `f`. -/
-def funcSetAnnotations (f : Value) (a : Value) : PyM σ .writes true Unit :=
+/-- Set the `__annotations__` of the function `f`; `none` empties it. -/
+def funcSetAnnotations (f : Value) (a : Option Value) : PyM σ .writes true Unit :=
   match f with
   | .obj id => modifyPayload id (fun
-    | .func fo => .func { fo with annotations := some a }
+    | .func fo => .func { fo with annotations := a }
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a function that is not an object"
 

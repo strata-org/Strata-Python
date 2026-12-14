@@ -1113,11 +1113,13 @@ equal (`6`), and it works as a dict key (`5`). -/
       Proto.callN 5 f (.tuple #[Value.ofString "a", Value.ofString "b"]) (← PyPure.allocDict)
     : PyM σ .writes true Value)
 
-/-- The attributes that stop with a gap where a built-in type is a heap type, not a static one, or
-where a class's namespace has no dict under `__annotations__`: `ExceptionGroup.__annotations__`, a heap
-type's (`0`); `B.__annotations__` for a class `B` whose namespace has no entry (`1`) and whose entry
-is `1` (`2`); `BuiltinImporter.create_module`, a static method of a Python function (`3`); and
-`ExceptionGroup.x = 1` (`4`), which CPython sets, since `ExceptionGroup` is not an immutable type. -/
+/-- The attributes of heap types and of class namespaces: `ExceptionGroup.__annotations__`, a heap
+type's, which gaps (`0`); `B.__annotations__` read twice for a class `B` whose namespace has no
+entry, which gives whether both reads give the same dict, whether it is the one that the first read
+put in `B`'s namespace, and its length (`1`); `B.__annotations__` for an entry `1`, which gaps
+(`2`); `BuiltinImporter.create_module`, a static method of a Python function, which gaps (`3`); and
+`ExceptionGroup.x = 1` (`4`), which gaps, though CPython sets it, since `ExceptionGroup` is not an
+immutable type. -/
 @[dyn_sem PyT.heapAttrs, expose] public def heapAttrs (k : Int) (err : Target E [Value]) :
     Sem ε E Value :=
   runRule err #[] (do
@@ -1130,7 +1132,13 @@ is `1` (`2`); `BuiltinImporter.create_module`, a static method of a Python funct
           mroTail := #[.builtin .object], ns, solidBase := .builtin .object })
     match k with
     | 0 => Proto.getAttr (.builtin .ExceptionGroup) "__annotations__"
-    | 1 => Proto.getAttr (← cls none) "__annotations__"
+    | 1 => do
+      let c ← cls none
+      let a ← Proto.getAttr c "__annotations__"
+      let b ← Proto.getAttr c "__annotations__"
+      let some cd ← Proto.classData? c | pure .none
+      let some e ← Proto.dictFindStr cd.ns "__annotations__" | pure .none
+      return .tuple #[.bool (← Proto.isOp a b), .bool (← Proto.isOp a e), .int (← PyReads.dictLen a)]
     | 2 => Proto.getAttr (← cls (some (.int 1))) "__annotations__"
     | 3 => Proto.getAttr (.builtin .BuiltinImporter) "create_module"
     | _ => do Proto.setAttr (.builtin .ExceptionGroup) "x" (some (.int 1)); pure .none

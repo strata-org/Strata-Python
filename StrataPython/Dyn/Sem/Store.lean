@@ -130,7 +130,8 @@ structure FuncObj (σ : Type) [Store σ] where
   when every capture is a cell object, with `cs` their objects in capture order, and `none` when
   some capture is a machine cell. -/
   freeCells : Option (Array Value)
-  /-- Its `__annotations__`, once a value is set. -/
+  /-- Its `__annotations__`: `none` until a read or a write gives it a dict, and after a deletion or a
+  write of `None`. -/
   annotations : Option Value := none
   /-- Whether it is a translated class body, which `__build_class__` runs on a namespace: set when
   the function is made, from its name `<body>`, and changed by no write of `__name__`. -/

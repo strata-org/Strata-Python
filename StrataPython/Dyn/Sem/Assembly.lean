@@ -122,6 +122,8 @@ def opsImpls : Impls where
     | .classmethod, "__init__" => some fun {_} {_} [_] [_] => Builtins.wrapperInit false
     | .staticmethod, "__new__" => some fun {_} {_} [_] [_] => Builtins.wrapperNew true
     | .staticmethod, "__init__" => some fun {_} {_} [_] [_] => Builtins.wrapperInit true
+    | .function, "<getset __annotations__>" => some fun {_} {_} [_] [_] => Builtins.funcAnnotationsGet
+    | .type, "<getset __annotations__>" => some fun {_} {_} [_] [_] => Builtins.typeAnnotationsGet
     | t, name =>
       if t.info.mro.contains .BaseException then excImpl t name
       else ((Builtins.iterImpl t name).orElse fun _ => Builtins.stringImpl t name).orElse fun _ =>

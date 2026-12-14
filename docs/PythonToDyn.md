@@ -4124,7 +4124,13 @@ is recorded as caught.
   A class whose methods use `__class__` or `super()` stops with a gap when a metaclass other
   than `type` makes it, or when the cell is read while the class is created (§6.7).
 - Attributes: descriptors, instance dicts and slots, and a user `__getattribute__`,
-  `__getattr__`, `__setattr__` and `__delattr__`.
+  `__getattr__`, `__setattr__` and `__delattr__`. A function's `__annotations__` that was never
+  set, or was deleted or set to `None`, and a class's `__annotations__` that its own namespace
+  doesn't hold, are a new empty dict at their next read, which the function or the class's
+  namespace keeps, as in CPython 3.12. These reads call a body under their own hook name, as a read
+  of the dict views' `mapping` does, since they write. The read on a class whose namespace the model
+  doesn't hold as CPython's dict (a model class whose writes stop with a gap, or a C type such as
+  `types.GenericAlias`) stops with a gap.
 - The dunders of user classes for the operators, comparisons, truth, `hash`, item access and `in`,
   tried in the order of CPython's slots.
 - Classes and attributes stop with a gap where the descriptor protocol depends on more than a

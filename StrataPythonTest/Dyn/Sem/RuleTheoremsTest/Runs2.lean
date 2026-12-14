@@ -239,8 +239,9 @@ info: StrataPython.Dyn.Sem.Value.tuple
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.staticDescr(7) ^err.0()"
 
--- The attributes of heap types and of class namespaces, and a write to a type that is not immutable,
--- which stop with a gap (`pt.heapAttrs`).
+-- The attributes of heap types and of class namespaces, and a write to a type that is not immutable
+-- (`pt.heapAttrs`): each stops with a gap, but a class's never-set `__annotations__`, which is a new
+-- empty dict in its namespace that a second read gives again.
 /--
 info: fault: Strata.Dyn.Exec.Fault.gap "the __annotations__ of the heap type ExceptionGroup is not modelled yet"
 -/
@@ -248,7 +249,8 @@ info: fault: Strata.Dyn.Exec.Fault.gap "the __annotations__ of the heap type Exc
 #eval run "      %v.0 : py.Value = pt.heapAttrs(0) ^err.0()"
 
 /--
-info: fault: Strata.Dyn.Exec.Fault.gap "the __annotations__ of a class whose namespace has none is not modelled yet"
+info: StrataPython.Dyn.Sem.Value.tuple
+  #[StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.bool true, StrataPython.Dyn.Sem.Value.int 0]
 -/
 #guard_msgs in
 #eval run "      %v.0 : py.Value = pt.heapAttrs(1) ^err.0()"

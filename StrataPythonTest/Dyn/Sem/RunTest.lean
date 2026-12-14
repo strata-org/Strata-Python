@@ -57,6 +57,12 @@ def run : String → IO Unit := runMain showObj
   "str.upper"
 -- The check finds an overlap: a part joined with itself fills `print` twice.
 #guard (Impls.overlaps [opsImpls, opsImpls]).contains "print"
+-- A getset of a built-in type has a body under its hook name exactly when its read calls that body
+-- (`Builtin.getsetHasBody`), so that no read misses its body and no body is left unread.
+#guard Builtin.allConstants.all fun t => t.ownNames.all fun (n, k) =>
+  k != .getset || t.getsetHasBody n == (Assembly.impls.method t (getsetHook n)).isSome
+-- The check sees the bodies: `function.__annotations__` has one.
+#guard (Assembly.impls.method .function (getsetHook "__annotations__")).isSome
 
 /-- A part that fills only the hooks `typeGetItemHook` and `unionArgsHook`. -/
 def hookPart : Impls :=

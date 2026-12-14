@@ -974,7 +974,7 @@ test_numeric_tower.HashTest.test_decimals | gap | import of module decimal is no
 test_numeric_tower.HashTest.test_fractions | gap | import of module sys is not modelled yet
 test_numeric_tower.HashTest.test_hash_normalization | agree
 test_numeric_tower.HashTest.test_integers | gap | import of module random is not modelled yet
-test_opcodes.OpcodeTest.test_default_annotations_exist | gap | the __annotations__ of a class whose namespace has none is not modelled yet
+test_opcodes.OpcodeTest.test_default_annotations_exist | agree
 test_opcodes.OpcodeTest.test_modulo_of_string_subclasses | agree
 test_opcodes.OpcodeTest.test_raise_class_exceptions | agree
 test_opcodes.OpcodeTest.test_try_inside_for_loop | agree

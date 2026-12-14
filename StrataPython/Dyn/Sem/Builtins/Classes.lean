@@ -425,6 +425,46 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
   | none => pure ()
   pure cls
 
+/-- **`function.__annotations__`** (`func_get_annotations`): the function's annotations; a
+function without them gets a new empty dict, which it keeps. -/
+def funcAnnotationsGet [PyWrites m V] (self _args _kwargs : V) : m V := do
+  match ← PyReads.objView self with
+  | some (.func (annotations := some a) ..) => pure a
+  | some (.func ..) =>
+    let d ← PyPure.allocDict
+    PyWrites.funcSetAnnotations self (some d)
+    pure d
+  | some (.native nf) =>
+    PyPure.gap s!"the attribute __annotations__ of the function {nf.qualname} is not modelled yet"
+  | _ => PyPure.modelInvariant "function.__annotations__ on a value that is not a function"
+
+/-- **`type.__annotations__`** (`type_get_annotations`): the class's own namespace entry, never a
+base's; a class without one gets a new empty dict there. A static type (one that CPython defines
+statically in C) has none. -/
+def typeAnnotationsGet [PyWrites m V] (cls _args _kwargs : V) : m V := do
+  match ← PyPure.immView cls with
+  | some (.builtin b) =>
+    if b.info.heapType then
+      PyPure.gap s!"the __annotations__ of the heap type {b.info.name} is not modelled yet"
+    let nameV := PyPure.imm (m := m) (.str (.ofString "__annotations__"))
+    raiseBuiltin "AttributeError"
+      s!"type object '{← classTpName cls}' has no attribute '__annotations__'"
+      #[("name", nameV), ("obj", cls)]
+  | _ =>
+    let some cd ← classData? cls | PyPure.gap "the attribute type.__annotations__ is not modelled yet"
+    match ← dictFindStr cd.ns "__annotations__" with
+    | some a =>
+      -- An entry with a `__get__` is bound first, which the model doesn't follow here.
+      if ← classIs a .dict then pure a
+      else PyPure.gap "a class's __annotations__ entry that is not a dict is not modelled yet"
+    | none =>
+      if !cd.nsFollowsCPython then
+        PyPure.gap "the __annotations__ of a class whose namespace has none is not modelled yet"
+      let d ← PyPure.allocDict
+      PyWrites.dictSet cd.ns (strKey (m := m) "__annotations__") d none fun _ =>
+        PyPure.gap "a namespace key that runs user code"
+      pure d
+
 /-- `type.__init__(cls, *args)`: 1 or 3 arguments, then nothing. -/
 def typeInit [PyWrites m V] (_self args kwargs : V) : m V := do
   let xs ← tupleItems args
