@@ -352,21 +352,7 @@ C.__annotations__ = None
 print(C.__annotations__)
 "#)]
 
-#eval withPythonVersions 12 12 fun pythonCmd => do
-  unless ← SemDiff.pydynPath.pathExists do
-    throw <| .userError s!"{SemDiff.pydynPath} is missing: build it with `lake build pydyn`"
-  IO.FS.withTempDir fun tmp => do
-    let mut failures : Array String := #[]
-    for (name, want, src) in cases do
-      let file := tmp / s!"{name}.py"
-      IO.FS.writeFile file src
-      let ours ← SemDiff.runOurs file
-      match SemDiff.judge name ours (← SemDiff.cpythonTrace pythonCmd file) none with
-      | .ok v => unless v == want do failures := failures.push s!"{name}: {repr v}"
-      | .error e => failures := failures.push e
-    IO.println s!"AnnotationsReadTest: {cases.length - failures.size}/{cases.length} as expected"
-    unless failures.isEmpty do
-      for f in failures do IO.println f
-      throw <| .userError s!"AnnotationsReadTest: {failures.size} failure(s)"
+#eval withPythonVersions 12 12 fun pythonCmd =>
+  SemDiff.checkCases "AnnotationsReadTest" pythonCmd cases
 
 end StrataPython.AnnotationsReadTest

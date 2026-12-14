@@ -12,7 +12,8 @@ public meta import StrataPython.Dyn.Sem.Invariant
 The verdict of one Python program: its trace under the Python semantics (`pydyn run`, the
 compiled binary) against CPython 3.12's (`StrataPythonTest/Dyn/trace.py`).  Each differential
 test keeps its own CPython traces and its own verdict file (`Strata.Dyn.Exec.Diff`), and calls
-`verdict` for each program.
+`verdict` for each program.  `checkCases` instead runs a short list of programs that a test file
+holds, each with its expected verdict, against a live run of CPython, with no trace or verdict file.
 
 CPython runs each program twice, with `PYTHONHASHSEED` 0 and 1 (`cpythonTrace`).  If the two
 traces differ, CPython's text holds both, each after a line `--- PYTHONHASHSEED=N`, with every
@@ -356,5 +357,25 @@ on it. -/
 def verdict (name : String) (pyFile : System.FilePath) (theirs : String) (known : Option Diff.Known)
     (pydyn : System.FilePath := pydynPath) : IO (Except String Diff.Verdict) :=
   return (← verdictLogged name pyFile theirs known pydyn).1
+
+/-- Runs each program of `cases` (a name, its expected verdict and its source) with `pydyn run` and
+with CPython `pythonCmd`.  It prints how many programs got their expected verdict, then each
+failure, and throws an error that names `test` unless all did. -/
+def checkCases (test : String) (pythonCmd : System.FilePath)
+    (cases : List (String × Diff.Verdict × String)) : IO Unit := do
+  unless ← pydynPath.pathExists do
+    throw <| .userError s!"{pydynPath} is missing: build it with `lake build pydyn`"
+  IO.FS.withTempDir fun tmp => do
+    let mut failures : Array String := #[]
+    for (name, want, src) in cases do
+      let file := tmp / s!"{name}.py"
+      IO.FS.writeFile file src
+      match judge name (← runOurs file) (← cpythonTrace pythonCmd file) none with
+      | .ok v => unless v == want do failures := failures.push s!"{name}: {repr v}"
+      | .error e => failures := failures.push e
+    IO.println s!"{test}: {cases.length - failures.size}/{cases.length} as expected"
+    unless failures.isEmpty do
+      for f in failures do IO.println f
+      throw <| .userError s!"{test}: {failures.size} failure(s)"
 
 end StrataPython.SemDiff

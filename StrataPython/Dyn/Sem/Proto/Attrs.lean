@@ -480,12 +480,12 @@ def genericSetAttr [PyWrites m V] (v t : V) (name : String) (val : Option V) : m
         return ← PyWrites.funcSetName v s
       | some (.descr .function "__annotations__" _) =>
         -- `func_set_annotations`: `None` and a deletion empty it, and the next read makes a new
-        -- empty dict (`funcAnnotationsGet`).
+        -- empty dict (`funcAnnotationsGet`); a dict subclass's instance is kept as it is.
         let x? ← match val with
           | none => pure none
           | some x => if (← PyPure.immView x) matches some .none then pure none else pure (some x)
         if let some x := x? then
-          if !(← isDict x) then
+          if !(← isDictLike x) then
             return ← raiseBuiltin "TypeError" "__annotations__ must be set to a dict object"
         return ← PyWrites.funcSetAnnotations v x?
       | some (.descr t' n k) =>
