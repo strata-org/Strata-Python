@@ -67,6 +67,8 @@ e25_break_outside_loop | syntax
 e26_outside_loop | syntax
 e27_yield_outside_function | syntax
 e28_symtable_error_first | syntax
+exc_text_line_break | agree
+exc_type_name_line_break | gap | an exception type whose name has a line break
 fw01_with_exit_result | agree
 fw02_with_exit_raises | agree
 fw03_with_in_except | gap | import of module sys is not modelled yet

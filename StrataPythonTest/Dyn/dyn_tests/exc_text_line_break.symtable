@@ -1,0 +1,3 @@
+module top
+  ValueError: global implicit (referenced)
+qualnames: 

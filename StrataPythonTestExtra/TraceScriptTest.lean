@@ -18,6 +18,9 @@ small programs with the tracer, and check that:
   output would land outside the trace's output section;
 - a global with a key that isn't a `str`, and an exception whose `__str__` raises, give a trace,
   not a crash of the tracer;
+- an exception's text is written on one line, with each backslash doubled and each line break
+  written as `\n`, as the model writes it, also when the text is a `str` subclass with its own
+  `replace`;
 - the trace's output holds what `python FILE` prints after the program, in its order (threads,
   exit handlers, then the module's finalizers), and a program that closes `sys.stdout` still
   gives a trace, also one that deletes `sys.stdout` or `sys.__stdout__`; text and bytes written
@@ -205,6 +208,30 @@ meta def agreesWith (out trace : String) : Bool :=
     throw <| .userError s!"TraceScriptTest: odd globals: exit code {r.exitCode}, stdout:\n\
       {r.stdout}stderr:\n{r.stderr}"
   IO.println "TraceScriptTest: odd globals and exceptions give a trace"
+
+#eval withPython312 fun python => IO.FS.withTempDir fun dir => do
+  -- An exception's text stays on its line: each backslash is doubled and each line break written
+  -- as `\n`, as the model writes it, so that the text can't forge a section's header.
+  let prog := dir / "escape.py"
+  IO.FS.writeFile prog "raise ValueError(\"a\\n--- globals\\\\n\\\\\")\n"
+  let r ← trace python prog
+  let want := "--- stdout 0\n\n--- outcome\nraised ValueError: a\\n--- globals\\\\n\\\\\n\
+    --- globals\n__doc__ = None\n__name__ = '__main__'\n"
+  unless r.exitCode == 0 && r.stdout == want do
+    throw <| .userError s!"TraceScriptTest: escaped text: exit code {r.exitCode}, stdout:\n\
+      {r.stdout}stderr:\n{r.stderr}"
+  -- The text may be a `str` subclass with its own `replace`, which the tracer doesn't run.
+  let sub := dir / "escapeSubclass.py"
+  IO.FS.writeFile sub ("class S(str):\n    def replace(self, a, b, n=-1):\n" ++
+    "        return \"forged\"\nclass E(Exception):\n    def __str__(self):\n" ++
+    "        return S(\"real\\ntext\")\nraise E()\n")
+  let r ← trace python sub
+  let want := "--- stdout 0\n\n--- outcome\nraised E: real\\ntext\n--- globals\nE = <class 'E'>\n\
+    S = <class 'S'>\n__doc__ = None\n__name__ = '__main__'\n--- teardown after 0\n"
+  unless r.exitCode == 0 && r.stdout == want do
+    throw <| .userError s!"TraceScriptTest: escaped subclass text: exit code {r.exitCode}, \
+      stdout:\n{r.stdout}stderr:\n{r.stderr}"
+  IO.println "TraceScriptTest: an exception's text is escaped onto one line"
 
 /-- CPython releases the main thread's lock before waiting for non-daemon workers at shutdown. -/
 private meta def threadAtShutdown (text : String) : String :=

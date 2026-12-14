@@ -67,6 +67,8 @@ e25_break_outside_loop | reject | syntax-error
 e26_outside_loop | reject | class-body, nested-class, rebinding, syntax-error
 e27_yield_outside_function | reject | annotations, class-body, generator, nested-class, syntax-error
 e28_symtable_error_first | reject | global-nonlocal, syntax-error
+exc_text_line_break | admit
+exc_type_name_line_break | reject | dynamic-code
 fw01_with_exit_result | admit
 fw02_with_exit_raises | admit
 fw03_with_in_except | reject | introspection, unmodelled-module

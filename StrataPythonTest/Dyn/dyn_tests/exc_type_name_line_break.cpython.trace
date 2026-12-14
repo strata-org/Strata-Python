@@ -1,0 +1,11 @@
+--- stdout 0
+
+--- outcome
+raised a
+--- globals
+zz = 1: s
+--- globals
+E = <a render with a line break>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

@@ -1,8 +1,7 @@
 --- stdout 0
 
 --- outcome
-raised TypeError: Cannot create a consistent method resolution
-order (MRO) for bases X, Y
+raised TypeError: Cannot create a consistent method resolution\norder (MRO) for bases X, Y
 --- globals
 A = <class 'A'>
 B = <class 'B'>

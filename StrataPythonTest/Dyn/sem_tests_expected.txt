@@ -1318,7 +1318,7 @@ test_pyresid_reject_hash_eq | agree
 test_pyresid_reject_hook_override | agree
 test_pyresid_reject_import | gap | import of module os is not modelled yet
 test_pyresid_reject_import_star | gap | the translator does not support import *
-test_pyresid_reject_invalid_c3 | gap | an exception whose text has a line break
+test_pyresid_reject_invalid_c3 | agree
 test_pyresid_reject_lambda | agree
 test_pyresid_reject_match | gap | the translator does not support match
 test_pyresid_reject_metaclass | agree

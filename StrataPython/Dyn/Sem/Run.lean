@@ -23,7 +23,8 @@ the runs did, in the text that CPython's side (`StrataPythonTest/Dyn/trace.py`) 
 <the n characters that the program printed, then one newline>
 --- outcome
 ok                       (or: raised <ExcType>: <str(exc)>, and a line "  context <ExcType>"
-                          or "  cause <ExcType>" per link of the exception's chain)
+                          or "  cause <ExcType>" per link of the exception's chain; str(exc)
+                          with each backslash doubled and each line break written as \n)
 --- globals
 <name> = <render>        (sorted by name: every global but the dunder names, and __name__,
                           __doc__ and __annotations__ if set)
@@ -206,18 +207,30 @@ def excTypeLine (st : ObjStore Run) (v : Value) : Option String :=
     | _ => none
   | _ => none
 
-/-- The outcome section of an exception: its type and `str`, then the types along its chain,
-a `cause` before a `context` as CPython prints them, `fuel` the links left. -/
+/-- The characters that `escapeLine` writes for `c`: a backslash doubled, a line break as `\n`,
+any other character as it is. -/
+def escapeChar (c : Char) : List Char :=
+  if c == '\\' then ['\\', '\\'] else if c == '\n' then ['\\', 'n'] else [c]
+
+/-- `s` on one line, as `trace.py` writes an exception's text: each backslash doubled and each
+line break written as `\n`, so that two different texts never give the same line
+(`escapeLine_injective`, `escapeLine_no_line_break`). -/
+def escapeLine (s : String) : String := String.ofList (s.toList.flatMap escapeChar)
+
+/-- The outcome section of an exception: its type and its escaped `str`, then the types along its
+chain, a `cause` before a `context` as CPython prints them, `fuel` the links left. -/
 def excLines (st : ObjStore Run) : Nat → Value → RenderM (List String)
   | 0, _ => pure []
   | fuel + 1, .obj id =>
     match st.get? id with
     | some { cls, payload := .exc e, .. } => do
       let name := className st cls
+      -- A line break in a type's name would let it forge a section's header, such as a gap's.
+      if name.contains '\n' then throw "an exception type whose name has a line break"
       let some str := excStrOf st cls e | throw s!"the str() of an uncaught {name}"
-      let lines := s!"raised {name}: {str}" :: excChain st fuel [id] e
-      -- A line break would let the text forge a section's header, such as a gap's.
-      if lines.any (·.contains '\n') then throw "an exception whose text has a line break"
+      let lines := s!"raised {name}: {escapeLine str}" :: excChain st fuel [id] e
+      -- So would one in the name of a type along the chain.
+      if lines.any (·.contains '\n') then throw "an exception type whose name has a line break"
       pure lines
     | _ => throw "an exception that is not an exception object"
   | _, v => throw s!"an exception that is not an object: {reprStr v}"

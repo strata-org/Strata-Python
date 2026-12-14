@@ -899,3 +899,5 @@ dict_direct_path | yes |
 repeat_overflow | yes |
 repeat_overflow_gap | yes |
 repeat_overflow_gap_bytes | yes |
+exc_text_line_break | yes |
+exc_type_name_line_break | yes |

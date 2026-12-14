@@ -1,4 +1,4 @@
-=== #trace.py 74074 0
+=== #trace.py 74405 0
 """CPython's side of the differential runner: run a Python file as `__main__` and print its
 trace, in the text that `StrataPython.Dyn.Sem.runModuleThen` prints for the model's run.
 
@@ -9,7 +9,8 @@ The file runs in a fresh module named `__main__`, which starts with `python FILE
 `sys.modules["__main__"]` while it runs, with `python FILE.py`'s `sys.argv` and `sys.path[0]`. The
 trace has three sections: `--- stdout <n>`, the n characters that the program printed, exactly;
 `--- outcome`, `ok` or `raised <ExcType>: <str(exc)>` with a line `  cause <ExcType>` or
-`  context <ExcType>` per link of the exception's chain; and `--- globals`, `<name> = <render>` for
+`  context <ExcType>` per link of the exception's chain, `str(exc)` with each backslash doubled and
+each line break written as `\\n`; and `--- globals`, `<name> = <render>` for
 each global, sorted by name (a key that isn't exactly a `str` comes last, as its render), the dunder
 names left out but `__name__`, `__doc__` and `__annotations__` (unless the program has no
 annotations and it is still the module's first, empty dict).  `render` is the model's
@@ -222,8 +223,12 @@ def exc_lines(e):
         text = str(e)
     except BaseException:  # CPython's traceback printer shows the same note
         text = "<exception str() failed>"
+    # An exact `str`, so that no method of a `str` subclass runs.
+    text = str.__str__(text)
     for d in sorted({PYHARD_DIR, os.path.realpath(PYHARD_DIR)}, key=len, reverse=True):
         text = text.replace(d, os.path.join("Python", "pyhard"))
+    # One line, as the model writes it (`escapeLine`): two different texts never give the same one.
+    text = text.replace("\\", "\\\\").replace("\n", "\\n")
     lines = [f"raised {qualname(type(e))}: {text}"]
     seen = {id(e)}
     while True:
@@ -3401,7 +3406,7 @@ __name__ = '__main__'
 events = []
 receiver = 'Alpha'
 result = b'Alpha'
-=== str_encode_unicode_encode_failure 73 229
+=== str_encode_unicode_encode_failure 73 230
 events = []
 receiver = 'é'
 arg0 = 'ascii'
@@ -3409,7 +3414,7 @@ result = receiver.encode(arg0)
 --- stdout 0
 
 --- outcome
-raised UnicodeEncodeError: 'ascii' codec can't encode character '\xe9' in position 0: ordinal not in range(128)
+raised UnicodeEncodeError: 'ascii' codec can't encode character '\\xe9' in position 0: ordinal not in range(128)
 --- globals
 __doc__ = None
 __name__ = '__main__'

@@ -3935,8 +3935,11 @@ A value prints as its `repr` for `None`, `bool`, `int`, `float`, `str`, `bytes`,
 prints as `<class 'Q'>`, and any other object as `<T object>`. A gap prints `--- gap <message>`
 and ends the trace: in place of the outcome, after the outcome's header (and after a line
 `raised <ExcType>` when the exception's type is known, which CPython's outcome must match), or in
-place of the first global that can't be printed. A text with a line break is such a gap too, since it could forge a
-section's header. A run out of fuel prints `--- out of fuel`.
+place of the first global that can't be printed. An exception's text is written on one line, as
+`trace.py` writes it: each backslash doubled and each line break written as `\n`, so that two
+different texts never give the same line. Any other text with a line break, such as the name of an
+exception's type, stops the trace with a gap, since it could forge a section's header. A run out of
+fuel prints `--- out of fuel`.
 
 `pydyn run` refuses a file that isn't UTF-8, even when its coding line makes it valid Python, e.g.
 `# coding: latin-1` followed by a latin-1 byte: it stops with exit code 1 and the message "Tried

@@ -1888,36 +1888,70 @@ raised NameError: name 'nope' is not defined
 #guard_msgs in
 #eval runFns ["get", "boom", "get", "stop", "get", "none"]
 
--- A gap in the body's outcome ends the trace: the exception's type, then the gap, and no globals
--- and no function after it.
-/-- info: --- stdout 0
-
---- outcome
-raised NameError
---- gap an exception whose text has a line break
--/
-#guard_msgs in
-#eval do
-  match ← Module.read Py.env "module m {
-  func @m.body() -> base.Except(py.Value, py.Value) {
+/-- A module whose body makes the class `E = type("a\nb", (Exception,), {"__module__": "m"})`,
+whose name holds a line break, and the exceptions `%call.1 = ValueError("x")` and
+`%call.2 = E("y")`, then runs `raise_`, IR lines that define `%exc.0`, and raises `%exc.0`. -/
+def lineBreakModule (raise_ : String) : String := s!"module m \{
+  func @m.body() -> base.Except(py.Value, py.Value) \{
     entry.0():
-      %u.0 : py.Value = py.undef(\"x\")
-      %v.0 : py.Value = py.requireDefined(%u.0, \"x\", \"NameError\", \"a\\nb\") ^err.0()
-      %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.0)
-      ret(%r.0)
+      %type.0 : py.Value = py.loadGlobal(\"m\", \"type\") ^err.0()
+      %str.1 : py.Value = py.strLit(\"a\\nb\")
+      %Exception.0 : py.Value = py.loadGlobal(\"m\", \"Exception\") ^err.0()
+      %tuple.0 : py.Value = py.mkTuple(%Exception.0)
+      %str.2 : py.Value = py.strLit(\"__module__\")
+      %str.3 : py.Value = py.strLit(\"m\")
+      %dict.0 : py.Value = py.mkDict(%str.2, %str.3) ^err.0()
+      %tuple.1 : py.Value = py.mkTuple(%str.1, %tuple.0, %dict.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %E.0 : py.Value = py.call(%type.0, %tuple.1, %kwargs.0) ^err.0()
+      %ValueError.0 : py.Value = py.loadGlobal(\"m\", \"ValueError\") ^err.0()
+      %str.4 : py.Value = py.strLit(\"x\")
+      %tuple.2 : py.Value = py.mkTuple(%str.4)
+      %call.1 : py.Value = py.call(%ValueError.0, %tuple.2, %kwargs.0) ^err.0()
+      %str.5 : py.Value = py.strLit(\"y\")
+      %tuple.3 : py.Value = py.mkTuple(%str.5)
+      %call.2 : py.Value = py.call(%E.0, %tuple.3, %kwargs.0) ^err.0()
+{raise_}
+      jump ^err.0(%exc.0)
     err.0(%e.0 : py.Value):
       %r.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%e.0)
       ret(%r.1)
   }
-  func @m.get() -> base.Except(py.Value, py.Value) {
+  func @m.get() -> base.Except(py.Value, py.Value) \{
     entry.0():
       %n.0 : py.Value = py.noneLit
       %r.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%n.0)
       ret(%r.0)
   }
-}" "t.dyn" with
+}"
+
+/-- The trace of `lineBreakModule raise_`'s body, then of its function `get`. -/
+def runLineBreak (raise_ : String) : IO Unit := do
+  match ← Module.read Py.env (lineBreakModule raise_) "t.dyn" with
   | .error e => IO.println s!"read: {e}"
   | .ok m => IO.print (runModuleThen m (.str (.str .base "m") "body") "m" [.str (.str .base "m") "get"])
+
+-- A gap in the body's outcome ends the trace: the exception's type, then the gap, and no globals
+-- and no function after it. Here `raise ValueError("x") from E("y")` gaps, since the name of the
+-- cause's type holds a line break, which would split its chain line.
+/-- info: --- stdout 0
+
+--- outcome
+raised ValueError
+--- gap an exception type whose name has a line break
+-/
+#guard_msgs in
+#eval runLineBreak "      %exc.0 : py.Value = py.toException(%call.1) ^err.0()
+      %cause.0 : base.Unit = py.setCause(%exc.0, %call.2) ^err.0()"
+
+-- `raise E("y")` gaps before its type's line, since the type's name holds a line break.
+/-- info: --- stdout 0
+
+--- outcome
+--- gap an exception type whose name has a line break
+-/
+#guard_msgs in
+#eval runLineBreak "      %exc.0 : py.Value = py.toException(%call.2) ^err.0()"
 
 -- So does a gap in the globals: a global `int` too long to print.
 /-- info: --- stdout 0
@@ -1977,10 +2011,17 @@ def chainStore : ObjStore Run :=
   context ValueError -/
 #guard_msgs in #eval IO.println (outcomeText (excLines chainStore 100 (.obj 1)))
 
--- A message with a line break is a gap: printed, it could forge a section's header.
-/-- info: gap: an exception whose text has a line break -/
+-- A message's backslashes and line breaks are escaped, so that it stays on its line and can't
+-- forge a section's header.
+/-- info: raised ValueError: x\n--- gap g \\n \\\\ -/
 #guard_msgs in
-#eval IO.println (outcomeText (excLines { objs := #[excObj .ValueError "x\n--- gap g"] } 100 (.obj 0)))
+#eval IO.println
+  (outcomeText (excLines { objs := #[excObj .ValueError "x\n--- gap g \\n \\\\"] } 100 (.obj 0)))
+
+#guard escapeLine "a\nb" == "a\\nb"
+#guard escapeLine "a\\nb" == "a\\\\nb"
+#guard escapeLine "a\\\nb" == "a\\\\\\nb"
+#guard escapeLine "" == ""
 
 -- The model of `pyhard`: its `loop_invariant` and `OLD` are marker values. Each import gives the
 -- same `OLD`, and the module's attribute is the value that `from pyhard import` reads.

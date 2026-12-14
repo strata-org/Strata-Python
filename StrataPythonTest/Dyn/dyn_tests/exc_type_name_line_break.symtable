@@ -1,0 +1,7 @@
+module top
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  type: global implicit (referenced)
+  function lambda
+    self: local (parameter)
+qualnames: <lambda>

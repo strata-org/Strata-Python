@@ -5,7 +5,7 @@ section that `StrataPython.Dyn.Sem.runModuleThen` prints for the probe's functio
     python3.12 probe_trace.py FILE.py
 
     --- result __main__.__probe__
-    <render of the value>        (or: raised <ExcType>: <str(exc)>, with its chain's lines)
+    <render of the value>        (or: raised <ExcType>: <str(exc)>, as trace.py writes it, with its chain's lines)
 
 The `# python:` line is an expression.  With a line `# handling: NAME`, it is evaluated inside
 `except` of the exception in the global `NAME`.  It sees the program's globals, and the module
