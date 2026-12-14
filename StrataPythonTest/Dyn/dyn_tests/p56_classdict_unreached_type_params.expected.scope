@@ -1,0 +1,65 @@
+module
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  A: local (assigned)
+  B: local (assigned)
+  C: local (assigned)
+  E: local (assigned)
+  F: local (assigned, referenced)
+  G: local (assigned, referenced)
+  H: local (assigned, referenced)
+  print: global implicit (referenced)
+  class M (needs __class__ cell)
+    __new__: local (assigned)
+    function M.__new__
+      params: mcls, name, bases, ns
+      mcls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      bases: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class A (needs __classdict__ cell)
+    T: local (assigned)
+  class B (needs __classdict__ cell)
+    ValueError: global implicit (referenced)
+    f: local (assigned)
+    function B.f
+      params: self
+      self: local (parameter, referenced)
+  class C (needs __classdict__ cell)
+    _: local (assigned)
+    D: local (assigned)
+    class C.D
+  class E
+    g: local (assigned)
+    function E.g
+      params: self
+      self: local (parameter, referenced)
+  class F
+    h: local (assigned)
+    function F.h
+      params: self
+      self: local (parameter)
+      T: local (assigned)
+  class G
+    k: local (assigned)
+    function G.k
+      params: self
+      self: local (parameter)
+      T: local (assigned)
+  class H
+    m: local (assigned)
+    function H.m
+      params: self
+      self: local (parameter)
+      g: local (assigned)
+      function H.m.<locals>.g
+diagnostics:
+  unsupported at 15:8-15:20: type alias is not supported
+  unsupported at 21:8-22:23: type parameters is not supported
+  unsupported at 30:8-31:16: type parameters is not supported
+  unsupported at 42:8-42:30: type alias is not supported
+  unsupported at 48:8-48:26: type alias is not supported
+  unsupported at 54:8-55:16: type parameters is not supported

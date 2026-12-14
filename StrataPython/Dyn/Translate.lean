@@ -3151,8 +3151,12 @@ def translate (moduleName : String) (stmts : Array (stmt SourceRange)) (facts : 
   let (module, ds) := assemble mname funcs range
   -- The scope pass's internal errors are bugs, reported like the translator's.
   let internal := table.diagnostics.filter (·.kind == .internal)
+  -- A passed-on rejection that the translator makes again, at the same range, is reported once.
+  let key (d : Diagnostic) := (d.message, d.range.start.byteIdx, d.range.stop.byteIdx)
+  let made : Std.HashSet (String × Nat × Nat) := st.diagnostics.foldl (·.insert <| key ·) {}
+  let passedOn := table.passedOn.filter fun d => !made.contains (key d)
   let diagnostics :=
-    (table.syntaxErrors ++ internal ++ table.passedOn ++ markerDiags ++ st.diagnostics ++ ds)
+    (table.syntaxErrors ++ internal ++ passedOn ++ markerDiags ++ st.diagnostics ++ ds)
       |>.insertionSort fun a b => a.range.start.byteIdx < b.range.start.byteIdx
   return { module, diagnostics }
 

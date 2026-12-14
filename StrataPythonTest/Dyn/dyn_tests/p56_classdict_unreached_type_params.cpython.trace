@@ -1,0 +1,23 @@
+--- stdout 98
+A True False
+B True False
+C True False
+E False False
+F True False
+G False True
+H True False
+1 2 3
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+E = <class 'E'>
+F = <class 'F'>
+G = <class 'G'>
+H = <class 'H'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

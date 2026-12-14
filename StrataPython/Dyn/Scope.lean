@@ -239,10 +239,13 @@ structure Scope where
   /-- For a class body: a nested function reads `__class__` or calls `super`, so the class
   needs an implicit `__class__` cell. -/
   needsClassCell : Bool
-  /-- For a class body: a scope nested in it, with no other class body in between, reads
-  `__classdict__` or declares it `nonlocal`, and neither that scope nor a function in between
-  binds the name or declares it `global`. CPython 3.12 then gives the class an implicit
-  `__classdict__` cell, which holds the class's namespace. -/
+  /-- For a class body: CPython 3.12 gives the class an implicit `__classdict__` cell, which
+  holds the class's namespace. It does so when a scope nested in the body, with no other class
+  body in between, reads `__classdict__` or declares it `nonlocal`, and neither that scope nor a
+  function in between binds the name or declares it `global`. It also does so when the body
+  itself holds a `type` statement, or a function or class with type parameters, even one that
+  never runs. The pass doesn't look inside a `type` statement or type parameters: it rejects
+  every program that holds one (`Diagnostic.passOn`). -/
   needsClassDict : Bool
   /-- For a function or `lambda` that is a generator: its first `yield` or `yield from` in
   source order, as CPython 3.12 sets `CO_GENERATOR` from any `yield` the function evaluates. -/
@@ -298,8 +301,8 @@ structure Diagnostic where
   /-- A syntax error that CPython's compiler raises, which it reaches only once its symbol
   table has accepted the program. -/
   compiler : Bool := false
-  /-- A rejection that only the scope pass finds, which the translator reports as it is; the
-  translator finds every other rejected construct again where it lowers it. -/
+  /-- A rejection that the translator may not find, e.g. in code that it never reaches, which it
+  reports as it is; the translator finds every other rejected construct again where it lowers it. -/
   passOn : Bool := false
   deriving Repr, Inhabited
 
@@ -432,7 +435,7 @@ statement that CPython compiles in another order, such as `class C((yield 1)): r
 def syntaxErrors (t : Table) : Array Diagnostic :=
   t.diagnostics.filter (·.kind == .syntaxError)
 
-/-- The rejections that only the scope pass finds (`Diagnostic.passOn`): every consumer of the
+/-- The rejections that the translator may not find (`Diagnostic.passOn`): every consumer of the
 table that rejects what the translator rejects reports them, as the translator does. -/
 def passedOn (t : Table) : Array Diagnostic :=
   t.diagnostics.filter (·.passOn)
@@ -476,6 +479,9 @@ private structure Pending where
   inIterExpr : Nat := 0
   /-- The first `yield` in source order, if this is a function. -/
   generator : Option SourceRange := none
+  /-- This is a class body that holds a `type` statement, or a function or class with type
+  parameters, which gives the class its `__classdict__` cell (`Scope.needsClassDict`). -/
+  holdsAnnotationScope : Bool := false
   deriving Inhabited
 
 private structure CollectState where
@@ -544,6 +550,18 @@ private def modifyScope (s : ScopeId) (f : Pending → Pending)
     scopes := st.scopes.modify s f
     hcur := by simpa using st.hcur
     hord := st.hord.modify_of_links s f hf }
+
+/-- Reject a `type` statement or type parameters for the whole program, whether or not they run
+(`Diagnostic.passOn`). CPython 3.12 gives each of them annotation scopes, which the pass doesn't
+model: a read of `__classdict__` or `__class__` in one gives an enclosing class its cell, even in
+code that never runs, where the translator never meets it. In a class body, the statement itself
+gives the class its `__classdict__` cell. -/
+private def rejectAnnotationScope (message : String) (range : SourceRange) : CollectM Unit := do
+  let d : Diagnostic := { kind := .unsupported, message, range, passOn := true }
+  modify fun st => { st with diagnostics := st.diagnostics.push d }
+  let st ← get
+  if (← curScope).kind == .classBody then
+    modifyScope st.cur fun p => { p with holdsAnnotationScope := true }
 
 private def report (kind : DiagnosticKind) (message : String) (range : SourceRange) :
     CollectM Unit :=
@@ -1013,7 +1031,7 @@ private def visitStmt (s : stmt SourceRange) : CollectM Unit := do
   match s with
   | .FunctionDef sr ⟨_, name⟩ args body decorators returns _ typeParams
   | .AsyncFunctionDef sr ⟨_, name⟩ args body decorators returns _ typeParams =>
-    if !typeParams.val.isEmpty then unsupported "type parameters are not supported" sr
+    if !typeParams.val.isEmpty then rejectAnnotationScope "type parameters is not supported" sr
     addDef name { assigned := true } sr
     -- In the order of 3.12's symbol table, which records the child scopes in that order.
     visitDefaults args
@@ -1031,7 +1049,7 @@ private def visitStmt (s : stmt SourceRange) : CollectM Unit := do
     outsideLoop (visitStmts body.val)
     leave
   | .ClassDef sr ⟨_, name⟩ bases kws body decorators typeParams =>
-    if !typeParams.val.isEmpty then unsupported "type parameters are not supported" sr
+    if !typeParams.val.isEmpty then rejectAnnotationScope "type parameters is not supported" sr
     addDef name { assigned := true } sr
     for b in bases.val do visitExpr b
     for _hk : k in kws.val do
@@ -1056,7 +1074,7 @@ private def visitStmt (s : stmt SourceRange) : CollectM Unit := do
     visitExpr v
     ts.val.forM checkTarget
   | .TypeAlias sr n _ _ =>
-    unsupported "'type' statements are not supported" sr
+    rejectAnnotationScope "type alias is not supported" sr
     visitExpr n
   | .AugAssign _ t _ v => visitExpr t; visitExpr v
   | .AnnAssign sr target ann ⟨_, value⟩ simple =>
@@ -1636,7 +1654,7 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
     { kind := p.kind, name := p.name, qualname := quals[i], parent := t.parent
       children := t.children, params := p.params, symbols, range := p.range
       privateName := p.privateName, needsClassCell := a.needsClassCell[i]
-      needsClassDict := a.needsClassDict[i]
+      needsClassDict := a.needsClassDict[i] || t.holdsAnnotationScope
       generator := p.generator : Scope }
   -- As in CPython, the symbol table's errors, from the walk and then the analysis, come before
   -- the compiler's.

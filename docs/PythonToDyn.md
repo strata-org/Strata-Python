@@ -365,7 +365,11 @@ well formed. A rejected statement emits nothing. A rejected function (a generato
 not analyse a failed result. A compile-time error that the scope pass reports (§5.1) is
 handled the same way, and so are the comprehension shapes that the scope pass rejects
 (§6.8), which it marks `passOn`, because the translator's lowering doesn't detect these shapes
-itself.
+itself. The scope pass also marks `passOn` its rejections of `type` statements and type
+parameters. CPython 3.12 gives each of them annotation scopes, and a read of `__classdict__` or
+`__class__` there gives an enclosing class its cell even in code that never runs, where the
+translator never meets the statement. Where the translator meets it, it rejects it with the same
+message at the same range, and the result reports that rejection once.
 
 **Internal errors.** A misuse of the builder, a function that is not well formed, a function
 whose comprehensions break a shape rule (§6.8), and a function name emitted twice are each an
@@ -459,7 +463,9 @@ The pass also:
   body in between, reads `__classdict__` or declares it `nonlocal`, and neither that scope nor a
   function in between binds the name or declares it `global` (§6.7). CPython binds
   `__classdict__` for the class's nested scopes, as it binds `__class__`; unlike `__class__`, this
-  also holds for a list, set or dict comprehension in the class body;
+  also holds for a list, set or dict comprehension in the class body. It also sets it when the
+  class body holds a `type` statement, or a function or class with type parameters, even one
+  that never runs;
 - reports CPython's compile-time scope errors (`nonlocal` with no binding, a name used before
   its `global` declaration, a duplicate parameter, the walrus restrictions in
   comprehensions, `'yield' inside list/set/dict comprehension` and `'yield' inside
@@ -473,9 +479,10 @@ The pass also:
   and every annotation under `from __future__ import annotations`. CPython's symbol table visits
   both kinds. The pass visits the first, where the symbol table's errors still arise (`p57`,
   `e30`), but not the second, because the translator rejects that import;
-- rejects relative imports, `import *`, `match`, `type` statements and type parameters with
-  `unsupported` diagnostics, and three comprehension shapes in which CPython 3.12 passes a cell
-  into or out of a comprehension in a way that the translation doesn't model (§6.8);
+- rejects relative imports, `import *`, `match`, `type` statements and type parameters (these two
+  marked `passOn`, §3) with `unsupported` diagnostics, and three comprehension shapes in which
+  CPython 3.12 passes a cell into or out of a comprehension in a way that the translation doesn't
+  model (§6.8);
 - lists every import in `Table.imports`, separately from the symbols. Each `Import` holds
   the bound name, its fully qualified target (`module "a.b"` or `member "a.b" "x"`), and the
   module the statement loads.
@@ -506,8 +513,8 @@ The reference is CPython 3.12's `symtable` (3.13 gives the same output).
 `StrataPythonTestExtra/PyScopeTest.lean` runs the pass over every program in
 `StrataPythonTest/Dyn/dyn_tests/`, the translator's tests too, and compares it with
 `NAME.symtable`, the program's `symtable` output, and `NAME.expected.scope`, a golden dump.
-The programs whose names start with `e` have compile-time errors. `p38` uses `type` statements, which the pass
-rejects, so it has no `symtable` comparison.
+The programs whose names start with `e` have compile-time errors. `p38` and `p56` use `type`
+statements and type parameters, which the pass rejects, so they have no `symtable` comparison.
 
 **Reading a name.** The lowering depends on the name's kind and on the kind of scope it is
 read in:
@@ -993,11 +1000,16 @@ no other class body in between, reads `__classdict__` or declares it `nonlocal`,
 scope nor a function in between binds the name or declares it `global`. The cell holds the namespace during the body and the class's own dict
 after `type.__new__`, and the body stores it in the namespace as `__classdictcell__`. The
 translator doesn't model that cell: it rejects every class that the scope pass marks with
-`needsClassDict` ("a use of a class's __classdict__ cell"). A read of `__classdict__` that no
-class's cell resolves, e.g. in the body of a class that no class encloses or in a function outside
-any class, is an ordinary name. A `__classdictcell__` that the program puts into a namespace
-itself, such as a cell object from a function's `__closure__`, stops `type.__new__` with a gap, as
-a `__classcell__` does (`cc30`, `cc31`).
+`needsClassDict` ("a use of a class's __classdict__ cell"). CPython 3.12 also gives a class this
+cell when its body itself holds a `type` statement, or a function or class with type parameters,
+even one that never runs, and `needsClassDict` marks these classes too (`p38`, `p56`). A read of
+`__classdict__` or `__class__` inside a `type` statement or a type parameter's bound also gives an
+enclosing class its cell. The scope pass doesn't look there, but it rejects every program that
+holds one of them, whether it runs or not (§3). A read of
+`__classdict__` that no class's cell resolves, e.g. in the body of a class that no class encloses
+or in a function outside any class, is an ordinary name. A `__classdictcell__` that the program
+puts into a namespace itself, such as a cell object from a function's `__closure__`, stops
+`type.__new__` with a gap, as a `__classcell__` does (`cc30`, `cc31`).
 
 **Declared shapes.** Each class body's function states the class's declarations as
 attributes (`docs/Dyn.md` §2), which `StrataPython/Dyn/Shape.lean` computes, for Pylate to

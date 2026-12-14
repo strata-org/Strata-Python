@@ -488,3 +488,4 @@ a193_outside_code_excluded_inputs | admit |
 r335_outside_code_closed_list | reject | unmodelled-member
 r336_model_closed_results | reject | model-callbacks, model-contract, unmodelled-member
 r337_model_written_program_values | reject | comprehension-shape, model-callbacks, unmodelled-member
+r341_classdict_read | reject | unmodelled-dunder

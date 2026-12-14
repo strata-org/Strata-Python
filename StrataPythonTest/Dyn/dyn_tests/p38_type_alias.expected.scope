@@ -5,9 +5,17 @@ module
   function f
     params: x
     x: local (parameter, referenced)
-  class C
+  class C (needs __classdict__ cell)
     T: local (assigned)
+    m: local (assigned)
+    D: local (assigned)
+    function C.m
+      params: self
+      self: local (parameter, referenced)
+    class C.D
 diagnostics:
-  unsupported at 3:0-3:16: 'type' statements are not supported
-  unsupported at 6:0-7:12: type parameters are not supported
-  unsupported at 11:4-11:16: 'type' statements are not supported
+  unsupported at 3:0-3:16: type alias is not supported
+  unsupported at 6:0-7:12: type parameters is not supported
+  unsupported at 11:4-11:16: type alias is not supported
+  unsupported at 13:4-14:19: type parameters is not supported
+  unsupported at 16:4-17:12: type parameters is not supported
