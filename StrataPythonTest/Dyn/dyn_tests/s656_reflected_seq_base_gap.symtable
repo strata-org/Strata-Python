@@ -1,0 +1,16 @@
+module top
+  L: local (assigned, referenced)
+  Mixin: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  class Mixin
+    __mul__: local (assigned)
+    function __mul__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class L
+qualnames: L, Mixin, Mixin.__mul__

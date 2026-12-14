@@ -1,0 +1,21 @@
+module
+  f: local (assigned, referenced)
+  L: local (assigned, referenced)
+  list: global implicit (referenced)
+  cmf: local (assigned)
+  R: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    params: self, o
+    self: local (parameter)
+    o: local (parameter)
+  class L
+  function cmf
+    params: cls, o
+    cls: local (parameter, referenced)
+    o: local (parameter)
+    print: global implicit (referenced)
+  class R
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    cmf: global implicit (referenced)

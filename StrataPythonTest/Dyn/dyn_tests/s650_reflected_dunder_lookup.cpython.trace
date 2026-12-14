@@ -1,0 +1,186 @@
+--- stdout 1960
+A1.__add__
+ints TypeError 'int' object is not callable
+inherited int 1
+equal ints 1
+E.__ne__
+T.__bool__
+A3.__add__
+E.__call__
+user ne E
+A4.__add__
+r
+staticmethods r
+rc B5
+inherited classmethod rc
+M6.__radd__ read for B6
+M6.__radd__ read for A6
+A6.__add__
+B6.__radd__
+metaclass property B6.r
+G.__get__ True B7
+G.__get__ True A7
+G.__get__ False B7
+descriptor f
+M8.__getattr__ B8 __radd__
+A8.__add__
+metaclass getattr A8
+B9.__radd__
+functions B9.r
+A5.__add__
+same class TypeError unsupported operand type(s) for +: 'A5' and 'A5'
+M13.__radd__ read for B13
+A13.__add__
+read raises AttributeError A13
+M13.__radd__ read for C13
+read raises ValueError ValueError boom
+ne raises KeyError 'ne'
+S2.__rmod__
+str % S2.r
++= A10+
+divmod A10 divmod
+** A10 pow
+@ A10 @
+E.__call__
+int slot E
+int slot again 3
+A15.__add__
+H.r
+one bound method H.r
+A16.__add__
+H.r
+one method read twice H.r
+B17.__radd__
+left missing B17
+A18.__or__
+type's own __ror__ A18|
+G.__get__ False R19
+list subclass g
+list subclass concat [1, 2]
+E21.__eq__ 1
+call 2
+classmethods of callables E21.2
+B22.__radd__
+int's wrapper on a plain class B22
+D22.__rmul__
+list's wrapper on a plain class D22
+E.__ne__
+T.__bool__
+wrapper under another name 3
+M24.__add__ B24
+history on the right, no __radd__ M24
+C24.__radd__
+history on the left, __radd__ on the right C24
+deleted __add__ on the left, no __radd__ [1, 2]
+S24.__radd__
+deleted __add__ on the left, __radd__ on the right S24
+Q24.__rmul__
+deleted __mul__ on the left, __rmul__ on the right Q24
+SM24.__radd__
+staticmethod __radd__ on the right SM24
+CM24.__radd__
+classmethod __radd__ on the right CM24
+PR24.__radd__ get
+property __radd__ on the right PR24
+RM24.__radd__
+a metaclass that reads as type does RM24
+built-in function __radd__ on the right 1
+staticmethod of a built-in __radd__ on the right 1
+RGA24.__radd__
+__getattr__ on the right's metaclass, which finds __radd__ RGA24
+RGM24.__rmul__
+__getattr__ on both metaclasses, *, both find __rmul__ RGM24
+
+--- outcome
+ok
+--- globals
+A1 = <class 'A1'>
+A10 = <class 'A10'>
+A12 = <class 'A12'>
+A13 = <class 'A13'>
+A14 = <class 'A14'>
+A15 = <class 'A15'>
+A16 = <class 'A16'>
+A17 = <class 'A17'>
+A18 = <class 'A18'>
+A2 = <class 'A2'>
+A21 = <class 'A21'>
+A22 = <class 'A22'>
+A3 = <class 'A3'>
+A4 = <class 'A4'>
+A5 = <class 'A5'>
+A6 = <class 'A6'>
+A7 = <class 'A7'>
+A8 = <class 'A8'>
+A9 = <class 'A9'>
+B1 = <class 'B1'>
+B10 = <class 'B10'>
+B12 = <class 'B12'>
+B13 = <class 'B13'>
+B14 = <class 'B14'>
+B15 = <class 'B15'>
+B16 = <class 'B16'>
+B17 = <class 'B17'>
+B18 = <class 'B18'>
+B2 = <class 'B2'>
+B21 = <class 'B21'>
+B22 = <class 'B22'>
+B24 = <class 'B24'>
+B3 = <class 'B3'>
+B4 = <class 'B4'>
+B5 = <class 'B5'>
+B6 = <class 'B6'>
+B7 = <class 'B7'>
+B8 = <class 'B8'>
+B9 = <class 'B9'>
+C11 = <class 'C11'>
+C13 = <class 'C13'>
+C22 = <class 'C22'>
+C23 = <class 'C23'>
+C24 = <class 'C24'>
+CM24 = <class 'CM24'>
+D11 = <class 'D11'>
+D22 = <class 'D22'>
+D23 = <class 'D23'>
+E = <class 'E'>
+E21 = <class 'E21'>
+F = <class 'F'>
+G = <class 'G'>
+GA24 = <class 'GA24'>
+H = <class 'H'>
+L19 = <class 'L19'>
+L20 = <class 'L20'>
+L24 = <class 'L24'>
+LEN24 = <class 'LEN24'>
+LGA24 = <class 'LGA24'>
+LGM24 = <class 'LGM24'>
+LM24 = <class 'LM24'>
+M13 = <class 'M13'>
+M24 = <class 'M24'>
+M6 = <class 'M6'>
+M8 = <class 'M8'>
+Meta24 = <class 'Meta24'>
+P24 = <class 'P24'>
+PR24 = <class 'PR24'>
+Q24 = <class 'Q24'>
+R19 = <class 'R19'>
+R20 = <class 'R20'>
+R24 = <class 'R24'>
+RGA24 = <class 'RGA24'>
+RGM24 = <class 'RGM24'>
+RM24 = <class 'RM24'>
+S1 = <class 'S1'>
+S2 = <class 'S2'>
+S24 = <class 'S24'>
+SLEN24 = <class 'SLEN24'>
+SM24 = <class 'SM24'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+f24 = <function object>
+h = <H object>
+iadd = <function object>
+m = <method object>
+r = <function object>
+rc = <function object>
+show = <function object>

@@ -1,0 +1,13 @@
+--- stdout 31
+GA.__getattr__ __radd__
+[1, 2]
+
+--- outcome
+ok
+--- globals
+GA = <class 'GA'>
+L = <class 'L'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

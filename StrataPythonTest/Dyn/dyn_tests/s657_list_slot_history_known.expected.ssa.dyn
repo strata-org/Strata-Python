@@ -1,0 +1,686 @@
+module s657_list_slot_history_known {
+  func @|s657_list_slot_history_known.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s657_list_slot_history_known")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %clo.0 : py.Value = py.mkClosure[[]](@s657_list_slot_history_known.f, "f", "s657_list_slot_history_known")
+      %f.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "f")
+      %set.2 : base.Unit = base.refSet[py.Value](%f.cell.0, %clo.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.B.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.1 : py.Value = py.strLit("B")
+      %tuple.0 : py.Value = py.mkTuple(%clo.1, %str.1)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %B.0 : py.Value = py.call(%__build_class__.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %B.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "B")
+      %set.3 : base.Unit = base.refSet[py.Value](%B.cell.0, %B.0)
+      %clo.2 : py.Value = py.mkClosure[[]](@s657_list_slot_history_known.run, "run", "s657_list_slot_history_known")
+      %run.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "run")
+      %set.4 : base.Unit = base.refSet[py.Value](%run.cell.0, %clo.2)
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.3 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.L.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.2 : py.Value = py.strLit("L")
+      %list.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "list") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.3, %str.2, %list.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %L.0 : py.Value = py.call(%__build_class__.1, %tuple.1, %kwargs.1) ^propagate.0()
+      %L.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "L")
+      %set.5 : base.Unit = base.refSet[py.Value](%L.cell.0, %L.0)
+      %f.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "f") ^propagate.0()
+      %L.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "L") ^propagate.0()
+      %__rmul__.0 : base.Unit = py.setAttr(%L.1, "__rmul__", %f.0) ^propagate.0()
+      %L.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "L") ^propagate.0()
+      %__rmul__.1 : base.Unit = py.delAttr(%L.2, "__rmul__") ^propagate.0()
+      %run.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "run") ^propagate.0()
+      %str.3 : py.Value = py.strLit("list, __rmul__ set and deleted, *:")
+      %clo.4 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.<lambda>|, "<lambda>", "s657_list_slot_history_known")
+      %tuple.2 : py.Value = py.mkTuple(%str.3, %clo.4)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%run.0, %tuple.2, %kwargs.2) ^propagate.0()
+      %__build_class__.2 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.5 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.T.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.4 : py.Value = py.strLit("T")
+      %tuple.3 : py.Value = py.loadGlobal("s657_list_slot_history_known", "tuple") ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%clo.5, %str.4, %tuple.3)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %T.0 : py.Value = py.call(%__build_class__.2, %tuple.4, %kwargs.3) ^propagate.0()
+      %T.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "T")
+      %set.6 : base.Unit = base.refSet[py.Value](%T.cell.0, %T.0)
+      %f.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "f") ^propagate.0()
+      %T.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "T") ^propagate.0()
+      %__radd__.0 : base.Unit = py.setAttr(%T.1, "__radd__", %f.1) ^propagate.0()
+      %T.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "T") ^propagate.0()
+      %__radd__.1 : base.Unit = py.delAttr(%T.2, "__radd__") ^propagate.0()
+      %run.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "run") ^propagate.0()
+      %str.5 : py.Value = py.strLit("tuple, __radd__ set and deleted, +:")
+      %clo.6 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.<lambda>.1|, "<lambda>", "s657_list_slot_history_known")
+      %tuple.5 : py.Value = py.mkTuple(%str.5, %clo.6)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%run.1, %tuple.5, %kwargs.4) ^propagate.0()
+      %__build_class__.3 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.7 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.S.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.6 : py.Value = py.strLit("S")
+      %str.7 : py.Value = py.loadGlobal("s657_list_slot_history_known", "str") ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%clo.7, %str.6, %str.7)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %S.0 : py.Value = py.call(%__build_class__.3, %tuple.6, %kwargs.5) ^propagate.0()
+      %S.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "S")
+      %set.7 : base.Unit = base.refSet[py.Value](%S.cell.0, %S.0)
+      %S.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "S") ^propagate.0()
+      %__add__.0 : base.Unit = py.delAttr(%S.1, "__add__") ^propagate.0()
+      %run.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "run") ^propagate.0()
+      %str.8 : py.Value = py.strLit("str, __add__ in the body and deleted, +:")
+      %clo.8 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.<lambda>.2|, "<lambda>", "s657_list_slot_history_known")
+      %tuple.7 : py.Value = py.mkTuple(%str.8, %clo.8)
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%run.2, %tuple.7, %kwargs.6) ^propagate.0()
+      %__build_class__.4 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.9 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.A.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.9 : py.Value = py.strLit("A")
+      %tuple.8 : py.Value = py.mkTuple(%clo.9, %str.9)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.4, %tuple.8, %kwargs.7) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "A")
+      %set.8 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %__build_class__.5 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.10 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.M.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.10 : py.Value = py.strLit("M")
+      %list.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "list") ^propagate.0()
+      %A.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "A") ^propagate.0()
+      %tuple.9 : py.Value = py.mkTuple(%clo.10, %str.10, %list.1, %A.1)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %M.0 : py.Value = py.call(%__build_class__.5, %tuple.9, %kwargs.8) ^propagate.0()
+      %M.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "M")
+      %set.9 : base.Unit = base.refSet[py.Value](%M.cell.0, %M.0)
+      %A.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "A") ^propagate.0()
+      %__radd__.2 : base.Unit = py.delAttr(%A.2, "__radd__") ^propagate.0()
+      %run.3 : py.Value = py.loadGlobal("s657_list_slot_history_known", "run") ^propagate.0()
+      %str.11 : py.Value = py.strLit("list, __radd__ deleted from a base, +:")
+      %clo.11 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.<lambda>.3|, "<lambda>", "s657_list_slot_history_known")
+      %tuple.10 : py.Value = py.mkTuple(%str.11, %clo.11)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%run.3, %tuple.10, %kwargs.9) ^propagate.0()
+      %__build_class__.6 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.12 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.N.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.12 : py.Value = py.strLit("N")
+      %list.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "list") ^propagate.0()
+      %tuple.11 : py.Value = py.mkTuple(%clo.12, %str.12, %list.2)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %N.0 : py.Value = py.call(%__build_class__.6, %tuple.11, %kwargs.10) ^propagate.0()
+      %N.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "N")
+      %set.10 : base.Unit = base.refSet[py.Value](%N.cell.0, %N.0)
+      %f.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "f") ^propagate.0()
+      %N.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "N") ^propagate.0()
+      %__mul__.0 : base.Unit = py.setAttr(%N.1, "__mul__", %f.2) ^propagate.0()
+      %N.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "N") ^propagate.0()
+      %__mul__.1 : base.Unit = py.delAttr(%N.2, "__mul__") ^propagate.0()
+      %__build_class__.7 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.13 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.R.<body>|, "<body>", "s657_list_slot_history_known")
+      %str.13 : py.Value = py.strLit("R")
+      %N.3 : py.Value = py.loadGlobal("s657_list_slot_history_known", "N") ^propagate.0()
+      %tuple.12 : py.Value = py.mkTuple(%clo.13, %str.13, %N.3)
+      %kwargs.11 : py.Value = py.mkKwargs
+      %R.0 : py.Value = py.call(%__build_class__.7, %tuple.12, %kwargs.11) ^propagate.0()
+      %R.cell.0 : base.Ref(py.Value) = py.globalCell("s657_list_slot_history_known", "R")
+      %set.11 : base.Unit = base.refSet[py.Value](%R.cell.0, %R.0)
+      %run.4 : py.Value = py.loadGlobal("s657_list_slot_history_known", "run") ^propagate.0()
+      %str.14 : py.Value = py.strLit("list, __mul__ set and deleted, subclass on the right, *:")
+      %clo.14 : py.Value = py.mkClosure[[]](@|s657_list_slot_history_known.<lambda>.4|, "<lambda>", "s657_list_slot_history_known")
+      %tuple.13 : py.Value = py.mkTuple(%str.14, %clo.14)
+      %kwargs.12 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%run.4, %tuple.13, %kwargs.12) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s657_list_slot_history_known.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %o.0 : py.Value = py.undef("o")
+      %o.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%o.0)
+      %self.1 : py.Value = py.undef("self")
+      %o.1 : py.Value = py.undef("o")
+      %defaults.0 : py.Value = py.mkTuple(%self.1, %o.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 2, false, false, "self", "o") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %o.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("f")
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%str.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.B.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__radd__", binding = "def"}, {name = "__rmul__", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("B")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s657_list_slot_history_known.B.__radd__, "__radd__", "s657_list_slot_history_known")
+      %str.4 : py.Value = py.strLit("__radd__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@s657_list_slot_history_known.B.__rmul__, "__rmul__", "s657_list_slot_history_known")
+      %str.5 : py.Value = py.strLit("__rmul__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.5, %clo.1) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s657_list_slot_history_known.run(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %label.0 : py.Value = py.undef("label")
+      %label.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%label.0)
+      %g.0 : py.Value = py.undef("g")
+      %g.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%g.0)
+      %e.0 : py.Value = py.undef("e")
+      %e.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%e.0)
+      %label.1 : py.Value = py.undef("label")
+      %g.1 : py.Value = py.undef("g")
+      %defaults.0 : py.Value = py.mkTuple(%label.1, %g.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "run", 0, 2, false, false, "label", "g") ^propagate.0()
+      %label.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %g.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "print") ^catch.0()
+      %label.4 : py.Value = py.requireDefined(%label.2, "label", "UnboundLocalError", "cannot access local variable 'label' where it is not associated with a value") ^catch.0()
+      %g.4 : py.Value = py.requireDefined(%g.2, "g", "UnboundLocalError", "cannot access local variable 'g' where it is not associated with a value") ^catch.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%g.4, %tuple.0, %kwargs.1) ^catch.0()
+      %tuple.1 : py.Value = py.mkTuple(%label.4, %call.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.1, %kwargs.2) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %TypeError.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %print.1 : py.Value = py.loadGlobal("s657_list_slot_history_known", "print") ^clear.0()
+      %label.6 : py.Value = py.requireDefined(%label.2, "label", "UnboundLocalError", "cannot access local variable 'label' where it is not associated with a value") ^clear.0()
+      %str.0 : py.Value = py.strLit("TypeError")
+      %e.6 : py.Value = py.requireDefined(%exc.0, "e", "UnboundLocalError", "cannot access local variable 'e' where it is not associated with a value") ^clear.0()
+      %tuple.2 : py.Value = py.mkTuple(%label.6, %str.0, %e.6)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%print.1, %tuple.2, %kwargs.3) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.7 : py.Value = py.undef("e")
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.8 : py.Value = py.undef("e")
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|s657_list_slot_history_known.L.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["list"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("L")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.<lambda>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %L.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "L") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%L.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %B.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "B") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%B.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %mult.0 : py.Value = py.mult(%call.0, %call.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%mult.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.T.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["tuple"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("T")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.<lambda>.1|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %T.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "T") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%T.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %B.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "B") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%B.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %add.0 : py.Value = py.add(%call.0, %call.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.S.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["str"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "__add__", value = "f"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("S")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("f")
+      %f.0 : py.Value = py.undef("f")
+      %f.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %f.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%f.1)
+      branch(%found.1) ^join.1(%f.1) ^absent.1()
+    absent.1():
+      %f.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "f") ^propagate.0()
+      jump ^join.1(%f.2)
+    join.1(%f.3 : py.Value):
+      %str.5 : py.Value = py.strLit("__add__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %f.3) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.<lambda>.2|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %S.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "S") ^propagate.0()
+      %str.0 : py.Value = py.strLit("a")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%S.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %B.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "B") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%B.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %add.0 : py.Value = py.add(%call.0, %call.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__radd__", value = "f"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("f")
+      %f.0 : py.Value = py.undef("f")
+      %f.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %f.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%f.1)
+      branch(%found.1) ^join.1(%f.1) ^absent.1()
+    absent.1():
+      %f.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "f") ^propagate.0()
+      jump ^join.1(%f.2)
+    join.1(%f.3 : py.Value):
+      %str.5 : py.Value = py.strLit("__radd__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %f.3) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.M.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["list", "A"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("M")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.<lambda>.3|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %M.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "M") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%M.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %B.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "B") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%B.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %add.0 : py.Value = py.add(%call.0, %call.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%add.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.N.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["list"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("N")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.R.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["N"]]
+    #[py.fields = []]
+    #[py.bindings = [{name = "__rmul__", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s657_list_slot_history_known", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("R")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s657_list_slot_history_known.R.__rmul__, "__rmul__", "s657_list_slot_history_known")
+      %str.4 : py.Value = py.strLit("__rmul__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.4, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s657_list_slot_history_known.<lambda>.4|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "<lambda>", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %N.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "N") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %list.0 : py.Value = py.mkList(%int.0)
+      %tuple.0 : py.Value = py.mkTuple(%list.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%N.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %R.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "R") ^propagate.0()
+      %int.1 : py.Value = py.intLit(2)
+      %list.1 : py.Value = py.mkList(%int.1)
+      %tuple.1 : py.Value = py.mkTuple(%list.1)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%R.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %mult.0 : py.Value = py.mult(%call.0, %call.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%mult.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s657_list_slot_history_known.B.__radd__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %o.0 : py.Value = py.undef("o")
+      %o.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%o.0)
+      %self.1 : py.Value = py.undef("self")
+      %o.1 : py.Value = py.undef("o")
+      %defaults.0 : py.Value = py.mkTuple(%self.1, %o.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "B.__radd__", 0, 2, false, false, "self", "o") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %o.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("B.__radd__")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %str.1 : py.Value = py.strLit("B+")
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%str.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s657_list_slot_history_known.B.__rmul__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %o.0 : py.Value = py.undef("o")
+      %o.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%o.0)
+      %self.1 : py.Value = py.undef("self")
+      %o.1 : py.Value = py.undef("o")
+      %defaults.0 : py.Value = py.mkTuple(%self.1, %o.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "B.__rmul__", 0, 2, false, false, "self", "o") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %o.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("B.__rmul__")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %str.1 : py.Value = py.strLit("B*")
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%str.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s657_list_slot_history_known.R.__rmul__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %o.0 : py.Value = py.undef("o")
+      %o.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%o.0)
+      %self.1 : py.Value = py.undef("self")
+      %o.1 : py.Value = py.undef("o")
+      %defaults.0 : py.Value = py.mkTuple(%self.1, %o.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "R.__rmul__", 0, 2, false, false, "self", "o") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      %o.2 : py.Value = py.tupleGet(%bound.0, 1)
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("R.__rmul__")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %NotImplemented.0 : py.Value = py.loadGlobal("s657_list_slot_history_known", "NotImplemented") ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%NotImplemented.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

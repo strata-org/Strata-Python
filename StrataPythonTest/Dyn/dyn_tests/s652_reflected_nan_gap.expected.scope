@@ -1,0 +1,14 @@
+module
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    float: global implicit (referenced)
+    function A.__add__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)
+  class B

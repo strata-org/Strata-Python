@@ -1,0 +1,19 @@
+module top
+  L: local (assigned, referenced)
+  R: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  f: local (assigned, referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  function f
+    o: local (parameter)
+    self: local (parameter)
+  class L
+  class R
+    __index__: local (assigned)
+    function __index__
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: L, R, R.__index__, f

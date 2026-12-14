@@ -1,0 +1,11 @@
+--- stdout 57
+TypeError 'L' object cannot be interpreted as an integer
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

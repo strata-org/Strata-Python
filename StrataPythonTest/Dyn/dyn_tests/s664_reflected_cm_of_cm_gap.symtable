@@ -1,0 +1,20 @@
+module top
+  L: local (assigned, referenced)
+  R: local (assigned, referenced)
+  cmf: local (assigned)
+  f: local (assigned, referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  function f
+    o: local (parameter)
+    self: local (parameter)
+  class L
+  function cmf
+    cls: local (parameter, referenced)
+    o: local (parameter)
+    print: global implicit (referenced)
+  class R
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    cmf: global implicit (referenced)
+qualnames: L, R, cmf, f

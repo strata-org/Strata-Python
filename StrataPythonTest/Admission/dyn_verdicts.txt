@@ -809,10 +809,24 @@ s61_object_setattr_type | reject | rigid-shapes, unmodelled-builtin, unmodelled-
 s62_setattr_other_descr | reject | class-body, mro-bypass, unmodelled-dunder
 s63_module_class | reject | builtins-module, dynamic-code, identity, module-value, unmodelled-member
 s64_contains_none | reject | class-body, unmodelled-dunder
+s650_reflected_dunder_lookup | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder, unmodelled-syntax, user-equality
 s651_bound_method_eq | reject | class-body, unmodelled-builtin, unmodelled-dunder, user-equality
+s652_reflected_nan_gap | reject | class-body, unmodelled-builtin, unmodelled-dunder
+s653_reflected_str_mod_gap | reject | class-body, mro-bypass, unmodelled-dunder, unmodelled-syntax
+s654_reflected_same_class_gap | reject | class-body, mro-bypass, unmodelled-dunder, unmodelled-syntax
+s655_reflected_seq_history_gap | reject | computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-dunder
+s656_reflected_seq_base_gap | reject | mro-bypass, unmodelled-builtin
+s657_list_slot_history_known | reject | class-body, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s658_int_method_alias_known | reject | computed-base, unmodelled-dunder, unmodelled-member
 s659_bound_method_self_gap | reject | unmodelled-dunder
 s65_meta_class_getitem | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
+s662_reflected_meta_getattr_gap | reject | computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-dunder
+s663_reflected_callable_gap | reject | class-body, dynamic-code, rigid-shapes, unmodelled-dunder, user-equality
+s664_reflected_cm_of_cm_gap | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s665_reflected_meta_dunder_gap | reject | computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder
+s666_reflected_callable_mul_gap | reject | class-body, dynamic-code, mro-bypass, rigid-shapes, unmodelled-dunder, user-equality
+s667_reflected_seq_wrapper_gap | reject | class-body, mro-bypass, unmodelled-dunder
+s668_reflected_right_history_gap | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s66_type_two_args | reject | dynamic-code
 s67_property_setter | reject | rigid-shapes
 s68_mro_override | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin

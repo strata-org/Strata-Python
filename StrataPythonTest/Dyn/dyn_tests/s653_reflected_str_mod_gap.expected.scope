@@ -1,0 +1,11 @@
+module
+  S: local (assigned, referenced)
+  str: global implicit (referenced)
+  T: local (assigned, referenced)
+  print: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class S
+    __rmod__: local (assigned)
+  class T
+    __rmod__: local (assigned)

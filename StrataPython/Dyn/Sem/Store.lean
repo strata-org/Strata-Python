@@ -104,10 +104,14 @@ structure ClassObj where
   asBase : BaseRule := .allowed
   /-- Whether a piece makes this class as a C type, whose instances only its own `__new__` makes. -/
   cType : Bool := false
+  /-- Which of `__add__`, `__radd__`, `__mul__` and `__rmul__` were deleted from the class's
+  namespace after the class was made: CPython may then keep a number slot that the namespace no
+  longer shows (`update_one_slot`). -/
+  numDundersDeleted : List String := []
 
 instance : Inhabited ClassObj :=
   ⟨⟨"", "", "", #[], #[], 0, .none, true, #[], false, #[], false,
-  false, none, false, .allowed, false⟩⟩
+  false, none, false, .allowed, false, []⟩⟩
 
 /-- The code of a translated function, with its cells bound in, and the defaults that its calls
 pass to it.  The defaults exist only in the constructor whose code takes them. -/

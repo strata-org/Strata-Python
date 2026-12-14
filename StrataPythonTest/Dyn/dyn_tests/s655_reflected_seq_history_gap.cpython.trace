@@ -1,0 +1,13 @@
+--- stdout 28
+M.__getattr__ L __radd__
+[]
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+M = <class 'M'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+radd = <function object>

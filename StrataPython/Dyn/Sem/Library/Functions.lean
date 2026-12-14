@@ -18,7 +18,8 @@ Generic over the record, CPython 3.12's `getattr`, `hasattr`, `setattr`, `callab
 `issubclass`, `hash`, `abs`, `divmod` and `hex` (`Python/bltinmodule.c`, `Objects/abstract.c`),
 and the `__abs__`, `__divmod__`, `__rdivmod__`, `__int__`, `__float__` and `__trunc__` entries of
 `int` and `float` (`Objects/longobject.c`, `Objects/floatobject.c`), which `bool` and the user
-subclasses of `int` and `float` inherit.
+subclasses of `int` and `float` inherit; and `method_is_overloaded` (`Objects/typeobject.c`),
+which compares two classes' attributes as `getattr` reads them.
 -/
 
 namespace StrataPython.Dyn.Sem.Library
@@ -330,6 +331,37 @@ def functionsFunction : Builtin → Option BuiltinImpl
   | .divmod => some fun {_} {_} [_] [_] => divmodFn
   | .hex => some fun {_} {_} [_] [_] => hexFn
   | _ => none
+
+/-- **CPython's `method_is_overloaded`**: whether the class `self` (the right operand's) has the
+attribute named by the second argument and it differs from the first argument's (the left
+operand's class) by `!=`, which the generic slot function (`slot_nb_add`) asks before it tries a
+subclass's reflected dunder first.
+Each class is read as `getattr` reads it, `self` first, with `AttributeError` as missing: `self`
+without it gives `False`, and the left class without it gives `True`. One object gives `False`
+(`PyObject_RichCompareBool`'s identity shortcut), so where `is` is unknown and `!=` is true, the
+two may be one object that is unequal to itself (a NaN): a gap. -/
+def methodOverloadedBody [PyWrites m V] (self args _kwargs : V) : m V := do
+  let some (.tuple #[left, nameV]) ← PyPure.immView args |
+    PyPure.modelInvariant "method_is_overloaded takes a class and a name"
+  let some (.str name) ← PyPure.immView nameV |
+    PyPure.modelInvariant "method_is_overloaded takes a class and a name"
+  let read (c : V) : m (Option V) :=
+    tryCatch (some <$> getAttrRaw c name.s) fun x => do
+      if ← isAttributeError x then pure none else throw x
+  let some b ← read self | return PyPure.imm (m := m) (.bool false)
+  let some a ← read left | return PyPure.imm (m := m) (.bool true)
+  let same ← PyPure.identical a b
+  if same == .yes then return PyPure.imm (m := m) (.bool false)
+  let ne ← richCompare .ne a b
+  if ne && same == .unknown then
+    PyPure.gap "the reflected-dunder check on two values that may be one object unequal to itself (a NaN) is not modelled yet"
+  return PyPure.imm (m := m) (.bool ne)
+
+/-- This file's body of `method_is_overloaded`, `type`'s method `methodOverloadedHook`. -/
+def reflectedMethod : Builtin → String → Option BuiltinImpl
+  | .type, n => if n == methodOverloadedHook then some fun {_} {_} [_] [_] => methodOverloadedBody
+    else none
+  | _, _ => none
 
 /-- This file's bodies of the numeric dunders of `int` and `float`. -/
 def numbersMethod : Builtin → String → Option BuiltinImpl

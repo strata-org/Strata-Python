@@ -1,0 +1,13 @@
+--- stdout 14
+R.__radd__
+R+
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+M = <class 'M'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

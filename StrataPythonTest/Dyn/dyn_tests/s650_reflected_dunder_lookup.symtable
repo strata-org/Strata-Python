@@ -1,0 +1,685 @@
+module top
+  A1: local (assigned, referenced)
+  A10: local (assigned, referenced)
+  A12: local (assigned, referenced)
+  A13: local (assigned, referenced)
+  A14: local (assigned, referenced)
+  A15: local (assigned, referenced)
+  A16: local (assigned, referenced)
+  A17: local (assigned, referenced)
+  A18: local (assigned, referenced)
+  A2: local (assigned, referenced)
+  A21: local (assigned, referenced)
+  A22: local (assigned, referenced)
+  A3: local (assigned, referenced)
+  A4: local (assigned, referenced)
+  A5: local (assigned, referenced)
+  A6: local (assigned, referenced)
+  A7: local (assigned, referenced)
+  A8: local (assigned, referenced)
+  A9: local (assigned, referenced)
+  B1: local (assigned)
+  B10: local (assigned)
+  B12: local (assigned)
+  B13: local (assigned)
+  B14: local (assigned)
+  B15: local (assigned)
+  B16: local (assigned)
+  B17: local (assigned)
+  B18: local (assigned)
+  B2: local (assigned, referenced)
+  B21: local (assigned)
+  B22: local (assigned)
+  B24: local (assigned, referenced)
+  B3: local (assigned)
+  B4: local (assigned)
+  B5: local (assigned)
+  B6: local (assigned)
+  B7: local (assigned)
+  B8: local (assigned)
+  B9: local (assigned)
+  C11: local (assigned, referenced)
+  C13: local (assigned)
+  C22: local (assigned, referenced)
+  C23: local (assigned, referenced)
+  C24: local (assigned)
+  CM24: local (assigned)
+  D11: local (assigned)
+  D22: local (assigned)
+  D23: local (assigned)
+  E: local (assigned)
+  E21: local (assigned)
+  F: local (assigned)
+  G: local (assigned)
+  GA24: local (assigned, referenced)
+  H: local (assigned, referenced)
+  L19: local (assigned, referenced)
+  L20: local (assigned, referenced)
+  L24: local (assigned, referenced)
+  LEN24: local (assigned)
+  LGA24: local (assigned, referenced)
+  LGM24: local (assigned, referenced)
+  LM24: local (assigned, referenced)
+  M13: local (assigned, referenced)
+  M24: local (assigned, referenced)
+  M6: local (assigned, referenced)
+  M8: local (assigned, referenced)
+  Meta24: local (assigned, referenced)
+  P24: local (assigned, referenced)
+  PR24: local (assigned)
+  Q24: local (assigned)
+  R19: local (assigned)
+  R20: local (assigned)
+  R24: local (assigned)
+  RGA24: local (assigned)
+  RGM24: local (assigned)
+  RM24: local (assigned)
+  S1: local (assigned, referenced)
+  S2: local (assigned)
+  S24: local (assigned)
+  SLEN24: local (assigned)
+  SM24: local (assigned)
+  T: local (assigned)
+  f24: local (assigned, referenced)
+  h: local (assigned)
+  iadd: local (assigned, referenced)
+  int: global implicit (referenced)
+  list: global implicit (referenced)
+  m: local (assigned)
+  r: local (assigned)
+  rc: local (assigned)
+  show: local (assigned, referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  function show
+    Exception: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    label: local (parameter, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+  class A1
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B1
+    __radd__: local (assigned)
+  function lambda
+    A1: global implicit (referenced)
+    B1: global implicit (referenced)
+  class A2
+    __add__: local (assigned)
+    function __add__
+      o: local (parameter)
+      self: local (parameter)
+  class B2
+  function lambda
+    A2: global implicit (referenced)
+    B2: global implicit (referenced)
+  function lambda
+    A2: global implicit (referenced)
+    B2: global implicit (referenced)
+  class T
+    __bool__: local (assigned)
+    function __bool__
+      print: global implicit (referenced)
+      self: local (parameter)
+  class E
+    __call__: local (assigned)
+    __ne__: local (assigned)
+    function __ne__
+      T: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+    function __call__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class A3
+    E: global implicit (referenced)
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B3
+    E: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    A3: global implicit (referenced)
+    B3: global implicit (referenced)
+  function r
+    o: local (parameter)
+    print: global implicit (referenced)
+  function rc
+    cls: local (parameter, referenced)
+    o: local (parameter)
+    print: global implicit (referenced)
+  class A4
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    r: global implicit (referenced)
+    staticmethod: global implicit (referenced)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B4
+    __radd__: local (assigned)
+    r: global implicit (referenced)
+    staticmethod: global implicit (referenced)
+  function lambda
+    A4: global implicit (referenced)
+    B4: global implicit (referenced)
+  class A5
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    rc: global implicit (referenced)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B5
+  function lambda
+    A5: global implicit (referenced)
+    B5: global implicit (referenced)
+  class M6
+    __radd__: local (assigned)
+    property: global implicit (referenced)
+    function __radd__
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+      r: global implicit (referenced)
+  class A6
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+    function __radd__
+      o: local (parameter)
+      self: local (parameter)
+  class B6
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    A6: global implicit (referenced)
+    B6: global implicit (referenced)
+  class G
+    __get__: local (assigned)
+    function __get__
+      f: local (assigned, referenced)
+      obj: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+      typ: local (parameter, referenced)
+      function f
+        o: local (parameter)
+  class A7
+    G: global implicit (referenced)
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B7
+  function lambda
+    A7: global implicit (referenced)
+    B7: global implicit (referenced)
+  class M8
+    __getattr__: local (assigned)
+    function __getattr__
+      AttributeError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+  class A8
+    __add__: local (assigned)
+    function __add__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B8
+  function lambda
+    A8: global implicit (referenced)
+    B8: global implicit (referenced)
+  class A9
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+    function __radd__
+      o: local (parameter)
+      self: local (parameter)
+  class B9
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    A9: global implicit (referenced)
+    B9: global implicit (referenced)
+  function lambda
+    A5: global implicit (referenced)
+  class M13
+    __radd__: local (assigned)
+    property: global implicit (referenced)
+    function __radd__
+      AttributeError: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      print: global implicit (referenced)
+  class A13
+    __add__: local (assigned)
+    function __add__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B13
+  class C13
+  function lambda
+    A13: global implicit (referenced)
+    B13: global implicit (referenced)
+  function lambda
+    A13: global implicit (referenced)
+    C13: global implicit (referenced)
+  class F
+    __ne__: local (assigned)
+    function __ne__
+      KeyError: global implicit (referenced)
+      o: local (parameter)
+      self: local (parameter)
+  class A14
+    F: global implicit (referenced)
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      o: local (parameter)
+      self: local (parameter)
+  class B14
+    F: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    A14: global implicit (referenced)
+    B14: global implicit (referenced)
+  class S1
+    __rmod__: local (assigned)
+  class S2
+    __rmod__: local (assigned)
+    function __rmod__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    S1: global implicit (referenced)
+    S2: global implicit (referenced)
+  class A10
+    __add__: local (assigned)
+    __divmod__: local (assigned)
+    __iadd__: local (assigned)
+    __matmul__: local (assigned)
+    __pow__: local (assigned)
+    __radd__: local (assigned)
+    __rdivmod__: local (assigned)
+    __rmatmul__: local (assigned)
+    __rpow__: local (assigned)
+    function __iadd__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      self: local (parameter)
+    function __add__
+      o: local (parameter)
+      self: local (parameter)
+    function __divmod__
+      o: local (parameter)
+      self: local (parameter)
+    function __pow__
+      o: local (parameter)
+      self: local (parameter)
+    function __matmul__
+      o: local (parameter)
+      self: local (parameter)
+  class B10
+    __radd__: local (assigned)
+    __rdivmod__: local (assigned)
+    __rmatmul__: local (assigned)
+    __rpow__: local (assigned)
+  function iadd
+    A10: global implicit (referenced)
+    B10: global implicit (referenced)
+    a: local (assigned, referenced)
+  function lambda
+    A10: global implicit (referenced)
+    B10: global implicit (referenced)
+    divmod: global implicit (referenced)
+  function lambda
+    A10: global implicit (referenced)
+    B10: global implicit (referenced)
+  function lambda
+    A10: global implicit (referenced)
+    B10: global implicit (referenced)
+  class C11
+  class D11
+    E: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    C11: global implicit (referenced)
+    D11: global implicit (referenced)
+  class A12
+    __add__: local (assigned)
+    function __add__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B12
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    int: global implicit (referenced)
+  function lambda
+    A12: global implicit (referenced)
+    B12: global implicit (referenced)
+  class H
+    r: local (assigned)
+    function r
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class A15
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    m: global implicit (referenced)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B15
+    __radd__: local (assigned)
+    m: global implicit (referenced)
+  function lambda
+    A15: global implicit (referenced)
+    B15: global implicit (referenced)
+  class A16
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    h: global implicit (referenced)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B16
+    __radd__: local (assigned)
+    h: global implicit (referenced)
+  function lambda
+    A16: global implicit (referenced)
+    B16: global implicit (referenced)
+  class A17
+    __add__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B17
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    A17: global implicit (referenced)
+    B17: global implicit (referenced)
+  class A18
+    __or__: local (assigned)
+    function __or__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B18
+  function lambda
+    A18: global implicit (referenced)
+    B18: global implicit (referenced)
+  class G
+    __get__: local (assigned)
+    function __get__
+      obj: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+      typ: local (parameter, referenced)
+      function lambda
+        o: local (parameter)
+  class L19
+  class R19
+    G: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    L19: global implicit (referenced)
+    R19: global implicit (referenced)
+  class L20
+    x: local (assigned)
+  class R20
+    __add__: local (assigned)
+    function __add__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    L20: global implicit (referenced)
+    R20: global implicit (referenced)
+  class E21
+    __call__: local (assigned)
+    __eq__: local (assigned)
+    __init__: local (assigned)
+    function __init__
+      n: local (parameter, referenced)
+      self: local (parameter, referenced)
+    function __call__
+      a: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+    function __eq__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+  class A21
+    E21: global implicit (referenced)
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B21
+    E21: global implicit (referenced)
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+  function lambda
+    A21: global implicit (referenced)
+    B21: global implicit (referenced)
+  class A22
+    __add__: local (assigned)
+    int: global implicit (referenced)
+  class B22
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    A22: global implicit (referenced)
+    B22: global implicit (referenced)
+  class C22
+    __mul__: local (assigned)
+    list: global implicit (referenced)
+  class D22
+    __rmul__: local (assigned)
+    function __rmul__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    C22: global implicit (referenced)
+    D22: global implicit (referenced)
+  class C23
+    __radd__: local (assigned)
+    int: global implicit (referenced)
+  class D23
+    E: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    C23: global implicit (referenced)
+    D23: global implicit (referenced)
+  class M24
+    __add__: local (assigned)
+    function __add__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+      type: global implicit (referenced)
+  class B24
+  function lambda
+    B24: global implicit (referenced)
+    M24: global implicit (referenced)
+  class C24
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    B24: global implicit (referenced)
+    C24: global implicit (referenced)
+  function f24
+    o: local (parameter)
+    self: local (parameter)
+  class L24
+  class R24
+  function lambda
+    L24: global implicit (referenced)
+    R24: global implicit (referenced)
+  class S24
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    L24: global implicit (referenced)
+    S24: global implicit (referenced)
+  class P24
+  class Q24
+    __rmul__: local (assigned)
+    function __rmul__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    P24: global implicit (referenced)
+    Q24: global implicit (referenced)
+  class SM24
+    __radd__: local (assigned)
+    staticmethod: global implicit (referenced)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+  function lambda
+    L24: global implicit (referenced)
+    SM24: global implicit (referenced)
+  class CM24
+    __radd__: local (assigned)
+    classmethod: global implicit (referenced)
+    function __radd__
+      cls: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)
+  function lambda
+    CM24: global implicit (referenced)
+    L24: global implicit (referenced)
+  class PR24
+    __radd__: local (assigned)
+    property: global implicit (referenced)
+    function __radd__
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        o: local (parameter)
+  function lambda
+    L24: global implicit (referenced)
+    PR24: global implicit (referenced)
+  class Meta24
+  class LM24
+  class RM24
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    LM24: global implicit (referenced)
+    RM24: global implicit (referenced)
+  class LEN24
+    __radd__: local (assigned)
+    len: global implicit (referenced)
+  function lambda
+    L24: global implicit (referenced)
+    LEN24: global implicit (referenced)
+  class SLEN24
+    __radd__: local (assigned)
+    len: global implicit (referenced)
+    staticmethod: global implicit (referenced)
+  function lambda
+    L24: global implicit (referenced)
+    SLEN24: global implicit (referenced)
+  class GA24
+    __getattr__: local (assigned)
+    function __getattr__
+      AttributeError: global implicit (referenced)
+      cls: local (parameter)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+  class LGA24
+  class RGA24
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    LGA24: global implicit (referenced)
+    RGA24: global implicit (referenced)
+  class LGM24
+  class RGM24
+    __rmul__: local (assigned)
+    function __rmul__
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  function lambda
+    LGM24: global implicit (referenced)
+    RGM24: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, A1, A1.__add__, A10, A10.__add__, A10.__divmod__, A10.__iadd__, A10.__matmul__, A10.__pow__, A12, A12.__add__, A13, A13.__add__, A14, A14.__add__, A15, A15.__add__, A16, A16.__add__, A17, A17.__add__, A18, A18.__or__, A2, A2.__add__, A21, A21.__add__, A22, A3, A3.__add__, A4, A4.__add__, A5, A5.__add__, A6, A6.__add__, A6.__radd__, A7, A7.__add__, A8, A8.__add__, A9, A9.__add__, A9.__radd__, B1, B10, B12, B13, B14, B15, B16, B17, B17.__radd__, B18, B2, B21, B22, B22.__radd__, B24, B3, B4, B5, B6, B6.__radd__, B7, B8, B9, B9.__radd__, C11, C13, C22, C23, C24, C24.__radd__, CM24, CM24.__radd__, D11, D22, D22.__rmul__, D23, E, E.__call__, E.__ne__, E21, E21.__call__, E21.__eq__, E21.__init__, F, F.__ne__, G, G, G.__get__, G.__get__, G.__get__.<locals>.<lambda>, G.__get__.<locals>.f, GA24, GA24.__getattr__, H, H.r, L19, L20, L24, LEN24, LGA24, LGM24, LM24, M13, M13.__radd__, M24, M24.__add__, M6, M6.__radd__, M8, M8.__getattr__, Meta24, P24, PR24, PR24.__radd__, PR24.__radd__.<locals>.<lambda>, Q24, Q24.__rmul__, R19, R20, R20.__add__, R24, RGA24, RGA24.__radd__, RGM24, RGM24.__rmul__, RM24, RM24.__radd__, S1, S2, S2.__rmod__, S24, S24.__radd__, SLEN24, SM24, SM24.__radd__, T, T.__bool__, f24, iadd, r, rc, show

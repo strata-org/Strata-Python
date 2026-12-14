@@ -1,0 +1,23 @@
+module top
+  L: local (assigned, referenced)
+  M: local (assigned, referenced)
+  R: local (assigned, referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  radd: local (assigned, referenced)
+  type: global implicit (referenced)
+  function radd
+    o: local (parameter)
+    print: global implicit (referenced)
+    self: local (parameter)
+  class M
+    __getattr__: local (assigned)
+    function __getattr__
+      AttributeError: global implicit (referenced)
+      cls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+      radd: global implicit (referenced)
+  class L
+  class R
+qualnames: L, M, M.__getattr__, R, radd

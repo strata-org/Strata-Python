@@ -1,0 +1,10 @@
+--- stdout 61
+TypeError 'Mixin' object cannot be interpreted as an integer
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+Mixin = <class 'Mixin'>
+__doc__ = None
+__name__ = '__main__'

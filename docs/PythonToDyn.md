@@ -4351,6 +4351,15 @@ names this section, until it is fixed.
   int's `__floor__`, `__ceil__`, `__trunc__` and `conjugate` are one C function, so
   `(5).__floor__ == (5).__ceil__` is `True` in CPython and `False` in the model
   (`s658_int_method_alias_known`).
+- After `__add__` or `__radd__` is on the MRO of a subclass `L` of a built-in sequence and is then
+  deleted, CPython's number slot of `L` for `+` stays the one that calls the class's dunders, and
+  the same holds for `__mul__`, `__rmul__` and `*`. The model reads the classes' namespaces, which
+  no longer show the deleted name, and treats `L` as the plain sequence. So `L() + b`, where `b`'s
+  class has `__radd__` and is not a subclass of `L`, calls the sequence's `__add__` first in
+  CPython, which raises `TypeError`, but the model calls `b`'s `__radd__`. And in `L() * r`, where
+  `r`'s class is a subclass of `L` whose `__rmul__` returns `NotImplemented`, CPython then calls the
+  sequence's `__mul__` with `r`, but the model falls back to the sequence's repetition, so the two
+  raise different `TypeError`s (`s657_list_slot_history_known`).
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

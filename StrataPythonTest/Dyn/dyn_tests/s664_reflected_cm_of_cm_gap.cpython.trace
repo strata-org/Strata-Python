@@ -1,0 +1,13 @@
+--- stdout 9
+cmf R
+CM
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+cmf = <function object>
+f = <function object>

@@ -1,0 +1,12 @@
+module top
+  S: local (assigned, referenced)
+  T: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  class S
+    __rmod__: local (assigned)
+  class T
+    __rmod__: local (assigned)
+qualnames: S, T

@@ -1,0 +1,22 @@
+module
+  f: local (assigned, referenced)
+  GA: local (assigned, referenced)
+  type: global implicit (referenced)
+  L: local (assigned, referenced)
+  list: global implicit (referenced)
+  R: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    params: self, o
+    self: local (parameter)
+    o: local (parameter)
+  class GA
+    __getattr__: local (assigned)
+    function GA.__getattr__
+      params: cls, name
+      cls: local (parameter)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+      AttributeError: global implicit (referenced)
+  class L
+  class R

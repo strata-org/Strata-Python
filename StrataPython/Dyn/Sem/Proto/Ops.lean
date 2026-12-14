@@ -505,25 +505,194 @@ def trySlot [PyCalls m V] (self other : V) (name : String) (swallow : Bool := fa
   let r ← callSlotN dispatchDepth name f t g (PyPure.imm (m := m) (.tuple #[other])) (← PyPure.allocDict)
   if ← isNotImpl r then pure none else pure (some r)
 
-/-- Whether `tb` is a proper subclass of `ta` whose reflected dunder `rev` is its own: CPython's
-`method_is_overloaded`. -/
-def overridesReflected [PyReads m V] (ta tb : V) (rev : String) : m Bool := do
+/-- What CPython's number slot that a pair of dunders fills (`nb_add` for `__add__` and
+`__radd__`) holds for a class: `generic`, the slot function that calls the class's dunders
+(`slot_nb_add`); `builtin b`, the C function of the built-in type `b`; `empty`; or
+`genericOrEmpty`, one of the two, which CPython chose from the class's history. -/
+inductive NumSlot where
+  | generic
+  | builtin (b : Builtin)
+  | empty
+  | genericOrEmpty
+
+/-- Whether the built-in type `b` is a sequence whose `__add__`, `__mul__` and `__rmul__` wrap its
+sequence slots (`sq_concat`, `sq_repeat`), not a number slot: its own table has `__add__` and no
+`__radd__`, which `add_operators` gives a number slot together. -/
+def isSeqType (b : Builtin) : Bool :=
+  b.ownNames.any (·.1 == "__add__") && !b.ownNames.any (·.1 == "__radd__")
+
+/-- Whether `f` is a slot wrapper of a built-in sequence's `+` or `*` (`isSeqType`): `list.__add__`,
+`tuple.__mul__`, `str.__rmul__`. -/
+def isSeqWrapper [PyPure m V] (f : V) : m Bool := do
+  match ← PyPure.immView f with
+  | some (.descr b n .slotWrapper) =>
+    return isSeqType b && ["__add__", "__mul__", "__rmul__"].contains n
+  | _ => return false
+
+/-- **CPython's number slot of the class `t`** that the dunders `fwd` and `rev` fill, as
+`update_one_slot` sets it from what `t`'s lookups of the two names find:
+
+* an entry that is not a slot wrapper of that same name (a function, any other object) makes it
+  `generic`;
+* a number slot's wrapper under its own name gives `builtin b` when its type `b` is on `t`'s MRO
+  and the other name finds neither a wrapper of another type nor a sequence's wrapper
+  (`isSeqWrapper`); otherwise `generic`;
+* on a class with a built-in sequence on its MRO, a wrapper of `__add__`, `__mul__` or `__rmul__`
+  makes the slot generic only if it was set before (`resolve_slotdups`), so when no other entry
+  decides, the slot is `empty` when no user class on the MRO holds either name or lost one by a
+  deletion (`numSlotEmptySince`), and `genericOrEmpty` otherwise;
+* without an entry for either name, the slot is `empty`. -/
+def numSlotOf [PyReads m V] (t : V) (fwd rev : String) : m NumSlot := do
+  let some mro ← mroOf t | PyPure.gap "a class without an MRO"
+  let mut seqOnMro := false
+  for c in mro do
+    if let some (.builtin b) ← PyPure.immView c then
+      if isSeqType b then seqOnMro := true
+  let mut generic := false
+  let mut useGeneric := false
+  let mut history := false
+  let mut specific : Option Builtin := none
+  for n in [fwd, rev] do
+    let some f ← lookupType t n | continue
+    match ← PyPure.immView f with
+    | some (.descr b n' .slotWrapper) =>
+      if n' != n then
+        generic := true
+        useGeneric := true
+      else
+        -- `resolve_slotdups`: `__add__`, `__mul__` and `__rmul__` also fill a sequence slot, which
+        -- a class has only from a built-in sequence on its MRO.
+        if ["__add__", "__mul__", "__rmul__"].contains n && seqOnMro then history := true
+        else generic := true
+        if !(← isSeqWrapper f) && (specific.isNone || specific == some b) &&
+            (← inMro (PyPure.imm (m := m) (.builtin b)) mro) then
+          specific := some b
+        else useGeneric := true
+    | _ =>
+      generic := true
+      useGeneric := true
+  if let some b := specific then
+    if !useGeneric then return .builtin b
+  if generic then return .generic
+  if !history then return .empty
+  if ← numSlotEmptySince mro fwd rev then return .empty
+  return .genericOrEmpty
+where
+  /-- Whether every class of `mro` kept its number slot for `fwd` and `rev` empty since it was
+  made: a class with a namespace that has neither name, and from which neither was deleted
+  (`ClassData.numDundersDeleted`); or a built-in type whose lookups of the two names find nothing
+  or a sequence's wrapper. -/
+  numSlotEmptySince (mro : Array V) (fwd rev : String) : m Bool := do
+    for c in mro do
+      match ← classData? c with
+      | some cd =>
+        if cd.numDundersDeleted.contains fwd || cd.numDundersDeleted.contains rev then return false
+        if (← dictFindStr cd.ns fwd).isSome || (← dictFindStr cd.ns rev).isSome then return false
+      | none =>
+        for n in [fwd, rev] do
+          if let some f ← lookupType c n then
+            if !(← isSeqWrapper f) then return false
+    return true
+
+/-- **Whether `a op b` tries `b`'s reflected dunder `rev` first**, as `binary_op1` decides it from
+the number slots of `a`'s type `ta` and `b`'s type `tb` for the dunders `fwd` and `rev`
+(`numSlotOf`), when `tb` is a proper subclass of `ta`: when both slots are generic, CPython's
+`method_is_overloaded` (`methodOverloadedHook`); when `ta`'s slot is generic and `tb`'s is a
+built-in's, always; when `ta`'s slot is a built-in's or empty, when `tb`'s `rev` is another entry
+than `ta`'s, or a gap when `tb` has `rev` and its slot may be generic or empty. When a slot is
+`genericOrEmpty`, the answer is the one that both of its states give, where the reads of
+`method_is_overloaded` run no user code (`quietMeta`, `noGetattr`), and a gap otherwise. -/
+def overridesReflected [PyCalls m V] (ta tb : V) (fwd rev : String) : m Bool := do
+  if (← PyPure.identical ta tb) == .yes then return false
   let some mro ← mroOf tb | return false
   if !(← inMro ta mro) then return false
-  match ← lookupType tb rev, ← lookupType ta rev with
-  | some x, some y => return (← PyPure.identical x y) != .yes
-  | some _, none => return true
-  | _, _ => return false
+  let sa ← numSlotOf ta fwd rev
+  if sa matches .builtin _ | .empty then
+    let x ← lookupType tb rev
+    -- `tb`'s slot runs first, and calls `x`, only when it is set, which its history may decide.
+    if x.isSome && (← numSlotOf tb fwd rev) matches .genericOrEmpty then
+      return ← historyGap tb
+    -- `binary_op1` calls `tb`'s slot first when it differs from `ta`'s C slot or empty one.
+    match x, ← lookupType ta rev with
+    | some x, some y => return (← PyPure.identical x y) != .yes
+    | some _, none => return true
+    | _, _ => return false
+  match sa, ← numSlotOf tb fwd rev with
+  | .generic, .generic =>
+    let hook := PyPure.imm (m := m) (.bound tb .type methodOverloadedHook .method)
+    let r ← PyCalls.callBuiltin hook (PyPure.imm (m := m) (.tuple #[ta, strKey (m := m) rev]))
+      (← PyPure.allocDict)
+    match ← PyPure.immView r with
+    | some (.bool x) => return x
+    | _ => PyPure.modelInvariant "method_is_overloaded gives a bool"
+  -- `binary_op1` calls `tb`'s C slot first, since it differs from `ta`'s generic one.
+  | .generic, .builtin _ => return true
+  -- `ta`'s slot is generic through an entry that `tb`'s lookups find too.
+  | .generic, .empty => PyPure.modelInvariant "a subclass of a class whose number slot is generic has one"
+  -- An empty slot of `tb` is never called first.
+  | _, .empty => return false
+  | sa, sb =>
+    if !(sb matches .builtin _) && (← quietMeta ta) && (← quietMeta tb) then
+      match ← lookupType tb rev, ← lookupType ta rev with
+      -- `tb` has no `rev` to call first, and `method_is_overloaded` finds none.
+      | none, _ => if ← noGetattr tb then return false
+      -- `binary_op1` calls `tb`'s generic slot first when `ta`'s is empty, and
+      -- `method_is_overloaded` finds `rev` on `tb` and, on `ta`, none or a slot wrapper, which the
+      -- value read on `tb` differs from by identity.
+      | some x, y =>
+        let yQuiet ← match y with
+          | none => noGetattr ta
+          | some y => isSlotWrapper y
+        if sa matches .genericOrEmpty && sb matches .generic && yQuiet && (← quietEntry x) then
+          return true
+    historyGap (if sa matches .genericOrEmpty then ta else tb)
+where
+  /-- The gap for a number slot of the class `t` that depends on `t`'s history. -/
+  historyGap (t : V) : m Bool := do
+    let some cd ← classData? t | PyPure.modelInvariant "a built-in type's number slot follows its table"
+    PyPure.gap s!"a number slot of the class {cd.name} that CPython sets from the class's history is not modelled yet"
+  /-- Whether the metaclass of `c` reads the attribute `rev` of `c` with `type`'s
+  `__getattribute__`, and has no attribute `rev` of its own, so that the read runs no user code
+  up to the lookup on `c`'s MRO. An entry found there may still run user code when it is read
+  (`quietEntry`), and a lookup that finds none calls the metaclass's `__getattr__` (`noGetattr`). -/
+  quietMeta (c : V) : m Bool := do
+    let mt ← PyReads.classOf c
+    let some ga ← lookupType mt "__getattribute__" | return false
+    return (← PyPure.immView ga) matches some (.descr .type "__getattribute__" _) &&
+      (← lookupType mt rev).isNone
+  /-- Whether the metaclass of `c` has no `__getattr__`, which a read of `rev` on `c` that finds no
+  entry would call. -/
+  noGetattr (c : V) : m Bool := do
+    return (← lookupType (← PyReads.classOf c) "__getattr__").isNone
+  /-- Whether `y` is a slot wrapper, which reads as itself. -/
+  isSlotWrapper (y : V) : m Bool := do
+    return (← PyPure.immView y) matches some (.descr _ _ .slotWrapper)
+  /-- Whether reading the class attribute `x` runs no user code and gives a value that a slot
+  wrapper differs from by identity: a Python or built-in function, which reads as itself; a
+  `property`, which reads as itself; or a `staticmethod` or `classmethod` of a Python or built-in
+  function, which reads as that function or as a method bound to the class. -/
+  quietEntry (x : V) : m Bool := do
+    let isFunction (f : V) : m Bool := do
+      return (← PyPure.immView (← PyReads.classOf f)) matches
+        some (.builtin .function) | some (.builtin .builtin_function_or_method)
+    match ← PyPure.immView (← PyReads.classOf x) with
+    | some (.builtin .function) | some (.builtin .builtin_function_or_method)
+    | some (.builtin .property) => return true
+    | some (.builtin .«staticmethod») | some (.builtin .«classmethod») =>
+      match ← PyReads.objView x with
+      | some (.staticmethod (some f)) | some (.classmethod (some f)) => isFunction f
+      | _ => return false
+    | _ => return false
 
 /-- CPython's `binary_op1` when an operand is a user object or a dict view: the forward dunder of
-`a`'s type and the reflected one of `b`'s, the reflected first when `b`'s type is a proper
-subclass of `a`'s that overrides it; `none` when both give `NotImplemented`. -/
+`a`'s type and the reflected one of `b`'s, the reflected first when CPython's slots try it first
+(`overridesReflected`); `none` when both give `NotImplemented`. -/
 def binaryDunder [PyCalls m V] (fwd rev : String) (a b : V) : m (Option V) := do
   let ta ← PyReads.classOf a
   let tb ← PyReads.classOf b
   let sameType := (← PyPure.identical ta tb) == .yes
   let revFirst ← if sameType || !(← isUserObject b) then pure false
-    else overridesReflected ta tb rev
+    else overridesReflected ta tb fwd rev
   if revFirst then
     if let some r ← trySlot b a rev then return some r
     trySlot a b fwd
@@ -582,8 +751,8 @@ def binaryTail [PyCalls m V] (sym : String) (op : Arith.BinOp) (a b : V) : m V :
   raiseBuiltin "TypeError" msg
 
 /-- `a % b` when `a`'s `__mod__` is `str`'s or `bytes`'s own, in `binary_op1`'s order: the
-`__rmod__` of `b` first when `b`'s type is a proper subclass of `a`'s that overrides it; then `a`'s
-slot, which formats whatever `b` is (`unicode_mod`, `bytes_mod`).  `none` for any other `a % b`. -/
+`__rmod__` of `b` first when CPython's slots try it first (`overridesReflected`); then `a`'s slot,
+which formats whatever `b` is (`unicode_mod`, `bytes_mod`).  `none` for any other `a % b`. -/
 def printfFirst? [PyCalls m V] (op : Arith.BinOp) (a b : V) : m (Option V) := do
   if op != .mod then return none
   let ta ← PyReads.classOf a
@@ -591,7 +760,7 @@ def printfFirst? [PyCalls m V] (op : Arith.BinOp) (a b : V) : m (Option V) := do
   let some (.descr t "__mod__" _) ← PyPure.immView f | return none
   if t != .str && t != .bytes then return none
   if ← isUserObject b then
-    if ← overridesReflected ta (← PyReads.classOf b) "__rmod__" then
+    if ← overridesReflected ta (← PyReads.classOf b) "__mod__" "__rmod__" then
       if let some r ← trySlot b a "__rmod__" then return some r
   return some (← callFound "__mod__" f a ta #[b] (← PyPure.allocDict))
 

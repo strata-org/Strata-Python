@@ -809,10 +809,24 @@ s61_object_setattr_type | agree
 s62_setattr_other_descr | gap | a slot wrapper bound to an object of another type is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
 s64_contains_none | agree
+s650_reflected_dunder_lookup | agree
 s651_bound_method_eq | agree
+s652_reflected_nan_gap | gap | the reflected-dunder check on two values that may be one object unequal to itself (a NaN) is not modelled yet
+s653_reflected_str_mod_gap | gap | a % format that is an instance of a subclass of str is not modelled yet
+s654_reflected_same_class_gap | gap | a % format that is an instance of a subclass of str is not modelled yet
+s655_reflected_seq_history_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s656_reflected_seq_base_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s657_list_slot_history_known | known | §13.5: after __add__ or __radd__ (for +), or __mul__ or __rmul__ (for *), is on the MRO of a subclass of a built-in sequence and is then deleted, CPython's number slot stays generic and calls the sequence's dunder; the model reads the class dicts and treats the class as the plain sequence
 s658_int_method_alias_known | known | §13.5: int's __floor__, __ceil__, __trunc__ and conjugate are one C function in CPython, so two of them bound to one object are equal; the model compares built-in methods by name
 s659_bound_method_self_gap | gap | == of two bound methods whose selves may be one object is not modelled yet
 s65_meta_class_getitem | agree
+s662_reflected_meta_getattr_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s663_reflected_callable_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s664_reflected_cm_of_cm_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s665_reflected_meta_dunder_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s666_reflected_callable_mul_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
+s667_reflected_seq_wrapper_gap | gap | a number slot of the class U that CPython sets from the class's history is not modelled yet
+s668_reflected_right_history_gap | gap | a number slot of the class R that CPython sets from the class's history is not modelled yet
 s66_type_two_args | agree
 s67_property_setter | agree
 s68_mro_override | gap | a metaclass with its own mro() is not modelled yet

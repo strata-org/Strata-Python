@@ -1,0 +1,24 @@
+module
+  radd: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  L: local (assigned, referenced)
+  list: global implicit (referenced)
+  R: local (assigned, referenced)
+  print: global implicit (referenced)
+  function radd
+    params: self, o
+    self: local (parameter)
+    o: local (parameter)
+    print: global implicit (referenced)
+  class M
+    __getattr__: local (assigned)
+    function M.__getattr__
+      params: cls, name
+      cls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+      radd: global implicit (referenced)
+      AttributeError: global implicit (referenced)
+  class L
+  class R

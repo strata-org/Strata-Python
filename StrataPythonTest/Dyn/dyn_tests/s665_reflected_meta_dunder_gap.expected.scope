@@ -1,0 +1,27 @@
+module
+  f: local (assigned, referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  L: local (assigned, referenced)
+  list: global implicit (referenced)
+  R: local (assigned, referenced)
+  print: global implicit (referenced)
+  function f
+    params: self, o
+    self: local (parameter)
+    o: local (parameter)
+  class M
+    __radd__: local (assigned)
+    function M.__radd__
+      params: cls, o
+      cls: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)
+  class L
+  class R
+    __radd__: local (assigned)
+    function R.__radd__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)

@@ -64,16 +64,19 @@ def run : String → IO Unit := runMain showObj
 -- The check sees the bodies: `function.__annotations__` has one.
 #guard (Assembly.impls.method .function (getsetHook "__annotations__")).isSome
 
-/-- A part that fills only the hooks `typeGetItemHook` and `unionArgsHook`. -/
+/-- A part that fills only the hooks `typeGetItemHook`, `unionArgsHook` and
+`methodOverloadedHook`. -/
 def hookPart : Impls :=
   { method := fun t n =>
-      if (t == .type && n == typeGetItemHook) || (t == .object && n == unionArgsHook) then
+      if (t == .type && n == typeGetItemHook) || (t == .object && n == unionArgsHook) ||
+          (t == .type && n == methodOverloadedHook) then
         opsImpls.function .len
       else none }
 
 -- The check finds two parts that fill the same hook.
 #guard Impls.overlaps [hookPart, hookPart] ==
-  ["type.<subscripting the class type>", "object.<union args>"]
+  ["type.<subscripting the class type>", "object.<union args>", "type.<method_is_overloaded>"]
+
 #guard Impls.overlaps [hookPart, opsImpls] == []
 
 /-- A part that fills only the getset hook of `dict_keys`' `mapping`. -/
@@ -83,6 +86,11 @@ def getsetPart : Impls :=
 
 -- The check finds two parts that fill the same getset hook.
 #guard Impls.overlaps [getsetPart, getsetPart] == ["dict_keys.<getset mapping>"]
+
+-- The built-in types whose `__add__`, `__mul__` and `__rmul__` wrap sequence slots, which
+-- `numSlotOf` tells from number slots.
+#guard (Builtin.allConstants.filter Proto.isSeqType).map (·.info.name) ==
+  #["bytearray", "bytes", "list", "str", "tuple"]
 
 /-- CPython 3.12's C recursion limit, as lists nested 9,995 deep compare and 9,996 deep raise
 `RecursionError` (measured on 3.12.15). -/

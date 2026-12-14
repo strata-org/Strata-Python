@@ -1,0 +1,10 @@
+--- stdout 3
+ab
+
+--- outcome
+ok
+--- globals
+S = <class 'S'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'

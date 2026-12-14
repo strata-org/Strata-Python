@@ -1,0 +1,11 @@
+--- stdout 57
+TypeError 'T' object cannot be interpreted as an integer
+
+--- outcome
+ok
+--- globals
+P = <class 'P'>
+T = <class 'T'>
+U = <class 'U'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,13 @@
+--- stdout 15
+C.__call__ L
+C
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+L = <class 'L'>
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>

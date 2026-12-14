@@ -1,0 +1,27 @@
+--- stdout 332
+B.__rmul__
+list, __rmul__ set and deleted, *: B*
+B.__radd__
+tuple, __radd__ set and deleted, +: B+
+B.__radd__
+str, __add__ in the body and deleted, +: B+
+B.__radd__
+list, __radd__ deleted from a base, +: B+
+R.__rmul__
+list, __mul__ set and deleted, subclass on the right, *: TypeError can't multiply sequence by non-int of type 'R'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+L = <class 'L'>
+M = <class 'M'>
+N = <class 'N'>
+R = <class 'R'>
+S = <class 'S'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+run = <function object>

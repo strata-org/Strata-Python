@@ -451,6 +451,9 @@ def typeSetAttr [PyWrites m V] (cls : V) (name : String) (val : Option V) : m Un
       -- `type_set_annotations` names only the attribute.
       if name == "__annotations__" then raiseAttrPlain name
       raiseAttrPlain s!"type object '{← classTpName cls}' has no attribute '{name}'"
+    -- `numSlotOf` can't tell the number slot of `+` and `*` from the namespace after this.
+    if ["__add__", "__radd__", "__mul__", "__rmul__"].contains name then
+      PyWrites.classNoteNumDelete cls name
 
 /-- **`setattr(v, name, x)`** (`val = some x`) or **`delattr(v, name)`** (`none`), CPython's
 `PyObject_SetAttr`: a user `__setattr__` or `__delattr__`, else by the kind of `v`. -/

@@ -1757,7 +1757,8 @@ def newPayload (id : ObjId) : NewObj Value → Option PayloadData
           mro := #[.obj id] ++ c.mroTail, ns := n, solidBase := c.solidBase,
           instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
           gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
-          tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType }
+          tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
+          numDundersDeleted := c.numDundersDeleted }
     | _ => none
   | .native f => some <| .native
       { key := f.key, kind := f.kind, captured := f.captured, name := f.name,
@@ -1786,7 +1787,8 @@ def classDataOf (c : ClassObj) : ClassData Value :=
     mroTail := c.mro.extract 1 c.mro.size, ns := .obj c.ns, solidBase := c.solidBase,
     instanceDict := c.instanceDict, slots := c.slots, immutable := c.immutable,
     gapped := c.gapped, writesGap := c.writesGap, instanceWritesGap := c.instanceWritesGap,
-    tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType }
+    tpName := c.tpName, hasDel := c.hasDel, asBase := c.asBase, cType := c.cType,
+    numDundersDeleted := c.numDundersDeleted }
 
 /-- What the payload `p` is, other than a container. -/
 def viewOf : PayloadData → ObjView Value
@@ -1913,6 +1915,17 @@ def classSetName (c : Value) (name qualname : String) : PyM σ .writes true Unit
   match c with
   | .obj id => modifyPayload id (fun
     | .cls k => .cls { k with name, qualname }
+    | p => p) (by keeps_closures)
+  | _ => PyM.failure "a class that is not an object"
+
+/-- Record that the dunder `name`, one of `__add__`, `__radd__`, `__mul__` and `__rmul__`, was
+deleted from the namespace of the class `c`. -/
+def classNoteNumDelete (c : Value) (name : String) : PyM σ .writes true Unit :=
+  match c with
+  | .obj id => modifyPayload id (fun
+    | .cls k => .cls { k with
+        numDundersDeleted := if k.numDundersDeleted.contains name then k.numDundersDeleted
+          else name :: k.numDundersDeleted }
     | p => p) (by keeps_closures)
   | _ => PyM.failure "a class that is not an object"
 
@@ -2451,6 +2464,7 @@ calls it knows (`PyCalls.typePlan?`), which meets its law by `hplan`. -/
   slotSet o i v := (Prim.slotPut o i v).relax
   slotDel o i := (Prim.slotPut o i (.undef "")).relax
   classSetName c n q := (Prim.classSetName c n q).relax
+  classNoteNumDelete c name := (Prim.classNoteNumDelete c name).relax
   funcSetName f n := (Prim.funcSetName f n).relax
   stateSet v st := (Prim.stateSet v st).relax
   excSet e p := (Prim.excSet e p).relax

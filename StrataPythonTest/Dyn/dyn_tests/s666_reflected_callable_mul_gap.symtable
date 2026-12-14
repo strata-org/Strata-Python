@@ -1,0 +1,27 @@
+module top
+  C: local (assigned)
+  L: local (assigned, referenced)
+  R: local (assigned, referenced)
+  f: local (assigned, referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  function f
+    o: local (parameter)
+    self: local (parameter)
+  class L
+  class C
+    __call__: local (assigned)
+    __ne__: local (assigned)
+    function __call__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+      type: global implicit (referenced)
+    function __ne__
+      other: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class R
+    C: global implicit (referenced)
+    __rmul__: local (assigned)
+qualnames: C, C.__call__, C.__ne__, L, R, f

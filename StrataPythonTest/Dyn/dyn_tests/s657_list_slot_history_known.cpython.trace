@@ -1,0 +1,23 @@
+--- stdout 495
+list, __rmul__ set and deleted, *: TypeError 'B' object cannot be interpreted as an integer
+tuple, __radd__ set and deleted, +: TypeError can only concatenate tuple (not "B") to tuple
+str, __add__ in the body and deleted, +: TypeError can only concatenate str (not "B") to str
+list, __radd__ deleted from a base, +: TypeError can only concatenate list (not "B") to list
+R.__rmul__
+list, __mul__ set and deleted, subclass on the right, *: TypeError 'R' object cannot be interpreted as an integer
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+L = <class 'L'>
+M = <class 'M'>
+N = <class 'N'>
+R = <class 'R'>
+S = <class 'S'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+run = <function object>
