@@ -1,0 +1,14 @@
+--- stdout 0
+
+--- outcome
+ok
+--- globals
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+e = ''
+eb = b''
+n = 9223372036854775808
+r = ['repeated string is too long', 'repeated string is too long', 'repeated string is too long', 'repeated string is too long', 'repeated string is too long', 'repeated string is too long', 'repeated bytes are too long', "cannot fit 'int' into an index-sized integer", "cannot fit 'int' into an index-sized integer"]
+s = ''
+u = 'abc'

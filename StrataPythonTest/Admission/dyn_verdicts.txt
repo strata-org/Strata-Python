@@ -468,6 +468,9 @@ p50_free_nested_comp | admit
 p51_comp_clauses | reject | comprehension-shape, dynamic-code, unmodelled-dunder, walrus
 p53_classdict_read | reject | class-body, dynamic-code, global-nonlocal, nested-class, rigid-shapes, unmodelled-dunder
 p54_classdict_ordinary | reject | annotations, class-body, global-nonlocal, lambda-parameters, nested-class, unmodelled-dunder
+repeat_overflow | reject | unmodelled-dunder, value-constant
+repeat_overflow_gap | admit
+repeat_overflow_gap_bytes | reject | value-constant
 rr01_handler_param | admit
 rr02_merges | admit
 rr03_frame_lambda | reject | dynamic-code

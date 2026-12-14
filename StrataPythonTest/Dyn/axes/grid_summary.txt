@@ -6,7 +6,7 @@ direct | direct | 429 agree | 126 gap | 0 known
 failing | A4 | 237 agree | 13 gap | 0 known
 fast-paths | fast | 21 agree | 1 gap | 0 known
 iteration | A6 | 16 agree | 0 gap | 0 known
-limits | A5 | 13 agree | 7 gap | 0 known
+limits | A5 | 14 agree | 6 gap | 0 known
 lookup | A3 | 344 agree | 45 gap | 0 known
 metadata | A7 | 42 agree | 22 gap | 0 known
 methods | A1 | 375 agree | 4 gap | 0 known
@@ -24,7 +24,7 @@ typing | A5 | 3 agree | 0 gap | 0 known
 typing | natives | 21 agree | 7 gap | 0 known
 typing | options | 3 agree | 0 gap | 0 known
 typing | plain | 38 agree | 1 gap | 0 known
-total | 5094 cases | 4651 agree | 443 gap | 0 known
+total | 5094 cases | 4652 agree | 442 gap | 0 known
 covered only by the catalog's entries | 86 names
   dict.__class_getitem__ | declared by call_class_getitem
   frozenset.__class_getitem__ | declared by call_class_getitem

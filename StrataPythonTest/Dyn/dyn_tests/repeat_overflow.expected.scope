@@ -1,0 +1,13 @@
+module
+  n: local (assigned, referenced)
+  s: local (assigned)
+  e: local (assigned)
+  eb: local (assigned)
+  r: local (assigned, referenced)
+  t: local (assigned)
+  OverflowError: global implicit (referenced)
+  ex: local (assigned, referenced)
+  str: global implicit (referenced)
+  S: local (assigned, referenced)
+  u: local (assigned)
+  class S

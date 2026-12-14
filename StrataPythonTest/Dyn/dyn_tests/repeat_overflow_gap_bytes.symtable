@@ -1,0 +1,3 @@
+module top
+  b: local (assigned)
+qualnames: 

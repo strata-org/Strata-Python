@@ -1,0 +1,31 @@
+module repeat_overflow_gap {
+  func @|repeat_overflow_gap.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("repeat_overflow_gap")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("repeat_overflow_gap", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("repeat_overflow_gap", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.1 : py.Value = py.strLit("abcdefg")
+      %int.0 : py.Value = py.intLit(2)
+      %int.1 : py.Value = py.intLit(63)
+      %pow.0 : py.Value = py.pow(%int.0, %int.1) ^propagate.0()
+      %int.2 : py.Value = py.intLit(1)
+      %sub.0 : py.Value = py.sub(%pow.0, %int.2) ^propagate.0()
+      %int.3 : py.Value = py.intLit(7)
+      %floorDiv.0 : py.Value = py.floorDiv(%sub.0, %int.3) ^propagate.0()
+      %mult.0 : py.Value = py.mult(%str.1, %floorDiv.0) ^propagate.0()
+      %s.cell.0 : base.Ref(py.Value) = py.globalCell("repeat_overflow_gap", "s")
+      %set.2 : base.Unit = base.refSet[py.Value](%s.cell.0, %mult.0)
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

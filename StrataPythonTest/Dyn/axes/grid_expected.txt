@@ -3518,7 +3518,7 @@ a5_list_repeat_overflow | gap | a repetition too large to model
 a5_nan_eq | gap | comparing values whose identity is unknown and that are not equal (a NaN)
 a5_neg_zero | gap | built-in round is not modelled yet
 a5_nonbmp | agree
-a5_repeat_overflow | gap | a repetition too large to model
+a5_repeat_overflow | agree
 a5_slice_neg_step | agree
 a5_slice_zero_step | agree
 a5_str_sub_keyword | gap | a walk of a dict whose comparisons may run user code is not modelled yet

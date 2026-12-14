@@ -301,7 +301,10 @@ def repeatArray {α : Type} (xs : Array α) (n : Nat) : Array α :=
   if xs.isEmpty then #[] else (List.replicate n xs).foldl (· ++ ·) #[]
 
 /-- `s * n` and `n * s` for a `str`, a `bytes`, a `tuple` or a list `s` and a count `n`; `none`
-if the operands are not such a pair. -/
+if the operands are not such a pair.  A `str` or `bytes` result longer than `Py_ssize_t` allows
+raises `OverflowError`, as `unicode_repeat` and `bytes_repeat` check before they allocate; a
+`tuple` or list result that long makes CPython raise `MemoryError`, where the model stops with a
+gap. -/
 def repeatSeq [PyCalls m V] (s n : V) : m (Option V) := do
   -- The count is converted only for a sequence: `2**100 * None` raises `TypeError`.
   let isSeq := (← listOf? s).isSome || (← seqImm? s).isSome
@@ -313,9 +316,12 @@ def repeatSeq [PyCalls m V] (s n : V) : m (Option V) := do
   match ← seqImm? s with
   | some (.str t) =>
     if t.s.isEmpty || k == 0 then return some (PyPure.imm (m := m) (.str (.ofString "")))
+    if t.s.length * k > Format.ssizeMax then
+      raiseBuiltin "OverflowError" "repeated string is too long"
     if t.s.length * k > maxRepeat then PyPure.gap "a repetition too large to model"
     return some (PyPure.imm (m := m) (.str (.ofString (String.join (List.replicate k t.s)))))
   | some (.bytes b) =>
+    if b.size * k > Format.ssizeMax then raiseBuiltin "OverflowError" "repeated bytes are too long"
     if b.size * k > maxRepeat then PyPure.gap "a repetition too large to model"
     return some (PyPure.imm (m := m) (.bytes (repeatArray b k)))
   | some (.tuple xs) =>

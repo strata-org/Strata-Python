@@ -1,0 +1,14 @@
+module top
+  OverflowError: global implicit (referenced)
+  S: local (assigned, referenced)
+  e: local (assigned)
+  eb: local (assigned)
+  ex: local (assigned, referenced)
+  n: local (assigned, referenced)
+  r: local (assigned, referenced)
+  s: local (assigned)
+  str: global implicit (referenced)
+  t: local (assigned)
+  u: local (assigned)
+  class S
+qualnames: S
