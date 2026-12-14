@@ -35,16 +35,38 @@ def reportRuntimeCopiesAtCallSites (phase : Core.PipelinePhase) : Core.PipelineP
       | other => other
     { phase with phase := { phase.phase with origin := some origin } }
 
+/-- The phase of the default Core order after which `buildVerificationPipeline` places the
+    bug-finding phases: the check that no body is a CFG, after which the inlining phases may
+    assume structured bodies. -/
+public def inlineAnchorPhase : String := "assertNoCFGBodies"
+
 /-- The pipeline this front end verifies with: the default Core order, with the
-    bug-finding phases placed where structured bodies still exist.  Verification
-    must be given the same options, since the filter phases read them. -/
+    bug-finding phases placed where structured bodies still exist (`inlineAnchorPhase`).
+    Verification must be given the same options, since the filter phases read them. -/
 public def buildVerificationPipeline (options : Core.VerifyOptions)
     (inlinePhases : List Core.PipelinePhase) :
     Except String (Core.ValidatedPipeline Core.ProgramFactSet.empty) :=
-  Strata.Core.splicePhasesAfter "assertNoCFGBodies" (inlinePhases.map reportRuntimeCopiesAtCallSites)
+  Strata.Core.splicePhasesAfter inlineAnchorPhase (inlinePhases.map reportRuntimeCopiesAtCallSites)
     (Strata.Core.corePipelinePhases (options := options)
       (moreFns := StrataPython.RuntimeFactory))
     |>.bind Strata.Core.validatePipeline
+
+/-- The user error for options under which `buildVerificationPipeline` cannot assemble the
+    pipeline, or `none` when it can: the default orders of `--vcgen symexec`, `usp` and `uwp` run
+    no `inlineAnchorPhase`, and those of the Lean modes do not deliver what the verification back
+    end requires. Decided on the pipeline without the bug-finding phases, which only need a
+    place after `inlineAnchorPhase`. -/
+public def unsupportedVCGenIssue? (options : Core.VerifyOptions) : Option String :=
+  match buildVerificationPipeline options [] with
+  | .ok _ => none
+  | .error e =>
+    -- The validation report of a Lean mode lists every fact the back end misses, so the message
+    -- states the reason more briefly instead.
+    let reason := if options.vcgen.isLean then
+        "pyAnalyzeLaurel checks its obligations with an SMT solver, which the Lean modes do not use"
+      else s!"its verification pipeline cannot be assembled under it ({e})"
+    some s!"pyAnalyzeLaurel does not support --vcgen {options.vcgen.flagName}: {reason}. Use \
+      --vcgen wp or symbolic."
 
 /-- The outcome of the full pyAnalyzeLaurel pipeline.
     Error details are derived from the accumulated messages in PipelineContext. -/

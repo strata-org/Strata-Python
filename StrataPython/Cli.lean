@@ -129,12 +129,11 @@ def pyAnalyzeGatingNote : String :=
   end over-approximates, so no counterexample can be confirmed; definite failures that a \
   bug-finding check mode finds are not lifted and stay failures"
 
-/-- The user-error message for a flag combination `pyAnalyzeLaurel` refuses, or `none` when it
-    runs. It refuses `--cel-mode gating` with `--vcgen usp` or `uwp`
-    (`Core.VerifyOptions.celGatingUnsupported`), as `strata verify` does: those VC generators
-    have no proved counterexample back-link, so gating could report no failure. -/
+/-- The user-error message for options `pyAnalyzeLaurel` refuses, or `none` when it runs: a VC
+    generator under which its verification pipeline cannot be assembled
+    (`Pipeline.unsupportedVCGenIssue?`), refused before the pipeline is built. -/
 def pyAnalyzeFlagIssue? (options : VerifyOptions) : Option String :=
-  if options.celGatingUnsupported then some Core.celModeGatingNoBackLinkMessage else none
+  Pipeline.unsupportedVCGenIssue? options
 
 def exitPyAnalyzeUserError {α} (message : String) : IO α := do
   printPyAnalyzeResult "User error" message

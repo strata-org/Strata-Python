@@ -260,33 +260,58 @@ Core.CELMode.gating
   IO.println (repr (← celModeOf [("sarif", ""), ("cel-mode", "advisory")]))
   IO.println (repr (← celModeOf [("sarif", ""), ("cel-mode", "gating")]))
 
--- `pyAnalyzeLaurel` refuses `--cel-mode gating` with `--vcgen usp` or `uwp` as a user error
--- (`pyAnalyzeFlagIssue?`), and runs every other combination, such as `--cel-mode gating` with
--- `--vcgen symexec` or `wp`, and `--path-cap` with `--vcgen wp` or `--vcgen symexec`.
+-- `pyAnalyzeLaurel` refuses, as a user error before the pipeline is built, a VC generator under
+-- which its pipeline cannot be assembled (`pyAnalyzeFlagIssue?`): `symexec`, `usp` and `uwp`,
+-- whose orders have no `assertNoCFGBodies` to place its inlining phases after, and the Lean
+-- modes, whose orders do not deliver what the back end requires, under every `--cel-mode`. It
+-- runs `wp` and `symbolic` under every mode, and with `--path-cap`. The refusal is checked
+-- against the pipelines the CLI builds (`runPipeline`): with `proceduresToVerify` set, and in
+-- deductive mode without inline phases, in bug-finding mode with the inlining phase of
+-- `chooseEntryProceduresAndBuildInlinePhases`.
 /--
-info: gating symexec: runs
-gating usp: refused
+info: gating usp: refused
 gating uwp: refused
-advisory usp: runs
-path-cap wp: runs
-path-cap symexec: runs
+advisory usp: refused
+off uwp: refused
+gating symexec: refused
+off lean-comp: refused
+gating lean-step: refused
 gating wp: runs
-advisory symexec: runs
+advisory wp: runs
+gating symbolic: runs
+path-cap wp: runs
 -/
 #guard_msgs in
 #eval do
   for (name, flags) in [
-      ("gating symexec", [("cel-mode", "gating"), ("vcgen", "symexec")]),
       ("gating usp", [("cel-mode", "gating"), ("vcgen", "usp")]),
       ("gating uwp", [("cel-mode", "gating"), ("vcgen", "uwp")]),
       ("advisory usp", [("cel-mode", "advisory"), ("vcgen", "usp")]),
-      ("path-cap wp", [("path-cap", "4"), ("vcgen", "wp")]),
-      ("path-cap symexec", [("path-cap", "4"), ("vcgen", "symexec")]),
+      ("off uwp", [("cel-mode", "off"), ("vcgen", "uwp")]),
+      ("gating symexec", [("cel-mode", "gating"), ("vcgen", "symexec")]),
+      ("off lean-comp", [("cel-mode", "off"), ("vcgen", "lean-comp")]),
+      ("gating lean-step", [("cel-mode", "gating"), ("vcgen", "lean-step")]),
       ("gating wp", [("cel-mode", "gating"), ("vcgen", "wp")]),
-      ("advisory symexec", [("cel-mode", "advisory"), ("vcgen", "symexec")])] do
-    let issue := StrataPython.Cli.pyAnalyzeFlagIssue? (← cliOptions flags)
-    IO.println s!"{name}: {if issue == some Core.celModeGatingNoBackLinkMessage then "refused"
-      else if issue.isNone then "runs" else "other"}"
+      ("advisory wp", [("cel-mode", "advisory"), ("vcgen", "wp")]),
+      ("gating symbolic", [("cel-mode", "gating"), ("vcgen", "symbolic")]),
+      ("path-cap wp", [("path-cap", "4"), ("vcgen", "wp")])] do
+    let options ← cliOptions flags
+    let issue := StrataPython.Cli.pyAnalyzeFlagIssue? options
+    -- A refused generator is one the CLI's pipelines cannot be built for, in either check mode.
+    let cli := { options with proceduresToVerify := some [] }
+    let (_, inline) := Core.chooseEntryProceduresAndBuildInlinePhases { decls := [] } [] .main
+    let deductive := (StrataPython.Pipeline.buildVerificationPipeline cli []).isOk
+    let bugFinding := (StrataPython.Pipeline.buildVerificationPipeline cli [inline]).isOk
+    IO.println s!"{name}: {match issue, deductive, bugFinding with
+      | some _, false, false => "refused" | none, true, true => "runs" | _, _, _ => "mismatch"}"
+
+-- The refusal of a Lean mode gives its reason in one sentence, not the validation report.
+/--
+info: pyAnalyzeLaurel does not support --vcgen lean-comp: pyAnalyzeLaurel checks its obligations with an SMT solver, which the Lean modes do not use. Use --vcgen wp or symbolic.
+-/
+#guard_msgs in
+#eval do
+  IO.println ((StrataPython.Cli.pyAnalyzeFlagIssue? (← cliOptions [("vcgen", "lean-comp")])).getD "")
 
 end
 
