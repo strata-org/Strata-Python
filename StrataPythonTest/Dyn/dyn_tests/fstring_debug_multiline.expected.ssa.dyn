@@ -1,0 +1,28 @@
+module fstring_debug_multiline {
+  func @|fstring_debug_multiline.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("fstring_debug_multiline")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("fstring_debug_multiline", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("fstring_debug_multiline", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %str.1 : py.Value = py.strLit("1\n=")
+      %int.0 : py.Value = py.intLit(1)
+      %str.2 : py.Value = py.strLit("")
+      %repr.0 : py.Value = py.repr(%int.0) ^propagate.0()
+      %fmt.0 : py.Value = py.fmtValue(%repr.0, %str.2) ^propagate.0()
+      %fstr.0 : py.Value = py.strConcat(%str.1, %fmt.0)
+      %x.cell.0 : base.Ref(py.Value) = py.globalCell("fstring_debug_multiline", "x")
+      %set.2 : base.Unit = base.refSet[py.Value](%x.cell.0, %fstr.0)
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

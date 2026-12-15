@@ -21,6 +21,8 @@ small programs with the tracer, and check that:
 - an exception's text is written on one line, with each backslash doubled and each line break
   written as `\n`, as the model writes it, also when the text is a `str` subclass with its own
   `replace`;
+- an exception whose type's name holds `: ` gives the same outcome line as an exception of another
+  type and text;
 - the trace's output holds what `python FILE` prints after the program, in its order (threads,
   exit handlers, then the module's finalizers), and a program that closes `sys.stdout` still
   gives a trace, also one that deletes `sys.stdout` or `sys.__stdout__`; text and bytes written
@@ -232,6 +234,25 @@ meta def agreesWith (out trace : String) : Bool :=
     throw <| .userError s!"TraceScriptTest: escaped subclass text: exit code {r.exitCode}, \
       stdout:\n{r.stdout}stderr:\n{r.stderr}"
   IO.println "TraceScriptTest: an exception's text is escaped onto one line"
+
+#eval withPython312 fun python => IO.FS.withTempDir fun dir => do
+  -- The outcome line is one-to-one in the text, but not in the pair of the type's name and the
+  -- text: a name that holds `: ` gives the line of another pair.  So two runs whose outcome lines
+  -- agree may still raise different exceptions.
+  let named := dir / "colonName.py"
+  IO.FS.writeFile named
+    "class E(ValueError):\n    __qualname__ = \"ValueError: a\"\nraise E(\"b\")\n"
+  let plain := dir / "colonText.py"
+  IO.FS.writeFile plain "raise ValueError(\"a: b\")\n"
+  let outcomeOf (r : IO.Process.Output) : String :=
+    (((r.stdout.splitOn "--- outcome\n").getD 1 "").splitOn "\n").headD ""
+  let a ← trace python named
+  let b ← trace python plain
+  unless a.exitCode == 0 && b.exitCode == 0 && outcomeOf a == "raised ValueError: a: b" &&
+      outcomeOf b == outcomeOf a do
+    throw <| .userError s!"TraceScriptTest: colon in a type's name: the traces are:\n\
+      {a.stdout}{a.stderr}\n{b.stdout}{b.stderr}"
+  IO.println "TraceScriptTest: a type's name that holds `: ` gives another exception's outcome line"
 
 /-- CPython releases the main thread's lock before waiting for non-daemon workers at shutdown. -/
 private meta def threadAtShutdown (text : String) : String :=
@@ -666,9 +687,10 @@ private meta def threadAtShutdown (text : String) : String :=
   -- Known differences of the tracer's in-process run from `python FILE`, pinned until the tracer
   -- runs the program as `python FILE` itself: the tracer has imported `hashlib`, the program's
   -- module has no `__file__`, the tracer's frames lower the recursion depth that the program
-  -- reaches by 2 and the C recursion limit by 3, its `sys.stdout` has no file descriptor, and a
-  -- flush at the deepest depth raises `RecursionError`.  Its `__builtins__` is the builtins
-  -- module, as in `python FILE`.
+  -- reaches by 2 and the C recursion limit by 3, its `sys.stdout` has no file descriptor, a flush
+  -- at the deepest depth raises `RecursionError`, and the compile's `DeprecationWarning` for
+  -- `~True` goes into the tracer's `__warningregistry__`, not into the one of `sys`.  Its
+  -- `__builtins__` is the builtins module, as in `python FILE`.
   let prog := dir / "inProcess.py"
   IO.FS.writeFile prog ("import sys\nprint(\"hashlib\" in sys.modules, \"__file__\" in globals(), " ++
     "type(__builtins__).__name__)\ndef d(n):\n    try:\n        return d(n + 1)\n" ++
@@ -689,6 +711,13 @@ private meta def threadAtShutdown (text : String) : String :=
       ((r.stdout.splitOn "--- outcome\nraised RecursionError").length > 1) do
     throw <| .userError s!"TraceScriptTest: deepFlush: python FILE printed {plain.stdout.quote}, \
       exit code {r.exitCode}, the trace is:\n{r.stdout}{r.stderr}"
+  let warn := dir / "compileWarning.py"
+  IO.FS.writeFile warn ("y = ~True\nimport sys\n" ++
+    "print(sorted(getattr(sys, \"__warningregistry__\", {})))\n")
+  let (plain, r) ← runBoth python warn
+  unless plain.stdout == "['version']\n" && r.exitCode == 0 && stdoutOf r.stdout == some "[]\n" do
+    throw <| .userError s!"TraceScriptTest: compileWarning: python FILE printed \
+      {plain.stdout.quote}, exit code {r.exitCode}, the trace is:\n{r.stdout}{r.stderr}"
   -- The C recursion limit is 3 levels lower: nested lists compare to a smaller depth.
   let cLimit := dir / "cLimit.py"
   IO.FS.writeFile cLimit ("def nest(d):\n    x = []\n    for _ in range(d):\n        x = [x]\n" ++
@@ -765,7 +794,13 @@ private meta def threadAtShutdown (text : String) : String :=
       ("localModule", "import localhelper\nprint(localhelper.n)\n",
         "gap | import of module localhelper is not modelled yet"),
       ("seedSample", "print(list({\"a\", \"b\"}))\n",
-        "gap | a slot of a set whose layout is inexact")] do
+        "gap | a slot of a set whose layout is inexact"),
+      -- The tracer compiles the program inside its own frame, so the compile's
+      -- `DeprecationWarning` for `~True` goes into the tracer's own `__warningregistry__`, not into
+      -- the one of `sys` as in `python FILE`.
+      ("compileWarning", "y = ~True\nimport sys\n" ++
+        "print(sorted(getattr(sys, \"__warningregistry__\", {})))\n",
+        "gap | import of module sys is not modelled yet")] do
     let prog := dir / s!"{name}.py"
     IO.FS.writeFile prog src
     let r ← trace python prog

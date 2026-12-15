@@ -68,6 +68,8 @@ The run also differs from `python FILE` in ways that no line marks:
   `sys.stdout.buffer.raw` isn't a `FileIO`);
 - the collector runs at other points, since this script's allocations shift its counts, so a
   finalizer of cyclic garbage may print at another point;
+- the compile's `DeprecationWarning` for `~True` takes this script's frame as its context, so it
+  goes into this script's `__warningregistry__`, not into the one of `sys`;
 - a hash or an order by identity (`hash` of a class or a function, `id(A) < id(B)`, and so the
   order of a set of them) follows this script's heap layout, which the hash seed doesn't change;
 - a library that walks its caller's frames past the program's own (`enum.Enum._create_`) sees this
@@ -75,7 +77,7 @@ The run also differs from `python FILE` in ways that no line marks:
 - a string that this script's modules interned is the program's too (`is` of a `NamedTuple`'s
   field name), and `abc.get_cache_token()` counts this script's own registration;
 - a signal handler of the program may run during this script's own code after the program.
-TraceScriptTest pins what the first five do, and the verdict, a gap today, that a program with each
+TraceScriptTest pins what the first six do, and the verdict, a gap today, that a program with each
 of them but the last gets.  A module of the program's own directory that it imports is checked for
 the runtime as the program is, and one named like a module that this script has loaded cuts the
 trace at 0, since `python FILE` would import it.  The lines up to a coding line are read undecoded,
