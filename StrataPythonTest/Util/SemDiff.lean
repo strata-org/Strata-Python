@@ -245,14 +245,20 @@ def readRun (pyFile : System.FilePath) (exitCode : UInt32) (stdout stderr : Stri
     throw s!"pydyn run failed ({exitCode}):\n{stdout}{stderr}"
   readRejection stdout
 
-/-- Run `pydyn run` on `pyFile`. -/
-def runOurs (pyFile : System.FilePath) (pydyn : System.FilePath := pydynPath)
-    (fuel : Option Nat := none) : IO Ours := do
+/-- Run `pydyn run` on `pyFile`: what it gave, and its log, its standard output then its standard
+error. -/
+def runOursLogged (pyFile : System.FilePath) (pydyn : System.FilePath := pydynPath)
+    (fuel : Option Nat := none) : IO (Ours × String) := do
   let fuelArgs := match fuel with | some n => #["--fuel", toString n] | none => #[]
   let r ← IO.Process.output { cmd := pydyn.toString, args := #["run", pyFile.toString] ++ fuelArgs }
   match readRun pyFile r.exitCode r.stdout r.stderr with
-  | .ok o => return o
+  | .ok o => return (o, r.stdout ++ r.stderr)
   | .error e => throw <| .userError s!"{pyFile}: {e}"
+
+/-- Run `pydyn run` on `pyFile`. -/
+def runOurs (pyFile : System.FilePath) (pydyn : System.FilePath := pydynPath)
+    (fuel : Option Nat := none) : IO Ours :=
+  return (← runOursLogged pyFile pydyn fuel).1
 
 /-- The verdict of the program `name` from what `pydyn run` gave and CPython's text `theirs`
 (`cpythonTrace`), with `known` its documented difference; or the reason the test fails on it.  A
@@ -337,9 +343,18 @@ def knownOf (pinned : Array Diff.Entry) (name : String) (pin : System.FilePath) 
 
 /-- The verdict of the program `pyFile`, named `name`, against CPython's text `theirs`
 (`cpythonTrace`), with `known` its documented difference (`judge`); or the reason the test fails
+on it; and the run's log (`runOursLogged`). -/
+def verdictLogged (name : String) (pyFile : System.FilePath) (theirs : String)
+    (known : Option Diff.Known) (pydyn : System.FilePath := pydynPath) :
+    IO (Except String Diff.Verdict × String) := do
+  let (ours, log) ← runOursLogged pyFile pydyn
+  return (judge name ours theirs known, log)
+
+/-- The verdict of the program `pyFile`, named `name`, against CPython's text `theirs`
+(`cpythonTrace`), with `known` its documented difference (`judge`); or the reason the test fails
 on it. -/
 def verdict (name : String) (pyFile : System.FilePath) (theirs : String) (known : Option Diff.Known)
     (pydyn : System.FilePath := pydynPath) : IO (Except String Diff.Verdict) :=
-  return judge name (← runOurs pyFile pydyn) theirs known
+  return (← verdictLogged name pyFile theirs known pydyn).1
 
 end StrataPython.SemDiff

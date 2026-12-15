@@ -159,23 +159,33 @@ def readPinned (verdictFile : System.FilePath) : IO (Array Entry) := do
     | .error e => throw <| .userError s!"{verdictFile}: {e}"
   else return #[]
 
-/-- The verdict of each program `(id, file, CPython's text)`, and the failure messages. A `known`
-verdict holds only with a pinned trace of the semantics' run (`Diff.Known`), and these sources
-keep none. So a program whose pinned verdict is `known` fails. -/
-def judgeAll (workers : Nat) (pinned : Array Entry)
-    (programs : Array (String × System.FilePath × String)) : IO (Array Entry × Array String) := do
+/-- The verdict of each program `(id, file, CPython's text)` with the log of its run
+(`SemDiff.runOursLogged`), and the failure messages. A `known` verdict holds only with a pinned trace
+of the semantics' run (`Diff.Known`), and these sources keep none. So a program whose pinned verdict
+is `known` fails. -/
+def judgeAllLogged (workers : Nat) (pinned : Array Entry)
+    (programs : Array (String × System.FilePath × String)) :
+    IO (Array (Entry × String) × Array String) := do
   let results ← mapBounded workers programs fun (id, file, theirs) => do
     if pinned.any fun e => e.path == id && e.verdict matches .known _ then
       return (id, .error s!"{id}: a known verdict needs a pinned trace of the semantics' run, which \
-        this source doesn't keep")
-    return (id, ← SemDiff.verdict id file theirs none)
-  let mut now : Array Entry := #[]
+        this source doesn't keep", "")
+    let (v, log) ← SemDiff.verdictLogged id file theirs none
+    return (id, v, log)
+  let mut now : Array (Entry × String) := #[]
   let mut failures : Array String := #[]
-  for (id, r) in results do
+  for (id, r, log) in results do
     match r with
-    | .ok v => now := now.push ⟨id, v⟩
+    | .ok v => now := now.push (⟨id, v⟩, log)
     | .error msg => failures := failures.push msg
   return (now, failures)
+
+/-- The verdict of each program `(id, file, CPython's text)`, and the failure messages
+(`judgeAllLogged`, without the logs). -/
+def judgeAll (workers : Nat) (pinned : Array Entry)
+    (programs : Array (String × System.FilePath × String)) : IO (Array Entry × Array String) := do
+  let (now, failures) ← judgeAllLogged workers pinned programs
+  return (now.map (·.1), failures)
 
 /-- Print the summary line of a source, headed by `title`, and its failures; throw if there are
 any. `extra` is added to the summary line. -/

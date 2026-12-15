@@ -316,5 +316,10 @@ the machine that runs the test: `oracleNotClean`, and `loweringBroken` when the 
 fails as a plain program, or a traced run of it doesn't end cleanly. A method that the list or this
 machine excludes is left out of the comparison. Any change of verdict fails, in either direction.
 
+After a check run that passes, the test writes `build_dyn/pyhard/`: `results.json` with each
+compared program's status and reason (`StrataPythonTest/Util/OracleResults.lean`), and the program
+and the log of its run (`programs/<stem>.py`, `logs/<stem>.log`). A run that skips, fails or records
+leaves no such folder.
+
     SEM_UPDATE=1 lake env lean StrataPythonTestExtra/CpythonOracleDynTest.lean   # record
     CPYTHON_ORACLE_DYN=0                                                          # skip it
