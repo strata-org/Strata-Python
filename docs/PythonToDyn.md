@@ -4403,6 +4403,11 @@ These give a wrong result. Each is pinned by a program of the differential test 
 - A frozen dataclass's `__init__` applied to a class, such as `C.__init__(K, 5)`, raises
   `AttributeError`. CPython's `__init__` writes each field with `object.__setattr__`, which raises
   `TypeError` on a class before it writes, so an `except TypeError` handler catches it.
+- The translator lowers a function as a plain function when the annotation of an annotated
+  assignment in its own body holds an `await` or an asynchronous comprehension, such as
+  `x: (await y)`, that isn't in the scope of a `lambda` or a generator expression inside the
+  annotation. CPython 3.12's symbol table makes such a function a coroutine function, although its
+  compiler never compiles the annotation, so a call returns a coroutine.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

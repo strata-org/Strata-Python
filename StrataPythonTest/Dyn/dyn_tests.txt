@@ -252,6 +252,7 @@ p55_debug_binding_accepted | yes |
 p56_classdict_unreached_type_params | yes | a use of a class's __classdict__ cell, type alias, type parameters
 p57_uncompiled_annotations | yes |
 p58_debug_reads_capture_nothing | yes |
+p59_await_in_local_annotation | yes |
 p60_walrus_in_local_annotation | yes |
 debug_invert_folded | yes |
 cc01_cell_sharing | yes |

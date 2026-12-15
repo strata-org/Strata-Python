@@ -1,0 +1,12 @@
+--- stdout 20
+coroutine coroutine
+
+--- outcome
+ok
+--- globals
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+g = <function object>
+r = <coroutine object>
+s = <coroutine object>

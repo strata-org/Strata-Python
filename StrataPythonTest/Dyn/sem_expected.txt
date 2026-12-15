@@ -481,6 +481,7 @@ p55_debug_binding_accepted | agree
 p56_classdict_unreached_type_params | gap | the translator does not support a use of a class's __classdict__ cell, type alias, type parameters
 p57_uncompiled_annotations | agree
 p58_debug_reads_capture_nothing | gap | CPython's output is compared only up to its first 22 characters
+p59_await_in_local_annotation | known | bug: a function whose local annotation awaits or holds an async comprehension runs as a plain function, where CPython's is a coroutine function (docs/PythonToDyn.md §13.5)
 p60_walrus_in_local_annotation | agree
 repeat_overflow | agree
 repeat_overflow_gap | gap | a repetition too large to model
