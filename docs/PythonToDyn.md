@@ -4181,7 +4181,10 @@ is recorded as caught.
   anything but a plain instance, an immediate or an object whose state is opaque, an unbound `super` object, an unset `classmethod` or
   `staticmethod`, `__build_class__` called with a function that is not a class body, and an
   in-place `+=` or `*=` on an instance of a subclass of `list`. A message with a class name
-  longer than 50 bytes of UTF-8 stops with a gap too, since CPython cuts such names.
+  longer than 50 bytes of UTF-8 stops with a gap too, since CPython cuts such names. So does C3's
+  `TypeError` when a class that its message names has a metaclass with its own `__getattribute__`
+  or `__name__`, or, for an MRO conflict, its own `__hash__`: CPython runs these while it builds
+  the message.
 - Exceptions: `raise` and `raise ... from` with an exception or `None`, `try`, `except` with a
   class or a tuple of classes, `finally`, a bare `raise`, and `with`. The built-in exception
   classes, made by calling them, with their `args`, their fields (e.g. `OSError`'s `errno` and

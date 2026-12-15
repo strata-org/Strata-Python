@@ -884,12 +884,25 @@ s67_property_setter | agree
 s68_mro_override | gap | an mro() result with other classes than C3's is not modelled yet
 s69_del_unset_slot | agree
 s70_set_nonslot | agree
+s710_c3_error_meta_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s711_c3_error_meta_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s712_c3_error_meta_eq | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s713_c3_error_dup_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s714_c3_error_dup_getattr | agree
+s715_c3_error_meta_plain | agree
+s716_c3_error_second_head_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s717_c3_error_hooks_not_run | agree
+s718_c3_error_dup_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s719_meta_mro_during_dict | gap | a read of __dict__ on a class whose MRO is not finished is not modelled yet
 s71_hash_eq_none | agree
 s72_ne_once | agree
 s73_lt_count | agree
 s740_meta_mro_write_weakref | gap | a write or deletion of __weakref__ on a class whose MRO is not finished is not modelled yet
 s741_meta_mro_del_weakref | gap | a write or deletion of __weakref__ on a class whose MRO is not finished is not modelled yet
+s742_c3_error_hash_other_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s743_c3_error_hash_int | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s744_c3_error_inherited_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
+s745_c3_error_conflict_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s74_getattr_side | agree
 s75_init_subclass_explicit | agree
 s76_eq_list_member_user | agree

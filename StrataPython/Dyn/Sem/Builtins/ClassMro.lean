@@ -14,7 +14,8 @@ set_option autoImplicit false
 
 Generic over the record:
 * `c3Order`, the MRO of a new class by C3 of its bases (`C3.mro`), and `c3Tail`, which raises
-  CPython's `TypeError` when there is none;
+  CPython's `TypeError` when there is none (`c3Raise`), or stops with a gap when a metaclass's own
+  hooks may build its message (`c3HooksGap`);
 * `ownMro?`, `customMro` and `mroRebindGap`, the steps of a class whose metaclass has its own
   `mro()`: the call, CPython's checks of its result, Dyn's acceptance of it (`acceptMro`), and the
   gap when binding the metaclass's `mro` again runs code;
@@ -120,8 +121,33 @@ def c3Order [PyReads m V] (bases : Array V) : m (Except (C3Failure V) (Array V))
   | .ok ids => pure (.ok ((ids.drop 1).filterMap (classes[·]?)).toArray)
   | .error err => pure (.error { err, classes })
 
-/-- CPython's `TypeError` for C3's failure `f`. -/
+/-- A gap when a metaclass's own hooks may build the message of C3's `TypeError` for `f`:
+`set_mro_error` puts each head into a dict (the metaclass's `__hash__`), and it and
+`check_duplicates` read the `__name__` of each class that they name through `class_name` (the
+metaclass's `__getattribute__` and its `__name__` entry). Any of these entries other than `type`'s
+or `object`'s own entry of that name gaps. A `__getattr__` runs only when that read raises
+`AttributeError`, which neither `type`'s entries nor `object.__getattribute__` do, and an `__eq__`
+only on equal hashes, which distinct classes have only through a `__hash__` that gaps already. -/
+def c3HooksGap [PyReads m V] (f : C3Failure V) : m Unit := do
+  let (named, hashed) := match f.err with
+    | .duplicate b => ([b], false)
+    | .inconsistent heads => (heads, true)
+  let hooks := ["__getattribute__", "__name__"] ++ (if hashed then ["__hash__"] else [])
+  for i in named do
+    let some k := f.classes[i]? | PyPure.modelInvariant "a C3 error that names an unknown class"
+    let mk ← PyReads.classOf k
+    for n in hooks do
+      let some d ← lookupType mk n | continue
+      let foreign : Bool := match ← PyPure.immView d with
+        | some (.descr b n' _) => !((b == .type || b == .object) && n' == n)
+        | _ => true
+      if foreign then
+        PyPure.gap "an MRO error whose message a metaclass's own hooks may change is not modelled yet"
+
+/-- CPython's `TypeError` for C3's failure `f`, or a gap when a metaclass's own hooks may build its
+message (`c3HooksGap`). -/
 def c3Raise [PyReads m V] {α : Type} (f : C3Failure V) : m α := do
+  c3HooksGap f
   let mut names := #[]
   for c in f.classes do names := names.push (← classNameOf c)
   match f.err.message (fun i => names[i]?) with

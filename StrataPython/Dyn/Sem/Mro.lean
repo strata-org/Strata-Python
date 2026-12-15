@@ -22,8 +22,8 @@ The caller does the rest of CPython's class creation:
 * the classes' names, which CPython reads through the metaclass.  `Error.message` takes them, with
   `none` for a name that is not a `str`;
 * the comparison of the error heads.  CPython keeps them in a dict, so a metaclass with its own
-  `__eq__` or `__hash__` can change the message; the caller then reports that the semantics
-  doesn't cover the case.
+  `__hash__` can change the message, and so can one with its own `__getattribute__` or `__name__`,
+  through which CPython reads the names; the caller then stops with a gap (`c3HooksGap`).
 -/
 
 namespace StrataPython.Dyn.Sem.C3

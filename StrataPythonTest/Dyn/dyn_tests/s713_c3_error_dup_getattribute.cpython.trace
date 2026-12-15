@@ -1,0 +1,12 @@
+--- stdout 55
+getattribute __name__
+TypeError duplicate base class A
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 55

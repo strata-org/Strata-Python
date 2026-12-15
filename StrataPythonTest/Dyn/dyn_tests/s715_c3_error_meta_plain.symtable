@@ -1,0 +1,39 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned)
+  E: local (assigned, referenced)
+  F: local (assigned, referenced)
+  G: local (assigned)
+  H: local (assigned, referenced)
+  K: local (assigned)
+  Plain: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class Plain
+    __repr__: local (assigned)
+    describe: local (assigned)
+    function __repr__
+      cls: local (parameter)
+    function describe
+      cls: local (parameter)
+  class A
+    __name__: local (assigned)
+  class B
+  class K
+  class H
+    __hash__: local (assigned)
+    function __hash__
+      cls: local (parameter, referenced)
+      id: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class C
+  class D
+  class E
+  class F
+  class G
+qualnames: A, B, C, D, E, F, G, H, H.__hash__, K, Plain, Plain.__repr__, Plain.describe

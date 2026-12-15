@@ -884,12 +884,25 @@ s67_property_setter | reject | rigid-shapes
 s68_mro_override | reject | class-body, computed-base, dynamic-code, metaclass, unmodelled-builtin
 s69_del_unset_slot | reject | rigid-shapes
 s70_set_nonslot | admit
+s710_c3_error_meta_hash | reject | class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, unmodelled-dunder, user-equality
+s711_c3_error_meta_name | reject | class-creation, computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
+s712_c3_error_meta_eq | reject | class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, user-equality
+s713_c3_error_dup_getattribute | reject | class-creation, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
+s714_c3_error_dup_getattr | reject | class-creation, computed-base, dynamic-code, metaclass, mro-bypass, nested-class
+s715_c3_error_meta_plain | reject | class-body, class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, unmodelled-dunder, user-equality
+s716_c3_error_second_head_hash | reject | class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, unmodelled-dunder, user-equality
+s717_c3_error_hooks_not_run | reject | class-body, class-creation, computed-base, dynamic-code, identity, metaclass, mro-bypass, nested-class, unmodelled-dunder, user-equality
+s718_c3_error_dup_name | reject | class-creation, computed-base, dynamic-code, metaclass, nested-class, unmodelled-dunder
 s719_meta_mro_during_dict | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
 s71_hash_eq_none | reject | user-equality
 s72_ne_once | reject | global-nonlocal, user-equality
 s73_lt_count | reject | global-nonlocal, unmodelled-builtin
 s740_meta_mro_write_weakref | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder, unmodelled-member
 s741_meta_mro_del_weakref | reject | class-body, computed-base, dynamic-code, metaclass, rigid-shapes, unmodelled-dunder, unmodelled-member
+s742_c3_error_hash_other_name | reject | class-body, class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+s743_c3_error_hash_int | reject | class-body, class-creation, computed-base, dynamic-code, metaclass, nested-class, unmodelled-builtin, unmodelled-dunder, user-equality
+s744_c3_error_inherited_hash | reject | class-creation, computed-base, dynamic-code, identity, metaclass, nested-class, unmodelled-dunder, user-equality
+s745_c3_error_conflict_getattribute | reject | class-creation, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
 s74_getattr_side | reject | global-nonlocal, mro-bypass
 s75_init_subclass_explicit | reject | unmodelled-dunder
 s76_eq_list_member_user | reject | global-nonlocal, unmodelled-builtin, user-equality

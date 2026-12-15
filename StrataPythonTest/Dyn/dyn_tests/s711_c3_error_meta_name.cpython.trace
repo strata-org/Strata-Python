@@ -1,0 +1,12 @@
+--- stdout 86
+TypeError Cannot create a consistent method resolution
+order (MRO) for bases N_A, N_B
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'

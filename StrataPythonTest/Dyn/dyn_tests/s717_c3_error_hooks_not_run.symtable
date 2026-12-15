@@ -1,0 +1,52 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  E: local (assigned, referenced)
+  G: local (assigned, referenced)
+  H: local (assigned, referenced)
+  K: local (assigned)
+  L: local (assigned)
+  N: local (assigned)
+  P: local (assigned, referenced)
+  Q: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  Y: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class E
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    type: global implicit (referenced)
+    function __eq__
+      cls: local (parameter, referenced)
+      other: local (parameter, referenced)
+      print: global implicit (referenced)
+  class A
+  class B
+  class K
+  class G
+    __getattr__: local (assigned)
+    function __getattr__
+      cls: local (parameter)
+      n: local (parameter, referenced)
+      print: global implicit (referenced)
+  class C
+  class D
+  class L
+  class H
+    __hash__: local (assigned)
+    function __hash__
+      cls: local (parameter, referenced)
+      id: global implicit (referenced)
+      print: global implicit (referenced)
+      type: global implicit (referenced)
+  class X
+  class Y
+  class P
+  class Q
+  class N
+qualnames: A, B, C, D, E, E.__eq__, G, G.__getattr__, H, H.__hash__, K, L, N, P, Q, X, Y

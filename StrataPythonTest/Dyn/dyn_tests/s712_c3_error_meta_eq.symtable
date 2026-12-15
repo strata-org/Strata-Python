@@ -1,0 +1,18 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  K: local (assigned)
+  M: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    __eq__: local (assigned)
+    function __eq__
+      cls: local (parameter, referenced)
+      other: local (parameter, referenced)
+  class A
+  class B
+  class K
+qualnames: A, B, K, M, M.__eq__
