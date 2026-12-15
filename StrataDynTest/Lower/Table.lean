@@ -92,7 +92,7 @@ public def defaults : Lower.Table S C := Lower.Table.ofPolicy S C
 /-- The table: the four fragments above, then the defaults. -/
 public def table : Lower.Table S C :=
   { defaults with
-    insn := fun i =>
+    insn := fun ls i =>
       match i with
       | .const .. => throw .constant
       | .apply _ _ r _ _ _ _ =>
@@ -100,6 +100,6 @@ public def table : Lower.Table S C :=
         else if r.name == Res.intNe.name then intNe
         else if r.name == Res.intMod.name then intMod
         else if r.name == Res.intModMayRaise.name then intModMayRaise
-        else defaults.insn i }
+        else defaults.insn ls i }
 
 end Strata.Dyn.LowerTest

@@ -6,6 +6,7 @@
 module
 public import StrataDyn.Lower
 public import StrataDyn.Lower.Fragment
+public import StrataDyn.Lower.Frames
 public import StrataDyn.Lower.Initializer
 public import StrataDyn.Lower.Premises
 public import StrataDyn.Lower.Invariants
@@ -51,7 +52,11 @@ So the module's own code writes a frozen field only where it makes the object: a
 object other than one its block made before it, with no call between, is refused.
 
 Each is straight-line code in the instruction's place, in a body or a contract's region; the
-result keeps its name.  The shape contract: Thread takes a demoted module in which no
+result keeps its name.  And `core.kept` and `core.keptFrozen`, the checks the lowering ends a
+body's exits with (`Lower.policyFrames`), are assertions in their place of what the body keeps,
+against the maps and the globals as it reads them where the body starts (`frameChecks`).
+
+The shape contract: Thread takes a demoted module in which no
 instruction writes the counter or reads or writes a field's map, and gives a module without
 heap instructions, demoted but that the quantifiers it states keep their regions (`Threaded`),
 decided on the output: the stage the conversion to Core takes (`Threading.boundary`), with the
@@ -108,13 +113,39 @@ inductive Thread.Reason where
   address: threading reads a field's map at any reference, and a made-up one names no object
   the heap has.  Decided before demotion adds its placeholders (`Padded`). -/
   | forgedReference (op : Name)
-  /-- A function with a body has a `writes` frame, which nothing checks its body against. -/
+  /-- A function with a body has a `writes` frame that is not written empty, `writes()`, which
+  nothing checks its body against. -/
   | uncheckedFrame
+  /-- A function with a body and an empty `writes` frame calls `callee`, which has no frame
+  written empty: Thread checks the body's frame only where each function it calls has one. -/
+  | frameCallee (callee : Name)
+  /-- A function with a body and an empty `writes` frame calls a code pointer that is no code
+  constant, whose callee and frame nothing names. -/
+  | frameIndirect
+  /-- A function with a body and an empty `writes` frame returns other than by a jump to its exit,
+  an arm of a branch say, where Thread does not check the frame. -/
+  | frameExitArm
+  /-- The module applies `op`, which writes a frozen global: the policy says nothing changes one,
+  and a frame states nothing of it. -/
+  | frozenGlobalWrite (op : Name)
+  /-- The module applies `op`, which writes a frozen field, at an object the function does not
+  make (`Code.origin`): the policy says nothing changes a frozen field of an object that exists,
+  which a caller assumes of a call. -/
+  | frozenFieldWrite (op : Name)
   /-- The module applies `op`, a write of a frozen field (`Core.Policy.Object.frozen`), at an
   object other than one its block made before it with no call between: every call of an extern
   and every havoc of the state takes each frozen field of an object that exists as kept, a
   premise the module's own code would break. -/
   | frozenWrite (op : Name)
+  /-- A function whose exits check what it keeps (`core.kept`, `core.keptFrozen`) leaves its body
+  by an exit that does not end with the check: what its callers would assume of it, unchecked
+  there. -/
+  | exitUnchecked
+  /-- The module applies `op`, a check of what a body keeps, other than where the lowering puts
+  the one a function's frame asks (`Lower.policyFrames`): last in a block that leaves the body by a
+  jump to its exit, `core.kept` in a body whose frame is written empty and `core.keptFrozen` in one
+  without a frame. -/
+  | misplacedFrameCheck (op : Name)
   /-- The code threading writes over the target cannot be built: the target lacks an
   operation, a type or an initial value the policy names, for this reason. -/
   | emit (message : String)
@@ -140,9 +171,20 @@ def Thread.Reason.text : Thread.Reason → String
       evaluates, on a target without an allocation counter, where threading keeps nothing of it"
   | .forgedReference op => s!"{op.escaped} makes a reference from an address, which names no \
       object the heap is known to have"
-  | .uncheckedFrame => "a function with a body has a writes frame, which nothing checks"
+  | .uncheckedFrame =>
+    "a function with a body has a writes frame that is not written empty, which nothing checks"
+  | .frameCallee callee =>
+    s!"a function with an empty writes frame calls {callee.escaped}, which has no empty frame"
+  | .frameIndirect => "a function with an empty writes frame calls a code pointer it does not name"
+  | .frameExitArm => "a function with an empty writes frame returns other than by a jump to its exit"
+  | .frozenGlobalWrite op => s!"{op.escaped} writes a frozen global, which nothing may change"
+  | .frozenFieldWrite op => s!"{op.escaped} writes a frozen field of an object the function does \
+      not make, which nothing may change"
   | .frozenWrite op => s!"{op.escaped} writes a frozen field of an object other than one its \
       block made before it with no call between"
+  | .exitUnchecked => "a function whose exits check what it keeps leaves by one that does not"
+  | .misplacedFrameCheck op => s!"{op.escaped} checks what a body keeps other than last before a \
+      jump to the exit of a body whose frame asks it"
   | .emit message => s!"the target cannot take what threading writes: {message}"
   | .internal what => s!"internal: {what}"
   | .ghosts => "ghosts are not threaded"
@@ -155,20 +197,6 @@ instance : ToString Thread.Reason := ⟨Thread.Reason.text⟩
 where the target lacks what the policy names. -/
 private instance : MonadLift (Except String) (Except Thread.Reason) := ⟨(·.mapError .emit)⟩
 
-/-- Whether a function of `m`, a module Thread has not yet threaded, may raise the allocation
-counter: it has no body, makes an object or havocs the state, or calls a function that
-may. -/
-private def raisesCounter (m : Module.Raw env α) : Name → Bool :=
-  let policy := Core.Target.policy env
-  let makes (name : Name) : Bool :=
-    name == Core.Vocab.havocState.name ||
-      match policy.heapOp? name with
-      | some (_, .new) => true
-      | _ => false
-  -- A mark for a function that raises the counter itself.
-  let raises := throughCalls m fun fn => if fn.extern || fn.applies makes then #[()] else #[]
-  fun f => !(raises.getD f #[]).isEmpty
-
 /-- Whether `name` is what only Thread may emit: a write of the allocation counter, or a read
 or a write of the map of a field. -/
 private def isHeapVarOp (name : Name) : Bool :=
@@ -177,14 +205,17 @@ private def isHeapVarOp (name : Name) : Bool :=
     policy.fieldVars.any fun g => name == policy.varSetName g || name == policy.varGetName g
 
 /-- Whether `name` is what threading replaces: a heap instruction of the target's policy,
-`core.havocState` or `core.allocated`. -/
+`core.havocState`, `core.allocated`, or a check of what a body keeps (`core.kept`,
+`core.keptFrozen`). -/
 def isHeapOp (name : Name) : Bool :=
   ((Core.Target.policy env).heapOp? name).isSome || name == Core.Vocab.havocState.name ||
-    name == Core.Vocab.allocated.name
+    name == Core.Vocab.allocated.name || name == Core.Vocab.kept.name ||
+    name == Core.Vocab.keptFrozen.name
 
 /-- The shape threading establishes: demoted, the logical binders keeping their regions (the
 quantified frames and invariants it states), and no instruction of a body or a contract is a
-heap instruction, `core.havocState` or `core.allocated` (`isHeapOp`). -/
+heap instruction, `core.havocState`, `core.allocated`, `core.kept` or `core.keptFrozen`
+(`isHeapOp`). -/
 @[expose] def Threaded (m : Module.Raw env α) : Prop :=
   DemotedUnder Core.keepsRegions m ∧
     (m.funcs.any fun (fn : Func env α) => fn.applies (isHeapOp (env := env))) = false
@@ -262,6 +293,7 @@ private def counterOps (p : Premise) :
   let policy := Core.Target.policy env
   let some counter := policy.counter? | return none
   return some (← Build.emitter env (policy.varGetName counter) #[], ← counterAtLeast env p)
+
 
 /-! ## Facts about the references a value holds
 
@@ -421,7 +453,7 @@ specification:
 
 * that the **counter** did not go down (`Premise.reply`);
 * that every object allocated before the call keeps each **frozen field**
-  (`Core.Policy.Object.frozen`), whatever its frame (`frozenKept`, `Premise.frozen`).  It is
+  (`Core.Policy.Object.frozen`), whatever its frame (`keptFields`, `Premise.frozen`).  It is
   stated at each call, not as a free `ensures` of the extern, since the conversion's rule for
   reading a map of the state at the call refuses the quantified clause (the map of the state at
   the call read at a reference made of the quantifier's index);
@@ -438,17 +470,111 @@ specification:
   allocated under the counter after the call.
 
 **A function with a body** that may raise the counter (`raisesCounter`) takes it `inout`,
-and a caller knows nothing of what it did.  After each call of one Thread states that the
-counter did not go down, on the lowering's word (`Premise.call`), and nothing else: every later
-frame equation speaks of the counter at its call.
+and a caller knows nothing of what it did but what it keeps.  After each call of one Thread
+states that the counter did not go down, on the lowering's word (`Premise.call`), and, where its
+exits check them, its frame of the frozen fields (`Core.Policy.Object.frozen`): every object
+allocated before the call keeps each (`Premise.keptFrozen`).  The lowering ends each exit of such
+a body that a function of the module calls with the check `core.keptFrozen` (`Lower.policyFrames`,
+`Lower.checkExits`), routing branch-arm exits through checked jumps; only a caller relies on that frame, so a
+body that no function calls checks none.  Its allocations write every field's map, so its
+procedure takes even a frozen one `inout`.  That its code writes no frozen field of an object that
+exists Thread decides, refusing a write of one at an object the function does not make
+(`frozenFieldWrite`), and one at an object other than one its block made before it with no call
+between (`frozenWrite`); and it writes each check out (`frameChecks`): it snapshots the counter and
+each frozen field's map where the body starts, and asserts in the check's place, of kind `fault`,
+that every object allocated before it started keeps each: the policy's claim that nothing changes
+a frozen field of an object that exists, rechecked.  Every later frame equation speaks of the
+counter at its call.
+
+**A function with a body and a `writes` frame written empty** (`checksFrame`,
+`Func.IsCheckedBody`) has each of its exits ended by the check `core.kept` too, which Thread writes
+out the same way, of every field and of each global that is not frozen: a failure is the
+function's own claim, which a caller assumes, not holding.  A frozen global no module writes
+(`frozenGlobalWrite`).  A caller states that frame after each call of it, as the specification of
+an extern of that frame, the frozen fields and every global with the other fields: what the
+callee's exits check (`Premise.kept`).  Its frame is then consumed, so the conversion to Core never
+meets it; the caller states too that the counter did not go down (`Premise.call`).  Each function
+such a body calls, by a code constant (`frameIndirect`), must have an
+empty frame itself, an extern's or a body's, written empty (`frameCallee`), or no check past the
+call would hold; it returns only by a jump to its exit (`frameExitArm`), and each of its exits
+ends with its check (`exitUnchecked`), which is where the frame is checked, before any caller
+states it.  A check anywhere else is refused (`misplacedFrameCheck`).  `callFrame` says what each
+call keeps.
 
 An object the call allocates is not constrained: the frame's equations speak only of a
 reference allocated under the counter before the call.  And a function Thread is told is an
 **entry** starts by assuming the invariant of what it is given, on the lowering's word
 (`Premise.start`): the counter is not negative, and each reference its parameters hold is
-allocated.  A function with a body and a `writes` frame is refused
+allocated.  A function with a body and a `writes` frame that is not empty is refused
 (`uncheckedFrame`), as the conversion to Core refuses it: its frame would be a claim about the
 body that nothing checks. -/
+
+/-- Whether the frame names no object and holds under no test: it says the function changes no
+object that exists when it is called and no global. -/
+private def Frame.isEmpty (f : Frame) : Bool := f.named.isEmpty && f.tests.isEmpty
+
+/-- Whether `fn` has a body and a `writes` frame written empty (`Func.IsCheckedBody`), which its
+exits check and Thread states after each call of it. -/
+private def checksFrame (fn : Func env α) : Bool := decide fn.IsCheckedBody
+
+/-- Which parts of the state a call keeps at every object allocated before it: the frozen
+fields, the fields that are not frozen, and each global that is not frozen. -/
+private structure Keeps where
+  frozen : Bool
+  unfrozen : Bool
+  globals : Bool
+
+/-- Whether `k` keeps the field `f` of the objects of the type `o`. -/
+private def Keeps.field (k : Keeps) (o : Core.Policy.Object) (f : Core.Policy.Field) : Bool :=
+  if o.frozen.contains f.name then k.frozen else k.unfrozen
+
+/-- What `fn`'s exits check (`Lower.policyFrames`), with the check: every field and each global
+that is not frozen for a body whose frame is written empty, `core.kept`; each frozen field for a
+body without a frame that applies `core.keptFrozen`; none for any other. -/
+private def exitKeeps (fn : Func env α) : Option (Keeps × Name) :=
+  if checksFrame fn then
+    some ({ frozen := true, unfrozen := true, globals := true }, Core.Vocab.kept.name)
+  else if !fn.extern && fn.contract.writes.isNone &&
+      fn.applies (· == Core.Vocab.keptFrozen.name) then
+    some ({ frozen := true, unfrozen := false, globals := false }, Core.Vocab.keptFrozen.name)
+  else none
+
+/-- Whether every block of `fn`'s body that leaves it does so by a jump to its exit
+(`exitsByJump`) right after `op`, its last instruction: the check of what `fn` keeps. -/
+private def exitsCheck (op : Name) (fn : Func env α) : Bool :=
+  exitsByJump fn && fn.blocks.all fun b =>
+    (exitJump? b).isNone || b.instrs.back?.any (·.applies (· == op))
+
+/-- What Thread states a call leaves alone, besides the counter: the objects it may write and
+the tests it holds under (`frame`), what it keeps at every other object allocated before it, and
+the premise each statement of it is (`Lower.Premise`): an extern's frame (`Premise.frame`), a
+checked body's (`Premise.kept`), or a body's frame of the frozen fields, which its exits check
+(`Premise.keptFrozen`). -/
+private structure CallFrame where
+  frame : Frame
+  keeps : Keeps
+  premise : Premise
+
+/-- What Thread states a call of `fn` leaves alone (`CallFrame`).  An extern's frame that Thread
+reads (`framed`) keeps the fields that are not frozen, and, where it holds only under tests, each
+global that is not frozen; what every extern keeps of the frozen fields Thread states beside it
+(`aroundCall`); a body whose frame
+is written empty (`checksFrame`) keeps every field and each such global; both are
+specifications.  One without a frame that may raise the counter (`raises`) and whose exits check
+the frozen fields (`exitKeeps`), as the lowering checks those of a body a function of the module
+calls, keeps them, by the lowering's rule.
+What a body keeps its exits check (`frameChecks`), and Thread refuses a body whose exits do not
+all (`exitUnchecked`).  None for any other. -/
+private def callFrame (raises : Bool) (fn : Func env α) : Option CallFrame :=
+  let empty : Frame := { named := #[], tests := #[] }
+  if fn.extern then
+    (framed fn).map fun frame =>
+      { frame, keeps := { frozen := false, unfrozen := true, globals := !frame.tests.isEmpty }
+        premise := Premise.frame }
+  else (exitKeeps fn).bind fun (keeps, _) =>
+    if checksFrame fn then some { frame := empty, keeps, premise := Premise.kept }
+    else if raises then some { frame := empty, keeps, premise := Premise.keptFrozen }
+    else none
 
 /-- What Thread reads off a function's body, once: each value's type, the instruction that
 makes each value an instruction makes, and the function each code constant names. -/
@@ -458,14 +584,10 @@ private structure Scope (env : Env Unit) (α : Type) where
   codes : Std.HashMap ValId Name := {}
 
 private def Scope.of (fn : Func env α) : Scope env α :=
-  fn.blocks.foldl (init := {}) fun s b =>
+  fn.blocks.foldl (init := { codes := fn.codes }) fun s b =>
     let s := (b.params ++ b.instrs.map (·.result)).foldl
       (fun s d => { s with types := s.types.insert d.id d.type }) s
-    b.instrs.foldl (init := s) fun s i =>
-      let s := { s with defs := s.defs.insert i.result.id i }
-      match i with
-      | .const _ d (.func f) => { s with codes := s.codes.insert d.id f }
-      | _ => s
+    b.instrs.foldl (init := s) fun s i => { s with defs := s.defs.insert i.result.id i }
 
 /-- The fold over a function: its names so far, which a value or label it adds is fresh in; and
 the functions of the facts. -/
@@ -490,7 +612,7 @@ private def placeStraight {β : Type} (rep : Build.Straight env β) (σ : Std.Ha
       labels := labels.insert b.label (← NameSupply.freshLabel (.str .base "every"))
   let place : Fragment.Placement :=
     { val := fun v => σ.getD v v, label := fun l => labels.getD l l, exit := fun _ => none }
-  return (rep.instrs.map (Fragment.placeInstruction place info), place.val)
+  return (rep.instrs.map (Fragment.placeInstruction place fun _ => info), place.val)
 
 /-- `rep`'s instructions placed by `placeStraight`. -/
 private def splice {β : Type} (rep : Build.Straight env β) (σ : Std.HashMap ValId ValId)
@@ -543,6 +665,11 @@ private def objectTest (o : Core.Policy.Object) (type : TypeExpr.Raw) :
     return some (some fun r w => do same (stem "named") #[← holder (stem "object") #[r], w])
   | _ => return none
 
+/-- A formula about a field's map, given the counter it speaks of, the map before, the map after
+and where each value it names is. -/
+private abbrev FieldKept (env : Env Unit) :=
+  ValId → ValId → ValId → (ValId → ValId) → BuildM env Unit ValId
+
 /-- The formula that every object of the type `o` allocated under a counter has the field
 `f` in one map as in another, unless it is the object of one of `excepted`, each a value
 with its type: given the counter, the map before, the map after and where each value is.
@@ -584,28 +711,53 @@ private def keptEverywhere (o : Core.Policy.Object) (f : Core.Policy.Field)
       Base.jump (done.bind (Val.ofId Base.Bool holds))
     return every.id
 
-/-- Each frozen field (`Core.Policy.Object.frozen`) as every object allocated before an
-operation keeps it, whatever the operation's frame (`keptEverywhere`, excepting no object): its
-name, its map's read and the formula; what Thread states after the call of an extern and the
-havoc of the state, which may make an object of its type and change no older one's: a premise,
-the world's law (the module header). -/
-private def frozenKept : Except String (Array (Name × (Name → Array ValId → BuildM env Unit ValId) ×
-    (ValId → ValId → ValId → (ValId → ValId) → BuildM env Unit ValId))) := do
+/-- A state variable as a frame keeps it: the stem of its name, its type, its read, and `holds`,
+the formula that it is kept. -/
+private structure Kept (env : Env Unit) (φ : Type) where
+  stem : Name
+  type : TypeExpr env
+  read : Name → Array ValId → BuildM env Unit ValId
+  holds : φ
+
+/-- The map of the field `f` of `o` as a frame keeps it: every object allocated under a counter
+keeps the field but the objects of `excepted` (`keptEverywhere`); none if Thread cannot state
+that. -/
+private def keptField (o : Core.Policy.Object) (f : Core.Policy.Field)
+    (excepted : Array (ValId × TypeExpr.Raw)) :
+    Except String (Option (Kept env (FieldKept env))) := do
   let policy := Core.Target.policy env
-  let mut kept := #[]
-  for o in policy.objects do
-    for f in o.fields do
-      unless o.frozen.contains f.name do continue
-      let some holds ← keptEverywhere (env := env) o f #[] | continue
-      let x := o.fieldVar policy f
-      kept := kept.push (.str .base x.name, ← Build.emitter env (policy.varGetName x) #[], holds)
-  return kept
+  let x := o.fieldVar policy f
+  (← keptEverywhere (env := env) o f excepted).mapM fun holds => do
+    return { stem := .str .base x.name, type := ← typeOf env x.type
+             read := ← Build.emitter env (policy.varGetName x) #[], holds }
+
+/-- The map of each field `keeps` keeps, as a frame keeps it (`keptField`); a field for which
+Thread cannot state that is left out.  A policy without objects has no field. -/
+private def keptFields (excepted : Array (ValId × TypeExpr.Raw)) (keeps : Keeps) :
+    Except String (Array (Kept env (FieldKept env))) :=
+  let policy := Core.Target.policy env
+  (policy.objects.flatMap fun o => (o.fields.filter (keeps.field o)).map (o, ·)).filterMapM
+    fun (o, f) => keptField (env := env) o f excepted
+
+/-- A formula about a global, given its value after and its value before. -/
+private abbrev GlobalKept (env : Env Unit) := ValId → ValId → BuildM env Unit ValId
+
+/-- The global `g` as a frame keeps it: its value the same. -/
+private def keptGlobal (g : Core.Policy.Global) : Except String (Kept env (GlobalKept env)) := do
+  let same ← Build.emitter env Core.Vocab.same.name #[g.type]
+  return { stem := .str .base g.name, type := ← typeOf env g.type
+           read := ← Build.emitter env ((Core.Target.policy env).varGetName g) #[]
+           holds := fun now was => same (.str .base "kept") #[now, was] }
+
+/-- Each global that is not frozen, as a frame keeps it (`keptGlobal`). -/
+private def keptGlobals : Except String (Array (Kept env (GlobalKept env))) :=
+  ((Core.Target.policy env).globals.filter (!·.frozen)).mapM (keptGlobal (env := env))
 
 /-- What replaces `core.havocState`: the counter chosen and assumed not below what it was, and
 each other state variable but a frozen global chosen, the map of a frozen field too, since the
 operation may make an object of the type; each frozen field then assumed kept at every object
-allocated before (`keptEverywhere`), both premises of a havoc (`Premise.havoc`); with the
-value that stands for the instruction's result. -/
+allocated before (`keptField`), both premises of a havoc (`Premise.havoc`); with the value that
+stands for the instruction's result. -/
 private def havocState : Except String (Build.Straight env ValId) := do
   let policy := Core.Target.policy env
   let stem (s : String) : Name := .str .base s
@@ -613,14 +765,14 @@ private def havocState : Except String (Build.Straight env ValId) := do
   let changed := (policy.fieldVars ++ policy.globals).filter (!frozenGlobal ·.name)
   let chosen ← changed.mapM fun g => do
     return (stem g.name, ← typeOf env g.type, ← Build.emitter env (policy.varSetName g) #[])
-  let frozen ← frozenKept (env := env)
+  let frozen ← keptFields (env := env) #[] { frozen := true, unfrozen := false, globals := false }
   let havoc ← assumes env Premise.havoc
   let next := stem Core.Policy.counterVar.name
   let counter ← (← counterOps (env := env) Premise.havoc).mapM fun ops => do
     return (ops, ← Build.emitter env (policy.varSetName Core.Policy.counterVar) #[],
       ← Build.emitter env Core.Vocab.chooseInt.name #[])
   Build.straight do
-    let frozenWere ← frozen.mapM fun (x, get, _) => get x #[]
+    let frozenWere ← frozen.mapM fun k => k.read k.stem #[]
     let (written, before) ← match counter with
       | some ((getNext, atLeast), setNext, chooseNext) =>
         let before ← getNext next #[]
@@ -632,52 +784,42 @@ private def havocState : Except String (Build.Straight env ValId) := do
     for (x, type, set) in chosen do
       discard <| set (stem "u") #[(← choice x type).id]
     if let some before := before then
-      for ((x, get, kept), was) in frozen.zip frozenWere do
-        discard <| havoc x (← kept before was (← get x #[]) id)
+      for (k, was) in frozen.zip frozenWere do
+        discard <| havoc k.stem (← k.holds before was (← k.read k.stem #[]) id)
     return written
 
-/-- What goes before and after the call `d = callee(args…)` (the section above): the
-instructions, and how many of them go before the call.  Of a `callee` with a body only the
-counter is stated. -/
-private def aroundCall (scope : Scope env α) (callee : Func env α)
+/-- What goes before and after the call `d = callee(args…)` (the section above), with `frame`
+what Thread states the call leaves alone (`callFrame`): the instructions, and how many of them
+go before the call. -/
+private def aroundCall (scope : Scope env α) (callee : Func env α) (frame : Option CallFrame)
     (args : Array ValId) (d : ValDecl env) (info : α) :
     M env (Array (Instruction env α) × Nat) := do
-  let policy := Core.Target.policy env
   let stem (s : String) : Name := .str .base s
   let typed (vs : Array ValId) : M env (Array (ValId × TypeExpr env)) := vs.mapM fun v => do
     let some type := scope.types[v]? | throw (.internal "a value the call passes has no type")
     return (v, type)
-  let frame := if callee.extern then framed callee else none
   let actual (k : Nat) : M env ValId := do
     let some a := args[k]?
       | throw (.internal s!"the frame of {callee.name.escaped} names a parameter the call does \
           not pass")
     return a
-  let named ← typed (← ((frame.map (·.named)).getD #[]).mapM actual)
-  let tests ← ((frame.map (·.tests)).getD #[]).mapM fun (tester, k) => do
+  let named ← typed (← ((frame.map (·.frame.named)).getD #[]).mapM actual)
+  let tests ← ((frame.map (·.frame.tests)).getD #[]).mapM fun (tester, k) => do
     return (← Build.emitter env tester #[], ← actual k)
-  -- The frame, once per field: every object allocated before the call keeps the field, but
-  -- the objects the callee's frame names.  A policy without objects has no field, and no
-  -- counter.
-  let mut equations := #[]
-  for o in policy.objects do
-    for f in o.fields do
-      unless frame.isSome && !o.frozen.contains f.name do continue
-      let some kept ← keptEverywhere (env := env) o f (named.map fun (v, type) => (v, type.toRaw))
-        | continue
-      let x := o.fieldVar policy f
-      equations := equations.push (stem x.name, ← Build.emitter env (policy.varGetName x) #[], kept)
-  -- What every extern keeps, whatever its frame: each frozen field, a premise of its
-  -- specification (`frozenKept`).
-  let frozen ← if callee.extern then frozenKept (env := env) else pure #[]
-  -- A global no frame names, which a frame that holds only under tests leaves `inout`: kept
-  -- where the tests hold.
-  let mut globals := #[]
-  if frame.any (!·.tests.isEmpty) then
-    for g in policy.globals do
-      if g.frozen then continue
-      globals := globals.push (stem g.name, ← Build.emitter env (policy.varGetName g) #[],
-        ← Build.emitter env Core.Vocab.same.name #[g.type])
+  -- The frame, once per field it keeps: every object allocated before the call keeps the field,
+  -- but the objects the frame names.  A policy without objects has no field, and no counter.
+  let equations ← match frame with
+    | some f => keptFields (env := env) (named.map fun (v, type) => (v, type.toRaw)) f.keeps
+    | none => pure #[]
+  -- Each global the frame keeps: an extern's that holds only under tests leaves every one
+  -- `inout`, kept where the tests hold; a checked body's procedure takes one `inout` where it
+  -- writes it.
+  let globals ← if frame.any (·.keeps.globals) then keptGlobals (env := env) else pure #[]
+  -- What every extern keeps, whatever its frame: each frozen field of each object allocated
+  -- before the call, a premise of its specification (`Premise.frozen`).
+  let frozen ← if callee.extern then
+      keptFields (env := env) #[] { frozen := true, unfrozen := false, globals := false }
+    else pure #[]
   let invariant ← if callee.extern then
       (← allocatedFunction (env := env) d.type.toRaw).mapM fun g =>
         callOf env g #[d.type.toRaw, Core.Policy.counterVar.type]
@@ -686,15 +828,15 @@ private def aroundCall (scope : Scope env α) (callee : Func env α)
   let counter ← counterOps (env := env) (if callee.extern then Premise.reply else Premise.call)
   let reply ← assumes env Premise.reply
   let frozenAssumed ← assumes env Premise.frozen
-  let frameAssumed ← assumes env Premise.frame
+  let frameAssumed ← assumes env ((frame.map CallFrame.premise).getD Premise.frame)
   let and ← Build.emitter env Core.Vocab.boolAnd.name #[]
   let implies ← Build.emitter env Core.Vocab.boolImplies.name #[]
   let operands := named ++ (← typed (tests.map (·.2))) ++ #[(d.id, d.type)]
   let (rep, σ) ← over (mergeBy (·.1) #[] operands) fun held => do
     let before ← counter.mapM fun (getNext, _) => getNext next #[]
-    let maps ← equations.mapM fun (x, get, _) => get x #[]
-    let globalsWere ← globals.mapM fun (x, get, _) => get x #[]
-    let frozenWere ← frozen.mapM fun (x, get, _) => get x #[]
+    let maps ← equations.mapM fun k => k.read k.stem #[]
+    let globalsWere ← globals.mapM fun k => k.read k.stem #[]
+    let frozenWere ← frozen.mapM fun k => k.read k.stem #[]
     let count := (← get).body.instrs.size
     let after ← counter.mapM fun (getNext, _) => getNext next #[]
     -- Where the frame is defined: its tests, of the values the call passes.
@@ -710,14 +852,14 @@ private def aroundCall (scope : Scope env α) (callee : Func env α)
       discard <| frameAssumed x stated
     if let (some (_, atLeast), some before, some after) := (counter, before, after) then
       discard <| atLeast "grown" before after
-      for ((x, get, kept), was) in equations.zip maps do
-        state x (← kept before was (← get x #[]) held)
-      for ((x, get, kept), was) in frozen.zip frozenWere do
-        discard <| frozenAssumed x (← kept before was (← get x #[]) held)
+      for (k, was) in equations.zip maps do
+        state k.stem (← k.holds before was (← k.read k.stem #[]) held)
+      for (k, was) in frozen.zip frozenWere do
+        discard <| frozenAssumed k.stem (← k.holds before was (← k.read k.stem #[]) held)
       if let some allocated := invariant then
         discard <| reply (stem "allocated") (← allocated (stem "allocated") #[held d.id, after])
-    for ((x, get, same), was) in globals.zip globalsWere do
-      state x (← same (stem "kept") #[← get x #[], was])
+    for (k, was) in globals.zip globalsWere do
+      state k.stem (← k.holds (← k.read k.stem #[]) was)
     return count
   return (← splice rep σ info, rep.value)
 
@@ -732,12 +874,18 @@ values passed at those positions, and may make objects, of every type, so it cha
 field's map only at addresses not yet handed out; one without a frame Thread reads, or with one
 that holds only under tests, may write every field that is not frozen.  A function
 with a body may write, of any object, each
-field the summary of its body says it may change (`summaries`, once per module): a caller
-knows nothing of such a call but the counter (above), so no field it changes is kept across
-it, whichever objects its body writes.  A call Thread cannot resolve and one of a function on
+field the summary of its body says it may change (`summaries`, once per module), but that a
+field its calls keep (`callFrame`) it changes only at the objects it makes: one whose empty
+frame Thread checks keeps every field, and may make objects of every type, its summary not
+read off its body; another may keep the frozen fields (above).  A call
+Thread cannot resolve and one of a function on
 a cycle of calls may write any field of any object; `core.havocState` any, but a frozen one
 only at addresses not yet handed out, since nothing changes it at an object that exists
-(`Core.Policy.Object.frozen`).  A value names
+(`Core.Policy.Object.frozen`).  And **by
+global**, of each global that is not frozen: whether the code may write it only by calls that
+keep its value, those of a function whose empty frame Thread checks, or may change it, by a
+write of its own, the havoc of the state, or a call of an extern whose frame does not keep it,
+of a body that writes it and has no empty frame, or that Thread cannot resolve.  A value names
 an object only through the references of the policy's datatypes, their constructors and
 their selectors (`Code.origin`); a constant, or a value of a constructor that holds no
 reference, names none; any other instruction makes a value whose object the summary cannot
@@ -760,18 +908,34 @@ private instance {β : Type} [BEq β] : Append (Effect β) where
 private def Effect.changes {β : Type} (e : Effect β) : Bool :=
   e.makes || e.unknown || !e.objects.isEmpty
 
-/-- The effect on each field, by the names of its object type and of the field. -/
-private abbrev Effects (β : Type) := Std.HashMap (String × String) (Effect β)
+/-- What some code may do to a global that is not frozen, which it writes: write it only by
+calls that keep its value, or change it. -/
+private inductive GlobalEffect where
+  | kept
+  | changes
+deriving BEq
+
+/-- The effect on each field, by the names of its object type and of the field; and on each
+global the code writes, by its name. -/
+private structure Effects (β : Type) where
+  fields : Std.HashMap (String × String) (Effect β) := {}
+  globals : Std.HashMap String GlobalEffect := {}
 
 /-- The effect on the field `f` of `o`: none if `es` has none. -/
 private def Effects.on {β : Type} (es : Effects β) (o : Core.Policy.Object)
     (f : Core.Policy.Field) : Effect β :=
-  es.getD (o.name, f.name) {}
+  es.fields.getD (o.name, f.name) {}
 
 /-- `es` with `e` added to the effect on the field `f` of `o`. -/
 private def Effects.add {β : Type} [BEq β] (es : Effects β) (o : Core.Policy.Object)
     (f : Core.Policy.Field) (e : Effect β) : Effects β :=
-  es.insert (o.name, f.name) (es.on o f ++ e)
+  { es with fields := es.fields.insert (o.name, f.name) (es.on o f ++ e) }
+
+/-- `es` with `e` added to the effect on the global `g`: a change stays one. -/
+private def Effects.addGlobal {β : Type} (es : Effects β) (g : String) (e : GlobalEffect) :
+    Effects β :=
+  let e := if es.globals[g]? == some .changes then .changes else e
+  { es with globals := es.globals.insert g e }
 
 /-- Where the object of a value comes from, as a summary of some code sees it: a value the
 code does not make, which names an object that existed before it; an object the code makes;
@@ -831,14 +995,15 @@ private def Code.origin {β : Type} (c : Code env α β)
       | _, _ => .unknown
 
 /-- What a call of a function may write, as the effect summary reads it: an extern function's
-frame, if Thread reads it as holding at every call; or the fields a function with a body may
-change. -/
+frame, if Thread reads it as holding at every call; or the fields and the globals a function
+with a body may change, and what its calls keep (`callFrame`). -/
 private inductive Callee where
   | extern (frame : Option Frame)
-  | body (changes : Std.HashSet (String × String))
+  | body (changes : Std.HashSet (String × String)) (globals : Std.HashSet String)
+      (keeps : Option Keeps)
 
-/-- The effects of `c` on every field, with `callees` what each function it calls may write:
-none for a call Thread cannot resolve or of a function on a cycle of calls. -/
+/-- The effects of `c` on every field and global, with `callees` what each function it calls may
+write: none for a call Thread cannot resolve or of a function on a cycle of calls. -/
 private def Code.effects {β : Type} [BEq β]
     (callees : Std.HashMap Name Callee) (c : Code env α β) : Effects β := Id.run do
   let policy := Core.Target.policy env
@@ -857,12 +1022,17 @@ private def Code.effects {β : Type} [BEq β]
   -- field's map only at addresses not yet handed out.
   let makesFrozen (e : Effect β) (o : Core.Policy.Object) (f : Core.Policy.Field) : Effect β :=
     if o.frozen.contains f.name then { makes := true } else e
+  let globals := policy.globals.filter (!·.frozen)
+  let changesGlobals (es : Effects β) := globals.foldl (·.addGlobal ·.name .changes) es
+  -- The global that each write of one writes, by the operation.
+  let setters : Std.HashMap Name String :=
+    globals.foldl (fun m g => m.insert (policy.varSetName g) g.name) {}
   let mut es : Effects β := {}
   for b in c.blocks do
     for i in b.instrs do
       let .apply _ _ r _ args _ _ := i | continue
       if r.name == Core.Vocab.havocState.name then
-        es := every (makesFrozen anywhere) es
+        es := changesGlobals (every (makesFrozen anywhere) es)
       else if let some target := i.callTarget? c.codes then
         -- The effect of writing the field of the object of the value passed at `k`.
         let passed (k : Nat) : Effect β :=
@@ -870,29 +1040,44 @@ private def Code.effects {β : Type} [BEq β]
         match (target.callee? >>= (callees[·]?) : Option Callee) with
         | some (.extern (some frame)) =>
           es := every (makesFrozen (frame.named.foldl (· ++ passed ·) { makes := true })) es
-        | some (.extern none) => es := every (makesFrozen anywhere) es
-        | some (.body changes) =>
-          es := every (fun o f => if changes.contains (o.name, f.name) then anywhere else {}) es
-        | none => es := every (fun _ _ => anywhere) es
+        | some (.extern none) => es := changesGlobals (every (makesFrozen anywhere) es)
+        | some (.body changes written keeps) =>
+          es := every (fun o f => if !changes.contains (o.name, f.name) then {}
+            else if keeps.any (·.field o f) then { makes := true } else anywhere) es
+          let effect := if keeps.any (·.globals) then .kept else .changes
+          es := written.fold (·.addGlobal · effect) es
+        | none => es := changesGlobals (every (fun _ _ => anywhere) es)
+      else if let some g := setters[r.name]? then es := es.addGlobal g .changes
       else match policy.heapOp? r.name, args[0]? with
         | some (o, .new), _ => es := o.fields.foldl (fun es f => es.add o f { makes := true }) es
         | some (o, .set f), some ref => es := es.add o f (write ref)
         | _, _ => pure ()
   return es
 
-/-- What a call of each function of `m` may write (`Callee`): for an extern function its frame
-when it holds at every call (a frame under tests may state nothing at a call); for a function
-with a body the fields the effects of its body change.  Each round summarises the functions
+/-- What a call of each function of `m` may write (`Callee`), with `frames` what each call keeps
+(`callFrame`): for an extern function its frame when it holds at every call (a frame under tests
+may state nothing at a call); for a function with a body the fields and globals the effects of
+its body change, but for one whose empty frame Thread checks every field and global, which it
+keeps.  Each round summarises the functions
 whose callees with a body all have a summary, so a function left after as many rounds as
-there are functions is on a cycle of calls, and has none. -/
-private def summaries (m : Module.Raw env α)
+there are functions is on a cycle of calls, and has none of its body: it may change every field
+and global, but what each call of it keeps (`frames`), which its exits check. -/
+private def summaries (frames : Std.HashMap Name CallFrame) (m : Module.Raw env α)
     (scopes : Std.HashMap Name (Scope env α)) : Std.HashMap Name Callee := Id.run do
   let policy := Core.Target.policy env
   let bodied : Std.HashSet Name :=
     m.funcs.foldl (fun s fn => if fn.extern then s else s.insert fn.name) {}
   let fields := policy.objects.flatMap fun o => o.fields.map (o, ·)
+  let keeps (fn : Func env α) : Option Keeps := (frames[fn.name]?).map (·.keeps)
+  -- A body that may change every field and every global but what its calls keep.
+  let everything (fn : Func env α) : Callee :=
+    .body (.ofArray (fields.map fun (o, f) => (o.name, f.name)))
+      (.ofArray ((policy.globals.filter (!·.frozen)).map (·.name))) (keeps fn)
   let mut done : Std.HashMap Name Callee := m.funcs.foldl (init := {}) fun acc fn =>
     if fn.extern then acc.insert fn.name (.extern ((framed fn).filter (·.tests.isEmpty)))
+    -- A body whose empty frame Thread checks may make objects of every type and write every
+    -- global, and keeps it all at what exists: no summary of its body is needed, even on a cycle.
+    else if checksFrame fn then acc.insert fn.name (everything fn)
     else acc
   let callees : Array (Func env α × List Name) :=
     (m.funcs.filter (!·.extern)).map fun fn => (fn, fn.callees)
@@ -908,8 +1093,13 @@ private def summaries (m : Module.Raw env α)
           outside := fun v => fn.params.findIdx? (·.id == v) }
       let changes := fields.foldl (init := {}) fun s (o, f) =>
         if (effects.on o f).changes then s.insert (o.name, f.name) else s
-      done := done.insert fn.name (.body changes)
+      let written := effects.globals.fold (fun s g _ => s.insert g) {}
+      done := done.insert fn.name (.body changes written (keeps fn))
     if done.size == before then break
+  -- A body on a cycle of calls: what a call of it keeps, if anything, which its exits check.
+  for fn in m.funcs do
+    if !fn.extern && !done.contains fn.name && (keeps fn).isSome then
+      done := done.insert fn.name (everything fn)
   return done
 
 /-- The blocks of `fn`, threaded as `blocks`, with the heap invariant of each loop with one
@@ -918,7 +1108,10 @@ field as they are then; and the counter is not below that, and every object allo
 entry keeps each field it had then, unless it is one of the objects the loop writes that field of
 (its effect, `Code.effects`; a field the loop may write of an object it cannot name has no
 invariant, nor has one whose map the loop cannot change, or one an object it writes is not
-stated of, and a loop with no such field has none at all).
+stated of, and a loop with no such field has none at all); and each global that is not frozen,
+which the loop writes only by calls that keep its value, keeps it: Core's cut forgets a variable
+a call in the loop takes `inout`, whether or not the call keeps it.  A policy without objects has
+no counter and no field, so its loops keep only their globals.
 
 Each condition is a loop invariant of the lowering's (`base.loopInvariant`, its annotation
 supplied by the lowering, `Core.Supplied`), after the head's own: its region reads the state as
@@ -928,8 +1121,6 @@ private def loopInvariants (callees : Std.HashMap Name Callee)
     (scope : Scope env (Core.Supplied α)) (fn : Func env (Core.Supplied α))
     (blocks : Array (Block env (Core.Supplied α))) : M env (Array (Block env (Core.Supplied α))) := do
   let policy := Core.Target.policy env
-  -- A policy without objects has no counter to read, and its loops are not looked for.
-  if policy.objects.isEmpty then return blocks
   -- A loop with one entry, the block that ends by reading the state on entry.
   let loops := (loops fn.blocks).filterMap fun loop => match loop.entries with
     | #[entry] => some (loop, entry)
@@ -937,9 +1128,11 @@ private def loopInvariants (callees : Std.HashMap Name Callee)
   if loops.isEmpty then return blocks
   let stem (s : String) : Name := .str .base s
   let next := stem Core.Policy.counterVar.name
-  let getNext ← Build.emitter env (policy.varGetName Core.Policy.counterVar) #[]
-  let le ← Build.emitter env Core.Vocab.le.name #[]
-  let counterType ← typeOf env Core.Policy.counterVar.type
+  -- A policy without objects has no counter to read and no field to keep: only its globals.
+  let counterOps ← if policy.objects.isEmpty then pure none else
+    some <$> do
+      return (← Build.emitter env (policy.varGetName Core.Policy.counterVar) #[],
+        ← Build.emitter env Core.Vocab.le.name #[], ← typeOf env Core.Policy.counterVar.type)
   let mut blocks := blocks
   for (loop, entry) in loops do
     let inside : Std.HashSet ValId := loop.blocks.foldl (init := {}) fun s b =>
@@ -947,8 +1140,8 @@ private def loopInvariants (callees : Std.HashMap Name Callee)
     let effects := Code.effects callees
       { blocks := loop.blocks, defs := scope.defs, codes := scope.codes
         outside := fun v => if inside.contains v then none else some v }
-    -- By field: its map's name and reader, the id and type of its map on entry, and the
-    -- formula, with the objects the loop writes excepted.
+    -- By field: how it is kept, with the objects the loop writes excepted, and the id of its map
+    -- on entry.
     let mut fields := #[]
     let mut written : Array (ValId × TypeExpr env) := #[]
     for o in policy.objects do
@@ -959,31 +1152,50 @@ private def loopInvariants (callees : Std.HashMap Name Callee)
         unless effect.changes && !effect.unknown do continue
         let some typed := effect.objects.mapM fun w => (scope.types[w]?).map (w, ·) | continue
         let named := typed.map fun (w, type) => (w, type.toRaw)
-        let some kept ← keptEverywhere (env := env) o f named | continue
+        let some kept ← keptField (env := env) o f named | continue
         written := mergeBy (·.1) written typed
-        let x := o.fieldVar policy f
-        fields := fields.push (stem x.name, ← Build.emitter env (policy.varGetName x) #[],
-          ← NameSupply.freshValue (stem s!"entry_{x.name}"), ← typeOf env x.type, kept)
-    if fields.isEmpty then continue
-    let entryNext ← NameSupply.freshValue (stem "entry_next")
+        fields := fields.push
+          (kept, ← NameSupply.freshValue (stem s!"entry_{(o.fieldVar policy f).name}"))
+    -- By global the loop writes only by calls that keep it: how it is kept, and the id of its
+    -- value on entry.
+    let mut globals := #[]
+    for g in policy.globals do
+      unless effects.globals[g.name]? == some .kept do continue
+      globals := globals.push (← keptGlobal (env := env) g,
+        ← NameSupply.freshValue (stem s!"entry_{g.name}"))
+    if fields.isEmpty && globals.isEmpty then continue
+    -- The counter on entry, where the policy has one: what the fields are kept relative to.
+    let counter? ← counterOps.mapM fun ops => do
+      return (ops, ← NameSupply.freshValue (stem "entry_next"))
     -- The state on entry, read where the block that enters the loop ends.
     let (snapshot, _) ← over #[] fun _ => do
-      let n ← getNext next #[]
-      let maps ← fields.mapM fun (x, get, _, _, _) => get x #[]
-      return (n, maps)
+      let n ← counter?.mapM fun ((getNext, _, _), _) => getNext next #[]
+      let maps ← fields.mapM fun (k, _) => k.read k.stem #[]
+      let values ← globals.mapM fun (k, _) => k.read k.stem #[]
+      return (n, maps ++ values)
+    let entries := fields.map (·.2) ++ globals.map (·.2)
+    let counterAt : List (ValId × ValId) := match snapshot.value.1, counter? with
+      | some n, some (_, entryNext) => [(n, entryNext)]
+      | _, _ => []
     let placed : Std.HashMap ValId ValId :=
-      (fields.zip snapshot.value.2).foldl (fun σ ((_, _, id, _, _), map) => σ.insert map id)
-        (.ofList [(snapshot.value.1, entryNext)])
-    let operands := written ++ #[(entryNext, counterType)] ++
-      fields.map fun (_, _, id, type, _) => (id, type)
+      (entries.zip snapshot.value.2).foldl (fun σ (id, was) => σ.insert was id) (.ofList counterAt)
+    let operands := written ++ (counter?.map fun ((_, _, type), entryNext) => (entryNext, type)).toArray ++
+      fields.map (fun (k, id) => (id, k.type)) ++ globals.map fun (k, id) => (id, k.type)
     -- The invariant's conditions, each the region of a loop invariant of the lowering's, over
     -- the state the head is entered with and the snapshot taken where its entry ends.
-    let counter ← over operands fun at_ => do
-      le (stem "grown") #[at_ entryNext, ← getNext next #[]]
-    let kept ← fields.mapM fun (x, get, id, _, kept) => do
-      return ((.str x "loop_kept" : Name), ← over operands fun at_ => do
-        kept (at_ entryNext) (at_ id) (← get x #[]) at_)
-    let codes := #[(stem "loop_counter", counter)] ++ kept
+    let counterCodes ← counter?.toArray.mapM fun ((getNext, le, _), entryNext) => do
+      return (stem "loop_counter", ← over operands fun at_ => do
+        le (stem "grown") #[at_ entryNext, ← getNext next #[]])
+    -- A field is kept relative to the counter, so only a policy with objects has one to keep.
+    let fieldCodes ← match counter? with
+      | some (_, entryNext) => fields.mapM fun (k, id) => do
+        return ((.str k.stem "loop_kept" : Name), ← over operands fun at_ => do
+          k.holds (at_ entryNext) (at_ id) (← k.read k.stem #[]) at_)
+      | none => pure #[]
+    let globalCodes ← globals.mapM fun (k, id) => do
+      return ((.str k.stem "loop_kept" : Name), ← over operands fun at_ => do
+        k.holds (← k.read k.stem #[]) (at_ id))
+    let codes := counterCodes ++ fieldCodes ++ globalCodes
     let mut next := #[]
     for b in blocks do
       let .apply info .. := b.term
@@ -1022,10 +1234,78 @@ private def atEntry (fn : Func env α) :
       discard <| start (stem "allocated") (← allocated (stem "allocated") #[held p, n])
   splice rep σ fn.info
 
+/-- What `fn`, a function with a body, keeps at every object allocated before it starts (`keeps`,
+`exitKeeps`), checked where its body applies `op`, the check the lowering ends each of its exits
+with (`Lower.policyFrames`): at its entry, the counter and the map of each field and each global
+it keeps as it finds them; in place of each `op`, an assertion of kind `fault` that every object
+allocated before the entry keeps each such field (`keptEverywhere`) and each such global its
+value, and, where it keeps the frozen fields, each frozen global its value and the counter not
+below what it was, the rest of the target's world law; annotated as the check: what its callers
+assume, a claim of its empty frame or of the lowering's.  The frozen part rechecks what the
+refusals exclude (`frozenWrite`, `frozenFieldWrite`, `heapVarOp`), so that each check is the
+check its rule makes.  Each check's result stays defined, as `base.unit`.  The blocks, the
+entry's with the snapshot after its invariants; a check of nothing, under a policy without what
+`keeps` names, is dropped. -/
+private def frameChecks (keeps : Keeps) (op : Name) (fn : Func env α)
+    (blocks : Array (Block env α)) : M env (Array (Block env α)) := do
+  let stem (s : String) : Name := .str .base s
+  -- Only the counter's reader: the check asserts, and assumes nothing of a premise.
+  let counter ← counterOps (env := env) Premise.call
+  let fault ← Build.emitter env Core.AssertKind.fault.insn #[]
+  -- A policy without objects has no field, and no counter.
+  let fields ← keptFields (env := env) #[] keeps
+  -- The frozen part of what a body keeps is the target's world law: each frozen field of what
+  -- exists, each frozen global, and the counter not lower.
+  let frozenGlobals ← if keeps.frozen then
+      ((Core.Target.policy env).globals.filter (·.frozen)).mapM fun g => keptGlobal (env := env) g
+    else pure #[]
+  let globals := (← if keeps.globals then keptGlobals (env := env) else pure #[]) ++ frozenGlobals
+  let grown := if keeps.frozen then counter else none
+  -- A check's result stays defined, as `base.unit`, which the conversion drops where unused.
+  let unitOf : Instruction env α → Array (Instruction env α)
+    | .apply info d .. => #[.const info d .unit]
+    | .const .. => #[]
+  if fields.isEmpty && globals.isEmpty && grown.isNone then
+    return blocks.map fun b =>
+      { b with instrs := b.instrs.flatMap fun i => if i.applies (· == op) then unitOf i else #[i] }
+  let le ← Build.emitter env Core.Vocab.le.name #[]
+  let (snap, _) ← over #[] fun _ => do
+    let before ← counter.mapM fun (getNext, _) => getNext (stem Core.Policy.counterVar.name) #[]
+    let fieldsWere ← fields.mapM fun k => k.read k.stem #[]
+    let globalsWere ← globals.mapM fun k => k.read k.stem #[]
+    return (before, fieldsWere, globalsWere)
+  let (entered, place) ← placeStraight snap {} fn.info
+  let before := place <$> snap.value.1
+  let fieldsWere := snap.value.2.1.map place
+  let globalsWere := snap.value.2.2.map place
+  let counterType ← typeOf env Core.Policy.counterVar.type
+  let operands := (before.map fun b => #[(b, counterType)]).getD #[] ++
+    (fields.zip fieldsWere).map (fun (k, w) => (w, k.type)) ++
+    (globals.zip globalsWere).map fun (k, w) => (w, k.type)
+  let blocks ← blocks.mapM fun b => do
+    let instrs ← b.instrs.flatMapM fun i => do
+      let .apply info _ r .. := i | return #[i]
+      unless r.name == op do return #[i]
+      let (rep, σ) ← over operands fun held => do
+        if let some next := before then
+          for (k, was) in fields.zip fieldsWere do
+            let now ← k.read k.stem #[]
+            discard <| fault (.str k.stem "frame") #[← k.holds (held next) (held was) now held]
+        for (k, was) in globals.zip globalsWere do
+          discard <| fault (.str k.stem "frame") #[← k.holds (← k.read k.stem #[]) (held was)]
+        if let (some (getNext, _), some next) := (grown, before) then
+          let now ← getNext (stem Core.Policy.counterVar.name) #[]
+          discard <| fault (.str (stem Core.Policy.counterVar.name) "frame")
+            #[← le (stem "grown") #[held next, now]]
+      return (← splice rep σ info) ++ unitOf i
+    return { b with instrs }
+  return blocks.modify 0 (·.insertAfterInvariants entered)
+
 /-- `b` with each heap instruction and `core.havocState` replaced (`replacement`,
 `havocState`) and, in the body `scope` is read off, `core.allocated` applied as the function of its operand's type and each call of a
-function of `stated` between what Thread states around it (`aroundCall`). -/
-private def threadBlock (stated : Std.HashMap Name (Func env α))
+function of `stated` between what Thread states around it (`aroundCall`), with what the call
+keeps (`callFrame`). -/
+private def threadBlock (stated : Std.HashMap Name (Func env α × Option CallFrame))
     (body : Option (Func env α × Scope env α)) (b : Block env α) : M env (Block env α) := do
   let policy := Core.Target.policy env
   let mut instrs := #[]
@@ -1062,19 +1342,22 @@ private def threadBlock (stated : Std.HashMap Name (Func env α))
         let (fn, scope) ← body
         return (fn, scope, ← stated[← i.callTarget? scope.codes >>= (·.callee?)]?)
       match callee with
-      | some (fn, scope, callee) =>
+      | some (_, scope, callee, frame) =>
         let (stated, count) ←
-          aroundCall scope callee (args.extract 1) d info
+          aroundCall scope callee frame (args.extract 1) d info
         instrs := instrs ++ stated.extract 0 count ++ #[i] ++ stated.extract count
       | none => instrs := instrs.push i
   return { b with instrs }
 
 /-- `fn`, whose body `scope` is read off, with the heap instructions of its body and of its
 contract's regions replaced, what a call of a function of `stated` leaves known stated after
-each, the invariant of each loop, with `callees` what a call of each function may write, and
-the invariant assumed at its entry if `entry`. -/
-private def threadFunc (stated : Std.HashMap Name (Func env (Core.Supplied α)))
-    (callees : Std.HashMap Name Callee) (scope : Scope env (Core.Supplied α)) (entry : Bool) (fn : Func env (Core.Supplied α)) :
+each, the invariant of each loop, with `callees` what a call of each function may write, the
+invariant assumed at its entry if `entry`, and what it keeps checked where its exits' checks are
+(`checks`, `exitKeeps`, `frameChecks`). -/
+private def threadFunc
+    (stated : Std.HashMap Name (Func env (Core.Supplied α) × Option CallFrame))
+    (callees : Std.HashMap Name Callee) (scope : Scope env (Core.Supplied α)) (entry : Bool)
+    (checks : Option (Keeps × Name)) (fn : Func env (Core.Supplied α)) :
     FactM env (Func env (Core.Supplied α)) := do
   let act : M env (Array (Block env (Core.Supplied α)) × Contract env (Core.Supplied α)) := do
     -- A region of the body, a loop invariant's or a logical binder's, is a condition over the
@@ -1090,18 +1373,16 @@ private def threadFunc (stated : Std.HashMap Name (Func env (Core.Supplied α)))
         let assumed ← atEntry fn
         pure (blocks.modify 0 (·.insertAfterInvariants assumed))
       else pure blocks
+    let blocks ← match checks with
+      | some (keeps, op) => frameChecks keeps op fn blocks
+      | none => pure blocks
     let contract ← fn.contract.traverseRegions
       (·.traverseBlocks fun b => do return [← threadBlock stated none b])
+    -- A checked frame is consumed: its exits and its callers state it.
+    let contract := if checksFrame fn then { contract with writes := none } else contract
     return (blocks, contract)
   let ((blocks, contract), supply) ← act.run (NameSupply.of fn)
   return { fn with blocks, contract, names := supply.values.names }
-
-/-- The first operation `p` holds of that an instruction of `blocks` applies, if one does, with
-where: the block and the instruction's position in it. -/
-private def firstIn (blocks : List (Block env α)) (p : Name → Bool) : Option (Point × Name) :=
-  blocks.findSome? fun b => b.instrs.zipIdx.findSome? fun
-    | (.apply _ _ r .., k) => if p r.name then some (⟨b.label, k⟩, r.name) else none
-    | (.const .., _) => none
 
 /-- The first write of a frozen field (`Core.Policy.Object.frozen`) in `fn` at an object other
 than one its block made before it with no call (`base.callCode`) or havoc of the state between,
@@ -1125,16 +1406,41 @@ private def frozenWrite? (fn : Func env α) : Option (Point × Name) :=
       | _ => pure ()
     return none
 
-/-- `firstIn` the blocks of `fn`: its body's, its contract's and a region's of either. -/
-private def firstApplied (fn : Func env α) (p : Name → Bool) : Option (Point × Name) :=
-  firstIn fn.allBlocks p
-
 /-- Every block of a region of `fn`, at any depth: a logical binder's or a loop invariant's in its
 body, and each of its contract's. -/
 private def regionBlocks (fn : Func env α) : List (Block env α) :=
   (fn.blocks.toList.flatMap fun b =>
     Instruction.nestedBlocksList b.instrs.toList ++ Terminator.nestedBlocks b.term) ++
   Region.blocksList fn.contract.regions
+
+/-- The first check of what a body keeps (`core.kept`, `core.keptFrozen`) in `fn` other than where
+the lowering puts the one its frame asks (`exitKeeps`, `Lower.policyFrames`): last in a block of
+its body that leaves it by a jump to its exit; with where.  Any in a region is one. -/
+private def misplacedCheck (fn : Func env α) : Option (Point × Name) :=
+  let isCheck (n : Name) : Bool := n == Core.Vocab.kept.name || n == Core.Vocab.keptFrozen.name
+  let own := (exitKeeps fn).map (·.2)
+  (firstIn (regionBlocks fn) isCheck).or <| firstWhere fn.blocks.toList fun b k i =>
+    i.applies isCheck &&
+      !(i.applies (some · == own) && k + 1 == b.instrs.size && (exitJump? b).isSome)
+
+/-- The first write in `fn`, whose body `scope` is read off, of a frozen field
+(`Core.Policy.Object.frozen`) of an object `fn` does not make (`Code.origin`), with where: the
+policy's rule that nothing changes a frozen field of an object that exists, which a caller assumes
+of a call (`callFrame`).  A write in a region names no object the body makes, nor does one at a
+block parameter, whose cell `Code.origin` does not follow. -/
+private def frozenFieldWrite (scope : Scope env α) (fn : Func env α) : Option (Point × Name) :=
+  let policy := Core.Target.policy env
+  let (through, inert) := referenceOps (env := env)
+  let code : Code env α Nat :=
+    { blocks := fn.blocks, defs := scope.defs, codes := scope.codes
+      outside := fun v => fn.params.findIdx? (·.id == v) }
+  let origin := code.origin through inert scope.defs.size
+  firstWhere fn.allBlocks fun _ _ i => match i with
+    | .apply _ _ r _ args _ _ =>
+      match policy.heapOp? r.name, args[0]? with
+      | some (o, .set f), some ref => o.frozen.contains f.name && !(origin ref matches .made)
+      | _, _ => false
+    | .const .. => false
 
 /-- The first function of `m` that makes a reference from an address, applying the constructor
 of a reference type of the target's policy, with where (`firstApplied`); none if none does. -/
@@ -1211,13 +1517,21 @@ only: Dyn's engine runs no `core.allocated`, a contract's operation, which threa
 from the counter.  `s` makes no
 reference from an address but demotion's placeholders (`Padded`), so every reference it holds
 that a run reads is one an allocation made, a parameter's, a call's result, or read from where
-one of those went, which an entry and a call assume allocated.  Refused, a module that keeps
-not to what threading takes it to: one that already writes the counter or uses a field's map;
-has a function with a body and a `writes` frame, which nothing checks; writes a frozen field at
-an object other than one its block made before it with no call between, which would break the
-premise each call of an extern and each havoc of the state takes; uses `core.allocated`
-other than as an assumption; or, on a target without an allocation counter, applies
-`core.havocState` in a region, of which threading would keep nothing.  A clause that reads the state at the call at what that state does
+one of those went, which an entry and a call assume allocated.  A function with a body and a
+`writes` frame written empty has it checked where the lowering ends each of its exits with
+`core.kept`, written out here, and stated after each call of it, and loses it; one without a frame
+that may raise the counter and whose exits end with `core.keptFrozen` has its frame of the frozen
+fields checked and stated so too.  Each assumption threading states is a premise of its kind
+(`Lower.Premise`).  Refused, a module that keeps not to what threading takes it to: one that
+already writes the counter, a frozen global or a field's map, reads a field's map, or writes a
+frozen field of an object the function does not make, or at an object other than one its block
+made before it with no call between, which would break the premise each call of an extern and
+each havoc of the state takes; has a function with a body and a `writes` frame not written empty,
+which nothing checks, or one written empty and a call of a function whose frame is not, of a code
+pointer it does not name or a return other than by a jump; has a function whose exits check what
+it keeps and one that does not, or such a check elsewhere; uses `core.allocated` other than as an
+assumption; or, on a target without an allocation counter, applies `core.havocState` in a region,
+of which threading would keep nothing.  A clause that reads the state at the call at what that state does
 not name, the conversion to Core refuses, whose rule it is (`Convert`, what each value is built
 from). -/
 def Stage.thread (s : Stage env (Core.Supplied α) Padded) (entries : Name → Bool := fun _ => false) :
@@ -1227,27 +1541,53 @@ def Stage.thread (s : Stage env (Core.Supplied α) Padded) (entries : Name → B
   let refuse (function : Name) (reason : Thread.Reason) : Located Thread.Reason :=
     { function, reason }
   unless m.ghosts.isEmpty do throw (refuse m.name .ghosts)
+  -- Written empty, extern or not: a region that names no object, `core.noLoc` say, is not.
+  let emptyFramed : Std.HashSet Name := m.funcs.foldl (init := {}) fun s h =>
+    if h.contract.writes.map (·.isEmpty) == some true then s.insert h.name else s
+  let scopes : Std.HashMap Name (Scope env (Core.Supplied α)) :=
+    m.funcs.foldl (fun acc fn => acc.insert fn.name (Scope.of fn)) {}
   -- What threading takes the module to keep to, refused where it does not.
   for fn in m.funcs do
     if let some (point, op) := firstApplied fn (isHeapVarOp (env := env)) then
       throw { function := fn.name, point := some point, reason := .heapVarOp op }
-    unless decide fn.FramedExtern do throw (refuse fn.name .uncheckedFrame)
+    if let some (point, op) := firstApplied fn (writesFrozen (env := env)) then
+      throw { function := fn.name, point := some point, reason := .frozenGlobalWrite op }
+    if let some (point, op) := frozenFieldWrite (scopes.getD fn.name {}) fn then
+      throw { function := fn.name, point := some point, reason := .frozenFieldWrite op }
     if let some (point, op) := frozenWrite? fn then
       throw { function := fn.name, point := some point, reason := .frozenWrite op }
+    unless decide fn.FramedExtern || checksFrame fn do throw (refuse fn.name .uncheckedFrame)
+    if checksFrame fn then
+      for target in calledIn fn do
+        match target with
+        | .code g => unless emptyFramed.contains g do throw (refuse fn.name (.frameCallee g))
+        | .pointer => throw (refuse fn.name .frameIndirect)
+      unless exitsByJump fn do throw (refuse fn.name .frameExitArm)
+    if let some (point, op) := misplacedCheck fn then
+      throw { function := fn.name, point := some point, reason := .misplacedFrameCheck op }
+    -- Every exit checks what the body keeps before any caller states it.
+    if let some (_, op) := exitKeeps fn then
+      unless exitsCheck op fn do throw (refuse fn.name .exitUnchecked)
     unless allocatedOnlyAssumed fn do throw (refuse fn.name .allocatedNotAssumed)
     if counterless then
       if let some (point, _) := firstIn (regionBlocks fn) (· == Core.Vocab.havocState.name) then
         throw { function := fn.name, point := some point, reason := .havocInRegion }
   let raises := raisesCounter m
-  let stated : Std.HashMap Name (Func env (Core.Supplied α)) :=
-    m.funcs.foldl (fun acc fn => if raises fn.name then acc.insert fn.name fn else acc) {}
-  let scopes : Std.HashMap Name (Scope env (Core.Supplied α)) :=
-    m.funcs.foldl (fun acc fn => acc.insert fn.name (Scope.of fn)) {}
-  let callees := summaries m scopes
+  let frames : Std.HashMap Name CallFrame := m.funcs.foldl (init := {}) fun acc fn =>
+    match callFrame (raises fn.name) fn with
+    | some frame => acc.insert fn.name frame
+    | none => acc
+  -- A function whose frame Thread checks has its frame stated after each call too.
+  let stated : Std.HashMap Name (Func env (Core.Supplied α) × Option CallFrame) :=
+    m.funcs.foldl (fun acc fn => if raises fn.name || checksFrame fn then
+      acc.insert fn.name (fn, frames[fn.name]?) else acc) {}
+  let callees := summaries frames m scopes
   let mut facts : Facts env := { taken := m.funcs.foldl (·.insert ·.name) {} }
   let mut funcs := #[]
   for fn in m.funcs do
-    match (threadFunc stated callees (scopes.getD fn.name {}) (entries fn.name) fn).run facts with
+    -- What a body keeps is checked where its exits' checks are.
+    let scope := scopes.getD fn.name {}
+    match (threadFunc stated callees scope (entries fn.name) (exitKeeps fn) fn).run facts with
     | .ok (fn', facts') =>
       funcs := funcs.push fn'
       facts := facts'

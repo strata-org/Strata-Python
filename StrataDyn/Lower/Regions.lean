@@ -21,11 +21,12 @@ insn forEach (iterable : Value) (&body (item : Value) : raising Unit) (^err (exc
 ```
 
 has no first-order fragment: how often and in what order it runs `body`, with what argument and
-what it does with the result, is the owner's semantics.  The chain lowers no such owner itself:
+what it does with the result, is the owner's semantics.  This pass lowers no such owner:
 `regions` admits a module whose every region owner, at any depth, is one the caller keeps
 (`retained`: a loop invariant, `base.loopInvariant`, whose region is the specification of its
-head), and refuses any other at the first, located, with a `Lower.Regions.Reason`: an owner the
-chain does not keep, or a terminal operation with regions.  Contracts, extern functions and
+head, and the owners whose regions the fragment table lowers itself, `Lower.Table.region`), and
+refuses any other at the first, located, with a `Lower.Regions.Reason`: an owner the chain does
+not keep, or a terminal operation with regions.  Contracts, extern functions and
 ghosts are left as they are: a contract's regions are specification, which `lower` and the
 conversion to Core read, not computation.
 

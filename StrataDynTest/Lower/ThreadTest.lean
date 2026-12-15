@@ -6,6 +6,7 @@
 module
 public import StrataDyn.Core.Env
 public import StrataDynTest.Lower.ToyEnv
+public import StrataDyn.Lower.Frames
 import StrataDynTest.Lower.ToyCore
 import all StrataDyn.Lower.Pipeline
 meta import StrataDynTest.Lower.ToyCore
@@ -17,9 +18,11 @@ set_option autoImplicit false
 /-!
 # Threading the heap
 
-Each module is written over `CoreToy` (`StrataDynTest/Lower/ToyEnv.lean`) as the stages before
-threading leave it, with its heap instructions; its cases are lowered and its block parameters
-demoted (`Stage.cases`, `Stage.demote`), then it is threaded (`Stage.thread`), the threaded module
+Each module is written over `CoreToy` (`StrataDynTest/Lower/ToyEnv.lean`) as the lowering writes
+one, with its heap instructions, and gets what the target's policy asks of the lowered module, as
+`lower` ends with it (`framedOf`, `Lower.policyFrames`): each exit of a body that keeps what its
+frame says ended by its check; its cases are lowered and its block parameters demoted
+(`Stage.cases`, `Stage.demote`), then it is threaded (`Stage.thread`), the threaded module
 printed, and converted (`Lower.toCore`, the facts' functions offered as definable).  A function
 with a body runs on Dyn's engine before threading, and after unless threading stated a
 quantifier, which Dyn's engine does not run, and on Core's interpreter: each run must be seen to
@@ -30,8 +33,18 @@ do the same.
   is not frozen, but the objects the frame names, and only where the frame's tests hold, the
   globals with them; no frame, no equation; a frozen field, none; an extern's reference result
   allocated after the call.
+* A checked frame: the lowering ends each exit of a function with a body and an empty frame with
+  `core.kept`, in a loop and an error's too, and of a function with a body and no frame that
+  makes objects and that something calls with `core.keptFrozen`; threading snapshots the state
+  where the function starts and asserts the frame in each check's place, as a fault, each under
+  its exit, with the counter not below where it started and each frozen global unchanged; its
+  callers state it after each call, a recursive one too; a frozen field is in it; the frame is
+  consumed.  A function with a body and no frame keeps the frozen fields, checked
+  and stated the same way where something calls it, through edge blocks on a branch's arms.
 * What a loop keeps: the objects it writes a field of, by name, excepted; a call of a function
-  with a body that may write a field leaves the field without an invariant.  A loop's blocks hold
+  with a body that may write a field leaves the field without an invariant.  A frozen field is
+  kept where the loop makes objects, in place or by a call of a function with an empty frame; a
+  global, where the loop writes it only by calls of such a function.  A loop's blocks hold
   every block of mainline's natural loops of its head.
 * The havoc of the state, the invariant an entry assumes, and the functions of the facts about
   references, which are named apart from the module's functions; labels of its own named apart
@@ -40,10 +53,15 @@ do the same.
   one block: demotion's placeholder threads, converts and runs.
 * Refusals, each compared structurally beside an accepted twin that differs in the one feature:
   a module that writes the counter or reads a field's map, makes a reference from an address
-  (checked before demotion in the pipeline; for a separately demoted module the check also
-  refuses demotion's placeholder), has ghosts, a body with a `writes` frame, or `core.allocated`
-  not assumed or in a contract, or, on a target without a counter, havocs the state in a binder's
-  region; a clause that reads at the call what that state does not name, which the
+  (checked before demotion in the pipeline; for a separately demoted module the check also refuses
+  demotion's placeholder), has ghosts, writes a frozen global (threading, and the lowering itself),
+  writes a frozen field of an object the function does not make, has a body with a `writes` frame
+  that is not written empty, whose exits do not check it or with a check elsewhere, or with an
+  empty one calling a function whose frame is not (an unframed body, an extern whose frame names an
+  object; a code constant only held is no call), calling a code pointer or returning from a
+  branch's arm (through `Stage.unforged`), or `core.allocated` not assumed or in a contract, or, on
+  a target without a counter, havocs the state in a binder's region; a clause that reads at the
+  call what that state does not name, which the
   conversion to Core refuses; and case lowering's and demotion's, as the chain's stages.
 -/
 
@@ -69,12 +87,22 @@ def scalar : Core.Policy := { toyPolicy with objects := #[], globals := #[] }
 
 #dyn_core_env CoreScalar for LowerTest.Toy (policy := scalar)
 
-/-- The module `m` with its cases lowered, demoted and threaded under its target's policy,
-`entries` its entries. -/
+/-- `m`, written over its target as the lowering writes a module, with what the target's policy
+asks of it, as `lower` ends with it (`Lower.policyFrames`, `Lower.checkExits`): each exit of a body
+that keeps what its frame says checked. -/
+public def framedOf {tgt : Env Unit} [base ≼ tgt] [Core.Vocab.env ≼ tgt] [Core.Target tgt]
+    {α : Type} (m : Module tgt α) : Except String (Module tgt α) := do
+  let checks := Lower.policyFrames m.raw
+  let framed (fn : Func tgt α) : Func tgt α := (checks[fn.name]?).elim fn (Lower.checkExits · fn)
+  let raw : Module.Raw tgt α := { m.raw with funcs := m.raw.funcs.map framed }
+  raw.check.mapError fun names => s!"not well formed: {names.map (·.escaped)}"
+
+/-- The module `m` with what the target's policy asks of it (`framedOf`), its cases lowered,
+demoted and threaded under its target's policy, `entries` its entries. -/
 private def threadOf {tgt : Env Unit} [base ≼ tgt] [Core.Vocab.env ≼ tgt] [Core.Target tgt]
     (m : Module tgt Info) (entries : List String := []) :
     Except String (Lower.Threading tgt (Core.Supplied Info)) := do
-  let demoted ← ((Lower.Stage.of (← sourced m)).cases >>= (·.demote)).mapError toString
+  let demoted ← ((Lower.Stage.of (← framedOf (← sourced m))).cases >>= (·.demote)).mapError toString
   (demoted.thread (offered entries)).mapError toString
 
 /-- Read `text` over `tgt`, thread it, print the lines of the threaded module `shown` holds of and
@@ -111,27 +139,31 @@ private def threads (text : String) (entries : List String := [])
       if threadedRuns then runBoth t.stage.module c f inputs
 
 /-- Fail unless threading refuses `refused` for `reason`, printing the refusal, and threads
-`twin`.  Threading's premise that the module makes no reference from an address is decided
-before demotion (`Stage.demote`), and refused there for threading's reason. -/
+`twin`, each with what the target's policy asks of it (`framedOf`), but `refused` only if
+`framedRefused`: as threading takes a module the chain did not make.  Threading's premise that
+the module makes no reference from an address is decided before demotion (`Stage.demote`), and
+refused there for threading's reason. -/
 private def threadTwins (refused twin : String) (reason : Lower.Thread.Reason)
-    (tgt : Env Unit := CoreToy.env) [base ≼ tgt] [Core.Vocab.env ≼ tgt] [Core.Target tgt] :
-    IO Unit := do
-  let verdict (text : String) : IO (Except String (Except (Lower.Located Lower.Thread.Reason) Unit)) := do
+    (tgt : Env Unit := CoreToy.env) [base ≼ tgt] [Core.Vocab.env ≼ tgt] [Core.Target tgt]
+    (framedRefused : Bool := true) : IO Unit := do
+  let verdict (text : String) (framed : Bool) :
+      IO (Except String (Except (Lower.Located Lower.Thread.Reason) Unit)) := do
     match (← Module.read tgt text "toy.dyn").mapError toString with
     | .error e => return .error e
     | .ok m =>
       let .ok m := sourced m | return .error "not well formed"
+      let .ok m := if framed then framedOf m else pure m | return .error "refused by its frames"
       return match (Lower.Stage.of m).cases >>= (·.demote) with
       | .error e@{ reason := .thread r, .. } => .ok (.error { e with reason := r })
       | .error e => .error s!"not demoted: {e}"
       | .ok demoted => .ok ((demoted.thread).map fun _ => ())
-  match ← verdict refused with
+  match ← verdict refused framedRefused with
   | .ok (.error e) =>
     unless e.reason == reason do throw (.userError s!"refused for another reason: {e}")
     IO.println e
   | .ok (.ok ()) => throw (.userError "not refused")
   | .error e => throw (.userError e)
-  match ← verdict twin with
+  match ← verdict twin true with
   | .ok (.ok ()) => pure ()
   | .ok (.error e) => throw (.userError s!"the twin is refused: {e}")
   | .error e => throw (.userError e)
@@ -587,17 +619,17 @@ private def frozenWrite (cell : String) (between : String := "") := s!"module to
   }
 }"
 
--- A write of the frozen field at the parameter's cell, or at a cell made before a call: refused,
--- since each call of an extern takes the field of an existing cell as kept.  At a cell the block
--- just made, it threads.
+-- A write of the frozen field at the parameter's cell, an object the function does not make, or
+-- at a cell made before a call: refused, since each call of an extern takes the field of an
+-- existing cell as kept.  At a cell the block just made, it threads.
 /--
-info: .toy.main:.entry#0:2: .core.heapSet_Cell_value writes a frozen field of an object other than one its block made before it with no call between
+info: .toy.main:.entry#0:2: .core.heapSet_Cell_value writes a frozen field of an object the function does not make, which nothing may change
 .toy.main:.entry#0:4: .core.heapSet_Cell_value writes a frozen field of an object other than one its block made before it with no call between
 -/
 #guard_msgs in
 #eval do
-  threadTwins (frozenWrite "%p.0") (frozenWrite "%c.0") (.frozenWrite (nm ["core", "heapSet_Cell_value"]))
-    (tgt := CoreFrozenCell.env)
+  threadTwins (frozenWrite "%p.0") (frozenWrite "%c.0")
+    (.frozenFieldWrite (nm ["core", "heapSet_Cell_value"])) (tgt := CoreFrozenCell.env)
   threadTwins (frozenWrite "%c.0" "      %t.0 : base.Unit = base.callCode[[], base.Unit](@toy.touch)\n")
     (frozenWrite "%c.0") (.frozenWrite (nm ["core", "heapSet_Cell_value"])) (tgt := CoreFrozenCell.env)
 
@@ -632,6 +664,530 @@ core round trip: same text
 -/
 #guard_msgs in
 #eval threads ((framed cellFrame).replace "entry.0(" "every.0(") (shown := stating)
+
+/-! ## A checked frame
+
+A function with a body and an empty `writes` frame has it checked: it snapshots the counter and
+the state an operation may change where it starts, and asserts at each exit that every object
+allocated before then keeps each field, and each global its value; a caller states the frame
+after each call, every global with the fields, and the frame is gone from the threaded module.
+`keep` returns its argument's field, allocating a cell of its own, `put` writes its argument's
+field; `main` reads its cell's field after the call. -/
+
+private def checked (body : String) (ret : String := "base.Int") := s!"module toy \{
+  func @toy.keep(%c.0 : core.Cell) -> {ret}
+    writes() \{
+    entry.0(%c.0 : core.Cell):
+{body}  }
+  func @toy.main(%x.0 : base.Int) -> base.Int \{
+    entry.0(%x.0 : base.Int):
+      %d.0 : core.Cell = core.heapNew_Cell
+      %u.0 : base.Unit = core.heapSet_Cell_value(%d.0, %x.0)
+      %r.0 : {ret} = base.callCode[[core.Cell], {ret}](@toy.keep, %d.0)
+      %v.0 : base.Int = core.heapGet_Cell_value(%d.0)
+      ret(%v.0)
+  }
+}"
+
+/-- `keep`'s body: a cell of its own made and written, its argument's field returned. -/
+private def allocates := "      %n.0 : core.Cell = core.heapNew_Cell
+      %u.1 : base.Unit = core.heapSet_Cell_value(%n.0, 5)
+      %v.1 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.1)
+"
+
+/--
+info: module toy {
+  func @toy.keep(%c.0 : core.Cell) -> base.Int {
+    entry.0(%c.0 : core.Cell):
+      %next.2 : base.Int = core.varGet_next
+      %Cell_value.5 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %List_elems.0 : core.Map(core.List, base.Sequence(base.Int)) = core.varGet_List_elems
+      %List_marks.0 : core.Map(core.List, core.Map(base.String, base.Bool)) = core.varGet_List_marks
+      %count.0 : base.Int = core.varGet_count
+      %next.0 : base.Int = core.varGet_next
+      %n.0 : core.Cell = core.refCell(%next.0)
+      %next.1 : base.Int = core.add(%next.0, 1)
+      %u.2 : base.Unit = core.varSet_next(%next.1)
+      %Cell_value.0 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %Cell_value.1 : core.Map(core.Cell, base.Int) = core.mapUpdate[core.Cell, base.Int](%Cell_value.0, %n.0, 0)
+      %u.3 : base.Unit = core.varSet_Cell_value(%Cell_value.1)
+      %Cell_value.2 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %Cell_value.3 : core.Map(core.Cell, base.Int) = core.mapUpdate[core.Cell, base.Int](%Cell_value.2, %n.0, 5)
+      %u.1 : base.Unit = core.varSet_Cell_value(%Cell_value.3)
+      %Cell_value.4 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %v.1 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.4, %c.0)
+      %Cell_value.6 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %forallInt.0 : base.Bool = core.forallInt {
+        every.0(%index.0 : base.Int):
+          %from.0 : base.Bool = core.le(0, %index.0)
+          %under.0 : base.Bool = core.lt(%index.0, %next.2)
+          %allocated.0 : base.Bool = core.boolAnd(%from.0, %under.0)
+          %ref.0 : core.Cell = core.refCell(%index.0)
+          %now.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.6, %ref.0)
+          %was.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.5, %ref.0)
+          %same.0 : base.Bool = core.same[base.Int](%now.0, %was.0)
+          %later.0 : base.Bool = core.boolNot(%allocated.0)
+          %kept.0 : base.Bool = core.boolOr(%later.0, %same.0)
+          ret(%kept.0)
+      }
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.1 : core.Map(core.List, base.Sequence(base.Int)) = core.varGet_List_elems
+      %forallInt.1 : base.Bool = core.forallInt {
+        every.1(%index.1 : base.Int):
+          %from.1 : base.Bool = core.le(0, %index.1)
+          %under.1 : base.Bool = core.lt(%index.1, %next.2)
+          %allocated.1 : base.Bool = core.boolAnd(%from.1, %under.1)
+          %ref.1 : core.List = core.refList(%index.1)
+          %now.1 : base.Sequence(base.Int) = core.mapSelect[core.List, base.Sequence(base.Int)](%List_elems.1, %ref.1)
+          %was.1 : base.Sequence(base.Int) = core.mapSelect[core.List, base.Sequence(base.Int)](%List_elems.0, %ref.1)
+          %same.1 : base.Bool = core.same[base.Sequence(base.Int)](%now.1, %was.1)
+          %later.1 : base.Bool = core.boolNot(%allocated.1)
+          %kept.1 : base.Bool = core.boolOr(%later.1, %same.1)
+          ret(%kept.1)
+      }
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.1 : core.Map(core.List, core.Map(base.String, base.Bool)) = core.varGet_List_marks
+      %forallInt.2 : base.Bool = core.forallInt {
+        every.2(%index.2 : base.Int):
+          %from.2 : base.Bool = core.le(0, %index.2)
+          %under.2 : base.Bool = core.lt(%index.2, %next.2)
+          %allocated.2 : base.Bool = core.boolAnd(%from.2, %under.2)
+          %ref.2 : core.List = core.refList(%index.2)
+          %now.2 : core.Map(base.String, base.Bool) = core.mapSelect[core.List, core.Map(base.String, base.Bool)](%List_marks.1, %ref.2)
+          %was.2 : core.Map(base.String, base.Bool) = core.mapSelect[core.List, core.Map(base.String, base.Bool)](%List_marks.0, %ref.2)
+          %same.2 : base.Bool = core.same[core.Map(base.String, base.Bool)](%now.2, %was.2)
+          %later.2 : base.Bool = core.boolNot(%allocated.2)
+          %kept.2 : base.Bool = core.boolOr(%later.2, %same.2)
+          ret(%kept.2)
+      }
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.1 : base.Int = core.varGet_count
+      %kept.3 : base.Bool = core.same[base.Int](%count.1, %count.0)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.3 : base.Int = core.varGet_next
+      %grown.0 : base.Bool = core.le(%next.2, %next.3)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %frame.0 : base.Unit = const unit
+      ret(%v.1)
+  }
+  func @toy.main(%x.0 : base.Int) -> base.Int {
+    entry.0(%x.0 : base.Int):
+      %next.0 : base.Int = core.varGet_next
+      %d.0 : core.Cell = core.refCell(%next.0)
+      %next.1 : base.Int = core.add(%next.0, 1)
+      %u.1 : base.Unit = core.varSet_next(%next.1)
+      %Cell_value.0 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %Cell_value.1 : core.Map(core.Cell, base.Int) = core.mapUpdate[core.Cell, base.Int](%Cell_value.0, %d.0, 0)
+      %u.2 : base.Unit = core.varSet_Cell_value(%Cell_value.1)
+      %Cell_value.2 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %Cell_value.3 : core.Map(core.Cell, base.Int) = core.mapUpdate[core.Cell, base.Int](%Cell_value.2, %d.0, %x.0)
+      %u.0 : base.Unit = core.varSet_Cell_value(%Cell_value.3)
+      %next.2 : base.Int = core.varGet_next
+      %Cell_value.4 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %List_elems.0 : core.Map(core.List, base.Sequence(base.Int)) = core.varGet_List_elems
+      %List_marks.0 : core.Map(core.List, core.Map(base.String, base.Bool)) = core.varGet_List_marks
+      %count.0 : base.Int = core.varGet_count
+      %r.0 : base.Int = base.callCode[[core.Cell], base.Int](@toy.keep, %d.0)
+      %next.3 : base.Int = core.varGet_next
+      %grown.0 : base.Bool = core.le(%next.2, %next.3)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.5 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %forallInt.0 : base.Bool = core.forallInt {
+        every.0(%index.0 : base.Int):
+          %from.0 : base.Bool = core.le(0, %index.0)
+          %under.0 : base.Bool = core.lt(%index.0, %next.2)
+          %allocated.0 : base.Bool = core.boolAnd(%from.0, %under.0)
+          %ref.0 : core.Cell = core.refCell(%index.0)
+          %now.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.5, %ref.0)
+          %was.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.4, %ref.0)
+          %same.0 : base.Bool = core.same[base.Int](%now.0, %was.0)
+          %later.0 : base.Bool = core.boolNot(%allocated.0)
+          %kept.0 : base.Bool = core.boolOr(%later.0, %same.0)
+          ret(%kept.0)
+      }
+      %Cell_value.kept.0 : base.Unit = core.assumeSpecification(%forallInt.0)
+      %List_elems.1 : core.Map(core.List, base.Sequence(base.Int)) = core.varGet_List_elems
+      %forallInt.1 : base.Bool = core.forallInt {
+        every.1(%index.1 : base.Int):
+          %from.1 : base.Bool = core.le(0, %index.1)
+          %under.1 : base.Bool = core.lt(%index.1, %next.2)
+          %allocated.1 : base.Bool = core.boolAnd(%from.1, %under.1)
+          %ref.1 : core.List = core.refList(%index.1)
+          %now.1 : base.Sequence(base.Int) = core.mapSelect[core.List, base.Sequence(base.Int)](%List_elems.1, %ref.1)
+          %was.1 : base.Sequence(base.Int) = core.mapSelect[core.List, base.Sequence(base.Int)](%List_elems.0, %ref.1)
+          %same.1 : base.Bool = core.same[base.Sequence(base.Int)](%now.1, %was.1)
+          %later.1 : base.Bool = core.boolNot(%allocated.1)
+          %kept.1 : base.Bool = core.boolOr(%later.1, %same.1)
+          ret(%kept.1)
+      }
+      %List_elems.kept.0 : base.Unit = core.assumeSpecification(%forallInt.1)
+      %List_marks.1 : core.Map(core.List, core.Map(base.String, base.Bool)) = core.varGet_List_marks
+      %forallInt.2 : base.Bool = core.forallInt {
+        every.2(%index.2 : base.Int):
+          %from.2 : base.Bool = core.le(0, %index.2)
+          %under.2 : base.Bool = core.lt(%index.2, %next.2)
+          %allocated.2 : base.Bool = core.boolAnd(%from.2, %under.2)
+          %ref.2 : core.List = core.refList(%index.2)
+          %now.2 : core.Map(base.String, base.Bool) = core.mapSelect[core.List, core.Map(base.String, base.Bool)](%List_marks.1, %ref.2)
+          %was.2 : core.Map(base.String, base.Bool) = core.mapSelect[core.List, core.Map(base.String, base.Bool)](%List_marks.0, %ref.2)
+          %same.2 : base.Bool = core.same[core.Map(base.String, base.Bool)](%now.2, %was.2)
+          %later.2 : base.Bool = core.boolNot(%allocated.2)
+          %kept.2 : base.Bool = core.boolOr(%later.2, %same.2)
+          ret(%kept.2)
+      }
+      %List_marks.kept.0 : base.Unit = core.assumeSpecification(%forallInt.2)
+      %count.1 : base.Int = core.varGet_count
+      %kept.3 : base.Bool = core.same[base.Int](%count.1, %count.0)
+      %count.kept.0 : base.Unit = core.assumeSpecification(%kept.3)
+      %Cell_value.6 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %v.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.6, %d.0)
+      ret(%v.0)
+  }
+}
+
+facts: []
+core round trip: same text
+main(3): dyn returned 3, core returned 3
+-/
+#guard_msgs in
+#eval threads (checked allocates) (threadedRuns := false) (runs := [("main", #[.int 3])])
+
+-- Unlike the allocation above, changing a cell that existed at entry breaks the exit check.
+/--
+info: facts: []
+core round trip: same text
+main(3): dyn returned 5, core failed fault DIFFER
+main(3) stops at .toy.keep!fault.Cell_value.frame#0
+-/
+#guard_msgs in
+#eval threadsOver CoreToy.env (checked "      %u.1 : base.Unit = core.heapSet_Cell_value(%c.0, 5)\n      ret(7)\n")
+  (shown := fun _ => false) (after := fun m _ c => do
+    runBoth m c "main" #[.int 3]
+    match Convert.Exec.run c (nm ["toy", "main"]) [(Input.int 3).core] with
+    | .ok (.assertionFailed label) => IO.println s!"main(3) stops at {label}"
+    | _ => throw (.userError "expected an assertion failure"))
+
+/-- The lines of a threaded module that state or check something. -/
+private def checking (l : String) : Bool :=
+  stating l || (l.splitOn "core.assertFault").length > 1 || l.contains "writes" ||
+    (l.endsWith "):" && !l.contains "%")
+
+/-- `scan`, with an empty frame, leaves by a loop's exit and by an error's; `mk`, without a frame,
+makes a cell, and `main` calls it; `alone` makes one too, and nothing calls it. -/
+private def exitsLowered := "module toy {
+  func @toy.scan(%c.0 : core.Cell) -> base.Except(base.Int, base.Int)
+    writes() {
+    entry.0(%c.0 : core.Cell):
+      jump ^head.0()
+    head.0():
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      %p.0 : base.Bool = core.gt(%v.0, 0)
+      branch(%p.0) ^body.0() ^fail.0()
+    body.0():
+      %q.0 : base.Bool = core.gt(%v.0, 9)
+      branch(%q.0) ^out.0() ^head.0()
+    out.0():
+      %o.0 : base.Except(base.Int, base.Int) = base.ok[base.Int, base.Int](%v.0)
+      ret(%o.0)
+    fail.0():
+      %e.0 : base.Except(base.Int, base.Int) = base.error[base.Int, base.Int](%v.0)
+      ret(%e.0)
+  }
+  func @toy.mk() -> core.Cell {
+    entry.0():
+      %n.0 : core.Cell = core.heapNew_Cell
+      ret(%n.0)
+  }
+  func @toy.alone() -> core.Cell {
+    entry.0():
+      %n.0 : core.Cell = core.heapNew_Cell
+      ret(%n.0)
+  }
+  func @toy.main() -> base.Int {
+    entry.0():
+      %m.0 : core.Cell = base.callCode[[], core.Cell](@toy.mk)
+      ret(0)
+  }
+}"
+
+-- What the lowering ends each exit with (`framedOf`, as `lower` does): each of `scan`'s exits
+-- checks its frame, `core.kept`, last before the jump; `mk`'s exit the frozen fields,
+-- `core.keptFrozen`, since `main` calls it; `alone` and `main`, which nothing calls, nothing.
+/--
+info:   func @toy.scan(%c.0 : core.Cell) -> base.Except(base.Int, base.Int)
+      %frame.0 : base.Unit = core.kept
+      ret(%o.0)
+      %frame.1 : base.Unit = core.kept
+      ret(%e.0)
+  func @toy.mk() -> core.Cell {
+      %frame.0 : base.Unit = core.keptFrozen
+      ret(%n.0)
+  func @toy.alone() -> core.Cell {
+      ret(%n.0)
+  func @toy.main() -> base.Int {
+      ret(0)
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  let .ok m ← read exitsLowered | throw (.userError "does not read")
+  let .ok m := framedOf m | throw (.userError "not framed")
+  for line in (toString m).splitOn "\n" do
+    if line.startsWith "  func" || line.contains "core.kept" || line.contains "ret(" then
+      IO.println line
+
+/-- `f`, with an empty frame if `checked`, ends its exit with the check of `op`, as the lowering
+leaves a body whose exits check what it keeps. -/
+private def keptBody (checked : Bool) (op : String) := s!"module toy \{
+  func @toy.f(%x.0 : base.Int) -> base.Int{if checked then "\n    writes()" else ""} \{
+    entry.0(%x.0 : base.Int):
+      %frame.0 : base.Unit = core.{op}
+      ret(%x.0)
+  }
+}"
+
+-- The conversion to Core has no form of a check of what a body keeps, which only threading writes
+-- out: converted as the lowering leaves it, it is refused; threaded, `core.kept` of a body with an
+-- empty frame and `core.keptFrozen` of one without, it converts.
+/--
+info: kept: (some (.core.kept has no Core form))
+keptFrozen: (some (.core.keptFrozen has no Core form))
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for (checked, op) in [(true, "kept"), (false, "keptFrozen")] do
+    IO.println s!"{op}: {(← refusal (keptBody false op)).map toString}"
+    -- Threaded as the lowering leaves it, its check already there.
+    let .ok m ← read (keptBody checked op) | throw (.userError "does not read")
+    let threaded := do
+      let demoted ← ((Lower.Stage.of (← sourced m)).cases >>= (·.demote)).mapError toString
+      (demoted.thread).mapError toString
+    let t ← IO.ofExcept threaded
+    discard <| IO.ofExcept (ToyCore.audited (t.toCore (onlyUsedTypes := true)))
+
+-- An exit in a loop and an error exit: each asserts the frame.
+/--
+info:     head.0():
+    body.0():
+    out.0():
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+    fail.0():
+      %Cell_value.frame.1 : base.Unit = core.assertFault(%forallInt.3)
+      %List_elems.frame.1 : base.Unit = core.assertFault(%forallInt.4)
+      %List_marks.frame.1 : base.Unit = core.assertFault(%forallInt.5)
+      %count.frame.1 : base.Unit = core.assertFault(%kept.7)
+      %next.frame.1 : base.Unit = core.assertFault(%grown.1)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.kept.0 : base.Unit = core.assumeSpecification(%forallInt.0)
+      %List_elems.kept.0 : base.Unit = core.assumeSpecification(%forallInt.1)
+      %List_marks.kept.0 : base.Unit = core.assumeSpecification(%forallInt.2)
+      %count.kept.0 : base.Unit = core.assumeSpecification(%kept.3)
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval threads (checked (ret := "base.Except(base.Int, base.Int)") "      jump ^head.0()
+    head.0():
+      %v.1 : base.Int = core.heapGet_Cell_value(%c.0)
+      %p.0 : base.Bool = core.gt(%v.1, 0)
+      branch(%p.0) ^body.0() ^fail.0()
+    body.0():
+      %q.0 : base.Bool = core.gt(%v.1, 9)
+      branch(%q.0) ^out.0() ^head.0()
+    out.0():
+      %o.0 : base.Except(base.Int, base.Int) = base.ok[base.Int, base.Int](%v.1)
+      ret(%o.0)
+    fail.0():
+      %e.0 : base.Except(base.Int, base.Int) = base.error[base.Int, base.Int](%v.1)
+      ret(%e.0)
+") (shown := checking)
+
+-- Recursive, and calling a second function with an empty frame: the frame is stated after each
+-- call, the recursive one too, and the conversion refuses the cycle of calls
+-- (`Convert.recursion?`).  The acyclic controls that convert: `checked allocates` above, a
+-- caller's statement of the frame, and `frozenGlobal false` below, a framed body calling another.
+/--
+info:       %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+    more.0():
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.kept.0 : base.Unit = core.assumeSpecification(%forallInt.0)
+      %List_elems.kept.0 : base.Unit = core.assumeSpecification(%forallInt.1)
+      %List_marks.kept.0 : base.Unit = core.assumeSpecification(%forallInt.2)
+      %count.kept.0 : base.Unit = core.assumeSpecification(%kept.3)
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.6)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.7)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.8)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.11)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.2)
+    done.0():
+      %next.call.1 : base.Unit = core.assumeLowering(%grown.1)
+      %Cell_value.kept.1 : base.Unit = core.assumeSpecification(%forallInt.3)
+      %List_elems.kept.1 : base.Unit = core.assumeSpecification(%forallInt.4)
+      %List_marks.kept.1 : base.Unit = core.assumeSpecification(%forallInt.5)
+      %count.kept.1 : base.Unit = core.assumeSpecification(%kept.7)
+      %Cell_value.frame.1 : base.Unit = core.assertFault(%forallInt.9)
+      %List_elems.frame.1 : base.Unit = core.assertFault(%forallInt.10)
+      %List_marks.frame.1 : base.Unit = core.assertFault(%forallInt.11)
+      %count.frame.1 : base.Unit = core.assertFault(%kept.15)
+      %next.frame.1 : base.Unit = core.assertFault(%grown.3)
+facts: []
+core: .toy.down: the calls @.toy.down → @.toy.down form a cycle, and the stage does not declare that the module's functions count the depth of their calls
+-/
+#guard_msgs in
+#eval threads "module toy {
+  func @toy.inner(%c.0 : core.Cell) -> base.Int
+    writes() {
+    entry.0(%c.0 : core.Cell):
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.0)
+  }
+  func @toy.down(%c.0 : core.Cell, %n.0 : base.Int) -> base.Int
+    writes() {
+    entry.0(%c.0 : core.Cell, %n.0 : base.Int):
+      %p.0 : base.Bool = core.gt(%n.0, 0)
+      branch(%p.0) ^more.0() ^done.0()
+    more.0():
+      %m.0 : base.Int = core.sub(%n.0, 1)
+      %r.0 : base.Int = base.callCode[[core.Cell, base.Int], base.Int](@toy.down, %c.0, %m.0)
+      ret(%r.0)
+    done.0():
+      %v.0 : base.Int = base.callCode[[core.Cell], base.Int](@toy.inner, %c.0)
+      ret(%v.0)
+  }
+}" (shown := checking)
+
+-- Under a frozen field, which a body's allocation writes, the frame keeps it too: `keep` checks
+-- it at its exit and `main` states it after the call; `main`, which makes a cell but which nothing
+-- calls, checks nothing at its own exit.
+/--
+info:       %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.kept.0 : base.Unit = core.assumeSpecification(%forallInt.0)
+      %List_elems.kept.0 : base.Unit = core.assumeSpecification(%forallInt.1)
+      %List_marks.kept.0 : base.Unit = core.assumeSpecification(%forallInt.2)
+      %count.kept.0 : base.Unit = core.assumeSpecification(%kept.3)
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval threadsOver CoreFrozenCell.env (checked allocates) (shown := checking)
+
+-- A global the body writes: its exit's check of it.
+/--
+info:       %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.kept.0 : base.Unit = core.assumeSpecification(%forallInt.0)
+      %List_elems.kept.0 : base.Unit = core.assumeSpecification(%forallInt.1)
+      %List_marks.kept.0 : base.Unit = core.assumeSpecification(%forallInt.2)
+      %count.kept.0 : base.Unit = core.assumeSpecification(%kept.3)
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval threads (checked "      %u.1 : base.Unit = core.varSet_count(7)\n      ret(7)\n") (shown := checking)
+
+/-- `mk`, without a frame, makes a cell, directly or by calling `g` if `relay`. The allocator
+returns by a jump or, if `arms`, from both arms of a branch. `main` writes its cell's field
+before the call and reads it after. -/
+private def unframed (arms : Bool) (relay := false) :=
+  let allocator := if relay then "g" else "mk"
+  let caller := if !relay then "" else "  func @toy.mk(%b.0 : base.Bool) -> base.Int {
+    entry.0(%b.0 : base.Bool):
+      %r.0 : base.Int = base.callCode[[base.Bool], base.Int](@toy.g, %b.0)
+      ret(%r.0)
+  }\n"
+  s!"module toy \{
+  func @toy.{allocator}(%b.0 : base.Bool) -> base.Int \{
+    entry.0(%b.0 : base.Bool):
+      %n.0 : core.Cell = core.heapNew_Cell
+{if arms then "      branch(%b.0) ^_(1) ^_(0)" else "      ret(1)"}
+  }
+{caller}  func @toy.main(%b.0 : base.Bool) -> base.Int \{
+    entry.0(%b.0 : base.Bool):
+      %c.0 : core.Cell = core.heapNew_Cell
+      %u.0 : base.Unit = core.heapSet_Cell_value(%c.0, 5)
+      %r.0 : base.Int = base.callCode[[base.Bool], base.Int](@toy.mk, %b.0)
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.0)
+  }
+}"
+
+-- A body without a frame that may raise the counter keeps the frozen fields: under a frozen
+-- field, `mk`, which `main` calls, checks it at its exit and `main` states it after the call, by
+-- the lowering's rule, and checks nothing at its own exit, since nothing calls it; without one,
+-- only the counter is stated.
+/--
+info: under a frozen field
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.keptFrozen.0 : base.Unit = core.assumeLowering(%forallInt.0)
+facts: []
+core round trip: same text
+without one
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  IO.println "under a frozen field"
+  threadsOver CoreFrozenCell.env (unframed false) (shown := checking)
+  IO.println "without one"
+  threads (unframed false) (shown := checking)
+
+-- A raw demoted module can return from a branch's arm without a frame check. Its caller
+-- cannot assume that frame. Framing the same module checks both arms, and framing the jump
+-- twin checks its single exit; either caller can then rely on the frame.
+/--
+info: arms true, framed false
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+arms true, framed true
+    exit.0():
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+    exit.1():
+      %Cell_value.frame.1 : base.Unit = core.assertFault(%forallInt.1)
+      %next.frame.1 : base.Unit = core.assertFault(%grown.1)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.keptFrozen.0 : base.Unit = core.assumeLowering(%forallInt.0)
+arms false, framed true
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %next.call.0 : base.Unit = core.assumeLowering(%grown.0)
+      %Cell_value.keptFrozen.0 : base.Unit = core.assumeLowering(%forallInt.0)
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for (arms, framed) in [(true, false), (true, true), (false, true)] do
+    IO.println s!"arms {arms}, framed {framed}"
+    let .ok m ← Module.read CoreFrozenCell.env (unframed arms) "toy.dyn"
+      | throw (.userError "does not read")
+    let .ok m := sourced m >>= (if framed then framedOf else pure) | throw (.userError "not well formed")
+    if h : DemotedUnder Core.keepsRegions m.raw then
+      match (Lower.Stage.first m h).unforged >>= (·.thread) with
+      | .error e => IO.println e
+      | .ok t =>
+        for line in (toString t.stage.module).splitOn "\n" do
+          if checking line then IO.println line
+    else throw (.userError "not demoted")
 
 /-! ## What a loop keeps
 
@@ -767,6 +1323,129 @@ main(3): dyn returned 7, core returned 7
 -/
 #guard_msgs in
 #eval threads looping (runs := [("main", #[.int 0]), ("main", #[.int 3])]) (threadedRuns := false)
+
+/-- `main` writes its cell's field and loops making cells, by a call of `mk`, with an empty frame,
+if `call`, or in place. -/
+private def makesInLoop (call : Bool) := s!"module toy \{
+  func @toy.mk() -> core.Cell
+    writes() \{
+    entry.0():
+      %n.0 : core.Cell = core.heapNew_Cell
+      ret(%n.0)
+  }
+  func @toy.main(%k.0 : base.Int) -> base.Int \{
+    entry.0(%k.0 : base.Int):
+      %c.0 : core.Cell = core.heapNew_Cell
+      %u.0 : base.Unit = core.heapSet_Cell_value(%c.0, 5)
+      jump ^head.0()
+    head.0():
+      %p.0 : base.Bool = core.gt(%k.0, 0)
+      branch(%p.0) ^body.0() ^done.0()
+    body.0():
+{if call then "      %m.0 : core.Cell = base.callCode[[], core.Cell](@toy.mk)"
+  else "      %m.0 : core.Cell = core.heapNew_Cell"}
+      jump ^head.0()
+    done.0():
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.0)
+  }
+}"
+
+/-- The loop invariants of a threaded module. -/
+private def invariantLines (l : String) : Bool := l.contains "base.loopInvariant"
+
+-- Under a frozen field, the head keeps it whether the loop makes cells in place or by a call of
+-- a function with an empty frame, which keeps every field and every global: the call's twin
+-- keeps them all at the head, the global too.
+/--
+info: in place
+      %loop_counter.0 : base.Unit = base.loopInvariant {
+      %Cell_value.loop_kept.0 : base.Unit = base.loopInvariant {
+facts: []
+core round trip: same text
+by a call
+      %loop_counter.0 : base.Unit = base.loopInvariant {
+      %Cell_value.loop_kept.0 : base.Unit = base.loopInvariant {
+      %List_elems.loop_kept.0 : base.Unit = base.loopInvariant {
+      %List_marks.loop_kept.0 : base.Unit = base.loopInvariant {
+      %count.loop_kept.0 : base.Unit = base.loopInvariant {
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for call in [false, true] do
+    IO.println (if call then "by a call" else "in place")
+    threadsOver CoreFrozenCell.env (makesInLoop call) (shown := invariantLines)
+
+/-- `f`, with an empty frame, writes the global and restores it; `main` loops calling it, or, if
+`direct`, writes the global itself in the loop. -/
+private def globalLoop (direct : Bool) := s!"module toy \{
+  func @toy.f() -> base.Int
+    writes() \{
+    entry.0():
+      %was.0 : base.Int = core.varGet_count
+      %u.0 : base.Unit = core.varSet_count(7)
+      %u.1 : base.Unit = core.varSet_count(%was.0)
+      ret(%was.0)
+  }
+  func @toy.main(%k.0 : base.Int) -> base.Int \{
+    entry.0(%k.0 : base.Int):
+      jump ^head.0()
+    head.0():
+      %p.0 : base.Bool = core.gt(%k.0, 0)
+      branch(%p.0) ^body.0() ^done.0()
+    body.0():
+      %m.0 : base.Int = base.callCode[[], base.Int](@toy.f)
+{if direct then "      %u.0 : base.Unit = core.varSet_count(%k.0)\n" else ""}      jump ^head.0()
+    done.0():
+      ret(%k.0)
+  }
+}"
+
+-- A global the loop writes only by calls that keep it is kept at the head; one it writes itself
+-- is not.
+/--
+info: by calls
+      %loop_counter.0 : base.Unit = base.loopInvariant {
+      %Cell_value.loop_kept.0 : base.Unit = base.loopInvariant {
+      %List_elems.loop_kept.0 : base.Unit = base.loopInvariant {
+      %List_marks.loop_kept.0 : base.Unit = base.loopInvariant {
+      %count.loop_kept.0 : base.Unit = base.loopInvariant {
+facts: []
+core round trip: same text
+itself
+      %loop_counter.0 : base.Unit = base.loopInvariant {
+      %Cell_value.loop_kept.0 : base.Unit = base.loopInvariant {
+      %List_elems.loop_kept.0 : base.Unit = base.loopInvariant {
+      %List_marks.loop_kept.0 : base.Unit = base.loopInvariant {
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for direct in [false, true] do
+    IO.println (if direct then "itself" else "by calls")
+    threads (globalLoop direct) (shown := invariantLines)
+
+public section
+
+/-- The toy policy without objects, so without an allocation counter, but with its global. -/
+def countOnly : Core.Policy := { toyPolicy with objects := #[] }
+
+-- The toy target under it, over which the test below threads a global kept in a loop.
+#dyn_core_env CoreCountOnly for LowerTest.Toy (policy := countOnly)
+
+end
+
+-- Without objects there is no counter and no field to keep: the global still is.
+/--
+info:       %count.loop_kept.0 : base.Unit = base.loopInvariant {
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval threadsOver CoreCountOnly.env (globalLoop false) (shown := invariantLines)
 
 /-! ## The havoc of the state, an entry, the facts' functions
 
@@ -987,15 +1666,26 @@ unforged
       | .error e => IO.println e
       | .ok _ => IO.println "unforged"
 
-/-- The table from `CoreToy` to itself: each operation its own (`Fragment.sameOp`), but
-`core.heapNew_Cell`, whose fragment allocates in a block of its own, so that the block after the
-operation takes the new cell as its parameter. -/
+/-- The table from a Core-shaped target to itself: each operation its own (`Fragment.sameOp`), and
+what the target's policy asks of the lowered module (`Lower.Table.ofPolicy`'s `frames`). -/
+private def sameOps (tgt : Env Unit) [base ≼ tgt] [Core.Vocab.env ≼ tgt] [Core.Target tgt] :
+    Lower.Table tgt tgt :=
+  { Lower.Table.ofPolicy tgt tgt with
+    insn := fun _ i => match i with
+      | .apply _ _ r typeArgs args _ _ => Fragment.sameOp r.name typeArgs.args args.size
+      | .const .. => throw .constant
+    term := fun t => match t with
+      | .apply _ r typeArgs args _ _ => Fragment.sameOp r.name typeArgs.args args.size }
+
+/-- The table from `CoreToy` to itself (`sameOps`), but `core.heapNew_Cell`, whose fragment
+allocates in a block of its own, so that the block after the operation takes the new cell as its
+parameter. -/
 private def ownOps : Lower.Table CoreToy.env CoreToy.env :=
-  let defaults := Lower.Table.ofPolicy CoreToy.env CoreToy.env
+  let defaults := sameOps CoreToy.env
   let new := nm ["core", "heapNew_Cell"]
   { defaults with
-    insn := fun
-      | .apply _ _ r typeArgs args _ _ =>
+    insn := fun lits i => match i with
+      | .apply _ _ r .. =>
         if r.name == new then do
           let emit ← Fragment.emitter CoreToy.env new #[]
           Fragment.buildRaw #[] 1 fun _ exits => do
@@ -1004,7 +1694,7 @@ private def ownOps : Lower.Table CoreToy.env CoreToy.env :=
             Build.Raw.jump (Build.Raw.goto made)
             Build.Raw.startBlock made
             Build.Raw.jump (Build.Raw.goto exits[0]! #[c])
-        else Fragment.sameOp r.name typeArgs.args args.size
+        else defaults.insn lits i
       | .const .. => throw .constant }
 
 /--
@@ -1192,16 +1882,396 @@ private def bodyFrame (frame : Bool) := s!"module toy \{
   }
 }"
 
-/-- info: .toy.put: a function with a body has a writes frame, which nothing checks -/
+/-- info: .toy.put: a function with a body has a writes frame that is not written empty, which nothing checks -/
 #guard_msgs in
 #eval threadTwins (bodyFrame true) (bodyFrame false) .uncheckedFrame
+
+/-- `get`, which reads its cell, with a frame of one region that names no object, or with one
+written empty. -/
+private def noLocFrame (written : Bool) := s!"module toy \{
+  func @toy.get(%c.0 : core.Cell) -> base.Int{if written then "\n    writes()" else "
+    writes({
+      frame.0():
+        %loc.0 : base.Loc = core.noLoc
+        ret(%loc.0)
+    })"} \{
+    entry.0(%c.0 : core.Cell):
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.0)
+  }
+}"
+
+/-- `put` writes the frozen field of the cell it is given, or of a cell it makes. -/
+private def frozenField (passed : Bool) := s!"module toy \{
+  func @toy.put(%c.0 : core.Cell) -> base.Unit \{
+    entry.0(%c.0 : core.Cell):{if passed then "" else "
+      %c.1 : core.Cell = core.heapNew_Cell"}
+      %u.0 : base.Unit = core.heapSet_Cell_value({if passed then "%c.0" else "%c.1"}, 9)
+      ret(%u.0)
+  }
+}"
+
+/-- `keep`, with an empty frame, reads its cell's field. -/
+private def readsOnly := "module toy {
+  func @toy.keep(%c.0 : core.Cell) -> base.Int
+    writes() {
+    entry.0(%c.0 : core.Cell):
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.0)
+  }
+}"
+
+/-- `f`, without a frame, checks what a body with an empty frame keeps before it returns, or does
+not. -/
+private def misplaced (check : Bool) := s!"module toy \{
+  func @toy.f() -> base.Int \{
+    entry.0():{if check then "\n      %k.0 : base.Unit = core.kept" else ""}
+      ret(0)
+  }
+}"
+
+-- Only a frame written empty is one whose exits are checked: one region that names no object
+-- is a frame nothing checks.  A write of a frozen field at the cell `put` is given changes what
+-- exists, which nothing may; at a cell it makes it does not.  A module the chain did not make,
+-- threaded without the check the lowering ends `keep`'s exit with, is refused; with it, it
+-- threads.  A check where no frame asks it is refused.
+/--
+info: .toy.get: a function with a body has a writes frame that is not written empty, which nothing checks
+.toy.put:.entry#0:1: .core.heapSet_Cell_value writes a frozen field of an object the function does not make, which nothing may change
+.toy.keep: a function whose exits check what it keeps leaves by one that does not
+.toy.f:.entry#0:0: .core.kept checks what a body keeps other than last before a jump to the exit of a body whose frame asks it
+-/
+#guard_msgs in
+#eval do
+  threadTwins (noLocFrame false) (noLocFrame true) .uncheckedFrame
+  threadTwins (frozenField true) (frozenField false)
+    (.frozenFieldWrite (nm ["core", "heapSet_Cell_value"])) (tgt := CoreFrozenCell.env)
+  threadTwins readsOnly readsOnly .exitUnchecked (framedRefused := false)
+  threadTwins (misplaced true) (misplaced false) (.misplacedFrameCheck (nm ["core", "kept"]))
+
+/-- `outer`, with an empty frame, calls `inner`, with an empty frame or without one. -/
+private def nestedFrame (framed : Bool) := s!"module toy \{
+  func @toy.inner(%c.0 : core.Cell) -> base.Int{if framed then "\n    writes()" else ""} \{
+    entry.0(%c.0 : core.Cell):
+      %v.0 : base.Int = core.heapGet_Cell_value(%c.0)
+      ret(%v.0)
+  }
+  func @toy.outer(%c.0 : core.Cell) -> base.Int
+    writes() \{
+    entry.0(%c.0 : core.Cell):
+      %v.0 : base.Int = base.callCode[[core.Cell], base.Int](@toy.inner, %c.0)
+      ret(%v.0)
+  }
+}"
+
+/-- info: .toy.outer: a function with an empty writes frame calls .toy.inner, which has no empty frame -/
+#guard_msgs in
+#eval threadTwins (nestedFrame false) (nestedFrame true) (.frameCallee (nm ["toy", "inner"]))
+
+/-- `outer`, with an empty frame, calls the extern `touch`, whose frame is one region returning
+`loc`, which names its cell or nothing, or, without one, is written empty. -/
+private def externFrameCalled (loc : Option String) := s!"module toy \{
+  extern func @toy.touch(%c.0 : core.Cell) -> base.Int
+{match loc with
+  | some loc => s!"    writes(\{
+      frame.0():
+        %loc.0 : base.Loc = {loc}
+        ret(%loc.0)
+    })"
+  | none => "    writes()"}
+  func @toy.outer(%c.0 : core.Cell) -> base.Int
+    writes() \{
+    entry.0(%c.0 : core.Cell):
+      %v.0 : base.Int = base.callCode[[core.Cell], base.Int](@toy.touch, %c.0)
+      ret(%v.0)
+  }
+}"
+
+/-- `keep`, with an empty frame, holds the code constant of `id`, which has no frame, and calls
+it, or only holds it. -/
+private def heldConstant (called : Bool) := s!"module toy \{
+  func @toy.id(%x.0 : base.Int) -> base.Int \{
+    entry.0(%x.0 : base.Int):
+      ret(%x.0)
+  }
+  func @toy.keep(%x.0 : base.Int) -> base.Int
+    writes() \{
+    entry.0(%x.0 : base.Int):
+      %p.0 : base.Fn([base.Int], base.Int) = const @toy.id
+{if called then "      %r.0 : base.Int = base.callCode[[base.Int], base.Int](%p.0, %x.0)\n      ret(%r.0)" else "      ret(%x.0)"}
+  }
+}"
+
+/-- `keep`, with an empty frame, calls the code pointer it is given, or a code constant of a
+function with an empty frame. -/
+private def indirect (pointer : Bool) := s!"module toy \{
+  func @toy.zero() -> base.Int
+    writes() \{
+    entry.0():
+      ret(0)
+  }
+  func @toy.keep(%fp.0 : base.Fn([], base.Int)) -> base.Int
+    writes() \{
+    entry.0(%fp.0 : base.Fn([], base.Int)):
+{if pointer then "" else "      %z.0 : base.Fn([], base.Int) = const @toy.zero\n"}      %r.0 : base.Int = base.callCode[[], base.Int]({if pointer then "%fp.0" else "%z.0"})
+      ret(%r.0)
+  }
+}"
+
+/-- The toy policy with its global frozen. -/
+def frozenCount : Core.Policy :=
+  { toyPolicy with globals := toyPolicy.globals.map ({ · with frozen := true }) }
+
+#dyn_core_env CoreFrozenCount for LowerTest.Toy (policy := frozenCount)
+
+/-- `keep`, with an empty frame, writes the frozen global or reads it; `outer`, with one too,
+calls it. -/
+private def frozenGlobal (write : Bool) := s!"module toy \{
+  func @toy.keep() -> base.Int
+    writes() \{
+    entry.0():
+{if write then "      %u.0 : base.Unit = core.varSet_count(7)\n      ret(7)" else "      %c.0 : base.Int = core.varGet_count\n      ret(%c.0)"}
+  }
+  func @toy.outer() -> base.Int
+    writes() \{
+    entry.0():
+      %v.0 : base.Int = base.callCode[[], base.Int](@toy.keep)
+      ret(%v.0)
+  }
+}"
+
+-- A callee whose frame names an object, or is a region that names none, not written empty; a
+-- call of a code pointer that is no code constant; a
+-- held code constant of a function without a frame is no call, its call is; a write of a frozen
+-- global, which no frame states, even past a call.
+/--
+info: .toy.outer: a function with an empty writes frame calls .toy.touch, which has no empty frame
+.toy.outer: a function with an empty writes frame calls .toy.touch, which has no empty frame
+.toy.keep: a function with an empty writes frame calls a code pointer it does not name
+.toy.keep: a function with an empty writes frame calls .toy.id, which has no empty frame
+.toy.keep:.entry#0:1: .core.varSet_count writes a frozen global, which nothing may change
+-/
+#guard_msgs in
+#eval do
+  threadTwins (externFrameCalled (some "core.objLoc[core.Cell](%c.0)")) (externFrameCalled none)
+    (.frameCallee (nm ["toy", "touch"]))
+  threadTwins (externFrameCalled (some "core.noLoc")) (externFrameCalled none)
+    (.frameCallee (nm ["toy", "touch"]))
+  threadTwins (indirect true) (indirect false) .frameIndirect
+  threadTwins (heldConstant true) (heldConstant false) (.frameCallee (nm ["toy", "id"]))
+  threadTwins (frozenGlobal true) (frozenGlobal false) (.frozenGlobalWrite (nm ["core", "varSet_count"]))
+    (tgt := CoreFrozenCount.env) (framedRefused := false)
+
+-- Each exit of a body that keeps the frozen fields also checks the rest of the target's world
+-- law: a frozen global unchanged, here `keep`'s and `outer`'s `count`, and the counter not below
+-- where the body started.
+/--
+info:       %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.3)
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.4)
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.5)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.6)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.1)
+facts: []
+core round trip: same text
+-/
+#guard_msgs in
+#eval threadsOver CoreFrozenCount.env (frozenGlobal false)
+  (shown := fun l => (l.splitOn "core.assertFault").length > 1)
+
+-- The lowering marks the stage it makes monitored where it ends an exit with a check, which
+-- Dyn's engine does not run: a body with an empty frame (`core.kept`) and a called body without
+-- one that makes a cell (`core.keptFrozen`); a module with neither stays exact.
+#guard_msgs in
+#eval show IO Unit from do
+  for (text, monitored) in [(checked allocates, true), (unframed false, true), (heap, false)] do
+    let .ok m ← Module.read CoreToy.env text "toy.dyn" | throw (.userError "does not read")
+    match lower (sameOps CoreToy.env) (Lower.Stage.of m) with
+    | .error e => throw (.userError s!"refused: {e}")
+    | .ok s =>
+      unless s.monitored == monitored && s.exact == !monitored do
+        throw (.userError s!"monitored {s.monitored}, exact {s.exact}, expected monitored {monitored}")
+
+/-- `f` returns the check's own result, of `core.kept` under an empty frame or of
+`core.keptFrozen` without one: well formed, the check last in its exit block. -/
+private def returnsCheck (op : String) := s!"module toy \{
+  func @toy.f() -> base.Unit{if op == "kept" then "\n    writes()" else ""} \{
+    entry.0():
+      %frame.0 : base.Unit = core.{op}
+      ret(%frame.0)
+  }
+}"
+
+-- Where threading writes the check out, `f` returns `unit`, the `base.Unit` value, in place of
+-- the check's own result: the threaded `f` for each.
+/--
+info: kept:
+module toy {
+  func @toy.f() -> base.Unit {
+    entry.0():
+      %next.0 : base.Int = core.varGet_next
+      %Cell_value.0 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %List_elems.0 : core.Map(core.List, base.Sequence(base.Int)) = core.varGet_List_elems
+      %List_marks.0 : core.Map(core.List, core.Map(base.String, base.Bool)) = core.varGet_List_marks
+      %count.0 : base.Int = core.varGet_count
+      %Cell_value.1 : core.Map(core.Cell, base.Int) = core.varGet_Cell_value
+      %forallInt.0 : base.Bool = core.forallInt {
+        every.0(%index.0 : base.Int):
+          %from.0 : base.Bool = core.le(0, %index.0)
+          %under.0 : base.Bool = core.lt(%index.0, %next.0)
+          %allocated.0 : base.Bool = core.boolAnd(%from.0, %under.0)
+          %ref.0 : core.Cell = core.refCell(%index.0)
+          %now.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.1, %ref.0)
+          %was.0 : base.Int = core.mapSelect[core.Cell, base.Int](%Cell_value.0, %ref.0)
+          %same.0 : base.Bool = core.same[base.Int](%now.0, %was.0)
+          %later.0 : base.Bool = core.boolNot(%allocated.0)
+          %kept.0 : base.Bool = core.boolOr(%later.0, %same.0)
+          ret(%kept.0)
+      }
+      %Cell_value.frame.0 : base.Unit = core.assertFault(%forallInt.0)
+      %List_elems.1 : core.Map(core.List, base.Sequence(base.Int)) = core.varGet_List_elems
+      %forallInt.1 : base.Bool = core.forallInt {
+        every.1(%index.1 : base.Int):
+          %from.1 : base.Bool = core.le(0, %index.1)
+          %under.1 : base.Bool = core.lt(%index.1, %next.0)
+          %allocated.1 : base.Bool = core.boolAnd(%from.1, %under.1)
+          %ref.1 : core.List = core.refList(%index.1)
+          %now.1 : base.Sequence(base.Int) = core.mapSelect[core.List, base.Sequence(base.Int)](%List_elems.1, %ref.1)
+          %was.1 : base.Sequence(base.Int) = core.mapSelect[core.List, base.Sequence(base.Int)](%List_elems.0, %ref.1)
+          %same.1 : base.Bool = core.same[base.Sequence(base.Int)](%now.1, %was.1)
+          %later.1 : base.Bool = core.boolNot(%allocated.1)
+          %kept.1 : base.Bool = core.boolOr(%later.1, %same.1)
+          ret(%kept.1)
+      }
+      %List_elems.frame.0 : base.Unit = core.assertFault(%forallInt.1)
+      %List_marks.1 : core.Map(core.List, core.Map(base.String, base.Bool)) = core.varGet_List_marks
+      %forallInt.2 : base.Bool = core.forallInt {
+        every.2(%index.2 : base.Int):
+          %from.2 : base.Bool = core.le(0, %index.2)
+          %under.2 : base.Bool = core.lt(%index.2, %next.0)
+          %allocated.2 : base.Bool = core.boolAnd(%from.2, %under.2)
+          %ref.2 : core.List = core.refList(%index.2)
+          %now.2 : core.Map(base.String, base.Bool) = core.mapSelect[core.List, core.Map(base.String, base.Bool)](%List_marks.1, %ref.2)
+          %was.2 : core.Map(base.String, base.Bool) = core.mapSelect[core.List, core.Map(base.String, base.Bool)](%List_marks.0, %ref.2)
+          %same.2 : base.Bool = core.same[core.Map(base.String, base.Bool)](%now.2, %was.2)
+          %later.2 : base.Bool = core.boolNot(%allocated.2)
+          %kept.2 : base.Bool = core.boolOr(%later.2, %same.2)
+          ret(%kept.2)
+      }
+      %List_marks.frame.0 : base.Unit = core.assertFault(%forallInt.2)
+      %count.1 : base.Int = core.varGet_count
+      %kept.3 : base.Bool = core.same[base.Int](%count.1, %count.0)
+      %count.frame.0 : base.Unit = core.assertFault(%kept.3)
+      %next.1 : base.Int = core.varGet_next
+      %grown.0 : base.Bool = core.le(%next.0, %next.1)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      ret(unit)
+  }
+}
+
+keptFrozen:
+module toy {
+  func @toy.f() -> base.Unit {
+    entry.0():
+      %next.0 : base.Int = core.varGet_next
+      %next.1 : base.Int = core.varGet_next
+      %grown.0 : base.Bool = core.le(%next.0, %next.1)
+      %next.frame.0 : base.Unit = core.assertFault(%grown.0)
+      ret(unit)
+  }
+}
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for op in ["kept", "keptFrozen"] do
+    let .ok m ← Module.read CoreToy.env (returnsCheck op) "toy.dyn" | throw (.userError "does not read")
+    let .ok m := sourced m | throw (.userError "not well formed")
+    match (Lower.Stage.of m).cases >>= (·.demote) with
+    | .error e => throw (.userError s!"not demoted: {e}")
+    | .ok demoted => match demoted.thread with
+      | .error e => throw (.userError s!"{op}: {e}")
+      | .ok t => IO.println s!"{op}:\n{t.stage.module}"
+
+/-- `put` makes a cell and writes its frozen field in the next block, the cell passed there as
+the block's parameter (`param`), or else in the block that makes it. -/
+private def frozenAcross (param : Bool) := if param then "module toy {
+  func @toy.put() -> base.Unit {
+    entry.0():
+      %fresh.0 : core.Cell = core.heapNew_Cell
+      jump ^init.0(%fresh.0)
+    init.0(%incoming.0 : core.Cell):
+      %u.0 : base.Unit = core.heapSet_Cell_value(%incoming.0, 9)
+      ret(%u.0)
+  }
+}" else "module toy {
+  func @toy.put() -> base.Unit {
+    entry.0():
+      %fresh.0 : core.Cell = core.heapNew_Cell
+      %u.0 : base.Unit = core.heapSet_Cell_value(%fresh.0, 9)
+      ret(%u.0)
+  }
+}"
+
+-- A frozen field written at an object the function makes is one it makes only where the write
+-- names it: passed on as a block parameter, which demotion makes a cell, it is not followed.  The
+-- twin writes it in the block that makes it, as threading also asks (`frozenWrite`).
+/-- info: .toy.put:.init#0:2: .core.heapSet_Cell_value writes a frozen field of an object the function does not make, which nothing may change -/
+#guard_msgs in
+#eval threadTwins (frozenAcross true) (frozenAcross false)
+  (.frozenFieldWrite (nm ["core", "heapSet_Cell_value"])) (tgt := CoreFrozenCell.env)
+
+/-- `keep`, with an empty frame, writes its cell and returns from the arms of a branch, as a
+demoted module the chain did not make may; or from blocks of their own. -/
+private def armReturns (arms : Bool) := s!"module toy \{
+  func @toy.keep(%c.0 : core.Cell, %b.0 : base.Bool) -> base.Int
+    writes() \{
+    entry.0(%c.0 : core.Cell, %b.0 : base.Bool):
+      %u.0 : base.Unit = core.heapSet_Cell_value(%c.0, 7)
+{if arms then "      branch(%b.0) ^_(1) ^_(0)" else "      branch(%b.0) ^one.0() ^zero.0()
+    one.0():
+      ret(1)
+    zero.0():
+      ret(0)"}
+  }
+}"
+
+-- Through the entry check for a demoted module (`Stage.unforged`), a return from a branch's arm,
+-- where no frame is checked, is refused; the lowering's checks pass each arm through a block of
+-- its own (`Lower.checkExits`), so with them it threads, as do returns from blocks of their own.
+/--
+info: arms true, checked false: a function with an empty writes frame returns other than by a jump to its exit
+arms true, checked true: threads
+arms false, checked true: threads
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for (arms, checked, want) in [(true, false, some Lower.Thread.Reason.frameExitArm),
+      (true, true, none), (false, true, none)] do
+    let .ok m ← read (armReturns arms) | throw (.userError "does not read")
+    let .ok m := sourced m >>= (if checked then framedOf else pure) |
+      throw (.userError "not well formed")
+    unless decide (DemotedUnder Core.keepsRegions m.raw) do throw (.userError "not demoted")
+    let got := if h : DemotedUnder Core.keepsRegions m.raw then
+        match (Lower.Stage.first m h).unforged with
+        | .error e => some e.reason
+        | .ok s => match s.thread with
+          | .error e => some e.reason
+          | .ok _ => none
+      else none
+    unless got == want do throw (.userError s!"arms {arms}, checked {checked}: {got.map toString}")
+    IO.println s!"arms {arms}, checked {checked}: {(got.map toString).getD "threads"}"
 
 /-! ## Case lowering and demotion, as the chain's stages
 
 Refused for their reasons beside an accepted twin: a block parameter of a type without a default;
 a reference that is no private cell.  (A quantifier in a body and a loop invariant keep their
-regions through case lowering and demotion: below, "Loop invariants through case lowering, demotion
-and threading".) -/
+regions through case lowering and demotion: `StrataDynTest/Lower/BinderTest.lean`, which also has
+what case lowering refuses, and below, "Loop invariants through case lowering, demotion and
+threading".) -/
 
 /-- Fail unless case lowering and demotion refuse `refused` for a reason `reason` holds of,
 printing the refusal, and take `twin`. -/
@@ -1228,7 +2298,7 @@ private def body (params instrs : String) : String := s!"module toy \{
 }"
 
 -- A quantifier in a body keeps its regions through case lowering and demotion, as a loop
--- invariant does (below).
+-- invariant does (below, and `StrataDynTest/Lower/BinderTest.lean`).
 
 -- A case on the base's `Unit`, whose constructor shares its last name with `core.Value`'s
 -- `unit`: case lowering applies the accessors the target declares of `base.Unit`, not
@@ -1664,5 +2734,26 @@ f(2): dyn returned 2, core stopped at the invariant .toy.f!property.inv#0 @.toy.
       IO.ofExcept (ToyCore.premises c)
       IO.print c.catalogText
       for n in [0, 2] do runBoth m c "f" #[.int n]
+
+-- The checks the lowering puts at a body's exits carry the mark to the Core statements
+-- (`Pipeline.toCoreSited`, `Lower.Sited.exitCheck`): `keep`'s, an empty frame's at each of its
+-- returns, and no other statement, such as a loop's.
+/--
+info: marked: 10, each a frame's check: true
+unmarked frame checks: 0 of 0
+marked: 0, each a frame's check: true
+unmarked frame checks: 0 of 6
+-/
+#guard_msgs in
+#eval show IO Unit from do
+  for text in [armReturns false, fieldLoop "core.ge(%v.0, 0)"] do
+  let .ok m ← read text | throw (.userError "does not read")
+  match Lower.Pipeline.toCoreSited ownOps m (onlyUsedTypes := true) with
+  | .error e => IO.println (toString e)
+  | .ok (_, c) =>
+    let frame (st : Convert.Statement (Lower.Sited Info)) : Bool := (st.label.splitOn ".frame#").length > 1
+    let (marked, unmarked) := c.statements.partition (·.origin.exitCheck)
+    IO.println s!"marked: {marked.size}, each a frame's check: {marked.all frame}"
+    IO.println s!"unmarked frame checks: {(unmarked.filter frame).size} of {unmarked.size}"
 
 end Strata.Dyn.ThreadTest

@@ -102,7 +102,7 @@ def Placement.target (p : Placement) (k : Target.Raw) : Target.Raw :=
 def Placement.decl (p : Placement) (d : ValDecl env) : ValDecl env := ⟨p.val d.id, d.type⟩
 
 /-- Rename one block after its nested regions have already been visited. -/
-private def renameBlock (p : Placement) (b : Block env Unit) : Block env Unit :=
+private def renameBlock {β : Type} (p : Placement) (b : Block env β) : Block env β :=
   let instrs := b.instrs.map fun
     | .const info d c => .const info (p.decl d) c
     | .apply info d r ts args ks rs =>
@@ -115,37 +115,40 @@ private def renameBlock (p : Placement) (b : Block env Unit) : Block env Unit :=
     term := .apply info r ts (args.map p.val) (ks.map p.target) rs }
 
 /-- Region-local returns stay local; captures, definitions and labels share the placement. -/
-private def placeRegions (p : Placement) (info : α) (rs : Array (Region env Unit)) :
+private def placeRegions {β : Type} (p : Placement) (ann : β → α) (rs : Array (Region env β)) :
     Array (Region env α) :=
   let localPlacement := { p with exit := fun _ => none }
   rs.map fun r =>
     let r := Id.run (r.traverseBlocks fun b => pure [renameBlock localPlacement b])
-    r.map fun _ => info
+    r.map ann
 
-/-- `i` placed and annotated with `info`, including its logical binder regions. -/
-def placeInstruction (p : Placement) (info : α) : Instruction env Unit → Instruction env α
-  | .const _ d c => .const info (p.decl d) c
-  | .apply _ d r typeArgs args succs regions =>
-    .apply info (p.decl d) r typeArgs (args.map p.val) (succs.map p.target)
-      (placeRegions p info regions)
+/-- `i` placed, its annotation and its regions' read by `ann`, including its logical binder
+regions.  A fragment built at `Unit` is annotated with the instruction it stands for
+(`fun _ => info`); one annotated `Option α` keeps, where it says, the source instruction an
+output instruction comes from (`(·.getD info)`). -/
+def placeInstruction {β : Type} (p : Placement) (ann : β → α) : Instruction env β → Instruction env α
+  | .const info d c => .const (ann info) (p.decl d) c
+  | .apply info d r typeArgs args succs regions =>
+    .apply (ann info) (p.decl d) r typeArgs (args.map p.val) (succs.map p.target)
+      (placeRegions p ann regions)
 
-/-- `t` placed and annotated with `info`. -/
-def placeTerminator (p : Placement) (info : α) : Terminator env Unit → Terminator env α
-  | .apply _ r typeArgs args succs regions =>
-    .apply info r typeArgs (args.map p.val) (succs.map p.target)
-      (placeRegions p info regions)
+/-- `t` placed, its annotations read by `ann`. -/
+def placeTerminator {β : Type} (p : Placement) (ann : β → α) : Terminator env β → Terminator env α
+  | .apply info r typeArgs args succs regions =>
+    .apply (ann info) r typeArgs (args.map p.val) (succs.map p.target)
+      (placeRegions p ann regions)
 
-/-- `b` placed and annotated with `info`. -/
-def placeBlock (p : Placement) (info : α) (b : Block env Unit) : Block env α where
+/-- `b` placed, its annotations read by `ann`. -/
+def placeBlock {β : Type} (p : Placement) (ann : β → α) (b : Block env β) : Block env α where
   label  := p.label b.label
   params := b.params.map p.decl
-  instrs := b.instrs.map (placeInstruction p info)
-  term   := placeTerminator p info b.term
-  info   := info
+  instrs := b.instrs.map (placeInstruction p ann)
+  term   := placeTerminator p ann b.term
+  info   := ann b.info
 
-/-- The fragment's blocks placed by `p`, the entry first, each annotated with `info`. -/
-def place (f : Fragment env Unit) (p : Placement) (info : α) : Array (Block env α) :=
-  f.blocks.map (placeBlock p info)
+/-- The fragment's blocks placed by `p`, the entry first, their annotations read by `ann`. -/
+def place {β : Type} (f : Fragment env β) (p : Placement) (ann : β → α) : Array (Block env α) :=
+  f.blocks.map (placeBlock p ann)
 
 /-! ## Core-shaped fragments -/
 
@@ -292,40 +295,44 @@ def graph (f : Fragment env α) : Graph :=
 /-- Whether the fragment is closed (`Graph.closed`). -/
 def closed (f : Fragment env α) : Bool := f.graph.closed
 
+/-- A fragment annotated `β` with no instruction successors that is closed, with the proofs. -/
+abbrev ShapedAt (env : Env Unit) (β : Type) :=
+  { f : Fragment env β // f.NoSuccessors ∧ f.closed = true }
+
 /-- A fragment with no instruction successors that is closed, with the proofs: what a table
 gives `lower`. -/
-abbrev Shaped (env : Env Unit) := { f : Fragment env Unit // f.NoSuccessors ∧ f.closed = true }
+abbrev Shaped (env : Env Unit) := ShapedAt env Unit
 
-/-- `f` as a `Shaped` fragment, or a failure if an instruction of it has successors or it is
+/-- `f` as a `ShapedAt` fragment, or a failure if an instruction of it has successors or it is
 not closed. -/
-def shaped? (f : Fragment env Unit) : Except Error (Shaped env) :=
+def shaped? {β : Type} (f : Fragment env β) : Except Error (ShapedAt env β) :=
   if h : f.NoSuccessors then
     if hc : f.closed then .ok ⟨f, h, hc⟩ else .error .notClosed
   else .error .successors
 
 /-- `f`, marked approximate: it says what its operation may do rather than what it does. -/
-def Shaped.approximating (f : Shaped env) : Shaped env :=
+def ShapedAt.approximating {β : Type} (f : ShapedAt env β) : ShapedAt env β :=
   ⟨{ f.val with approximate := true }, f.property.1, f.property.2⟩
 
 /-- Placing keeps the number of an instruction's successors. -/
-private theorem size_succs_placeInstruction (p : Placement) (info : α) (i : Instruction env Unit) :
-    (placeInstruction p info i).succs.size = i.succs.size := by
+private theorem size_succs_placeInstruction {β : Type} (p : Placement) (ann : β → α)
+    (i : Instruction env β) : (placeInstruction p ann i).succs.size = i.succs.size := by
   cases i <;> simp [placeInstruction, Instruction.succs]
 
 /-- Placing a block with no instruction successors gives one. -/
-private theorem noSuccessors_placeBlock (p : Placement) (info : α) {b : Block env Unit}
-    (h : b.NoSuccessors) : (placeBlock p info b).NoSuccessors := by
+private theorem noSuccessors_placeBlock {β : Type} (p : Placement) (ann : β → α) {b : Block env β}
+    (h : b.NoSuccessors) : (placeBlock p ann b).NoSuccessors := by
   intro i hi
   obtain ⟨j, hj, rfl⟩ := Array.mem_map.mp hi
   rw [size_succs_placeInstruction]
   exact h j hj
 
 /-- The placed blocks of a shaped fragment have no instruction successors. -/
-theorem Shaped.noSuccessors_place (f : Shaped env) (p : Placement) (info : α) :
-    ∀ b ∈ f.val.place p info, b.NoSuccessors := by
+theorem ShapedAt.noSuccessors_place {β : Type} (f : ShapedAt env β) (p : Placement)
+    (ann : β → α) : ∀ b ∈ f.val.place p ann, b.NoSuccessors := by
   intro b hb
   obtain ⟨c, hc, rfl⟩ := Array.mem_map.mp hb
-  exact noSuccessors_placeBlock p info (f.property.1 c hc)
+  exact noSuccessors_placeBlock p ann (f.property.1 c hc)
 
 /-- The entry's parameters: the operands the fragment takes. -/
 def params (f : Fragment env α) : Array (ValDecl env) :=
@@ -363,7 +370,8 @@ def straight? [base ≼ env] (f : Fragment env α) : Option (ValDecl env) := do
 /-! ## Reading an open graph off the builder
 
 An open graph is emitted in the builder a front end emits a function in
-(`StrataDyn/Build.lean`), at the annotation `Unit`.  What differs from a function is how the
+(`StrataDyn/Build.lean`), at the annotation `Unit`, or at the one an owner's lowering keeps
+(`Fragment.buildAt`).  What differs from a function is how the
 builder's state is read when the code has run: `Build.run` drops unreachable blocks, numbers
 names and labels and checks `Func.WF`; an open graph is read as the builder left it, the blocks
 in the order they were finished and each value's stem, since its exits are labels no block
@@ -376,14 +384,16 @@ variable {β : Type}
 
 /-- What an action emitted in the builder, run from the empty state: what it returned,
 the blocks it finished, in that order, and the stem of each value, by id. -/
-structure Emitted (env : Env Unit) (β : Type) where
+structure Emitted (env : Env Unit) (α β : Type) where
   value : β
-  blocks : Array (Block env Unit)
+  blocks : Array (Block env α)
   names : Array Name
 
-/-- What `act` emits as `what`, or the builder's misuses, a block left open among them. -/
-def emitted (what : String) (act : BuildM env Unit β) : Except Error (Emitted env β) :=
-  let (value, s) := (act <* Build.checkClosed what).run (Build.State.init ())
+/-- What `act` emits as `what`, annotated `info` where it says nothing else, or the builder's
+misuses, a block left open among them. -/
+def emitted {α : Type} (info : α) (what : String) (act : BuildM env α β) :
+    Except Error (Emitted env α β) :=
+  let (value, s) := (act <* Build.checkClosed what).run (Build.State.init info)
   if s.errors.isEmpty then .ok { value, blocks := s.body.blocks, names := s.stems.map (·.1) }
   else .error (.builder s.misuses)
 

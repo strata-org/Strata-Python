@@ -275,6 +275,60 @@ example : Except Fragment.Error (Fragment.Shaped C) :=
   Fragment.build [Base.Int] [[Base.Int]] fun n => do
     let _ ← Core.Vocab.add n n
 
+/-! ## Applying a function
+
+`Fragment.applyFunction` inlines a function at its arguments, each return a jump to the block
+open on return.  It refuses a function that does not match its application, in its parameters'
+count or its return type, one with no entry, and one that returns other than by a jump: by a
+terminator of one target that is not `base.jump`, or by one of several targets, a branch. -/
+
+/-- A function of the integer `x`, its blocks `blocks`. -/
+private def applied (blocks : Array (Block C Unit)) : Func C Unit :=
+  { name := .str .base "applied", params := #[⟨⟨0⟩, Base.Int⟩], retType := Base.Int, blocks
+    names := #[.str .base "x", .str .base "c"], info := () }
+
+/-- The entry of `applied`, its instructions `instrs`, ended by `term`. -/
+private def appliedEntry (instrs : Array (Instruction C Unit)) (term : Terminator C Unit) :
+    Block C Unit :=
+  { label := lbl "entry", params := #[⟨⟨0⟩, Base.Int⟩], instrs, term, info := () }
+
+/-- The fragment of an operation on an integer that applies `fn` to it, `count` times over as
+the arguments, at the result type `t`. -/
+private def applying (fn : Func C Unit) (count : Nat := 1) (t : TypeExpr C := Base.Int) :
+    Except Fragment.Error (Fragment.Shaped C) :=
+  Fragment.build [Base.Int] [[t]] fun n ok => do
+    Base.jump (ok.bind (← Fragment.applyFunction fn (.replicate count n.id) t))
+
+/-- `x` returned. -/
+private def returning : Func C Unit := applied #[appliedEntry #[] (.jump () ⟨Label.exit, #[⟨0⟩]⟩)]
+
+/--
+info: exits: [.exit#0]
+  ^.entry#0(.a):
+    .base.jump ^.bb#0/1
+  ^.bb#0(.v):
+    .base.jump ^.exit#0/1
+-/
+#guard_msgs in
+#eval showFragment (applying returning)
+
+/--
+info: error: the applied function does not match its application
+error: the applied function does not match its application
+error: the applied function has no entry
+error: a return of the applied function is not a jump; block bb.0 opened while block entry.0 is open
+error: a return of the applied function is not a jump; block bb.0 opened while block entry.0 is open
+-/
+#guard_msgs in
+#eval do
+  showFragment (applying returning (count := 2))
+  showFragment (applying returning (t := Base.Bool))
+  showFragment (applying (applied #[]))
+  showFragment (applying (applied #[appliedEntry #[]
+    (.apply () Base.unreachable.ref ⟨#[], rfl⟩ #[] #[⟨Label.exit, #[⟨0⟩]⟩] #[])]))
+  showFragment (applying (applied #[appliedEntry #[.const () ⟨⟨1⟩, Base.Bool⟩ (.bool true)]
+    (.branch () ⟨1⟩ ⟨Label.exit, #[⟨0⟩]⟩ ⟨Label.exit, #[⟨0⟩]⟩)]))
+
 /-! ## Straight-line code
 
 An initializer's instructions are read off one open block, which the action must not close. -/

@@ -69,6 +69,12 @@ are gone it is in Core's control form; the datatypes a language needs, and their
   type parameter: the threading states a frame with it.  `havocState` is the state after an
   operation of which nothing is known, part of the policy's havoc of one that writes or calls:
   the threading chooses each state variable such an operation may change.
+* `kept` and `keptFrozen` are what a body keeps, checked at an exit, as an assertion of kind
+  fault: that every object allocated where the function started keeps every field and each
+  global its value (a `writes` frame written empty), or only each frozen field and each frozen
+  global, and in both that the counter is not below what it was.  The lowering ends each exit of
+  such a body with one, and the threading of the heap writes it out over the state variables, as
+  it read them where the function started; their rules are gaps.
 
 * `Map k v` is Core's total map, with `mapSelect` and `mapUpdate`; a sequence is the base's
   `Sequence a`, with `seqEmpty`, `seqLength`, `seqSelect`, `seqUpdate`, `seqBuild`, which
@@ -222,6 +228,16 @@ public environment Vocab extends Base where
   pure insn seqBuild [a] (s : Sequence a) (value : a) : Sequence a
   /-- Whether `value` is an element of `s`. -/
   pure insn seqContains [a] (s : Sequence a) (value : a) : Bool
+  /-- Fault unless every object allocated where the function started keeps every field it had
+  then, each global its value and the allocation counter is not below what it was: a body's
+  `writes` frame written empty, checked at an exit, an assertion of kind fault.  Its rule is a
+  gap. -/
+  reads insn kept : Unit
+  /-- Fault unless every object allocated where the function started keeps each frozen field it
+  had then, each frozen global its value and the allocation counter is not below what it was:
+  what a body without a frame keeps, checked at an exit, an assertion of kind fault.  Its rule is
+  a gap. -/
+  reads insn keptFrozen : Unit
   end core
 
 /-- The logical binders whose regions remain specification structure. -/
@@ -510,6 +526,15 @@ def contractOnly {α : Type} (name : String) : Sem ε E α :=
 @[dyn_sem Vocab.noLoc] def noLoc : Sem ε E NoLoc := contractOnly "noLoc"
 @[dyn_sem Vocab.objLoc] def objLoc {a : Type} (_v : a) : Sem ε E NoLoc := contractOnly "objLoc"
 @[dyn_sem Vocab.anyLoc] def anyLoc : Sem ε E NoLoc := contractOnly "anyLoc"
+
+/-- The gap of a check of what a body keeps, which compares the state with the one the function
+started in, which a rule does not see: the threading of the heap writes it out. -/
+def keptGap (name : String) : Sem ε E Unit :=
+  semanticGap s!"core.{name}: what a body keeps is checked where the threading of the heap \
+    writes it"
+
+@[dyn_sem Vocab.kept] def kept : Sem ε E Unit := keptGap "kept"
+@[dyn_sem Vocab.keptFrozen] def keptFrozen : Sem ε E Unit := keptGap "keptFrozen"
 
 end
 end VocabRules

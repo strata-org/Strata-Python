@@ -100,6 +100,9 @@ deriving Inhabited, BEq
 @[inline] def Target.Raw.bind (k : Target.Raw) (v : ValId) : Target.Raw :=
   { k with args := k.args.push v }
 
+/-- The first parameter supplied by the operation, after the arguments already bound. -/
+@[expose, inline] def Target.Raw.payloadIndex (k : Target.Raw) : Nat := k.args.size
+
 /-! ## Instructions -/
 
 /-- The builtin constants.  Their types come from the base, so a literal needs no

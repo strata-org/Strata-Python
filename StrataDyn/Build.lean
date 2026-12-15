@@ -504,16 +504,19 @@ builder sets the enclosing body aside meanwhile, and restores it with the defaul
 afterwards, so a region can be emitted in the middle of a block.  Ids and labels keep counting
 across the region.
 
-`body` runs in any monad `BuildM` lifts into, such as a front end's builder.  It must finish
-every block it opens.  While it runs, the region is the innermost open one, named by its entry
+The entry is `entry` where given, a label of the caller's, else a fresh `base.n`.  `body` runs
+in any monad `BuildM` lifts into, such as a front end's builder.  It must finish every block it
+opens.  While it runs, the region is the innermost open one, named by its entry
 label.  A body that throws leaves the region open, which `run`, `buildExtern` and `ghost` record
 as a misuse. -/
 def regionWith {m : Type → Type} {β : Type} [Monad m] [MonadLiftT (BuildM env α) m]
-    (params : Array (ValDecl env)) (body : m β) (base : String := "region") :
-    m (Region env α × β) := do
+    (params : Array (ValDecl env)) (body : m β) (base : String := "region")
+    (entry : Option Label := none) : m (Region env α × β) := do
   let saved ← (modifyGet fun s => (s.body, { s with body := {} }) : BuildM env α (Body env α))
   let info := (← (get : BuildM env α (State env α))).info
-  let entry ← (Raw.startFreshBlock params base : BuildM env α Label)
+  let entry ← match entry with
+    | some l => do (Raw.startBlock l params : BuildM env α Unit); pure l
+    | none => (Raw.startFreshBlock params base : BuildM env α Label)
   (modify fun s => { s with regions := s.regions.push entry } : BuildM env α Unit)
   let r ← body
   (checkClosed s!"region {base}" : BuildM env α Unit)

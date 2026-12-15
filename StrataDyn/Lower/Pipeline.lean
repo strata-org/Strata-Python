@@ -50,8 +50,10 @@ and the table, by label and expression (`Lower.Audit.checkCatalog`), which a bar
 not.
 
 Case lowering and demotion are mainline's, at the shapes in which a loop invariant and a logical
-binder of the target (`Core.keepsRegions`) keep their regions (`casesUnder`, `demoteUnder`),
-wrapped as stages here (`Stage.cases`, `Stage.demote`): the target's policy (`Core.Target`) says what they apply, the testers and
+binder of the target (`Core.keepsRegions`, a quantifier a fragment states in a body) keep their
+regions (`casesUnder`, `demoteUnder`), wrapped as stages here (`Stage.cases`, `Stage.demote`);
+the regions pass keeps a loop invariant's regions and those of the owners the table lowers itself
+(`Pipeline.retained`, `Lower.Table.retains`): the target's policy (`Core.Target`) says what they apply, the testers and
 guarded selectors of a Core-shaped environment (`Core.Accessors.caseOps`) and the default of each
 type that has one, its placeholder (`Core.placeholders`): a literal or a constructor, so that no
 default can fault where the source returned; demotion rejects a function with a block parameter
@@ -176,6 +178,9 @@ it is in the module given to the chain, the end of which finds each. -/
 structure Sited (α : Type) where
   info : α
   site : Option Nat := none
+  /-- Whether the instruction is a check `lower` put at a body's exit (`Lower.checkExits`), which
+  threading writes out under the same annotation. -/
+  exitCheck : Bool := false
 
 /-- What an annotation prints, its attributes, is its `info`'s. -/
 instance {α : Type} [HasAttrs α] : HasAttrs (Sited α) := ⟨(HasAttrs.attrs ·.info)⟩
@@ -206,20 +211,24 @@ end Sites
 
 /-- The owners whose regions the regions pass keeps in a body: a loop invariant, specification,
 and the `base.old` that only one may apply there (`Func.WF`), which the lowering refuses as its
-own (`Lower.Reason.oldInInvariant`). -/
-def Pipeline.retained (name : Name) : Bool := name == bn "loopInvariant" || name == bn "old"
+own (`Lower.Reason.oldInInvariant`); and the owners `tbl` lowers itself (`Lower.Table.retains`). -/
+def Pipeline.retained {src tgt : Env Unit} (tbl : Table src tgt) (name : Name) : Bool :=
+  name == bn "loopInvariant" || name == bn "old" || tbl.retains name
 
 /-- The stages one run of the chain produced: the source module, whose only regions are its loop
-invariants'; the lowered module, with no instruction successors, each loop invariant of a
-block it left without back edges the check it still is (`Stage.unlooped`), which runs as the
-source does unless an approximating fragment went in or such a check; the same with its loop
-heads' items as loop invariants, each annotation saying who states the invariant it annotates,
-monitored if it has any (`Stage.monitored`); the module with its cases lowered, in plain control
-with bare branches; the module with its block parameters demoted to private cells; and the module
-threaded, the conversion's input, with the functions of its facts. -/
+invariants' and those of the owners the table lowers itself; the lowered module, with no
+instruction successors, each loop invariant of a block it left without back edges the check it
+still is (`Stage.unlooped`), which runs as the source does unless an approximating fragment went
+in or such a check; the same with its loop heads' items as loop invariants, each annotation saying
+who states the invariant it annotates, monitored if it has any (`Stage.monitored`); the module
+with its cases lowered, in plain control with bare branches; the module with its block parameters
+demoted to private cells; and the module threaded, the conversion's input, with the functions of
+its facts. -/
 structure Pipeline.Stages (src tgt : Env Unit) [base ≼ src] [base ≼ tgt] [Core.Vocab.env ≼ tgt]
     [Core.Target tgt] (α : Type) where
-  regions : Stage src (Sited α) (RegionsRetained Pipeline.retained)
+  /-- The owners whose regions the regions pass keeps (`Pipeline.retained`). -/
+  retained : Name → Bool
+  regions : Stage src (Sited α) (RegionsRetained retained)
   lowered : Stage tgt (Sited α) NoSuccessors
   promoted : Stage tgt (Core.Supplied (Sited α)) NoSuccessors
   cased : Stage tgt (Core.Supplied (Sited α)) (CasedUnder Core.keepsRegions)
@@ -234,7 +243,8 @@ private def loopHeads {e : Env Unit} [base ≼ e] {β : Type} (m : Module.Raw e 
     hs.insert fn.name (.ofList ((Body.backEdges fn.blocks.toList).map (·.2)))
   fun f l => (heads[f]?).any (·.contains l)
 
-/-- The checked module `m`, whose only regions are its loop invariants', lowered by `tbl`, its loop heads' items made loop invariants, its cases lowered, its block
+/-- The checked module `m`, whose only regions are its loop invariants' and those of the owners
+`tbl` lowers itself, lowered by `tbl`, its loop heads' items made loop invariants, its cases lowered, its block
 parameters demoted and its heap threaded, each function of `entries` an entry that assumes the
 representation invariant of what it is given; each stage rechecked; or the first refusal. -/
 def Pipeline.run {src tgt : Env Unit} [base ≼ src] [base ≼ tgt] [Core.Vocab.env ≼ tgt]
@@ -244,15 +254,16 @@ def Pipeline.run {src tgt : Env Unit} [base ≼ src] [base ≼ tgt] [Core.Vocab.
   let raw := sited m.raw
   -- Annotations do not change whether a module is well formed.
   let sitedModule ← raw.check.mapError fun names => { function := m.raw.name, reason := .regions (.illFormed names) }
-  let regions ← (Strata.Dyn.regions (Stage.of sitedModule) Pipeline.retained).mapError
+  let regions ← (Strata.Dyn.regions (Stage.of sitedModule) (Pipeline.retained tbl)).mapError
     (·.map .regions)
-  let lowered ← (lower tbl regions).mapError (·.map .lower)
+  let lowered ← (lower tbl regions (mark := ({ · with exitCheck := true }))).mapError (·.map .lower)
   let lowered ← (lowered.unlooped (loopHeads regions.module.raw)).mapError (·.map .invariants)
   let promoted ← lowered.invariants.mapError (·.map .invariants)
   let cased ← promoted.cases
   let demoted ← cased.demote
   let threaded ← (demoted.thread entries).mapError (·.map .thread)
-  return { regions, lowered, promoted, cased, demoted, threaded }
+  return { retained := Pipeline.retained tbl, regions, lowered, promoted, cased, demoted,
+           threaded }
 
 /-- What the program lacks of a copy of a source's loop invariant: an invariant's catalog entry
 as the source's (`entry`); the row of the table that places the copy at its site, as the source's
@@ -400,28 +411,36 @@ private def recordGaps {β : Type} (edges : Array (Name × List Name))
 
 /-- `m` through the chain (`Pipeline.run`) and into a Core program (`Threading.toCore`),
 with the stages, the statements table of the program returned checked against it
-(`Lower.Audit.check`) and its catalog against both (`Lower.Audit.checkCatalog`); or the first
+(`Lower.Audit.check`) and its catalog against both (`Lower.Audit.checkCatalog`), each
+statement's origin with its site and whether it is an exit's check (`Sited`); or the first
 refusal, that the table does not describe the program, that the catalog does not name what they
 do, and that the program does not hold one of the source's loop invariants included
 (`sourceKept`).  Each check records in the table returned the gaps its proof may depend on,
 over the calls of the source, of the module converted, and of the code a pass removed
-(`Stage.removed`; `recordGaps`).  Never specialised where
-it is called, since its callers do not see the conversion it calls. -/
-@[nospecialize] def Pipeline.toCore {src tgt : Env Unit} [base ≼ src] [base ≼ tgt] [Core.Vocab.env ≼ tgt]
-    [Core.Target tgt] {α : Type} (tbl : Table src tgt)
+(`Stage.removed`; `recordGaps`).  Never specialised where it is called, since its callers do not
+see the conversion it calls. -/
+@[nospecialize] def Pipeline.toCoreSited {src tgt : Env Unit} [base ≼ src] [base ≼ tgt]
+    [Core.Vocab.env ≼ tgt] [Core.Target tgt] {α : Type} (tbl : Table src tgt)
     (m : Module src α) (entries : Name → Bool := fun _ => false) (onlyUsedTypes : Bool := false) :
-    Except Pipeline.ToCoreError (Pipeline.Stages src tgt α × Converted α) := do
+    Except Pipeline.ToCoreError (Pipeline.Stages src tgt α × Converted (Sited α)) := do
   let stages ← (Pipeline.run tbl m entries).mapError .chain
   let converted ← (stages.threaded.toCore onlyUsedTypes).mapError .convert
-  let returned := converted.mapOrigin (·.info)
-  (Audit.check returned.program returned.statements).mapError .table
-  (Audit.checkCatalog returned.program returned.statements returned.invariants).mapError .table
+  (Audit.check converted.program converted.statements).mapError .table
+  (Audit.checkCatalog converted.program converted.statements converted.invariants).mapError .table
   sourceKept (sourceCopies stages.lowered.module.raw) converted
   -- A call a pass removed, as of a block only a gap reached, still counts: the gap is on its
   -- caller's path to it in the source.
-  return (stages, { returned with
+  return (stages, { converted with
     statements := recordGaps (callEdges m.raw ++ callEdges stages.threaded.stage.module.raw ++
-      stages.threaded.stage.removed) returned.statements })
+      stages.threaded.stage.removed) converted.statements })
+
+/-- `Pipeline.toCoreSited`, each statement's origin the source's annotation alone. -/
+def Pipeline.toCore {src tgt : Env Unit} [base ≼ src] [base ≼ tgt] [Core.Vocab.env ≼ tgt]
+    [Core.Target tgt] {α : Type} (tbl : Table src tgt)
+    (m : Module src α) (entries : Name → Bool := fun _ => false) (onlyUsedTypes : Bool := false) :
+    Except Pipeline.ToCoreError (Pipeline.Stages src tgt α × Converted α) := do
+  let (stages, converted) ← Pipeline.toCoreSited tbl m entries onlyUsedTypes
+  return (stages, converted.mapOrigin (·.info))
 
 end Lower
 

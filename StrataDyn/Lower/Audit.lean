@@ -285,23 +285,29 @@ private def unpercent? : List Char → Option (List Char)
   | c :: rest => (c :: ·) <$> unpercent? rest
   | [] => some []
 
-/-- The justification and kind of the premise the label `l` of an assumption names
+/-- The justification and the name of the value the label `l` of an assumption names
 (`Lower.Premise.name`): its site, after its procedure, is a justification's word and then the
-name of a value named after the kind, below what it speaks of if anything, with its number, as
-the conversion writes an assumption's label (`Convert.CmdRole.label`).  Read with the site's
-percent escapes undone, once, then by the name's segments, and checked to be written back as
-`l`'s site, so that a segment holding `.` or a second number names no kind.  None for any other
-label.  The kind says what the assumption is justified as, not what it is about: a label of a
-kind alone, as `call#0` with no subject before it, names a premise of the registry but no
-formula or call site. -/
-def kindOf? (l : String) : Option (Core.Justification × String) := do
+name of a value named after a premise's kind, below what it speaks of if anything, with its
+number, as the conversion writes an assumption's label (`Convert.CmdRole.label`).  Read with the
+site's percent escapes undone, once, then by the name's segments, and checked to be written back
+as `l`'s site, so that a segment holding `.` or a second number names no kind.  None for any
+other label. -/
+def premiseName? (l : String) : Option (Core.Justification × Name) := do
   let site ← Convert.withinProcedure l
   let text := String.ofList (← unpercent? site.toList)
   [Core.Justification.fact, .lowering, .specification, .downcast].findSome? fun j => do
     let rest ← text.dropPrefix? j.word
     let n ← unescape? rest.toString
-    let .num (.str _ kind) _ := n | none
-    if Convert.siteText (Convert.assumeLabel j n.escaped) == site then some (j, kind) else none
+    let .num (.str _ _) _ := n | none
+    if Convert.siteText (Convert.assumeLabel j n.escaped) == site then some (j, n) else none
+
+/-- The justification and kind of the premise the label `l` of an assumption names, the last
+string of its value's name (`premiseName?`).  The kind says what the assumption is justified as,
+not what it is about: a label of a kind alone, as `call#0` with no subject before it, names a
+premise of the registry but no formula or call site. -/
+def kindOf? (l : String) : Option (Core.Justification × String) := do
+  let (j, .num (.str _ kind) _) ← premiseName? l | none
+  return (j, kind)
 
 /-- The labels of the assumptions of `program` that follow their own check: just before each in
 its block, an assertion of kind `unmodelled` of the same condition, a gap's
@@ -335,25 +341,32 @@ def Unbacked.text : Unbacked → String
 
 instance : ToString Unbacked := ⟨Unbacked.text⟩
 
-/-- Check the statements table `statements` against `program` (`check`), so that each command's
-row has the justification its label is written for, and then that each assumption the table
-lists as a command on the lowering's word is a gap's, after its own check (`gapLabels`), or names
-a premise justified so (`kindOf?`, `Lower.Premise.find?`), whose discharge the registry gives.
-Every other assumption is a fact's, a downcast's or a specification's.  The first disagreement
-or assumption that is neither, otherwise.  A test's check of what the chain emits: the chain
-itself does not run it. -/
-def checkPremises {α : Type} (program : Core.Program) (statements : Array (Convert.Statement α)) :
-    Except Unbacked Unit := do
-  (check program statements).mapError .table
+/-- **The assumptions on the lowering's word that name no premise**: of those the statements
+table `statements` lists as commands on the lowering's word, each that is no gap's, after its own
+check (`gapLabels`), and names no premise justified so (`kindOf?`, `Lower.Premise.find?`), by its
+procedure and label, in the table's order. -/
+def unnamed {α : Type} (program : Core.Program) (statements : Array (Convert.Statement α)) :
+    Array (String × String) :=
   let gaps := gapLabels program
-  for st in statements do
-    let .assumes .lowering := st.role | continue
-    unless st.place == .command do continue
-    if gaps.contains st.label then continue
+  statements.filterMap fun st => do
+    let .assumes .lowering := st.role | none
+    guard (st.place == .command && !gaps.contains st.label)
     let named := match kindOf? st.label with
       | some (.lowering, kind) => (Lower.Premise.find? .lowering kind).isSome
       | _ => false
-    unless named do throw (.unnamed st.procedure st.label)
+    if named then none else some (st.procedure, st.label)
+
+/-- Check the statements table `statements` against `program` (`check`), so that each command's
+row has the justification its label is written for, and then that each assumption the table
+lists as a command on the lowering's word is a gap's or names a premise, whose discharge the
+registry gives (`unnamed`).  Every other assumption is a fact's, a downcast's or a
+specification's.  The first disagreement or assumption that is neither, otherwise.  A test's
+check of what the chain emits: the chain itself does not run it. -/
+def checkPremises {α : Type} (program : Core.Program) (statements : Array (Convert.Statement α)) :
+    Except Unbacked Unit := do
+  (check program statements).mapError .table
+  if let some (procedure, label) := (unnamed program statements)[0]? then
+    throw (.unnamed procedure label)
 
 end
 

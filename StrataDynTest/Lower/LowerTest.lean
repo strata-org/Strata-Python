@@ -235,10 +235,10 @@ a ghost. -/
 /-- `table`, but that the operation `name`'s fragment is `f`. -/
 private def withOp (name : Name) (f : Except Fragment.Error (Fragment.Shaped C)) : Lower.Table S C :=
   { table with
-    insn := fun i =>
+    insn := fun ls i =>
       match i with
-      | .apply _ _ r _ _ _ _ => if r.name == name then f else table.insn i
-      | .const .. => table.insn i }
+      | .apply _ _ r _ _ _ _ => if r.name == name then f else table.insn ls i
+      | .const .. => table.insn ls i }
 
 /-- `res.intNe`'s fragment with `operands` operands and `exits` exits, delivering `true`. -/
 private def intNeShaped (operands : List (TypeExpr C)) (exits : Nat) :
@@ -490,11 +490,11 @@ private def intNeWriting : Except Fragment.Error (Fragment.Shaped C) :=
     Base.jump (ok.bind (← Emit.bool (.str .base "t") true))
 
 /--
-info: .gcd.gcd:.head#0:0: a loop invariant's region, lowered, applies .core.havocState, which writes
+info: .gcd.gcd:.inv#0:2: a loop invariant's region applies .res.intNe, whose lowering writes
 -/
 #guard_msgs in
 #eval twins (lowered (withOp Res.intNe.name intNeWriting) notOneAtHead) (lowered table notOneAtHead)
-  (· == .invariantWrites Core.Vocab.havocState.name)
+  (· == .invariantWrites Res.intNe.name)
 
 /-! A clause's fragment that writes is refused where it is placed, even where the lowering then
 drops it as unreached, after a `base.old` whose region never returns; its twin, the fragment that

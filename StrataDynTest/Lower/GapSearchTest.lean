@@ -60,13 +60,13 @@ open ToyCore (nm)
 /-- The policy's table over `CoreToy`, the vocabulary's assumptions and negation as themselves. -/
 private def tbl : Lower.Table CoreToy.env CoreToy.env :=
   let std := Lower.Table.ofPolicy CoreToy.env CoreToy.env
-  { std with insn := fun i => match i with
+  { std with insn := fun ls i => match i with
     | .apply _ _ r _ args _ _ =>
       if [Core.Vocab.assumeLowering.name, Core.Vocab.boolNot.name,
           Core.Vocab.assertUnmodelled.name].contains r.name then
         Fragment.sameOp r.name #[] args.size
-      else std.insn i
-    | _ => std.insn i }
+      else std.insn ls i
+    | _ => std.insn ls i }
 
 /-- `@toy.f` of `body` and `contract` through the chain to Core: whether the lowered stage and
 the program are approximate, and what Core's run of `@toy.f` does; or whether the lowered stage

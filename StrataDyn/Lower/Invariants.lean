@@ -143,16 +143,16 @@ private def computes (i : Instruction env α) : Bool :=
   let computing (nested : Bool) (j : Instruction env α) : Bool :=
     match j with
     | .const .. => true
-    | .apply _ _ r _ _ succs _ =>
-      (j.effect == .pure || j.effect == .reads) && succs.isEmpty &&
-        (j.regions.isEmpty || j.applies Core.logicalOwner) && !chooses r.name &&
+    | .apply _ _ r _ _ _ _ =>
+      computesValue j && (j.regions.isEmpty || j.applies Core.logicalOwner) &&
         -- A free binder, which a checked region refuses, is no computation an item may copy.
         !Core.freeBinder r.name &&
-        r.name != (Base.refNew.ref (e := env)).name &&
         (Core.AssertKind.of? r.name).all (nested && · == .fault) &&
         -- Nor is a mark of the state at a call: the conversion reads what lies between the two
         -- in that state, so a copy of one without the other splits the bracket.
         r.name != Core.Vocab.callState.name && r.name != Core.Vocab.atCall.name &&
+        -- A check of what a body keeps reads the state at the call too.
+        r.name != Core.Vocab.kept.name && r.name != Core.Vocab.keptFrozen.name &&
         (Core.Justification.of? r.name).isNone
   computing false i &&
     (Region.blocksList i.regions.toList).all (·.instrs.all (computing true))
@@ -247,7 +247,7 @@ private def slice (lead : Leading env α) (roots : Array ValId) : Array Nat :=
   let definers (vs : Array ValId) : Array Nat := vs.filterMap (lead.defined[·]?)
   let needed := (Util.Worklist.dfs lead.graph (fun _ i => definers i.uses)
     (fun _ _ => ()) {} () (definers roots)).1
-  needed.toArray.qsort (· < ·)
+  (needed.toList.mergeSort (fun a b => decide (a ≤ b))).toArray
 
 /-- `b`, a head of `fn` whose items are at `sites` and whose leading instructions end at `stop`,
 with each item a loop invariant after the head's own (the module header): its region the item's
@@ -397,10 +397,10 @@ private def unloopBlock (b : Block env α) : StateM Fresh (Array (Block env α))
                      info := b.info }
 
 /-- The operations whose meaning depends on where they run, beside the state: a havoc of it, its
-reading at the function's call. -/
+reading at the function's call, and a check of what a body keeps, which reads it there too. -/
 private def untamed : Array Name :=
   #[Core.Vocab.havocState.name, (Base.old.ref (e := env)).name, Core.Vocab.callState.name,
-    Core.Vocab.atCall.name]
+    Core.Vocab.atCall.name, Core.Vocab.kept.name, Core.Vocab.keptFrozen.name]
 
 /-- Whether `i` means the same read as a specification, as a head's visit reads its invariant's
 region, as run in a body: it computes a value (`computesValue`: no write, call, choice or

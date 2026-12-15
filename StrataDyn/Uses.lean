@@ -6,6 +6,7 @@
 module
 public import StrataDyn.WF
 public import Std.Data.HashSet
+public import Std.Data.HashMap
 
 set_option autoImplicit false
 
@@ -82,6 +83,20 @@ def Block.callees (b : Block env α) : List Name :=
 /-- The functions `fn` holds a code constant of. -/
 def Func.callees (fn : Func env α) : List Name :=
   fn.allBlocks.flatMap Block.callees
+
+/-- The constant each `const` instruction of `fn` defines, by its value: in the body, the
+contract and their regions. -/
+def Func.consts (fn : Func env α) : Std.HashMap ValId Const :=
+  fn.allBlocks.foldl (init := {}) fun acc b =>
+    b.instrs.foldl (init := acc) fun
+      | acc, .const _ d c => acc.insert d.id c
+      | acc, _ => acc
+
+/-- The function each code constant of `fn` names, by the value it defines. -/
+def Func.codes (fn : Func env α) : Std.HashMap ValId Name :=
+  fn.consts.fold (init := {}) fun acc v c => match c with
+    | .func f => acc.insert v f
+    | _ => acc
 
 end
 

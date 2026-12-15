@@ -25,8 +25,10 @@ keep their regions (`Core.keepsRegions`), which are expressions, and its functio
   frame, are bodies in plain control, the logical binders' regions kept; a `writes` frame names
   no cell, only an extern has one, and no contract has a `reads` frame.  An extern's frame is a
   premise the threading of the heap states after each call of it; a function with a body has
-  none, since its frame would be a claim about the body that nothing checks.  What more a region
-  must be for a clause to become an expression, Convert decides as it reads it.
+  none: the lowering checks one written empty at the body's exits (`Func.IsCheckedBody`), the
+  threading of the heap states it after each call and consumes it, and refuses any other, which
+  would be a claim about the body that nothing checks.  What more a
+  region must be for a clause to become an expression, Convert decides as it reads it.
 -/
 
 namespace Strata.Dyn
@@ -41,11 +43,22 @@ theorem Demoted.under {m : Module.Raw env α} (binder : Name → Bool) (h : Demo
   ⟨PlainControl.under binder h.1, h.2.1, h.2.2⟩
 
 /-- The function has a `writes` frame only if it is an extern: a frame is a premise of an
-extern, and a claim about a body that nothing checks. -/
+extern.  A body's frame written empty the lowering checks at its exits and the threading of the
+heap consumes (`Lower.Stage.thread`), so no body the conversion to Core reads has one. -/
 @[expose] def Func.FramedExtern (fn : Func env α) : Prop := fn.extern ∨ fn.contract.writes.isNone
 
 instance (fn : Func env α) : Decidable fn.FramedExtern :=
   inferInstanceAs (Decidable (fn.extern ∨ fn.contract.writes.isNone))
+
+/-- The function has a body and its `writes` frame is written empty, `writes()`: the frame the
+lowering checks at the body's exits and the threading of the heap states after each call of it
+(`Lower.Stage.thread`).  A frame that names no object but is not written empty, a region returning
+`core.noLoc` say, is not one, and threading refuses it as a frame nothing checks. -/
+@[expose] def Func.IsCheckedBody (fn : Func env α) : Prop :=
+  fn.extern = false ∧ fn.contract.writes.map (·.isEmpty) = some true
+
+instance (fn : Func env α) : Decidable fn.IsCheckedBody :=
+  inferInstanceAs (Decidable (fn.extern = false ∧ fn.contract.writes.map (·.isEmpty) = some true))
 
 /-- The contract of the function is one the conversion to Core reads: every block of every
 region of it, the clauses' and the frame regions', is in plain control, the logical binders'

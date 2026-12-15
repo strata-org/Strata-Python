@@ -62,7 +62,7 @@ deriving BEq, Inhabited
 `core.sub`, a call of `@toy.need` with its first operand. -/
 private def tbl : Lower.Table CoreToy.env CoreToy.env :=
   let std := Lower.Table.ofPolicy CoreToy.env CoreToy.env
-  { std with type := pure, insn := fun i => match i with
+  { std with type := pure, insn := fun ls i => match i with
     | .apply _ _ r ts args _ _ =>
       if r.name == nm ["core", "add"] then
         Fragment.buildRaw #[Base.Int, Base.Int] 1 (approximate := true) fun _ _ => Lower.unmodelled
@@ -72,7 +72,7 @@ private def tbl : Lower.Table CoreToy.env CoreToy.env :=
           let f := Val.ofId g (← Build.emitFunc (nm ["toy", "need"]) g)
           Base.jump (ok.bind (← Base.callCode f (.cons a .nil)))
       else Fragment.sameOp r.name ts.args args.size
-    | _ => std.insn i }
+    | _ => std.insn ls i }
 
 /-- A graph: each block's items and the blocks it goes to, none for a return, one for a jump and
 two for a branch; block 0 the entry. -/

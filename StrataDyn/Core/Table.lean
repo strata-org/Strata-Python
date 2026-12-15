@@ -5,6 +5,7 @@
 -/
 module
 public import StrataDyn.Lower
+public import StrataDyn.Lower.Frames
 public import StrataDyn.Lower.Fragment.Build
 public import StrataDyn.Build.Straight
 public import StrataDyn.Core.Policy
@@ -34,6 +35,8 @@ and keeps the rest.
   operation the target happens to declare under the same name is not the target's: it is not
   covered, as any other.
 * `callState` is `core.callState`, and `atCall` is `core.atCall` at the type asked for.
+* `frames` is what the policy asks of the lowered module (`Lower.policyFrames`): each exit of a
+  body checked for what it keeps.
 * Any other source operation is not covered (`Fragment.Error.uncovered`): a language gives the
   fragments of the operations it translates.
 
@@ -71,11 +74,11 @@ namespace Strata.Dyn.Lower
 open Strata.Dyn.Emit
 
 section
-variable {tgt : Env Unit} [base ≼ tgt] [Core.Vocab.env ≼ tgt]
+variable {tgt : Env Unit} [base ≼ tgt] [Core.Vocab.env ≼ tgt] {α : Type}
 
 /-- The assertion of `cond` under `kind`, named after `stem`. -/
 public def assertion (kind : Core.AssertKind) (cond : Val tgt Base.Bool) (stem : String := "u") :
-    BuildM tgt Unit (Val tgt Base.Unit) :=
+    BuildM tgt α (Val tgt Base.Unit) :=
   Build.named stem <| match kind with
     | .property => Core.Vocab.assertProperty cond
     | .fault => Core.Vocab.assertFault cond
@@ -83,7 +86,7 @@ public def assertion (kind : Core.AssertKind) (cond : Val tgt Base.Bool) (stem :
 
 /-- The assumption of `cond` justified by `why`, named after `stem`. -/
 public def assumption (why : Core.Justification) (cond : Val tgt Base.Bool) (stem : String := "u") :
-    BuildM tgt Unit (Val tgt Base.Unit) :=
+    BuildM tgt α (Val tgt Base.Unit) :=
   Build.named stem <| match why with
     | .fact => Core.Vocab.assumeFact cond
     | .lowering => Core.Vocab.assumeLowering cond
@@ -93,7 +96,7 @@ public def assumption (why : Core.Justification) (cond : Val tgt Base.Bool) (ste
 /-- A value of the type `t` the oracle chooses, named after `stem`: `core.chooseInt` for
 `base.Int`, `core.chooseBool` for `base.Bool`, which a run draws from its tape, and
 `core.choose[t]` otherwise. -/
-public def choice (stem : Name) (t : TypeExpr tgt) : BuildM tgt Unit (Val tgt t) := do
+public def choice (stem : Name) (t : TypeExpr tgt) : BuildM tgt α (Val tgt t) := do
   if h : t = Base.Int then return h ▸ (← Core.Vocab.chooseInt (result := stem))
   else if h : t = Base.Bool then return h ▸ (← Core.Vocab.chooseBool (result := stem))
   else Core.Vocab.choose (a := t) (result := stem)
@@ -101,14 +104,14 @@ public def choice (stem : Name) (t : TypeExpr tgt) : BuildM tgt Unit (Val tgt t)
 /-- What the lowering models only where `cond` holds: `core.assertUnmodelled(cond)`, then
 `core.assumeLowering(cond)`, both named after `stem`, so that what follows is checked of the
 runs it models alone, and an operation whose domain is `cond` is not reported again. -/
-public def modelledOnly (cond : Val tgt Base.Bool) (stem : String) : BuildM tgt Unit Unit := do
+public def modelledOnly (cond : Val tgt Base.Bool) (stem : String) : BuildM tgt α Unit := do
   discard <| assertion .unmodelled cond stem
   discard <| assumption .lowering cond stem
 
 /-- The body of a gap, in the open block: `core.assertUnmodelled(false)`, then
 `core.assumeLowering(false)`, from which no run goes on, and `unreachable`.  A
 language's fragment ends with it the arm of a dispatch it does not model. -/
-public def unmodelled : BuildM tgt Unit Unit := do
+public def unmodelled : BuildM tgt α Unit := do
   let no ← Emit.bool (.str .base "unmodelled") false
   discard <| assertion .unmodelled no
   discard <| assumption .lowering no (stem := "v")
@@ -226,7 +229,8 @@ public def Table.ofPolicy (src tgt : Env Unit) [base ≼ src] [base ≼ tgt] [Co
     atCall := fun t => Fragment.sameOp Core.Vocab.atCall.name #[.ty t] 1
     callState := Fragment.sameOp Core.Vocab.callState.name #[] 0
     approximates := holdsGap
-    insn := fun i =>
+    frames := policyFrames
+    insn := fun _ i =>
       match i with
       | .const .. => throw .constant
       | .apply _ _ r typeArgs args _ _ => fragment r.name typeArgs args.size

@@ -788,14 +788,14 @@ with the flag `flagged`. -/
 private def gapping (op : Name) (operands : Nat) (flagged : Bool := true) (exits : Nat := 1) :
     Lower.Table S C :=
   { table with
-    insn := fun i =>
+    insn := fun ls i =>
       match i with
       | .apply _ _ r _ _ _ _ =>
         if r.name == op then
           Fragment.buildRaw (Array.replicate operands CoreRes.Value) exits (approximate := flagged)
             fun _ _ => Lower.unmodelled
-        else table.insn i
-      | .const .. => table.insn i }
+        else table.insn ls i
+      | .const .. => table.insn ls i }
 
 /-- `gcd` with `modOne` at its head, and a raise of `a` before the loop. -/
 private def raiseBefore : String :=
@@ -929,7 +929,7 @@ of `@toy.need` with its first operand, as a fragment that checks an operation's 
 helper calls it. -/
 private def toyTable (gap : Bool) : Lower.Table CoreToy.env CoreToy.env :=
   let std := Lower.Table.ofPolicy CoreToy.env CoreToy.env
-  { std with type := pure, insn := fun i => match i with
+  { std with type := pure, insn := fun ls i => match i with
     | .apply _ _ r ts args _ _ =>
       if gap && r.name == nm ["core", "add"] then
         Fragment.buildRaw #[Base.Int, Base.Int] 1 (approximate := true) fun _ _ => Lower.unmodelled
@@ -939,7 +939,7 @@ private def toyTable (gap : Bool) : Lower.Table CoreToy.env CoreToy.env :=
           let f := Val.ofId g (← Build.emitFunc (nm ["toy", "need"]) g)
           Base.jump (ok.bind (← Base.callCode f (.cons a .nil)))
       else Fragment.sameOp r.name ts.args args.size
-    | _ => std.insn i }
+    | _ => std.insn ls i }
 
 /-- Run the chain to Core by `toyTable gap` on `text`, print each check of the table and the gaps
 it records, then Core's run of each function of `runs` on its inputs. -/
@@ -1106,7 +1106,7 @@ private inductive Carry where
 is defined before the gap's block and reaches the gap as `carry` says. -/
 private def splitGapping (op : Name) (operands : Nat) (carry : Carry) : Lower.Table S C :=
   { table with
-    insn := fun i =>
+    insn := fun ls i =>
       match i with
       | .apply _ _ r _ _ _ _ =>
         if r.name == op then
@@ -1134,8 +1134,8 @@ private def splitGapping (op : Name) (operands : Nat) (carry : Carry) : Lower.Ta
             discard <| Lower.assertion .unmodelled cond
             discard <| Lower.assumption .lowering cond (stem := "v")
             Base.unreachable
-        else table.insn i
-      | .const .. => table.insn i }
+        else table.insn ls i
+      | .const .. => table.insn ls i }
 
 -- A gap built without the flag approximates all the same: the table reads the gap in the function
 -- it lowered (`Lower.holdsGap`), wherever its `false` may come from, the gap's block, a block before
@@ -1216,7 +1216,7 @@ private inductive Fill where
 private def filledGap (fill : Option Fill) : Lower.Table S C :=
   let gapped := gapping Res.intMod.name 2
   { gapped with
-    insn := fun i =>
+    insn := fun ls i =>
       match i, fill with
       | .apply _ _ r _ _ _ _, some fill =>
         if r.name == Res.intModMayRaise.name then
@@ -1236,12 +1236,12 @@ private def filledGap (fill : Option Fill) : Lower.Table S C :=
                   discard <| Lower.assertion .fault (← Emit.bool (.str .base "no") false)
                   Base.jump (done.bind (← Emit.bool (.str .base "never") false))
                 Base.jump (ok.bind lhs)
-        else gapped.insn i
-      | _, _ => gapped.insn i }
+        else gapped.insn ls i
+      | _, _ => gapped.insn ls i }
 
 /--
 info: assume: refused, its invariant applying .core.assumeLowering
-call: refused by the lowering, its invariant applying .base.callCode
+call: refused by the lowering, its invariant applying .res.intModMayRaise
 choose: refused, its invariant applying .core.choose
 free: refused, its invariant applying .core.forallIntFree
 twin: converted
