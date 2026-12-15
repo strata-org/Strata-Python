@@ -86,11 +86,15 @@ def allocWith (cls : Value) (f : ObjId → ObjData) : PyM σ .pure true Value :=
       exact this,
       by intro _; unfold StartFree; intros; rfl⟩
 
+/-- The object `id` of `st`, if it exists and is not a function object (`objGet`). -/
+def objData? (st : ObjStore σ) (id : ObjId) : Option ObjData :=
+  (st.get? id).bind fun o => o.payload.data?.map fun p => { o with payload := p }
+
 /-- The object `id`, if it exists and is not a function object, whose closure no rule may see. -/
 @[inline] def objGet (id : ObjId) : PyM σ .reads true (Option ObjData) :=
   ⟨fun _ _ _ k _ => do
     let st ← getThe (ObjStore σ)
-    k ((st.get? id).bind fun o => o.payload.data?.map fun p => { o with payload := p }), by
+    k (objData? st id), by
     intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
     exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
     by intro _; unfold StartFree; intros; rfl⟩
@@ -518,8 +522,48 @@ def listChange (l : Value) (f : ListChange) : PyM σ .writes true Unit := do
   if !f.ok xs.size then PyM.failure "a list write out of range"
   modifyPayload id (PayloadG.modList f.run) (keepsClosures_modList _)
 
-/-- `type(v)`. -/
-def classOf (v : Value) : PyM σ .reads true Value := do
+/-- The module table. -/
+def modulesGet : PyM σ .reads true (Modules σ) :=
+  ⟨fun _ _ _ k _ => do k (← getThe (Modules σ)), by
+    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
+    exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
+    by intro _; unfold StartFree; intros; rfl⟩
+
+/-- The run's model table, which the module table holds from the run's start (`modelStart`). -/
+def modelTable : PyM σ .reads true ModelTable := do return (← modulesGet).models
+
+/-- `f` of the store and the run's model table, read from the world at once. The machine keeps
+each read of a rule on its native stack until the rule ends, so a view that the table gates reads
+the world once, as the view alone does. -/
+def storeAndTable {α : Type} (f : ObjStore σ → ModelTable → α) : PyM σ .reads true α :=
+  ⟨fun _ _ _ k _ =>
+    Sem.update fun w => (w, k (f (HasPart.get w) (HasPart.get w : Modules σ).models)), by
+    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
+    exact ContOK.read (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
+    by intro _; unfold StartFree; intros; rfl⟩
+
+/-- What the run's model table registers `v` as, if `v` is an object (`ModelTable.objIn?`). -/
+def modelObjOf? (v : Value) : PyM σ .reads true (Option ModelObj) := do
+  let .obj id := v | return none
+  storeAndTable fun st t => t.objIn? st id
+
+/-- `f` of the object `id` of the store, unless the run's model table registers it: a class of the
+run, or an instance of one, stops with a gap (`ModelObj.gap`), since a view of its parts would
+answer for it as for any object of its layout. -/
+def gatedView {α : Type} (id : ObjId) (f : ObjStore σ → α) : PyM σ .reads true α := do
+  match ← storeAndTable fun st t => (t.objIn? st id, f st) with
+  | (some k, _) => PyM.gap k.gap
+  | (none, a) => pure a
+
+/-- The object `id`, as `objGet` reads it, unless the run's model table registers it
+(`gatedView`). -/
+def objGetGated (id : ObjId) : PyM σ .reads true (Option ObjData) :=
+  gatedView id (objData? · id)
+
+/-- The class of `v` as the store records it: an object's class, and an immediate's, which the
+typed environment's class tests read (`PyCoreEnv/Rules.lean`), a run's class and its instances
+included. -/
+def classOfRaw (v : Value) : PyM σ .reads true Value := do
   match v with
   | .obj id =>
     match ← (objClass id).lift (by decide) with
@@ -531,6 +575,25 @@ def classOf (v : Value) : PyM σ .reads true Value := do
     match v.classOfImm with
     | some c => pure c
     | none => PyM.gap "type() of an unassigned value"
+
+/-- What the run's model table registers the object `id` as, and its class in the store, from one
+read of the world. -/
+def classRead (id : ObjId) : PyM σ .reads true (Option ModelObj × Option Value) :=
+  storeAndTable fun st t => (t.objIn? st id, (st.get? id).map (·.cls))
+
+/-- `type(v)` of the object `id` from its `classRead`: a class of the run, or an instance of one,
+stops with a gap (`ModelObj.gap`), as in `gatedView`. -/
+def gatedClass (id : ObjId) : Option ModelObj × Option Value → PyM σ .reads true Value
+  | (some k, _) => PyM.gap k.gap
+  | (none, some c) => pure c
+  | (none, none) => PyM.failure s!"object {id} does not exist"
+
+/-- `type(v)`. A class of the run, or an instance of one, stops with a gap (`ModelObj.gap`): the
+semantics doesn't know what the SDK's objects answer to a look that needs their class. -/
+def classOf (v : Value) : PyM σ .reads true Value := do
+  match v with
+  | .obj id => gatedClass id (← classRead id)
+  | v => classOfRaw v
 
 /-- `v` as an immediate; `none` for an object or an unassigned value. -/
 def immView (v : Value) : PyM σ .pure true (Option (Imm Value)) :=
@@ -810,6 +873,7 @@ which `objGet` hides, is not a dict either. -/
   funext ε E _ hs s β k ke
   show Sem.bind _ _ = Sem.bind _ _
   congr 1; funext st
+  unfold objData?
   rcases st.get? id with _ | ⟨cls, dict, slots, payload⟩
   · rfl
   · cases payload <;> rfl
@@ -871,6 +935,35 @@ def plainDict? (id : ObjId) : PyM σ .reads true (Option DictTable) := do
   match ← objGet id with
   | some { payload := .dict t, .. } => pure (if t.plainKeys then some t else none)
   | _ => pure none
+
+/-- **The method `name` of `v`, an instance of a run's class that declares it**, as Python's
+lookup reads a plain function of the class: the live entry `name` of the instance's own
+`__dict__`, which wins over a function of its class, or the method of the declared adapter's
+function object bound to `v` (`Value.method`, whose function is the value of the adapter,
+`Value.model`, named by the class); `none` when `v` is no such instance or its class doesn't
+declare `name`, given what the run's model table registers `v` as, `k`. It allocates nothing and
+runs no code. -/
+def modelMethod? (k : Option ModelObj) (v : Value) (name : String) :
+    PyM σ .reads true (Option Value) := do
+  let some (.inst r) := k | return none
+  let some (_, a) := r.methods.find? (·.1 == name) | return none
+  let .obj id := v | return none
+  if let some o ← objGet id then
+    if let some d := o.dict then
+      let some t ← plainDict? d |
+        PyM.gap s!"the __dict__ of an instance of the model's class {r.module}.{r.name}, whose keys \
+          may run code, is not modelled"
+      if let some x := t.strEntry? name then return some x
+  return some (.method (.model s!"{r.module}.{r.name}" name a) v)
+
+/-- `type(v)` (`.inl`, `classOf`), or the method `name` of `v` (`.inr`, `modelMethod?`), which an
+attribute read takes before it looks at the class. The class and the table come from one read of
+the world, as `classOf` reads them. -/
+def classOrMethod (v : Value) (name : String) : PyM σ .reads true (Value ⊕ Value) := do
+  let .obj id := v | return .inl (← classOfRaw v)
+  let r ← classRead id
+  if let some x ← modelMethod? r.1 v name then return .inr x
+  .inl <$> gatedClass id r
 
 /-- The entry `name` of the class object `c`'s namespace: `some none` when there is none, and
 `none` when it can't be read without running code (a gapped name, or a namespace with a key of
@@ -1622,7 +1715,7 @@ end
 /-- What the set `s` holds, if it is a set or a frozenset. -/
 def setViewOf (s : Value) : PyM σ .reads true (Option (SetView Value)) := do
   let .obj id := s | pure none
-  let d ← objGet id
+  let d ← objGetGated id
   -- An open frozenset is not a value yet: its maker must close it (`setFreeze`) before it escapes.
   if d matches some { payload := .frozenset _ false, .. } then
     PyM.failure s!"a read of the frozenset {id}, which is still open"
@@ -1633,7 +1726,7 @@ def setViewOf (s : Value) : PyM σ .reads true (Option (SetView Value)) := do
 /-- Whether `s` is a set whose order the model knows: `setViewOf`'s `exact`, without its walk. -/
 def setExactOf (s : Value) : PyM σ .reads true Bool := do
   let .obj id := s | pure false
-  let d ← objGet id
+  let d ← objGetGated id
   if d matches some { payload := .frozenset _ false, .. } then
     PyM.failure s!"a read of the frozenset {id}, which is still open"
   let some (t, _) := setOf d | pure false
@@ -1728,14 +1821,8 @@ def viewOfObj (o : Obj σ) : ObjView Value :=
 /-- What the object `v` is, other than a container. -/
 @[inline] def objView (v : Value) : PyM σ .reads true (Option (ObjView Value)) :=
   match v with
-  | .obj id =>
-    ⟨fun _ _ _ k _ => do
-      let st ← getThe (ObjStore σ)
-      k ((st.get? id).map viewOfObj), by
-      intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
-      exact ContOK.getThe (fun _ => hk _)
-        (fun h => absurd h (Level.ne_pure_up he (by decide))),
-      by intro _; unfold StartFree; intros; rfl⟩
+  -- A class of the run, or an instance of one, stops as at `classOf`.
+  | .obj id => gatedView id fun st => (st.get? id).map viewOfObj
   -- A loop-invariant marker is no object of the store, and a rule that asks what kind of object
   -- a value is must not answer for it, e.g. as if it weren't a function.
   | .marker _ => PyM.gap markerGap
@@ -2086,16 +2173,6 @@ def storeSize : PyM σ .reads true Nat :=
     exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
     by intro _; unfold StartFree; intros; rfl⟩
 
-/-- The module table. -/
-def modulesGet : PyM σ .reads true (Modules σ) :=
-  ⟨fun _ _ _ k _ => do k (← getThe (Modules σ)), by
-    intro rs ps S tg V hc s hs hh e' he β Q QW k ke hk hke
-    exact ContOK.getThe (fun _ => hk _) (fun h => absurd h (Level.ne_pure_up he (by decide))),
-    by intro _; unfold StartFree; intros; rfl⟩
-
-/-- The run's model table, which the module table holds from the run's start (`modelStart`). -/
-def modelTable : PyM σ .reads true ModelTable := do return (← modulesGet).models
-
 /-- The `__dict__` of the object `v`, made empty first if it has none yet: an object's own dict,
 which CPython may keep as a split table (`DictTable.split`). -/
 def objEnsureDict (v : Value) : PyM σ .writes true Value := do
@@ -2123,11 +2200,13 @@ def moduleAdd (name : String) (v : Value) : PyM σ .reads true Unit := do
     · exact ⟨Nat.le_refl _, fun _ _ _ h => h, Modules.extends_addNew _ _ _, rfl, rfl⟩,
     by intro _; unfold StartFree; intros; rfl⟩
 
-/-- What `f` gives of the payload of the object `v`; `none` for a value that is not an object. -/
+/-- What `f` gives of the payload of the object `v`; `none` for a value that is not an object. A
+class of the run, or an instance of one, stops with a gap (`gatedView`). -/
 def partView {σ : Type} [Store σ] [Decode σ] {e : Level} {fr : Bool} [Level.AtLeast .reads e]
     {α : Type} (v : Value) (f : PayloadG Empty → Option α) : PyM σ e fr (Option α) :=
   match v with
-  | .obj id => (fun o => o.bind fun o => f o.payload) <$> (objGet id).relax.lift Level.AtLeast.le
+  | .obj id =>
+    (fun o => o.bind fun o => f o.payload) <$> (objGetGated id).relax.lift Level.AtLeast.le
   | _ => pure none
 
 end Prim
@@ -2253,11 +2332,12 @@ instance {e : Level} {fr : Bool} [Level.AtLeast .reads e] : PyReads (PyM σ e fr
   numBinary op a b := (Prim.numBinary op a b).relax.lift Level.AtLeast.le
   numUnary op a := (Prim.numUnary op a).relax.lift Level.AtLeast.le
   listView l := match l with
-    | .obj id => (Prim.listOf ·) <$> (Prim.objGet id).relax.lift Level.AtLeast.le
+    | .obj id => (Prim.listOf ·) <$> (Prim.objGetGated id).relax.lift Level.AtLeast.le
     | _ => pure none
   moduleGet n := (fun (ms : Modules σ) => (ms.map[n]?).map fun e => Value.obj e.obj) <$>
     (Prim.modulesGet.relax.lift Level.AtLeast.le)
   modelAttrs n := (·.attrsOf n) <$> (Prim.modelTable.relax.lift Level.AtLeast.le)
+  classOrMethod v n := (Prim.classOrMethod v n).relax.lift Level.AtLeast.le
   tupleView v := Prim.partView v fun | .tuple xs => some xs | _ => none
   strView v := Prim.partView v fun | .str s => some s | _ => none
   bytesView v := Prim.partView v fun | .bytes b => some b | _ => none

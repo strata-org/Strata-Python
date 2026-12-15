@@ -91,6 +91,7 @@ instance : PyReads TM Toy where
   listView _ := pure none
   moduleGet _ := pure none
   modelAttrs _ := pure none
+  classOrMethod v _ := pure (.inl (match v with | .obj _ => .obj 99 | _ => .imm (.builtin .int)))
   tupleView _ := pure none
   strView _ := pure none
   bytesView _ := pure none

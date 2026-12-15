@@ -169,13 +169,14 @@ macro "#check_handled_setter " t:ident : command => `(command|
     (allowed := [writesRecord]))
 
 /-- F2: the module table is changed only by `Prim.moduleAdd` and `Rules.globalCell`, and read only
-by these primitives and rules: `Prim.globalGetT` and `Rules.moduleName` read a global's value, and
-`Prim.modulesGet` reads the table. -/
+by these primitives and rules: `Prim.globalGetT` and `Rules.moduleName` read a global's value,
+`Prim.modulesGet` reads the table, and `Prim.storeAndTable` reads the run's model table with the
+store, in one read of the world (the example below). -/
 macro "#check_module_table " t:ident : command => `(command|
   #py_part_writers $t (lang := PyLang)
     (forbidden := [World.instHasPart_modules, PyLang.modules])
-    (trusted := [Prim.moduleAdd, Prim.globalGetT, Prim.modulesGet, Rules.moduleName,
-      Rules.globalCell]))
+    (trusted := [Prim.moduleAdd, Prim.globalGetT, Prim.modulesGet, Prim.storeAndTable,
+      Rules.moduleName, Rules.globalCell]))
 
 /-- F2: only these three take a cell out of a module's entry, whatever route gave them the table:
 `Rules.globalCell` gives the cell, and `Prim.globalGetT` and `Rules.moduleName` read its value. -/
@@ -226,14 +227,27 @@ example {m : Type → Type 1} {V : Type} [PyReads m V] (mod : String) :
 example {σ : Type} [Strata.Dyn.Exec.Store σ] [Strata.Dyn.Exec.Decode σ] (mod : String) :
     Prim.notImplementedGlobal (σ := σ) mod = Prim.globalGet mod "NotImplemented" := rfl
 
-/-- F1, F2 and F3: only the core's tree functions write the whole world, so no rule saves the world and
+/-- `Prim.storeAndTable` reads the world once, gives it back as it was, and hands on only the store
+and the run's model table, never the world: it writes no part, and no rule can save the world
+through it. -/
+example {σ : Type} [Strata.Dyn.Exec.Store σ] [Strata.Dyn.Exec.Decode σ] {α : Type}
+    (f : ObjStore σ → ModelTable → α) {ε : Strata.Dyn.Exec.Eff} {E : Type} [PyLang σ ε]
+    (h : Handles ε E) (s : Start) {β : Type} (k : α → Strata.Dyn.Exec.Sem ε E β)
+    (ke : Value → Strata.Dyn.Exec.Sem ε E β) :
+    (Prim.storeAndTable f).1 h s k ke =
+      Strata.Dyn.Exec.Sem.update fun w => (w, k (f (Strata.Dyn.Exec.HasPart.get w)
+        (Strata.Dyn.Exec.HasPart.get w : Modules σ).models)) :=
+  rfl
+
+/-- F1, F2 and F3: only the core's tree functions write the whole world, and `Prim.storeAndTable`
+names its update only to give it back as it was (the example above), so no rule saves the world and
 puts it back that way. -/
 macro "#check_world_writes " t:ident : command => `(command|
   #py_part_writers $t (lang := PyLang)
     (forbidden := [Strata.Dyn.Exec.Sem.update])
     (trusted := [Strata.Dyn.Exec.Sem.bind, Strata.Dyn.Exec.Sem.instMonadStateOf,
       Strata.Dyn.Exec.callBracket, Strata.Dyn.Exec.Effects.Within, Strata.Dyn.Exec.Spec.Sat,
-      Strata.Dyn.Exec.Sem.casesOn, Strata.Dyn.Exec.Sem.brecOn]))
+      Strata.Dyn.Exec.Sem.casesOn, Strata.Dyn.Exec.Sem.brecOn, Prim.storeAndTable]))
 
 /-- F1, F2 and F3: only the world's own instances give a part of the world, so no rule takes the whole
 world as a part through an instance of its own. -/

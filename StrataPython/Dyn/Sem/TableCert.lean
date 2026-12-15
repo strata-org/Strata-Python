@@ -63,18 +63,6 @@ elab "#py_declared_effects" : command => do
 
 #py_declared_effects
 
-/-- The tags of Python's types whose values hold no ref: `Value`, the comprehensions' accumulators
-and `CellObj`. -/
-def pyNoRef : List Ty :=
-  [PySem.T.py.Value, PySem.T.py.ListAcc, PySem.T.py.SetAcc, PySem.T.py.DictAcc, PySem.T.py.CellObj]
-
-/-- The tags of `PyLang` in `PySem`. -/
-def pyTags (σ : Type) [Store σ] : @Tags σ _ ⟨PySem.interp σ⟩ :=
-  letI : Decode σ := ⟨PySem.interp σ⟩
-  ⟨⟨PySem.T.py.Value, rfl⟩, ⟨Ty.ref PySem.T.py.Value, rfl⟩,
-    ⟨PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value, rfl⟩, ⟨PySem.T.py.CellObj, rfl⟩,
-    pyNoRef⟩
-
 /-- Where the refs of a value of Python's tag `t` are: heads `0` and `1` are a ref's and a
 closure's, `7` is Base's `Sequence` and `8` its `Except`; every other head, `py.Value` and
 `py.Completion` included, holds no ref. -/
@@ -494,7 +482,7 @@ their monad (`#py_rule_shapes`) are not among them.  The walk, and its choice of
 are below the rule monad, are trusted: no theorem proves that it misses no write or read of the
 marker. -/
 /--
-info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 211 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
+info: #py_part_writers: StrataPython.Dyn.Sem.PySem.ops reaches 219 definitions below the rule monad, which name StrataPython.Dyn.Sem.PyLang, StrataPython.Dyn.Sem.World, Strata.Dyn.Exec.Sem, StrataPython.Dyn.Sem.Depth, StrataPython.Dyn.Sem.PyM or a constant whose type does:
 StrataPython.Dyn.Sem.BEff
 StrataPython.Dyn.Sem.BTree
 StrataPython.Dyn.Sem.ContOK
@@ -520,6 +508,9 @@ StrataPython.Dyn.Sem.Prim.callFunc
 StrataPython.Dyn.Sem.Prim.choicesAt
 StrataPython.Dyn.Sem.Prim.choose
 StrataPython.Dyn.Sem.Prim.classOf
+StrataPython.Dyn.Sem.Prim.classOfRaw
+StrataPython.Dyn.Sem.Prim.classOrMethod
+StrataPython.Dyn.Sem.Prim.classRead
 StrataPython.Dyn.Sem.Prim.classSetMro
 StrataPython.Dyn.Sem.Prim.classSetMroNew
 StrataPython.Dyn.Sem.Prim.classSetName
@@ -542,6 +533,8 @@ StrataPython.Dyn.Sem.Prim.dictTable
 StrataPython.Dyn.Sem.Prim.excSet
 StrataPython.Dyn.Sem.Prim.funcSetAnnotations
 StrataPython.Dyn.Sem.Prim.funcSetName
+StrataPython.Dyn.Sem.Prim.gatedClass
+StrataPython.Dyn.Sem.Prim.gatedView
 StrataPython.Dyn.Sem.Prim.generatedOf?
 StrataPython.Dyn.Sem.Prim.globalGet
 StrataPython.Dyn.Sem.Prim.globalGetT
@@ -555,6 +548,7 @@ StrataPython.Dyn.Sem.Prim.layoutOf
 StrataPython.Dyn.Sem.Prim.listChange
 StrataPython.Dyn.Sem.Prim.listChangeNew
 StrataPython.Dyn.Sem.Prim.markWalk
+StrataPython.Dyn.Sem.Prim.modelMethod?
 StrataPython.Dyn.Sem.Prim.modelTable
 StrataPython.Dyn.Sem.Prim.modifyObj
 StrataPython.Dyn.Sem.Prim.modifyOwnPayload
@@ -572,6 +566,7 @@ StrataPython.Dyn.Sem.Prim.objClass
 StrataPython.Dyn.Sem.Prim.objDict
 StrataPython.Dyn.Sem.Prim.objEnsureDict
 StrataPython.Dyn.Sem.Prim.objGet
+StrataPython.Dyn.Sem.Prim.objGetGated
 StrataPython.Dyn.Sem.Prim.objKeyClass
 StrataPython.Dyn.Sem.Prim.objView
 StrataPython.Dyn.Sem.Prim.ofArith
@@ -627,6 +622,7 @@ StrataPython.Dyn.Sem.Prim.slotCount._f
 StrataPython.Dyn.Sem.Prim.slotGet
 StrataPython.Dyn.Sem.Prim.slotPut
 StrataPython.Dyn.Sem.Prim.stateSet
+StrataPython.Dyn.Sem.Prim.storeAndTable
 StrataPython.Dyn.Sem.Prim.storeSize
 StrataPython.Dyn.Sem.Prim.strIterNext
 StrataPython.Dyn.Sem.Prim.strTable

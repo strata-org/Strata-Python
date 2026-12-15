@@ -196,11 +196,15 @@ def getAttrCore [PyCalls m V] (v : V) (name : String) : m V := do
     genericGetAttr v (← PyReads.classOf v) name
   | _ => genericGetAttr v (← PyReads.classOf v) name
 
-/-- **`getattr(v, name)`**, CPython's `PyObject_GetAttr`: a user `__getattribute__` if `v`'s type
+/-- **`getattr(v, name)`**, CPython's `PyObject_GetAttr`: a method that a class of the run's model
+modules declares, on its instance (`PyReads.classOrMethod`); a user `__getattribute__` if `v`'s type
 has one, else the lookup by kind; then `__getattr__` of the type, when there is one and the lookup
 raised `AttributeError`; without `set_attribute_error_context`. -/
 def getAttrRaw [PyCalls m V] (v : V) (name : String) : m V := do
-  let t ← PyReads.classOf v
+  -- A look at the instance's class would stop with a gap.
+  let t ← match ← PyReads.classOrMethod v name with
+    | .inl t => pure t
+    | .inr x => return x
   let nameV := PyPure.imm (m := m) (.str (.ofString name))
   let (ga?, hook?) ← lookupType2 t "__getattribute__" "__getattr__"
   let attempt : m V := do

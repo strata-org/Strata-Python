@@ -106,7 +106,7 @@ def refusal (rm : RunModels) : Option String :=
 def hooks (impls : Impls) (module : String) : Bool := (impls.method .module (importHook module)).isSome
 
 /-- The model table of `models`, as far as the hooks read it: its modules. -/
-def table : ModelTable := ⟨models.modules.map (·.1), #[]⟩
+def table : ModelTable := { modules := models.modules.map (·.1) }
 
 /-- Module names to try: the fixed ones, the set's, the adapters' module, and others. -/
 def names : List String :=
@@ -446,7 +446,7 @@ def typingBody : String := "      %m.0 : py.Value = py.importModule(\"typing\") 
     | .error f => IO.println s!"fault: {repr f}"
     | .ok ⟨_, hw, i⟩ =>
       let w : World Run :=
-        { (w0 : World Run) with modules := { (w0 : World Run).modules with models := ⟨#["typing"], #[]⟩ } }
+        { (w0 : World Run) with modules := { (w0 : World Run).modules with models := ⟨#["typing"], #[], #[]⟩ } }
       let o : Outcome PySem.model := runPrepared hw i #[] 1000 (fun _ => 0) ⟨{}, w⟩
       IO.println ((o.read? Value).map DynRun.showV |>.getD "no value")
 
@@ -508,7 +508,8 @@ def swapped (w : World Run) : World Run :=
   match ← started (prog adapters noop) with
   | .error e => IO.println e
   | .ok ⟨lm, w⟩ =>
-    IO.println s!"binds: {startBinds lm models w}; swapped: {startBinds lm models (swapped w)}; \
+    let ix := adapterIndex lm
+    IO.println s!"binds: {startBinds ix models w}; swapped: {startBinds ix models (swapped w)}; \
       attributes: {w.modules.models.attrs.toList.map fun (m, n, _) => s!"({m}, {n})"}"
 
 -- The start's world adds the adapters' function objects to the initial world and nothing else:

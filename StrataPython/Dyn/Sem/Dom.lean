@@ -479,6 +479,11 @@ class PyReads (m : Type → Type 1) (V : outParam Type) extends PyPure m V where
   /-- The attributes of the model module `module` and their values, which the run's start makes, if
   `module` is one of the run's model modules. -/
   modelAttrs : String → m (Option (Array (String × V)))
+  /-- `classOf v` (`.inl`), or the method `name` of `v` (`.inr`), if `v` is an instance of a class
+  of the run's model modules that declares it (`RunModels`): the entry of `v`'s own `__dict__`, or
+  the method bound to `v`. Every other look at a class of the run or at its instance stops with a
+  gap, at `classOf` or `objView`. -/
+  classOrMethod : V → String → m (V ⊕ V)
   /-- The entries of the dict `d`, in order: each key, its value and its stored hash. -/
   dictEntries : V → m (Array (V × V × Hash))
   /-- Position `i` of the entry array of the dict `d`, in constant time. -/

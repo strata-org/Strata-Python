@@ -845,9 +845,9 @@ private meta def outcomeLine (o : Outcome PyCoreSem.model) : String :=
   | .fault (.failure msg) => s!"--- fault failure {msg}"
   | .fault f => faultLine f
   | .ok _ => match o.read? (Except Value Value) with
-    | some (.ok v) => renderOr (render st v)
+    | some (.ok v) => renderOr (render o.snapshot.world v)
     | some (.error (.obj id)) => match st.get? id with
-      | some { cls, payload := .exc e, .. } => s!"raised {className st cls} {renderOr (render st e.args)}"
+      | some { cls, payload := .exc e, .. } => s!"raised {className st cls} {renderOr (render o.snapshot.world e.args)}"
       | _ => "--- fault an exception that is not an exception object"
     | some (.error _) => "--- fault an exception that is not an object"
     | none => "--- fault a result that is not an Except"

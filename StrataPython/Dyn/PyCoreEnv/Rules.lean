@@ -7,6 +7,7 @@ module
 public import StrataPython.Dyn.PyCoreEnv
 public import StrataPython.Dyn.Sem.Table
 public import StrataPython.Dyn.Sem.Contracts.Ops
+public import StrataPython.Dyn.Sem.ClassNames
 
 set_option autoImplicit false
 
@@ -95,18 +96,20 @@ raising form's computation `m`, whose exception, which the domain excludes, is a
 @[inline] def checked {α : Type} (op : String) (ok : Bool) (v : α) : Sem ε E α :=
   if ok then pure v else semanticFailure s!"{op}: the value is not of its class"
 
-/-- The class object `name` names, as `pyc.typeIs` names one: a builtin class by its name, or a
-model's class `module.name`, the global `name` of `module` where it holds a class; `none` if
-there is none. -/
-def classNamed : PyCoreEnv.ClassName → PyM σ .reads true (Option Value)
-  | .builtin n => return (PyCoreEnv.builtinNamed? n).map .builtin
-  | .model module n => do
-    let some c ← PyReads.globalGet module n | return none
-    if ← Proto.isType c then return some c else return none
-
-/-- Whether `v`'s class is exactly the built-in `b`. -/
+/-- Whether `v` is an object whose class is exactly the built-in `b`, by the class the store
+records (`Prim.classOfRaw`): an instance of a class of the run is not. -/
 def isExactly (v : Value) (b : Builtin) : PyM σ .reads true Bool := do
-  return (← Proto.builtinClass? v) == some b
+  match v with
+  | .obj _ => return (← Prim.classOfRaw v) == .builtin b
+  | _ => return (← Proto.builtinClass? v) == some b
+
+/-- Whether `v` is a class, by the registered facts of the run's classes: a class of the run is,
+an instance of one is not; any other value as Python's lookup answers (`Proto.isType`). -/
+def isClassObj (v : Value) : PyM σ .reads true Bool := do
+  match ← Prim.modelObjOf? v with
+  | some (.cls _) => return true
+  | some (.inst _) => return false
+  | none => Proto.isType v
 
 /-! ## Coercions -/
 
@@ -117,15 +120,10 @@ def isExactly (v : Value) (b : Builtin) : PyM σ .reads true Bool := do
   let r ← runTotalFree "pyc.typeIs" #[] (do
     let mut objects := #[]
     for n in classes do
-      let some name := PyCoreEnv.ClassName.parse n | return .error s!"{n} names no class"
-      let some c ← classNamed name | return .error s!"{n} names no class"
-      if name matches .model .. then
-        if (← PyPure.immView c) matches some (.builtin _) then
-          return .error s!"the model's class {n} is a builtin class"
-        if ← Proto.isSubclass c (.builtin .type) then
-          return .error s!"the model's class {n} is a metaclass"
-      objects := objects.push c
-    let t ← PyReads.classOf v
+      match ← classDenoted n with
+      | .error why => return .error why
+      | .ok c => objects := objects.push c
+    let t ← Prim.classOfRaw v
     for c in objects do
       if (← PyPure.identical t c) == .yes then return .ok true
     return .ok false : PyM σ .reads true (Except String Bool))
@@ -393,10 +391,12 @@ def indexInRange (size : Nat) (index : Int) : Bool :=
       | PyPure.modelInvariant s!"pyc.excMatch: {cls} is not one of its classes"
     Proto.excMatches exc (.builtin b) : PyM σ .reads true Bool)
 
-/-- A stored exception is an instance object by its payload; any other object by its class,
-which the rule reads. -/
+/-- An instance of a class of the run is an instance object, and the class is not, by the
+registered facts; a stored exception is one by its payload; any other object by its class, which
+the rule reads. -/
 @[dyn_sem PyCoreEnv.isInstanceObject] def isInstanceObject (v : Value) : Sem ε E Bool :=
   runTotalFree "pyc.isInstanceObject" #[] (do
+    if let some k ← Prim.modelObjOf? v then return k matches .inst _
     match ← PyReads.objView v with
     | none => return false
     | some (.exc _) => return true
@@ -406,10 +406,10 @@ which the rule reads. -/
 @[dyn_sem PyCoreEnv.instanceClass] def instanceClass (obj : Value) : Sem ε E Value := do
   if !(← isInstanceObject obj) then
     semanticFailure "pyc.instanceClass: the value is not an instance object"
-  runTotalFree "pyc.instanceClass" #[] (PyReads.classOf obj : PyM σ .reads true Value)
+  runTotalFree "pyc.instanceClass" #[] (Prim.classOfRaw obj : PyM σ .reads true Value)
 
 @[dyn_sem PyCoreEnv.isClass] def isClass (v : Value) : Sem ε E Bool :=
-  runTotalFree "pyc.isClass" #[] (Proto.isType v : PyM σ .reads true Bool)
+  runTotalFree "pyc.isClass" #[] (isClassObj v : PyM σ .reads true Bool)
 
 @[dyn_sem PyCoreEnv.assert] def assert (cond : Bool) (message : String) : Sem ε E Unit :=
   if cond then pure () else semanticFailure s!"pyc.assert: {message}"

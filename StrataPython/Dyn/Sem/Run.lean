@@ -72,11 +72,12 @@ def className (st : ObjStore Run) (cls : Value) : String :=
     | _ => "?"
   | _ => "?"
 
-/-- `render v`, with `fuel` the depth of nesting left and `seen` the objects being rendered. -/
-def renderN (st : ObjStore Run) : Nat → List ObjId → Value → RenderM String
+/-- `render v`, with `fuel` the depth of nesting left and `seen` the objects being rendered, and `t`
+the run's model table. -/
+def renderN (st : ObjStore Run) (t : ModelTable) : Nat → List ObjId → Value → RenderM String
   | 0, _, _ => throw "a value nested deeper than the trace prints"
   | fuel + 1, seen, v =>
-    let r := renderN st fuel seen
+    let r := renderN st t fuel seen
     match v with
     | .none => pure "None"
     | .bool b => pure (if b then "True" else "False")
@@ -108,7 +109,12 @@ def renderN (st : ObjStore Run) : Nat → List ObjId → Value → RenderM Strin
     | .slice a b c => do pure s!"slice({← r a}, {← r b}, {← r c})"
     | .obj id =>
       if seen.contains id then pure "..." else
-      let r' := renderN st fuel (id :: seen)
+      let r' := renderN st t fuel (id :: seen)
+      -- A class of the run, or an instance of one, stands for an SDK's object, which the trace
+      -- can't print.
+      match t.objIn? st id with
+      | some k => throw s!"the trace does not render {k.what}"
+      | none =>
       match st.get? id with
       | some { cls := .builtin .list, payload := .list xs _, .. } => do
         pure s!"[{", ".intercalate (← xs.toList.mapM r')}]"
@@ -126,8 +132,8 @@ def renderN (st : ObjStore Run) : Nat → List ObjId → Value → RenderM Strin
       | none => throw s!"object {id} does not exist"
     | v => throw s!"the trace does not render {reprStr v}"
 
-/-- `render v`. -/
-def render (st : ObjStore Run) (v : Value) : RenderM String := renderN st 100 [] v
+/-- `render v` in the world `w`. -/
+def render (w : World Run) (v : Value) : RenderM String := renderN w.store w.modules.models 100 [] v
 
 /-- Whether a user class of the MRO `mro`, before its first built-in class, defines `name`, or has
 a namespace that the trace can't read: `name` is gapped, or a key of the namespace is one whose
@@ -253,7 +259,7 @@ where
     | [] => []
     | (n, r) :: rest => match readValue heap r.loc with
       | some (.undef _) | none => go rest
-      | some v => match render w.store v with
+      | some v => match render w v with
         | .ok s =>
           -- A line break would let the text forge a section's header, such as a gap's.
           if s.contains '\n' then ["--- gap a render with a line break"]
@@ -304,37 +310,42 @@ def resultSection (name : Name) (o : Outcome PySem.model) : List String :=
   match o.result with
   | .fault f => [head, faultLine f]
   | .ok _ => match o.read? (Except Value Value) with
-    | some (.ok v) => [head, renderOr (render o.snapshot.world.store v)]
+    | some (.ok v) => [head, renderOr (render o.snapshot.world v)]
     | some (.error e) => match excLines o.snapshot.world.store 100 e with
       | .ok ls => head :: ls
       | .error msg => [head, s!"--- gap {msg}"]
     | none => [head, "--- fault a result that is not an Except"]
 
-/-- The first adapter of `rm` whose name the adapters' module, in the snapshot `s`, doesn't bind to
-a function object of its function of that name (`isAdapterObj`): a later assignment of the name, a
-decorator, or a `del`. -/
+/-- The first adapter of `rm`, of an attribute or of a method (`RunModels.adapters`), whose name
+the adapters' module, in the snapshot `s`, doesn't bind to a function object of its function of
+that name (`isAdapterObj`): a later assignment of the name, a decorator, or a `del`. -/
 def unboundAdapter? (lm : LModule PySem.model.at) (rm : StrataPython.Dyn.RunModels)
     (s : Snapshot PySem.model.at) : Option String :=
-  (StrataPython.Dyn.ModelModules.flat rm.modules).findSome? fun (_, a) =>
+  rm.adapters.find? fun f =>
     let bound := do
-      let r ← s.world.modules.cell? StrataPython.Dyn.ModelModules.adapters a.adapter
+      let r ← s.world.modules.cell? StrataPython.Dyn.ModelModules.adapters f
       let .obj id ← readValue s.heap r.loc | none
       s.world.store.get? id
-    if bound.any (isAdapterObj lm a.adapter) then none else some a.adapter
+    !bound.any (isAdapterObj (adapterIndex lm) f)
 
 /-- **The snapshot that a run of `lm`'s function `entry` with the model modules `rm` starts from**,
-with the fuel `fuel`; or the trace's line of why it doesn't run. With no model module, the initial
-snapshot. Otherwise the world that `modelStart` makes, after the body of the adapters' module, if
-`lm` has one, has run from it, so that the adapters find the globals that it binds. The SDK counts
-as imported before the program starts, so what the body prints is no output of the program: the
-snapshot holds none. A set that the start refuses, a set with a module of the program or a package
-above one (`programModule?`), whose names would read as the model's, an entry of the adapters'
-module, a body that raises or faults, and a body after which the module binds an adapter's name to
-anything but a function object of its function of that name, which a call of the attribute calls,
-run no program. -/
+with the fuel `fuel`; or the trace's line of why it doesn't run. With no model module and no
+class, the initial snapshot. Otherwise the world that `modelStart` makes, after the body of the
+adapters' module, if `lm` has one, has run from it, so that the adapters find the globals that it
+binds. The SDK counts as imported before the program starts, so what the body prints is no output
+of the program: the snapshot holds none. These run no program:
+* a set that the start refuses;
+* a set with a module of the program or a package above one (`programModule?`), whose names would
+  read as the model's;
+* a set with a class beside a module of the program whose name starts with `<`, which the run
+  keeps for its model classes' modules (`reservedModule?`);
+* an entry of the adapters' module;
+* a body of the adapters' module that raises or faults;
+* a body of the adapters' module after which that module binds an adapter's name to anything but
+  a function object of its function of that name, which a call of the attribute calls. -/
 def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.RunModels)
     (entry : Name) (fuel : Nat) : Except String (Snapshot PySem.model.at) :=
-  if rm.modules.isEmpty then .ok .initial else
+  if rm.modules.isEmpty && rm.classes.isEmpty then .ok .initial else
   -- The check comes first, so that a refusal below names only modules of one line; a name of the
   -- program's, which no check reads, is escaped (`ModelModules.lineSafe`).
   if let .error msg := rm.check then .error s!"--- refused model modules: {msg}" else
@@ -345,6 +356,12 @@ def startRun {lm : LModule PySem.model.at} (hw : WF lm) (rm : StrataPython.Dyn.R
   if let some (k, p) := programModule? lm rm then
     .error s!"--- refused model modules: the model module {k} is the program's module \
       {StrataPython.Dyn.ModelModules.lineSafe p}, or a package above it"
+  else
+  if let some m := if (StrataPython.Dyn.ModelClasses.flat rm.classes).isEmpty then none
+      else reservedModule? lm then
+    .error s!"--- refused model modules: the module \
+      {StrataPython.Dyn.ModelModules.lineSafe m} of the program has a name that starts with `<`, \
+      which the run keeps for the modules of its model classes"
   else
   match modelStart lm rm with
   | .error msg => .error s!"--- refused model modules: {msg}"

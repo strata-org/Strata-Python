@@ -49,18 +49,68 @@ structure ModuleEntry (σ : Type) [Store σ] where
   obj : ObjId
   cells : Std.TreeMap String (Ref σ Value) := {}
 
-/-- **A run's model table**, which the run's start makes: the model modules, by name, and each
+/-- A class of the run's model modules, as the run's start made it: its module, its name, its
+object, and the methods that the program reads from its instances, each with the function object
+of its adapter: the methods the class declares, since its base is `object` and it inherits none. -/
+structure ModelClassRow where
+  «module» : String
+  name : String
+  cls : ObjId
+  methods : Array (String × ObjId) := #[]
+
+/-- **A run's model table**, which the run's start makes: the model modules, by name, each
 attribute of each, with its module, its name and its value (`Value.model`), in the order of the
-run's set. -/
+run's set, and the modules' classes, in that order. -/
 structure ModelTable where
   modules : Array String := #[]
   attrs : Array (String × String × Value) := #[]
+  classes : Array ModelClassRow := #[]
 
 /-- The attributes of the model module `module` and their values, if it is one. -/
 def ModelTable.attrsOf (t : ModelTable) (module : String) : Option (Array (String × Value)) :=
   if t.modules.contains module then
     some (t.attrs.filterMap fun (m, n, v) => if m == module then some (n, v) else none)
   else none
+
+/-- **The run's class `name` of the model module `module`**, if the run's set declares it: its
+row. -/
+def ModelTable.classRow? (t : ModelTable) (module name : String) : Option ModelClassRow :=
+  t.classes.find? fun r => r.module == module && r.name == name
+
+/-- An object that a run's model table registers: a class of the run, or an instance whose exact
+class is one, each with the class's row. -/
+inductive ModelObj where
+  | cls (row : ModelClassRow)
+  | inst (row : ModelClassRow)
+
+/-- **What the table registers the object `id`, of the class `c`, as**: a class of the run, or an
+instance whose exact class is one; `none` for every other object, and for every object of a run
+with no classes. -/
+def ModelTable.objKind? (t : ModelTable) (id : ObjId) (c : Value) : Option ModelObj :=
+  if t.classes.isEmpty then none
+  else match t.classes.find? (·.cls == id) with
+    | some r => some (.cls r)
+    | none => match c with
+      | .obj cid => (t.classes.find? (·.cls == cid)).map .inst
+      | _ => none
+
+/-- What the table registers the object `id` of the store `st` as (`objKind?` at its class). -/
+def ModelTable.objIn? {σ : Type} [Store σ] (t : ModelTable) (st : ObjStore σ) (id : ObjId) :
+    Option ModelObj :=
+  (st.get? id).bind (t.objKind? id ·.cls)
+
+/-- What `k` is, in words. -/
+def ModelObj.what : ModelObj → String
+  | .cls r => s!"the model's class {r.module}.{r.name}"
+  | .inst r => s!"an instance of the model's class {r.module}.{r.name}"
+
+/-- The gap of every look at an object that the table registers which the semantics doesn't
+model: every look at a class of the run, and every look at an instance but a read of a method that
+its class declares, as the SDK's objects answer the rest in ways the semantics doesn't know. -/
+def ModelObj.gap (k : ModelObj) : String :=
+  match k with
+  | .cls _ => s!"a look at {k.what} is not modelled"
+  | .inst _ => s!"a look at {k.what}, other than a read of a method it declares, is not modelled"
 
 /-- The modules, by name, and the run's model table, which a run's start gives and no rule
 changes. -/

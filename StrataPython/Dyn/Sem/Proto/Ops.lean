@@ -870,6 +870,30 @@ def richDunder [PyCalls m V] (op : Arith.CmpOp) (a b : V) : m (Option V) := do
   if revFirst then return none
   trySlot b a rev (swallow := true)
 
+/-- `a == b` for two methods of which one's function is a model module's value, such as a method
+that a class of the run declares (`PyReads.classOrMethod`), as CPython's `method_richcompare` gives
+it; `none` for any other values. When both functions are model values, it compares the instances,
+then the functions, with no effect: methods on two instances are unequal. On one instance,
+`is` on the functions stops with a gap for two different model values (`PyPure.identical`): a
+class may bind one function under two names, or two functions, which the run's set doesn't say.
+Against a method of another function, which CPython compares first by its `==`, which may run
+code, it stops with a gap. -/
+def modelMethodEq? [PyPure m V] (a b : V) : m (Option Bool) := do
+  let some (.method f s) ← PyPure.immView a | return none
+  let some (.method f' s') ← PyPure.immView b | return none
+  match PyPure.modelCallee (m := m) f, PyPure.modelCallee (m := m) f' with
+  | none, none => return none
+  | some _, some _ => pure ()
+  | _, _ => PyPure.gap "== of a method of a run's class and a method of another function, whose == \
+      may run code, is not modelled"
+  let same (x y : V) : m Bool := do
+    match ← PyPure.identical x y with
+    | .yes => pure true
+    | .no => pure false
+    | .unknown => PyPure.gap "== of two methods whose parts may be one object is not modelled yet"
+  if !(← same s s') then return some false
+  return some (← same f f')
+
 /-- `a op b`, one C level deeper (CPython's `PyObject_RichCompare`), with
 `fuel` the nested levels left before `Depth.c` reaches its limit: the
 numbers; `str` and `bytes` by their code points and octets; tuples and lists member by member, the first
@@ -920,10 +944,12 @@ def richCompareN [PyCalls m V] : Nat → Arith.CmpOp → V → V → m Bool
         otherCheck a b
         match op with
         | .eq | .ne =>
-          let same ← match ← PyPure.identical a b with
-            | .yes => pure true
-            | .no => pure false
-            | .unknown => PyPure.gap "== of two equal values of this kind is not modelled yet"
+          let same ← match ← modelMethodEq? a b with
+            | some r => pure r
+            | none => match ← PyPure.identical a b with
+              | .yes => pure true
+              | .no => pure false
+              | .unknown => PyPure.gap "== of two equal values of this kind is not modelled yet"
           return if op == .eq then same else !same
         | _ =>
           let msg := s!"'{cmpSymbol op}' not supported between instances of '{← typeName a}' and '{← typeName b}'"

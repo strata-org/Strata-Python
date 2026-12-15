@@ -3833,6 +3833,14 @@ That claim trusts these assumptions about the CPython run:
   - the SDK's import leaves everything that the program can observe as the body of the adapters'
     module leaves it, or, with no body, as the run's start makes it: not an SDK whose import sets
     a built-in;
+  - it lists a class only if the SDK's objects that the models give as its instances are of
+    exactly that class, which the SDK makes once for the run; and a method only if it is a plain
+    function of the class, whose read on an instance has no effect and gives the function bound
+    to the instance, with an adapter that does what a call of the function does with the instance
+    first; and a fresh SDK instance has no entry of its own `__dict__` for a method that its class
+    declares (no-shadow);
+  - where a run's model modules list SDK classes, two listed class keys do not denote one SDK class
+    object (no key re-exports another's class);
 - enough memory, so that no `MemoryError` is raised;
 - the platform's `libm` for a float `**`, whose result the model takes from the host's `pow`;
 - a 64-bit CPython on a little-endian machine whose C `long` has 64 bits (Linux or macOS, not
@@ -4052,7 +4060,8 @@ is recorded as caught.
   statement names it, and every other way to a module by its name (`__import__`, `importlib`,
   `sys.modules`) stops with a gap, as a rule that adds one must keep it doing for that module: the
   program can neither import it nor name its globals. Before the first step, the run's start
-  checks the set, refuses a set that holds a module of the program or a package above one, or a
+  checks the set, refuses a set that holds a module of the program or a package above one, a
+  module, class or method name that is not made of ASCII identifiers, a subset of Python's, or a
   name with a control character or a line separator, which would break a line of the trace, and
   an adapter name that is no function of that module with Python's calling convention (the
   function of a `def` without defaults: the code of a `def` with a default takes its defaults
@@ -4079,8 +4088,34 @@ is recorded as caught.
   set holds each module's parent packages, and after `import a.b` the package `a`'s attribute `b`
   is the submodule, as the writer lists `a.b` only if `a` binds it so. A model module never
   shadows `typing`, `dataclasses`, `pyhard` or a module of the program, and its import charges no
-  frames. With no model module, the start does nothing; each first import of a module reads the
-  world's model table once.
+  frames. With no model module and no class, the start does nothing; each first import of a module
+  reads the world's model table once.
+  The set may also declare classes of its modules, each with the base `object`, and with the
+  methods that the program reads from its instances, each with its adapter. The start makes each
+  class once, by the models' one maker, before the adapters' module's body runs; no module binds
+  it, and the typed environment's class tests (`pyc.typeIs`) read it from the table, never from a
+  module's global, which a program may bind. A program meets an instance only as an SDK call's
+  result. A read of a declared method on an instance is the method of its adapter bound to the
+  instance, with no effect: a call of it calls the adapter with the instance first, and `is` on two
+  reads of one method stops with a gap where their instances are one object, and answers no where they are two;
+  on reads of two different methods it answers no. `==` of two such methods compares their instances
+  and their functions, as CPython does: two reads of one method on one instance are equal, on two
+  instances not; `==` of two different declared methods on one instance stops with a gap, since the
+  set doesn't say whether the SDK binds one function under both names. `==` of such a method and a
+  method of another function stops with a gap too, since CPython compares their functions first, by
+  the other function's `==`, which may run code. `is` answers for the class and its instances alike:
+  each is identical to itself and to nothing else. Every other look at the class or an instance, such
+  as its type, `str`, `==`, `hash`, truth, a write or any other attribute, stops with a gap that
+  names the class, since the model doesn't know what the SDK's object answers. Whoever writes the
+  set lists a class only if the SDK's objects that the models give as its instances are of exactly
+  that class, which the SDK makes once for the run; and a method only if it is a plain function of
+  the class, whose read on an instance has no effect and gives the function bound to the instance,
+  with an adapter that does what a call of the function does with the instance first. A fresh SDK
+  instance has no entry of its own `__dict__` for a method that its class declares: the read
+  gives such an entry before the class's function, as Python's lookup does (no-shadow). Apart from
+  that duty of each class: where a run's model modules list SDK classes, two listed class keys do
+  not denote one SDK class object (no key re-exports another's class). A class with a base other
+  than `object` is refused.
 - Classes: `__build_class__` and `type.__new__`, with the metaclass, the MRO by C3, `__slots__`,
   `__set_name__` and `__init_subclass__`; instances made by `object.__new__`; `super`,
   `property`, `classmethod`, `staticmethod` and `isinstance`. A write or a deletion of a class's

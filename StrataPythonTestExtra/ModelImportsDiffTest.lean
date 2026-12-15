@@ -157,9 +157,10 @@ private meta def bindsCheck (text : String) (rm : RunModels) : IO (Option String
     | .ok ⟨lm, _, _⟩ => match modelStart lm rm with
       | .error e => return some s!"the start refuses: {e}"
       | .ok w =>
-        if !startBinds lm rm w then return some "the start's world doesn't bind the adapters"
+        if !startBinds (adapterIndex lm) rm w then return some "the start's world doesn't bind the adapters"
         -- The rotation of one attribute, or of none, is the same world.
-        if (ModelModules.flat rm.modules).length ≥ 2 && startBinds lm rm (rotated w) then
+        if (ModelModules.flat rm.modules).length ≥ 2 &&
+            startBinds (adapterIndex lm) rm (rotated w) then
           return some "the rotated world binds the adapters"
         return none
 

@@ -50,4 +50,20 @@ end
 
 #dyn_coverage Py
 
+@[expose] public section
+
+/-- The tags of Python's types whose values hold no ref: `Value`, the comprehensions' accumulators
+and `CellObj`. -/
+def pyNoRef : List Ty :=
+  [PySem.T.py.Value, PySem.T.py.ListAcc, PySem.T.py.SetAcc, PySem.T.py.DictAcc, PySem.T.py.CellObj]
+
+/-- The tags of `PyLang` in `PySem`. -/
+def pyTags (σ : Type) [Store σ] : @Tags σ _ ⟨PySem.interp σ⟩ :=
+  letI : Decode σ := ⟨PySem.interp σ⟩
+  ⟨⟨PySem.T.py.Value, rfl⟩, ⟨Ty.ref PySem.T.py.Value, rfl⟩,
+    ⟨PySem.T.base.Except PySem.T.py.Value PySem.T.py.Value, rfl⟩, ⟨PySem.T.py.CellObj, rfl⟩,
+    pyNoRef⟩
+
+end
+
 end StrataPython.Dyn.Sem
