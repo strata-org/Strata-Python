@@ -1,0 +1,11 @@
+--- stdout 17
+D(*, x: int = 2)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+Default = <class 'Default'>
+__doc__ = None
+__name__ = '__main__'
+dc = <module object>

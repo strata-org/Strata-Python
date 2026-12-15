@@ -2,6 +2,12 @@ alias_descriptors | gap | built-in method wrapper_descriptor.__get__ is not mode
 alias_receiver_order | gap | CPython's output is compared only up to its first 973 characters
 alias_repr_list | gap | a list argument that shrinks while its repr is written
 alias_repr_order | agree
+dataclass_annotation_explicit_doc | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
+dataclass_annotation_format_depth_control | agree
+dataclass_annotation_getter_reset | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
+dataclass_annotation_init_false | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
+dataclass_annotation_module_reads | agree
+dataclass_annotations_fixed_aliases | agree
 dataclass_basic | gap | the __annotations__ of a function that has none set is not modelled yet
 dataclass_doc_base_init | agree
 dataclass_doc_none | agree
@@ -9,8 +15,13 @@ dataclass_eq_near_limit | agree
 dataclass_errors | agree
 dataclass_exception | agree
 dataclass_foreign_init | agree
+dataclass_format_non_string | agree
+dataclass_format_order | agree
+dataclass_format_str_override | agree
 dataclass_hash_global_order | gap | CPython's output is compared only up to its first 5 characters
 dataclass_hash_table | agree
+dataclass_kw_only_precheck_class_descriptor | gap | a dataclass annotation whose class defines __class__ is not modelled yet
+dataclass_kw_only_precheck_str_subclass | gap | a dataclass annotation that is an instance of a str subclass is not modelled yet
 dataclass_many_kw_only | agree
 dataclass_module_name | agree
 dataclass_ns_walk_last | agree
@@ -19,7 +30,12 @@ dataclass_order_deep | agree
 dataclass_posonly_keyword | agree
 dataclass_post_init_replace | agree
 dataclass_replace_live | gap | CPython's output is compared only up to its first 54 characters
+dataclass_repr_format | agree
 dataclass_shared_field | agree
+dataclass_signature_annotation_format | agree
+dataclass_signature_class_alias | agree
+dataclass_signature_default_format | agree
+dataclass_signature_proxy | gap | a dataclass annotation with a non-default __class__ lookup is not modelled yet
 dataclass_user_globals | agree
 depth_dataclass_default_get | gap | Python call depth over 900
 depth_dataclass_doc_repr | gap | Python call depth over 900
@@ -42,6 +58,7 @@ gap_dataclass_abstract | gap | a dataclass with __abstractmethods__ is not model
 gap_dataclass_ann_class_reads | gap | a dataclass annotation whose class defines __class__ is not modelled yet
 gap_dataclass_ann_dict_subclass | gap | a dataclass __annotations__ that is an instance of a dict subclass is not modelled yet
 gap_dataclass_ann_module | gap | a dataclass docstring annotation whose __module__ is not a str is not modelled yet
+gap_dataclass_annotations_proxy | gap | a dataclass __annotations__ with a non-default __class__ lookup is not modelled yet
 gap_dataclass_builtin_base | gap | the docstring of a dataclass with a built-in base is not modelled yet
 gap_dataclass_classvar | gap | a str annotation typing.ClassVar of a dataclass field is not modelled yet
 gap_dataclass_classvar_ws | gap | a str annotation typing.ClassVar of a dataclass field is not modelled yet
@@ -69,13 +86,19 @@ gap_dataclass_repr_wrapped | gap | the attribute __wrapped__ of the built-in P._
 gap_dataclass_signature | gap | the docstring of a dataclass whose MRO defines __signature__ is not modelled yet
 gap_dataclass_slots | gap | dataclass(slots=True) and dataclass(weakref_slot=True) are not modelled yet
 gap_dataclass_str_subclass_ann | gap | a dataclass annotation that is an instance of a str subclass is not modelled yet
+gap_dataclass_string_kw_only_default | gap | a str annotation dataclasses.KW_ONLY of a dataclass field is not modelled yet
+gap_dataclass_string_kw_only_prefix | gap | a str annotation dataclasses.KW_ONLY of a dataclass field is not modelled yet
+gap_dataclass_unicode_kw_only | gap | a non-ASCII str annotation of a dataclass field is not modelled yet
 gap_dataclass_unloaded_module | gap | a dataclass whose __module__ is not a loaded module is not modelled yet
 gap_dataclass_weakref_slot | gap | dataclass(slots=True) and dataclass(weakref_slot=True) are not modelled yet
 gap_depth_alias_repr_chain | gap | Python call depth over 900
 gap_depth_annotation_repr | gap | Python call depth over 900
 gap_depth_class_attribute_get | gap | Python call depth over 900
 gap_depth_dataclass | gap | Python call depth over 900
+gap_depth_dataclass_annotation_format | gap | Python call depth over 900
+gap_depth_dataclass_default_format | gap | Python call depth over 900
 gap_depth_dataclass_frozen | gap | Python call depth over 900
+gap_depth_dataclass_instance_format | gap | Python call depth over 900
 gap_depth_dataclass_list_annotation | gap | Python call depth over 900
 gap_depth_default_factory | gap | Python call depth over 900
 gap_depth_dict | gap | Python call depth over 900

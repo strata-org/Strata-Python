@@ -1,0 +1,13 @@
+--- stdout 8
+D(x: A)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+D = <class 'D'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+mods = ['zzz']

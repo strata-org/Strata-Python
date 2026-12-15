@@ -1,0 +1,13 @@
+--- stdout 29
+format called
+D(x=formatted)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>

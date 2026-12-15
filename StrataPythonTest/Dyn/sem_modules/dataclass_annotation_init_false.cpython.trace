@@ -1,0 +1,16 @@
+--- stdout 19
+D(y: object = raw)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+Proxy = <class 'Proxy'>
+Result = <class 'Result'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+field = <function object>
+seen = [0, 0]
+--- teardown after 19

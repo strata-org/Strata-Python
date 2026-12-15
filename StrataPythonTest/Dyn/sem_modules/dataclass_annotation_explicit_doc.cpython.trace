@@ -1,0 +1,15 @@
+--- stdout 9
+D(x=raw)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+Proxy = <class 'Proxy'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+p = <Proxy object>
+seen = True
+--- teardown after 9

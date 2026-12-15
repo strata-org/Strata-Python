@@ -454,6 +454,11 @@ def formatOf [PyCalls m V] (v spec : V) : m V := do
     raiseBuiltin "TypeError" s!"__format__ must return a str, not {← typeName r}"
   pure r
 
+/-- The text of an empty-spec replacement field. A `repr` result can have its own
+`__format__`, so extract its text only after formatting. -/
+def formatTextOf [PyCalls m V] (v : V) : m String := do
+  textOf (← formatOf v (strValue (m := m) ""))
+
 end
 
 end

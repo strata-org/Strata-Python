@@ -171,14 +171,43 @@ private meta def namespaceGaps : List (String × String × String) :=
 
 /-- A repr result kept by `str.__format__` would format differently from its underlying text
 when a dataclass interpolates it into an error message or a generated signature. -/
-private meta def dataclassReprGap (name base body : String) : String × String × String :=
-  (name, "a dataclass format field whose repr is a str subclass is not modelled yet",
-   s!"from dataclasses import dataclass
+private meta def dataclassRepr (base body : String) : String :=
+  s!"from dataclasses import dataclass
 class S(str):
     def __format__(self, spec): return 'FMT!'
 class X({base}):
     def __repr__(self): return str.__format__(S('RAW!'), 's')
-{body}")
+{body}"
+
+/-- The annotation and default must interpolate the formatter's text, not the raw repr text. -/
+private meta def signatures : List (String × String × String) := [
+  ("signatureAnnotationRepr", "D(x: FMT!)\n", dataclassRepr "object" r#"@dataclass
+class D:
+    x: X()
+print(D.__doc__)
+"#),
+  ("signatureDefaultRepr", "D(x: int = FMT!)\n", dataclassRepr "object" r#"@dataclass
+class D:
+    x: int = X()
+print(D.__doc__)
+"#)]
+
+/-- The metaclass intercepts attribute reads, so the annotation's class lookup is refused before
+its qualified name is read. -/
+private meta def annotationClassQualname : String × String × String :=
+  ("annotationClassQualname", "a dataclass annotation with a non-default __class__ lookup is not modelled yet", r#"from dataclasses import dataclass
+class S(str): pass
+class M(type):
+    def __getattribute__(self, n):
+        if n == '__module__': return 'builtins'
+        if n == '__qualname__': return str.__format__(S('Q'), 's')
+        return 'OTHER'
+class A(metaclass=M): pass
+@dataclass
+class D:
+    x: A
+print(D.__doc__)
+"#)
 
 /-- The programs with gap verdicts, by name and message. -/
 private meta def gaps : List (String × String × String) := [
@@ -196,34 +225,13 @@ class P(NamedTuple):
     x: int
 print(P.__qualname__)
 "#),
-  dataclassReprGap "frozenFieldName" "str" r#"@dataclass(frozen=True)
+  ("frozenFieldName", "a dataclass format field whose repr is a str subclass is not modelled yet",
+   dataclassRepr "str" r#"@dataclass(frozen=True)
 class D: pass
 try: D.__setattr__(D(), X('x'), 1)
 except AttributeError as e: print(str(e))
-"#,
-  dataclassReprGap "signatureAnnotationRepr" "object" r#"@dataclass
-class D:
-    x: X()
-print(D.__doc__)
-"#,
-  dataclassReprGap "signatureDefaultRepr" "object" r#"@dataclass
-class D:
-    x: int = X()
-print(D.__doc__)
-"#,
-  ("annotationClassQualname", "a dataclass annotation class whose __qualname__ is not an exact str is not modelled yet", r#"from dataclasses import dataclass
-class S(str): pass
-class M(type):
-    def __getattribute__(self, n):
-        if n == '__module__': return 'builtins'
-        if n == '__qualname__': return str.__format__(S('Q'), 's')
-        return 'OTHER'
-class A(metaclass=M): pass
-@dataclass
-class D:
-    x: A
-print(D.__doc__)
 "#),
+  annotationClassQualname,
   ("uncaughtSubclassText", teardownGap, r#"class S(str): pass
 class A:
     def __str__(self): return S('tag')
@@ -263,15 +271,22 @@ raise Exception(S('tag'))
 #eval withPythonVersions 12 12 fun pythonCmd => do
   unless ← SemDiff.pydynPath.pathExists do
     throw <| .userError s!"{SemDiff.pydynPath} is missing: build it with `lake build pydyn`"
-  let progs := cases.map (fun (name, src) => (name, Verdict.agree, src)) ++
-    (gaps ++ namespaceGaps).map fun (name, msg, src) => (name, .gap msg, src)
+  let progs := cases.map (fun (name, src) => (name, Verdict.agree, none, src)) ++
+    signatures.map (fun (name, text, src) => (name, .agree, some text, src)) ++
+    (gaps ++ namespaceGaps).map fun (name, msg, src) => (name, .gap msg, none, src)
   IO.FS.withTempDir fun tmp => do
     let mut failures : Array String := #[]
-    for (name, want, src) in progs do
+    for (name, want, stdout, src) in progs do
       let file := tmp / s!"{name}.py"
       IO.FS.writeFile file src
       let ours ← SemDiff.runOurs file
-      match SemDiff.judge name ours (← SemDiff.cpythonTrace pythonCmd file) none with
+      let theirs ← SemDiff.cpythonTrace pythonCmd file
+      if let some text := stdout then
+        unless (SemDiff.splitOutput theirs).any (fun (out, rest) =>
+            out == text && rest.startsWith "--- outcome\nok\n") do
+          failures := failures.push s!"{name}: CPython did not print {repr text} and finish normally"
+          continue
+      match SemDiff.judge name ours theirs none with
       | .ok v => unless v == want do failures := failures.push s!"{name}: {repr v}"
       | .error e => failures := failures.push e
     IO.println s!"StrSubclassTest: {progs.length - failures.size}/{progs.length} as expected"

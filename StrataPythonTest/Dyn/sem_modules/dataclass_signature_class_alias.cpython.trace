@@ -1,0 +1,11 @@
+--- stdout 55
+D(cls: __main__.A, alias: list[int], union: int | str)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+D = <class 'D'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>

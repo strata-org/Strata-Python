@@ -1,0 +1,18 @@
+--- stdout 94
+format called
+format called
+D
+E
+format called
+TypeError __format__ must return a str, not int
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+E = <class 'E'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>

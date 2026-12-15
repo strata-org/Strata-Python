@@ -1,0 +1,12 @@
+--- stdout 3
+ok
+
+--- outcome
+ok
+--- globals
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+make = <function object>

@@ -1,0 +1,16 @@
+--- stdout 61
+str called
+str called
+D(x: strd = strd)
+str called
+D(x=strd)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>

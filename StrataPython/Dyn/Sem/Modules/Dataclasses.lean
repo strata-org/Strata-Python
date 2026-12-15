@@ -12,15 +12,8 @@ set_option autoImplicit false
 /-!
 # The model of `dataclasses`
 
-A port of the parts of CPython 3.12's `Lib/dataclasses.py` that programs use: `dataclass` with its
-options, `field`, `Field`, `FrozenInstanceError`, `MISSING` and `replace`. `_process_class` runs in
-CPython's order, through the record's combinators, so user code (a default's descriptor, its
-`__class__` and `__hash__`, `__set_name__`) runs as in CPython. The methods that CPython generates
-with `exec` are native functions of the model whose bodies do what the generated source does: they
-keep what CPython bakes into the source when the class is decorated (the field names, defaults and
-factories, the class and `FrozenInstanceError`), and they read the globals that the source reads
-(`hash`, `type`, `super`, `NotImplemented`) from the class's module at each call. `ClassVar`,
-`InitVar` and `KW_ONLY` stop with a gap, and so do the options `slots` and `weakref_slot`.
+Models `dataclass`, its generated methods and the supported helpers from `dataclasses`.
+Key definitions: `processClass`, `docSignature`, `genBody`, `dataclassesImpls`.
 -/
 
 namespace StrataPython.Dyn.Sem.Modules
@@ -289,7 +282,8 @@ def fieldTuple [PyCalls m V] (obj : V) (names : Array String) : m V := do
   return PyPure.imm (m := m) (.tuple (← names.mapM (getAttr obj ·)))
 
 /-- `__repr__`'s body: `self.__class__.__qualname__ + f"(a={self.a!r}, ...)"`, whose frame keeps the
-fields' own `__repr__` at CPython's depth (`gap_depth_repr_chain`). -/
+fields' `__repr__` and the result's `__format__` at CPython's depth (`gap_depth_repr_chain`,
+`gap_depth_dataclass_instance_format`). -/
 def reprBody [PyCalls m V] (info : GenInfo V) (self : V) : m V := pyFrame do
   let qn ← getAttr (← getAttr self "__class__") "__qualname__"
   let some qnText ← str? qn |
@@ -297,9 +291,7 @@ def reprBody [PyCalls m V] (info : GenInfo V) (self : V) : m V := pyFrame do
   let mut parts : Array String := #[]
   for n in info.names do
     let r ← reprOf (← getAttr self n)
-    -- The f-string formats the result of `!r`, which can have a subclass's `__format__`.
-    let s ← formatOf r (strValue (m := m) "")
-    parts := parts.push s!"{n}={← textOf s}"
+    parts := parts.push s!"{n}={← formatTextOf r}"
   return strValue (m := m) s!"{qnText}({", ".intercalate parts.toList})"
 
 /-- An exact string can be interpolated as text. A repr result of a subclass can run its own
@@ -445,28 +437,56 @@ def getAttrOr [PyCalls m V] (v : V) (name : String) (d : V) : m V := do
   useBuiltin "getattr"
   return (← lookupAttr? v name).getD d
 
-/-- Whether a `str` annotation could name `ClassVar`, `InitVar` or `KW_ONLY` (`_is_type`):
-`module.name` where the class's module's global `module` is `typing` or `dataclasses` and `name`
-is a name of that module that the model doesn't bind, which stops with a gap; a non-ASCII
-annotation stops with a gap too, since `_MODULE_IDENTIFIER_RE`'s `\w` is Unicode. -/
-def checkStrAnnotation [PyReads m V] (mod : String) (ann : String) : m Unit := do
-  if !ann.toList.all (·.toNat < 128) then
-    PyPure.gap "a non-ASCII str annotation of a dataclass field is not modelled yet"
+/-- The qualified name prefix used by `_is_type` for ASCII annotations. -/
+def qualifiedAnnotationName? (ann : String) : Option (String × String) :=
   let isW (c : Char) := c.isAlphanum || c == '_'
   -- `\s` of `re` for an ASCII string.
   let isS (c : Char) := c == ' ' || (c.toNat ≥ 9 && c.toNat ≤ 13) || (c.toNat ≥ 28 && c.toNat ≤ 31)
   let s := ann.toList.dropWhile isS
   let w1 := s.takeWhile isW
   let after := (s.drop w1.length).dropWhile isS
-  if w1.isEmpty || after.head? != some '.' then return
-  let rest := (after.drop 1).dropWhile isS
-  let w2 := String.ofList (rest.takeWhile isW)
+  if w1.isEmpty || after.head? != some '.' then none else
+    let rest := (after.drop 1).dropWhile isS
+    some (String.ofList w1, String.ofList (rest.takeWhile isW))
+
+/-- Stop on unsupported string annotations during field construction.
+`_is_type` uses Unicode `\w` and `\s`, so `processClass` gaps on non-ASCII before reading defaults. -/
+def checkStrAnnotation [PyReads m V] (mod : String) (ann : String) : m Unit := do
+  let some (aliasName, name) := qualifiedAnnotationName? ann | return
   for modName in ["typing", "dataclasses"] do
-    if ← globalIsModule mod (String.ofList w1) modName then
+    if ← globalIsModule mod aliasName modName then
       if let some md ← PyReads.moduleGet modName then
         if let some (.module _ gapped _ _) ← PyReads.objView md then
-          if gapped.contains w2 then
-            PyPure.gap s!"a str annotation {modName}.{w2} of a dataclass field is not modelled yet"
+          if gapped.contains name then
+            PyPure.gap s!"a str annotation {modName}.{name} of a dataclass field is not modelled yet"
+
+/-- Guard skipped `isinstance` lookups that could call user code.
+The fixed alias and union getters return the real `__class__`. -/
+def checkDefaultClassLookup [PyReads m V] (a : V) (subject : String) : m Unit := do
+  if (← PyPure.immView a).isSome then return
+  if (← gaParts? a).isSome || (← unionArgs? a).isSome then return
+  let t ← PyReads.classOf a
+  let (getter, classAttr) ← lookupType2 t "__getattribute__" "__class__"
+  if let some d := classAttr then
+    unless (← PyPure.immView d) matches some (.descr .object "__class__" _) do
+      PyPure.gap s!"{subject} whose class defines __class__ is not modelled yet"
+  let direct ← match getter with
+    | some g => match ← PyPure.immView g with
+      | some (.descr b "__getattribute__" _) => pure ((← defaultGetattrOwner t) == some b)
+      | _ => pure false
+    | none => pure false
+  unless direct && classAttr.isSome do
+    PyPure.gap s!"{subject} with a non-default __class__ lookup is not modelled yet"
+
+/-- Guard the skipped class tests on annotation values. -/
+def checkAnnotationClassLookup [PyReads m V] (a : V) : m Unit :=
+  checkDefaultClassLookup a "a dataclass annotation"
+
+/-- Guard the field builder's tests of the annotation's class and string kind. -/
+def checkFieldAnnotation [PyReads m V] (a : V) : m Unit := do
+  checkAnnotationClassLookup a
+  if (← builtinBase? a) == some .str && (← str? a).isNone then
+    PyPure.gap "a dataclass annotation that is an instance of a str subclass is not modelled yet"
 
 /-- **`_get_field(cls, a_name, a_type, default_kw_only)`**: the class attribute as the default (a
 `Field` itself, or a member descriptor meaning none), the name, type and kind, the keyword-only
@@ -490,6 +510,8 @@ def getField [PyWrites m V] [PyNew m V] (cls : V) (mod : String) (name : String)
   fieldSet f "name" (strValue (m := m) name)
   fieldSet f "type" aType
   fieldSet f "_field_type" (← modelGlobal "dataclasses" "_FIELD")
+  -- Reading the default can run a descriptor and change the annotation's class lookup.
+  checkAnnotationClassLookup aType
   -- `ClassVar`, `InitVar` and `KW_ONLY` can't be reached but through a `str` annotation.
   if let some t ← str? aType then checkStrAnnotation mod t
   if ← isMissing (← fieldGet f "kw_only") then fieldSet f "kw_only" kwOnly
@@ -547,17 +569,16 @@ def initFn [PyWrites m V] [PyNew m V] (cls : V) (mod funcModule : String) (field
     (if dfl.isEmpty then Option.none else some (PyPure.imm (m := m) (.tuple dfl)))
     (if (← PyReads.dictLen kwd) == 0 then Option.none else some kwd)
 
-/-- **`inspect.formatannotation(annotation)`**: a `typing` object by its `repr` without the
-`typing.` prefixes, a `GenericAlias` by its `str`, a class by `module.qualname` (`qualname` for a
-builtin or a `None` module), anything else by `repr`. A `__module__` that is not an exact `str` or
-`None` stops with a gap: CPython compares it with `==`. The annotation's `__class__` is `object`'s
-(`processClass` checks it), so `isinstance` runs no user code. -/
-def formatAnnotation [PyCalls m V] (a : V) : m String := do
-  let md ← getAttrOr a "__module__" (PyPure.imm (m := m) .none)
-  let mdText ← match ← PyPure.immView md with
-    | some (.str t) => pure (some t.s)
-    | some .none => pure Option.none
-    | _ => PyPure.gap "a dataclass docstring annotation whose __module__ is not a str is not modelled yet"
+/-- Keep annotation module tests on exact strings and `None`, whose comparisons are plain. -/
+def annotationModuleText [PyReads m V] (v : V) : m (Option String) := do
+  match ← PyPure.immView v with
+  | some (.str t) => pure (some t.s)
+  | some .none => pure none
+  | _ => PyPure.gap "a dataclass docstring annotation whose __module__ is not a str is not modelled yet"
+
+/-- The value `inspect.formatannotation` gives to a signature's replacement field. -/
+def formatAnnotation [PyCalls m V] (a : V) : m V := pyFrame do
+  let mdText ← annotationModuleText (← getAttrOr a "__module__" (PyPure.imm (m := m) .none))
   if mdText == some "typing" then
     let r ← reprTextOf a
     if !r.toList.all (·.toNat < 128) then
@@ -572,22 +593,27 @@ def formatAnnotation [PyCalls m V] (a : V) : m String := do
       else
         out := (out ++ strip run).push c
         run := ""
-    return out ++ strip run
-  if (← gaParts? a).isSome then return ← strTextOf a
+    return strValue (m := m) (out ++ strip run)
+  checkAnnotationClassLookup a
+  if (← gaParts? a).isSome then return strValue (m := m) (← strTextOf a)
   if ← isType a then
+    -- A metaclass property can give different results for the membership test and prefix.
+    let owner ← annotationModuleText (← getAttr a "__module__")
+    let prefixText ← if owner == some "builtins" || owner.isNone then pure "" else do
+      let some mo ← annotationModuleText (← getAttr a "__module__") |
+        PyPure.gap "a dataclass class annotation whose module prefix is None is not modelled yet"
+      pure (mo ++ ".")
     let some qn ← str? (← getAttr a "__qualname__") |
-      PyPure.gap "a dataclass annotation class whose __qualname__ is not an exact str is not modelled yet"
-    return match mdText with
-      | some "builtins" | Option.none => qn
-      | some t => s!"{t}.{qn}"
-  exactReprField a
+      PyPure.gap "a dataclass class annotation whose __qualname__ is not an exact str is not modelled yet"
+    return strValue (m := m) (prefixText ++ qn)
+  reprOf a
 
 /-- **`str(inspect.signature(cls))` with every `' -> None'` removed**, for a class whose first own
 `__init__` along its MRO is this model's generated one, or whose MRO has only `object`'s
 `__init__` and `__new__`; any other case stops with a gap, a built-in base other than `object`
-before the first class with its own `__init__` included. The annotations are the ones that the
-generated `__init__` keeps; each one's formatting runs three Python frames deep in CPython
-(`Signature.__str__`, `Parameter.__str__`, `formatannotation`), and each default's `repr` two. -/
+before the first class with its own `__init__` included. The generated `__init__` keeps the
+annotations and defaults. Both are formatted two Python frames deep (`Signature.__str__`,
+`Parameter.__str__`), and `formatannotation` adds a frame below an annotation's `repr`. -/
 def docSignature [PyCalls m V] (cls : V) : m String := do
   let some mro ← mroOf cls | PyPure.modelInvariant "a dataclass without its MRO"
   if (← PyPure.identical (← PyReads.classOf cls) (typeV (m := m))) != .yes then
@@ -623,13 +649,16 @@ def docSignature [PyCalls m V] (cls : V) : m String := do
     let kwd ← match nf.kwdefaults with
       | some d => PyReads.dictEntries d
       | Option.none => pure #[]
-    let fmt (n : String) (t : V) (d : Option V) : m String := do
-      -- CPython's frames below an annotation's `__repr__` (`gap_depth_annotation_repr`).
-      let ann ← PyReads.withPyDepth 3 (formatAnnotation t)
+    let fmt (n : String) (t : V) (d : Option V) : m String := PyReads.withPyDepth 2 do
+      -- The annotation's extra frame is gone before the replacement field formats it
+      -- (gap_depth_annotation_repr, gap_depth_dataclass_annotation_format).
+      let ann ← formatTextOf (← formatAnnotation t)
       match d with
-      -- `Signature.__str__` and `Parameter.__str__`, CPython's frames below a default's `__repr__`
-      -- (`gap_depth_nested_dataclass`).
-      | some v => return s!"{n}: {ann} = {← PyReads.withPyDepth 2 (exactReprField v)}"
+      | some v =>
+        -- A default's repr and its format both run at the parameter's depth
+        -- (gap_depth_nested_dataclass, gap_depth_dataclass_default_format).
+        let r ← reprOf v
+        return s!"{n}: {ann} = {← formatTextOf r}"
       | Option.none => return s!"{n}: {ann}"
     let mut parts : Array String := #[]
     let nreq := info.stdParams.size - dfl.size
@@ -720,33 +749,27 @@ def processClass [PyWrites m V] [PyNew m V] (cls : V) (opts : Array V) : m V := 
     | some a =>
       if (← PyPure.immView a) matches some .none then pure #[] else
       if !(← isDict a) then
-        -- `isinstance(ann, dict)`: a dict subclass passes, and so does an object whose class
-        -- defines `__class__`; `dict(ann)` then could run user code.
+        -- A proxy can pass `isinstance(ann, dict)` and make `dict(ann)` call user code.
         if (← builtinBase? a) == some .dict then
           PyPure.gap "a dataclass __annotations__ that is an instance of a dict subclass is not modelled yet"
-        if (← PyPure.immView a).isNone then
-          if let some d ← lookupType (← PyReads.classOf a) "__class__" then
-            if !((← PyPure.immView d) matches some (.descr .object "__class__" _)) then
-              PyPure.gap "a dataclass __annotations__ whose class defines __class__ is not modelled yet"
+        checkDefaultClassLookup a "a dataclass __annotations__"
         raiseBuiltin "ValueError" s!"{← reprTextOf cls}.__annotations__ is neither a dict nor None"
       (← PyReads.dictEntries a).mapM fun (k, v, _) => do
         let some n ← str? k | PyPure.gap "a dataclass annotation whose name is not a str"
         pure (n, v)
-  -- `isinstance(annotation, str)` and the docstring's checks read each annotation's `__class__`,
-  -- which runs no user code only when it is `object`'s.
-  for (_, t) in anns do
-    -- `isinstance(annotation, str)` is true for a str subclass, whose value the checks of `ClassVar`,
-    -- `InitVar` and `KW_ONLY` would then read.
-    if (← builtinBase? t) == some .str && (← str? t).isNone then
-      PyPure.gap "a dataclass annotation that is an instance of a str subclass is not modelled yet"
-    if (← PyPure.immView t).isNone then
-      match ← lookupType (← PyReads.classOf t) "__class__" with
-      | some d =>
-        if !((← PyPure.immView d) matches some (.descr .object "__class__" _)) then
-          PyPure.gap "a dataclass annotation whose class defines __class__ is not modelled yet"
-      | Option.none => pure ()
+  -- Stop on unsupported annotations before an earlier field can run a default descriptor.
+  for (_, t) in anns do checkFieldAnnotation t
   let mut got : Array V := #[]
   for (n, t) in anns do
+    -- An earlier field can run code that changes this annotation's lookup.
+    checkFieldAnnotation t
+    -- CPython handles KW_ONLY without reading this field's default.
+    if let some ann ← str? t then
+      if !ann.toList.all (·.toNat < 128) then
+        PyPure.gap "a non-ASCII str annotation of a dataclass field is not modelled yet"
+      if let some (aliasName, "KW_ONLY") := qualifiedAnnotationName? ann then
+        if ← globalIsModule mod aliasName "dataclasses" then
+          PyPure.gap "a str annotation dataclasses.KW_ONLY of a dataclass field is not modelled yet"
     got := got.push (← getField cls mod n t kwOnlyV)
   -- Each field by its name after every `_get_field` ran: one `Field` may serve two annotations.
   let mut clsFields : Array (String × V) := #[]

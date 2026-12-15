@@ -1,0 +1,12 @@
+--- stdout 10
+D(x: int)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+--- teardown after 10

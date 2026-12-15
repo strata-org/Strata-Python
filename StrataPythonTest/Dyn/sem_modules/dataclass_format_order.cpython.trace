@@ -1,0 +1,25 @@
+--- stdout 280
+repr annotation a
+format annotation a
+repr default a
+format default a
+repr annotation b
+format annotation b
+repr default b
+format default b
+D(a: annotation a = default a, b: annotation b = default b)
+repr value a
+format value a
+repr value b
+format value b
+D(a=value a, b=value b)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>

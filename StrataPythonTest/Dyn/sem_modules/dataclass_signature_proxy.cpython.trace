@@ -1,0 +1,13 @@
+--- stdout 10
+D(x: int)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+Proxy = <class 'Proxy'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+dataclass = <function object>
+--- teardown after 10

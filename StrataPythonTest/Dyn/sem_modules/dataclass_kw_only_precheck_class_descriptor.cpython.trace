@@ -1,0 +1,12 @@
+--- stdout 13
+D(*, x: int)
+
+--- outcome
+ok
+--- globals
+D = <class 'D'>
+Default = <class 'Default'>
+Name = <class 'Name'>
+__doc__ = None
+__name__ = '__main__'
+dc = <module object>
