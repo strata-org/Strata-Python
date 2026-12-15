@@ -820,6 +820,8 @@ s657_list_slot_history_known | reject | class-body, mro-bypass, rigid-shapes, un
 s658_int_method_alias_known | reject | computed-base, unmodelled-dunder, unmodelled-member
 s659_bound_method_self_gap | reject | unmodelled-dunder
 s65_meta_class_getitem | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
+s660_rebound_dunder_known | reject | computed-base, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s661_bytes_buffer_known | reject | mro-bypass, raw-memory, unmodelled-builtin, value-constant
 s662_reflected_meta_getattr_gap | reject | computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-dunder
 s663_reflected_callable_gap | reject | class-body, dynamic-code, rigid-shapes, unmodelled-dunder, user-equality
 s664_reflected_cm_of_cm_gap | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder

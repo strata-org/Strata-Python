@@ -4360,6 +4360,18 @@ names this section, until it is fixed.
   `r`'s class is a subclass of `L` whose `__rmul__` returns `NotImplemented`, CPython then calls the
   sequence's `__mul__` with `r`, but the model falls back to the sequence's repetition, so the two
   raise different `TypeError`s (`s657_list_slot_history_known`).
+- CPython's `binary_op1` reads the number slots of both operands' classes before it calls a
+  dunder, but the model looks up the second dunder only after the first one has run. This matters
+  when the first dunder gives the other operand's class a Python dunder for the operator, and that
+  class's number slot was empty or built-in. For example, when the class `B` defines no dunder for
+  `+`, and `A.__add__` sets `B.__radd__` and returns `NotImplemented`, `A() + B()` calls the new
+  `B.__radd__` in the model, where CPython raises `TypeError`. And when `J`, a subclass of the int
+  subclass `I`, has a `__radd__` that sets `I.__add__` and returns `NotImplemented`, `I(1) + J(2)`
+  gives 3 in CPython, from int's `__add__`, but the model calls the new `I.__add__`
+  (`s660_rebound_dunder_known`).
+- `b"a" + r` and `r + b"a"`, where `r` is an instance of a subclass of `bytes` with `__buffer__`,
+  read `r` through its `__buffer__` in CPython, but the model reads `r`'s bytes directly
+  (`s661_bytes_buffer_known`).
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

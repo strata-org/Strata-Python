@@ -570,6 +570,8 @@ s656_reflected_seq_base_gap | yes |
 s657_list_slot_history_known | yes |
 s658_int_method_alias_known | yes |
 s659_bound_method_self_gap | yes |
+s660_rebound_dunder_known | yes |
+s661_bytes_buffer_known | yes |
 s662_reflected_meta_getattr_gap | yes |
 s663_reflected_callable_gap | yes |
 s664_reflected_cm_of_cm_gap | yes |

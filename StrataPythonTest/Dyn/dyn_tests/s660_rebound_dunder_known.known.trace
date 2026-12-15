@@ -1,0 +1,15 @@
+--- stdout 54
+A.__add__
+B.__radd__ (new)
+J.__radd__
+I.__add__ (new)
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+I = <class 'I'>
+J = <class 'J'>
+__doc__ = None
+__name__ = '__main__'

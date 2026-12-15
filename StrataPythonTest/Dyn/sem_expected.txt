@@ -820,6 +820,8 @@ s657_list_slot_history_known | known | §13.5: after __add__ or __radd__ (for +)
 s658_int_method_alias_known | known | §13.5: int's __floor__, __ceil__, __trunc__ and conjugate are one C function in CPython, so two of them bound to one object are equal; the model compares built-in methods by name
 s659_bound_method_self_gap | gap | == of two bound methods whose selves may be one object is not modelled yet
 s65_meta_class_getitem | agree
+s660_rebound_dunder_known | known | §13.5: CPython reads both classes' number slots before the first dunder of a binary operator runs; when that dunder gives the other operand's class a Python dunder for the operator, and that class's slot was empty or built-in, the model calls the new dunder, and CPython doesn't
+s661_bytes_buffer_known | known | §13.5: CPython reads either operand of bytes + through its __buffer__; the model reads the bytes of a bytes subclass instance directly
 s662_reflected_meta_getattr_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
 s663_reflected_callable_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
 s664_reflected_cm_of_cm_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet

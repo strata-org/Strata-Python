@@ -1,0 +1,10 @@
+--- stdout 12
+b'ab'
+b'ba'
+
+--- outcome
+ok
+--- globals
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'

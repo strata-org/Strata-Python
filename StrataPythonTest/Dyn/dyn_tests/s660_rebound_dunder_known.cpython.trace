@@ -1,0 +1,15 @@
+--- stdout 80
+A.__add__
+TypeError unsupported operand type(s) for +: 'A' and 'B'
+J.__radd__
+3
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+I = <class 'I'>
+J = <class 'J'>
+__doc__ = None
+__name__ = '__main__'
