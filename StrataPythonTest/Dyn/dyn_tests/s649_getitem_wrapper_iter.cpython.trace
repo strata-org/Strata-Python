@@ -1,0 +1,13 @@
+--- stdout 55
+M iter iterator
+A TypeError 'A' object is not iterable
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+c = <class 'A'>
+it = <iterator object>

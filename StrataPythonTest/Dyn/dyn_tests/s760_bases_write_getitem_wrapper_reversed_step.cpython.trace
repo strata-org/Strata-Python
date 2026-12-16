@@ -1,0 +1,14 @@
+--- stdout 32
+2
+TypeError C is not a sequence
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+E = <class 'E'>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'
+r = <reversed object>

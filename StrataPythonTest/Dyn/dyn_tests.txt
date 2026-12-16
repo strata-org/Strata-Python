@@ -1090,3 +1090,17 @@ s786_bases_cache_annotations_super | yes |
 s787_bases_cache_annotations_init_subclass | yes |
 s788_bases_cache_annotations_set_name | yes |
 s789_bases_cache_dataclass_doc | yes |
+s649_getitem_wrapper_iter | yes |
+s672_getitem_wrapper_reversed | yes |
+s673_getitem_native_wrapper_iter | yes |
+s674_getitem_native_wrapper_reversed | yes |
+s675_getitem_wrapper_tuple_sub | yes |
+s705_bases_write_getitem_wrapper_iter | yes |
+s706_bases_write_getitem_wrapper_after | yes |
+s707_bases_write_getitem_wrapper_history | yes |
+s708_bases_write_getitem_wrapper_reversed | yes |
+s709_bases_write_getitem_wrapper_step | yes |
+s760_bases_write_getitem_wrapper_reversed_step | yes |
+s761_getitem_union_iter | yes |
+s762_getitem_generic_alias_reversed | yes |
+s763_getitem_wrapper_other_name_iter | yes |

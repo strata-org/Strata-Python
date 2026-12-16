@@ -1,0 +1,9 @@
+--- stdout 56
+TypeError 'types.GenericAlias' object is not reversible
+
+--- outcome
+ok
+--- globals
+G = <GenericAlias object>
+__doc__ = None
+__name__ = '__main__'

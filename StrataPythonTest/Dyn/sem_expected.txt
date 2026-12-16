@@ -922,6 +922,7 @@ s637_bases_cache_undo_read | gap | an attribute write that CPython's method cach
 s638_bases_cache_mro_reads | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s639_bases_cache_inside_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
+s649_getitem_wrapper_iter | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
 s64_contains_none | agree
 s650_reflected_dunder_lookup | agree
 s651_bound_method_eq | agree
@@ -944,6 +945,10 @@ s666_reflected_callable_mul_gap | gap | a number slot of the class L that CPytho
 s667_reflected_seq_wrapper_gap | gap | a number slot of the class U that CPython sets from the class's history is not modelled yet
 s668_reflected_right_history_gap | gap | a number slot of the class R that CPython sets from the class's history is not modelled yet
 s66_type_two_args | agree
+s672_getitem_wrapper_reversed | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
+s673_getitem_native_wrapper_iter | gap | whether a class whose __getitem__ is GenericAlias's slot wrapper has sq_item is not modelled yet
+s674_getitem_native_wrapper_reversed | gap | whether a class whose __getitem__ is UnionType's slot wrapper has sq_item is not modelled yet
+s675_getitem_wrapper_tuple_sub | gap | whether a class whose __getitem__ is str's slot wrapper has sq_item is not modelled yet
 s67_property_setter | agree
 s68_mro_override | gap | an mro() result with other classes than C3's is not modelled yet
 s690_bases_cache_write_above | gap | an attribute write that CPython's method cache may not see is not modelled yet
@@ -961,6 +966,11 @@ s701_bases_cache_c3_getattribute | gap | an MRO error whose message a metaclass'
 s702_set_name_own_bases | agree
 s703_bases_meta_object_setattr | gap | a __bases__ write on a class whose metaclass may use object's own write is not modelled yet
 s704_bases_meta_object_delattr | gap | a __bases__ write on a class whose metaclass may use object's own write is not modelled yet
+s705_bases_write_getitem_wrapper_iter | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
+s706_bases_write_getitem_wrapper_after | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
+s707_bases_write_getitem_wrapper_history | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
+s708_bases_write_getitem_wrapper_reversed | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
+s709_bases_write_getitem_wrapper_step | gap | a slot wrapper bound to an object of another type is not modelled yet
 s70_set_nonslot | agree
 s710_c3_error_meta_hash | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s711_c3_error_meta_name | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
@@ -983,6 +993,10 @@ s744_c3_error_inherited_hash | gap | an MRO error whose message a metaclass's ow
 s745_c3_error_conflict_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s74_getattr_side | agree
 s75_init_subclass_explicit | agree
+s760_bases_write_getitem_wrapper_reversed_step | gap | a slot wrapper bound to an object of another type is not modelled yet
+s761_getitem_union_iter | gap | whether a class whose __getitem__ is UnionType's slot wrapper has sq_item is not modelled yet
+s762_getitem_generic_alias_reversed | gap | whether a class whose __getitem__ is GenericAlias's slot wrapper has sq_item is not modelled yet
+s763_getitem_wrapper_other_name_iter | gap | a slot wrapper bound to an object of another type is not modelled yet
 s764_bases_write_ns_key_new_base | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
 s765_bases_write_ns_key_own | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
 s766_bases_write_ns_key_old_mro | agree

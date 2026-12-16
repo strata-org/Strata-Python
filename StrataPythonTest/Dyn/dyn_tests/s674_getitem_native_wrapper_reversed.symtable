@@ -1,0 +1,17 @@
+module top
+  A: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  U: local (assigned)
+  e: local (assigned, referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  reversed: global implicit (referenced)
+  str: global implicit (referenced)
+  type: global implicit (referenced)
+  class A
+    U: global implicit (referenced)
+    __getitem__: local (assigned)
+    __len__: local (assigned)
+    function __len__
+      self: local (parameter)
+qualnames: A, A.__len__

@@ -4222,6 +4222,10 @@ is recorded as caught.
   it`), the length hint of a dict iterator, a length hint beyond `2**28` (where CPython may raise
   `MemoryError`), a dict whose keys change at the same size during its iteration, an iterator whose
   class loses `__next__`, or an object whose class loses `__getitem__`, while a loop runs it.
+  `iter` and `reversed` stop with a gap too on an object whose `__getitem__` is the slot wrapper of
+  a built-in type outside its class's MRO, such as `__getitem__ = tuple.__getitem__` in a class
+  body, where CPython fills `sq_item` from the class's history, and on a `types.UnionType` or
+  `types.GenericAlias` object, whose `__getitem__` is a model class's slot wrapper.
 - Comprehensions: list, set and dict comprehensions with their `for` and `if` clauses, as CPython
   3.12 runs them inlined (§6.8): `iter` of the first iterable, then a new list, set or dict, then
   each element added as `LIST_APPEND`, `SET_ADD` and `MAP_ADD` add it (a dict's key is hashed

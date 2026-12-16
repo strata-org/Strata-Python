@@ -1,0 +1,9 @@
+--- stdout 51
+TypeError 'types.UnionType' object is not iterable
+
+--- outcome
+ok
+--- globals
+U = <UnionType object>
+__doc__ = None
+__name__ = '__main__'

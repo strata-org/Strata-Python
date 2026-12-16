@@ -1,0 +1,196 @@
+module s672_getitem_wrapper_reversed {
+  func @|s672_getitem_wrapper_reversed.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %str.0 : py.Value = py.strLit("s672_getitem_wrapper_reversed")
+      %__name__.cell.0 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "__name__")
+      %set.0 : base.Unit = base.refSet[py.Value](%__name__.cell.0, %str.0)
+      %none.0 : py.Value = py.noneLit
+      %__doc__.cell.0 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "__doc__")
+      %set.1 : base.Unit = base.refSet[py.Value](%__doc__.cell.0, %none.0)
+      %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@|s672_getitem_wrapper_reversed.T.<body>|, "<body>", "s672_getitem_wrapper_reversed")
+      %str.1 : py.Value = py.strLit("T")
+      %tuple.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "tuple") ^propagate.0()
+      %tuple.1 : py.Value = py.mkTuple(%clo.0, %str.1, %tuple.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %T.0 : py.Value = py.call(%__build_class__.0, %tuple.1, %kwargs.0) ^propagate.0()
+      %T.cell.0 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "T")
+      %set.2 : base.Unit = base.refSet[py.Value](%T.cell.0, %T.0)
+      %print.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "print") ^propagate.0()
+      %list.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "list") ^propagate.0()
+      %reversed.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "reversed") ^propagate.0()
+      %T.1 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "T") ^propagate.0()
+      %int.0 : py.Value = py.intLit(1)
+      %int.1 : py.Value = py.intLit(2)
+      %tuple.2 : py.Value = py.mkTuple(%int.0, %int.1)
+      %tuple.3 : py.Value = py.mkTuple(%tuple.2)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%T.1, %tuple.3, %kwargs.1) ^propagate.0()
+      %tuple.4 : py.Value = py.mkTuple(%call.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%reversed.0, %tuple.4, %kwargs.2) ^propagate.0()
+      %tuple.5 : py.Value = py.mkTuple(%call.1)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%list.0, %tuple.5, %kwargs.3) ^propagate.0()
+      %tuple.6 : py.Value = py.mkTuple(%call.2)
+      %kwargs.4 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.0, %tuple.6, %kwargs.4) ^propagate.0()
+      %__build_class__.1 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@|s672_getitem_wrapper_reversed.A.<body>|, "<body>", "s672_getitem_wrapper_reversed")
+      %str.2 : py.Value = py.strLit("A")
+      %tuple.7 : py.Value = py.mkTuple(%clo.1, %str.2)
+      %kwargs.5 : py.Value = py.mkKwargs
+      %A.0 : py.Value = py.call(%__build_class__.1, %tuple.7, %kwargs.5) ^propagate.0()
+      %A.cell.0 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "A")
+      %set.3 : base.Unit = base.refSet[py.Value](%A.cell.0, %A.0)
+      %print.1 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "print") ^catch.0()
+      %type.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "type") ^catch.0()
+      %reversed.1 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "reversed") ^catch.0()
+      %A.1 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "A") ^catch.0()
+      %tuple.8 : py.Value = py.mkTuple
+      %kwargs.6 : py.Value = py.mkKwargs
+      %call.4 : py.Value = py.call(%A.1, %tuple.8, %kwargs.6) ^catch.0()
+      %tuple.9 : py.Value = py.mkTuple(%call.4)
+      %kwargs.7 : py.Value = py.mkKwargs
+      %call.5 : py.Value = py.call(%reversed.1, %tuple.9, %kwargs.7) ^catch.0()
+      %tuple.10 : py.Value = py.mkTuple(%call.5)
+      %kwargs.8 : py.Value = py.mkKwargs
+      %call.6 : py.Value = py.call(%type.0, %tuple.10, %kwargs.8) ^catch.0()
+      %__name__.0 : py.Value = py.attr(%call.6, "__name__") ^catch.0()
+      %tuple.11 : py.Value = py.mkTuple(%__name__.0)
+      %kwargs.9 : py.Value = py.mkKwargs
+      %call.7 : py.Value = py.call(%print.1, %tuple.11, %kwargs.9) ^catch.0()
+      jump ^join.0()
+    catch.0(%exc.0 : py.Value):
+      %prev.0 : py.Value = py.pushExcInfo(%exc.0)
+      %TypeError.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "TypeError") ^unwind.0()
+      %match.0 : base.Bool = py.excMatch(%exc.0, %TypeError.0) ^unwind.0()
+      branch(%match.0) ^except.0() ^next.0()
+    except.0():
+      %e.cell.0 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "e")
+      %set.4 : base.Unit = base.refSet[py.Value](%e.cell.0, %exc.0)
+      %print.2 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "print") ^clear.0()
+      %str.3 : py.Value = py.strLit("TypeError")
+      %e.0 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "e") ^clear.0()
+      %tuple.12 : py.Value = py.mkTuple(%str.3, %e.0)
+      %kwargs.10 : py.Value = py.mkKwargs
+      %call.8 : py.Value = py.call(%print.2, %tuple.12, %kwargs.10) ^clear.0()
+      %pop.0 : base.Unit = py.popExcept(%prev.0)
+      %e.1 : py.Value = py.undef("e")
+      %e.cell.1 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "e")
+      %set.5 : base.Unit = base.refSet[py.Value](%e.cell.1, %e.1)
+      jump ^join.0()
+    clear.0(%exc.1 : py.Value):
+      %e.2 : py.Value = py.undef("e")
+      %e.cell.2 : base.Ref(py.Value) = py.globalCell("s672_getitem_wrapper_reversed", "e")
+      %set.6 : base.Unit = base.refSet[py.Value](%e.cell.2, %e.2)
+      jump ^unwind.0(%exc.1)
+    next.0():
+      jump ^unwind.0(%exc.0)
+    unwind.0(%exc.2 : py.Value):
+      %pop.1 : base.Unit = py.popExcept(%prev.0)
+      jump ^propagate.0(%exc.2)
+    join.0():
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+  func @|s672_getitem_wrapper_reversed.T.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.bases = ["tuple"]]
+    #[py.fields = []]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("T")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @|s672_getitem_wrapper_reversed.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    #[py.fields = []]
+    #[py.bindings = [{name = "__getitem__", value = "tuple.__getitem__"}, {name = "__len__", binding = "def"}]]
+
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(0)
+      %ns.0 : py.Value = py.getItem(%args.0, %int.0) ^propagate.0()
+      %str.0 : py.Value = py.strLit("__name__")
+      %__name__.0 : py.Value = py.undef("__name__")
+      %__name__.1 : py.Value = py.getOptionalItem(%ns.0, %str.0, %__name__.0) ^propagate.0()
+      %found.0 : base.Bool = py.isDefined(%__name__.1)
+      branch(%found.0) ^join.0(%__name__.1) ^absent.0()
+    absent.0():
+      %__name__.2 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "__name__") ^propagate.0()
+      jump ^join.0(%__name__.2)
+    join.0(%__name__.3 : py.Value):
+      %str.1 : py.Value = py.strLit("__module__")
+      %store.0 : base.Unit = py.setItem(%ns.0, %str.1, %__name__.3) ^propagate.0()
+      %str.2 : py.Value = py.strLit("A")
+      %str.3 : py.Value = py.strLit("__qualname__")
+      %store.1 : base.Unit = py.setItem(%ns.0, %str.3, %str.2) ^propagate.0()
+      %str.4 : py.Value = py.strLit("tuple")
+      %tuple.0 : py.Value = py.undef("tuple")
+      %tuple.1 : py.Value = py.getOptionalItem(%ns.0, %str.4, %tuple.0) ^propagate.0()
+      %found.1 : base.Bool = py.isDefined(%tuple.1)
+      branch(%found.1) ^join.1(%tuple.1) ^absent.1()
+    absent.1():
+      %tuple.2 : py.Value = py.loadGlobal("s672_getitem_wrapper_reversed", "tuple") ^propagate.0()
+      jump ^join.1(%tuple.2)
+    join.1(%tuple.3 : py.Value):
+      %__getitem__.0 : py.Value = py.attr(%tuple.3, "__getitem__") ^propagate.0()
+      %str.5 : py.Value = py.strLit("__getitem__")
+      %store.2 : base.Unit = py.setItem(%ns.0, %str.5, %__getitem__.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s672_getitem_wrapper_reversed.A.__len__, "__len__", "s672_getitem_wrapper_reversed")
+      %str.6 : py.Value = py.strLit("__len__")
+      %store.3 : base.Unit = py.setItem(%ns.0, %str.6, %clo.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @s672_getitem_wrapper_reversed.A.__len__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %self.0 : py.Value = py.undef("self")
+      %self.cell.0 : base.Ref(py.Value) = base.refNew[py.Value](%self.0)
+      %self.1 : py.Value = py.undef("self")
+      %defaults.0 : py.Value = py.mkTuple(%self.1)
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "A.__len__", 0, 1, false, false, "self") ^propagate.0()
+      %self.2 : py.Value = py.tupleGet(%bound.0, 0)
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(2)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%int.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

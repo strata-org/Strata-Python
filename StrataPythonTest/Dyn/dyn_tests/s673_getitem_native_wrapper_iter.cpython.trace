@@ -1,0 +1,10 @@
+--- stdout 37
+TypeError 'A' object is not iterable
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+GA = <class 'GenericAlias'>
+__doc__ = None
+__name__ = '__main__'

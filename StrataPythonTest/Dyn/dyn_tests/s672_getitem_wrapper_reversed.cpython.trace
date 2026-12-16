@@ -1,0 +1,11 @@
+--- stdout 46
+[2, 1]
+TypeError 'A' object is not reversible
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'

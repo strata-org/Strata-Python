@@ -92,11 +92,30 @@ when a built-in iterator ends. -/
 def raiseStop [PyReads m V] {α : Type} : m α :=
   PyReads.raiseNew (PyPure.imm (m := m) (.builtin .StopIteration)) #[] #[]
 
+/-- A gap when `g`, the `__getitem__` found on the class `t`, is a slot wrapper of that name
+(`slotWrapper?`) for which the model can't tell whether CPython gives `t` an `sq_item`: a model
+class's wrapper, since the model doesn't record a model class's sequence slots (CPython's
+`types.UnionType` and `types.GenericAlias` have no `sq_item`), or a built-in type's wrapper whose
+type isn't on `t`'s MRO. For the latter, CPython gives `t` an `sq_item` only if `t`
+already had one when CPython last updated `t`'s slots (`resolve_slotdups`): from its bases when `t`
+was made, or from before a later write to `__getitem__` on a class of `t`'s MRO or to
+`t.__bases__`. So `class A: __getitem__ = tuple.__getitem__` gets no `sq_item`, but a class `B`
+that had a `__getitem__` function keeps one after `B.__getitem__ = tuple.__getitem__`. The gap is
+wider than needed for a class that inherits both slots, e.g.
+`class S(tuple): __getitem__ = str.__getitem__`, which has an `sq_item`. -/
+def getItemWrapperGap [PyReads m V] (t g : V) : m Unit := do
+  if let some (o, "__getitem__", _) ← slotWrapper? g then
+    let builtin := (← PyPure.immView g) matches some (.descr _ _ .slotWrapper)
+    let some mro ← mroOf t | PyPure.gap "a class without an MRO"
+    if !builtin || !(← inMro o mro) then
+      PyPure.gap s!"whether a class whose __getitem__ is {← classNameRaw o}'s slot wrapper has sq_item is not modelled yet"
+
 /-- **`PyObject_GetIter(v)`**: the type's `__iter__`, bound as `lookup_maybe_method` binds it
 (`bindMaybe`), called, and its result checked; `__iter__ = None`, or an `__iter__` that binds to
 `None` or raises while it binds, raises `TypeError` (the last stops with a gap on a class with
 `__getitem__`); with no `__iter__`, an object with `__getitem__` (other than a dict) gives an
-`iterator` over it. -/
+`iterator` over it, and a `__getitem__` that is a slot wrapper, where the model can't tell whether
+the class has `sq_item`, stops with a gap (`getItemWrapperGap`). -/
 def getIter [PyCalls m V] (v : V) : m V := do
   let t ← PyReads.classOf v
   let notIterable : m V := do raiseBuiltin "TypeError" s!"'{← typeName v}' object is not iterable"
@@ -120,9 +139,10 @@ def getIter [PyCalls m V] (v : V) : m V := do
       raiseBuiltin "TypeError" s!"iter() returned non-iterator of type '{← typeName r}'"
     pure r
   | none =>
-    if (← lookupType t "__getitem__").isSome && !(← isDictLike v) then
-      newIter .iterator (.getItem v 0)
-    else notIterable
+    let some g ← lookupType t "__getitem__" | notIterable
+    if ← isDictLike v then return ← notIterable
+    getItemWrapperGap t g
+    newIter .iterator (.getItem v 0)
 
 /-- The first entry of the dict `d` at or after position `i`, with its position; `none` past the
 last. -/

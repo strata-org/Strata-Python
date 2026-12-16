@@ -1,0 +1,13 @@
+--- stdout 94
+iter iterator
+TypeError descriptor '__getitem__' requires a 'tuple' object but received a 'C'
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'
+it = <iterator object>

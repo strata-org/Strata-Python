@@ -481,6 +481,19 @@ def inMro [PyPure m V] (c : V) (mro : Array V) : m Bool := do
     if (← PyPure.identical x c) == .yes then return true
   return false
 
+/-- The class that defines `v`, the name of `v` and its qualified name, when `v` is a slot wrapper:
+a built-in type's (`tuple.__getitem__`) or a model class's (`types.GenericAlias.__getitem__`);
+`none` for any other value. A model class's wrapper without an owner class stops with a gap. -/
+def slotWrapper? [PyReads m V] (v : V) : m (Option (V × String × String)) := do
+  if let some (.descr t n .slotWrapper) ← PyPure.immView v then
+    return some (PyPure.imm (m := m) (.builtin t), n, s!"{t.info.name}.{n}")
+  if let some (.native nf) ← PyReads.objView v then
+    if nf.kind == .wrapperDescriptor then
+      let some o := nf.owner |
+        PyPure.gap s!"the descriptor {nf.qualname} without an owner class is not modelled yet"
+      return some (o, nf.name, nf.qualname)
+  return none
+
 /-- Whether the exception `x` is an `AttributeError`, of the built-in class or a subclass. -/
 def isAttributeError [PyReads m V] (x : V) : m Bool := do
   let some mro ← mroOf (← PyReads.classOf x) | return false

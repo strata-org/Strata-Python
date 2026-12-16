@@ -1,0 +1,10 @@
+--- stdout 39
+TypeError 'A' object is not reversible
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+U = <class 'UnionType'>
+__doc__ = None
+__name__ = '__main__'

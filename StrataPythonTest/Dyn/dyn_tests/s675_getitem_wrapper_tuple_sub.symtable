@@ -1,0 +1,12 @@
+module top
+  S: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  reversed: global implicit (referenced)
+  tuple: global implicit (referenced)
+  type: global implicit (referenced)
+  class S
+    __getitem__: local (assigned)
+    str: global implicit (referenced)
+qualnames: S

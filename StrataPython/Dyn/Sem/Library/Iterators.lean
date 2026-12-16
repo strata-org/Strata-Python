@@ -165,15 +165,19 @@ def enumerateNext [PyWrites m V] (self args kwargs : V) : m V := do
 /-- Whether `v` is an instance of `dict` or of a subclass of it (`PyDict_Check`). -/
 def isDictInstance [PyReads m V] (v : V) : m Bool := isInstanceOfBuiltin v .dict
 
-/-- **`PySequence_Check(v)`**: not a dict, and its type has `sq_item`. A user class with any
-`__getitem__` has it, as `type_new` fills the slot from the name; of the built-in types, a list, a
-tuple, a `str`, a `bytes` and a range have it, and another built-in `__getitem__` (a mapping's)
-stops with a gap. -/
+/-- **`PySequence_Check(v)`**: not a dict, and its type has `sq_item`. A `__getitem__` that is a
+slot wrapper, where the model can't tell whether the class has `sq_item`, stops with a gap
+(`getItemWrapperGap`). Otherwise
+a user class with any `__getitem__` has it, as `type_new` fills the slot from the name; of the
+built-in types, a list, a tuple, a `str`, a `bytes` and a range have it, and another built-in
+`__getitem__` (a mapping's) stops with a gap. -/
 def sequenceCheck [PyCalls m V] (v : V) : m Bool := do
   if ← isDictInstance v then return false
-  match ← lookupType (← PyReads.classOf v) "__getitem__" with
+  let t ← PyReads.classOf v
+  match ← lookupType t "__getitem__" with
   | none => return false
   | some f =>
+    getItemWrapperGap t f
     if ← isUserObject v then return true
     match ← PyPure.immView f with
     | some (.descr t "__getitem__" _) =>

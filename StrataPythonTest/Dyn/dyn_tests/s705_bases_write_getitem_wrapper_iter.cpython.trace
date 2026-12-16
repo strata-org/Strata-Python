@@ -1,0 +1,12 @@
+--- stdout 58
+['C', 'B', 'object']
+TypeError 'C' object is not iterable
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'

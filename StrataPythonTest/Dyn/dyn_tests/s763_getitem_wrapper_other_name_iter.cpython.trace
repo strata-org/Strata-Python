@@ -1,0 +1,11 @@
+--- stdout 90
+iter iterator
+TypeError descriptor '__len__' requires a 'tuple' object but received a 'A'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'
+it = <iterator object>
