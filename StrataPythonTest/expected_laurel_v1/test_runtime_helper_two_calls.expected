@@ -1,8 +1,11 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✔️ always true if reached - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_1
 test_runtime_helper_two_calls.py(8, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_name_is_foo
 test_runtime_helper_two_calls.py(8, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_str
 test_runtime_helper_two_calls.py(8, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_bar
 test_runtime_helper_two_calls.py(11, 4): ✖️ always false if reached - (Origin_test_helper_procedure_Requires)req_name_is_foo
 test_runtime_helper_two_calls.py(11, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_str
 test_runtime_helper_two_calls.py(11, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_bar
-DETAIL: 5 passed, 1 failed, 0 inconclusive
+DETAIL: 8 passed, 1 failed, 0 inconclusive
 RESULT: Failures found

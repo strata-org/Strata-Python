@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_fstrings.py(3, 4): ✅ pass - assert(…)
 test_fstrings.py(4, 4): ✅ pass - assert(…)
 test_fstrings.py(5, 4): ✅ pass - assert(…)
@@ -9,5 +12,5 @@ test_fstrings.py(12, 4): ✅ pass - assert(…)
 test_fstrings.py(13, 4): ✅ pass - empty f-string failed
 test_fstrings.py(14, 4): ✅ pass - assert(…)
 test_fstrings.py(15, 4): ✅ pass - f-string no interpolation failed
-DETAIL: 10 passed, 0 failed, 1 inconclusive
+DETAIL: 13 passed, 0 failed, 1 inconclusive
 RESULT: Inconclusive

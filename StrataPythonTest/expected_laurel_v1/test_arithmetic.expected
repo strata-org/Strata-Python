@@ -1,3 +1,7 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_arithmetic.py(3, 4): ✅ pass - assert(…)
 test_arithmetic.py(4, 4): ✅ pass - assert(…)
 test_arithmetic.py(6, 16): ✅ pass - Check PMul exception
@@ -26,5 +30,5 @@ test_arithmetic.py(31, 20): ✅ pass - precondition
 test_arithmetic.py(31, 20): ✅ pass - Check PMod exception
 test_arithmetic.py(31, 4): ✅ pass - assert(…)
 test_arithmetic.py(32, 4): ✅ pass - negative mod should follow Python floored semantics
-DETAIL: 28 passed, 0 failed, 0 inconclusive
+DETAIL: 32 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

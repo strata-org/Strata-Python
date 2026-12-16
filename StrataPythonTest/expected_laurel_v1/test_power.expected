@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_power.py(3, 13): ✅ pass - Check PPow exception
 test_power.py(3, 4): ✅ pass - assert(…)
 test_power.py(4, 4): ✅ pass - 8 ** 2 should be 64
@@ -14,5 +17,5 @@ test_power.py(17, 15): ✅ pass - Check PPow exception
 test_power.py(17, 4): ✅ pass - assert(…)
 test_power.py(18, 11): ✅ pass - Check PGt exception
 test_power.py(18, 4): ❓ unknown - 2 ** -1 should be positive
-DETAIL: 15 passed, 0 failed, 1 inconclusive
+DETAIL: 18 passed, 0 failed, 1 inconclusive
 RESULT: Inconclusive

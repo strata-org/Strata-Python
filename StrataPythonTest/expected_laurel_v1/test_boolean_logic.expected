@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_boolean_logic.py(3, 4): ✅ pass - assert(…)
 test_boolean_logic.py(4, 4): ✅ pass - assert(…)
 test_boolean_logic.py(5, 11): ✅ pass - Check PAnd exception
@@ -21,5 +24,5 @@ test_boolean_logic.py(27, 7): ✅ pass - Check POr exception
 test_boolean_logic.py(31, 4): ✅ pass - combined or condition failed
 test_boolean_logic.py(33, 7): ✅ pass - Check PNot exception
 test_boolean_logic.py(37, 4): ✅ pass - not condition failed
-DETAIL: 23 passed, 0 failed, 0 inconclusive
+DETAIL: 26 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

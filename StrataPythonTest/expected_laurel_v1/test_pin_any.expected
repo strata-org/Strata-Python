@@ -1,5 +1,11 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✔️ always true if reached - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✔️ always true if reached - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✔️ always true if reached - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12408-12421): ✔️ always true if reached - List_contains_terminates_0
 test_pin_any.py(4, 15): ❓ unknown - precondition
 test_pin_any.py(4, 8): ❓ unknown - key could be in results
 test_pin_any.py(2, 36): ✔️ always true if reached - (test_in_on_any ensures) Return type constraint
-DETAIL: 1 passed, 0 failed, 2 inconclusive
+DETAIL: 7 passed, 0 failed, 2 inconclusive
 RESULT: Inconclusive

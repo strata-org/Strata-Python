@@ -1,4 +1,8 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_any_arithmetic.py(6, 13): ✅ pass - Check PAdd exception
 test_any_arithmetic.py(7, 4): ✅ pass - arithmetic on Any
-DETAIL: 2 passed, 0 failed, 0 inconclusive
+DETAIL: 6 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

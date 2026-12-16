@@ -1,5 +1,8 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_multiple_except.py(8, 4): ❓ unknown - except as should have caught exception
 test_multiple_except.py(21, 4): ❓ unknown - bare raise should have re-raised
 test_multiple_except.py(31, 4): ✅ pass - x should be set from try body
-DETAIL: 1 passed, 0 failed, 2 inconclusive
+DETAIL: 4 passed, 0 failed, 2 inconclusive
 RESULT: Inconclusive

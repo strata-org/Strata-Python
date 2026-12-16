@@ -1,3 +1,12 @@
+PythonRuntimeLaurelPart.lean(12190-12198): ✅ pass - List_len_terminates_0
+PythonRuntimeLaurelPart.lean(13190-13199): ✅ pass - List_take$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(13613-13622): ✅ pass - List_drop$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✅ pass - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✅ pass - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12763-12779): ✅ pass - List_get_non_neg$asFunction_terminates_0
 test_global_function_binding_forms.py(10, 4): ✅ pass - precondition
 test_global_function_binding_forms.py(12, 22): ✅ pass - precondition
 test_global_function_binding_forms.py(1, 0): ✅ pass - assert(…)
@@ -16,5 +25,5 @@ test_global_function_binding_forms.py(20, 7): ❓ unknown - global 'chain_right'
 test_global_function_binding_forms.py(20, 0): ❓ unknown - global chained assignment updates second target
 test_global_function_binding_forms.py(21, 7): ❓ unknown - global 'loop_index' is bound
 test_global_function_binding_forms.py(21, 0): ❓ unknown - global for target is bound by iteration
-DETAIL: 8 passed, 0 failed, 10 inconclusive
+DETAIL: 17 passed, 0 failed, 10 inconclusive
 RESULT: Inconclusive

@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✔️ always true if reached - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_1
 test_class_methods.py(9, 27): ❓ unknown - (Account@get_owner ensures) Return type constraint
 test_class_methods.py(12, 29): ❓ unknown - (Account@get_balance ensures) Return type constraint
 test_class_methods.py(15, 42): ✔️ always true if reached - (Account@set_balance ensures) Return type constraint
@@ -13,5 +16,5 @@ test_class_methods.py(29, 4): ❓ unknown - set_balance should update balance
 test_class_methods.py(31, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_name_is_foo
 test_class_methods.py(31, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_str
 test_class_methods.py(31, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_bar
-DETAIL: 10 passed, 0 failed, 5 inconclusive
+DETAIL: 13 passed, 0 failed, 5 inconclusive
 RESULT: Inconclusive

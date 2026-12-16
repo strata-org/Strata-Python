@@ -1,3 +1,7 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_variable_reassign.py(3, 4): ✅ pass - assert(…)
 test_variable_reassign.py(4, 4): ✅ pass - initial value
 test_variable_reassign.py(6, 4): ✅ pass - after reassignment
@@ -13,5 +17,5 @@ test_variable_reassign.py(19, 4): ✅ pass - assert(…)
 test_variable_reassign.py(20, 4): ✅ pass - assert(…)
 test_variable_reassign.py(25, 4): ✅ pass - should be 100
 test_variable_reassign.py(32, 4): ✅ pass - should be 200
-DETAIL: 12 passed, 0 failed, 3 inconclusive
+DETAIL: 16 passed, 0 failed, 3 inconclusive
 RESULT: Inconclusive

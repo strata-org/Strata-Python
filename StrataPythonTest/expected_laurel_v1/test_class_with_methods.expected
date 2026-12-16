@@ -1,3 +1,7 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✔️ always true if reached - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✔️ always true if reached - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✔️ always true if reached - List_extend_terminates_0
 test_class_with_methods.py(9, 34): ✔️ always true if reached - (DataStore@add ensures) Return type constraint
 test_class_with_methods.py(12, 27): ❓ unknown - (DataStore@get_count ensures) Return type constraint
 test_class_with_methods.py(15, 26): ❓ unknown - (DataStore@get_name ensures) Return type constraint
@@ -11,5 +15,5 @@ test_class_with_methods.py(27, 4): ❓ unknown - get_name should return mystore
 test_class_with_methods.py(29, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_name_is_foo
 test_class_with_methods.py(29, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_str
 test_class_with_methods.py(29, 4): ✔️ always true if reached - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_bar
-DETAIL: 9 passed, 0 failed, 4 inconclusive
+DETAIL: 13 passed, 0 failed, 4 inconclusive
 RESULT: Inconclusive

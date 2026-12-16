@@ -1,4 +1,7 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_try_except.py(7, 4): ✅ pass - body should have executed
 test_try_except.py(17, 4): ❓ unknown - handler should have executed
-DETAIL: 1 passed, 0 failed, 1 inconclusive
+DETAIL: 4 passed, 0 failed, 1 inconclusive
 RESULT: Inconclusive

@@ -72,7 +72,7 @@ open StrataPython.V2TestUtil
 -- leaks in to prove it, and no spurious contract VC appears.
 #test "modelless_assert_inconclusive" => withPython fun pythonCmd => do
   IO.FS.withTempDir fun tmpDir => do
-    let results ← runAndVerify pythonCmd tmpDir "test_model_ok.py"
+    let results ← withoutTerminationChecks (← runAndVerify pythonCmd tmpDir "test_model_ok.py")
     -- Without --pyspec exactly the user assert remains, and it is INCONCLUSIVE: the
     -- modelless call is an unresolved hole, so nothing can prove the assert. A spurious
     -- contract VC would raise the count; a resolved outcome would signal the model leaked.
@@ -93,7 +93,7 @@ open StrataPython.V2TestUtil
 -- the root `check_helper`, so its body is verified on its own, and its assertion is reported.
 #test "opaque_callee_body_checked" => withPython fun pythonCmd => do
   IO.FS.withTempDir fun tmpDir => do
-    let results ← runAndVerify pythonCmd tmpDir "test_opaque_callee_body.py"
+    let results ← withoutTerminationChecks (← runAndVerify pythonCmd tmpDir "test_opaque_callee_body.py")
     -- The only assertion of the program is the one in `helper`'s body. It is inconclusive: the
     -- modelless call is an unresolved hole, so nothing proves or refutes it.
     match results with

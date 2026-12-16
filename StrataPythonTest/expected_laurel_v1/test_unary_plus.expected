@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_unary_plus.py(2, 4): ✅ pass - assert(…)
 test_unary_plus.py(3, 13): ✅ pass - Check PPos exception
 test_unary_plus.py(3, 4): ✅ pass - assert(…)
@@ -12,5 +15,5 @@ test_unary_plus.py(7, 4): ✅ pass - double unary plus
 test_unary_plus.py(9, 4): ✅ pass - assert(…)
 test_unary_plus.py(10, 11): ✅ pass - Check PPos exception
 test_unary_plus.py(10, 4): ✅ pass - unary plus on bool yields 1
-DETAIL: 14 passed, 0 failed, 0 inconclusive
+DETAIL: 17 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

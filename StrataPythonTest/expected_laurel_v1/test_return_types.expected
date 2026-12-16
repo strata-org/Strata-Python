@@ -1,3 +1,7 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_return_types.py(1, 20): ✅ pass - (get_number ensures) Return type constraint
 test_return_types.py(4, 22): ✅ pass - (get_greeting ensures) Return type constraint
 test_return_types.py(7, 18): ✅ pass - (get_flag ensures) Return type constraint
@@ -16,5 +20,5 @@ test_return_types.py(28, 17): ✅ pass - (add requires) Type constraint of a
 test_return_types.py(28, 17): ✅ pass - (add requires) Type constraint of b
 test_return_types.py(28, 4): ✅ pass - assert(…)
 test_return_types.py(29, 4): ❓ unknown - add returned wrong value
-DETAIL: 14 passed, 0 failed, 4 inconclusive
+DETAIL: 18 passed, 0 failed, 4 inconclusive
 RESULT: Inconclusive

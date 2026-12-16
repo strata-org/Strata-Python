@@ -1,3 +1,13 @@
+PythonRuntimeLaurelPart.lean(12190-12198): ✅ pass - List_len_terminates_0
+PythonRuntimeLaurelPart.lean(13190-13199): ✅ pass - List_take$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(13613-13622): ✅ pass - List_drop$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✅ pass - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✅ pass - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
+PythonRuntimeLaurelPart.lean(12763-12779): ✅ pass - List_get_non_neg$asFunction_terminates_0
 test_global_scope_semantics.py(8, 11): ❓ unknown - global 'counter' is bound
 test_global_scope_semantics.py(7, 22): ❓ unknown - (read_counter ensures) Return type constraint
 test_global_scope_semantics.py(13, 4): ❓ unknown - global 'counter' is bound
@@ -30,5 +40,5 @@ test_global_scope_semantics.py(50, 7): ✅ pass - global 'tuple_right' is bound
 test_global_scope_semantics.py(50, 0): ✅ pass - destructuring does not mutate second module field
 test_global_scope_semantics.py(51, 7): ✅ pass - global 'import_shadow' is bound
 test_global_scope_semantics.py(51, 0): ✅ pass - local import does not mutate module field
-DETAIL: 20 passed, 0 failed, 12 inconclusive
+DETAIL: 30 passed, 0 failed, 12 inconclusive
 RESULT: Inconclusive

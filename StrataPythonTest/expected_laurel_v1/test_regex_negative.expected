@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_regex_negative.py(9, 8): ✅ pass - precondition
 test_regex_negative.py(10, 4): ❓ unknown - EXPECTED_FAIL: fullmatch a on b
 test_regex_negative.py(12, 8): ✅ pass - precondition
@@ -47,5 +50,5 @@ test_regex_negative.py(110, 8): ✅ pass - precondition
 test_regex_negative.py(111, 4): ❓ unknown - unsupported: non-greedy .*? quantifier
 test_regex_negative.py(113, 8): ✅ pass - precondition
 test_regex_negative.py(114, 4): ❓ unknown - unsupported: positive lookahead (?=foo)
-DETAIL: 25 passed, 0 failed, 24 inconclusive
+DETAIL: 28 passed, 0 failed, 24 inconclusive
 RESULT: Inconclusive

@@ -1,3 +1,6 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
 test_truthiness_not_eq.py(6, 12): ✅ pass - Check PNot exception
 test_truthiness_not_eq.py(6, 4): ✅ pass - assert(…)
 test_truthiness_not_eq.py(7, 12): ✅ pass - Check PNot exception
@@ -18,5 +21,5 @@ test_truthiness_not_eq.py(22, 12): ✅ pass - Check PNot exception
 test_truthiness_not_eq.py(22, 4): ✅ pass - assert(…)
 test_truthiness_not_eq.py(23, 12): ✅ pass - Check PNot exception
 test_truthiness_not_eq.py(23, 4): ✅ pass - assert(…)
-DETAIL: 20 passed, 0 failed, 0 inconclusive
+DETAIL: 23 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

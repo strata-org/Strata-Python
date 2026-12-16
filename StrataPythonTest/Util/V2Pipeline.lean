@@ -143,6 +143,18 @@ public def vcBySummary (results : Array Core.VCResult) (needle : String) : IO Co
   | #[vc] => return vc
   | _ => throw <| IO.userError s!"Expected one '{needle}' VC, got {matchingVCs.size}"
 
+/-- Checks that every termination check of a recursive function in `results` passes, and returns
+    the other results. A run checks the termination of the runtime prelude's recursive functions
+    when its goals reach them. -/
+public def withoutTerminationChecks (results : Array Core.VCResult) : IO (Array Core.VCResult) := do
+  let (term, rest) := results.partition (·.obligation.metadata.terminationObligation?.isSome)
+  -- A termination check is an assertion, so `passes` asks that its validity be proven, which
+  -- the bug-finding mode these tests run in does not require of an assertion.
+  if let some r := term.find? (!·.passes) then
+    throw <| IO.userError
+      s!"Termination check {r.obligation.label} does not pass: {r.formatOutcome}"
+  return rest
+
 public def dumpProcChunk (pythonCmd : System.FilePath) (tmpDir : System.FilePath)
     (scriptName : String) (pyspecModules : Array String) (procName : String)
     (dispatchModules : Array String := #[]) : IO String := do

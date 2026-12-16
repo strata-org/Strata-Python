@@ -1,3 +1,13 @@
+PythonRuntimeLaurelPart.lean(12190-12198): ✅ pass - List_len_terminates_0
+PythonRuntimeLaurelPart.lean(13190-13199): ✅ pass - List_take$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(13613-13622): ✅ pass - List_drop$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✅ pass - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✅ pass - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12408-12421): ✅ pass - List_contains_terminates_0
+PythonRuntimeLaurelPart.lean(12763-12779): ✅ pass - List_get_non_neg$asFunction_terminates_0
 test_multi_function.py(4, 44): ✅ pass - (create_config ensures) Return type constraint
 test_multi_function.py(9, 7): ✅ pass - precondition
 test_multi_function.py(11, 7): ✅ pass - precondition
@@ -14,5 +24,5 @@ test_multi_function.py(24, 4): ❓ unknown - process_config should return value
 test_multi_function.py(26, 4): ✅ pass - (Origin_test_helper_procedure_Requires)req_name_is_foo
 test_multi_function.py(26, 4): ✅ pass - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_str
 test_multi_function.py(26, 4): ✅ pass - (Origin_test_helper_procedure_Requires)req_opt_name_none_or_bar
-DETAIL: 14 passed, 0 failed, 2 inconclusive
+DETAIL: 24 passed, 0 failed, 2 inconclusive
 RESULT: Inconclusive

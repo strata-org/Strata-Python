@@ -1,3 +1,16 @@
+PythonRuntimeLaurelPart.lean(12190-12198): ✅ pass - List_len_terminates_0
+PythonRuntimeLaurelPart.lean(13190-13199): ✅ pass - List_take$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(13613-13622): ✅ pass - List_drop$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✅ pass - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✅ pass - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12408-12421): ✅ pass - List_contains_terminates_0
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
+PythonRuntimeLaurelPart.lean(12763-12779): ✅ pass - List_get_non_neg$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(15250-15266): ✅ pass - List_set_non_neg$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(21887-21896): ✅ pass - Any_sets!_terminates_0
 test_list.py(3, 13): ✅ pass - global 'numbers' is bound
 test_list.py(3, 7): ✅ pass - precondition
 test_list.py(3, 0): ✅ pass - assert(…)
@@ -30,5 +43,5 @@ test_list.py(25, 20): ✅ pass - global 'sumlist' is bound
 test_list.py(25, 20): ✅ pass - precondition
 test_list.py(25, 7): ✅ pass - Check PAdd exception
 test_list.py(25, 0): ✅ pass - assert(…)
-DETAIL: 32 passed, 0 failed, 0 inconclusive
+DETAIL: 45 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

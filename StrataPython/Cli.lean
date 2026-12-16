@@ -388,11 +388,15 @@ def pyAnalyzeLaurelCommand
       if !outputSarif then
         let mut s := ""
         for vcResult in vcResults do
-          let fileMap := mfm.map (·.2)
+          -- A range in the analyzed file gets its line and column from that file's map; one in
+          -- another file, such as the runtime prelude, gets its offset (as `callSitesSuffix`).
           let location := match Imperative.getFileRange vcResult.obligation.metadata with
             | some fr =>
               if fr.range.isNone then ""
-              else s!"{fr.format fileMap (includeEnd? := false)}"
+              else
+                let fileMap := mfm.bind fun (p, fm) =>
+                  if fr.file == Strata.Uri.file p then some fm else none
+                s!"{fr.format fileMap (includeEnd? := false)}"
             | none => ""
           let messageSuffix := match vcResult.obligation.metadata.getPropertySummary with
             | some msg => s!" - {msg}"

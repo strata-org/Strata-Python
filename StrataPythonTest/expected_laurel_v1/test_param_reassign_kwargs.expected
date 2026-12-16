@@ -1,8 +1,12 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_param_reassign_kwargs.py(2, 11): ✅ pass - Check PAdd exception
 test_param_reassign_kwargs.py(1, 59): ✅ pass - (greet ensures) Return type constraint
 test_param_reassign_kwargs.py(6, 14): ✅ pass - (greet requires) Type constraint of name
 test_param_reassign_kwargs.py(6, 14): ✅ pass - (greet requires) Type constraint of greeting
 test_param_reassign_kwargs.py(6, 4): ✅ pass - assert(…)
 test_param_reassign_kwargs.py(7, 4): ❓ unknown - kwargs call
-DETAIL: 5 passed, 0 failed, 1 inconclusive
+DETAIL: 9 passed, 0 failed, 1 inconclusive
 RESULT: Inconclusive

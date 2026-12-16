@@ -1,5 +1,8 @@
+PythonRuntimeLaurelPart.lean(12190-12198): ✅ pass - List_len_terminates_0
+PythonRuntimeLaurelPart.lean(13190-13199): ✅ pass - List_take$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(13613-13622): ✅ pass - List_drop$asFunction_terminates_0
 test_datetime_now_tz.py(5, 0): ❓ unknown - Check PSub exception
 test_datetime_now_tz.py(6, 7): ❓ unknown - Check PLe exception
 test_datetime_now_tz.py(6, 0): ❓ unknown - assert(…)
-DETAIL: 0 passed, 0 failed, 3 inconclusive
+DETAIL: 3 passed, 0 failed, 3 inconclusive
 RESULT: Inconclusive

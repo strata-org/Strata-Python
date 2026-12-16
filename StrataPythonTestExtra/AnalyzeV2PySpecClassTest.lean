@@ -69,15 +69,17 @@ open StrataPython.V2TestUtil
     expectNoCore pythonCmd tmpDir "test_ctor_contract_method.py" #["servicelib.Ctor"]
 
 -- The `@overload` stubs of `__init__` get no procedure, so the model loads, and a
--- program that does not construct the class verifies.
-/-- info: obligations: 0 -/
+-- program that does not construct the class verifies: its only obligations are the passing
+-- termination checks of the runtime prelude's recursive functions.
+/-- info: termination checks: 13, other obligations: 0 -/
 #guard_msgs in
 #eval withPython fun pythonCmd => do
   IO.FS.withTempDir fun tmpDir => do
     setupPySpecs pythonCmd tmpDir #["servicelib.Overloaded"]
     let results ← runAndVerify pythonCmd tmpDir "test_overloaded_init.py"
       #["servicelib.Overloaded"]
-    IO.println s!"obligations: {results.size}"
+    let rest ← withoutTerminationChecks results
+    IO.println s!"termination checks: {results.size - rest.size}, other obligations: {rest.size}"
 
 -- A call of an overloaded method cannot be lowered by V2 while `Any` is not gradual.
 #eval withPython fun pythonCmd => do

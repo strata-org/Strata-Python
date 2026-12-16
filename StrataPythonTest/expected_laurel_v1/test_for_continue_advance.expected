@@ -1,6 +1,13 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✅ pass - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✅ pass - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12408-12421): ✅ pass - List_contains_terminates_0
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_for_continue_advance.py(3, 4): ✅ pass - assert(…)
 test_for_continue_advance.py(4, 4): ✅ pass - precondition
 test_for_continue_advance.py(7, 12): ❓ unknown - Check PAdd exception
 test_for_continue_advance.py(1, 35): ✅ pass - (test_for_continue_advance ensures) Return type constraint
-DETAIL: 3 passed, 0 failed, 1 inconclusive
+DETAIL: 10 passed, 0 failed, 1 inconclusive
 RESULT: Inconclusive

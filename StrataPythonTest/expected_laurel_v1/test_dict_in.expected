@@ -1,6 +1,12 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(16200-16219): ✅ pass - DictStrAny_contains_terminates_0
+PythonRuntimeLaurelPart.lean(16410-16424): ✅ pass - DictStrAny_get$asFunction_terminates_0
+PythonRuntimeLaurelPart.lean(12408-12421): ✅ pass - List_contains_terminates_0
 test_dict_in.py(3, 11): ✅ pass - precondition
 test_dict_in.py(3, 4): ✅ pass - key in dict
 test_dict_in.py(4, 11): ✅ pass - precondition
 test_dict_in.py(4, 4): ✅ pass - key not in dict
-DETAIL: 4 passed, 0 failed, 0 inconclusive
+DETAIL: 10 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success

@@ -1,7 +1,11 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_global_while_unmodeled_condition.py(5, 6): ✅ pass - global 'output_dir' is bound
 test_global_while_unmodeled_condition.py(5, 6): ✅ pass - global 'i' is bound
 test_global_while_unmodeled_condition.py(6, 8): ❓ unknown - global 'i' is bound
 test_global_while_unmodeled_condition.py(6, 8): ❓ unknown - Check PAdd exception
 test_global_while_unmodeled_condition.py(8, 6): ❓ unknown - global 'i' is bound
-DETAIL: 2 passed, 0 failed, 3 inconclusive
+DETAIL: 6 passed, 0 failed, 3 inconclusive
 RESULT: Inconclusive

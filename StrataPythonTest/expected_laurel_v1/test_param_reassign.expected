@@ -1,3 +1,7 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_param_reassign.py(2, 8): ✅ pass - Check PAdd exception
 test_param_reassign.py(1, 37): ✅ pass - (single_param_reassign ensures) Return type constraint
 test_param_reassign.py(6, 8): ✅ pass - Check PAdd exception
@@ -29,5 +33,5 @@ test_param_reassign.py(33, 4): ❓ unknown - partial reassign
 test_param_reassign.py(35, 14): ✅ pass - (param_reassign_twice requires) Type constraint of x
 test_param_reassign.py(35, 4): ✅ pass - assert(…)
 test_param_reassign.py(36, 4): ❓ unknown - reassign twice
-DETAIL: 26 passed, 0 failed, 5 inconclusive
+DETAIL: 30 passed, 0 failed, 5 inconclusive
 RESULT: Inconclusive

@@ -1,6 +1,10 @@
+PythonRuntimeLaurelPart.lean(17034-17051): ✅ pass - DictStrAny_insert_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_0
+PythonRuntimeLaurelPart.lean(17418-17435): ✅ pass - DictStrAny_remove_terminates_1
+PythonRuntimeLaurelPart.lean(12579-12590): ✅ pass - List_extend_terminates_0
 test_pass_stmt.py(2, 4): ✅ pass - assert(…)
 test_pass_stmt.py(3, 7): ✅ pass - Check PGt exception
 test_pass_stmt.py(6, 12): ✅ pass - Check PAdd exception
 test_pass_stmt.py(7, 4): ✅ pass - pass is noop
-DETAIL: 4 passed, 0 failed, 0 inconclusive
+DETAIL: 8 passed, 0 failed, 0 inconclusive
 RESULT: Analysis success
