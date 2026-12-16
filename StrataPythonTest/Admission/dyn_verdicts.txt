@@ -1099,6 +1099,7 @@ s753_bases_sub_namespace_user_eq_below | reject | computed-base, dynamic-code, f
 s754_bases_sub_namespace_key_diamond_old_base | reject | computed-base, dynamic-code, frozen-class-graph, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
 s755_bases_sub_namespace_key_undo | reject | computed-base, dynamic-code, frozen-class-graph, global-nonlocal, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder, unmodelled-member, user-equality
 s756_bases_sub_namespace_key_class_made_in_walk | reject | computed-base, dynamic-code, frozen-class-graph, global-nonlocal, metaclass, mro-bypass, unmodelled-builtin, unmodelled-dunder, unmodelled-member, user-equality
+s757_special_delete_ns_key_known | reject | computed-base, dynamic-code, global-nonlocal, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
 s758_bases_sub_cut_annotations_undo | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-dunder, unmodelled-member
 s759_bases_sub_cut_annotations_walk | reject | computed-base, dynamic-code, frozen-class-graph, metaclass, unmodelled-dunder, unmodelled-member
 s75_init_subclass_explicit | reject | unmodelled-dunder

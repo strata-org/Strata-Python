@@ -4463,8 +4463,12 @@ These give a wrong result. Each is pinned by a program of the differential test 
   the two names of the slot that `__delattr__` fills, along `D`'s MRO, and the key's `__eq__` runs.
   The model looks up neither name along `D`'s MRO, so the key's `__eq__` doesn't run. The creation
   of a class `D` whose base has such a key gives the same wrong result, because CPython looks up the
-  name of each of `D`'s slots along `D`'s MRO, `__setattr__` among them. Pinned by
-  `s780_special_write_ns_key_known` and `s781_class_create_ns_key_known`.
+  name of each of `D`'s slots along `D`'s MRO, `__setattr__` among them. A deletion of a special
+  method's name gives the same wrong result: after `del D.__getattr__`, CPython looks up
+  `__getattribute__` and `__getattr__` along `D`'s MRO, so a key with the hash of
+  `"__getattribute__"` runs its `__eq__`. Pinned by
+  `s780_special_write_ns_key_known`, `s781_class_create_ns_key_known` and
+  `s757_special_delete_ns_key_known`.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

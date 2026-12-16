@@ -1191,6 +1191,7 @@ s753_bases_sub_namespace_user_eq_below | yes |
 s754_bases_sub_namespace_key_diamond_old_base | yes |
 s755_bases_sub_namespace_key_undo | yes |
 s756_bases_sub_namespace_key_class_made_in_walk | yes |
+s757_special_delete_ns_key_known | yes |
 s758_bases_sub_cut_annotations_undo | yes |
 s759_bases_sub_cut_annotations_walk | yes |
 s641_bases_sub_diamond_rollback | yes |

@@ -1099,6 +1099,7 @@ s753_bases_sub_namespace_user_eq_below | gap | a __bases__ write whose new MRO h
 s754_bases_sub_namespace_key_diamond_old_base | agree
 s755_bases_sub_namespace_key_undo | agree
 s756_bases_sub_namespace_key_class_made_in_walk | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
+s757_special_delete_ns_key_known | known | a wrong result of a special-name deletion from a class whose MRO holds a namespace key whose own __eq__ is user code, where CPython runs that __eq__ and the model doesn't (docs/PythonToDyn.md §13.5)
 s758_bases_sub_cut_annotations_undo | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s759_bases_sub_cut_annotations_walk | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s75_init_subclass_explicit | agree

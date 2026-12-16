@@ -1,0 +1,12 @@
+--- stdout 22
+deleted S.__getattr__
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+loud = True
