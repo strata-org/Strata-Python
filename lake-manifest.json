@@ -6,7 +6,7 @@
     "type" : "git",
     "subDir" : null,
     "scope" : "",
-    "rev" : "1c7fec006c8e22e4657ccb3d30f9606497c05c62",
+    "rev" : "f1d57169837048ce9f4e534956d9301bd347404e",
     "name" : "StrataDyn",
     "manifestFile" : "lake-manifest.json",
     "inputRev" : "main",
