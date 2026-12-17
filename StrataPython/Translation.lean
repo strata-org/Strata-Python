@@ -739,7 +739,7 @@ partial def translateStmt (s : StrataPython.stmt ResolvedAnn) : TransM Unit := d
         tell [← mkExpr sr (.Assign [{ val := .Local rtLaurelResult, source := sourceRangeToMd (← get).filePath sr }] e), ← mkExpr sr (.Goto bodyLabel .blockEnd)]
       | none => tell [← mkExpr sr (.Goto bodyLabel .blockEnd)]
 
-  | .Assert _ test _ => tell [← mkExpr sr (.Assert (← translateExpr test) none)]
+  | .Assert _ test _ => tell [← mkExpr sr (.Assert (← translateExpr test) none true)]
   | .Expr _ (.Constant _ (.ConString _ _) _) | .Expr _ (.Constant _ (.ConStringCp _ _) _) => pure ()
   | .Expr _ value => do
       let v ← translateExpr value
@@ -955,7 +955,7 @@ partial def renameParamsToInputs (paramNames : List String) (e : StmtExprMd) : S
     | .IsType t ty => .IsType (rw t) ty
     | .Old v => .Old (rw v)
     | .Fresh v => .Fresh (rw v)
-    | .Assert c s => .Assert (rw c) s
+    | .Assert c s co => .Assert (rw c) s co
     | .Assume c => .Assume (rw c)
     | .Return v => .Return (rwList v)
     | other => other

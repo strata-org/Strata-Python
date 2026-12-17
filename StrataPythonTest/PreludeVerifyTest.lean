@@ -151,11 +151,11 @@ procedure usesBrokenLib() returns (y: int)
   opaque
 {
   y := brokenLib();
-  assert y > 0
+  check y > 0
 };
 procedure helperT() returns (r: int)
 {
-  assert 1 == 2 summary "helperT's broken assertion";
+  check 1 == 2 summary "helperT's broken assertion";
   r := 1
 };
 procedure wrapLib() returns (r: int)

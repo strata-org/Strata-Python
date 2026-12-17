@@ -17,7 +17,7 @@ on the `PATH`. This is a runtime test, run from `StrataPythonTestExtra/` by `lak
 - The verdicts (`Symexec.verdict`): a check that fails on every run, at check level full, and a
   check that fails on one of two paths, kept apart, are never proved; a check whose model call
   elimination can't vouch for can't be verified; a check that z3 can't decide with model finding off
-  is unknown; Strata's evaluator settles a literal `assert false` and `assert true` without the
+  is unknown; Strata's evaluator settles a literal `check false` and `check true` without the
   solver's raw answer. Each assert's log has an entry named `solver.val`, and no answer has axioms
   dropped.
 - The run's settings: a loop in a graph runs, cut at its head by Strata, and branches that meet again
@@ -100,16 +100,16 @@ def script (dir : System.FilePath) (name body : String) : IO String := do
 
 /-! ## Programs -/
 
-/-- A: a1 fails on every run that reaches it; a2 is `assert false`, a3
-`assert true`. -/
+/-- A: a1 fails on every run that reaches it; a2 is `check false`, a3
+`check true`. -/
 def A : StrataDDM.Program :=
 #strata
 program Core;
 procedure A(x : int) {
   assume [px]: int.gt(x, 0);
-  assert [a1]: int.lt(x, 0);
-  assert [a2]: false;
-  assert [a3]: true;
+  check [a1]: int.lt(x, 0);
+  check [a2]: false;
+  check [a3]: true;
 };
 #end
 
@@ -120,7 +120,7 @@ program Core;
 procedure B(x : int) {
   var y : int;
   if (int.gt(x, 0)) { y := 1; } else { y := 0; }
-  assert [b1]: y == 1;
+  check [b1]: y == 1;
 };
 #end
 
@@ -135,7 +135,7 @@ spec { ensures [e]: int.gt(r, 0); }
 procedure Caller() {
   var r : int;
   call Callee(out r);
-  assert [c1]: int.gt(r, 5);
+  check [c1]: int.gt(r, 5);
 };
 #end
 
@@ -145,19 +145,19 @@ def Q : StrataDDM.Program :=
 program Core;
 procedure Q(f : Map int int, n : int) {
   assume [qf]: forall i : int :: { f[i] } int.gt(f[i], f[int.add(i, 1)]);
-  assert [q1]: int.gt(f[0], f[n]);
+  check [q1]: int.gt(f[0], f[n]);
 };
 #end
 
 /-- T1: a false fact over maps, which the axiom of the map update in `check` refutes, a cover and
-an assert. -/
+a check. -/
 def T1 : StrataDDM.Program :=
 #strata
 program Core;
 procedure P(m0: Map int int) {
   assume [F]: forall m : Map int int :: { m[0] } m[0] == 5;
   cover [c]: true;
-  assert [check]: m0[0 := 7][0] == 8;
+  check [check]: m0[0 := 7][0] == 8;
 };
 #end
 
@@ -170,7 +170,7 @@ cfg entry {
   entry: { y := 0; goto loop; }
   loop: { branch (int.lt(y, n)) goto body else goto done; }
   body: { y := int.add(y, 1); goto loop; }
-  done: { assert [l]: int.ge(y, 0); return; }
+  done: { check [l]: int.ge(y, 0); return; }
 };
 #end
 
@@ -183,7 +183,7 @@ cfg entry {
   entry: { branch (int.lt(0, n)) goto pos else goto neg; }
   pos: { y := 1; goto join; }
   neg: { y := 2; goto join; }
-  join: { assert [d]: int.gt(y, 0); return; }
+  join: { check [d]: int.gt(y, 0); return; }
 };
 #end
 
@@ -209,7 +209,7 @@ procedure P(x0 : bool, x1 : bool, x2 : bool, x3 : bool, x4 : bool, x5 : bool, x6
   if (x11) { y := int.add(y, 1); } else { }
   if (x12) { y := int.add(y, 1); } else { }
   if (x13) { y := int.add(y, 1); } else { }
-  assert [w]: int.ge(y, 0);
+  check [w]: int.ge(y, 0);
 };
 #end
 

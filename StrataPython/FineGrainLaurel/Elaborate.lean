@@ -365,8 +365,11 @@ inductive FGLProducer where
   | ifThenElse (md : Md) (cond : FGLValue) (thn : FGLProducer) (els : FGLProducer) (after : FGLProducer)
   /-- Loop: check condition, iterate body, then continue after. -/
   | whileLoop (md : Md) (cond : FGLValue) (body : FGLProducer) (after : FGLProducer)
-  /-- Assert condition holds, then continue. Optional summary names the obligation. -/
+  /-- Assert condition holds, then continue. Optional summary names the obligation. With
+      `checkOnly` (the default) the condition is checked and never assumed after it, which is
+      what a Python `assert` means here; without it, the checks after it assume it. -/
   | assert (md : Md) (cond : FGLValue) (body : FGLProducer) (summary : Option String := none)
+      (checkOnly : Bool := true)
   /-- Assume condition holds, then continue. -/
   | assume (md : Md) (cond : FGLValue) (body : FGLProducer)
   /-- Effectful call: bind outputs, then continue in extended scope. -/
@@ -826,13 +829,13 @@ D :: Γ ⊢ (assert c); k : A   [assert]
    └─ ⟦D_k⟧⇐ₚ* :: ⟦Γ⟧, x_c:bool ⊢ M_k ⇐ ⟦A⟧ & d
 ```
 -/
-partial def checkProducerAssert (md : Md) (cond : StmtExprMd)
+partial def checkProducerAssert (md : Md) (cond : StmtExprMd) (checkOnly : Bool)
     (rest : List StmtExprMd) (retTy : HighType) (grade : Grade) : ElabM FGLProducer := do
   let M_c ← checkProducer cond [] .TBool grade
   let x_c ← freshVar "cond"
   let body ← extendEnv x_c .TBool do
     let M_k ← checkProducers rest retTy grade
-    pure (.assert md (.var md x_c) M_k)
+    pure (.assert md (.var md x_c) M_k none checkOnly)
   pure (.varDecl md x_c .TBool M_c body)
 
 /-- ⟦·⟧⇐ₚ (assume):
@@ -952,7 +955,7 @@ partial def checkProducer (stmt : StmtExprMd) (rest : List StmtExprMd) (retTy : 
   | .Goto target .blockEnd => pure (.exit md target)
   | .Goto _ .blockStart => throw "checkProducer: a backward goto is unsupported"
   | .Var (.Declare ⟨nameId, typeMd⟩) => checkProducerVarDecl md nameId (typeMd.getD default) none rest retTy grade
-  | .Assert cond _summary => checkProducerAssert md cond rest retTy grade
+  | .Assert cond _summary checkOnly => checkProducerAssert md cond checkOnly rest retTy grade
   | .Assume cond => checkProducerAssume md cond rest retTy grade
   | .Assign targets value => match targets with
     | [target] => checkAssign target value rest retTy grade
@@ -1164,7 +1167,7 @@ partial def withValueExceptionCheck (md : Md) (callee : String) (rv : FGLValue)
     let x_c ← freshVar "exccheck"
     let inner ← extendEnv x_c .TBool do
       let M_k ← body
-      pure (.assert md (.var md x_c) M_k (some s!"Check {callee} exception"))
+      pure (.assert md (.var md x_c) M_k (some s!"Check {callee} exception") true)
     pure (.varDecl md x_c .TBool (.produce md notExc) inner)
   else
     body
@@ -1311,7 +1314,7 @@ partial def proj (dest : Option VariableMd) : FGLProducer → ProjM (List StmtEx
   | .ifThenElse md cond thn els after => projIfThenElse dest md cond thn els after
   | .whileLoop md cond body after => projWhileLoop dest md cond body after
   | .procedureCall md callee args outputs body => projProcedureCall dest md callee args outputs body
-  | .assert md cond body summary => projAssert dest md cond body summary
+  | .assert md cond body summary checkOnly => projAssert dest md cond body summary checkOnly
   | .assume md cond body => projAssume dest md cond body
   | .labeledBlock md label body after => projLabeledBlock dest md label body after
   | .exit md label => projExit md label
@@ -1478,9 +1481,10 @@ D :: ⟦Γ⟧ ⊢ assert V K ⇐ ⟦A⟧ & d
 ```
 -/
 partial def projAssert (dest : Option VariableMd) (md : Md) (cond : FGLValue)
-    (body : FGLProducer) (summary : Option String := none) : ProjM (List StmtExprMd) := do
+    (body : FGLProducer) (summary : Option String := none) (checkOnly : Bool := true) :
+    ProjM (List StmtExprMd) := do
   let bodyStmts ← proj dest body
-  pure ([mkLaurel md (.Assert (projectValue cond) summary)] ++ bodyStmts)
+  pure ([mkLaurel md (.Assert (projectValue cond) summary checkOnly)] ++ bodyStmts)
 
 /-- projAssume:
 ```

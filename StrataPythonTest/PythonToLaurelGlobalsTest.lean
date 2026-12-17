@@ -98,7 +98,7 @@ private def unsupportedGlobalCtx : TranslationContext :=
 
 private def isValueGlobalHavoc (stmts : List StmtExprMd) : Bool :=
   match stmts with
-  | [{ val := .Assert { val := .Var (.Local bound), .. } (some message), .. },
+  | [{ val := .Assert { val := .Var (.Local bound), .. } (some message) _, .. },
      { val := .Assign [{ val := .Local target, .. }]
          { val := .Hole false (some { val := .UserDefined havocType, .. }), .. }, .. },
      { val := .Hole true none, .. }] =>
@@ -183,7 +183,7 @@ private def isValueAugAssign : StmtExprMd → Bool
 
 #guard
   match translateExpr globalCtx (loadName "value") with
-  | .ok { val := .Block [{ val := .Assert { val := .Var (.Local bound), .. } _, .. },
+  | .ok { val := .Block [{ val := .Assert { val := .Var (.Local bound), .. } _ _, .. },
                           { val := .Var (.Local value), .. }] _ _ _, .. } =>
     bound.text == "$static.__strata_python_global_bound_value" && value.text == "value"
   | _ => false
@@ -192,7 +192,7 @@ private def isValueAugAssign : StmtExprMd → Bool
   let implicitModuleCtx := { globalCtx with scopeGlobals := {}, scopeLocals := {} }
   match translateExpr implicitModuleCtx (loadName "value") with
   | .ok { val := .Block [
-      { val := .Assert { val := .Var (.Local bound), .. } _, .. },
+      { val := .Assert { val := .Var (.Local bound), .. } _ _, .. },
       { val := .Var (.Local value), .. }] _ _ _, .. } =>
     bound.text == "$static.__strata_python_global_bound_value" && value.text == "value"
   | _ => false
@@ -226,7 +226,7 @@ private def isValueAugAssign : StmtExprMd → Bool
   match translateStmt exceptionCtx (assign "value" rhs) with
   | .ok (_, [
       _,
-      { val := .Assert _ (some summary), .. },
+      { val := .Assert _ (some summary) _, .. },
       { val := .Assign [{ val := .Local target, .. }]
           { val := .Call none operation _ _, .. }, .. },
       { val := .Assign [{ val := .Local bound, .. }]
@@ -265,7 +265,7 @@ private def isValueAugAssign : StmtExprMd → Bool
   let explicitGlobalCtx := { globalCtx with scopeLocals := globals }
   match translateExpr explicitGlobalCtx (loadName "value") with
   | .ok { val := .Block [
-      { val := .Assert { val := .Var (.Local bound), .. } _, .. },
+      { val := .Assert { val := .Var (.Local bound), .. } _ _, .. },
       { val := .Var (.Local value), .. }] _ _ _, .. } =>
     bound.text == "$static.__strata_python_global_bound_value" && value.text == "value"
   | _ => false
@@ -429,7 +429,7 @@ private def isValueAugAssign : StmtExprMd → Bool
     { val := #[nestedRead], ann := sr } { val := #[], ann := sr }
   match translateExpr globalCtx call with
   | .ok { val := .Block [
-      { val := .Assert { val := .Var (.Local bound), .. } (some message), .. },
+      { val := .Assert { val := .Var (.Local bound), .. } (some message) _, .. },
       { val := .Hole true none, .. }] _ _ _, .. } =>
     bound.text == "$static.__strata_python_global_bound_value" &&
     message == "global 'value' is bound"

@@ -72,7 +72,7 @@ def escapeForCore (s : String) : String :=
 def mkProgText (testStr regexStr : String) : String :=
   "program Core;\n" ++
   "procedure main() {\n" ++
-  s!"  assert [match_check]: (str.in.re(\"{escapeForCore testStr}\", {regexStr}));\n" ++
+  s!"  check [match_check]: (str.in.re(\"{escapeForCore testStr}\", {regexStr}));\n" ++
   "};"
 
 /--

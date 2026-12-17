@@ -652,13 +652,13 @@ partial def PyExprToCore (translation_ctx : TranslationContext) (e : expr Source
       | _ =>
         match translation_ctx.expectedType with
         | .some (.tcons "ListStr" []) =>
-          let access_check : Core.Statement := .assert "subscript_bounds_check" (.app sub_loc (.app
+          let access_check : Core.Statement := .check "subscript_bounds_check" (.app sub_loc (.app
               pySynthLoc (.op pySynthLoc "str_in_dict_str_any" none) k.expr) l.expr) sub_md
           {stmts := l.stmts ++ k.stmts ++ [access_check],
               expr := .app sub_loc (.app pySynthLoc (.op pySynthLoc "dict_str_any_get_list_str"
               none) l.expr) k.expr}
         | _ =>
-          let access_check : Core.Statement := .assert "subscript_bounds_check" (.app sub_loc (.app
+          let access_check : Core.Statement := .check "subscript_bounds_check" (.app sub_loc (.app
               pySynthLoc (.op pySynthLoc "str_in_dict_str_any" none) k.expr) l.expr) sub_md
           {stmts := l.stmts ++ k.stmts ++ [access_check],
               expr := .app sub_loc (.app pySynthLoc (.op pySynthLoc "dict_str_any_get" none)
@@ -849,7 +849,7 @@ partial def PyStmtToCore (jmp_targets: List String) (translation_ctx : Translati
     | .Assert sr a _ =>
       let res := PyExprToCore translation_ctx a
       let md := sourceRangeToMetaData translation_ctx.filePath sr
-      ([(.assert "py_assertion" res.expr md)], none)
+      ([(.check "py_assertion" res.expr md)], none)
     | .AugAssign _ lhs op rhs =>
       match op with
       | .Add _ =>

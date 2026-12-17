@@ -330,7 +330,7 @@ opaque cfg |entry| {
     goto |phase!head|;
   }
   @[loopInvariant = ((int.ge(|i|, 0)))] |phase!head|: {
-    assert [|inv|]: int.ge(|i|, 0);
+    check [|inv|]: int.ge(|i|, 0);
     branch (int.lt(|i|, |n|)) goto |retry!body| else goto |done|;
   }
   |retry!body|: {

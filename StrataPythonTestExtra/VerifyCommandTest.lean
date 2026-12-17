@@ -79,8 +79,8 @@ spec { requires [denied_pre]: false; };
 procedure main(out y : int)
 cfg entry {
   entry: { assume [vac]: false; call ext(out y); branch (false) goto goal else goto done; }
-  goal: { assert [goal]: false; return; }
-  done: { assert [check]: int.gt(int.mul(y, y), int.sub(0, 1)); assert [fails]: false; return; }
+  goal: { check [goal]: false; return; }
+  done: { check [check]: int.gt(int.mul(y, y), int.sub(0, 1)); check [fails]: false; return; }
 };
 #end
 
@@ -112,6 +112,7 @@ def siteMd (r : Nat × Nat) : Imperative.MetaData Core.Expression :=
 def relabel (c : Core.Command) (l : String) (md : Imperative.MetaData Core.Expression) : Core.Command :=
   match c with
   | .cmd (.assert _ e _) => .cmd (.assert l e md)
+  | .cmd (.check _ e _) => .cmd (.check l e md)
   | c => c
 
 /-- The call `c` of the procedure `f`, with the metadata `md`. -/

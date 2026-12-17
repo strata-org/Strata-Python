@@ -1206,9 +1206,9 @@ procedure test_helper_procedure(req_name : Any, opt_name : Any) returns (ret: An
   opaque
   ensures (Error..isNoError(maybe_except)) summary "ensures_maybe_except_none"
 {
-  assert req_name == from_str("foo") summary "assert_name_is_foo";
-  assert (Any..isfrom_None(opt_name)) || (Any..isfrom_str(opt_name)) summary "assert_opt_name_none_or_str";
-  assert (opt_name == from_None()) || (opt_name == from_str("bar")) summary "assert_opt_name_none_or_bar";
+  check req_name == from_str("foo") summary "assert_name_is_foo";
+  check (Any..isfrom_None(opt_name)) || (Any..isfrom_str(opt_name)) summary "assert_opt_name_none_or_str";
+  check (opt_name == from_None()) || (opt_name == from_str("bar")) summary "assert_opt_name_none_or_bar";
   assume (Error..isNoError(maybe_except)) // summary "assume_maybe_except_none"
 };
 

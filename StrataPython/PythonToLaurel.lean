@@ -719,7 +719,7 @@ partial def translateExpr (ctx : TranslationContext) (e : expr SourceRange)
       let isBound := mkStmtExprMdWithLoc
         (StmtExpr.Var (.Local (moduleGlobalBoundRefName name.val))) md
       let check := mkStmtExprMdWithLoc
-        (StmtExpr.Assert isBound (some s!"global '{name.val}' is bound")) md
+        (StmtExpr.Assert isBound (some s!"global '{name.val}' is bound") true) md
       return mkStmtExprMdWithLoc (StmtExpr.Block [check, value] none [] none) md
     return value
 
@@ -1443,7 +1443,7 @@ partial def translateCall (ctx : TranslationContext)
       let isBound := mkStmtExprMdWithLoc
         (StmtExpr.Var (.Local (moduleGlobalBoundRefName name))) havocSource
       mkStmtExprMdWithLoc
-        (StmtExpr.Assert isBound (some s!"global '{name}' is bound")) havocSource
+        (StmtExpr.Assert isBound (some s!"global '{name}' is bound") true) havocSource
     let havocStmts := (← havocNames.mapM fun name =>
       mkUnmodeledCallRootHavoc ctx name havocSource).flatten
     let preamble := boundChecks ++ havocStmts
@@ -1544,7 +1544,7 @@ partial def translateCall (ctx : TranslationContext)
           mkStmtExprMd (.Call none (mkId callee) [val] [])
         let isCorrectType := createBoolOrExpr checks.toList
         let cond := mkStmtExprMd (.Call none (mkId Operation.Implies.procName) [keyPresent, isCorrectType] [])
-        typeAsserts := typeAsserts.push (mkStmtExprMd (.Assert cond none))
+        typeAsserts := typeAsserts.push (mkStmtExprMd (.Assert cond none true))
     let typeAssertsOrdered := typeAsserts.toList
     let call ← emitCall (allArgs ++ kwargsArg)
     if typeAssertsOrdered.isEmpty then
@@ -1827,7 +1827,7 @@ partial def translateAssign  (ctx : TranslationContext)
           let isBound := mkStmtExprMdWithLoc
             (StmtExpr.Var (.Local (moduleGlobalBoundRefName name.val))) source
           let check := mkStmtExprMdWithLoc
-            (StmtExpr.Assert isBound (some s!"global '{name.val}' is bound")) source
+            (StmtExpr.Assert isBound (some s!"global '{name.val}' is bound") true) source
           let base := mkStmtExprMdWithLoc (StmtExpr.Var (.Local name.val)) source
           let fieldAccess := mkVariableMd (.Field base attr.val)
           let assignStmt := mkStmtExprMdWithLoc
@@ -1953,7 +1953,7 @@ partial def getMaybeExceptionExprs (ctx : TranslationContext) (e : StmtExprMd) :
 /-- Build a single exception-check assert: `assert !Any..isexception(e)`. -/
 def mkExceptionCheckAssert (e : StmtExprMd) (summary : String) : StmtExprMd :=
   let condExpr := mkStmtExprMd (.Call none (mkId Operation.Not.procName) [mkStmtExprMd $ .Call none "Any..isexception" [e] []] [])
-  mkStmtExprMdWithLoc (.Assert condExpr (some summary)) e.source
+  mkStmtExprMdWithLoc (.Assert condExpr (some summary) true) e.source
 
 partial def getExceptionAssertions (ctx : TranslationContext) (e : StmtExprMd) : List StmtExprMd :=
   (getMaybeExceptionExprs ctx e).map fun mbe =>
@@ -2110,7 +2110,7 @@ partial def translateStmt (ctx : TranslationContext) (s : stmt SourceRange)
           | some testerName =>
             let varExpr := mkStmtExprMd (StmtExpr.Var (.Local n.val))
             let cond := mkStmtExprMd (StmtExpr.Call none testerName [varExpr] [])
-            [mkStmtExprMdWithLoc (StmtExpr.Assert cond none) md]
+            [mkStmtExprMdWithLoc (StmtExpr.Assert cond none true) md]
           | none => []
         | _ => []
       return withExceptionChecks ctx (ctx, stmts ++ typeAssert)
@@ -2222,7 +2222,8 @@ partial def translateStmt (ctx : TranslationContext) (s : stmt SourceRange)
         ([varDecl], varRef, { ctx with variableTypes := ctx.variableTypes ++ [(freshVar, "bool")] })
       | _ => ([], condExpr, ctx)
 
-    let assertStmt := mkStmtExprMdWithLoc (StmtExpr.Assert (Any_to_bool finalCondExpr) summary) md
+    let assertStmt :=
+      mkStmtExprMdWithLoc (StmtExpr.Assert (Any_to_bool finalCondExpr) summary true) md
 
     -- Wrap in block if we hoisted condition
     let result := if condStmts.isEmpty then
@@ -2534,11 +2535,13 @@ partial def translateStmt (ctx : TranslationContext) (s : stmt SourceRange)
   | .Break _ =>
     match ctx.loopBreakLabel with
     | some lbl => return (ctx, [mkStmtExprMdWithLoc (StmtExpr.Goto lbl .blockEnd) md])
-    | none => return (ctx, [mkStmtExprMdWithLoc (StmtExpr.Assert (mkStmtExprMd .Hole) none) md])
+    | none =>
+      return (ctx, [mkStmtExprMdWithLoc (StmtExpr.Assert (mkStmtExprMd .Hole) none true) md])
   | .Continue _ =>
     match ctx.loopContinueLabel with
     | some lbl => return (ctx, [mkStmtExprMdWithLoc (StmtExpr.Goto lbl .blockEnd) md])
-    | none => return (ctx, [mkStmtExprMdWithLoc (StmtExpr.Assert (mkStmtExprMd .Hole) none) md])
+    | none =>
+      return (ctx, [mkStmtExprMdWithLoc (StmtExpr.Assert (mkStmtExprMd .Hole) none true) md])
 
   -- Register globals as scope variables so assignments resolve to static fields.
   | .Global _ names =>
