@@ -44,6 +44,8 @@ must be one of:
 * `py.pushExcInfo` and `py.popExcept`, the pushes and pops nested in each region: every pop pops
   the innermost open push on its path, and the region leaves with none open;
 * the comprehension operations and their clauses and additions;
+* the verification instructions, such as `base.declareValue`, which the signature of the
+  instruction marks: they have no run-time effect, and only carry claims for a later check;
 * `py.call` of a model function in `awsFunctions`, imported into a global that nothing else
   writes, before `main`'s definition in the same block of the module body; of the built-in `len`,
   with one argument and no keywords; or of an attribute `get` that nothing else uses, with one or
@@ -364,7 +366,7 @@ private def walkInstr (c : Ctx) (inside : Bool) (i : Instruction Py.env Info) (w
     Except Refusal Walk :=
   match i with
   | .const .. => pure w
-  | .apply info _ r _ args _ ⟨regions⟩ => do
+  | .apply (isig := σ) info _ r _ args _ ⟨regions⟩ => do
     let n := r.name
     let isComp := compNames.contains n
     if isComp && c.isBody then refuse info "a comprehension in the module body"
@@ -397,7 +399,7 @@ private def walkInstr (c : Ctx) (inside : Bool) (i : Instruction Py.env Info) (w
         | some cls => unless c.builtinClass cls do
             refuse info "an except clause inside a comprehension whose class is not a built-in"
         | none => refuse info "an except clause without its class"
-      else unless plainNames.contains n do
+      else unless plainNames.contains n || σ.verification do
         refuse info s!"{Strata.Dyn.Build.nameText n} inside a comprehension"
     -- The source of a comprehension or a `for` clause, when a call made it.
     if isComp || n == nm Py.compFor.ref then
@@ -514,9 +516,10 @@ def trustedText : String :=
   helper functions, every instruction inside the script's comprehensions is on a fixed list. The \
   list holds operations that make a new value, read a value or compare values. It also holds \
   each comprehension's own additions to its result, and the push and pop of an exception \
-  handler. Last, it holds calls of the AWS model functions, of len and of a method named get. \
-  The list holds no store into a cell or into a module's dict. \
-  The check also requires that every push of an exception \
+  handler. It also holds calls of the AWS model functions, of len and of a method named get. \
+  Last, it holds the verification instructions, which read no value and change nothing: each \
+  one only states a claim for a later check. The list holds no store into a cell or into a \
+  module's dict. The check also requires that every push of an exception \
   handler inside a comprehension is popped, innermost first, on every path out of the part of \
   the comprehension that makes the push (the element, a key or a value, a condition, what a for \
   clause runs for each item, or what an if clause runs when its condition holds), exception \

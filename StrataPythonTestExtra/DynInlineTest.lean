@@ -87,7 +87,7 @@ private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool) (n
     match StrataPython.Dyn.CompEffects.check m ["_pyhard_aws", "demo_task"] aws with
     | .ok c => s!"effects accepted {c.comprehensions}"
     | .error (_, msg) => s!"effects refused: {msg}"
-  let (m, copies) ← match StrataPython.Dyn.Inline.stage m with
+  let (m, copies) ← match StrataPython.Dyn.Inline.stage m #[] with
     | .refused rule _ msg => return s!"inline refused {rule}: {msg}; {effectsOf m}"
     | .internal msg => return s!"inline internal: {msg}"
     | .ok m' record =>

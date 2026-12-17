@@ -123,3 +123,13 @@ w14_global_in_func_def | inline refused inline-helper-rebound: the global helper
 w15_except_as | inline refused inline-helper-rebound: the global helper of __main__.helper is deleted; effects refused: a function other than the module body and main is left: __main__.helper
 w16_del_before_call | inline refused inline-helper-rebound: the global helper of __main__.helper is deleted; effects refused: a function other than the module body and main is left: __main__.helper
 w17_del_in_function | inline refused inline-helper-rebound: the global helper of __main__.helper is deleted; effects refused: a function other than the module body and main is left: __main__.helper
+c40_helper_local_annotation | inline 1; effects accepted 1
+c41_helper_slice_annotation | inline 1; effects refused: py.mkSlice inside a comprehension
+c42_helper_declared_global | inline refused inline-helper-use: __main__.h is claimed by a declaration, so inlining it would remove the store that the claim covers; effects refused: a function other than the module body and main is left: __main__.h
+c43_helper_declared_attr | inline refused inline-helper-use: __main__.h is claimed by a declaration, so inlining it would remove the store that the claim covers; effects refused: a function other than the module body and main is left: __main__.h
+c44_claim_after_raising_helper | inline refused inline-helper-use: a claim of main can't be reached once the helpers are inlined; effects refused: a function other than the module body and main is left: __main__.h
+c45_claim_in_dead_handler | inline refused inline-helper-use: a claim of main can't be reached once the helpers are inlined; effects refused: a function other than the module body and main is left: __main__.h
+c46_local_after_raising_helper | inline 1; effects accepted 0
+c47_helper_declared_item | inline refused inline-helper-use: __main__.h is claimed by a declaration, so inlining it would remove the store that the claim covers; effects refused: a function other than the module body and main is left: __main__.h
+c48_item_claim_variable_key | inline refused inline-helper-use: __main__.h may be claimed by a declaration of an item whose key is neither a literal nor a slice; effects refused: a function other than the module body and main is left: __main__.h
+c49_item_claim_no_helper | effects accepted 0

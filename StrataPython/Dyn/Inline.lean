@@ -27,7 +27,11 @@ set_option autoImplicit false
 `stage` replaces the one call of each helper function of a script's module by a copy of the
 helper's body, drops the helpers, and checks the result. It runs on the module after ref-to-reg. A
 helper is any function of the module other than its body and `main`; `stageWith` takes the helpers
-by name instead, and leaves the other functions as they are.
+by name instead, and leaves the other functions as they are. Both also take the other modules of
+the program (`others`), such as the models of what the script imports, whose claims and code the
+stage reads too: a whole-run claim covers the stores into its target wherever the claim sits, so a
+claim in another module on the script's global `g` covers the store into `g` that the stage
+removes.
 
 The conditions, each checked on the module, fail closed, and give the rule's ID:
 
@@ -47,20 +51,34 @@ The conditions, each checked on the module, fail closed, and give the rule's ID:
 * `inline-helper-rebound`: that store is the module's only write of `g`, and nothing deletes `g`;
   the same holds for `main`'s global.
 * `inline-self-module`: every module and global that an instruction names is a constant, and
-  nothing names the script's own module but its `py.moduleDict` and its loads.
+  nothing but its `py.moduleDict`, its loads and its `py.declareGlobal`s names the script's own
+  module, and nothing names a module inside it, such as `u.sub` for the module `u` (an import of
+  `u.sub` imports `u` first); the attribute of every `py.declareAttr` is a constant too. The module
+  declares no ghost, since the stage reads the code of the module's functions only.
 * `inline-helper-signature`: two parameters (the arguments and the keywords) of the types of
   `main`'s arguments and keywords, and `main`'s return type, no contract; one `py.bindArgs`, in the entry block, of the entry's two
   parameters, with no `*args`, no `**kwargs`, every name positional and every default `py.undef`;
   its result read only by `py.tupleGet` with a constant index below the number of names.
 * `inline-helper-loop`: the helper has no loop (no `py.loops` attribute, which the translator
   gives a function with a `for` or `while` loop).
-* `inline-helper-use`: exactly one `py.loadGlobal` of `g` in the module, and no read of `g`
-  through the module's dict, in `main`'s body, whose
-  only use is the callee of one `py.call` in the same body, with a `py.mkTuple` of exactly as many
-  operands as the helper has names, and an empty `py.mkKwargs` that nothing else uses. After the
-  splice, some path still reaches the call's copy, every loop head and done block that `main`'s
-  loop records name, and every `for` or `if` clause and addition of a comprehension that is still
-  reached.
+* `inline-helper-use`: no claim on `g`, which covers the store that the stage removes: no
+  `py.declareGlobal` of `g`, no `py.declareAttr` of an attribute `g` and no `py.declareSubscript` of
+  a key `"g"`, on any object (the script's module object and its namespace dict are such objects),
+  and no `py.declareSubscript` whose key may be a string that no constant gives: a key other than a
+  `py.strLit` of a constant, a literal or a slice, and no claim of a kind that the stage doesn't
+  know (`knownClaims`). In `others`, no claim of an attribute `g` or of a key `"g"`, no claim that
+  may name any global as above, no ghost, and no instruction that names the script's module, a
+  module inside it, or a module that no constant gives (`moduleOperand?`). Exactly one
+  `py.loadGlobal` of `g` in the module, in `main`'s body, whose only use is the callee of one
+  `py.call` in the same body, with a `py.mkTuple` of exactly as many operands as the helper has
+  names, and an empty `py.mkKwargs` that nothing else uses; and no read of `g` through the module's
+  dict. After the splice, some path still reaches the call's copy, every loop head and done block
+  that `main`'s loop records name, and every `for` or `if` clause and addition of a comprehension
+  that is still reached. The splice prunes no block that holds, at any depth, a whole-run claim, a
+  verification instruction whose signature is not marked `whenRun`: a pruned block is reached by no
+  run, so a when-run claim there (`base.declareValue`, `py.declareAttr`, `py.declareSubscript`) is
+  about no run, but a whole-run claim covers stores that the stage keeps (`docs/Dyn.md` of the
+  StrataDyn package, §1).
 * `inline-main-use`: `main`'s global is read only by one `py.loadGlobal` in the module body, and
   never through the module's dict; the load's only use is the callee of one `py.call`.
 * `inline-helper-return`: every return of the helper's own top-level blocks is `ret(%x)`, `%x`
@@ -71,8 +89,9 @@ arguments in order, and reads the call's tuple instead. `Splice` makes the copie
 After the splice, `stage` checks the module's well-formedness, the shape of its comprehensions
 (`CompShape.check`), and that taking the copies back with `Splice.unspliceFunc` gives the input
 module exactly, source ranges included (`check`). `check` reads which functions are helpers, their
-globals and their definitions from the input module, not from the record, and tests the conditions
-again on the input.
+globals and their definitions from the input module, not from the record, tests the conditions
+again on the input and the same `others`, and tests again that no block that the record says the splice pruned holds a
+whole-run claim.
 -/
 
 namespace StrataPython.Dyn.Inline
@@ -133,6 +152,76 @@ private def strs2 (ix : FuncIndex Py.env Info) (args : Array ValId) : Option (St
   let b ← args[1]?.bind ix.str?
   return (a, b)
 
+/-- The string of `v` when a `py.strLit` of a constant makes it. -/
+private def strLit? (ix : FuncIndex Py.env Info) (v : ValId) : Option String :=
+  match ix.op? v with
+  | some (n, #[c]) => if n == nm Py.strLit.ref then ix.str? c else none
+  | _ => none
+
+/-- Whether `v` is a literal other than a string (`py.intLit`, `py.noneLit`, …) or a slice
+(`py.mkSlice`): a key of a `py.declareSubscript` that is no string, so it names no global. -/
+private def nonStrKey (ix : FuncIndex Py.env Info) (v : ValId) : Bool :=
+  match ix.op? v with
+  | some (n, _) =>
+    n == nm Py.intLit.ref || n == nm Py.floatLit.ref || n == nm Py.boolLit.ref ||
+      n == nm Py.bytesLit.ref || n == nm Py.noneLit.ref || n == nm Py.ellipsisLit.ref ||
+      n == nm Py.mkSlice.ref
+  | none => false
+
+public section
+
+/-- The claim instructions that the stage knows: the verification instructions of `Py.env`, which a
+test pins. A claim of any other kind may name any global. -/
+def knownClaims : List Name :=
+  [nm Base.declareCell.ref, nm Base.declareValue.ref, nm Py.declareCell.ref, nm Py.declareAttr.ref,
+    nm Py.declareSubscript.ref, nm Py.declareGlobal.ref]
+
+end
+
+/-- What some functions' claims name: the module and global of each `py.declareGlobal`, and the
+attribute of each `py.declareAttr` and the `py.strLit` key of each `py.declareSubscript`, whatever
+its object; and why some claim may name any global, if one may (the first such claim). A claim on a
+cell or a value (`base.declareCell`, `base.declareValue`, `py.declareCell`) names no global. A claim
+whose operand is the module's dict is refused by `inline-module-dict`, which `conditions` checks
+before it reads the claims. -/
+private structure Claims where
+  globals : Std.HashSet (String × String) := {}
+  names : Std.HashSet String := {}
+  unknown : Option String := none
+
+/-- `c` with what `i` names, if `i` is a claim; `ix` indexes `i`'s function. -/
+private def Claims.add (c : Claims) (ix : FuncIndex Py.env Info) (i : Instruction Py.env Info) :
+    Claims :=
+  let unknown (why : String) : Claims := { c with unknown := c.unknown <|> some why }
+  match i with
+  | .apply _ _ r _ args _ _ =>
+    if !i.isClaim then c
+    else if r.name == nm Py.declareGlobal.ref then
+      match strs2 ix args with
+      | some key => { c with globals := c.globals.insert key }
+      | none => unknown "a declaration of a global that no constant names"
+    else if r.name == nm Py.declareAttr.ref then
+      match args[1]?.bind ix.str? with
+      | some a => { c with names := c.names.insert a }
+      | none => unknown "a declaration of an attribute that no constant names"
+    else if r.name == nm Py.declareSubscript.ref then
+      match args[1]?.bind (strLit? ix) with
+      | some k => { c with names := c.names.insert k }
+      | none =>
+        if args[1]?.any (nonStrKey ix) then c
+        else unknown "a declaration of an item whose key is neither a literal nor a slice"
+    else if knownClaims.contains r.name then c
+    else unknown "a declaration of a kind that the stage doesn't know"
+  | .const .. => c
+
+/-- What the other modules of the program may claim or read of the script's module: the attributes
+and item keys that their claims name, each with the first module whose claim names it; and why one
+of them may claim or read any global of the script's module, with that module's name (the first
+reason found). -/
+private structure Others where
+  names : Std.HashMap String String := {}
+  why : Option (String × String) := none
+
 /-- A function's definition in the module body: the code pointer, the closure and the store into
 the module's dict, each with its position, and the global's name. -/
 private structure DefStore where
@@ -155,6 +244,10 @@ private structure Facts where
   uses : GlobalUses.Uses
   /-- The `py.loadGlobal` instructions of the module, by their two names. -/
   loadsBy : Std.HashMap (String × String) (Array (Name × Instruction Py.env Info)) := {}
+  /-- What the module's claims name. -/
+  claims : Claims := {}
+  /-- What the other modules of the program may claim or read of the module. -/
+  others : Others := {}
   /-- The code-pointer constants of the module, by the function they point to. -/
   codesBy : Std.HashMap Name (Array (Name × Instruction Py.env Info)) := {}
   /-- Each value of the module body's top-level blocks: its block and position. -/
@@ -181,11 +274,13 @@ private def defsOf (bs : Array (Block Py.env Info)) : Std.HashMap ValId (Nat × 
 private def Facts.of (fns : Array (Func Py.env Info)) (ixs : Std.HashMap Name (FuncIndex Py.env Info))
     (body main : Func Py.env Info) (mod : String) (uses : GlobalUses.Uses) : Facts := Id.run do
   let mut loadsBy : Std.HashMap (String × String) (Array (Name × Instruction Py.env Info)) := {}
+  let mut claims : Claims := {}
   let mut codesBy : Std.HashMap Name (Array (Name × Instruction Py.env Info)) := {}
   for fn in fns do
     let ix := ixs.getD fn.name {}
     for b in fn.allBlocks do
       for i in b.instrs do
+        claims := claims.add ix i
         match i with
         | .const _ _ (.func t) => codesBy := pushAt codesBy t (fn.name, i)
         | .apply _ _ r _ args _ _ =>
@@ -202,6 +297,7 @@ private def Facts.of (fns : Array (Func Py.env Info)) (ixs : Std.HashMap Name (F
   let bix := ixs.getD body.name {}
   let mix := ixs.getD main.name {}
   let facts : Facts := { fns, ixs, body, bix, main, mix, mod, uses }
+  let facts := { facts with claims }
   return { facts with loadsBy, codesBy, bodyPos, bodyUsers, mainUsers, bodyDefs, mainDefs }
 
 /-- The definition of the function `f` in the module body, by rule `inline-helper-def`; `isMain`
@@ -266,12 +362,15 @@ private def defStoreOf (F : Facts) (f : Func Py.env Info) (isMain : Bool) : Chec
     refuse "inline-helper-rebound" f.info s!"the global {g} of {what} is written more than once"
   return ⟨g, bi, (ci, code), (ki, clo), (si, store)⟩
 
+/-- Whether `md` names a module inside the module `mod`, such as `mod.sub`. -/
+private def inModule (mod md : String) : Bool := md.startsWith (mod ++ ".")
+
 /-- The instructions that name a module, and those that also name a member of it. -/
 private def namesModule (r : Name) : Bool × Bool :=
   if r == nm Py.importModule.ref then (true, false)
   else if r == nm Py.moduleDict.ref then (true, false)
-  else if r == nm Py.loadGlobal.ref || r == nm Py.qualifiedRef.ref || r == nm Py.importFrom.ref then
-    (true, true)
+  else if r == nm Py.loadGlobal.ref || r == nm Py.qualifiedRef.ref || r == nm Py.importFrom.ref ||
+      r == nm Py.declareGlobal.ref then (true, true)
   else (false, false)
 
 /-- Why `i` names a module or a member that no constant gives, if it does. -/
@@ -284,8 +383,53 @@ private def unnamed? (ix : FuncIndex Py.env Info) (i : Instruction Py.env Info) 
     else none
   | .const .. => none
 
+public section
+
+/-- The position of the operand of an instruction named `r` that gives a module's name, if it has
+one: the module that it imports, whose global or member it reads, writes or claims, whose class it
+gives, or that a closure's globals belong to. A test pins that these are the instructions of
+`Py.env` with an operand named `module` or `moduleName`. -/
+def moduleOperand? (r : Name) : Option Nat :=
+  if (namesModule r).1 || r == nm Py.stdClass.ref then some 0
+  else if r == nm Py.mkClosure.ref || r == nm Py.mkClosureWithDefaults.ref then some 2
+  else none
+
+end
+
+/-- What the modules `others` may claim or read of the script's module `mod`: the names of each
+one's claims, from every block of every function at any depth (`Claims.add`), and the first reason
+found why one may claim or read any global of `mod`: it declares a ghost, an instruction of it names
+`mod` or a module that no constant gives (`moduleOperand?`), or a claim of it may name any
+global. -/
+private def Others.of (mod : String) (others : Array (Module Py.env Info)) : Others := Id.run do
+  let mut o : Others := {}
+  for om in others do
+    let c := Strata.Dyn.Build.nameText om.raw.name
+    let mut why : Option String := if om.raw.ghosts.isEmpty then none else some "declares a ghost"
+    let mut claims : Claims := {}
+    for fn in om.raw.funcs do
+      let ix := FuncIndex.ofFunc fn
+      for b in fn.allBlocks do
+        for i in b.instrs do
+          claims := claims.add ix i
+          if let .apply _ _ r _ args _ _ := i then
+            if let some k := moduleOperand? r.name then
+              match args[k]?.bind ix.str? with
+              | none => why := why <|> some "names a module that no constant gives"
+              | some md =>
+                if md == mod then why := why <|> some "names the script's module"
+                else if inModule mod md then
+                  why := why <|> some "names a module inside the script's module"
+    why := why <|> claims.unknown.map (s!"holds {·}")
+    o := { o with why := o.why <|> why.map (c, ·) }
+    for a in claims.names do
+      o := { o with names := o.names.insertIfNew a c }
+  return o
+
 /-- `inline-self-module`: every module and global that an instruction names is a constant, and
-nothing names the script's own module but its `py.moduleDict` and its loads. -/
+nothing but its `py.moduleDict`, its loads and its `py.declareGlobal`s names the script's own
+module, and nothing names a module inside it; the attribute of every `py.declareAttr` is a constant
+too. -/
 private def checkSelfModule (F : Facts) : CheckM Unit := do
   for fn in F.fns do
     let ix := F.ixs.getD fn.name {}
@@ -295,8 +439,13 @@ private def checkSelfModule (F : Facts) : CheckM Unit := do
           refuse "inline-self-module" info "a module or a global that no constant names"
         if let .apply info _ r _ args _ _ := i then
           if (namesModule r.name).1 && r.name != nm Py.moduleDict.ref &&
-              r.name != nm Py.loadGlobal.ref && (args[0]?.bind ix.str?) == some F.mod then
+              r.name != nm Py.loadGlobal.ref && r.name != nm Py.declareGlobal.ref &&
+              (args[0]?.bind ix.str?) == some F.mod then
             refuse "inline-self-module" info "the script names its own module"
+          if (namesModule r.name).1 && (args[0]?.bind ix.str?).any (inModule F.mod) then
+            refuse "inline-self-module" info "the script names a module inside its own module"
+          if r.name == nm Py.declareAttr.ref && (args[1]?.bind ix.str?).isNone then
+            refuse "inline-self-module" info "a claim on an attribute that no constant names"
 
 /-- The order rule of `inline-helper-def`: `main`'s definition and every helper's in one block, and
 nothing that runs code between `main`'s closure and the last helper's store. `main` can't be
@@ -499,6 +648,16 @@ private def checkUse (F : Facts) (bodyOf : Std.HashMap ValId Nat) (f : Func Py.e
   let what := Strata.Dyn.Build.nameText f.name
   unless (F.uses.readsOf g).isEmpty do
     refuse rule f.info s!"{what} is read through the module's dict"
+  if F.claims.globals.contains (F.mod, g) || F.claims.names.contains g then
+    refuse rule f.info
+      s!"{what} is claimed by a declaration, so inlining it would remove the store that the claim covers"
+  if let some why := F.claims.unknown then refuse rule f.info s!"{what} may be claimed by {why}"
+  if let some c := F.others.names[g]? then
+    refuse rule f.info
+      s!"{what} is claimed by a declaration in the module {c}, so inlining it would remove the store \
+        that the claim covers"
+  if let some (c, why) := F.others.why then
+    refuse rule f.info s!"{what} may be claimed or read by the module {c}, which {why}"
   let loads := F.loadsBy.getD (F.mod, g) #[]
   let #[(lf, load)] := loads
     | refuse rule f.info s!"{what} is read {loads.size} times; it must have exactly one call"
@@ -587,6 +746,11 @@ private structure Collected where
   /-- The copies after which the splice pruned a block that holds a comprehension's clause or
   addition. -/
   clauseLost : Std.HashSet String := {}
+  /-- The copies whose own pruned blocks hold a claim that `keepsClaim` names. -/
+  claimLostIn : Std.HashSet String := {}
+  /-- The copy that the record names for a pruned block of the host, or its continuation, that
+  holds such a claim; `some none` if it names none. -/
+  claimLostHost : Option (Option String) := none
 
 /-- Whether a block holds, at its top level, a comprehension's `for` or `if` clause or one of its
 additions: the one continuation of a chain region (`CompShape`'s S3). -/
@@ -596,6 +760,12 @@ private def holdsClause (b : Block Py.env Info) : Bool :=
         r.name == nm Py.compAppend.ref || r.name == nm Py.compAdd.ref ||
         r.name == nm Py.compStore.ref
     | .const .. => false
+
+/-- Whether the block `b` holds, at any depth, a claim that the splice may not prune: a whole-run
+claim (`Instruction.isWholeRunClaim`).  A when-run claim may go with a block that no run reaches,
+since it is then about no run (`docs/Dyn.md` of the StrataDyn package, §1). -/
+private def keepsClaim (b : Block Py.env Info) : Bool :=
+  (Block.withNestedList [b]).any fun b => b.instrs.any (·.isWholeRunClaim)
 
 /-- One body of `main` with its copies put in: `copies` by call, `drop` the loads, `rootOfLoad`
 the copy of each load, `rootOfCall` that of each call, `calleeIndex` each copy block's position in
@@ -625,14 +795,23 @@ private def spliceOne (copies : Std.HashMap ValId (Splice.Copy Py.env Info))
     let st := match holdsClause b, culprit with
       | true, some r => { st with clauseLost := st.clauseLost.insert r }
       | _, _ => st
+    let claim := keepsClaim b
     match rootOfCont[b.label]? with
-    | some r => { st with prunedCont := st.prunedCont.insert r b }
+    | some r =>
+      let st := if claim && st.claimLostHost.isNone then { st with claimLostHost := some (some r) }
+        else st
+      { st with prunedCont := st.prunedCont.insert r b }
     | none =>
     match calleeIndex[b.label]?, index[b.label]?, firstRoot with
-    | some (r, k, orig), _, _ => { st with pruned := pushAt st.pruned r (k, orig) }
+    | some (r, k, orig), _, _ =>
+      let st := if claim then { st with claimLostIn := st.claimLostIn.insert r } else st
+      { st with pruned := pushAt st.pruned r (k, orig) }
     | none, some k, some r =>
+      let st := if claim && st.claimLostHost.isNone then { st with claimLostHost := some (some r) }
+        else st
       { st with prunedHost := pushAt st.prunedHost r (k, b) }
-    | _, _, _ => st
+    | _, _, _ =>
+      if claim && st.claimLostHost.isNone then { st with claimLostHost := some none } else st
   (kept, st)
 
 /-! ## Taking the result back -/
@@ -713,10 +892,13 @@ private def putBack (f f' : Func Py.env Info) (defs : Array ValId) (stores : Arr
   return { f' with blocks }
 
 /-- The stage's conditions on `m`, for the helpers `helpers` (function names): the facts of the
-module and each helper's plan, in the module's order of functions. The stage runs them before the
-splice, and the un-inlining check runs them again on its input. -/
-private def conditions (m : Module Py.env Info) (helpers : Array Name) (mainName : String) :
-    CheckM (Facts × Array Plan) := do
+module and each helper's plan, in the module's order of functions, with the other modules of the
+program `others`. The stage runs them before the splice, and the un-inlining check runs them again
+on its input. -/
+private def conditions (m : Module Py.env Info) (helpers : Array Name)
+    (others : Array (Module Py.env Info)) (mainName : String) : CheckM (Facts × Array Plan) := do
+  unless m.raw.ghosts.isEmpty do
+    refuse "inline-self-module" m.raw.info "the module declares a ghost"
   let fns := m.raw.funcs
   let mod := Strata.Dyn.Build.nameText m.raw.name
   let bodyN : Name := .str m.raw.name "<module>"
@@ -727,7 +909,9 @@ private def conditions (m : Module Py.env Info) (helpers : Array Name) (mainName
   let uses ← match GlobalUses.Uses.ofModule m mod ixs with
     | .ok u => pure u
     | .error (info, msg) => refuse "inline-module-dict" info msg
-  let F := Facts.of fns ixs body main mod uses
+  -- Only a helper's refusal reads what the other modules hold.
+  let F := { Facts.of fns ixs body main mod uses with
+    others := if helpers.isEmpty then {} else Others.of mod others }
   checkSelfModule F
   let mainDef ← defStoreOf F main true
   checkMain F mainDef
@@ -762,11 +946,13 @@ helpers that `m`'s module body defines, and `record` names them so; nothing in `
 or their globals; the module body with the helpers' definitions put back is `m`'s; `main` with its
 copies taken back is `m`'s, and each copy, taken back, is its helper, folded at the call that loads
 the helper's global; every other function is unchanged. It also tests the stage's conditions again
-on `m`, and requires each copy's record to be the stage's plan for it: its call, the instructions
-that its fold drops, its value ids and label counters, and its entry and continuation labels. Everything is compared with `m`, not with
+on `m` and the other modules of the program `others`, and requires each copy's record to be the stage's plan for it: its call, the instructions
+that its fold drops, its value ids and label counters, and its entry and continuation labels; and
+no block that the record says the splice pruned holds a whole-run claim, which taking the copies
+back would not show, since it puts those blocks back. Everything is compared with `m`, not with
 `m'` or the record. It takes `m'` to be well formed: `stage` checks that first. -/
 def check (m : Module Py.env Info) (m' : Module.Raw Py.env Info) (record : Record)
-    (mainName : String := "main") : Except String Unit := do
+    (others : Array (Module Py.env Info)) (mainName : String := "main") : Except String Unit := do
   let same := Same.Func.same Same.Info.same
   let bodyN : Name := .str m.raw.name "<module>"
   let mainN : Name := .str m.raw.name mainName
@@ -792,9 +978,15 @@ def check (m : Module Py.env Info) (m' : Module.Raw Py.env Info) (record : Recor
   -- The stage's conditions, again on the input, and each copy as the stage plans and lays it out:
   -- its call, the instructions that its fold drops, the value ids and label counters above those of
   -- `main` and of the copies before it, and its entry and continuation labels.
-  let (F, plans) ← match conditions m removed mainName with
+  let (F, plans) ← match conditions m removed others mainName with
     | .ok r => pure r
     | .error r => throw s!"the input breaks {r.rule}: {r.message}"
+  -- No pruned block holds a whole-run claim: the record's pruned blocks are put back when the
+  -- copies are taken back, so the comparison with `m` below doesn't see one that the result lost.
+  for c in record.copies do
+    if c.pruned.any (keepsClaim ·.2) || c.prunedHost.any (keepsClaim ·.2) ||
+        c.prunedCont.any keepsClaim then
+      throw s!"the splice of {c.rename.root} pruned a block that holds a whole-run claim"
   let sameI := Same.Instruction.same Same.Info.same
   let mut offset := F.main.names.size
   let mut step := maxCounter F.main + 1
@@ -921,14 +1113,21 @@ public section
 /-- The text of the trusted entry "dyn-inline-helpers", which a proved run lists. -/
 def trustedText : String :=
   "PyHard replaces the call of each helper function of the script by a copy of the helper's body, \
-  and removes the helper, only when the following checks on the script's Dyn module pass. Each \
+  and removes the helper, only when the following checks on the script's Dyn module, and on the \
+  Dyn modules of the models that the verifier gets with it, pass. Each \
   helper is a top-level function with plain positional parameters and no defaults. It is bound \
   once, before main starts, and never bound again. Its name is not a name of the builtins \
   module. It is called from exactly one place in main, directly, with only positional arguments, \
   one for each of its parameters. Apart from its definition and that call, nothing in the module \
-  loads the helper's global or reads or writes that global. Only the module's body calls main.\n\n\
+  loads the helper's global or reads or writes that global. Only the module's body calls main. The \
+  module declares no ghost. No claim names a helper's global, and the inlining removes no claim that \
+  covers the whole run. No model module declares a ghost, names the script's module, a module \
+  inside it or a module that no constant gives, or holds a claim that may name an attribute or an item with a helper's \
+  name.\n\n\
   When these checks pass, the following holds under Dyn's Python rules, whatever the calls of \
-  model functions return or raise. The module after inlining calls the same model functions as \
+  model functions return or raise. The module after inlining keeps every claim of the module \
+  before inlining, except a claim that is made only on the runs that reach it (a when-run claim), \
+  in code that no run reaches once the helpers are inlined. It calls the same model functions as \
   the module before inlining, in the same order and with equal arguments. In both modules, main \
   returns an equal value or raises an equal exception. A run of either module stops with a gap \
   (a point where Dyn's Python rules don't model the program), or never ends, exactly where a run \
@@ -956,15 +1155,16 @@ def trustedText : String :=
   it. The inlining stage refuses a script that names its own module in an import. Every other \
   way to read such a global stops Dyn's machine with a gap.\n\n\
   Each time PyHard runs, it undoes the inlining and requires the result to equal the module \
-  before inlining exactly, source ranges included. That the copies keep the module's meaning is \
+  before inlining exactly, source ranges included, and checks that the code it removed holds no \
+  claim that covers the whole run. That the copies keep the module's meaning is \
   tested on Dyn's machine, not proved."
 
 end
 
 /-- The conditions and the splice, for the helpers `helpers` (function names). -/
-private def run (m : Module Py.env Info) (helpers : Array Name) (mainName : String) :
-    CheckM (Module.Raw Py.env Info × Record) := do
-  let (F, plans) ← conditions m helpers mainName
+private def run (m : Module Py.env Info) (helpers : Array Name) (others : Array (Module Py.env Info))
+    (mainName : String) : CheckM (Module.Raw Py.env Info × Record) := do
+  let (F, plans) ← conditions m helpers others mainName
   let fns := m.raw.funcs
   let bodyN : Name := .str m.raw.name "<module>"
   let mainN : Name := .str m.raw.name mainName
@@ -1053,6 +1253,18 @@ private def run (m : Module Py.env Info) (helpers : Array Name) (mainName : Stri
         refuse "inline-helper-use" info
           s!"the call of {p.defStore.gname} never returns normally, so the rest of its \
           comprehension can't be reached once it is inlined"
+  -- A whole-run claim in a block that the splice pruned: the stage would drop it, though it covers
+  -- stores that the stage keeps.
+  for (p, g) in plans.zip roots do
+    if st.claimLostIn.contains g then
+      if let .apply info .. := p.call then
+        refuse "inline-helper-use" info
+          s!"a claim of {p.defStore.gname} can't be reached once it is inlined"
+  if let some culprit := st.claimLostHost then
+    let info := match ((plans.zip roots).find? fun (_, g) => some g == culprit).map (·.1.call) with
+      | some (.apply info ..) | some (.const info ..) => info
+      | none => main.info
+    refuse "inline-helper-use" info "a claim of main can't be reached once the helpers are inlined"
   -- A loop of `main` whose head or done block the splice pruned: `main`'s record of that loop would
   -- name a block that is gone.  A record that doesn't read is left to the canonical form's own check
   -- of the records.
@@ -1109,10 +1321,10 @@ private def run (m : Module Py.env Info) (helpers : Array Name) (mainName : Stri
 public section
 
 /-- The stage for the helpers `helpers`, given by their function names; the other functions are
-left as they are. -/
-def stageWith (m : Module Py.env Info) (helpers : Array Name) (mainName : String := "main") :
-    Outcome :=
-  match run m helpers mainName with
+left as they are. `others` are the other modules of the program, which the conditions read too. -/
+def stageWith (m : Module Py.env Info) (helpers : Array Name) (others : Array (Module Py.env Info))
+    (mainName : String := "main") : Outcome :=
+  match run m helpers others mainName with
   | .error r => .refused r.rule r.info.range r.message
   | .ok (raw, record) =>
     match raw.check with
@@ -1121,15 +1333,16 @@ def stageWith (m : Module Py.env Info) (helpers : Array Name) (mainName : String
       match CompShape.check m' with
       | .error e => .internal s!"the inlined module's comprehensions break their shape: {e}"
       | .ok () =>
-        match check m m'.raw record mainName with
+        match check m m'.raw record others mainName with
         | .error e => .internal s!"taking the copies back doesn't give the input: {e}"
         | .ok () => .ok m' record
 
 /-- The stage: every function of the module other than its body and `main` is a helper. -/
-def stage (m : Module Py.env Info) (mainName : String := "main") : Outcome :=
+def stage (m : Module Py.env Info) (others : Array (Module Py.env Info)) (mainName : String := "main") :
+    Outcome :=
   let bodyN : Name := .str m.raw.name "<module>"
   let mainN : Name := .str m.raw.name mainName
-  stageWith m ((m.raw.funcs.map (·.name)).filter fun n => n != bodyN && n != mainN) mainName
+  stageWith m ((m.raw.funcs.map (·.name)).filter fun n => n != bodyN && n != mainN) others mainName
 
 end
 

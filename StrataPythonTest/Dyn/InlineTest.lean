@@ -11,6 +11,8 @@ meta import StrataDyn.DDMRead
 meta import StrataDyn.DDM
 import StrataDyn.Env.WF
 meta import StrataDyn.Env.WF
+import StrataDyn.Build
+meta import StrataDyn.Build
 
 set_option autoImplicit false
 
@@ -189,7 +191,7 @@ private def stagedOf (text : String) :
     IO (Except String (Module Py.env Info × Module Py.env Info × Inline.Record)) := do
   match ← Module.read Py.env text "u.dyn" with
   | .error e => return .error (toString e)
-  | .ok m => match Inline.stage m with
+  | .ok m => match Inline.stage m #[] with
     | .ok m' r => return .ok (m, m', r)
     | .refused rule _ msg => return .error s!"refused {rule}: {msg}"
     | .internal msg => return .error s!"internal: {msg}"
@@ -224,7 +226,7 @@ private def tamper (f : Module.Raw Py.env Info → Module.Raw Py.env Info)
   match ← staged with
   | .error e => IO.println e
   | .ok (m, m', r) =>
-    match Inline.check m (f m'.raw) (g r) with
+    match Inline.check m (f m'.raw) (g r) #[] with
     | .ok () => IO.println "accepted"
     | .error e => IO.println s!"rejected: {e}"
 
@@ -319,7 +321,7 @@ private def onSuccs (f : Array Target.Raw → Array Target.Raw) (b : Block Py.en
         .apply info d op ta (args.map fun v => if v == th then tg else v) succs regions
       | .const .. => i
     let m'' := onBlock "h" "entry" (fun b => { b with instrs := b.instrs.map swap }) m'.raw
-    match Inline.check m m'' r with
+    match Inline.check m m'' r #[] with
     | .ok () => IO.println "accepted"
     | .error e => IO.println s!"rejected: {e}"
 
@@ -344,7 +346,7 @@ private def onSuccs (f : Array Target.Raw → Array Target.Raw) (b : Block Py.en
         i.result.id != call.result.id }) m'.raw
     let r' := { r with copies := r.copies.modify 1 fun c =>
       { c with dropped := c.dropped.push ⟨start.label, pos, call⟩ } }
-    match Inline.check m m'' r' with
+    match Inline.check m m'' r' #[] with
     | .ok () => IO.println "accepted"
     | .error e => IO.println s!"rejected: {e}"
 
@@ -362,7 +364,7 @@ private def onSuccs (f : Array Target.Raw → Array Target.Raw) (b : Block Py.en
 /-- Print whether the un-inlining check accepts `m'` and `r` as `m` with its helpers inlined. -/
 private def verdict (m : Module Py.env Info) (m' : Module.Raw Py.env Info) (r : Inline.Record) :
     IO Unit :=
-  match Inline.check m m' r with
+  match Inline.check m m' r #[] with
   | .ok () => IO.println "accepted"
   | .error e => IO.println s!"rejected: {e}"
 
@@ -890,6 +892,18 @@ private def afterCall (instrs : String) : String :=
 /-- info: refused inline-module-dict: a use of the module's dict that is not the dict of a py.setItem, py.delItem, py.getItem or py.getOptionalItem -/
 #guard_msgs in #eval stageOutcome (afterCall "      %t.9 : py.Value = py.mkTuple(%globals.0)\n")
 
+-- A claim on the module's dict itself, as a value or as the object of an item, is such a use too:
+-- inlining removes a helper's store into the dict, which changes the states that the claim covers.
+/--
+info: refused inline-module-dict: a use of the module's dict that is not the dict of a py.setItem, py.delItem, py.getItem or py.getOptionalItem
+refused inline-module-dict: a use of the module's dict that is not the dict of a py.setItem, py.delItem, py.getItem or py.getOptionalItem
+-/
+#guard_msgs in #eval do
+  stageOutcome (afterCall "      %d.9 : base.Unit = base.declareValue[py.Value](%globals.0, \"dict[str, int]\")\n")
+  stageOutcome (afterCall
+    ("      %k.9 : py.Value = py.strLit(\"x\")\n" ++
+     "      %d.9 : base.Unit = py.declareSubscript(%globals.0, %k.9, \"int\")\n"))
+
 -- A deletion of h's global after main's call.
 /-- info: refused inline-helper-rebound: the global h of u.h is deleted -/
 #guard_msgs in #eval stageOutcome (afterCall
@@ -979,5 +993,402 @@ private def computedName : String :=
 -- That closure: the body keeps the read of the cell.
 /-- info: inlined 2; 1 in the body -/
 #guard_msgs in #eval countAfter (Base.refGet.ref (e := Py.env)) computedName
+
+/-- `base` with the instruction `insn` after `main`'s call of `g`. -/
+private def withInsn (insn : String) : String :=
+  base.replace "      %call.1 : py.Value = py.call(%g.0, %tuple.1, %kwargs.2) ^propagate.0()
+" s!"      %call.1 : py.Value = py.call(%g.0, %tuple.1, %kwargs.2) ^propagate.0()
+      {insn}
+"
+
+-- The stage refuses a script that imports its own module, or a module inside it, such as `u.sub`,
+-- since an import of `u.sub` imports `u` first. A module whose name only starts with `u` is
+-- another module.
+/--
+info: refused inline-self-module: the script names its own module
+refused inline-self-module: the script names a module inside its own module
+refused inline-self-module: the script names a module inside its own module
+inlined
+-/
+#guard_msgs in #eval do
+  for insn in ["%v.9 : py.Value = py.importModule(\"u\") ^propagate.0()",
+      "%v.9 : py.Value = py.importModule(\"u.sub\") ^propagate.0()",
+      "%v.9 : py.Value = py.importFrom(\"u.sub\", \"x\") ^propagate.0()",
+      "%v.9 : py.Value = py.importModule(\"uu\") ^propagate.0()"] do
+    match ← stagedOf (withInsn insn) with
+    | .ok _ => IO.println "inlined"
+    | .error e => IO.println e
+
+/-- `base` with the claim `claim` after `main`'s call of `g`, where the block parameter `%n.9`
+holds the string "h", which no constant gives there: a `py.declareGlobal` of a global, a
+`py.declareAttr` of an attribute or a `py.declareSubscript` of an item named by `%n.9`. -/
+private def nonConstClaim (claim : String) : String :=
+  base.replace "      %call.1 : py.Value = py.call(%g.0, %tuple.1, %kwargs.2) ^propagate.0()
+" s!"      %call.1 : py.Value = py.call(%g.0, %tuple.1, %kwargs.2) ^propagate.0()
+      %nm.9 : base.String = const \"h\"
+      jump ^s.9(%nm.9)
+    s.9(%n.9 : base.String):
+      {claim}
+"
+
+-- The stage refuses a claim whose global, attribute or item key no constant names: it can't tell
+-- whether it claims a helper's global.
+/--
+info: refused inline-self-module: a module or a global that no constant names
+refused inline-self-module: a claim on an attribute that no constant names
+refused inline-helper-use: u.h may be claimed by a declaration of an item whose key is neither a literal nor a slice
+-/
+#guard_msgs in #eval do
+  for claim in ["%d.9 : base.Unit = py.declareGlobal(\"u\", %n.9, \"int\")",
+      "%d.9 : base.Unit = py.declareAttr(%int.0, %n.9, \"int\")",
+      "%k.9 : py.Value = py.strLit(%n.9)
+      %d.9 : base.Unit = py.declareSubscript(%int.0, %k.9, \"int\")"] do
+    match ← stagedOf (nonConstClaim claim) with
+    | .ok _ => IO.println "inlined"
+    | .error e => IO.println e
+
+/-- `base` with a ghost whose initializer claims `h`, the helper's global. -/
+private def ghostClaim : String :=
+  base.replace "module u {
+" "module u {
+  ghost @u.gh : base.Int = {
+    init.0():
+      %d.0 : base.Unit = py.declareGlobal(\"u\", \"h\", \"int\")
+      ret(0)
+  } invariant {
+    inv.0(%v.0 : base.Int):
+      ret(true)
+  }
+"
+
+-- The stage refuses a module that declares a ghost: it reads only the module's functions, so it
+-- would miss the ghost's claim on `h` and remove the store that the claim covers.
+/-- info: refused inline-self-module: the module declares a ghost -/
+#guard_msgs in #eval do
+  match ← stagedOf ghostClaim with
+  | .ok _ => IO.println "inlined"
+  | .error e => IO.println e
+
+/-! ## The other modules of the program
+
+A claim in another module of the program, such as the model of a module that the script imports,
+covers the script's globals as a claim in the script does, so the stage reads the other modules too.
+`model` and `bodyModel` make such a module, `c`. -/
+
+/-- A model module `name` whose extern function has a `requires` clause whose entry block holds
+`lines` (each indented by eight spaces) and returns `true` from its last block; with `fail`, the
+clause also has the block `fail.0`, which returns `false`. -/
+private def model (lines : String) (fail : Bool := false) (name : String := "c") : String :=
+  "module " ++ name ++ " {
+  extern func @" ++ name ++ ".f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires \"c\" {
+      pre.0():
+" ++ lines ++ "        ret(true)
+" ++ (if fail then "      fail.0(%e.0 : py.Value):
+        ret(false)
+" else "") ++ "    }
+}"
+
+/-- A model module `c` whose module body runs `lines` (each indented by six spaces), and whose
+other functions are `funcs`; with `propagate`, the body also has the block `propagate.0`, which
+returns the exception. -/
+private def bodyModel (lines : String) (funcs : String := "") (propagate : Bool := false) : String :=
+  "module c {
+  func @|c.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+" ++ lines ++ "      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+" ++ (if propagate then "    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+" else "") ++ "  }
+" ++ funcs ++ "}"
+
+/-- The module that `text` reads to, named `file` in messages. -/
+private def readText (text file : String) : IO (Module Py.env Info) := do
+  match ← Module.read Py.env text file with
+  | .error e => throw (IO.userError s!"{file}: {e}")
+  | .ok m => return m
+
+/-- What the stage gives on `script` (`base` by default) with the other modules that `others` read
+to: "inlined", or the refusal; `helpers` names the helpers, or none for `Inline.stage`. -/
+private def withOthers (others : List String) (helpers : Option (Array Name) := none)
+    (script : String := base) : IO String := do
+  let ms ← others.toArray.mapM (readText · "c.dyn")
+  let m ← readText script "u.dyn"
+  let out := match helpers with
+    | some hs => Inline.stageWith m hs ms
+    | none => Inline.stage m ms
+  match out with
+  | .ok .. => return "inlined"
+  | .refused rule _ msg => return s!"refused {rule}: {msg}"
+  | .internal msg => return s!"internal: {msg}"
+
+-- A claim of the other module on an attribute or an item named `h` may cover `u.h`, and so may one
+-- that may name any attribute or item; claims on `c`'s own `h` and on the attribute `x` don't
+-- matter. Any `py.declareGlobal` of `u` names the script's module, which the next test covers.
+/--
+info: refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+inlined
+inlined
+refused inline-helper-use: u.h may be claimed or read by the module c, which holds a declaration of an item whose key is neither a literal nor a slice
+refused inline-helper-use: u.h may be claimed or read by the module c, which holds a declaration of an attribute that no constant names
+-/
+#guard_msgs in #eval do
+  for lines in ["        %d.0 : base.Unit = py.declareAttr(%args.0, \"h\", \"int\")\n",
+      "        %k.0 : py.Value = py.strLit(\"h\")
+        %d.0 : base.Unit = py.declareSubscript(%args.0, %k.0, \"int\")\n",
+      "        %d.0 : base.Unit = py.declareGlobal(\"c\", \"h\", \"int\")\n",
+      "        %d.0 : base.Unit = py.declareAttr(%args.0, \"x\", \"int\")\n",
+      "        %d.0 : base.Unit = py.declareSubscript(%args.0, %args.0, \"int\")\n",
+      "        %s.0 : base.String = const \"h\"
+        jump ^pre.1(%s.0)
+      pre.1(%s.1 : base.String):
+        %d.0 : base.Unit = py.declareAttr(%args.0, %s.1, \"int\")\n"] do
+    IO.println (← withOthers [model lines])
+
+/-- A model module `c` whose module body imports `u`. -/
+private def importU : String :=
+  bodyModel "      %v.0 : py.Value = py.importModule(\"u\") ^propagate.0()\n" (propagate := true)
+
+-- An instruction of the other module that names the script's module may claim, read or write a
+-- helper's global, whichever global it names: a claim on `u.h` or `u.main`, the module's dict, a load,
+-- an import from `u`, a qualified reference, a class of `u`, an import of `u` and a closure whose
+-- globals are `u`'s. So may one whose module no constant gives. One that names `c`'s own global
+-- doesn't matter.
+/--
+info: refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names a module that no constant gives
+inlined
+-/
+#guard_msgs in #eval do
+  let texts := [("        %d.0 : base.Unit = py.declareGlobal(\"u\", \"h\", \"int\")\n", false),
+      ("        %d.0 : base.Unit = py.declareGlobal(\"u\", \"main\", \"int\")\n", false),
+      ("        %c.0 : py.Value = py.moduleDict(\"u\")\n", false),
+      ("        %v.0 : py.Value = py.loadGlobal(\"u\", \"h\") ^fail.0()\n", true),
+      ("        %v.0 : py.Value = py.stdClass(\"u\", \"C\")\n", false)].map fun (l, f) => model l f
+  let k := "  func @c.k(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %none.0 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
+      ret(%ret.0)
+  }
+"
+  let texts := texts ++ [importU,
+      bodyModel "      %v.0 : py.Value = py.importFrom(\"u\", \"h\") ^propagate.0()\n" (propagate := true),
+      bodyModel "      %v.0 : py.Value = py.qualifiedRef(\"u\", \"h\") ^propagate.0()\n" (propagate := true),
+      bodyModel "      %clo.0 : py.Value = py.mkClosure[[]](@c.k, \"k\", \"u\")\n" k,
+      model "        %s.0 : base.String = const \"u\"
+        jump ^pre.1(%s.0)
+      pre.1(%s.1 : base.String):
+        %c.0 : py.Value = py.moduleDict(%s.1)\n",
+      model "        %v.0 : py.Value = py.loadGlobal(\"c\", \"h\") ^fail.0()\n" true]
+  for text in texts do
+    IO.println (← withOthers [text])
+
+-- An import of a module inside the script's module, such as `u.sub`, imports `u` first. A module
+-- whose name only starts with `u`, such as `uu`, is another module.
+/--
+info: refused inline-helper-use: u.h may be claimed or read by the module c, which names a module inside the script's module
+refused inline-helper-use: u.h may be claimed or read by the module c, which names a module inside the script's module
+inlined
+-/
+#guard_msgs in #eval do
+  for line in ["      %v.0 : py.Value = py.importModule(\"u.sub\") ^propagate.0()\n",
+      "      %v.0 : py.Value = py.importFrom(\"u.sub\", \"x\") ^propagate.0()\n",
+      "      %v.0 : py.Value = py.importModule(\"uu\") ^propagate.0()\n"] do
+    IO.println (← withOthers [bodyModel line (propagate := true)])
+
+/-- `base` with its module named `__main__`, as the pipeline names the script. -/
+private def mainBase : String :=
+  ((base.replace "module u {" "module __main__ {").replace "@|u.<module>|" "@|__main__.<module>|"
+    |>.replace "@u." "@__main__.").replace "\"u\"" "\"__main__\""
+
+-- With the script named `__main__`, a model's `import __main__` names the script's module.
+/--
+info: refused inline-helper-use: __main__.h may be claimed or read by the module c, which names the script's module
+-/
+#guard_msgs in #eval do
+  IO.println (← withOthers [bodyModel "      %v.0 : py.Value = py.importModule(\"__main__\") ^propagate.0()\n"
+    (propagate := true)] (script := mainBase))
+
+/-- The claim on the attribute `h` of the value `%x.9`, as lines of a block indented by `indent`. -/
+private def attrClaim (indent : String) : String :=
+  indent ++ "%x.9 : py.Value = py.intLit(1)\n" ++ indent ++
+    "%d.9 : base.Unit = py.declareAttr(%x.9, \"h\", \"int\")\n"
+
+/-- A model module `c` that holds `attrClaim` in another place than a `requires` clause's entry
+block: a free `ensures` clause, a `writes` frame, the body of a `py.allIn` in a `requires` clause,
+or its module body; and one that declares a ghost. -/
+private def placed : List String := [
+  "module c {
+  extern func @c.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value)
+    free ensures \"c\" {
+      post.0(%r.0 : base.Except(py.Value, py.Value)):
+" ++ attrClaim "        " ++ "        ret(true)
+    }
+}",
+  "module c {
+  extern func @c.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value)
+    writes({
+      loc.0():
+" ++ attrClaim "        " ++ "        %l.0 : base.Loc = py.instanceState
+        ret(%l.0)
+    })
+}",
+  model ("        %ok.0 : base.Bool = py.allIn(%args.0) ^fail.0() {
+          body.0(%item.0 : py.Value):
+" ++ attrClaim "            " ++ "            %res.0 : base.Except(py.Value, base.Bool) = base.ok[py.Value, base.Bool](true)
+            ret(%res.0)
+        }
+") true,
+  bodyModel (attrClaim "      "),
+  "module c {
+  ghost @c.gh : base.Int = {
+    init.0():
+      ret(0)
+  } invariant {
+    inv.0(%v.0 : base.Int):
+      ret(true)
+  }
+}"]
+
+-- The stage reads every block of every function of the other module, its contract's included, at
+-- any depth, and refuses a module that declares a ghost, whose code it doesn't read.
+/--
+info: refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+refused inline-helper-use: u.h may be claimed or read by the module c, which declares a ghost
+-/
+#guard_msgs in #eval do
+  for text in placed do
+    IO.println (← withOthers [text])
+
+-- With two other modules, the claim of the second counts, and the message names its module.
+-- The refusal is per helper: the stage still inlines `g` alone, and refuses nothing when there is
+-- no helper to inline, whatever the other modules hold.
+/--
+info: refused inline-helper-use: u.h is claimed by a declaration in the module d, so inlining it would remove the store that the claim covers
+inlined
+refused inline-helper-use: u.h is claimed by a declaration in the module c, so inlining it would remove the store that the claim covers
+inlined
+-/
+#guard_msgs in #eval do
+  let clean := model "        %d.0 : base.Unit = py.declareGlobal(\"c\", \"h\", \"int\")\n"
+  IO.println (← withOthers [clean, model (attrClaim "        ") (name := "d")])
+  IO.println (← withOthers [model (attrClaim "        ")] (helpers := some #[uN "g"]))
+  IO.println (← withOthers [model (attrClaim "        ")] (helpers := some #[uN "h", uN "g"]))
+  IO.println (← withOthers [importU] (helpers := some #[]))
+
+-- The un-inlining check tests the conditions again with the other modules that it gets: the
+-- stage's result without other modules is no inlining of `base` with a claim on `u.h` in `c`.
+/-- info: rejected: the input breaks inline-helper-use: u.h may be claimed or read by the module c, which names the script's module -/
+#guard_msgs in #eval do
+  match ← staged with
+  | .error e => IO.println e
+  | .ok (m, m', r) =>
+    let c ← readText (model "        %d.0 : base.Unit = py.declareGlobal(\"u\", \"h\", \"int\")\n") "c.dyn"
+    match Inline.check m m'.raw r #[c] with
+    | .ok () => IO.println "accepted"
+    | .error e => IO.println s!"rejected: {e}"
+
+/-- The names that `Py.env` declares, each once. -/
+private def envNames : List Name := (Base.names ++ Py.names).eraseDups
+
+/-- The verification instructions of `Py.env`. -/
+private def claimInsns : List Name :=
+  envNames.filter fun n => match Py.env.get? n with
+    | some (.insn (isig := σ) _) => σ.verification
+    | _ => false
+
+-- `knownClaims` is every verification instruction of `Py.env`, so that a new kind of claim fails
+-- here before the stage skips it: until then, a claim of a kind that the stage doesn't know refuses
+-- every helper.
+/--
+info: base.declareCell, base.declareValue, py.declareCell, py.declareAttr, py.declareSubscript, py.declareGlobal
+-/
+#guard_msgs in #eval IO.println (", ".intercalate (claimInsns.map Build.nameText))
+#guard claimInsns.length == Inline.knownClaims.length && claimInsns.all Inline.knownClaims.contains
+
+/-- Each instruction of `Py.env` with an operand named `module` or `moduleName`, and that
+operand's position. -/
+private def moduleInsns : List (Name × Nat) :=
+  envNames.filterMap fun n => match Py.env.get? n with
+    | some (.insn (isig := σ) _) =>
+      (σ.argTypes.findIdx? fun p => p.name == "module" || p.name == "moduleName").map (n, ·)
+    | _ => none
+
+-- `moduleOperand?` gives the position of the module's name for every such instruction, so that a
+-- new instruction that names a module fails here before the stage misses it.
+/--
+info: py.declareGlobal 0, py.stdClass 0, py.qualifiedRef 0, py.mkClosure 2, py.mkClosureWithDefaults 2, py.moduleDict 0, py.loadGlobal 0, py.importModule 0, py.importFrom 0
+-/
+#guard_msgs in #eval
+  IO.println (", ".intercalate (moduleInsns.map fun (n, k) => s!"{Build.nameText n} {k}"))
+#guard moduleInsns.all fun (n, k) => Inline.moduleOperand? n == some k
+
+/-- `base` with `h`'s binding failing to a block of its own, which holds, inside a loop
+invariant's region, a claim on the global `x`.  The stage folds the binding, so the splice prunes
+that block of the copy. -/
+private def claimInBindingFailure : String :=
+  (base.replace "\"h\", 0, 1, false, false, \"a\") ^propagate.0()"
+    "\"h\", 0, 1, false, false, \"a\") ^bad.0()").replace "      ret(%exc.1)
+  }
+  func @u.g(" "      ret(%exc.1)
+    bad.0(%exc.9 : py.Value):
+      %inv.9 : base.Unit = base.loopInvariant {
+        inv.9():
+          %d.9 : base.Unit = py.declareGlobal(\"u\", \"x\", \"int\")
+          ret(true)
+      }
+      jump ^propagate.0(%exc.9)
+  }
+  func @u.g("
+
+-- The stage refuses to prune a whole-run claim, even inside a region of the pruned block.
+/-- info: refused inline-helper-use: a claim of h can't be reached once it is inlined -/
+#guard_msgs in #eval do
+  match ← stagedOf claimInBindingFailure with
+  | .ok _ => IO.println "inlined"
+  | .error e => IO.println e
+
+/-- `claimInBindingFailure` with a when-run claim, of the same length, in place of its whole-run
+claim: the stage inlines it, and prunes the copy's block `bad.0` with that claim. -/
+private def bindingFailure : String :=
+  claimInBindingFailure.replace "py.declareGlobal(\"u\", \"x\", \"int\")"
+    "py.declareAttr(%exc.9, \"\", \"int\")"
+
+-- `check` refuses a record whose pruned blocks hold a whole-run claim, before it compares the
+-- copies with the input: the input is `claimInBindingFailure`, and the result and the record are
+-- the stage's for `bindingFailure`, with the input's blocks of `h` put in the record's pruned
+-- blocks.  The stage's own record for `bindingFailure` passes: a when-run claim may go with a
+-- pruned block.
+/--
+info: accepted
+rejected: the splice of h pruned a block that holds a whole-run claim
+-/
+#guard_msgs in #eval do
+  let .ok m ← Module.read Py.env claimInBindingFailure "u.dyn" | IO.println "does not read"
+  match ← stagedOf bindingFailure with
+  | .error e => IO.println e
+  | .ok (m₀, m', r) =>
+    verdict m₀ m'.raw r
+    let some h := m.raw.funcs.find? (fun (f : Func Py.env Info) => f.name == uN "h")
+      | IO.println "no h"
+    let r' := { r with copies := r.copies.map fun (c : Splice.CopyRecord Py.env Info) =>
+      { c with pruned := c.pruned.map fun (k, b) => (k, h.blocks.getD k b) } }
+    verdict m m'.raw r'
 
 end StrataPython.Dyn.InlineTest

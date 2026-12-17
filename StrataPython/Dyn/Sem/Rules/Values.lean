@@ -80,6 +80,23 @@ def loadGlobal (module name : String) (err : Target E [Value]) : Sem ε E Value 
 @[dyn_sem Py.mkDict] def mkDict (kvs : Array Value) (err : Target E [Value]) : Sem ε E Value :=
   runRule err #[] (Proto.mkDictHashed (m := PyM σ .calls false) kvs)
 
+/-! The declarations of annotations in a function body are verification instructions: their
+rules do nothing (`docs/PythonToDyn.md` §6.7). -/
+
+@[dyn_sem Py.declareCell] def declareCell (cell : CellObj) (ann : String) : Sem ε E Unit :=
+  runTotalFree "py.declareCell" #[] (Proto.declareCell (m := PyM σ .pure true) cell.obj ann)
+
+@[dyn_sem Py.declareAttr] def declareAttr (obj : Value) (name ann : String) : Sem ε E Unit :=
+  runTotalFree "py.declareAttr" #[] (Proto.declareAttr (m := PyM σ .pure true) obj name ann)
+
+@[dyn_sem Py.declareSubscript] def declareSubscript (obj key : Value) (ann : String) :
+    Sem ε E Unit :=
+  runTotalFree "py.declareSubscript" #[]
+    (Proto.declareSubscript (m := PyM σ .pure true) obj key ann)
+
+@[dyn_sem Py.declareGlobal] def declareGlobal (module name ann : String) : Sem ε E Unit :=
+  runTotalFree "py.declareGlobal" #[] (Proto.declareGlobal (m := PyM σ .pure true) module name ann)
+
 end
 
 end StrataPython.Dyn.Sem.Rules

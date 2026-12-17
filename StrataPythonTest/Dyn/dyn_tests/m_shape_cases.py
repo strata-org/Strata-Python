@@ -3,15 +3,9 @@
 # names mangled in annotations and bases; a computed base, a metaclass, keywords passed with
 # **, a decorator; every binding of __slots__, as written; the functional TypedDict and
 # NamedTuple forms state nothing.  A parenthesized target is no field; a three-arm union; an
-# __init__ without a first parameter.  The self.x: T of an __init__ are fields only while
-# self keeps its binding: a self bound again in the body, by an import, or by a nonlocal
-# self, in a function or a class body, through any depth (but not one that refers to an
-# inner function's own self) drops them, and so does a bare annotation of self (on the safe
-# side); a nested class body's own self does not, nor a comprehension's own variable, but an
-# assignment expression in a comprehension does.  A generator __init__ is a stub and
-# declares nothing, and so does a decorated __init__ and an __init__ outside a class.  Each
-# overload of __init__ counts; a field after an early return is not marked conditional, which
-# is syntactic.  A global __slots__ or __init__ is bound outside the class and states nothing.
+# __init__ without a first parameter.  The self.x: T of an __init__ are declarations in its
+# code, whatever self is bound to; a generator __init__ is a stub and declares nothing.  A
+# global __slots__ is bound outside the class and states nothing.
 from typing import Annotated, ClassVar, NamedTuple, TypedDict, overload
 
 flag = True

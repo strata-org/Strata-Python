@@ -143,6 +143,7 @@ li_m_after_loop | gap | the translator does not support a loop invariant that is
 li_m_bare_read | gap | the translator does not support a use of loop_invariant other than a statement right before a loop
 li_m_between | gap | the translator does not support a loop invariant that is not right before its loop
 li_m_class_body | gap | the translator does not support a loop invariant in a class body
+li_m_declare_cell | agree
 li_m_end_of_block | gap | the translator does not support a loop invariant that is not right before its loop
 li_m_globals_write | gap | built-in globals is not modelled yet
 li_m_import_as | gap | the translator does not support renaming a pyhard marker
@@ -357,6 +358,7 @@ m_annotations | gap | the translator does not support generator function
 m_annotations_nested | gap | the translator does not support match, try/except*
 m_assert | agree
 m_attr_mangle | agree
+m_await_nested | agree
 m_builtins | agree
 m_calls | agree
 m_class_namespace | gap | a __prepare__ that returns a mapping other than a dict
@@ -366,6 +368,10 @@ m_closures | agree
 m_complex | gap | the translator does not support complex literal
 m_comprehensions | agree
 m_cond | agree
+m_declare | gap | the attribute typing.Callable is not modelled yet
+m_declare_await | gap | the translator does not support coroutine function
+m_declare_run | agree
+m_declare_star | syntax
 m_decorators | agree
 m_del | agree
 m_displays | agree
@@ -486,7 +492,7 @@ p55_debug_binding_accepted | agree
 p56_classdict_unreached_type_params | gap | the translator does not support type alias, type parameters
 p57_uncompiled_annotations | agree
 p58_debug_reads_capture_nothing | gap | CPython's output is compared only up to its first 22 characters
-p59_await_in_local_annotation | known | bug: a function whose local annotation awaits or holds an async comprehension runs as a plain function, where CPython's is a coroutine function (docs/PythonToDyn.md §13.5)
+p59_await_in_local_annotation | gap | the translator does not support coroutine function
 p60_walrus_in_local_annotation | agree
 repeat_overflow | agree
 repeat_overflow_gap | gap | a repetition too large to model

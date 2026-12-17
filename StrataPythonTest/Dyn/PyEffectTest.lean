@@ -51,6 +51,8 @@ private def notWrites : List (String × Effect) :=
   ("py.bytesLit", .pure), ("py.cellAsValue", .pure), ("py.cellGet", .reads),
   ("py.completionBreak", .pure), ("py.completionContinue", .pure), ("py.completionNormal", .pure),
   ("py.completionRaise", .pure), ("py.completionReturn", .pure), ("py.constSet", .calls),
+  ("py.declareAttr", .pure), ("py.declareCell", .pure), ("py.declareGlobal", .pure),
+  ("py.declareSubscript", .pure),
   ("py.dictKeysWithin", .reads),
   ("py.dictMerge", .calls), ("py.dictUpdate", .calls), ("py.div", .calls),
   ("py.ellipsisLit", .pure), ("py.enterMethod", .calls), ("py.eq", .calls), ("py.excMatch", .calls),
@@ -77,6 +79,18 @@ private def notWrites : List (String × Effect) :=
   ("py.truthy", .calls), ("py.tupleGet", .pure), ("py.typeIsSubclass", .reads), ("py.uAdd", .calls),
   ("py.uSub", .calls), ("py.undef", .pure)]
 
+/-- The verification instructions of `Py.env` (the base's excluded), by name. -/
+private def verification : List String :=
+  Py.names.filterMap fun n =>
+    match Py.env.get? n with
+    | some (.insn (isig := σ) _) =>
+      let t := ToDDM.nameText n
+      if σ.verification && t.startsWith "py." then some t else none
+    | _ => none
+
+#guard verification.mergeSort (fun a b => decide (a ≤ b)) ==
+  ["py.declareAttr", "py.declareCell", "py.declareGlobal", "py.declareSubscript"]
+
 /-- The operations of `Py.env` that are `pure`, have a result, and declare a successor, by name. -/
 private def pureWithFailure : List String :=
   Py.names.filterMap fun n =>
@@ -101,9 +115,11 @@ private def total : List String :=
 
 #guard total == [
   "py.argOf", "py.assertionError", "py.attrLoc", "py.bindsTo", "py.boolLit", "py.bytesLit",
-  "py.cellAsValue", "py.cellDel", "py.cellGet", "py.cellSet", "py.completionBreak", "py.completionContinue", "py.completionNormal", "py.completionRaise",
-  "py.completionReturn", "py.dictKeysWithin", "py.ellipsisLit", "py.extraKwargs", "py.floatLit",
-  "py.instanceState", "py.intIsOneOf", "py.intLit", "py.is", "py.isDefined",
+  "py.cellAsValue", "py.cellDel", "py.cellGet", "py.cellSet", "py.completionBreak",
+  "py.completionContinue", "py.completionNormal", "py.completionRaise", "py.completionReturn",
+  "py.declareAttr", "py.declareCell", "py.declareGlobal", "py.declareSubscript",
+  "py.dictKeysWithin", "py.ellipsisLit", "py.extraKwargs", "py.floatLit", "py.instanceState",
+  "py.intIsOneOf", "py.intLit", "py.is", "py.isDefined",
   "py.isImmutableScalar", "py.isMarker", "py.isNot", "py.isStopIteration", "py.itemLoc",
   "py.listAppend", "py.listToTuple", "py.mkCell", "py.mkClosure", "py.mkClosureWithDefaults",
   "py.mkKwargs", "py.mkList", "py.mkSlice",

@@ -13,6 +13,7 @@ public import StrataDyn.Attr
 public import StrataPython.Dyn.Shape
 public import StrataPython.Dyn.Facts
 import StrataDyn.LoopRecordAttr
+public import StrataPython.Dyn.Unparse
 public import Lean.Data.Position
 import StrataPython.Dyn.Termination
 import Strata.Util.ListUtilsProps
@@ -44,7 +45,7 @@ A result with a diagnostic is a failure.
 * Every instruction carries the source range of the Python node it lowers.
 * A construct outside the supported subset is a diagnostic at its range.  A rejected
   expression is `py.unsupported`, a rejected statement emits nothing, and a rejected
-  function (`async def`, a generator) is a stub that returns `py.unsupported`.
+  function (`async def`, a generator, a coroutine) is a stub that returns `py.unsupported`.
 * An error the builder records is a bug in the translator: an `internal error` diagnostic at
   the range of the function it was emitting.  So is a node CPython's parser never produces,
   such as the target of "a, b += 1": an `internal error` at the node's range.  So is a
@@ -210,7 +211,7 @@ structure Ctx where
   facts : Facts := {}
 
 /-- What translation accumulates.  The first three fields are module-wide; `exits`,
-`targeted`, `inits`, `loops`, `returnsTo` and `loopExitsTo` belong to the function being
+`targeted`, `loops`, `returnsTo` and `loopExitsTo` belong to the function being
 emitted. -/
 structure TState where
   diagnostics : Array Diagnostic := #[]
@@ -219,10 +220,6 @@ structure TState where
   exits : Array Exit := #[]
   /-- The labels some emitted transfer names. -/
   targeted : Std.HashSet Label := {}
-  /-- The `__init__`s of the class body being emitted: each `def`'s range, its function, and
-  whether it keeps its first parameter, so that its `self.x: T` declare fields of the
-  instance. -/
-  inits : Array (SourceRange × Name × Bool) := #[]
   /-- The loops of the function being emitted: each one's head and `done` (§6.4). -/
   loops : Array (Label × Label) := #[]
   /-- The `done` blocks that some `return` jumps to: a loop's `done` needs a return arm only
@@ -2037,6 +2034,42 @@ def writeLhs (l : Lhs) (v : ValId) (range : SourceRange) : TransM Unit :=
     let k ← build (emitTotal (.str .base "slice") Py.mkSlice.ref bs)
     discard <| build (emitActing (.str .base "store") Py.setItem.ref #[o, k, v])
 
+/-- The declaration of the target `l` of an annotation `ann` in a function body, which CPython
+never evaluates: a verification instruction that carries `ann` as text (`Unparse.text`), named
+as the target's store names it.  It returns the target for the store; for a slice, an item whose
+key the declaration and the store share.  A name gets one only where the function can store into it: a
+local, a variable declared `nonlocal` (its captured cell) or one declared `global` (by module
+and name).  A parenthesized `(m): T` whose `m` is a global or free variable that the function
+doesn't declare gets none. -/
+def declareLhs (l : Lhs) (ann : expr SourceRange) : TransM Lhs := do
+  let sc ← curScope
+  let text := Unparse.text sc.privateName ann
+  match l with
+  | .attr o a =>
+    discard <| build (declareAttr o a text)
+    return l
+  | .item o k =>
+    discard <| build (declareSubscript o k text)
+    return l
+  | .slice o bs =>
+    -- The declaration and the store share the slice key.
+    let k ← build (emitTotal (.str .base "slice") Py.mkSlice.ref bs)
+    discard <| build (declareSubscript o k text)
+    return .item o k
+  | .name n r =>
+    let n ← mangled n
+    -- A name the function doesn't use otherwise has no symbol: it can't store into it.
+    let some sym := sc.symbol? n | return l
+    match sym.scope with
+    | .globalExplicit => discard <| build (declareGlobal (← read).module n text)
+    | .«local» | .cell | .free =>
+      unless sym.scope == .free && !sym.uses.declaredNonlocal do
+        match ← place n with
+        | .cell c | .free c | .nsFree _ c => discard <| build (declareSlot c text)
+        | _ => reject "unresolved local" r
+    | .globalImplicit => pure ()
+    return l
+
 /-- The assignment of a value to the target `t` at `range`, or the part of `t` the translator
 does not lower.  A tuple or list target unpacks the value, with `unpackEx` if an element is
 starred, then assigns each element in turn, evaluating its target only then. -/
@@ -2207,7 +2240,7 @@ rejected, as §5.3 builds it: the decorators are evaluated, then the defaults, p
 into the `__defaults__` tuple and the `__kwdefaults__` dict of the function object, then the
 annotations, `returns` last.  The closure captures the cells of the function's free variables
 (§6.6).  The annotations are stored in its `__annotations__`, then the decorators are applied to it
-bottom to top.  An `async def` or a generator is queued as a stub. -/
+bottom to top.  An `async def`, a generator or a coroutine is queued as a stub. -/
 def closure (sr : SourceRange) (args : arguments SourceRange)
     (body : Array (stmt SourceRange)) (decorators : Array (expr SourceRange))
     (returns : Option (expr SourceRange)) (hasTypeParams isAsync : Bool) :
@@ -2221,7 +2254,9 @@ def closure (sr : SourceRange) (args : arguments SourceRange)
   let stub ← if isAsync then do reject "async def" sr; pure (some "async def")
     else match cur.generator with
       | some r => do reject "generator function" r; pure (some "generator function")
-      | none => pure none
+      | none => match cur.coroutine with
+        | some r => do reject "coroutine function" r; pure (some "coroutine function")
+        | none => pure none
   let decs ← decorators.mapM transExpr
   -- The defaults, in signature order: the positional ones, then the keyword-only ones, keyed
   -- by mangled name, as CPython 3.12 evaluates them at the `def`.
@@ -2249,13 +2284,6 @@ def closure (sr : SourceRange) (args : arguments SourceRange)
   if let some r := returns then
     anns := anns.push (← build (strLit "return")) |>.push (← transExpr r)
   let some f ← queueFunc sr scope cur (some args) body stub dfl | return none
-  -- The `self.x: T` of a class body's `__init__` declare fields of the instance (§6.7), unless
-  -- a decorator may make its first parameter something else, as `@classmethod` does, or the
-  -- body binds that parameter again (`Shape.keepsSelf`).
-  if ctx.cur.kind == .classBody && cur.name == "__init__" && stub.isNone then
-    if let some job := (← get).pending.back? then
-      let keeps := decorators.isEmpty && Shape.keepsSelf ctx.table scope args
-      modify fun s => { s with inits := s.inits.push (sr, job.name, keeps) }
   unless anns.isEmpty do
     let d ← build (emitFailing (.str .base "annotations") Py.mkDict.ref anns)
     discard <| build (setAttr f "__annotations__" d)
@@ -2588,11 +2616,18 @@ def transStmt (s : stmt SourceRange) : TransM Unit := withRange s.ann do
       for assign in assigns do assign x
   | .AnnAssign sr target ann ⟨_, value⟩ simple =>
     let some eval := target? target | badTarget target
+    -- In a function body the annotation is never evaluated: a declaration carries its text,
+    -- after the target's parts and before the store (§6.7).
+    let inBody := !((← curScope).kind matches .module | .classBody)
     match value with
-    | none => discard eval
+    | none =>
+      let l ← eval
+      if inBody then discard <| declareLhs l ann
     | some v =>
       let x ← transExpr v
-      writeLhs (← eval) x sr
+      let l ← eval
+      let l ← if inBody then declareLhs l ann else pure l
+      writeLhs l x sr
     -- In a module or class body the annotation is evaluated, as in CPython 3.12, and a simple
     -- name's is stored in `__annotations__` (§6.1; §9 Q11 for Python 3.14).
     if (← curScope).kind matches .module | .classBody then
@@ -3052,10 +3087,9 @@ def transFunc (ctx : Ctx) (st : TState) (job : FuncJob) :
   let attrs := match job.classParts with
     | some c =>
       Shape.classAttrs ctx.table c.outerPrivate job.scope c.bases c.keywords c.decorators job.body
-        st.inits ++ (ctx.facts.classes[(job.range.start.byteIdx, job.range.stop.byteIdx)]?).getD #[]
+        ++ (ctx.facts.classes[(job.range.start.byteIdx, job.range.stop.byteIdx)]?).getD #[]
     | none => #[]
-  (Func.setInfo fn { fn.val.info with attrs := attrs ++ loopsAttr fn.val st },
-    { st with inits := #[] })
+  (Func.setInfo fn { fn.val.info with attrs := attrs ++ loopsAttr fn.val st }, st)
 
 /-- A set of scope ids below `n` has at most `n` elements. -/
 private theorem size_le_of_lt {done : Std.HashSet ScopeId} {n : Nat}

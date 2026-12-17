@@ -143,6 +143,7 @@ li_m_after_loop | reject | unmodelled-module
 li_m_bare_read | reject | unmodelled-module
 li_m_between | reject | unmodelled-module
 li_m_class_body | reject | class-body, class-namespace, unmodelled-module
+li_m_declare_cell | reject | unmodelled-module
 li_m_end_of_block | reject | unmodelled-module
 li_m_globals_write | reject | dynamic-code, unmodelled-module
 li_m_import_as | reject | unmodelled-module
@@ -357,6 +358,7 @@ m_annotations | reject | annotations, class-body, class-namespace, generator, ha
 m_annotations_nested | reject | class-body, class-namespace, match, unmodelled-builtin, unmodelled-syntax
 m_assert | reject | rebinding
 m_attr_mangle | reject | unmodelled-dunder
+m_await_nested | reject | annotations, coroutine, generator-expression
 m_builtins | reject | rebinding
 m_calls | admit
 m_class_namespace | reject | class-body, class-namespace, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
@@ -366,6 +368,10 @@ m_closures | reject | global-nonlocal
 m_complex | reject | value-constant
 m_comprehensions | reject | class-body, comprehension-shape, nested-class
 m_cond | admit
+m_declare | reject | annotations, class-body, class-namespace, dict-unpacking, global-nonlocal, identity, nested-class, slice, unmodelled-builtin, unmodelled-dunder, unmodelled-member, unmodelled-syntax, value-constant, walrus
+m_declare_await | reject | annotations, coroutine
+m_declare_run | reject | annotations, global-nonlocal, slice
+m_declare_star | reject | class-body, syntax-error, unmodelled-syntax
 m_decorators | reject | function-decorator
 m_del | reject | global-nonlocal, rebinding, rigid-shapes, slice
 m_displays | reject | dict-unpacking

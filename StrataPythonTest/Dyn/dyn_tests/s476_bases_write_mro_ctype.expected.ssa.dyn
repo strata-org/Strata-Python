@@ -371,7 +371,7 @@ module s476_bases_write_mro_ctype {
   }
   func @|s476_bases_write_mro_ctype.P.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["NamedTuple"]]
-    #[py.fields = [{name = "a", type = "int"}]]
+    #[py.fields = [{name = "a", annotation = "int"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

@@ -92,5 +92,9 @@ typing._GenericAlias.__hash__ | its result depends on the hashes of the alias's 
 typing.ForwardRef.__hash__ | every case that observes its result gaps (a hash whose number the model does not know); the alias cache hashes it inside typing, which is no evidence
 typing._UnionGenericAlias.__hash__ | every case that observes its result gaps (a hash whose number the model does not know); the alias cache hashes it inside typing, which is no evidence
 typing.ForwardRef @ plain | every case of the axis that reaches it gaps, e.g. t_forward_ref: the attribute ForwardRef.__init__ is not modelled yet
-base.declareCell | the translator doesn't emit it for Python source (no golden of the corpus has it)
+py.declareAttr | a declaration of an annotation in a function body: the grid runs each operation at a module's top level, where an annotation is evaluated and makes no declaration. The corpus program m_declare_run runs these declarations and agrees with CPython
+py.declareSubscript | a declaration of an annotation in a function body: the grid runs each operation at a module's top level, where an annotation is evaluated and makes no declaration. The corpus program m_declare_run runs these declarations and agrees with CPython
+py.declareGlobal | a declaration of an annotation in a function body: the grid runs each operation at a module's top level, where an annotation is evaluated and makes no declaration. The corpus program m_declare_run runs these declarations and agrees with CPython
+base.declareCell | a declaration of an annotation in a function body: the grid runs each operation at a module's top level, where an annotation is evaluated and makes no declaration. The corpus program m_declare_run runs these declarations and agrees with CPython
+py.declareCell | a declaration of an annotation in a function body: the grid runs each operation at a module's top level, where an annotation is evaluated and makes no declaration. The corpus program m_declare_run runs these declarations and agrees with CPython
 base.declareValue | a declaration that only ref-to-reg emits, and the grid runs translated programs without ref-to-reg

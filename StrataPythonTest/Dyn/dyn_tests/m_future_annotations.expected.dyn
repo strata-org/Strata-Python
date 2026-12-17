@@ -27,7 +27,7 @@ module m_future_annotations {
       ret(%exc.1)
   }
   func @|m_future_annotations.Node.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "next", type = "Node"}, {name = "prev", type = "_Node__T"}]]
+    #[py.fields = [{name = "next", annotation = "Node"}, {name = "prev", annotation = "_Node__T"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

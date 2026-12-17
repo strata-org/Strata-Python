@@ -151,7 +151,7 @@ private def workOn (input : String × Nat) : IO (Except String (Nat × Nat)) := 
   | .ok m =>
     let h₀ ← IO.getNumHeartbeats
     let t₀ ← IO.monoMsNow
-    let r := Inline.stage m
+    let r := Inline.stage m #[]
     let n := match r with
       | .ok _ record => record.copies.size
       | _ => 0

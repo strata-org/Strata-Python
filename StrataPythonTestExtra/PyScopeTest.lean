@@ -21,13 +21,15 @@ For each `NAME.py` in `StrataPythonTest/Dyn/dyn_tests/`, parses it through CPyth
 * `NAME.symtable`: what CPython's `symtable` module records, written by
   `StrataPythonTest/Dyn/scope_symtable.py`.  `Table.symtableFormat` must match it exactly.
   A file containing `skip` is a program with `type` statements or type parameters.
+  A program in `knownGaps` pins one known difference from CPython, and must match it otherwise,
+  so that fixing the gap fails the test until the program leaves the list.
 
 Every program must have both files, and each of them must belong to a program.
 -/
 
 namespace StrataPython.PyScopeTest
 
-open StrataPython.Dyn.PyScope (analyze)
+open StrataPython.Dyn.PyScope (analyze Table)
 open StrataPython (withPython)
 open StrataPython.Dyn.TestUtil (compilePython firstDiff)
 
@@ -39,6 +41,32 @@ private meta def suffixes : List String := [".expected.scope", ".symtable"]
 /-- `dir/NAME.py`'s companion `dir/NAME{suffix}`. -/
 private meta def companion (pyFile : System.FilePath) (suffix : String) : System.FilePath :=
   pyFile.withFileName s!"{pyFile.fileStem.getD ""}{suffix}"
+
+/-- A known difference between the scope pass and CPython on one program. -/
+private inductive Gap where
+  /-- The scope pass gives these code objects qualified names, and CPython has none. -/
+  | extraQualnames (names : List String)
+
+/-- The programs on which the scope pass knowingly differs from CPython. -/
+private meta def knownGaps : List (String × Gap) := [
+  -- CPython never compiles the lambdas and generator expressions of a function-body annotation.
+  ("m_await_nested", .extraQualnames ["plain.<locals>.<genexpr>", "plain.<locals>.<lambda>"])]
+
+/-- The failure, if any, of a program with a known gap. -/
+private meta def checkGap (pyFile : System.FilePath) (table : Table) (fileMap : Lean.FileMap)
+    (cpython : String) : Gap → Option String
+  | .extraQualnames names =>
+    let ours := table.symtableFormat fileMap
+    let pre := "qualnames: "
+    let lines := (ours.splitOn "\n").map fun l =>
+      if l.startsWith pre then
+        let qs := ((l.drop pre.length).toString.splitOn ", ").filter (!names.contains ·)
+        pre ++ ", ".intercalate qs
+      else l
+    if lines == ours.splitOn "\n" then
+      some s!"{pyFile}: the scope pass no longer names {names}; remove it from `knownGaps`"
+    else (firstDiff ("\n".intercalate lines) cpython).map fun d =>
+      s!"{pyFile}: without the qualified names {names}, differs from CPython's symtable at {d}"
 
 /-- Run one case; return its failures. -/
 private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) (update : Bool) :
@@ -65,7 +93,9 @@ private meta def runCase (pythonCmd tmpDir pyFile : System.FilePath) (update : B
     failures := failures.push s!"{pyFile}: missing {symtableFile}"
   else
     let cpython ← IO.FS.readFile symtableFile
-    if cpython.trimAscii.toString != "skip" then
+    if let some (_, gap) := knownGaps.find? (·.1 == (pyFile.fileStem.getD "")) then
+      if let some f := checkGap pyFile table fileMap cpython gap then failures := failures.push f
+    else if cpython.trimAscii.toString != "skip" then
       if let some d := firstDiff (table.symtableFormat fileMap) cpython then
         failures := failures.push s!"{pyFile}: differs from CPython's symtable at {d}"
   return failures

@@ -222,6 +222,7 @@ module t21_combined {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
+      %decl.1 : base.Unit = base.declareValue[py.Value](%int.0, "int")
       %items.4 : py.Value = py.requireDefined(%items.2, "items", "UnboundLocalError", "cannot access local variable 'items' where it is not associated with a value") ^propagate.0()
       %iter.0 : py.Value = py.getIter(%items.4) ^propagate.0()
       jump ^head.0(%int.0)
@@ -247,6 +248,7 @@ module t21_combined {
       %count.2 : py.Value = py.requireDefined(%count.5, "count", "UnboundLocalError", "cannot access local variable 'count' where it is not associated with a value") ^catch.0()
       %int.1 : py.Value = py.intLit(1)
       %iAdd.0 : py.Value = py.iAdd(%count.2, %int.1) ^catch.0()
+      %decl.2 : base.Unit = base.declareValue[py.Value](%iAdd.0, "int")
       jump ^join.1(%iAdd.0)
     else.0():
       jump ^join.1(%count.5)

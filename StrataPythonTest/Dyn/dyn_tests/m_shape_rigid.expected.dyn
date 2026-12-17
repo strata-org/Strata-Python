@@ -107,7 +107,7 @@ module m_shape_rigid {
       ret(%exc.1)
   }
   func @|m_shape_rigid.Account.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "owner", type = "str"}, {name = "balance", type = "int"}, {name = "limit", type = "int"}]]
+    #[py.fields = [{name = "owner", annotation = "str"}, {name = "balance", annotation = "int"}, {name = "limit", annotation = "int"}]]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -234,7 +234,7 @@ module m_shape_rigid {
   }
   func @|m_shape_rigid.Movie.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["TypedDict"]]
-    #[py.fields = [{name = "title", type = "str"}, {name = "year", type = "int"}]]
+    #[py.fields = [{name = "title", annotation = "str"}, {name = "year", annotation = "int"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

@@ -85,6 +85,7 @@ module p60_walrus_in_local_annotation {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(2)
+      %decl.1 : base.Unit = base.declareValue[py.Value](%int.0, "(y := 1)")
       %y.2 : py.Value = py.requireDefined(%y.0, "y", "UnboundLocalError", "cannot access local variable 'y' where it is not associated with a value") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%y.2)
       ret(%ret.0)

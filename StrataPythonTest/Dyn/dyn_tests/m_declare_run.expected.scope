@@ -1,0 +1,36 @@
+module
+  Box: local (assigned)
+  g: global explicit (assigned, declared_global)
+  locals_: local (assigned, referenced)
+  captured: local (assigned, referenced)
+  attrs: local (assigned, referenced)
+  items: local (assigned, referenced)
+  globals_: local (assigned, referenced)
+  never_evaluated: local (assigned, referenced)
+  print: global implicit (referenced)
+  class Box
+  function locals_
+    n: local (assigned, referenced, annotated)
+    int: global implicit (referenced)
+  function captured
+    c: cell (assigned, referenced, annotated)
+    int: global implicit (referenced)
+    bump: local (assigned, referenced)
+    function captured.<locals>.bump
+      c: free (assigned, referenced, nonlocal)
+      int: global implicit (referenced)
+  function attrs
+    b: local (assigned, referenced)
+    Box: global implicit (referenced)
+    int: global implicit (referenced)
+  function items
+    d: local (assigned, referenced)
+    int: global implicit (referenced)
+    a: local (assigned, referenced)
+    list: global implicit (referenced)
+  function globals_
+    g: global explicit (assigned, referenced, declared_global)
+    int: global implicit (referenced)
+  function never_evaluated
+    x: local (assigned, referenced, annotated)
+    undefined_name: global implicit (referenced)

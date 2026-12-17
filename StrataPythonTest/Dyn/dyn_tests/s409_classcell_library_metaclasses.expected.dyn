@@ -107,7 +107,7 @@ module s409_classcell_library_metaclasses {
   }
   func @|s409_classcell_library_metaclasses.P.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["NamedTuple"]]
-    #[py.fields = [{name = "x", type = "int"}]]
+    #[py.fields = [{name = "x", annotation = "int"}]]
     #[py.bindings = [{name = "f", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -175,7 +175,7 @@ module s409_classcell_library_metaclasses {
   }
   func @|s409_classcell_library_metaclasses.T.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["TypedDict"]]
-    #[py.fields = [{name = "x", type = "int"}]]
+    #[py.fields = [{name = "x", annotation = "int"}]]
     #[py.bindings = [{name = "f", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):

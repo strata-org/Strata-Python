@@ -7,6 +7,7 @@ module
 public import StrataPython.Dyn.Scope
 public import StrataDyn.Attr
 public import StrataDyn.FloatText
+public import StrataPython.Dyn.Unparse
 
 set_option autoImplicit false
 
@@ -19,8 +20,8 @@ what the source declares, written as it is written: a name is not resolved, so a
 such as Pylate must decide what `TypedDict`, `ClassVar` or `int` denote, from the bindings it
 follows.  A private name is mangled, as the compiler does.
 
-An expression `E`, an annotation, a base, a decorator, a default or an assigned value, is
-stated as:
+An expression `E`, a base, a decorator, a default or an assigned value, is stated as below; an
+annotation is stated as its text (`Unparse.text`):
 
 * `"typing.Optional"`: a name or attribute chain; a plain string is always one;
 * `{name = E, args = [E, …]}`: a subscript `E[…]`;
@@ -387,16 +388,13 @@ decreasing_by all_goals (simp_wf; shape_smaller)
 
 /-! ## Classes -/
 
-/-- A declared field, as written: an annotated simple name of a class body, or a `self.x: T`
-of an `__init__` of it; its name, annotation and default, and whether it is under a compound
-statement. -/
+/-- A declared field, as written: an annotated simple name of a class body; its name,
+annotation and default, and whether it is under a compound statement. -/
 structure Field where
   name : String
   annotation : expr SourceRange
   default : Option (expr SourceRange)
   conditional : Bool
-  /-- For a `self.name: annotation` of an `__init__`, the range of that `def`. -/
-  initDef : Option SourceRange := none
 
 /-- An assignment to `__slots__` in a class body: its value, whether it is an augmented
 assignment, whether `__slots__` is one name of a tuple or list target, and whether it is under
@@ -434,27 +432,6 @@ private def unpacksSlots (t : expr SourceRange) : Bool :=
   | _ => false
 termination_by sizeOf t
 decreasing_by all_goals (simp_wf; shape_smaller)
-
-/-- The attributes of `self` that the statements `ss` of an `__init__` annotate, as
-`self.x: T` with or without a value, in source order, outside nested `def`s and `class`es. -/
-def initAnnotations (def_ : SourceRange) (self : String) (ss : Array (stmt SourceRange))
-    (nested : Bool) : Array Field :=
-  ss.attach.foldl (init := #[]) fun fs ⟨s, _⟩ =>
-    let fs := match s with
-      | .AnnAssign _ (.Attribute _ (.Name _ ⟨_, n⟩ _) ⟨_, a⟩ _) t _ _ =>
-        if n == self then fs.push { name := a, annotation := t, default := none,
-                                    conditional := nested, initDef := some def_ }
-        else fs
-      | _ => fs
-    (childBlocks s).attach.foldl (init := fs) fun f ⟨⟨b, _⟩, _⟩ =>
-      f ++ initAnnotations def_ self b true
-termination_by sizeOf ss
-decreasing_by simp_wf; have hlt := Array.sizeOf_lt_of_mem ‹s ∈ ss›; omega
-
-/-- The name of the first positional parameter of `args`. -/
-def firstParam (args : arguments SourceRange) : Option String :=
-  let .mk_arguments _ ⟨_, posOnly⟩ ⟨_, pos⟩ .. := args
-  (posOnly ++ pos)[0]?.map fun (.mk_arg _ ⟨_, n⟩ _ _) => n
 
 /-- The names an `import` alias binds: `a` for `import a.b`, `c` for `… as c`; none for `*`. -/
 private def aliasName (fromImport : Bool) (a : StrataPython.alias SourceRange) : Array String :=
@@ -533,7 +510,7 @@ structure Decls where
   bindings : Array Binding := #[]
 
 /-- The fields, the `__slots__` assignments and the other bindings of a class body, in source
-order, outside nested `class`es and the `def`s other than `__init__`. -/
+order, outside nested `def`s and `class`es. -/
 def bodyDecls (ss : Array (stmt SourceRange)) (nested : Bool := false) : Decls :=
   ss.attach.foldl (init := {}) fun d ⟨s, _⟩ =>
     let (fs, sl) := (d.fields, d.slots)
@@ -553,10 +530,6 @@ def bodyDecls (ss : Array (stmt SourceRange)) (nested : Bool := false) : Decls :
       | .AugAssign _ t _ v =>
         if isSlots t then (fs, sl.push { value := v, augmented := true, conditional := nested })
         else (fs, sl)
-      | .FunctionDef sr ⟨_, "__init__"⟩ args body .. =>
-        match firstParam args with
-        | some self => (fs ++ initAnnotations sr self body.val nested, sl)
-        | none => (fs, sl)
       | _ => (fs, sl)
     let d := { fields := fs, slots := sl, bindings := d.bindings ++ stmtBindings s nested }
     (childBlocks s).attach.zipIdx.foldl (init := d) fun acc (⟨⟨b, _⟩, _⟩, i) =>
@@ -574,15 +547,13 @@ private def flag (k : String) (b : Bool) : Array (String × AttrValue) :=
 
 /-- The attributes of a class body's function.  The class statement has `bases`, `kws` and
 `decorators`, which are read where the private name is `outer`.  Its body `body` runs in the
-scope `inner`.  `inits` lists the `__init__`s that are not stubs: the range of each `def`, its
-function, and whether it keeps its first parameter.  A field declared in an `__init__` points
-to that function.  It is left out when that `__init__` is a stub or rebinds its first
-parameter.  A name the body declares `global` or `nonlocal` is bound outside the class, so
-its bindings, its `__slots__` assignments and its `__init__`'s fields are left out. -/
+scope `inner`.  A field's annotation is its text (`Unparse.text`).  A name the body declares
+`global` or `nonlocal` is bound outside the class, so its bindings and its `__slots__`
+assignments are left out. -/
 def classAttrs (table : Table) (outer : Option String) (inner : ScopeId)
     (bases : Array (expr SourceRange)) (kws : Array (keyword SourceRange))
-    (decorators : Array (expr SourceRange)) (body : Array (stmt SourceRange))
-    (inits : Array (SourceRange × Name × Bool)) : Array Attr := Id.run do
+    (decorators : Array (expr SourceRange)) (body : Array (stmt SourceRange)) :
+    Array Attr := Id.run do
   let mut attrs : Array Attr := #[]
   unless bases.isEmpty do
     attrs := attrs.push (key "bases", .list (bases.map (expression outer)))
@@ -593,17 +564,10 @@ def classAttrs (table : Table) (outer : Option String) (inner : ScopeId)
   let decls := bodyDecls body
   let outside (n : String) := (table.symbol? inner n).any fun sym =>
     sym.uses.declaredGlobal || sym.uses.declaredNonlocal
-  let fieldFact (f : Field) (in_ : Array (String × AttrValue)) : AttrValue :=
-    record (#[("name", str (mangle own f.name)), ("type", expression own f.annotation)] ++
-      ((f.default.map fun d => #[("default", expression own d)]).getD #[]) ++ in_ ++
-      flag "conditional" f.conditional)
-  attrs := attrs.push (key "fields", .list (decls.fields.filterMap fun f =>
-    match f.initDef with
-    | none => some (fieldFact f #[])
-    | some r => match inits.find? (·.1 == r) with
-      | some (_, fn, true) =>
-        if outside "__init__" then none else some (fieldFact f #[("in", .const (.func fn))])
-      | _ => none))
+  attrs := attrs.push (key "fields", .list (decls.fields.map fun f =>
+    record (#[("name", str (mangle own f.name)), ("annotation", str (Unparse.text own f.annotation))] ++
+      ((f.default.map fun d => #[("default", expression own d)]).getD #[]) ++
+      flag "conditional" f.conditional)))
   unless decls.slots.isEmpty || outside "__slots__" do
     attrs := attrs.push (key "slots", .list (decls.slots.map fun s =>
       record (#[("value", expression own s.value)] ++ flag "augmented" s.augmented ++
@@ -618,54 +582,6 @@ def classAttrs (table : Table) (outer : Option String) (inner : ScopeId)
       flag "conditional" b.conditional))
   unless bindings.isEmpty do attrs := attrs.push (key "bindings", .list bindings)
   return attrs
-
-/-! ## `__init__` -/
-
-/-- The scopes nested in scope `s`, at any depth.  The scope pass numbers scopes in preorder,
-so each child has a larger id than its parent; `none` if a child does not. -/
-def descendants (t : Table) (s : ScopeId) : Option (Array ScopeId) :=
-  ((t.scopes[s]?.map (·.children)).getD #[]).attach.foldlM (init := #[]) fun acc ⟨c, _⟩ =>
-    if _h : s < c ∧ c < t.scopes.size then
-      (descendants t c).map fun ds => acc.push c ++ ds
-    else none
-termination_by t.scopes.size - s
-decreasing_by exact Nat.sub_lt_sub_left (Nat.lt_trans _h.1 _h.2) _h.1
-
-/-- Whether a `nonlocal p` in a scope whose parent is `q` reaches the binding of `p` in scope
-`s`: no function between them binds `p` itself.  A parent that is missing from the table, or
-whose id is not smaller than its child's, which the scope pass never gives, counts as
-reaching, so the `__init__`'s fields are left out. -/
-private def reaches (t : Table) (s : ScopeId) (p : String) (q : Option ScopeId) : Bool :=
-  match q with
-  | none => false
-  | some q =>
-    q == s || (t.scopes[q]?.all fun sc =>
-      !(sc.kind != .classBody && (sc.symbol? p).any fun sym =>
-          sym.uses.bound && !sym.uses.declaredNonlocal) &&
-      match sc.parent with
-      | some r => if r < q then reaches t s p (some r) else true
-      | none => false)
-termination_by q.getD 0
-decreasing_by simp_wf; omega
-
-/-- Whether the method `__init__(args)`, whose scope is `scope`, keeps its first parameter
-bound to the instance, so that its `self.x: T` declare fields of the instance.  The parameter
-is bound again by a binding in the body, such as an assignment or an import, or by a nested
-function or class body whose `nonlocal` reaches it.  A bare annotation of the parameter counts
-as a binding, as the scope pass marks it.  A scope numbering it cannot follow counts as binding
-the parameter again, so the `__init__`'s fields are left out. -/
-def keepsSelf (table : Table) (scope : ScopeId) (args : arguments SourceRange) : Bool :=
-  let privateName := table.scopes[scope]?.bind (·.privateName)
-  match firstParam args with
-  | none => true
-  | some self =>
-    let p := mangle privateName self
-    !((table.symbol? scope p).any (fun sym => sym.uses.assigned || sym.uses.imported) ||
-      match descendants table scope with
-      | none => true
-      | some ds => ds.any fun i => (table.scopes[i]?).any fun sc =>
-        (sc.symbol? p).any fun sym =>
-          sym.uses.declaredNonlocal && sym.uses.bound && reaches table scope p sc.parent)
 
 end -- public section
 

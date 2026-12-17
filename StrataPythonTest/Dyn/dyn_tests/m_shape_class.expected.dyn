@@ -1,4 +1,4 @@
--- unsupported: generator function is not supported at 66:8-66:13
+-- unsupported: generator function is not supported at 65:8-65:13
 module m_shape_class {
   func @|m_shape_class.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
@@ -92,7 +92,7 @@ module m_shape_class {
       ret(%exc.1)
   }
   func @|m_shape_class.Point.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "dims", type = {name = "ClassVar", args = ["int"]}, default = 2}, {name = "x", type = "int"}, {name = "y", type = {str = "Opt[int]"}}, {name = "parent", type = {name = "Opt", args = [{str = "Point"}]}, default = unit}, {name = "_Point__tag", type = "str", default = {str = ""}}, {name = "z", type = "float", default = 0.0, conditional = true}]]
+    #[py.fields = [{name = "dims", annotation = "ClassVar[int]", default = 2}, {name = "x", annotation = "int"}, {name = "y", annotation = "'Opt[int]'"}, {name = "parent", annotation = "Opt['Point']", default = unit}, {name = "_Point__tag", annotation = "str", default = {str = ""}}, {name = "z", annotation = "float", default = 0.0, conditional = true}]]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -356,7 +356,7 @@ module m_shape_class {
       ret(%exc.1)
   }
   func @|m_shape_class.Box.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "size", type = "int", default = 0}, {name = "items", type = {name = "list", args = ["str"]}, in = @m_shape_class.Box.__init__}, {name = "count", type = "int", in = @m_shape_class.Box.__init__}, {name = "first", type = "str", in = @m_shape_class.Box.__init__, conditional = true}]]
+    #[py.fields = [{name = "size", annotation = "int", default = 0}]]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -423,7 +423,7 @@ module m_shape_class {
       ret(%exc.1)
   }
   func @|m_shape_class.More.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "_More__hidden", type = "int", in = @m_shape_class.More.__init__, conditional = true}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def", conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -505,7 +505,7 @@ module m_shape_class {
       ret(%exc.1)
   }
   func @|m_shape_class.Conn.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "buf", type = "bytes", in = @m_shape_class.Conn.__init__, conditional = true}, {name = "lines", type = {name = "list", args = ["str"]}, in = @m_shape_class.Conn.__init__.1, conditional = true}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def", conditional = true}, {name = "__init__", binding = "def", conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -705,9 +705,11 @@ module m_shape_class {
       %items.4 : py.Value = py.requireDefined(%items.3, "items", "UnboundLocalError", "cannot access local variable 'items' where it is not associated with a value") ^propagate.0()
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "items", "list[str]")
       %items.5 : base.Unit = py.setAttr(%self.4, "items", %items.4) ^propagate.0()
       %self.5 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.6 : py.Value = py.requireDefined(%self.5, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.1 : base.Unit = py.declareAttr(%self.6, "count", "int")
       %items.6 : py.Value = base.refGet[py.Value](%items.cell.0)
       %items.7 : py.Value = py.requireDefined(%items.6, "items", "UnboundLocalError", "cannot access local variable 'items' where it is not associated with a value") ^propagate.0()
       %cond.0 : base.Bool = py.truthy(%items.7) ^propagate.0()
@@ -719,6 +721,7 @@ module m_shape_class {
       %item.0 : py.Value = py.getItem(%items.9, %int.0) ^propagate.0()
       %self.7 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.8 : py.Value = py.requireDefined(%self.7, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.2 : base.Unit = py.declareAttr(%self.8, "first", "str")
       %first.0 : base.Unit = py.setAttr(%self.8, "first", %item.0) ^propagate.0()
       jump ^join.0()
     else.0():
@@ -746,6 +749,7 @@ module m_shape_class {
       %int.0 : py.Value = py.intLit(1)
       %self.2 : py.Value = py.cellGet(%self.cell.0)
       %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.3, "_More__hidden", "int")
       %_More__hidden.0 : base.Unit = py.setAttr(%self.3, "_More__hidden", %int.0) ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@m_shape_class.More.__init__.later, "later", "m_shape_class", %self.cell.0)
       %set.1 : base.Unit = base.refSet[py.Value](%later.cell.0, %clo.0)
@@ -784,6 +788,7 @@ module m_shape_class {
       %bytes.0 : py.Value = py.bytesLit("")
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "buf", "bytes")
       %buf.0 : base.Unit = py.setAttr(%self.4, "buf", %bytes.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -806,6 +811,7 @@ module m_shape_class {
       %list.0 : py.Value = py.mkList
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "lines", "list[str]")
       %lines.0 : base.Unit = py.setAttr(%self.4, "lines", %list.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -836,6 +842,7 @@ module m_shape_class {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -870,6 +877,7 @@ module m_shape_class {
       %int.0 : py.Value = py.intLit(2)
       %self.0 : py.Value = py.cellGet(%self.cell.0)
       %self.1 : py.Value = py.requireDefined(%self.0, "self", "NameError", "cannot access free variable 'self' where it is not associated with a value in enclosing scope") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.1, "w", "int")
       %w.0 : base.Unit = py.setAttr(%self.1, "w", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)

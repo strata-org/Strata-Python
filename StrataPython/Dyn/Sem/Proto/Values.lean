@@ -139,6 +139,19 @@ dict view's `mapping`. -/
 def allocMappingProxy [PyPure m V] (d : V) : m V :=
   PyPure.allocObj (PyPure.imm (m := m) (.builtin .mappingproxy)) (.dictProxy d)
 
+/-- A declaration of the cell object `cell` with the annotation `ann`; it runs nothing. -/
+def declareCell [PyPure m V] (_cell : V) (_ann : String) : m Unit := pure ()
+
+/-- A declaration of the attribute `name` of `obj` with the annotation `ann`, which runs nothing:
+it only states a type for verification. -/
+def declareAttr [PyPure m V] (_obj : V) (_name _ann : String) : m Unit := pure ()
+
+/-- A declaration of the item `key` of `obj` with the annotation `ann`; it runs nothing. -/
+def declareSubscript [PyPure m V] (_obj _key : V) (_ann : String) : m Unit := pure ()
+
+/-- A declaration of the global `name` of `module` with the annotation `ann`; it runs nothing. -/
+def declareGlobal [PyPure m V] (_module _name _ann : String) : m Unit := pure ()
+
 end
 
 end

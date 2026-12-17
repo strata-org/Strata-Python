@@ -1,4 +1,4 @@
--- unsupported: generator function is not supported at 126:8-126:13
+-- unsupported: generator function is not supported at 120:8-120:13
 module m_shape_cases {
   func @|m_shape_cases.<module>|() -> base.Except(py.Value, py.Value) {
     entry.0():
@@ -358,7 +358,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.Account.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "currency", type = "str", default = {str = "EUR"}}, {name = "rate", type = {name = "ClassVar", args = ["float"]}, default = -1.5}, {name = "pair", type = "tuple", default = {tuple = [1, 2]}}, {name = "n", type = {name = "Annotated", args = ["int", {str = "meta"}, {ellipsis = unit}]}}, {name = "x", type = "int", default = 1}, {name = "x", type = "str"}, {name = "x", type = "bytes", conditional = true}, {name = "p", type = "int", in = @m_shape_cases.Account.__init__}, {name = "q", type = "int", in = @m_shape_cases.Account.__init__}]]
+    #[py.fields = [{name = "currency", annotation = "str", default = {str = "EUR"}}, {name = "rate", annotation = "ClassVar[float]", default = -1.5}, {name = "pair", annotation = "tuple", default = {tuple = [1, 2]}}, {name = "n", annotation = "Annotated[int, 'meta', ...]"}, {name = "x", annotation = "int", default = 1}, {name = "x", annotation = "str"}, {name = "x", annotation = "bytes", conditional = true}]]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -596,7 +596,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.Outer.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "z", type = "_Outer__T"}]]
+    #[py.fields = [{name = "z", annotation = "_Outer__T"}]]
     #[py.bindings = [{name = "_Outer__Base", binding = "class"}, {name = "_Outer__T", value = "int"}, {name = "Inner", binding = "class"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -788,7 +788,7 @@ module m_shape_cases {
   }
   func @|m_shape_cases.Spread.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.keywords = [{name = unit, value = "opts"}]]
-    #[py.fields = [{name = "__slots__", type = "tuple", default = {tuple = [{str = "a"}]}}]]
+    #[py.fields = [{name = "__slots__", annotation = "tuple", default = {tuple = [{str = "a"}]}}]]
     #[py.slots = [{value = {tuple = [{str = "a"}]}}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1202,6 +1202,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "top", "int")
       %top.0 : base.Unit = py.setAttr(%self.4, "top", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -1229,7 +1230,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.Forms.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "u", type = {union = ["int", "str", unit]}}, {name = "v", type = {expr = "Attribute"}, default = {expr = "Constant"}}]]
+    #[py.fields = [{name = "u", annotation = "int | str | None"}, {name = "v", annotation = "make_base().__class__", default = {expr = "Constant"}}]]
     #[py.bindings = [{name = "x", value = 1}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1438,7 +1439,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.R5.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "b", type = "int", in = @m_shape_cases.R5.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1471,7 +1472,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.R6.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "b", type = "int", in = @m_shape_cases.R6.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1537,7 +1538,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.Over.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int", in = @m_shape_cases.Over.__init__.2}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}, {name = "__init__", binding = "def"}, {name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1760,7 +1761,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.InFunc.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int", in = @m_shape_cases.InFunc.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1793,7 +1794,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.Deep.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int", in = @m_shape_cases.Deep.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1826,7 +1827,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.DeepInFunc.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int", in = @m_shape_cases.DeepInFunc.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1859,7 +1860,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.Early.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int", in = @m_shape_cases.Early.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -1937,7 +1938,7 @@ module m_shape_cases {
       ret(%exc.1)
   }
   func @|m_shape_cases.CompVar.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int", in = @m_shape_cases.CompVar.__init__}]]
+    #[py.fields = []]
     #[py.bindings = [{name = "__init__", binding = "def"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -2082,9 +2083,11 @@ module m_shape_cases {
     start.0():
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "p", "int")
       %int.0 : py.Value = py.intLit(1)
       %self.5 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.6 : py.Value = py.requireDefined(%self.5, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.1 : base.Unit = py.declareAttr(%self.6, "q", "int")
       %q.0 : base.Unit = py.setAttr(%self.6, "q", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2174,6 +2177,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2198,6 +2202,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2232,6 +2237,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.2 : py.Value = py.cellGet(%self.cell.0)
       %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.3, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2262,6 +2268,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %_R4__s.3 : py.Value = base.refGet[py.Value](%_R4__s.cell.0)
       %_R4__s.4 : py.Value = py.requireDefined(%_R4__s.3, "_R4__s", "UnboundLocalError", "cannot access local variable '_R4__s' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%_R4__s.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%_R4__s.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2293,6 +2300,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "inner", "int")
       %inner.0 : base.Unit = py.setAttr(%self.4, "inner", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2341,6 +2349,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "b", "int")
       %b.0 : base.Unit = py.setAttr(%self.4, "b", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2372,6 +2381,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "b", "int")
       %b.0 : base.Unit = py.setAttr(%self.4, "b", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2391,9 +2401,11 @@ module m_shape_cases {
       %set.0 : base.Unit = base.refSet[py.Value](%self.cell.0, %self.2)
       jump ^start.0()
     start.0():
+      %decl.0 : base.Unit = base.declareCell[py.Value](%self.cell.0, "'R7'")
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.1 : base.Unit = py.declareAttr(%self.4, "c", "int")
       %c.8 : base.Unit = py.setAttr(%self.4, "c", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2470,6 +2482,7 @@ module m_shape_cases {
       %x.4 : py.Value = py.requireDefined(%x.3, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.5 : base.Unit = py.setAttr(%self.4, "x", %x.4) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2504,6 +2517,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.2 : py.Value = py.cellGet(%self.cell.0)
       %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.3, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2538,6 +2552,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.2 : py.Value = py.cellGet(%self.cell.0)
       %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.3, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2581,6 +2596,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.2 : py.Value = py.cellGet(%self.cell.0)
       %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.3, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2615,6 +2631,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.2 : py.Value = py.cellGet(%self.cell.0)
       %self.3 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.3, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.3, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2646,6 +2663,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2677,6 +2695,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2708,6 +2727,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2746,6 +2766,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.1 : py.Value = py.noneLit
       %ret.1 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
@@ -2768,6 +2789,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %cls.3 : py.Value = base.refGet[py.Value](%cls.cell.0)
       %cls.4 : py.Value = py.requireDefined(%cls.3, "cls", "UnboundLocalError", "cannot access local variable 'cls' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%cls.4, "a", "int")
       %a.0 : base.Unit = py.setAttr(%cls.4, "a", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2817,6 +2839,7 @@ module m_shape_cases {
       %int.1 : py.Value = py.intLit(1)
       %self.6 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.7 : py.Value = py.requireDefined(%self.6, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.7, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.7, "x", %int.1) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2865,6 +2888,7 @@ module m_shape_cases {
       %int.2 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.2) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
@@ -2887,6 +2911,7 @@ module m_shape_cases {
       %int.0 : py.Value = py.intLit(1)
       %self.3 : py.Value = base.refGet[py.Value](%self.cell.0)
       %self.4 : py.Value = py.requireDefined(%self.3, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "int")
       %x.0 : base.Unit = py.setAttr(%self.4, "x", %int.0) ^propagate.0()
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)

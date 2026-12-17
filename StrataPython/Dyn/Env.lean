@@ -824,6 +824,27 @@ public environment Py extends Base where
   is not such an attribute (see `reachLoc`), so `instanceState` holds the contents of no cell
   object, and no entry of a class's own dict that `__classdict__` gives. -/
   reads insn instanceState : Loc
+
+  -- Declarations: the annotations of a function body, which CPython never evaluates.  Each is a
+  -- verification instruction: it has no run-time effect, and `ann` is the annotation as text
+  -- (`docs/PythonToDyn.md` §6.7).  A local's annotation is a `base.declareCell` of its cell, or a
+  -- `declareCell` of its cell object if it lives in one (`docs/PythonToDyn.md` §5.1).
+
+  /-- `name: ann` for a variable whose slot is the cell object `cell`: the claim that every value
+  stored into `cell`, by `cellSet` or by any other operation, is an `ann`.  It is
+  `base.declareCell` on a cell object, which `mkCell` makes empty. -/
+  pure verification insn declareCell (cell : CellObj) (ann : String) : Unit
+
+  /-- `obj.name: ann`, with or without a value: the when-run claim that, on a run that reaches it,
+  every value stored into the attribute `name` of `obj` is an `ann`. -/
+  pure verification whenRun insn declareAttr (obj : Value) (name ann : String) : Unit
+  /-- `obj[key]: ann`, with or without a value: the when-run claim that, on a run that reaches it,
+  every value stored into the item `key` of `obj` is an `ann`.  A slice key is the `py.mkSlice`
+  of its bounds. -/
+  pure verification whenRun insn declareSubscript (obj key : Value) (ann : String) : Unit
+  /-- `(name): ann` for a name declared `global`: the claim that every value stored into the
+  global `name` of `module` is an `ann`. -/
+  pure verification insn declareGlobal (module name ann : String) : Unit
   end py
 
 namespace Py

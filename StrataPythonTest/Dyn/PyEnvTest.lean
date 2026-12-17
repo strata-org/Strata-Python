@@ -180,6 +180,17 @@ result of the wrong type, and the wrong number of operands. -/
 #guard ((Py.mkClosure.sig (e := Py.env)).variadic.map (·.name)) == some "cells"
 #guard ((Py.strConcat.sig (e := Py.env)).variadic.map (·.name)) == some "parts"
 
+/-! ## Declarations
+
+The four declarations are verification instructions, of the kinds of `docs/PythonToDyn.md`
+("Declarations"): `declareCell` and `declareGlobal` whole-run claims, `declareAttr` and
+`declareSubscript` when-run claims. -/
+
+#guard [(Py.declareCell.sig (e := Py.env)), (Py.declareAttr.sig (e := Py.env)),
+    (Py.declareSubscript.sig (e := Py.env)), (Py.declareGlobal.sig (e := Py.env))].map
+    (fun σ => (σ.verification, σ.whenRun)) ==
+  [(true, false), (true, true), (true, true), (true, false)]
+
 /-- `fn` without its last block, the handler, which nothing reaches if no operation fails to
 it. -/
 private def dropHandler (fn : Func Py.env Unit) : Func Py.env Unit :=

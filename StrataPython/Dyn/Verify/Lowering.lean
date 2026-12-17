@@ -20,7 +20,8 @@ check (`CompEffects.Cleared`) and the model modules: the module that the clearan
 model modules, every one of them without admission's attributes (its verdict `py.admission` and
 PyLate's hints `py.hint.*` and `py.hints.*`), and nothing else. So the lowering can't read a hint
 as a fact that no trusted entry names, and a clearance can't go with another module than the one
-it cleared.
+it cleared. The modules keep their verification instructions (`docs/Dyn.md` of the StrataDyn
+package, §1): each one is an untrusted claim, which a lowering may check but never uses as a fact.
 
 A lowering states once, as a constant (`Lowering.checksTags`), whether it checks each value's exact
 type as that constant's docstring lists, and represents no float; rule U's entries for `nan-key`,

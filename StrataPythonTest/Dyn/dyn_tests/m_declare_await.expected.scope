@@ -1,0 +1,15 @@
+module
+  g: local (assigned)
+  h: local (assigned)
+  function g
+    x: local (assigned, annotated)
+    z: global implicit (referenced)
+  function h
+    params: b
+    b: local (parameter, referenced)
+    y: local (assigned, annotated)
+    a: local (assigned, referenced, comp_iter)
+    inlined comprehension h.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)

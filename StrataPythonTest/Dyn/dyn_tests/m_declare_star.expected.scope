@@ -1,0 +1,20 @@
+module
+  f: local (assigned)
+  a: global implicit (referenced)
+  b: global implicit (referenced)
+  int: global implicit (referenced)
+  C: local (assigned)
+  function f
+    params: a, b
+    a: local (parameter, referenced)
+    b: local (parameter, referenced)
+    int: global implicit (referenced)
+  class C
+    a: global implicit (referenced)
+    b: global implicit (referenced)
+    int: global implicit (referenced)
+diagnostics:
+  syntax error at 5:10-5:12: can't use starred expression here
+  syntax error at 6:6-6:8: can't use starred expression here
+  syntax error at 10:2-10:4: can't use starred expression here
+  syntax error at 14:7-14:9: can't use starred expression here

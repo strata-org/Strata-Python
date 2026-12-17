@@ -35,6 +35,8 @@ module e30_uncompiled_annotation_errors {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(1)
+      %decl.3 : base.Unit = base.declareValue[py.Value](%int.0, "dict(__debug__=1)")
+      %decl.4 : base.Unit = base.declareValue[py.Value](%int.0, "dict(__debug__=1)")
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[]](@|e30_uncompiled_annotation_errors.f.K.<body>|, "<body>", "e30_uncompiled_annotation_errors")
       %str.0 : py.Value = py.strLit("K")
@@ -49,7 +51,7 @@ module e30_uncompiled_annotation_errors {
       ret(%exc.1)
   }
   func @|e30_uncompiled_annotation_errors.f.K.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "k", type = {call = "dict", args = [], keywords = [{name = "__debug__", value = 1}]}}]]
+    #[py.fields = [{name = "k", annotation = "dict(__debug__=1)"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

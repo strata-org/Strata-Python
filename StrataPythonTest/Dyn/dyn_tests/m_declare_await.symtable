@@ -1,0 +1,11 @@
+module top
+  g: local (assigned)
+  h: local (assigned)
+  function g
+    x: local (assigned, annotated)
+    z: global implicit (referenced)
+  function h
+    a: local (assigned, referenced, comp_iter)
+    b: local (parameter, referenced)
+    y: local (assigned, annotated)
+qualnames: g, h

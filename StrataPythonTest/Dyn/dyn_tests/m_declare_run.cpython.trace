@@ -1,0 +1,16 @@
+--- stdout 30
+2 (8, 8) 2 (3, [4, 0, 0]) 5 6
+
+--- outcome
+ok
+--- globals
+Box = <class 'Box'>
+__doc__ = None
+__name__ = '__main__'
+attrs = <function object>
+captured = <function object>
+g = 5
+globals_ = <function object>
+items = <function object>
+locals_ = <function object>
+never_evaluated = <function object>

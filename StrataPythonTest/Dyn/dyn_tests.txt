@@ -128,6 +128,11 @@ m_shape_class | yes | generator function
 m_shape_dataclass | yes |
 m_shape_typeddict | yes |
 m_shape_rigid | yes |
+m_declare | yes |
+m_declare_star | yes | can't use starred expression here
+m_declare_await | yes | coroutine function
+m_await_nested | yes |
+m_declare_run | yes |
 m_class_namespace | yes |
 m_class_return | yes | 'return' outside function, 'return' outside function
 m_closures | yes |
@@ -252,7 +257,7 @@ p55_debug_binding_accepted | yes |
 p56_classdict_unreached_type_params | yes | type alias, type parameters
 p57_uncompiled_annotations | yes |
 p58_debug_reads_capture_nothing | yes |
-p59_await_in_local_annotation | yes |
+p59_await_in_local_annotation | yes | coroutine function
 p60_walrus_in_local_annotation | yes |
 debug_invert_folded | yes |
 cc01_cell_sharing | yes |
@@ -811,6 +816,7 @@ li_m_rebind_assign | yes | rebinding the marker loop_invariant
 li_m_rebind_augassign | yes | rebinding the marker loop_invariant, a use of loop_invariant other than a statement right before a loop
 li_m_rebind_param | yes | rebinding the marker loop_invariant
 li_m_rebind_annotation | yes | rebinding the marker loop_invariant
+li_m_declare_cell | yes |
 li_m_rebind_walrus | yes | rebinding the marker loop_invariant
 li_m_rebind_for | yes | rebinding the marker loop_invariant
 li_m_rebind_with | yes | rebinding the marker loop_invariant

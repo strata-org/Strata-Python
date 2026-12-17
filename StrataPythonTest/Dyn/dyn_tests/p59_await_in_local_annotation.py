@@ -1,6 +1,6 @@
 # CPython 3.12 makes a function a coroutine function when an annotation in its body holds an await
 # or an asynchronous comprehension, although its compiler never compiles that annotation. The
-# translator lowers the function as a plain function: a known bug (docs/PythonToDyn.md §13.5).
+# translator rejects such a function as a coroutine function and gives it a stub.
 def f():
     x: (await y)
     return 5

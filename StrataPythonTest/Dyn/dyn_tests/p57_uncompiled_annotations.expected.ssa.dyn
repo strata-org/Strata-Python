@@ -68,7 +68,9 @@ module p57_uncompiled_annotations {
     start.0():
       %a.4 : py.Value = py.requireDefined(%a.2, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
       %int.0 : py.Value = py.intLit(0)
+      %decl.3 : base.Unit = py.declareSubscript(%a.4, %int.0, "dict(__debug__=1, k=1, k=2)")
       %int.1 : py.Value = py.intLit(3)
+      %decl.5 : base.Unit = base.declareValue[py.Value](%int.1, "dict(__debug__=1)")
       %v.2 : py.Value = py.requireDefined(%int.1, "v", "UnboundLocalError", "cannot access local variable 'v' where it is not associated with a value") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%v.2)
       ret(%ret.0)
@@ -120,6 +122,7 @@ module p57_uncompiled_annotations {
       jump ^start.0()
     start.0():
       %self.4 : py.Value = py.requireDefined(%self.2, "self", "UnboundLocalError", "cannot access local variable 'self' where it is not associated with a value") ^propagate.0()
+      %decl.0 : base.Unit = py.declareAttr(%self.4, "x", "dict(k=1, k=2)")
       %int.0 : py.Value = py.intLit(4)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%int.0)
       ret(%ret.0)

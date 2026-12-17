@@ -472,4 +472,122 @@ private meta def debugAnnNoRanges : stmt SourceRange :=
 #guard ((analyze #[defn "f" #[debugLambdaAnn]]).symtableFormat.splitOn "\n").contains
   "qualnames: f, f.<locals>.<lambda>"
 
+
+/-- The integer literal `n`. -/
+private meta def int (n : Nat) : expr SourceRange :=
+  .Constant .none (.ConPos .none (ann n)) (ann none)
+
+/-- `x: ann = 0`, an annotated assignment of a simple name. -/
+private meta def annAssign (x : String) (a : expr SourceRange) : stmt SourceRange :=
+  .AnnAssign .none (store x) a (ann (some (int 0))) (.IntPos .none (ann 1))
+
+/-- Each scope of `stmts` by its `__qualname__`, and whether it is a coroutine. -/
+private meta def coroutines (stmts : Array (stmt SourceRange)) : List (String × Bool) :=
+  (analyze stmts).scopes.toList.map fun sc => (sc.qualname, sc.coroutine.isSome)
+
+-- An `await` in an annotation of a function body makes the function a coroutine, as in CPython
+-- 3.12, when it runs in the function's frame: in the first iterable of a generator expression,
+-- `def f(): x: (z for z in await y) = 0`, but not elsewhere in it,
+-- `def f(): x: (await z for z in y) = 0`, and in a lambda's default,
+-- `def f(): x: (lambda a=await y: a) = 0`.
+#guard coroutines #[defn "f" #[annAssign "x" (genExp (load "z") "z" (.Await .none (load "y")))]] ==
+  [("", false), ("f", true), ("f.<locals>.<genexpr>", false)]
+#guard coroutines #[defn "f" #[annAssign "x" (genExp (.Await .none (load "z")) "z" (load "y"))]] ==
+  [("", false), ("f", false), ("f.<locals>.<genexpr>", false)]
+#guard coroutines #[defn "f" #[annAssign "x" (.Lambda .none
+    (.mk_arguments .none (ann #[]) (ann #[.mk_arg .none (ann "a") (ann none) (ann none)]) (ann none)
+      (ann #[]) (ann #[]) (ann none) (ann #[.Await .none (load "y")]))
+    (load "a"))]] ==
+  [("", false), ("f", true), ("f.<locals>.<lambda>", false)]
+
+-- CPython never compiles the annotation of a function body, so a compiler-only error in it is no
+-- error there, and the scope pass reports none either: a repeated keyword,
+-- `def f(): x: g(k=1, k=2) = 0`, ...
+/--
+info: module
+  f: local (assigned)
+  function f
+    x: local (assigned, annotated)
+    g: global implicit (referenced)
+-/
+#guard_msgs in
+#eval run #[defn "f" #[annAssign "x" (.Call .none (load "g") (ann #[])
+  (ann #[.mk_keyword .none (ann (some (ann "k"))) (int 1),
+         .mk_keyword .none (ann (some (ann "k"))) (int 2)]))]]
+
+-- ... and two starred targets in a comprehension, `def f(): x: [a for (*a, *b) in c] = 0`.
+/--
+info: module
+  f: local (assigned)
+  function f
+    x: local (assigned, annotated)
+    c: global implicit (referenced)
+    a: local (assigned, referenced, comp_iter)
+    b: local (assigned, comp_iter)
+    inlined comprehension f.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+      b: local (assigned, comp_iter)
+-/
+#guard_msgs in
+#eval run #[defn "f" #[annAssign "x" (.ListComp .none (load "a") (ann #[
+  .mk_comprehension .none
+    (.Tuple .none (ann #[.Starred .none (store "a") (.Store .none),
+                         .Starred .none (store "b") (.Store .none)]) (.Store .none))
+    (load "c") (ann #[]) (.IntPos .none (ann 0))]))]]
+
+-- Known differences from CPython 3.12, pinned: CPython compiles the dead code after a `return`,
+-- so an `await`, an `async for`, an `async with` or an async comprehension there is a syntax
+-- error ("... outside async function"), but the scope pass reports nothing. First
+-- `def h(): return 1; await z()`:
+/--
+info: module
+  h: local (assigned)
+  function h
+    z: global implicit (referenced)
+-/
+#guard_msgs in
+#eval run #[defn "h" #[ret (int 1), .Expr .none (.Await .none (.Call .none (load "z") (ann #[]) (ann #[])))]]
+
+
+-- `def g(): return 1; async for y in z: pass`:
+/--
+info: module
+  g: local (assigned)
+  function g
+    y: local (assigned)
+    z: global implicit (referenced)
+-/
+#guard_msgs in
+#eval run #[defn "g" #[ret (int 1),
+  .AsyncFor .none (store "y") (load "z") (ann #[.Pass .none]) (ann #[]) (ann none)]]
+
+-- `def k(): return 1; async with z: pass`:
+/--
+info: module
+  k: local (assigned)
+  function k
+    z: global implicit (referenced)
+-/
+#guard_msgs in
+#eval run #[defn "k" #[ret (int 1),
+  .AsyncWith .none (ann #[.mk_withitem .none (load "z") (ann none)]) (ann #[.Pass .none]) (ann none)]]
+
+-- `def m(): return 1; return [y async for y in z]`:
+/--
+info: module
+  m: local (assigned)
+  function m
+    z: global implicit (referenced)
+    y: local (assigned, referenced, comp_iter)
+    inlined comprehension m.<locals>.<listcomp>
+      params: .0
+      .0: local (parameter)
+      y: local (assigned, referenced, comp_iter)
+-/
+#guard_msgs in
+#eval run #[defn "m" #[ret (int 1), ret (.ListComp .none (load "y")
+  (ann #[.mk_comprehension .none (store "y") (load "z") (ann #[]) (.IntPos .none (ann 1))]))]]
+
 end StrataPython.Dyn.PyScopeTest

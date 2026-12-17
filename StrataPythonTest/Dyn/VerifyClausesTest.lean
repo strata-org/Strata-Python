@@ -25,7 +25,9 @@ Modules read from Dyn text, without Python.
   translator's stage reports as a refusal when no diagnostic does.
 - `readWithoutForm`: a read function of the manifest without a clause form is named.
 - `recordFunctions`: each record's function must be an extern function of the generated module, with
-  a scale test at `n` and `4n` records and functions. -/
+  a scale test at `n` and `4n` records and functions.
+- The inlining stage: a model module's claim on the global of the script's helper refuses the
+  inlining. -/
 
 namespace StrataPython.Dyn.VerifyClausesTest
 
@@ -225,5 +227,98 @@ the record of 'f0' names no extern function of a generated module
     fun (ms, rs) => match recordFunctions "_pyhard_aws" ms rs with
       | .ok fs => fs.size == rs.size
       | .error _ => false
+
+/-! ## The inlining stage reads the model modules -/
+
+/-- The translation of the script `u`: `def h(): return 1`, `def main(): return h()`, `main()`. -/
+def helperScript : String := r#"module u {
+  func @|u.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("u")
+      %str.0 : py.Value = py.strLit("u")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@u.h, "h", "u")
+      %str.3 : py.Value = py.strLit("h")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %clo.0) ^propagate.0()
+      %clo.1 : py.Value = py.mkClosure[[]](@u.main, "main", "u")
+      %str.4 : py.Value = py.strLit("main")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.1) ^propagate.0()
+      %main.0 : py.Value = py.loadGlobal("u", "main") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%main.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %none.1 : py.Value = py.noneLit
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.1)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @u.h(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "h", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %int.0 : py.Value = py.intLit(1)
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%int.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+  func @u.main(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "main", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %h.0 : py.Value = py.loadGlobal("u", "h") ^propagate.0()
+      %tuple.0 : py.Value = py.mkTuple
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%h.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%call.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}"#
+
+/-- A model module `c` whose extern function's `requires` clause claims the script's global
+`u.h`, which holds the helper `h`. -/
+def claimingModel : String := r#"module c {
+  extern func @c.f(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value)
+    requires "c" {
+      pre.0():
+        %d.0 : base.Unit = py.declareGlobal("u", "h", "int")
+        ret(true)
+    }
+}"#
+
+-- The run's inlining stage gets the model modules that reach the lowering, so the model's claim
+-- on `u.h` refuses the inlining, which would remove the store that the claim covers. Without the
+-- model, the stage inlines `h`.
+/--
+info: inline inline-helper-use: u.h may be claimed or read by the module c, which names the script's module
+inlined
+-/
+#guard_msgs in #eval do
+  let m ← match refToReg (← readModule helperScript) with
+    | .ok m => pure m
+    | .error _ => throw (IO.userError "ref-to-reg failed")
+  let some run := inlineStage.run | throw (IO.userError "no inline stage")
+  for models in [#[modelOf (← readModule claimingModel)], #[]] do
+    match run { models, awsFunctions := #[] } m with
+    | .refused r => IO.println s!"{r.stage} {r.rule.getD ""}: {r.message}"
+    | .ok _ => IO.println "inlined"
+    | .cleared _ => IO.println "cleared"
+    | .stopped _ => IO.println "stopped"
 
 end StrataPython.Dyn.VerifyClausesTest

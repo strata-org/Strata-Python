@@ -106,7 +106,7 @@ module m_annotations_nested {
       ret(%exc.1)
   }
   func @|m_annotations_nested.TryBody.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -192,7 +192,7 @@ module m_annotations_nested {
       ret(%exc.3)
   }
   func @|m_annotations_nested.TryHandler.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -234,7 +234,7 @@ module m_annotations_nested {
       ret(%exc.3)
   }
   func @|m_annotations_nested.TryElse.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -299,7 +299,7 @@ module m_annotations_nested {
       ret(%exc.3)
   }
   func @|m_annotations_nested.TryFinally.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -378,7 +378,7 @@ module m_annotations_nested {
       ret(%exc.3)
   }
   func @|m_annotations_nested.MatchCase.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -418,7 +418,7 @@ module m_annotations_nested {
       ret(%exc.1)
   }
   func @|m_annotations_nested.WithBody.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
     #[py.bindings = [{name = "fh", binding = "with"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -528,7 +528,7 @@ module m_annotations_nested {
       ret(%exc.3)
   }
   func @|m_annotations_nested.WhileElse.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
@@ -616,7 +616,7 @@ module m_annotations_nested {
       ret(%exc.2)
   }
   func @|m_annotations_nested.ForElse.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
     #[py.bindings = [{name = "i", binding = "for", conditional = true}]]
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
@@ -709,7 +709,7 @@ module m_annotations_nested {
       ret(%exc.3)
   }
   func @|m_annotations_nested.IfElse.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -813,7 +813,7 @@ module m_annotations_nested {
       ret(%exc.1)
   }
   func @|m_annotations_nested.TryStar.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = 1, conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = 1, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -865,6 +865,7 @@ module m_annotations_nested {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(1)
+      %decl.1 : base.Unit = base.declareValue[py.Value](%int.0, "int")
       %none.0 : py.Value = py.noneLit
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%none.0)
       ret(%ret.0)

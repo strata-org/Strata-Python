@@ -1,9 +1,8 @@
 # Declared shapes of plain classes: each class body's function states its fields with their
-# annotations and defaults, as written: a ClassVar too, a private name mangled, a conditional
-# one too, and those an __init__ declares as self.x: T, each pointing to its __init__,
-# mangled, conditional under an if, but not in a nested function, in a generator __init__,
-# a stub, or in an __init__ that rebinds self.  __slots__ is stated as its
-# value.
+# annotations' text and defaults, as written: a ClassVar too, a private name mangled, a
+# conditional one too.  The self.x: T of an __init__ are declarations in its code, mangled,
+# also under an if or in a nested function, but none in a generator __init__.  __slots__ is
+# stated as its value.
 from typing import ClassVar, Optional as Opt
 
 

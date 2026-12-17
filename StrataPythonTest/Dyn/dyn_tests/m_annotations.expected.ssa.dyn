@@ -87,7 +87,7 @@ module m_annotations {
   }
   func @|m_annotations.P.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.decorators = ["dataclass"]]
-    #[py.fields = [{name = "x", type = "int"}, {name = "y", type = "int", default = 0}, {name = "_P__z", type = "str", default = {str = ""}}, {name = "w", type = "float", default = 0.0, conditional = true}]]
+    #[py.fields = [{name = "x", annotation = "int"}, {name = "y", annotation = "int", default = 0}, {name = "_P__z", annotation = "str", default = {str = ""}}, {name = "w", annotation = "float", default = 0.0, conditional = true}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -232,7 +232,7 @@ module m_annotations {
       ret(%exc.1)
   }
   func @|m_annotations.R.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "a", type = "int", default = "i", conditional = true}]]
+    #[py.fields = [{name = "a", annotation = "int", default = "i", conditional = true}]]
     #[py.bindings = [{name = "i", binding = "for", conditional = true}]]
     #[py.loops = [{head = "head.0", done = "done.0"}]]
 
@@ -395,9 +395,11 @@ module m_annotations {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(3)
+      %decl.2 : base.Unit = base.declareValue[py.Value](%int.0, "int")
       %int.1 : py.Value = py.intLit(4)
       %o.2 : py.Value = py.cellGet(%o.cell.0)
       %o.3 : py.Value = py.requireDefined(%o.2, "o", "UnboundLocalError", "cannot access local variable 'o' where it is not associated with a value") ^propagate.0()
+      %decl.1 : base.Unit = py.declareAttr(%o.3, "a", "int")
       %a.0 : base.Unit = py.setAttr(%o.3, "a", %int.1) ^propagate.0()
       %__build_class__.0 : py.Value = py.qualifiedRef("builtins", "__build_class__") ^propagate.0()
       %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@|m_annotations.f.Q.<body>|, "<body>", "m_annotations", %o.cell.0)
@@ -475,6 +477,7 @@ module m_annotations {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
+      %decl.1 : base.Unit = base.declareValue[py.Value](%int.0, "int")
       %b.2 : py.Value = py.requireDefined(%int.0, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%b.2)
       ret(%ret.0)
@@ -483,7 +486,7 @@ module m_annotations {
       ret(%exc.1)
   }
   func @|m_annotations.f.Q.<body>|(%o.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "v", type = "o"}]]
+    #[py.fields = [{name = "v", annotation = "o"}]]
 
     entry.0(%o.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -552,6 +555,7 @@ module m_annotations {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
+      %decl.1 : base.Unit = base.declareValue[py.Value](%int.0, "o")
       %j.2 : py.Value = py.requireDefined(%int.0, "j", "UnboundLocalError", "cannot access local variable 'j' where it is not associated with a value") ^propagate.0()
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%j.2)
       ret(%ret.0)
@@ -560,7 +564,7 @@ module m_annotations {
       ret(%exc.1)
   }
   func @|m_annotations.g.C.<body>|(%__annotations__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int"}]]
+    #[py.fields = [{name = "x", annotation = "int"}]]
     #[py.bindings = [{name = "y", value = "__annotations__"}]]
 
     entry.0(%__annotations__.cell.0 : py.CellObj, %args.0 : py.Value, %kwargs.0 : py.Value):

@@ -35,6 +35,7 @@ module li_m_rebind_annotation {
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "f", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
+      %decl.0 : base.Unit = base.declareCell[py.Value](%loop_invariant.cell.0, "int")
       %int.0 : py.Value = py.intLit(1)
       %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%int.0)
       ret(%ret.0)

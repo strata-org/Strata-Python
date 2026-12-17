@@ -15,6 +15,8 @@ meta import StrataPython.ReadPython
 meta import StrataDDM.Util.IO
 meta import StrataPythonTest.Util.Python
 meta import StrataPythonTest.Dyn.TestUtil
+meta import StrataDyn.WF
+meta import Lean.Data.Json
 meta import StrataDynTest.DomRef
 
 /-! # Python-to-Dyn translator tests
@@ -46,6 +48,11 @@ computation gives: the iterative set-intersection algorithm (`DomRef.expectedIdo
 `StrataDynTest/DomRef.lean` in the StrataDyn package), where the check uses Cooper, Harvey and Kennedy's
 (`Body.domTree?`).  The builder drops every block the entry does not reach, so a block that
 remains unreached fails the test.
+
+Every annotation text that a supported test's module carries must be the text that CPython
+3.12's `ast.unparse` gives, with its private names mangled (`StrataPythonTest/Dyn/annotation_text.py`):
+a declaration's, that of the function-body annotation at its source position; a `py.fields`
+entry's, that of an annotation of its name in the body of its class.
 
 Every `.py` file in `dyn_tests/` must be listed, and every `.expected.dyn` file there must
 belong to a supported test.  Set `DYN_UPDATE=1` to rewrite the goldens.
@@ -93,6 +100,87 @@ private meta def readList : IO (Array Entry) := do
     let rejects := (rejects.splitOn ",").map (·.trimAscii.toString) |>.filter (!·.isEmpty)
     entries := entries.push { path, supported, rejects }
   return entries
+
+/-- The annotations that the module `m` carries: each declaration (`base.declareCell`,
+`py.declareCell`, `py.declareAttr`, `py.declareSubscript`, `py.declareGlobal`) with its source position and its
+last operand's string constant, and each `py.fields` entry's name and `annotation`. -/
+private meta def annotationsOf (fileMap : Lean.FileMap)
+    (m : Strata.Dyn.Module StrataPython.Dyn.Py.env Strata.Dyn.Info) :
+    Array (Lean.Position × String) × Array (Nat × String × String) := Id.run do
+  let decls := ["base.declareCell", "py.declareCell", "py.declareAttr", "py.declareSubscript",
+    "py.declareGlobal"]
+  let mut ds := #[]
+  let mut fs := #[]
+  for f in m.raw.funcs do
+    let instrs := (Strata.Dyn.Block.withNestedList f.blocks.toList).flatMap (·.instrs.toList)
+    let strs : Std.HashMap Strata.Dyn.ValId String := instrs.foldl (init := {}) fun acc i =>
+      match i with
+      | .const _ d (.str t) => acc.insert d.id t
+      | _ => acc
+    for i in instrs do
+      if let .apply info _ r _ args _ _ := i then
+        if decls.contains (Strata.Dyn.ToDDM.nameText r.name) then
+          if let some t := args.back?.bind strs.get? then
+            ds := ds.push (fileMap.toPosition info.range.start, t)
+    for (k, v) in f.info.attrs do
+      if Strata.Dyn.ToDDM.nameText k == "py.fields" then
+        if let .list es := v then
+          for e in es do
+            if let .record kvs := e then
+              let get (key : String) : Option String := kvs.findSome? fun (fk, fv) =>
+                match fv with
+                | .const (.str t) => if Strata.Dyn.ToDDM.nameText fk == key then some t else none
+                | _ => none
+              if let (some n, some t) := (get "name", get "annotation") then
+                fs := fs.push ((fileMap.toPosition f.info.range.start).line, n, t)
+  return (ds, fs)
+
+/-- An annotated assignment as `annotation_text.py` reports it. -/
+private structure CAnn where
+  kind : String
+  line : Nat
+  col : Nat
+  name : Option String
+  cls : Option Nat
+  text : String
+
+/-- The annotated assignments of `pyFile`, with CPython's texts, from `annotation_text.py`. -/
+private meta def cpythonAnnotations (pythonCmd pyFile : System.FilePath) : IO (Array CAnn) := do
+  let out ← IO.Process.output {
+    cmd := toString pythonCmd
+    args := #[(root / "Dyn" / "annotation_text.py").toString, pyFile.toString] }
+  if out.exitCode ≠ 0 then
+    throw <| .userError s!"annotation_text.py failed for {pyFile}: {out.stderr}"
+  let lines := (out.stdout.splitOn "\n").filter (!·.isEmpty)
+  lines.toArray.mapM fun l => do
+    let parsed : Except String CAnn := do
+      let j ← Lean.Json.parse l
+      return { kind := ← (← j.getObjVal? "kind").getStr?, line := ← (← j.getObjVal? "line").getNat?,
+               col := ← (← j.getObjVal? "col").getNat?,
+               name := ((j.getObjVal? "name").toOption.bind (·.getStr?.toOption)),
+               cls := ((j.getObjVal? "class").toOption.bind (·.getNat?.toOption)),
+               text := ← (← j.getObjVal? "text").getStr? }
+    match parsed with
+    | .ok a => pure a
+    | .error e => throw <| .userError s!"annotation_text.py gave {l}: {e}"
+
+/-- The first annotation of `m` whose text is not CPython's, or `none`: a declaration against
+the function-body annotation at its position, a field against the annotations of its name in
+its class body, found by the class statement's line. -/
+private meta def annotationMismatch (fileMap : Lean.FileMap)
+    (m : Strata.Dyn.Module StrataPython.Dyn.Py.env Strata.Dyn.Info) (cpython : Array CAnn) :
+    Option String :=
+  let (ds, fs) := annotationsOf fileMap m
+  let fromDecls := ds.findSome? fun (pos, t) =>
+    match cpython.find? fun a => a.kind == "decl" && a.line == pos.line && a.col == pos.column with
+    | none => some s!"a declaration at {pos.line}:{pos.column} has no annotation there"
+    | some a => if a.text == t then none
+      else some s!"the declaration at {pos.line}:{pos.column} has the text {t}, CPython's is {a.text}"
+  fromDecls.orElse fun _ => fs.findSome? fun (l, n, t) =>
+    if cpython.any fun a => a.kind == "field" && a.cls == some l && a.name == some n && a.text == t
+    then none
+    else some s!"the field {n} of the class at line {l} has the text {t}, which is none of \
+      CPython's for it"
 
 /-- What happened to one test. -/
 private inductive Outcome where
@@ -151,6 +239,10 @@ private meta def runCase (pythonCmd tmpDir : System.FilePath) (update : Bool)
       fun (f, g) => f.defs.map (f.names[·.id.id]?) == g.defs.map (g.names[·.id.id]?)
     unless same && m₁.format .full == full do
       return .failed s!"{e.path}: the full form reads back with other values or names"
+  let (ds, fs) := annotationsOf fileMap m
+  unless ds.isEmpty && fs.isEmpty do
+    if let some d := annotationMismatch fileMap m (← cpythonAnnotations pythonCmd pyFile) then
+      return .failed s!"{e.path}: {d}"
   let golden := testDir / s!"{e.path}{goldenSuffix}"
   if update then
     IO.FS.writeFile golden dump

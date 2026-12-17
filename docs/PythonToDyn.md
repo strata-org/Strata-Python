@@ -176,8 +176,9 @@ are in `StrataPython/Dyn/Build.lean`.
   `is`/`isNot`, `mkTuple`/`mkList`/`mkKwargs`, `listToTuple`, `mkSlice`, `tupleGet`, `listAppend`,
   `isStopIteration`, `strConcat`, `moduleDict`, `mkClosure`, `mkClosureWithDefaults`,
   `assertionError`, `pushExcInfo`, `pushPending`, `popExcept`, the `Completion` constructors,
-  `isMarker`, `unsupported`, and the cell-object operations `mkCell`, `cellGet`, `cellSet`,
-  `cellDel` and `cellAsValue`.
+  `isMarker`, `unsupported`, the cell-object operations `mkCell`, `cellGet`, `cellSet`,
+  `cellDel` and `cellAsValue`, and the declarations `declareCell`, `declareAttr`,
+  `declareSubscript` and `declareGlobal` (§6.7).
   `mkSet` and `mkDict` raise, because hashing a key and comparing it with a stored key may run
   `__hash__` and `__eq__`. Of the operations for contracts (below), all are total except
   `isInstance`, `typeIsSubclass`, `len`, `reSearch` and the quantifiers. Some operations assume
@@ -433,7 +434,6 @@ emission state of the Python builder. `Ctx` is fixed while one function is trans
 | functions to emit after the current one, and the names taken | `TState.pending : Array FuncJob`, `TState.funcNames` | yes | `defStmt`, `allocName` |
 | exits stack (below) | `TState.exits : Array Exit` | yes | `withExit`: loops, `except` clause and `finally` bodies, `try`/`finally`, `with` |
 | the labels some emitted transfer names, for starting join blocks | `TState.targeted` | yes | `jump`, `branch` |
-| the `__init__`s of the class body being emitted, for its declared fields | `TState.inits` | yes | closure |
 | the loops of the function, for its `py.loops` attribute, and the `done` blocks some `return` jumps to | `TState.loops`, `TState.returnsTo` | yes | `loopDone`, `exitWalk` |
 | exception an `except` body handles, for bare `raise` | `Ctx.handled : Option ValId` | yes | `except` bodies; a `finally` body resets it |
 | namespace, inside a class body | `Ctx.classNs : Option ValId` | yes | class body functions |
@@ -505,7 +505,8 @@ The pass also:
   its `global` declaration, a duplicate parameter, the walrus restrictions in
   comprehensions, `'yield' inside list/set/dict comprehension` and `'yield' inside
   generator expression`), and the compiler's `keyword argument repeated`, `starred assignment
-  target must be in a list or tuple`, `multiple starred expressions in assignment`,
+  target must be in a list or tuple`, `multiple starred expressions in assignment`, `can't use
+  starred expression here` (a starred key of an annotated subscript without a value, `a[*b]: int`),
   `'return' outside function`, `'yield' outside function` (and `'yield from'`), `default
   'except:' must be last`, `'break' outside loop`, `'continue' not properly in loop`,
   `cannot assign to __debug__` and `cannot delete __debug__`, as `syntaxError` diagnostics. As
@@ -826,7 +827,7 @@ ends at the loop's `done`, which carries on from outside the loop (§6.4). If no
 | target `a, b` / `[a, b]` | `t = py.unpackSeq v 2`, then `py.tupleGet t i` for each target, recursively. Each target is evaluated when it is assigned | an exact length check, `ValueError: not enough / too many values to unpack` |
 | target `a, *b` | `py.unpackEx v before after`, then as above. The starred target receives a list | the compiler rejects a starred target outside a tuple or list, and two in one (§5.1) |
 | `x op= e` | read `x` once (evaluating `o` and `k` once for `o.a` and `o[k]`), apply the in-place operation (`py.iAdd` … `py.iBitXor`), write back | in place: `xs += ys` mutates `xs` |
-| `x: T = e` | as `x = e`. In a module or class body, `T` is then evaluated and, for a simple name, stored as `__annotations__["x"]`, as CPython 3.12 does. The body starts with `SETUP_ANNOTATIONS` (`__annotations__ = {}` if absent) when it holds an annotated assignment anywhere outside a nested `def` or `class`. In a function, `T` is not evaluated | `x: T` with no value assigns nothing: in a function it only makes `x` local; in a module or class body it still stores `T`. `o.a: T` and `o[k]: T` evaluate `o` and `k`, then `T`, as CPython does. `@dataclass`, `NamedTuple` and `TypedDict` read `__annotations__`. `from __future__ import annotations` is rejected (§9, Q11) |
+| `x: T = e` | as `x = e`. In a module or class body, `T` is then evaluated and, for a simple name, stored as `__annotations__["x"]`, as CPython 3.12 does. The body starts with `SETUP_ANNOTATIONS` (`__annotations__ = {}` if absent) when it holds an annotated assignment anywhere outside a nested `def` or `class`. In a function, `T` is not evaluated, and the target gets a declaration (§6.7, Declarations), with or without a value | `x: T` with no value assigns nothing: in a function it only makes `x` local; in a module or class body it still stores `T`. `o.a: T` and `o[k]: T` evaluate `o` and `k`, and then, in a module or class body, `T`, as CPython does. `@dataclass`, `NamedTuple` and `TypedDict` read `__annotations__`. `from __future__ import annotations` is rejected (§9, Q11) |
 | `del x` | `requireDefined` (raises `NameError` or `UnboundLocalError`), then `refSet` of `undef "x"` | a global is not looked up in `builtins` |
 | `del o.a`, `del o[k]`, `del o[i:j:s]` | evaluate `o` and `k`, then `py.delAttr o "a"` or `py.delItem o k`, with `py.mkSlice` for a slice | |
 | `del a, (b, c)` | delete each target left to right, element by element | no unpacking |
@@ -1180,33 +1181,127 @@ mangled, as the compiler does. All of a class's facts are on one function, its b
 | Key | Value |
 |---|---|
 | `py.bases`, `py.keywords`, `py.decorators` | the bases, the class keywords (`[{name = "metaclass", value = E}, …]`, `**kw` with the name `unit`) and the decorators, top to bottom, if any |
-| `py.fields` | always present, possibly empty, so that a function with `py.fields` is a class body: every declared field, in source order, `{name = "x", type = E}`. A field is an annotated simple name of the body, outside nested `def`s and `class`es, with `default = E` if it has a value; or a `self.x: T` of an `__init__` of the body that is not a stub, has no decorator and does not bind its first parameter again, outside its nested `def`s and `class`es, with or without a value, marked with that function, `in = @m.C.__init__`, so that a field belongs to one `__init__` when a class has several. One under a compound statement has `conditional = true`; this is syntactic, so a field of an `__init__` without it may still be unset when the `__init__` returns or raises before reaching it. A name annotated twice is listed twice; in `__annotations__`, the last annotation wins |
+| `py.fields` | always present, possibly empty, so that a function with `py.fields` is a class body: every annotated simple name of the body, outside nested `def`s and `class`es, in source order, `{name = "x", annotation = "T"}`, with `default = E` if it has a value. `annotation` is the annotation's text (below). One under a compound statement has `conditional = true`: it may not run. A name annotated twice is listed twice; in `__annotations__`, the last annotation wins. `py.fields` doesn't tell instance variables and class variables apart: `MAX: ClassVar[int] = 100` is an entry like `name: str`, and a consumer that needs to know reads the class's evaluated `__annotations__`, where `ClassVar[int]` is the real object |
 | `py.slots` | each assignment statement to `__slots__` (`=`, `+=` or annotated), in source order, `{value = E}`, with `augmented = true` for `+=`, `unpacked = true` if it is one name of a tuple or list target, and `conditional = true` under a compound statement, if any; any other binding of `__slots__` is in `py.bindings` |
 | `py.bindings` | every other binding of a name in the body, outside nested `def`s and `class`es, statement by statement in source order, if any; within a statement, its assignment expressions come first; those in a handler's exception type come just before its `except` binding. An assignment `x = E` is `{name = "x", value = E}`, with `augmented = true` for `x += E`, where `value` is the right operand, and `unpacked = true` for one name of a tuple or list target, where `value` is the whole right-hand side. Any other binding is `{name = "x", binding = K}`, `K` one of `"def"`, `"class"`, `"import"`, `"for"`, `"with"`, `"except"`, `"del"` and `":="`; `except … as x` is followed by a `"del"` of `x` after its handler, as CPython unbinds it there. `conditional = true` marks a binding that may not run: one under a compound statement, a `for` target, one in a handler's exception type, and an assignment expression in an operand of `and` or `or` after the first, in a branch of `a if c else b`, in a comparison of a chain after the first, or in an `assert` message. A field and an assignment statement to `__slots__` are in `py.fields` and `py.slots` instead. Names that the class statement binds itself (`__module__`, `__qualname__`, `__doc__` for a docstring, `__annotations__`, `__classcell__`, `__classdictcell__`) are not listed. An Enum's members, a `ctypes.Structure`'s `_fields_` and a Pydantic `model_config` are found here. The captures of a `match` and the name of a `type` alias are not listed. The translator rejects both statements, so the translation fails anyway |
 
 A name the body declares `global` or `nonlocal` is bound outside the class, so no key states
-it: not its bindings, its `__slots__` assignments or its `__init__`'s fields.
+it: not its bindings or its `__slots__` assignments.
 The keys do not record their order relative to each other. So when a class body binds a
 name under two keys, such as `x: int = 1` (a field) followed by `x = "s"` (a binding), the
 attributes don't say which binding comes last.
 
-An annotation is stated as an expression that the class body evaluates, so a private name
-in it is mangled. Under `from __future__ import annotations`, CPython instead stores each
-annotation's source text unmangled: `x: __T` in `class C` gives `'__T'`, but the attribute
-states `"_C__T"`. The translator rejects that import, so the translation fails anyway.
+An annotation is stated as its text, the text CPython 3.12's `ast.unparse` gives, with its
+private names mangled as the compiler mangles them there: `x: __T` in `class C` gives
+`"_C__T"`, so that the text names what CPython would look up (`Unparse.text`; it differs from
+`ast.unparse` in two ways: a string literal keeps the unassigned code points, which Python escapes but `StrataPython/Dyn/Unparse.lean` doesn't know,
+and a lone surrogate such as `"\ud800"` in an f-string's format specification, which
+`ast.unparse` writes as it is and a Lean `String` can't hold, is written as its `\u` escape). The text is as written, not
+resolved, and nothing checks that it agrees with the evaluated annotation: in a program that the
+admission pass admits, it does, by that pass's rules (§11). They make every annotation a type
+expression whose names each mean one value: a builtin's name that the module binds only as a
+member of a class, if at all, or another name that the module's own scope binds exactly once, by
+a statement of its body outside compound statements. No function
+around the annotation binds the name, and neither does the class whose own body holds the
+annotation. Nothing else writes the name's binding: no `global` statement, no `globals()`, and no
+write from outside its module, such as `builtins.int = str`. The text then means the value of that
+one binding (on a run where that binding hasn't run yet, a consumer treats the claim as
+unchecked). Also, no attribute that the text reads (`typing.Optional`) is
+assigned anywhere, in the module or from another one. Otherwise the text can differ from the
+evaluated annotation, as for `x: f()`. Under
+`from __future__ import annotations`, CPython instead stores each annotation's source text
+unmangled; the translator rejects that import. A `py.fields` entry of a translated class has
+`annotation` and no type: a type in `py.fields` is a trusted fact, and only PySpec models may
+carry one.
 
-An `__init__` binds its first parameter again with a binding in its body, such as an
-assignment or an import, or with a nested function or class body whose `nonlocal` reaches
-it. A bare annotation of the parameter, such as `self: T`, counts too. A decorated `__init__`
-declares no fields, because a decorator such as `@classmethod` can make its first parameter
-something other than the instance. What an `__init__` stores to `self` is not stated: it is
-in the function's code, to be checked against `py.fields`.
+**Declarations.** An annotation in a function body is never evaluated, as in CPython 3.12, so
+no code holds it. Each one that the translator translates becomes a declaration, at its place:
+after the target's parts, which CPython evaluates, and before the store if there is a value.
+A declaration names its target the way the store names it:
+
+| Annotation | Declaration |
+|---|---|
+| `n: T` for a local, or `(n): T` for a name declared `nonlocal` | `base.declareCell(cell, "T")` on the variable's machine cell, or `py.declareCell(cell, "T")` on its cell object (§5.1) |
+| `o.x: T` | `py.declareAttr(o, "x", "T")` |
+| `a[k]: T`, `a[i:j]: T` | `py.declareSubscript(a, k, "T")`, with the slice the store builds for a slice |
+| `(n): T` for a name declared `global` | `py.declareGlobal("m", "n", "T")` |
+
+A parenthesized `(m): T` whose `m` the function can't store into (an implicit global or a free
+variable) gets none, and so do the annotations of code the translator skips (statements after a
+`return`, `raise`, `break` or `continue` in the same body, §3), of code that no path reaches,
+whose blocks the builder drops (an `except` clause of a `try` whose body can't raise), and of a
+function translated as a stub (a generator, an async function, a coroutine, or one whose build
+failed). Such an
+annotation is not a claim of the translated program, and nothing checks it. The text is that of
+`py.fields`, and its names are the module's: in `class A: Money = int` with
+`self.limit: Money = 0` in `__init__`, `"Money"` is the global `Money`, not the class's. Passes
+move a declaration (ref-to-reg puts a local's at each store), so its text must mean the same
+wherever it sits. In a program that the admission pass admits, each name of the text means one
+value (see above), so the text means the same everywhere. A
+text that names a variable of its function or of an enclosing function (`T = str` then
+`x: T = 0`) can't be resolved from the IR, and that pass rejects it. These are verification instructions (`docs/Dyn.md` §1, "Verification
+instructions"): they have no run-time
+effect, and ref-to-reg moves the `base.declareCell` of each cell that it promotes onto each value
+stored into that cell, as a `base.declareValue` (§3 of `docs/Dyn.md`). Ref-to-reg keeps cell objects, so a `py.declareCell`
+stays where it is.
+
+A declaration is an untrusted claim of the program, never assumed. Its kinds are those of
+`docs/Dyn.md` §1, "Verification instructions":
+
+* `base.declareCell(cell, "T")`, `py.declareCell(cell, "T")` and `py.declareGlobal("m", "n", "T")`
+  are whole-run claims. Every value stored into the variable, on every run of the program and
+  wherever the annotation sits, has type T in every state of its life, or is the unbound marker
+  that `del` stores (a `del` empties a cell object, and removes a global's entry from its module's
+  dict, instead).
+* `py.declareAttr(o, "x", "T")` is a when-run claim. On a run that reaches it, every value
+  stored into attribute `x` of that object, at any time in that run, before or after the
+  annotation, has type T in every state of its life.
+* `base.declareValue(v, "T")`, which ref-to-reg leaves at each store of a declared local, is a
+  when-run claim: v has type T in every state of its life, or v is the unbound marker
+  (`k: str = "a"; del k` gives `declareValue(py.undef("k"), "str")`).
+* `py.declareSubscript(a, k, "T")` is a when-run claim that only records the annotation.
+  Python's typing gives an item annotation no meaning, and two keys may name one slot (`a[1]`
+  and `a[-2]`), so a consumer treats it as unchecked.
+
+A claim is about every store to its target anywhere in the program, also those in other forms:
+`m.n = x` from another module and `globals()["n"] = x` for a global; `setattr`, `__dict__` and
+`object.__setattr__` for an attribute; `f.__closure__[i].cell_contents = x` for a captured
+variable, and `type.__new__`, which fills a class's `__class__` and `__classdict__` cells, for a
+method's `__class__` and `__classdict__`. A consumer that can't find them all treats the claim as unchecked, never as holding.
+
+A value comes into a function from outside unless the function creates it itself (a literal or a
+display that it evaluates): a parameter, a call's result, a read of a global, an attribute, an
+item or a captured variable, an iteration item and a caught exception all come from outside. A
+value leaves the function when it is returned, stored into a global, an attribute, an item or a
+container, captured by a closure, or passed to a call that the consumer doesn't follow. A claim
+about a mutable value covers its life on both sides, so a consumer that sees one function can
+rarely check it, and then treats it as unchecked, never as holding.
+
+"Has type T in every state of its life" is meant deeply: the value, and every value that it
+reaches through the structure of T (the items of a `list[…]`, the keys and the values of a
+`dict[…, …]`, …), has its type in every state of that value's life. `Any` and `object` hold for
+every value, and the descent stops there. A consumer treats a claim whose type is a recursive
+alias as unchecked. A value of a union keeps one member of the union for
+its whole life. This is what invariance means in Python's typing: in
+`x = ["s"]; x.clear(); n: list[list[int]] = [x]`, the claim fails, because the life of `x`
+includes `["s"]`. The rule for values from outside applies to every value that the claim
+reaches: a display is new, but the values it holds may come from outside.
+
+The claims differ from Python's typing rules in both directions, because Python's checkers
+judge static types, not run-time states. They reject some programs whose claim holds: a
+`g(xs: list[object])` that doesn't change its list, called with `ys: list[int] = [1]`. And with
+`Any`, an unknown type or an unchecked function, they accept programs whose claim fails at run
+time: in `def f(a: Any) -> None: n: list[int] = a; a.append("s")`, the list that `n` holds gets a `str`. The IR decides nothing about what a
+consumer checks. For reference, Python's typing rules give a local's annotation to the whole
+function, and an annotation `self.x: T` of a method, where `self` is its first parameter, to the
+instance variable of the whole class; `py.declareAttr` doesn't say whether its object is
+`self`.
 
 A PySpec model's class body (`StrataPython/Dyn/PySpec/Module.lean`) also states
 `py.initFields`: the fields that the model's stub `__init__` assigns, `{name, trustedType, in =
 @…__init__}`, apart from `py.fields`, because no code states them (§12.10). A model's field
-records carry `trustedType` instead of `type`, so that a trusted type never shares a key with
-an annotation that nothing checks.
+records carry `trustedType`, and a translated class's carry `annotation`, so that a trusted type
+never shares a key with an annotation that nothing checks.
 
 An expression `E` is a name or attribute chain as a string (`"typing.Optional"`),
 `{name = E, args = [E, …]}` for a subscript, `{union = […]}` for `A | B | …` (the `|`
@@ -1369,7 +1464,12 @@ function evaluates, which the scope pass records in `Scope.generator`) are **rej
 ### 6.9 Rejected outright
 
 `async def`, `await`, `async for`, `async with`, `match`, `try`/`except*`, `type` aliases
-and PEP 695 type parameters, `yield` and `yield from`, relative imports, and `import *`.
+and PEP 695 type parameters, `yield` and `yield from`, relative imports, and `import *`. An
+`await` or an async list, set or dict comprehension in an annotation of a function body that
+runs in the function's own frame (not in a `lambda`'s body, and not in a generator expression
+other than its first iterable) makes CPython 3.12's function a coroutine, though CPython never
+evaluates the annotation; the scope pass records it in
+`Scope.coroutine`, and the function is a stub.
 Each is rejected as §3 describes. Separately, the admission pass
 (`StrataPython/Admission.lean`) rejects what PyHard leaves out by design, `import *` among them,
 and by default what nothing models yet. It is meant to run before translation; nothing calls it
@@ -2176,7 +2276,7 @@ doesn't support it yet.
 | `try` / `except` / `else` | §7.2 | specified; implemented |  |
 | `finally` | §7.2 | specified; implemented |  |
 | `with`, several items | §7.3 | specified; implemented |  |
-| `async`, `await`, `match`, `except*`, `type`, PEP 695 | §6.9 | unsupported; an `async def` is a stub | not yet |
+| `async`, `await`, `match`, `except*`, `type`, PEP 695 | §6.9 | unsupported; an `async def` or a coroutine function is a stub | not yet |
 | facts from the admission pass | §6.10 | specified; implemented |  |
 
 The admission pass (`StrataPython/Admission.lean`) decides whether PyHard admits a whole
@@ -2226,7 +2326,7 @@ The rules that reject a program:
 | `class-creation` | a class statement that CPython 3.12 fails to create in a world that its bases allow: a duplicate base, bases with no consistent MRO, bases whose instance layouts conflict, e.g. `class E(StopIteration, SystemExit)` or `class X(dict, list)`, a nonempty `__slots__` on a subclass of `tuple` or `bytes`, a TypedDict with a base that is neither a TypedDict nor `Generic`, a `__slots__` entry that isn't an identifier, or a `__slots__` entry that the class body also binds, `__slots__` itself included; and a `@dataclass` that CPython 3.12 refuses or reads differently: `order=True` with `eq=False`, `order=True` with the class's own `__lt__`, `__le__`, `__gt__` or `__ge__`, or a field whose name a base or the metaclass `type` binds, which `@dataclass` takes as the field's default. The rule checks the MRO over the classes' names, where a typing alias such as `List[int]` stands for the classes that CPython's `__mro_entries__` gives, `list` and `Generic`. It models the layouts of every class that `computed-base` admits as a base, and `computed-base` admits a subscripted base only in the forms that CPython creates as their head, so the rule decides the creation of every class of an admitted program, with one gap. A read of a name that nothing has bound yet when the class statement runs, e.g. `class C(P)` before `class P`, where CPython raises NameError, is not covered yet | by design | the syntactic rules | none | CPython 3.12's class creation |
 | `user-equality` | a user `__eq__`, `__ne__` or `__hash__` | not yet | the syntactic rules | EQHS-1 | EQHS-1 |
 | `keys-binding` | a binding of `keys` on a program object: a method, a class attribute, a `__slots__` entry, a dataclass field or a write. CPython calls an object's `keys` for `f(**o)`, `dict(o)` and `d.update(o)`, which the rules don't model; a write by a computed name is the analysis-based rule `computed-attribute-name` | not yet | the syntactic rules | none | docs/PythonToDyn.md §11 |
-| `syntax-error` | a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, a bare `except:` that isn't last, or a binding of `__debug__`. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input | by design | the syntactic rules | none | CPython 3.12's compiler |
+| `syntax-error` | a module that CPython 3.12's compiler refuses for a reason that the translator's scope pass finds: a conflicting `global` or `nonlocal`, a duplicate parameter or keyword argument, a misplaced starred target, a starred element in the key of an annotated subscript without a value, e.g. `a[*b]: int`, a forbidden assignment expression in a comprehension, `import *` in a function, a misplaced `yield`, `return`, `break` or `continue`, a bare `except:` that isn't last, or a binding of `__debug__`. The parser refuses every module that the compiler refuses; this rule covers an AST that doesn't come through it, e.g. a `.ion` input | by design | the syntactic rules | none | CPython 3.12's compiler |
 | `except-clause` | an `except` type that may not name an exception class, or a tuple of them, when its clause is tested | by design | the syntactic rules | none | POMAD §5.2 |
 | `nested-class` | a `class` statement that isn't a statement of the module body itself | not yet | the syntactic rules | CGEN-2 | CGEN-2 |
 | `function-decorator` | a function decorator other than `@property`, its setter, `@classmethod` and `@staticmethod` in a class body | by design | the syntactic rules | CGEN-5 | CGEN-5 |
@@ -3811,8 +3911,8 @@ types*). A class body's facts are those of §6.7, with these differences:
   (§12.6) is present when it has invariants. A model states no other key.
 * A field is `{name = "x", trustedType = E}`, with `default = V` when the class body gives it
   a literal value, as in `x: int = 0`. Its `trustedType` is the model's trusted fact. A
-  translated class's field record (§6.7) never has `trustedType`: its `type` is the annotation
-  as written, which nothing checks. `py.fields` holds the fields that the class body
+  translated class's field record (§6.7) never has `trustedType`: its `annotation` is the
+  annotation's text, which nothing checks. `py.fields` holds the fields that the class body
   declares. A field from `self.f = self._C()` in a stub's `__init__` is in `py.initFields`
   instead, as `{name = "f", trustedType = E, in = @…__init__}`, apart from `py.fields`, because no code
   states it. PySpec gives it the type `m._C`, with `m` the module, whatever
@@ -3821,7 +3921,7 @@ types*). A class body's facts are those of §6.7, with these differences:
   class or a class variable bound to a class. The field's type is that class's real path. A
   model in which `_C` resolves to no class is rejected. For example, `self.exceptions =
   self._Exceptions()` in the class `Database` of `servicelib.Database` has PySpec's type
-  `servicelib.Database._Exceptions`, and gives `{name = "exceptions", type =
+  `servicelib.Database._Exceptions`, and gives `{name = "exceptions", trustedType =
   "servicelib.Database.Database._Exceptions", in = @servicelib.Database.Database.__init__}`.
 * Names are fully qualified, such as `"builtins.int"`, since PySpec has resolved them. A nested
   class's name is its real path (§12.1). A translated class's facts are written as the source
@@ -4637,11 +4737,6 @@ These give a wrong result. Each is pinned by a program of the differential test 
 - `b"a" + r` and `r + b"a"`, where `r` is an instance of a subclass of `bytes` with `__buffer__`,
   read `r` through its `__buffer__` in CPython, but the model reads `r`'s bytes directly
   (`s661_bytes_buffer_known`).
-- The translator lowers a function as a plain function when the annotation of an annotated
-  assignment in its own body holds an `await` or an asynchronous comprehension, such as
-  `x: (await y)`, that isn't in the scope of a `lambda` or a generator expression inside the
-  annotation. CPython 3.12's symbol table makes such a function a coroutine function, although its
-  compiler never compiles the annotation, so a call returns a coroutine.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

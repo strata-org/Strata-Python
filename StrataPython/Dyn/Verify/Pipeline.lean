@@ -62,15 +62,16 @@ the run:
    the `deny` and `requires` properties (`shapeChecks`), whose results go into the run.
 7. The stages of `stageList`, in order, on the script's module, each started before the deadline and
    run in a task that the run waits for only until the deadline ("budget", with the stage that was
-   running; the task itself goes on): ref-to-reg; the inlining pass (`Inline.stage`), whose refusal is a refusal of stage
-   "inline"; and the comprehension-effects check (`CompEffects.check`), whose violation is a
-   refusal of stage "comprehension-effects" and whose clearance (`CompEffects.Cleared`) holds the
-   module that it checked. A stage that isn't in this build ends the run: "no-verdict", reason
+   running; the task itself goes on): ref-to-reg; the inlining pass (`Inline.stage`), which also
+   reads the model modules of step 9, so that it removes no store that one of their claims covers,
+   and whose refusal is a refusal of stage "inline"; and the comprehension-effects check
+   (`CompEffects.check`), whose violation is a refusal of stage "comprehension-effects" and whose
+   clearance (`CompEffects.Cleared`) holds the module that it checked. A stage that isn't in this build ends the run: "no-verdict", reason
    "stage-missing", the stage's name.
 8. On the modules that the lowering gets, the script's module after the stages and the model
    modules: no two share a name (`nameClash`, "internal"), and the script's module holds no ghost.
 9. The lowering (`Lowering.lean`), in a task awaited until the deadline: it gets the module of the
-   clearance and the model modules, without admission's attributes (`LoweringInput.of`), and none
+   clearance and the model modules, the same that the stages got, without admission's attributes (`LoweringInput.of`), and none
    when the comprehension-effects check gave no clearance of the module ("internal"). Its refusal of
    a construct is a refusal of stage "lowering"; its failure is "stage-failed", with its text as
    the stage's detail. The lowering of this build is `noLowering` ("stage-missing", stage
@@ -363,11 +364,12 @@ def refToRegStage : Stage :=
       | .ok m' => .ok m'
       | .error es => .stopped (.failed s!"ref-to-reg failed on {es.toList.map fun (n, _) => Build.nameText n}") }
 
-/-- The pass that inlines the script's helpers into `main` (`Inline.stage`): a helper that breaks
-one of its conditions is a refusal of stage "inline", with the pass's rule and range, and a check
-of its result that fails stops the run, reason "internal". -/
+/-- The pass that inlines the script's helpers into `main` (`Inline.stage`), with the model
+modules that reach the lowering as the program's other modules: a helper that breaks one of its
+conditions is a refusal of stage "inline", with the pass's rule and range, and a check of its result
+that fails stops the run, reason "internal". -/
 def inlineStage : Stage :=
-  { name := "inline", run := some fun _ m => match Inline.stage m with
+  { name := "inline", run := some fun input m => match Inline.stage m (input.models.map (·.module)) with
       | .ok m' _ => .ok m'
       | .refused rule range message =>
         .refused { stage := "inline", rule := some rule, message,

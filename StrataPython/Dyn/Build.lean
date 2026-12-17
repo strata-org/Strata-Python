@@ -393,6 +393,44 @@ def clearSlot (slot : Slot) (name : String) (info : Option α := none) : PyM α 
     writeCell slot.id (← emitTotal (stem name) Py.undef.ref #[nameConst] info) info
   | .cellObj => emitEffect (.str .base "del") Py.cellDel.ref #[slot.id] info
 
+/-! ## Declarations
+
+An annotation that CPython never evaluates, as a verification instruction that carries it as
+text: on the slot of a local or a captured variable, on an attribute, on an item, or on a
+global. -/
+
+/-- The declaration that every value stored into the slot `slot` is an `ann`: `base.declareCell`
+of a machine cell, `py.declareCell` of a cell object. -/
+def declareSlot (slot : Slot) (ann : String) (info : Option α := none) : PyM α ValId := do
+  let a ← emitConst (.str .base "ann") (.str ann) info
+  match slot.kind with
+  | .ref =>
+    Build.emitApply (env := Py.env) (.str .base "decl") Base.Unit Base.declareCell.ref #[slot.id, a]
+      (info := info) (typeArgs := ta[Py.Value])
+  | .cellObj =>
+    Build.emitApply (env := Py.env) (.str .base "decl") Base.Unit Py.declareCell.ref #[slot.id, a]
+      (info := info)
+
+/-- `py.declareAttr`: every value stored into the attribute `name` of `obj` is an `ann`. -/
+def declareAttr (obj : ValId) (name ann : String) (info : Option α := none) : PyM α ValId := do
+  let n ← emitConst (.str .base "n") (.str name) info
+  let a ← emitConst (.str .base "ann") (.str ann) info
+  Build.emitApply (env := Py.env) (.str .base "decl") Base.Unit Py.declareAttr.ref #[obj, n, a] (info := info)
+
+/-- `py.declareSubscript`: every value stored into the item `key` of `obj` is an `ann`. -/
+def declareSubscript (obj key : ValId) (ann : String) (info : Option α := none) :
+    PyM α ValId := do
+  let a ← emitConst (.str .base "ann") (.str ann) info
+  Build.emitApply (env := Py.env) (.str .base "decl") Base.Unit Py.declareSubscript.ref #[obj, key, a]
+    (info := info)
+
+/-- `py.declareGlobal`: every value stored into the global `name` of `module` is an `ann`. -/
+def declareGlobal (module name ann : String) (info : Option α := none) : PyM α ValId := do
+  let m ← emitConst (.str .base "m") (.str module) info
+  let n ← emitConst (.str .base "n") (.str name) info
+  let a ← emitConst (.str .base "ann") (.str ann) info
+  Build.emitApply (env := Py.env) (.str .base "decl") Base.Unit Py.declareGlobal.ref #[m, n, a] (info := info)
+
 /-! ## Globals and imports
 
 A global is an entry of its module's namespace dict, which `py.moduleDict` gives: a write is

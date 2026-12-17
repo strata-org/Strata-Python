@@ -1,0 +1,37 @@
+module
+  plain: local (assigned)
+  function plain
+    params: b, z
+    b: cell (parameter, referenced)
+    z: cell (parameter)
+    x1: local (assigned, annotated)
+    x2: local (assigned, annotated)
+    x3: local (assigned, annotated)
+    x4: local (assigned, annotated)
+    x5: local (assigned, annotated)
+    generator expression plain.<locals>.<genexpr>
+      params: .0
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+    generator expression plain.<locals>.<genexpr>
+      params: .0
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+    lambda plain.<locals>.<lambda>
+      z: free (referenced)
+    lambda plain.<locals>.<lambda>
+      b: free (referenced)
+      a: local (assigned, referenced, comp_iter)
+      inlined comprehension plain.<locals>.<lambda>.<locals>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        a: local (assigned, referenced, comp_iter)
+    generator expression plain.<locals>.<genexpr>
+      params: .0
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+      c: local (assigned, referenced, comp_iter)
+      inlined comprehension plain.<locals>.<genexpr>.<listcomp>
+        params: .0
+        .0: local (parameter)
+        c: local (assigned, referenced, comp_iter)

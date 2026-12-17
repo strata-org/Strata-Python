@@ -1,0 +1,26 @@
+module top
+  plain: local (assigned)
+  function plain
+    b: cell (parameter, referenced)
+    x1: local (assigned, annotated)
+    x2: local (assigned, annotated)
+    x3: local (assigned, annotated)
+    x4: local (assigned, annotated)
+    x5: local (assigned, annotated)
+    z: cell (parameter)
+    function genexpr
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+    function genexpr
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+    function lambda
+      z: free (referenced)
+    function lambda
+      a: local (assigned, referenced, comp_iter)
+      b: free (referenced)
+    function genexpr
+      .0: local (parameter)
+      a: local (assigned, referenced, comp_iter)
+      c: local (assigned, referenced, comp_iter)
+qualnames: plain

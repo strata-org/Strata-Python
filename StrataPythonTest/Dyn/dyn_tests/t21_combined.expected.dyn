@@ -224,6 +224,7 @@ module t21_combined {
       jump ^start.0()
     start.0():
       %int.0 : py.Value = py.intLit(0)
+      %decl.0 : base.Unit = base.declareCell[py.Value](%count.cell.0, "int")
       %set.2 : base.Unit = base.refSet[py.Value](%count.cell.0, %int.0)
       %items.3 : py.Value = base.refGet[py.Value](%items.cell.0)
       %items.4 : py.Value = py.requireDefined(%items.3, "items", "UnboundLocalError", "cannot access local variable 'items' where it is not associated with a value") ^propagate.0()

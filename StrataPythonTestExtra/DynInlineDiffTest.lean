@@ -111,8 +111,8 @@ private meta def compare (what : String) (m : Module StrataPython.Dyn.Py.env Inf
     (fuel : Nat := ({} : StrataPython.Dyn.Sem.RunOptions).fuel) (needs : List String := [])
     (gap : Option String := none) : Except String Unit := do
   let outcome := match helpers with
-    | some hs => StrataPython.Dyn.Inline.stageWith m hs
-    | none => StrataPython.Dyn.Inline.stage m
+    | some hs => StrataPython.Dyn.Inline.stageWith m hs #[]
+    | none => StrataPython.Dyn.Inline.stage m #[]
   let m' ← match outcome with
     | .ok m' r => if r.copies.isEmpty then throw s!"{what}: nothing inlined" else pure m'
     | .refused rule _ msg => throw s!"{what}: refused {rule}: {msg}"
@@ -268,7 +268,7 @@ private meta def loopProgram : String :=
   IO.FS.withTempDir fun tmpDir => do
     let h : Name := .str (.str .base "__main__") "h"
     let m ← orThrow "depth" (← moduleOfText pythonCmd tmpDir "depth" depthProgram)
-    let m' ← match StrataPython.Dyn.Inline.stageWith m #[h] with
+    let m' ← match StrataPython.Dyn.Inline.stageWith m #[h] #[] with
       | .ok m' _ => pure m'
       | .refused rule _ msg => throw <| IO.userError s!"depth: refused {rule}: {msg}"
       | .internal msg => throw <| IO.userError s!"depth: internal: {msg}"

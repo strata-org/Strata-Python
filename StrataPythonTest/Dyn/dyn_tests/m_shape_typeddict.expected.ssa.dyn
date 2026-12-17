@@ -69,7 +69,7 @@ module m_shape_typeddict {
   }
   func @|m_shape_typeddict.Movie.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["TD"]]
-    #[py.fields = [{name = "title", type = "str"}, {name = "year", type = {union = ["int", unit]}}, {name = "tags", type = {name = "typing.List", args = ["str"]}}, {name = "rating", type = {name = "Literal", args = [1, -2, {str = "three"}, unit]}}, {name = "sequel", type = {str = "Movie"}}, {name = "pick", type = {name = "Callable", args = [["int"], "str"]}}]]
+    #[py.fields = [{name = "title", annotation = "str"}, {name = "year", annotation = "int | None"}, {name = "tags", annotation = "typing.List[str]"}, {name = "rating", annotation = "Literal[1, -2, 'three', None]"}, {name = "sequel", annotation = "'Movie'"}, {name = "pick", annotation = "Callable[[int], str]"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -264,7 +264,7 @@ module m_shape_typeddict {
   func @|m_shape_typeddict.Draft.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["TD"]]
     #[py.keywords = [{name = "total", value = false}]]
-    #[py.fields = [{name = "title", type = {name = "Required", args = ["str"]}}, {name = "notes", type = "str"}, {name = "owner", type = {name = "ReadOnly", args = [{name = "NotRequired", args = ["str"]}]}}]]
+    #[py.fields = [{name = "title", annotation = "Required[str]"}, {name = "notes", annotation = "str"}, {name = "owner", annotation = "ReadOnly[NotRequired[str]]"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -395,7 +395,7 @@ module m_shape_typeddict {
   }
   func @|m_shape_typeddict.Sequel.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.bases = ["Movie"]]
-    #[py.fields = [{name = "prequel", type = "Movie"}]]
+    #[py.fields = [{name = "prequel", annotation = "Movie"}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

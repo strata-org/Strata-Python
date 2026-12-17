@@ -254,6 +254,11 @@ structure Scope where
   /-- For a function or `lambda` that is a generator: its first `yield` or `yield from` in
   source order, as CPython 3.12 sets `CO_GENERATOR` from any `yield` the function evaluates. -/
   generator : Option SourceRange := none
+  /-- For a function: the first `await` or async list, set or dict comprehension in an
+  annotation of its body that runs in the function's own frame: not in a `lambda`'s body, and not
+  in a generator expression other than its first iterable.  CPython 3.12 never evaluates the
+  annotation, but makes the function a coroutine. -/
+  coroutine : Option SourceRange := none
   deriving Repr, Inhabited
 
 /-- What an import binds a name to. -/
@@ -620,6 +625,9 @@ private structure Pending where
   /-- This is a class body that holds a `type` statement, or a function or class with type
   parameters, which gives the class its `__classdict__` cell (`Scope.needsClassDict`). -/
   holdsAnnotationScope : Bool := false
+  /-- The first `await` or async comprehension in an annotation of the body, if this is a
+  function. -/
+  coroutine : Option SourceRange := none
   deriving Inhabited
 
 private structure CollectState where
@@ -641,6 +649,8 @@ private structure CollectState where
   symbol table visits those too, but the pass doesn't, because the translator rejects that
   import. -/
   inUncompiled : Bool := false
+  /-- Visiting the annotation of an annotated assignment in the body of this function. -/
+  inBodyAnnotation : Option ScopeId := none
   hcur : cur < scopes.size
   hord : Ordered Pending.parent Pending.children scopes
 
@@ -725,6 +735,14 @@ private def checkKeywords (kws : Array (keyword SourceRange)) : CollectM Unit :=
     if let some n := k.nameAndValue.1 then
       if seen.contains n then return ← compilerError s!"keyword argument repeated: {n}" k.ann
       seen := seen.insert n
+
+/-- The first starred element of a subscript key's tuple, looking inside nested tuples. -/
+private def starredInKey : expr SourceRange → Option SourceRange
+  | .Starred sr _ _ => some sr
+  | .Tuple _ ⟨_, ks⟩ _ => ks.attach.findSome? fun ⟨k, _⟩ => starredInKey k
+  | _ => none
+termination_by e => sizeOf e
+decreasing_by have := Array.sizeOf_lt_of_mem ‹_›; simp_all; omega
 
 /-- Report a starred target outside a tuple or list, or two starred targets in one, as
 CPython's compiler does. -/
@@ -1026,7 +1044,11 @@ private def visitExpr (e : expr SourceRange) : CollectM Unit := do
     visitComprehension sr .inlinedComprehension "<dictcomp>" gens.val k (some v)
   | .GeneratorExp sr elt gens =>
     visitComprehension sr .comprehension "<genexpr>" gens.val elt none
-  | .Await _ x => visitExpr x
+  | .Await sr x =>
+    -- CPython 3.12's symbol table makes the function a coroutine, though it never
+    -- evaluates the annotation.
+    markCoroutine sr
+    visitExpr x
   | .YieldFrom sr x => visitExpr x; checkYield "'yield from'" sr
   | .Yield sr ⟨_, x⟩ =>
     if let some x := x then visitExpr x
@@ -1067,6 +1089,28 @@ private def visitExpr (e : expr SourceRange) : CollectM Unit := do
     if let some x := hi then visitExpr x
     if let some x := step then visitExpr x
 termination_by sizeOf e
+
+/-- The scope that runs the code of scope `s`: `s`, or for an inlined comprehension the
+nearest enclosing scope that isn't one. -/
+private def frameOf (ps : Array Pending) (h : Ordered Pending.parent Pending.children ps)
+    (s : ScopeId) (hs : s < ps.size) : ScopeId :=
+  match hp : ps[s].parent with
+  | some q =>
+    if ps[s].kind == .inlinedComprehension then
+      have hq : q < s := (h s hs).1 q hp
+      frameOf ps h q (Nat.lt_trans hq hs)
+    else s
+  | none => s
+termination_by s
+
+/-- In an annotation of a function body, `await` or an async comprehension at `sr` that runs
+in the function's own frame (not in a `lambda`'s body, and not in a generator expression other
+than its first iterable) makes the function a coroutine. -/
+private def markCoroutine (sr : SourceRange) : CollectM Unit := do
+  let st ← get
+  if let some f := st.inBodyAnnotation then
+    if frameOf st.scopes st.hord st.cur st.hcur == f then
+      modifyScope f fun p => { p with coroutine := p.coroutine <|> some sr }
 
 /-- `yield` (`what`) is allowed only in a function, and not in a comprehension or generator
 expression.  CPython's compiler reports the first, its symbol table the second. -/
@@ -1111,6 +1155,8 @@ everything else is in the comprehension's scope, of kind `kind`. -/
 private def visitComprehension (sr : SourceRange) (kind : ScopeKind) (name : String)
     (gens : Array (comprehension SourceRange)) (elt : expr SourceRange)
     (value : Option (expr SourceRange)) : CollectM Unit := do
+  if kind == .inlinedComprehension && gens.any fun (.mk_comprehension _ _ _ _ a) => a.value != 0 then
+    markCoroutine sr
   match hg : (gens[0]? : Option (comprehension SourceRange)) with
   | none => return
   | some (comprehension.mk_comprehension _ target iter ifs _) =>
@@ -1226,12 +1272,25 @@ private def visitStmt (s : stmt SourceRange) : CollectM Unit := do
         syntaxError s!"annotated name '{name}' can't be {what}" sr
       if simple then addDef name { annotated := true, assigned := true } nsr
       else if value.isSome then addDef name { assigned := true } nsr
-    | _ => visitExpr target
+    | _ =>
+      visitExpr target
+      -- Without a value, the compiler loads each element of a subscript's key on its own,
+      -- inside nested tuples too.
+      if value.isNone then
+        if let .Subscript _ _ k _ := target then
+          if let some ssr := starredInKey k then
+            compilerError "can't use starred expression here" ssr
     -- `symtable` visits the annotation, then the value; CPython 3.12 compiles the annotation only
     -- in a module or class body.
     unless (← get).futureAnnotations do
       if (← curScope).kind matches .module | .classBody then visitExpr ann
-      else visitUncompiled ann
+      else
+        let saved := (← get).inBodyAnnotation
+        let cur := (← get).cur
+        let inBody := if (← curScope).kind matches .function then some cur else none
+        modify fun st => { st with inBodyAnnotation := inBody }
+        visitUncompiled ann
+        modify fun st => { st with inBodyAnnotation := saved }
     if let some v := value then visitExpr v
   | .For _ t it body orelse _ | .AsyncFor _ t it body orelse _ =>
     visitExpr t
@@ -1794,7 +1853,7 @@ def analyze (stmts : Array (stmt SourceRange)) : Table := Id.run do
       children := t.children, params := p.params, symbols, range := p.range
       privateName := p.privateName, needsClassCell := a.needsClassCell[i]
       needsClassDict := a.needsClassDict[i] || t.holdsAnnotationScope
-      generator := p.generator : Scope }
+      generator := p.generator, coroutine := p.coroutine : Scope }
   -- As in CPython, the symbol table's errors, from the walk and then the analysis, come before
   -- the compiler's.
   let (compiler, walk) := st.diagnostics.partition (·.compiler)

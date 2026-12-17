@@ -66,7 +66,7 @@ module m_shape_dataclass {
   }
   func @|m_shape_dataclass.P.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.decorators = ["dataclass"]]
-    #[py.fields = [{name = "x", type = "int"}, {name = "y", type = "int", default = 0}]]
+    #[py.fields = [{name = "x", annotation = "int"}, {name = "y", annotation = "int", default = 0}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()
@@ -150,7 +150,7 @@ module m_shape_dataclass {
   }
   func @|m_shape_dataclass.Q.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
     #[py.decorators = [{call = "dataclasses.dataclass", args = [], keywords = [{name = "frozen", value = true}, {name = "order", value = false}]}]]
-    #[py.fields = [{name = "count", type = {name = "ClassVar", args = ["int"]}, default = 0}, {name = "seed", type = {name = "InitVar", args = ["int"]}}, {name = "_", type = "KW_ONLY"}, {name = "name", type = "str", default = {str = "q"}}]]
+    #[py.fields = [{name = "count", annotation = "ClassVar[int]", default = 0}, {name = "seed", annotation = "InitVar[int]"}, {name = "_", annotation = "KW_ONLY"}, {name = "name", annotation = "str", default = {str = "q"}}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

@@ -92,7 +92,7 @@ module s333_class_annotations {
       ret(%exc.6)
   }
   func @|s333_class_annotations.A.<body>|(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
-    #[py.fields = [{name = "x", type = "int"}, {name = "y", type = "str", default = {str = "a"}}]]
+    #[py.fields = [{name = "x", annotation = "int"}, {name = "y", annotation = "str", default = {str = "a"}}]]
 
     entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
       jump ^start.0()

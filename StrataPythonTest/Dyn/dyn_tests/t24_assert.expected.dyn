@@ -83,6 +83,7 @@ module t24_assert {
       %x.8 : py.Value = py.requireDefined(%x.7, "x", "UnboundLocalError", "cannot access local variable 'x' where it is not associated with a value") ^propagate.0()
       %int.2 : py.Value = py.intLit(2)
       %mult.0 : py.Value = py.mult(%x.8, %int.2) ^propagate.0()
+      %decl.0 : base.Unit = base.declareCell[py.Value](%result.cell.0, "int")
       %set.1 : base.Unit = base.refSet[py.Value](%result.cell.0, %mult.0)
       %result.1 : py.Value = base.refGet[py.Value](%result.cell.0)
       %result.2 : py.Value = py.requireDefined(%result.1, "result", "UnboundLocalError", "cannot access local variable 'result' where it is not associated with a value") ^propagate.0()

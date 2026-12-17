@@ -80,6 +80,8 @@ module p58_debug_reads_capture_nothing {
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "h", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
+      %decl.0 : base.Unit = base.declareCell[py.Value](%x.cell.0, "(__debug__ := 1)")
+      %decl.1 : base.Unit = base.declareCell[py.Value](%y.cell.0, "[(__debug__ := 0) for _ in ()]")
       %clo.0 : py.Value = py.mkClosure[[]](@p58_debug_reads_capture_nothing.h.g, "g", "p58_debug_reads_capture_nothing")
       %set.0 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
       %g.1 : py.Value = base.refGet[py.Value](%g.cell.0)
@@ -101,6 +103,7 @@ module p58_debug_reads_capture_nothing {
       %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "k", 0, 0, false, false) ^propagate.0()
       jump ^start.0()
     start.0():
+      %decl.0 : base.Unit = base.declareCell[py.Value](%x.cell.0, "(__debug__ := 1)")
       %clo.0 : py.Value = py.mkClosure[[py.CellObj]](@p58_debug_reads_capture_nothing.k.g, "g", "p58_debug_reads_capture_nothing", %__debug__.cell.0)
       %set.0 : base.Unit = base.refSet[py.Value](%g.cell.0, %clo.0)
       %g.1 : py.Value = base.refGet[py.Value](%g.cell.0)

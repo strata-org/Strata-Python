@@ -136,7 +136,7 @@ module p33_with_for_targets {
       %pairs.4 : py.Value = py.requireDefined(%pairs.2, "pairs", "UnboundLocalError", "cannot access local variable 'pairs' where it is not associated with a value") ^propagate.0()
       %iter.0 : py.Value = py.getIter(%pairs.4) ^propagate.0()
       jump ^head.0(%a.0, %b.0, %c.0)
-    head.0(%a.3 : py.Value, %b.3 : py.Value, %c.81 : py.Value):
+    head.0(%a.3 : py.Value, %b.3 : py.Value, %c.83 : py.Value):
       %item.0 : py.Value = py.next(%iter.0) ^stop.0()
       %unpack.0 : py.Value = py.unpackSeq(%item.0, 2) ^raised.0(%a.3)
       %elem.0 : py.Value = py.tupleGet(%unpack.0, 0)
@@ -168,6 +168,7 @@ module p33_with_for_targets {
       %int.1 : py.Value = py.intLit(1)
       %iAdd.0 : py.Value = py.iAdd(%n.18, %int.1) ^propagate.0()
       %int.2 : py.Value = py.intLit(2)
+      %decl.2 : base.Unit = base.declareValue[py.Value](%int.2, "int")
       %int.3 : py.Value = py.intLit(1)
       %obj.0 : py.Value = py.loadGlobal("p33_with_for_targets", "obj") ^propagate.0()
       %attr.2 : base.Unit = py.setAttr(%obj.0, "attr", %int.3) ^propagate.0()
@@ -178,7 +179,7 @@ module p33_with_for_targets {
       %data.2 : py.Value = py.requireDefined(%data.6, "data", "UnboundLocalError", "cannot access local variable 'data' where it is not associated with a value") ^propagate.0()
       %a.2 : py.Value = py.requireDefined(%a.5, "a", "UnboundLocalError", "cannot access local variable 'a' where it is not associated with a value") ^propagate.0()
       %b.2 : py.Value = py.requireDefined(%b.3, "b", "UnboundLocalError", "cannot access local variable 'b' where it is not associated with a value") ^propagate.0()
-      %c.17 : py.Value = py.requireDefined(%c.81, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()
+      %c.17 : py.Value = py.requireDefined(%c.83, "c", "UnboundLocalError", "cannot access local variable 'c' where it is not associated with a value") ^propagate.0()
       %n.22 : py.Value = py.requireDefined(%iAdd.0, "n", "UnboundLocalError", "cannot access local variable 'n' where it is not associated with a value") ^propagate.0()
       %m.6 : py.Value = py.requireDefined(%int.2, "m", "UnboundLocalError", "cannot access local variable 'm' where it is not associated with a value") ^propagate.0()
       %tuple.3 : py.Value = py.mkTuple(%data.2, %a.2, %b.2, %c.17, %n.22, %m.6)
