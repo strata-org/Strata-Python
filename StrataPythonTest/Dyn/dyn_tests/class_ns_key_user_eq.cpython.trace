@@ -1,12 +1,12 @@
---- stdout 22
-deleted S.__getattr__
+--- stdout 23
+start
+eq __dict__
+made
 
 --- outcome
 ok
 --- globals
+C = <class 'C'>
 K = <class 'K'>
-S = <class 'S'>
-X = <class 'X'>
 __doc__ = None
 __name__ = '__main__'
-loud = True

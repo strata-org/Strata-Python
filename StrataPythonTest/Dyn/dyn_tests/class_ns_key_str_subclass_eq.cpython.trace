@@ -1,0 +1,16 @@
+--- stdout 118
+K.__eq__ runs __setattr__
+K.__eq__ runs __setattr__
+X made
+K.__eq__ runs __setattr__
+K.__eq__ runs __setattr__
+Y made
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+X = <class 'X'>
+Y = <class 'Y'>
+__doc__ = None
+__name__ = '__main__'

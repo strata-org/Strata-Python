@@ -1,6 +1,6 @@
 # Two writes that fail, where X's namespace holds the key K("zz"), a str subclass instance with the
 # hash of "__setattr__": a duplicate base, and a metaclass's mro() that raises. CPython looks up no
-# slot's name after a failed write, so K.__eq__ never runs, and the model agrees.
+# slot's name after a failed write, so K.__eq__ never runs. The model gaps when it makes X.
 loud = False
 class K(str):
     def __hash__(self): return hash("__setattr__")

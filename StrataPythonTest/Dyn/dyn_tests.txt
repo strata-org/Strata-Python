@@ -1349,3 +1349,8 @@ s647_main_dict_key_getattr_report | yes |
 s648_main_dir_proxy_report | yes |
 s649_main_exc_dict_subclass_report | yes |
 s650_main_importerror_modules_key_report | yes |
+class_ns_key_user_eq | yes |
+class_ns_key_str_subclass_eq | yes |
+class_ns_key_prepare | yes |
+class_ns_key_int | yes |
+class_ns_key_late_eq | yes |

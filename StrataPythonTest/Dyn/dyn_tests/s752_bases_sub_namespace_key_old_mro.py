@@ -1,7 +1,7 @@
 # A key of A's namespace has the hash of "__setattr__" and a user __eq__. A is Z's old base, so it
 # is on the old MROs of Z and of its subclass W, but not on their new ones. After the write to
 # Z's __bases__, CPython's update_all_slots looks up the type slots' names along the new MROs
-# only, so K.__eq__ doesn't run, and the model agrees.
+# only, so K.__eq__ doesn't run. The model stops with a gap when it makes A.
 loud = False
 class K(str):
     def __hash__(self):

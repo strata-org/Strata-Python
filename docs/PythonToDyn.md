@@ -4341,6 +4341,11 @@ is recorded as caught.
   classes after the written class in its old MRO stay for good if a metaclass's own `mro()` ran
   during the write. The gaps at the classes of a recomputed class's old MRO stay for good unless
   each direct subclass of that class was recomputed after it.
+  A class namespace with a key that isn't exactly a `str`, such as an `int` or an instance of a
+  `str` subclass, stops `type.__new__` with a gap. CPython compares such a key with the names
+  that it adds to the namespace or looks up there, when it makes the class or a subclass and when
+  a program later writes or deletes a special name such as `__eq__` or `__bases__`, and the
+  comparison may run the key's own `__eq__`.
 - Attributes: descriptors, instance dicts and slots, and a user `__getattribute__`,
   `__getattr__`, `__setattr__` and `__delattr__`. A function's `__annotations__` that was never
   set, or was deleted or set to `None`, and a class's `__annotations__` that its own namespace
@@ -4608,18 +4613,6 @@ These give a wrong result. Each is pinned by a program of the differential test 
   `x: (await y)`, that isn't in the scope of a `lambda` or a generator expression inside the
   annotation. CPython 3.12's symbol table makes such a function a coroutine function, although its
   compiler never compiles the annotation, so a call returns a coroutine.
-- A write of a special method's name to a class, such as `D.__delattr__ = f`, where a class of
-  `D`'s MRO has a namespace key whose own `__eq__` is user code, such as an instance of a `str`
-  subclass with the hash of `"__setattr__"`. CPython then looks up `__setattr__` and `__delattr__`,
-  the two names of the slot that `__delattr__` fills, along `D`'s MRO, and the key's `__eq__` runs.
-  The model looks up neither name along `D`'s MRO, so the key's `__eq__` doesn't run. The creation
-  of a class `D` whose base has such a key gives the same wrong result, because CPython looks up the
-  name of each of `D`'s slots along `D`'s MRO, `__setattr__` among them. A deletion of a special
-  method's name gives the same wrong result: after `del D.__getattr__`, CPython looks up
-  `__getattribute__` and `__getattr__` along `D`'s MRO, so a key with the hash of
-  `"__getattribute__"` runs its `__eq__`. Pinned by
-  `s780_special_write_ns_key_known`, `s781_class_create_ns_key_known` and
-  `s757_special_delete_ns_key_known`.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

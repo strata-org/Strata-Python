@@ -1,5 +1,5 @@
 # The key in Z's new base B, and the mro() of W's metaclass raises during the write. CPython undoes
-# the write and doesn't run update_all_slots, so K.__eq__ doesn't run, and the model agrees.
+# the write and doesn't run update_all_slots, so no K.__eq__ runs. The model gaps when it makes B.
 loud = False
 n = 0
 class K(str):

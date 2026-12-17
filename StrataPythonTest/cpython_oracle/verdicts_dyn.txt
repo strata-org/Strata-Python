@@ -357,7 +357,7 @@ test_descr.DictProxyTests.test_iter_items | gap | built-in method mappingproxy.i
 test_descr.DictProxyTests.test_iter_keys | gap | built-in method mappingproxy.keys is not modelled yet
 test_descr.DictProxyTests.test_iter_values | gap | built-in method mappingproxy.values is not modelled yet
 test_descr.DictProxyTests.test_repr | gap | built-in method mappingproxy.__repr__ is not modelled yet
-test_descr.MiscTests.test_type_lookup_mro_reference | gap | a class made without __module__ in its namespace is not modelled yet
+test_descr.MiscTests.test_type_lookup_mro_reference | gap | a class namespace with a key that is not exactly a str is not modelled yet
 test_descr.MroTest.test_disappearing_custom_mro | gap | an mro() result that doesn't start with the class is not modelled yet
 test_descr.OperatorsTest.test_explicit_reverse_methods | gap | the translator does not support complex literal
 test_descr.OperatorsTest.test_wrap_lenfunc_bad_cast | gap | import of module sys is not modelled yet

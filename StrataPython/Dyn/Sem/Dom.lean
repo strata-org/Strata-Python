@@ -84,7 +84,8 @@ structure ClassData (V : Type) where
   base : V
   /-- Its method resolution order after the class itself, with how it was made. -/
   mro : ClassMro V
-  /-- Its namespace: a dict, which no rule hands to Python code. -/
+  /-- Its namespace: a dict, which no rule hands to Python code. Its keys are all exact `str`s:
+  `typeNew` stops with a gap on any other key, and every other write takes a `String` name. -/
   ns : V
   /-- Its solid base; `None` when the class is its own solid base: a class with slots of its own, or a
   C type that a piece makes. -/

@@ -39,6 +39,11 @@ cc30_classdictcell_from_closure | gap | CPython's output is compared only up to 
 cc31_classdictcell_not_cell | agree
 cc32_class_comp_reads_own_class | gap | the translator does not support reading '__class__' in a class-body comprehension whose class body has its own '__class__'
 cc33_class_comp_class_agrees | agree
+class_ns_key_int | gap | a class namespace with a key that is not exactly a str is not modelled yet
+class_ns_key_late_eq | gap | a class namespace with a key that is not exactly a str is not modelled yet
+class_ns_key_prepare | gap | a class namespace with a key that is not exactly a str is not modelled yet
+class_ns_key_str_subclass_eq | gap | a class namespace with a key that is not exactly a str is not modelled yet
+class_ns_key_user_eq | gap | a class namespace with a key that is not exactly a str is not modelled yet
 debug_invert_folded | agree
 dict_direct_path | agree
 dom | agree
@@ -1109,7 +1114,7 @@ s643_systemexit_code_user_report | gap | CPython's output is compared only up to
 s643_type_delattr_below_object_hooks | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
 s644_main_systemexit_class_code_report | gap | the str() of the code of an uncaught SystemExit, which CPython prints, is not modelled yet
 s644_object_hooks_from_mixin | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
-s645_main_exc_class_key_report | gap | the str() of an uncaught E
+s645_main_exc_class_key_report | gap | a class namespace with a key that is not exactly a str is not modelled yet
 s645_setattr_name_mismatch | agree
 s646_bases_sub_diamond_rollback_late | agree
 s646_main_dict_key_dir_report | gap | an attribute name that is an instance of a subclass of str is not modelled yet
@@ -1226,12 +1231,12 @@ s744_c3_error_inherited_hash | gap | an MRO error whose message a metaclass's ow
 s745_c3_error_conflict_getattribute | gap | an MRO error whose message a metaclass's own hooks may change is not modelled yet
 s74_getattr_side | agree
 s750_meta_mro_object_before_type | gap | an mro() result that reorders built-in types or classes with slots is not modelled yet
-s752_bases_sub_namespace_key_old_mro | agree
-s753_bases_sub_namespace_user_eq_below | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
-s754_bases_sub_namespace_key_diamond_old_base | agree
-s755_bases_sub_namespace_key_undo | agree
-s756_bases_sub_namespace_key_class_made_in_walk | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
-s757_special_delete_ns_key_known | known | a wrong result of a special-name deletion from a class whose MRO holds a namespace key whose own __eq__ is user code, where CPython runs that __eq__ and the model doesn't (docs/PythonToDyn.md §13.5)
+s752_bases_sub_namespace_key_old_mro | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s753_bases_sub_namespace_user_eq_below | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s754_bases_sub_namespace_key_diamond_old_base | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s755_bases_sub_namespace_key_undo | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s756_bases_sub_namespace_key_class_made_in_walk | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s757_special_delete_ns_key_known | gap | a class namespace with a key that is not exactly a str is not modelled yet
 s758_bases_sub_cut_annotations_undo | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s759_bases_sub_cut_annotations_walk | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s75_init_subclass_explicit | agree
@@ -1239,12 +1244,12 @@ s760_bases_write_getitem_wrapper_reversed_step | gap | a __bases__ write that re
 s761_getitem_union_iter | gap | whether a class whose __getitem__ is UnionType's slot wrapper has sq_item is not modelled yet
 s762_getitem_generic_alias_reversed | gap | whether a class whose __getitem__ is GenericAlias's slot wrapper has sq_item is not modelled yet
 s763_getitem_wrapper_other_name_iter | gap | a slot wrapper bound to an object of another type is not modelled yet
-s764_bases_write_ns_key_new_base | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
-s765_bases_write_ns_key_own | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
-s766_bases_write_ns_key_old_mro | agree
-s767_bases_write_ns_key_grandbase | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
-s768_bases_write_ns_key_failed | agree
-s769_bases_write_ns_int_key | gap | a __bases__ write whose new MRO has a namespace key whose type isn't str is not modelled yet
+s764_bases_write_ns_key_new_base | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s765_bases_write_ns_key_own | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s766_bases_write_ns_key_old_mro | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s767_bases_write_ns_key_grandbase | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s768_bases_write_ns_key_failed | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s769_bases_write_ns_int_key | gap | a class namespace with a key that is not exactly a str is not modelled yet
 s76_eq_list_member_user | agree
 s770_meta_mro_del_next_base | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
 s771_meta_mro_del_body_next | gap | a deletion of __next__ from a class whose MRO is not finished is not modelled yet
@@ -1254,8 +1259,8 @@ s774_meta_mro_write_next_del_len | agree
 s775_meta_mro_del_next_missing | agree
 s776_meta_mro_del_base_next | agree
 s77_depth_margin_600 | agree
-s780_special_write_ns_key_known | known | a wrong result of a special-name write to a class whose MRO holds a namespace key whose own __eq__ is user code, where CPython runs that __eq__ and the model doesn't (docs/PythonToDyn.md §13.5)
-s781_class_create_ns_key_known | known | a wrong result of the creation of a class whose base's namespace has a key whose own __eq__ is user code, where CPython runs that __eq__ and the model doesn't (docs/PythonToDyn.md §13.5)
+s780_special_write_ns_key_known | gap | a class namespace with a key that is not exactly a str is not modelled yet
+s781_class_create_ns_key_known | gap | a class namespace with a key that is not exactly a str is not modelled yet
 s782_bases_cache_annotations_read | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s783_bases_cache_annotations_in_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s784_bases_cache_annotations_hasattr | gap | an attribute write that CPython's method cache may not see is not modelled yet

@@ -39,6 +39,11 @@ cc30_classdictcell_from_closure | reject | class-body, dynamic-code, nested-clas
 cc31_classdictcell_not_cell | reject | class-body, nested-class, unmodelled-dunder
 cc32_class_comp_reads_own_class | reject | class-body, class-namespace, nested-class, unmodelled-dunder
 cc33_class_comp_class_agrees | reject | class-body, class-namespace, identity, unmodelled-dunder
+class_ns_key_int | reject | dynamic-code, unmodelled-dunder
+class_ns_key_late_eq | reject | computed-base, dynamic-code, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+class_ns_key_prepare | reject | computed-base, dynamic-code, metaclass, unmodelled-builtin, user-equality
+class_ns_key_str_subclass_eq | reject | computed-base, dynamic-code, mro-bypass, unmodelled-builtin, unmodelled-dunder, user-equality
+class_ns_key_user_eq | reject | dynamic-code, unmodelled-builtin, unmodelled-dunder, user-equality
 debug_invert_folded | reject | class-body, unmodelled-dunder
 dict_direct_path | admit
 dom | admit

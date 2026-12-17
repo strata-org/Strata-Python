@@ -1,0 +1,15 @@
+--- stdout 87
+X made
+late K.__eq__ runs __getattribute__
+late K.__eq__ runs __getattribute__
+deleted
+
+--- outcome
+ok
+--- globals
+K = <class 'K'>
+S = <class 'S'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'
+late = <function object>

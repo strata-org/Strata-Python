@@ -245,7 +245,7 @@ raise KeyError(str(ValueError(A())), S('x'))
   ("uncaughtKeyErrorSubclassRepr", teardownGap, r#"class S(str): pass
 raise KeyError(S('k'))
 "#),
-  ("uncaughtKeyErrorSubclassOwnRepr", "the str() of an uncaught KeyError", r#"class T(str): pass
+  ("uncaughtKeyErrorSubclassOwnRepr", "a class namespace with a key that is not exactly a str is not modelled yet", r#"class T(str): pass
 S = type('S', (str,), {T('__repr__'): lambda self: 'R!', '__module__': '__main__'})
 raise KeyError(S('a'))
 "#),

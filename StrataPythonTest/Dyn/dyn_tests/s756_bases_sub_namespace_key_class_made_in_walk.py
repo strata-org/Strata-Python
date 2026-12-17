@@ -1,7 +1,7 @@
 # During Z.__bases__ = (B,), the mro() of W1's metaclass makes N over U, a subclass of Z that the
 # walk hasn't visited yet, with a namespace key K("zz"). The walk then visits U and N. CPython's
-# update_all_slots runs K.__eq__ along N's final MRO, so the model stops with a gap at the end of
-# the write.
+# update_all_slots runs K.__eq__ along N's final MRO. The model stops with a gap when it makes N,
+# during the write.
 loud = False
 class K(str):
     def __hash__(self): return hash("__setattr__")

@@ -1,7 +1,7 @@
 # The key in Z's old base A, and a diamond D(B1, B2) below Z. D's first visit, through B1, gives an
 # MRO that still holds A, and its second gives D's final MRO, without A. CPython's update_all_slots
-# looks up the type slots' names along the final MROs only, so K.__eq__ doesn't run, and the model
-# agrees.
+# looks up the type slots' names along the final MROs only, so K.__eq__ doesn't run. The model
+# stops with a gap when it makes A.
 loud = False
 class K(str):
     def __hash__(self): return hash("__setattr__")

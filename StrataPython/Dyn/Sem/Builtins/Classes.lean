@@ -272,6 +272,12 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
       PyPure.gap "type.__new__ with a namespace that overrides dict.__iter__ is not modelled yet"
   -- The namespace is a copy of the dict given, as `type_new` makes it.
   let ns ← PyReads.dictCopy ns0
+  -- Every class namespace holds only exact-`str` keys (`ClassData.ns`). CPython compares a key of
+  -- any other type with the names that it adds or looks up there, when it makes the class or a
+  -- subclass and when a program later writes or deletes a special name, and the comparison may
+  -- run the key's own `__eq__`.
+  unless ← allStrKeys (← PyReads.dictEntries ns) do
+    PyPure.gap "a class namespace with a key that is not exactly a str is not modelled yet"
   for b in bases do
     if let some cd ← classData? b then
       if cd.hasDel then PyPure.gap "a class with a finalizer is not modelled yet"

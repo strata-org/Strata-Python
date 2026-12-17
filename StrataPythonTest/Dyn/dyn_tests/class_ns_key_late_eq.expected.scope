@@ -1,0 +1,27 @@
+module
+  K: local (assigned, referenced)
+  str: global implicit (referenced)
+  X: local (assigned, referenced)
+  type: global implicit (referenced)
+  __name__: global implicit (referenced)
+  print: global implicit (referenced)
+  S: local (assigned, referenced)
+  late: local (assigned, referenced)
+  class K
+    __hash__: local (assigned)
+    function K.__hash__
+      params: self
+      self: local (parameter)
+      hash: global implicit (referenced)
+  class S
+    __getattr__: local (assigned)
+    function S.__getattr__
+      params: self, n
+      self: local (parameter)
+      n: local (parameter)
+  function late
+    params: self, other
+    self: local (parameter, referenced)
+    other: local (parameter, referenced)
+    print: global implicit (referenced)
+    str: global implicit (referenced)

@@ -121,10 +121,11 @@ structure ClassObj where
   of their own the MRO holds, nor the class's solid base or number of slots. -/
   mro : ClassMro Value
   /-- Its namespace: a dict object, which no rule hands to Python code (`C.__dict__` is a
-  mappingproxy over it, and a `classDict` handle names its class, never `ns`). A piece that makes
-  a class puts into it, or gaps, the entries that
-  CPython's type dict holds: `__doc__`, `__module__` for every class except one that CPython defines
-  statically in C, and `__new__` for a type with a `tp_new`. -/
+  mappingproxy over it, and a `classDict` handle names its class, never `ns`). Its keys are all
+  exact `str`s: `typeNew` stops with a gap on any other key, and every other write takes a
+  `String` name. A piece that makes a class puts into it, or gaps, the entries that CPython's type
+  dict holds: `__doc__`, `__module__` for every class except one that CPython defines statically in
+  C, and `__new__` for a type with a `tp_new`. -/
   ns : ObjId
   /-- The nearest class in its base chain whose instances have a layout of their own; `None` when
   that is the class itself (a class with slots of its own, or a C type that a piece makes). -/

@@ -1,0 +1,6 @@
+module top
+  C: local (assigned, referenced)
+  __name__: global implicit (referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+qualnames: 

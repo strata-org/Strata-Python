@@ -1,6 +1,6 @@
 # C's own namespace has a key K("zz"), a str subclass instance whose hash is that of "__setattr__".
 # After C.__bases__ = (B,), CPython's update_all_slots looks up each slot's name along C's new MRO,
-# which starts with C, so C's dict runs K.__eq__. The model stops with a gap at the write.
+# which starts with C, so C's dict runs K.__eq__. The model stops with a gap when it makes C.
 # K.__eq__ prints only on its first run, since how often CPython runs it depends on the hash seed.
 loud = False
 class K(str):
