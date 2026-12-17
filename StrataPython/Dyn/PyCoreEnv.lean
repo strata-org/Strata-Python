@@ -262,8 +262,10 @@ public environment PyCoreEnv extends Py where
 
   -- Tuples.
 
-  /-- A tuple of `elems`, in order: a tuple display.  New unless it is empty: CPython has one
-  empty tuple, so no module may rely on an empty tuple's identity. -/
+  /-- A tuple of `elems`, in order: a tuple display.  The tuple has no identity
+  (`docs/PythonToDyn.md` §2): CPython may give one object for two displays with equal elements (its
+  one empty tuple, or a display of constants that its compiler folds), so no module may rely on a
+  tuple's identity. -/
   pure insn tupleNew (*elems : Value) : TupleRef
   /-- Whether `index` is in range for `tuple`: `-len(tuple) <= index < len(tuple)`.  An index
   past a C `Py_ssize_t` is out of range, and raises as a list's does. -/

@@ -553,7 +553,7 @@ def Operation.row : Operation → Row
   | .tupleGetTotal => { op := ⟨tupleGetTotal.ref⟩, meaning := tupleIndex }
   | .tupleNew =>
     { op := ⟨tupleNew.ref⟩, role := .typed [{ src := .op ⟨Py.mkTuple.ref⟩ }],
-      meaning := .approx "an empty tuple's identity unspecified" }
+      meaning := .approx "a tuple's identity unspecified" }
   | .iterHasNext => { op := ⟨iterHasNext.ref⟩, meaning := exhausts }
   | .iterNext =>
     { op := ⟨iterNext.ref⟩, role := .typed [{ src := .op ⟨Py.next.ref⟩ }], meaning := exhausts,

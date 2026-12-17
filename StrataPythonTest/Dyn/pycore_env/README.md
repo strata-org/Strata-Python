@@ -55,7 +55,7 @@ typed operation or a call between a typed module's functions may still give its 
 | `pyc.dictNew`, `pyc.listNew`, `pyc.listAppend`, `pyc.listLen`, `pyc.listIter` | exact |  |
 | `pyc.listIndexValid`, `pyc.listGet`, `pyc.listGetTotal`, `pyc.listSet`, `pyc.listSetTotal` | exact | an index outside C's `Py_ssize_t` raises `IndexError` with CPython's other message; Core models only the exception's class |
 | `pyc.tupleIndexValid`, `pyc.tupleGet`, `pyc.tupleGetTotal` | exact | as the list's |
-| `pyc.tupleNew` | named approximation | an empty tuple's identity unspecified |
+| `pyc.tupleNew` | named approximation | a tuple's identity unspecified |
 | `pyc.iterHasNext`, `pyc.iterNext`, `pyc.iterNextTotal`, `pyc.iterExhaust` | exact | a failed `next` exhausts for good |
 | `pyc.listComp`, `pyc.dictComp`, `pyc.compFor`, `py.compIf`, `py.compAppend`, `pyc.compStore` | exact |  |
 | `pyc.newError` | exact | for the builtin exception classes `Exception`, `ArithmeticError`, `LookupError`, `TypeError`, `ValueError`, `KeyError`, `IndexError`, `ZeroDivisionError`, `RuntimeError` |

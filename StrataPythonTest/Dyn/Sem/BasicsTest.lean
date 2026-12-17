@@ -55,6 +55,14 @@ def typeName (v : Value) : Option String :=
 #guard Value.identical (.int 1) (.ofFloat 1.0) == .no
 #guard Value.identical (.obj 0) (.int 0) == .no
 #guard Value.identical .none (.int 0) == .no
+-- Floats are compared by their bits: a NaN is equal to itself, and `0.0` differs from `-0.0`.
+#guard Value.identical (.ofFloat (0.0 / 0.0)) (.ofFloat (0.0 / 0.0)) == .unknown
+#guard Value.identical (.ofFloat 0.0) (.ofFloat (-0.0)) == .no
+-- Two tuples are equal when their members are equal, and a member that is an object is compared
+-- by identity.
+#guard Value.identical (.tuple #[.int 1]) (.tuple #[.int 2]) == .no
+#guard Value.identical (.tuple #[.obj 0]) (.tuple #[.obj 0]) == .unknown
+#guard Value.identical (.tuple #[.obj 0]) (.tuple #[.obj 1]) == .no
 
 -- A loop-invariant marker is a constant: the same name is the same object, for every name.
 example (a b : String) : Value.identical (.marker a) (.marker b) = if a = b then .yes else .no := by

@@ -142,6 +142,33 @@ are in `StrataPython/Dyn/Build.lean`.
   a value is not a Python value: a `base.String` attribute name, a `base.Int` literal before
   boxing, the `base.Bool` that a `branch` needs, and the `base.Unit` result of an operation
   that only acts.
+- **Values without identity.** In Dyn's Python semantics (§13), an `int`, `float`, `str`, `bytes`,
+  `tuple`, `range` or `slice` of exactly that type (not of a subclass), a bound method (`o.m`,
+  `xs.append`) and a traceback have no identity of their own. `py.mkTuple`, `py.mkSlice` and the
+  literal operations (`py.intLit`, `py.strLit`, …) never give a new object. Each gives a value
+  without identity, or one of the singletons `None`, `True`, `False` and `Ellipsis`, which `py.is`
+  compares by value. `py.is` is false between a value without identity and an object of the store,
+  such as a list or an instance (not a model module's attribute, on which `py.is` stops with a gap:
+  §13.3), and between two values without identity that differ in type or in contents. It is unknown
+  when they are equal. Equal here means the same type and the same contents, where a member that is
+  an object is compared by identity and a float by its bits. So a NaN is equal to itself, and `0.0`
+  differs from `-0.0`. It is also unknown between an `int` and a hash whose number depends on the
+  hash seed or on an address (§13.6), such as `hash("a")`. Where `py.is` is unknown, the semantics
+  stops with a gap, and an analysis must keep both outcomes. In CPython 3.12, two constant tuples of
+  one module with the same contents and no NaN inside are one object, and `tuple(t)` and `t[:]` give
+  `t` itself. But `(x, 2)`, with a variable `x`, gives a new tuple each time it runs. The IR doesn't
+  show which case applies: CPython folds `(1 + 1, 2)` into a constant, and the translator emits a
+  `py.add` and a `py.mkTuple` for it. In this loop, the translator emits one `py.mkTuple` for
+  `(1, 2)`, which runs at each iteration, but CPython makes the constant `(1, 2)` once. So CPython
+  prints `False`, `True`, `True`, and the semantics prints `False` and then stops with the gap:
+
+  ```python
+  prev = None
+  for i in range(3):
+      t = (1, 2)
+      print(prev is t)
+      prev = t
+  ```
 - **Raising operations.** Every operation that can raise declares an `err` successor, which
   receives the exception as a `py.Value`. The operation's result is its success value. The
   translator passes the label of the enclosing handler as `err`.
@@ -727,9 +754,9 @@ this property must check it again, in one pass over the entry block. Each binder
 named parameters, so for `*args` and `**kw` the stage also needs the function's signature. Binding
 runs no user code: both binders stop with a gap at a keyword that is not an exact `str`, whose
 `__eq__` could run code, and `py.bindArgsWithDefaults` at a `__kwdefaults__` dict whose keys could.
-The `*args` tuple and the `**kw` dict that it gives are new objects, so the callee's writes to them
-don't reach the caller. Two obligations follow for a stage that assumes the precondition at the
-start of `start.0` (F1 in `docs/Dyn.md`):
+The `*args` tuple that a binder gives is a value without identity (§2). The `**kw` dict is a new
+object, so the callee's writes to it don't reach the caller. Two obligations follow for a stage
+that assumes the precondition at the start of `start.0` (F1 in `docs/Dyn.md`):
 
 - The precondition is about the bound values, defaults included. A default is evaluated once, at
   the `def`, but the object it names may change between calls. For
@@ -1789,8 +1816,8 @@ Inside the part read at entry:
 
 `OLD` at module level, an `OLD` inside an `OLD`, and a comparison that has an `is` or `is not` and
 an `OLD` anywhere in it are rejected. The last one is because the part read at entry is computed
-again: in `OLD(p + 1) is q`, the old region computes `p + 1` anew, so `is` would compare a new
-object that the program never made.
+again: in `OLD(p + 1) is q`, the old region computes `p + 1` anew, so `is` would compare `q` with
+a second evaluation of `p + 1`, one that only the old region makes.
 
 PySpec models read some of these constructs differently from `P` (§12.4), because PySpec reads a
 model's clauses its own way:
@@ -4847,9 +4874,9 @@ analysis does not pin to one class, and adds, under `pyc`:
 
 - representations by class: Python's `int`, `bool` and `str` in registers (an exact `int` is its
   integer; an instance of a subclass is none of them), and references to an object whose class
-  is exactly `list`, `dict` (with only exact-`str` keys), `tuple` or `list_iterator`; that no
-  model adds a key that is not a `str` to a dict a `pyc.DictRef` designates is a premise about
-  the models;
+  is exactly `list`, `dict` (with only exact-`str` keys), `tuple` or `list_iterator`, where no
+  module may rely on a tuple's identity (§2); that no model adds a key that is not a `str` to a
+  dict a `pyc.DictRef` designates is a premise about the models;
 - coercions: an *injection* of a register or a reference into `py.Value` (for a reference, the
   same object) and a *downcast* back, a fault where the value is not exactly of the class.  A
   downcast is where a fact of the analysis enters;
