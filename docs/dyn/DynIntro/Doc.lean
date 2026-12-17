@@ -268,7 +268,8 @@ Every language extends the _base_. The base provides:
 * refs: `refNew` makes a cell and returns a ref to it, and `refGet` and `refSet` read and write the cell a ref points to;
 * the eliminators `Unit.case` and `Except.case`;
 * the terminators `jump`, `branch` and `unreachable`;
-* for contracts, `old`, which reads the state at the call in an `ensures` clause or a loop invariant, `loopInvariant`, a loop invariant at the start of a block, and `cellLoc`, the location of a cell.
+* for contracts, `old`, which reads the state at the call in an `ensures` clause or a loop invariant, `loopInvariant`, a loop invariant at the start of a block, and `cellLoc`, the location of a cell;
+* the verification instructions `declareCell` and `declareValue`, claims about a cell's stored values and about a value, which have no run-time effect.
 
 Here is the whole While environment, verbatim. It is a template for a small language: two datatypes, arithmetic, a raising division, instructions that reach the world, an abbreviation for refs to integer cells, and two region-owning instructions.
 
@@ -387,7 +388,7 @@ _Type parameters_ make one instruction serve many types: `refGet [a]` reads thro
 ::::deepDive "the `insn` syntax, exactly"
 * Binders come in a fixed order: arguments `(x y : τ)`; at most one variadic, `(*xs : τ)` for any number of operands of type `τ` or `(*xs : cs)` for one operand per element of the list `cs`; regions `(&r (p : τ) : ρ)`, entered with `p` and left with a `ρ`; successors `(^k (y : τ))`. `(^k)` passes nothing, and `(&a &b : ρ)` or `(^a ^b)` declares several alike. Successor payload names are documentation; only their types are kept.
 * `[a (cs : list)]` declares kinded type parameters, which share one scope in the order written. A list parameter is the argument of a list parameter (`Fn cs r`), or is spliced into a list literal, at most once per literal and at any position (`Fn [*cs, Value] r`).
-* An effect, `pure`, `reads`, `calls` or `writes`, may come first: `pure insn mkTuple`, `pure terminal insn jump`. A datatype's constructors and its case are `pure`. Environment refinement compares effects, so an instruction that an environment refinement turns into a constructor must be declared `pure`.
+* An effect, `pure`, `reads`, `calls` or `writes`, may come first: `pure insn mkTuple`, `pure terminal insn jump`. A datatype's constructors and its case are `pure`. Environment refinement compares effects, so an instruction that an environment refinement turns into a constructor must be declared `pure`. `verification` may follow `pure`: `pure verification insn declareCell` declares a verification instruction, which falls through, has no successors and no regions, and whose rule must do nothing. `whenRun` may follow `verification`: `pure verification whenRun insn declareValue` declares a claim about only the runs that reach it, which a pass may drop from code that no run reaches.
 * `terminal insn` declares a terminator, with no result type. `abbrev n (a) := τ` expands where it is used and declares nothing. `namespace`/`end` and `open` scope names; `as "s"` gives an environment name different from the Lean name (`insn not_ as "not"` is `while.not` and `While.not_`). `def` is reserved and rejected.
 * A name in a type resolves to a type parameter, then the namespace chain innermost-first, then the `open`ed namespaces; two matches through `open` is an error. Instructions cannot mention instructions.
 * Every mistake is reported at its syntax, all in one pass, and nothing is emitted if there is one.
@@ -533,7 +534,7 @@ A rule reaches state through _capabilities_, instance arguments that the generat
 variable {σ : Type} [Store σ] [Decode σ] [Lang σ ε]
 ```
 
-Constructors, case instructions, `base.refNew`, `refGet`, `refSet` and `callCode` take no rules: the table derives the first two, and the machine implements the rest. The base's terminators have rules in `StrataDyn/Exec/Base.lean`, which every language inherits. So do `base.old` and `base.cellLoc`, whose rules report a gap, and `base.loopInvariant`, whose rule does nothing, since a run ignores contracts. One command checks coverage, and another generates the table that modules run against:
+Constructors, case instructions, `base.refNew`, `refGet`, `refSet` and `callCode` take no rules: the table derives the first two, and the machine implements the rest. The base's terminators have rules in `StrataDyn/Exec/Base.lean`, which every language inherits. So do `base.old` and `base.cellLoc`, whose rules report a gap, `base.loopInvariant`, whose rule does nothing, since a run ignores contracts, and `base.declareCell` and `base.declareValue`, whose rules do nothing. One command checks coverage, and another generates the table that modules run against:
 
 ```leantext "Coverage and the table (StrataDyn/Examples/While/Env.lean)"
 #dyn_coverage While (complete)
@@ -545,7 +546,7 @@ Constructors, case instructions, `base.refNew`, `refGet`, `refSet` and `callCode
 * Order of a rule's binders: implicit and instance binders first, in any order (the token `σ`, `ε`, `E`, one `{α : Type}` per type parameter and one `{cs : List Type}` per list parameter, and the capabilities); then the operands, the variadic operands as an `Array`, or the operands of a spread over `cs` as one `Payload cs`; then one `Region` per region; then one `Target` per successor; then, for a rule that loops, `Option S` and `Again E S`. A terminal instruction's rule returns `Sem ε E Empty`.
 * A `Target`'s payload is the successor's declared payload, not the target block's parameters. A mismatch is reported at the rule: `target big of err.split: expected Target [Int, Int], got Target [Int]`.
 * A rule that takes or makes a ref or a closure is generic in the token `σ`, `{σ : Type} [Store σ]`. A rule that is generic in a type `A` takes `[TagOf σ A]` only if it reaches a cell or a call at `A`.
-* Registration checks a rule's type against the signature, not its meaning: rules are trusted. A table's certificate proves one fact about its rules, that each reaches only the cells and captures cells it is given; the machine checks a closure's function and signature at each call ({ref "wip-cert"}[Proofs about runs 1: Certificates for rules]). The instruction's declared effect is trusted too: nothing compares it with what the rule does ({ref "env-ops"}[Environment 3: Instructions]). What a rule's body uses, such as `implemented_by`, `@[extern]` or a `partial` definition, is for review, as elsewhere in Lean.
+* Registration checks a rule's type against the signature, not its meaning: rules are trusted. The one exception is a verification instruction's rule, which must reduce to `Sem.ret ()`, or to `()` for a pure rule. A table's certificate proves one fact about its rules, that each reaches only the cells and captures cells it is given; the machine checks a closure's function and signature at each call ({ref "wip-cert"}[Proofs about runs 1: Certificates for rules]). The instruction's declared effect is trusted too: nothing compares it with what the rule does ({ref "env-ops"}[Environment 3: Instructions]). What a rule's body uses, such as `implemented_by`, `@[extern]` or a `partial` definition, is for review, as elsewhere in Lean.
 * Each Lean type interprets the Dyn types it is given to, and Dyn types with one Lean type share a tag: a semantics that must tell two of them apart at run time gives them distinct Lean types.
 * The world is a Lean type, `Unit` by default, whose `default` value is the initial world. A world that holds refs takes the token: `(σ : Type) → [Store σ] → Type`.
 
@@ -952,7 +953,7 @@ module main {
 }
 ```
 
-Start with cells: every block can use every local. Ref-to-reg then turns them into SSA values. `refToReg m` promotes each cell that `base.refNew` makes, when its ref is used only by `base.refGet` and `base.refSet` and its content is known at each read. Each read and write is removed, and a block where contents from different edges meet takes the content as a new parameter. The `refNew` stays, unused, so that the cells made after it keep their numbers. On `mean` in the cell style, ref-to-reg gives back the SSA threading of the running example, with a handler that takes no variables:
+Start with cells: every block can use every local. Ref-to-reg then turns them into SSA values. `refToReg m` promotes each cell that `base.refNew` makes, when its ref is used only by `base.refGet`, `base.refSet` and `base.declareCell` and its content is known at each read. Each read and write is removed, each declaration of the cell becomes a `base.declareValue` of each value stored into it, and a block where contents from different edges meet takes the content as a new parameter. The `refNew` stays, unused, so that the cells made after it keep their numbers. On `mean` in the cell style, ref-to-reg gives back the SSA threading of the running example, with a handler that takes no variables:
 
 ```dyn "mean in the cell style, after ref-to-reg"
 module main {
@@ -981,7 +982,7 @@ module main {
 ```
 
 ::::deepDive "what ref-to-reg needs from a front end"
-* A cell is promoted only if its ref goes nowhere but to `base.refGet` and `base.refSet`, and the results of its `refSet`s are unused. A ref passed to any other instruction, stored in a value or returned stays a cell, with all its reads and writes.
+* A cell is promoted only if its ref goes nowhere but to `base.refGet`, `base.refSet` and `base.declareCell` (with a string constant as its claim), and the results of its `refSet`s and `declareCell`s are unused. A ref passed to any other instruction, stored in a value or returned stays a cell, with all its reads and writes.
 * An instruction whose regions write a cell, at any depth, makes the cell's content unknown after it, on its edges and at the start of each of its regions. A read of the cell there keeps the cell as it is.
 * The pass relies on two rules, which every environment and its front end must keep. A region runs only while the instruction that owns it runs, any number of times and in any order. An instruction reaches only the cells it is given, as operands or inside values it can read, so a front end passes a cell to every instruction that may read or write it. For a certified table, the certificate proves the second rule, and ref-to-reg's proof takes it from there instead of assuming it. For a table that is not certified, nothing checks it.
 * The pass checks the plan it computes, applies it, and checks the module's well-formedness again. A failure returns no module, and names each function concerned with the reason.
@@ -1448,7 +1449,7 @@ tag := "inside-env"
 
 A Lean _environment extension_ is state that Lean keeps beside the declarations of a module and passes to every module that imports it. Each extension says how to add one entry, and how to combine the entries of the imported modules when a module starts.
 
-The `environment` command leaves a _record_ of each environment it declares, an `EnvEntry`, in the extension `envEntries`. The record holds the environment's Lean namespace, its parent, its types, its abbreviations, its instructions and its names. Each instruction's record, an `OpInfo`, holds its signature: its type parameters with their kinds, its operands, its variadic, its regions, its successors and its result type. It also holds the instruction's docstring and its kind, but not its effect, which only the environment itself records:
+The `environment` command leaves a _record_ of each environment it declares, an `EnvEntry`, in the extension `envEntries`. The record holds the environment's Lean namespace, its parent, its types, its abbreviations, its instructions and its names. Each instruction's record, an `OpInfo`, holds its signature: its type parameters with their kinds, its operands, its variadic, its regions, its successors and its result type. It also holds the instruction's docstring, its kind and whether it is a verification instruction, but not its effect, which only the environment itself records:
 
 ```leantext "Instruction kinds (StrataDyn/DSL/Model.lean)"
 /-- Where an instruction comes from: declared by `insn`, or derived from a datatype. -/
@@ -1822,7 +1823,8 @@ tag := "inside-what-registration-checks"
 * that the rule is generic in its requests and its exits, and in the token if its types mention a ref or a closure;
 * that a list variable occurs only as the spread and spliced into a closure operand's arguments;
 * that each capability the rule takes is a part of the world, the machine's cells or calls, or a tag;
-* that no imported module registers another declaration for the key.
+* that no imported module registers another declaration for the key;
+* for a verification instruction, that the rule's body reduces to `Sem.ret ()`, or to `()` for a pure rule, so that it does nothing.
 
 `@[dyn_type T] d` checks that `d` takes one Lean type per parameter of `T`, after the token if it takes one. `@[dyn_lang]` checks that each field of the class is a capability or a parent language's class.
 
@@ -1832,7 +1834,7 @@ tag := "inside-what-registration-checks"
 error: the rule RecheckRule.posI for hid.pos does not fit this table's type rules: operand x of hid.pos: expected Nat, but RecheckRule.posI takes Int
 ```
 
-Registration checks a rule's shape, not what it means: rules are trusted. Nothing compares a rule with its instruction's declared effect either, so a `pure` instruction whose rule changes state is accepted ({ref "env-ops"}[Environment 3: Instructions]). What a rule's body uses is a matter for review, as elsewhere in Lean. That covers its axioms, `implemented_by`, `@[extern]` and `partial` definitions, whether it reads a ref's location (`Ref.loc`), and whether it reaches the world only through its parts.
+Registration checks a rule's shape, not what it means: rules are trusted, except that a verification instruction's rule must do nothing. Nothing compares a rule with its instruction's declared effect either, so a `pure` instruction whose rule changes state is accepted ({ref "env-ops"}[Environment 3: Instructions]). What a rule's body uses is a matter for review, as elsewhere in Lean. That covers its axioms, `implemented_by`, `@[extern]` and `partial` definitions, whether it reads a ref's location (`Ref.loc`), and whether it reaches the world only through its parts.
 
 ## 4. Linking, validation and the machine
 %%%
@@ -2143,7 +2145,7 @@ tag := "wip-r2r"
 
 `refToReg_sound` is a weaker corollary, which excuses every wrong result of the source: a failed rule or a bad call as well as a bad cell. When no rule of the linked source stops with a bad cell itself (`LModule.Avoids`, {ref "wip-safety"}[Heap safety]), `refToReg_sound_eq` gives equal behaviours under every oracle, and `refToReg_sound_runs` states that every run of each module behaves as some run of the other. Nothing yet proves that hypothesis for a module that `link` makes, so `refToReg_sound_cell` is the theorem that a language can apply today. The theorems observe the world, not the number of choices a run makes.
 
-`PromotionOK` describes what ref-to-reg does to a block (`StrataDyn/RefToRegSound/Cert.lean`). A read of a promoted cell is removed, and a value that holds the cell's content stands for its result. A write of a promoted cell is removed. A `refNew` stays. A read or a write of a cell that is not promoted stays, also when the function did not allocate the cell, as for a parameter or a closure's captured cell. Every other instruction and the terminator stay, with each operand replaced by a target value that holds the source operand's value. `StrataDynTest/RefToRegSound/SoundTest.lean` proves `PromotionOK` for ref-to-reg's example in `docs/Dyn.md`, §3, and for functions that read and write a cell they did not allocate, each linked by hand, with targets written by hand.
+`PromotionOK` describes what ref-to-reg does to a block (`StrataDyn/RefToRegSound/Cert.lean`). A read of a promoted cell is removed, and a value that holds the cell's content stands for its result. A write of a promoted cell is removed. A `refNew` stays. A read or a write of a cell that is not promoted stays, also when the function did not allocate the cell, as for a parameter or a closure's captured cell. An instruction that only binds its result (a constant, or a rule whose tree returns at once, with no successors and no regions) may be in the source alone or in the target alone: so a promoted cell's declaration is removed, and a declaration of each stored value is added. Every other instruction and the terminator stay, with each operand replaced by a target value that holds the source operand's value. `StrataDynTest/RefToRegSound/SoundTest.lean` proves `PromotionOK` for ref-to-reg's example in `docs/Dyn.md`, §3, and for functions that read and write a cell they did not allocate, each linked by hand, with targets written by hand.
 
 At While's table, the theorem is one line, from While's certificate. While's world holds no ref, so `rfl` proves the hypothesis about it. `Wrong` holds only of a bad cell, the one wrong result that it excuses:
 
@@ -5884,6 +5886,16 @@ public environment Base where
   /-- `base.cellLoc`, the contents of `cell`: a set of one location.  It denotes the location by
   the cell's identity, and reads no state. -/
   pure insn cellLoc [a] (cell : Ref a) : Loc
+
+  /-- `base.declareCell`, a verification instruction: the claim `claim`, an opaque text that a
+  front end gives its meaning, about every value stored into `cell`, by `base.refSet` or by any
+  other operation, but not about the content that the cell is made with, such as the operand of
+  `base.refNew`.  It has no run-time effect. -/
+  pure verification insn declareCell [a] (cell : Ref a) (claim : String) : Unit
+  /-- `base.declareValue`, a verification instruction: the claim `claim` about `value`, a when-run
+  claim.  Ref-to-reg emits one where it removes a store of `value` into a cell that `claim`
+  declares, and a front end may emit its own.  It has no run-time effect. -/
+  pure verification whenRun insn declareValue [a] (value : a) (claim : String) : Unit
 
   /-- `base.jump`: A jump to a block `k`.  A jump to a body's exit returns from it. -/
   pure terminal insn jump (^k)
