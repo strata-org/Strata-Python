@@ -533,8 +533,11 @@ def getField [PyWrites m V] [PyNew m V] (cls : V) (mod : String) (name : String)
   let h ← getAttr (← getAttr dflt "__class__") "__hash__"
   if (← PyPure.immView h) matches some .none then
     useBuiltin "type"
+    -- The formatter can build another dataclass that reuses this Field and changes its name.
+    let typeText ← formatTextOf (← PyReads.classOf dflt)
+    let fieldText ← formatTextOf (← fieldGet f "name")
     raiseBuiltin "ValueError"
-      s!"mutable default {← strTextOf (← PyReads.classOf dflt)} for field {name} is not allowed: use default_factory"
+      s!"mutable default {typeText} for field {fieldText} is not allowed: use default_factory"
   pure f
 
 /-- The `__init__` that `_init_fn` generates, for the fields `fields` (name and `Field`), the

@@ -4520,8 +4520,12 @@ is recorded as caught.
   `TypeError` when a class that its message names has a metaclass with its own `__getattribute__`
   or `__name__`, or, for an MRO conflict, its own `__hash__`: CPython runs these while it builds
   the message.
-- `type()` and `type.__new__` stop with a gap on bases that are an instance of a subclass of
-  `tuple`, since CPython keeps that instance as the class's `__bases__`. A class statement or
+- `type()` and `type.__new__` stop with a gap on bases that are a nonempty instance of a subclass
+  of `tuple`, since CPython keeps that instance as the class's `__bases__`. They first make the
+  model's checks of the name, the namespace, the metaclass and `__slots__`, so a program still
+  catches their errors as in CPython. The gap comes before the checks of `__classcell__` and
+  `__classdictcell__`, whose errors can run code that sees the class CPython has made by then, so
+  an error of the MRO, such as a duplicate base, stops with the gap too. A class statement or
   `type()` also stops with a gap where CPython calls a method of an instance of a subclass of
   `tuple` or `list`: a result of `__mro_entries__` that is such an instance whose `__iter__` isn't
   `tuple`'s own, and `__slots__` that is such an instance whose `__iter__` or `__len__` isn't its

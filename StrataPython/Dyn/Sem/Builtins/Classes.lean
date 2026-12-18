@@ -245,10 +245,7 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     else raiseBuiltin "TypeError" s!"type.__new__() takes exactly 3 arguments ({xs.size - 1} given)"
   let some name ← strArg? "a class name" nameV |
     raiseBuiltin "TypeError" s!"type.__new__() argument 1 must be str, not {← argTypeName nameV}"
-  let some (.tuple bases0) ← PyPure.immView basesV | do
-    -- CPython keeps an instance of a subclass of `tuple` as the class's `__bases__`.
-    if (← seqImm? basesV) matches some (.tuple _) then
-      PyPure.gap "type() with bases that are an instance of a subclass of tuple is not modelled yet"
+  let some (.tuple bases0) ← seqImm? basesV |
     raiseBuiltin "TypeError" s!"type.__new__() argument 2 must be tuple, not {← argTypeName basesV}"
   if !(← isDictLike ns0) then
     raiseBuiltin "TypeError" s!"type.__new__() argument 3 must be dict, not {← argTypeName ns0}"
@@ -319,7 +316,8 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
         -- removed before they could act as class variables.
         if n != "__qualname__" && n != "__classcell__" && n != "__classdictcell__" &&
             (← dictFindStr ns n).isSome then
-          raiseBuiltin "ValueError" s!"'{n}' in __slots__ conflicts with class variable"
+          raiseBuiltin "ValueError"
+            s!"{← reprTextOf (strValue (m := m) n)} in __slots__ conflicts with class variable"
       pure (own.qsort (· < ·), addDict || baseDict)
     | none => pure (#[], true)
   -- `type_new_set_name`, after the slots.
@@ -338,6 +336,11 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
       | none => raiseBuiltin "TypeError" s!"type __qualname__ must be a str, not {← typeName q}"
     | none => pure name
   discard <| PyWrites.dictDelete ns (strKey (m := m) "__qualname__") none fun _ => pure false
+  -- CPython keeps an instance of a subclass of `tuple` as the class's `__bases__`, which the class
+  -- record can't. It has made the class by now: the errors of the cell checks below and of
+  -- readying the class can run user code that sees it. Empty bases are `(object,)` already.
+  if !bases0.isEmpty && !((← PyPure.immView basesV) matches some (.tuple _)) then
+    PyPure.gap "type() with bases that are an instance of a subclass of tuple is not modelled yet"
   -- `type_new_set_classcell`: a `__classcell__` must be a cell, which gets the class below.
   let classCell? ← nsCell? ns "__classcell__"
   -- `type_new_set_classdictcell`: a `__classdictcell__` must be a cell too, which gets the class's
