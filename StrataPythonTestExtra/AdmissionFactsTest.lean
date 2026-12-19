@@ -271,9 +271,9 @@ translated with a fact at each of the `3 * n` expressions of its statements, and
 values must get its fact. If lowering an expression held a second reference to the builder's
 state, the first emit inside it would copy the open block and the tables of the function's values,
 and the translation with facts would take about 2.5 times as long as the one without at this size.
-As in `AdmissionSpeedTest`, the time is checked only with `ADMISSION_SPEED_TIME=1`. Then the
-translations with and without facts run in turns, three times each, and the shortest with facts
-may take at most one and a half times the shortest without, plus 100 ms. -/
+The time is checked only with `ADMISSION_SPEED_TIME=1`. Then the translations with and without
+facts run in turns, three times each, and the shortest with facts may take at most one and a half
+times the shortest without, plus 100 ms. -/
 #eval withPython fun pythonCmd => IO.FS.withTempDir fun tmpDir => do
   let n := 8000
   let source := straightLine n

@@ -16,8 +16,8 @@ meta import StrataPythonTest.Dyn.TestUtil
 
 Runs `Admission.check` with PySpec models on generated programs of two sizes, `n` and `4 * n`,
 three times each, with the sizes alternating, and takes each size's least time and least
-heartbeats, as `AdmissionSpeedTest` does. A pass that is linear in the size does about four times
-as much work on `4 * n`, and a quadratic one up to sixteen times. The heartbeat bound is five times
+heartbeats. A pass that is linear in the size does about four times as much work on `4 * n`, and a
+quadratic one up to sixteen times. The heartbeat bound is five times
 by default (`heartbeatTenths`), and the time bound is eight times by default (`factor`), with 100 ms
 of slack. `model_name_chain` binds a chain of `n` module-level names, each to the one before, from a
 model class, and has 9 more small modules that use the model: resolving each name anew is quadratic.
@@ -34,14 +34,13 @@ quadratic. `model_callbacks_same_name_display` and `model_callbacks_same_name_co
 one name in each of `n` functions, to a display or to a dict comprehension, and pass it to a model
 function: reading all the module's occurrences of the name at each call is quadratic.
 
-As in `AdmissionSpeedTest`, the time bound is checked only with `ADMISSION_SPEED_TIME=1`, and the
-fastest run of each size must always take less than ten minutes (`timeLimitMs`). On the two
-same-name programs, a scan of all the module's occurrences of the name at each call adds only about
-one heartbeat for each occurrence that it reads, so their heartbeat bound is 4.1 times
-(`heartbeatTenths`): with such a scan, the larger program takes about 4.3 times the heartbeats of
-the smaller one, and without it 4.0 times. Their time bound is five times (`factor`): with such a
-scan, the larger program takes about six times as long as the smaller one, and without it about four
-times.
+The time bound is checked only with `ADMISSION_SPEED_TIME=1`, and the fastest run of each size must
+always take less than ten minutes (`timeLimitMs`). On the two same-name programs, a scan of all the
+module's occurrences of the name at each call adds only about one heartbeat for each occurrence that
+it reads, so their heartbeat bound is 4.1 times (`heartbeatTenths`): with such a scan, the larger
+program takes about 4.3 times the heartbeats of the smaller one, and without it 4.0 times. Their
+time bound is five times (`factor`): with such a scan, the larger program takes about six times as
+long as the smaller one, and without it about four times.
 -/
 
 namespace StrataPython.ModelSpeedTest
