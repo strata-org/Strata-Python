@@ -141,7 +141,7 @@ def testExecuteTarget (action : TargetAction) (state : AState) : M Flow := do
     match targetName target with
     | some (pos, name) =>
       modify fun context =>
-        { context with called := Fset.insert s!"bind:{name}" context.called }
+        { context with called := context.called.insert s!"bind:{name}" }
       if pos.id == 910 then
         pure (raisedFlow "TypeError" state (V [.tobj "TypeError"]))
       else
@@ -152,7 +152,7 @@ def testExecuteTarget (action : TargetAction) (state : AState) : M Flow := do
     match targetName target with
     | some (pos, name) =>
       modify fun context =>
-        { context with called := Fset.insert s!"delete:{name}" context.called }
+        { context with called := context.called.insert s!"delete:{name}" }
       if pos.id == 920 then
         pure (raisedFlow "UnboundLocalError" state
           (V [.tobj "UnboundLocalError"]))
@@ -164,8 +164,7 @@ def testExecuteTarget (action : TargetAction) (state : AState) : M Flow := do
 def testConstructException (request : ExceptionConstruction)
     (state : AState) : M Flow := do
   modify fun context =>
-    { context with called :=
-        Fset.insert s!"construct:{request.className}" context.called }
+    { context with called := context.called.insert s!"construct:{request.className}" }
   if request.className == "BrokenException" then
     pure (raisedFlow "TypeError" state (V [.tobj "TypeError"]))
   else

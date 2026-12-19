@@ -18,6 +18,8 @@ Key theorems:
   So `unionAll xs` has the elements of the left fold `xs.foldl union []`. The order of the
   elements is that of the right fold, which equals the left fold's when no set has an element
   twice.
+- `tracks_fsetInsert`, `Tracks.contains_eq`, `Tracks.isEmpty_eq`: a hash set built by the same
+  inserts as a list (`Fset.insert`) answers `contains` and `isEmpty` as the list does.
 
 Definitions a reader needs: `Fset.unionStep`, `Fset.unionInto`, `Fset.union`, `Fset.unionAll`,
 and `Tracks`, which says that a hash set holds exactly the elements of a list.
@@ -37,7 +39,7 @@ def Tracks (seen : HashSet A) (out : Fset A) : Prop :=
 
 omit [LawfulBEq A] [LawfulHashable A] in
 /-- The empty hash set tracks the empty list. -/
-private theorem tracks_empty : Tracks (∅ : HashSet A) [] := by
+theorem tracks_empty : Tracks (∅ : HashSet A) [] := by
   intro a
   simp
 
@@ -58,6 +60,38 @@ private theorem tracks_insert (seen : HashSet A) (out : Fset A) (a : A) (h : Tra
   · rintro (hab | hb)
     · exact Or.inl hab.symm
     · exact Or.inr hb
+
+/-- If the hash set `seen` holds exactly the elements of the list `out`, then `seen.insert a` holds
+exactly those of `Fset.insert a out`, which adds `a` to the list unless the list holds it. By cases
+on whether the list holds `a`. -/
+theorem tracks_fsetInsert {seen : HashSet String} {out : Fset String} (a : String)
+    (h : Tracks seen out) : Tracks (seen.insert a) (Fset.insert a out) := by
+  unfold Fset.insert
+  split
+  · intro b
+    rw [HashSet.contains_insert, Bool.or_eq_true, beq_iff_eq, h b]
+    constructor
+    · rintro (rfl | hb) <;> assumption
+    · exact Or.inr
+  · exact tracks_insert seen out a h
+
+omit [LawfulHashable A] in
+/-- A hash set that tracks a list answers `contains` as the list does. -/
+theorem Tracks.contains_eq {seen : HashSet A} {out : Fset A} (h : Tracks seen out) (a : A) :
+    seen.contains a = out.contains a := by
+  have ha := h a
+  cases hc : seen.contains a <;> simp_all
+
+/-- A hash set that tracks a list is empty exactly when the list is. -/
+theorem Tracks.isEmpty_eq {seen : HashSet A} {out : Fset A} (h : Tracks seen out) :
+    seen.isEmpty = out.isEmpty := by
+  cases out with
+  | nil =>
+    simp only [List.isEmpty_nil]
+    exact HashSet.isEmpty_iff_forall_contains.mpr fun a => by simpa using h a
+  | cons a t =>
+    simp only [List.isEmpty_cons]
+    exact HashSet.isEmpty_eq_false_iff_exists_contains_eq_true.mpr ⟨a, (h a).mpr (by simp)⟩
 
 /-- Folding `unionStep` over `l` from two hash sets that both track `out` gives the same
     list, and the resulting hash set tracks that list. By induction on `l`: each step takes the

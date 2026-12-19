@@ -1659,7 +1659,10 @@ def compiledStmt (future fn : Bool) (acc : Array (AstWalk.Node SourceRange))
       (compiledHandlers future fn (compiledStmts future fn acc' body) handlers) orelse) final
   | .Return .. | .Delete .. | .Assign .. | .TypeAlias .. | .AugAssign .. | .Raise .. | .Assert ..
   | .Expr .. | .Import .. | .ImportFrom .. | .Global .. | .Nonlocal .. | .Pass _ | .Break _
-  | .Continue _ => AstWalk.walkStmt acc s
+  | .Continue _ =>
+    -- `acc'.pop` is `acc`. Walking it, and not `acc`, keeps `acc` unshared at the push above, so
+    -- that the push doesn't copy the array.
+    AstWalk.walkStmt acc'.pop s
 termination_by sizeOf s
 decreasing_by all_goals walk_decreasing
 

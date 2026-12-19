@@ -81,19 +81,29 @@ def inlinesHelpers (outcome : String) : Bool :=
   | some rest => rest.toString.front.isDigit
   | none => false
 
-/-- Run the test executable `.lake/build/bin/EXE`, from the current directory, which must be the
-package root, with this process's environment, and throw unless it exits with 0, writes nothing to
-stderr, and writes to stdout exactly the text that `expected` gives when it runs after the
-executable. -/
-def runTestExe (exe : String) (expected : IO String) : IO Unit := do
+/-- Run the test executable `.lake/build/bin/EXE` with the arguments `args`, from the current
+directory, which must be the package root, with this process's environment, and throw unless it
+exits with 0, writes nothing to stderr, and writes to stdout exactly the text that `expected` gives
+when it runs after the executable. With `lastLine`, only the last line of stdout, with its newline,
+must be that text: the lines before it, e.g. measured times, may vary from run to run. With
+`output`, it also writes the whole stdout to that file, because the test driver doesn't show the
+output of a test file that passes. -/
+def runTestExe (exe : String) (expected : IO String) (args : Array String := #[])
+    (lastLine : Bool := false) (output : Option System.FilePath := none) : IO Unit := do
   let path : System.FilePath := ".lake" / "build" / "bin" / exe
   unless ← path.pathExists do
     throw <| .userError s!"{path} is missing: build it with `lake build {exe}`"
-  let out ← IO.Process.output { cmd := path.toString }
+  let out ← IO.Process.output { cmd := path.toString, args }
+  if let some file := output then
+    if let some dir := file.parent then IO.FS.createDirAll dir
+    IO.FS.writeFile file out.stdout
   let want ← expected
-  unless out.exitCode == 0 && out.stderr.isEmpty && out.stdout == want do
-    throw <| .userError s!"{exe} exited with {out.exitCode}; expected this stdout:\n{want}\n\
-      stdout:\n{out.stdout}\nstderr:\n{out.stderr}"
+  let agrees := if lastLine then out.stdout == want || out.stdout.endsWith ("\n" ++ want)
+    else out.stdout == want
+  unless out.exitCode == 0 && out.stderr.isEmpty && agrees do
+    throw <| .userError s!"{exe} exited with {out.exitCode}; expected this \
+      {if lastLine then "last line of " else ""}stdout:\n{want}\nstdout:\n{out.stdout}\n\
+      stderr:\n{out.stderr}"
 
 open Strata.Dyn
 

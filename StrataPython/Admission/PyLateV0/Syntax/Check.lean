@@ -1881,21 +1881,18 @@ def lowerModule (body : Array PyStmt) : Va Program := Id.run do
   -- What the analysis would get wrong about the whole module (`Syntax/Unmodelled.lean`).
   let findings : Array Violation := (unmodelledViolations (modelledNames ++ bannedNames) body).map
     fun (p, rule, detail) => { line := p.line, col := p.col, node := p.id, rule, detail }
-  let mut itemVas : List (Va (List ModItem)) := []
+  let mut itemVas : Array (Va (List ModItem)) := #[]
   for item in body do
     match item with
     | .FunctionDef .. =>
-      itemVas := itemVas ++
-        [Va.map (fun f => [ModItem.fdef f]) (lowerFuncDef {} item)]
+      itemVas := itemVas.push (Va.map (fun f => [ModItem.fdef f]) (lowerFuncDef {} item))
     | .AsyncFunctionDef p .. =>
-      itemVas := itemVas ++ [viol p "async-construct" "async def"]
+      itemVas := itemVas.push (viol p "async-construct" "async def")
     | .ClassDef .. =>
-      itemVas := itemVas ++
-        [Va.map (fun c => [ModItem.cdef c]) (lowerClassDef item)]
+      itemVas := itemVas.push (Va.map (fun c => [ModItem.cdef c]) (lowerClassDef item))
     | _ =>
-      itemVas := itemVas ++
-        [Va.map (fun ss => ss.map ModItem.stmt) (lowerStmt {} item)]
-  match Va.map (fun xs => Program.mk xs.flatten) (Va.traverse id itemVas) with
+      itemVas := itemVas.push (Va.map (fun ss => ss.map ModItem.stmt) (lowerStmt {} item))
+  match Va.map (fun xs => Program.mk xs.flatten) (Va.traverse id itemVas.toList) with
   | .err errors => return .err (errors ++ findings)
   | .ok program =>
     let classes := program.items.filterMap (fun item => match item with

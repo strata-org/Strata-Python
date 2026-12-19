@@ -181,7 +181,9 @@ structure Actx where
       the body reads is a free variable there. -/
   genexpFrames : List Nat := []
   handling    : List (Fset String) := []
-  called      : Fset String := []
+  /-- The names of the functions and methods that the run analysed. Only membership is read, so
+      the set's order reaches no output. -/
+  called      : Std.HashSet String := {}
   yields      : List (List AbsVal) := []
   genExc      : List (NodeId × Fset String) := []
   ordCtr      : Nat := 0
@@ -848,7 +850,7 @@ def lineStates (c : Actx) : Std.HashMap Nat AState :=
     | none => acc.insert line st
 
 def markCalled (n : String) : M Unit :=
-  modify fun c => { c with called := Fset.insert n c.called }
+  modify fun c => { c with called := c.called.insert n }
 
 -- ----------------------------------------------------------- exceptions
 
