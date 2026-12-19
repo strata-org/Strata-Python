@@ -142,3 +142,9 @@ def guard(*, binary: bool = True, corpus_dir: bool = False,
         for line in missing:
             print(f"harness: {line}", file=sys.stderr)
         raise SystemExit(2)
+
+
+def default_jobs() -> int:
+    """The number of worker processes that a gate starts by default: `PYLATE_GATES_JOBS` when it is
+    set, as the gates test of the package's test phase sets it, else one per CPU."""
+    return int(os.environ.get("PYLATE_GATES_JOBS") or 0) or os.cpu_count() or 4

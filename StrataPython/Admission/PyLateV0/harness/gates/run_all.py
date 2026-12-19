@@ -868,7 +868,7 @@ def run_all_files(files):
         name, digest_or_status, message = run(files[0])
         print(progress_prefix() + message)
         return {name: digest_or_status}
-    workers = min(total, os.cpu_count() or 1)
+    workers = min(total, paths.default_jobs())
     # Longest first. Each task now analyses all three policies in one process, so
     # tasks are ~3x longer and a big file submitted late becomes a straggler that
     # nothing overlaps with -- which cost more wall clock than the saved startups

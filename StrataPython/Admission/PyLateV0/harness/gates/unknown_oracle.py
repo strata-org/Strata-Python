@@ -190,7 +190,7 @@ def run(case: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--verbose", action="store_true")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--jobs", type=int, default=paths.default_jobs())
     args = parser.parse_args()
     generated = cases()
     kept, refused, unreached, unsound = 0, [], [], []

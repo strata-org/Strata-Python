@@ -271,7 +271,7 @@ def check_chunk(job: tuple[int, list[tuple[Statement, str | None]]]) -> list[str
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--jobs", type=int, default=paths.default_jobs())
     args = parser.parse_args()
     items = statements()
     outcomes = concrete(items)

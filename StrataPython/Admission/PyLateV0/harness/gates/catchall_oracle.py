@@ -228,7 +228,7 @@ def main() -> int:
     # Independent probes, one per core: each writes its own temp dir and reads
     # only CPython. Serially this was almost entirely process startup.
     with concurrent.futures.ProcessPoolExecutor(
-            max_workers=min(len(jobs), os.cpu_count() or 1)) as pool:
+            max_workers=min(len(jobs), paths.default_jobs())) as pool:
         outcomes = list(pool.map(probe_one, jobs))
 
     for (tag, operation, expected, body, admits, reported) in outcomes:

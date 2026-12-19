@@ -30,10 +30,10 @@ import concurrent.futures
 import json
 import re
 import os
+import resource
 import subprocess
 import sys
 import tempfile
-import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import paths  # noqa: E402
@@ -79,7 +79,7 @@ def admission_of(key: str) -> dict:
     return {"key": key, "admission": "accepted"}
 
 
-#: The generated programs that pin the reader's speed, with the seconds each may take. Each
+#: The generated programs that pin the reader's speed, with the CPU seconds each may take. Each
 #: takes well under a second. A recursion check that is cubic in the number of functions takes
 #: 38 s and more than 10 minutes on them.
 SPEED_PROGRAMS = {
@@ -93,6 +93,22 @@ SPEED_PROGRAMS = {
 }
 
 
+#: Each timed program's name, CPU seconds and bound, in the order they ran, for the summary line.
+TIMED: list[tuple[str, float, float]] = []
+
+#: How many times its bound a timed program may take on the clock before it is stopped as hung.
+HANG_FACTOR = 10
+
+
+def child_cpu_seconds() -> float:
+    """The CPU time, user and system, of this process's children that have ended. The timed
+    programs run beside the other tests of a build, so their bounds are on the analyzer's own CPU
+    time, which that load changes much less than the time on the clock; the clock only stops a run
+    that hangs."""
+    usage = resource.getrusage(resource.RUSAGE_CHILDREN)
+    return usage.ru_utime + usage.ru_stime
+
+
 def speed_failures() -> list[str]:
     """The generated programs that the reader admits too slowly, or doesn't admit."""
     failures = []
@@ -103,21 +119,24 @@ def speed_failures() -> list[str]:
                 handle.write(source)
             ast_path = paths.make_analyzer_input(path, os.path.join(directory, name))
             log_path = os.path.join(directory, "log.json")
-            start = time.monotonic()
+            start = child_cpu_seconds()
             try:
                 subprocess.run([paths.PYLATE, ast_path, "--src", path, "--check-only",
                                 "-o", log_path], check=True, capture_output=True,
-                               timeout=3 * bound)
+                               timeout=HANG_FACTOR * bound)
             except subprocess.TimeoutExpired:
-                failures.append(f"speed program {name}: stopped after {3 * bound} s")
+                failures.append(f"speed program {name}: stopped after {HANG_FACTOR * bound} s "
+                                "on the clock")
                 continue
-            seconds = time.monotonic() - start
+            seconds = child_cpu_seconds() - start
+            TIMED.append((name, seconds, bound))
             with open(log_path, encoding="utf-8") as handle:
                 status = json.load(handle)["status"]
         if status != "accepted":
             failures.append(f"speed program {name}: {status}, expected accepted")
         if seconds > bound:
-            failures.append(f"speed program {name}: {seconds:.1f} s, more than {bound} s")
+            failures.append(f"speed program {name}: {seconds:.1f} s of CPU time, more than "
+                            f"{bound} s")
     return failures
 
 
@@ -144,7 +163,7 @@ def literal_keys(n: int, stores: int = 20) -> str:
 
 
 #: Generated programs that pin PyLate's budget: their source, the extra arguments, the status
-#: and steps the run must report (None: any), and the seconds it may take. A step costs one, and
+#: and steps the run must report (None: any), and the CPU seconds it may take. A step costs one, and
 #: one more per 64 cells and names of the state it runs on (`stepCost`).
 BUDGET_PROGRAMS = {
     # A loop, analysed in full.
@@ -211,14 +230,16 @@ def budget_failures() -> list[str]:
                 handle.write(source)
             ast_path = paths.make_analyzer_input(path, os.path.join(directory, name))
             log_path = os.path.join(directory, "log.json")
-            start = time.monotonic()
+            start = child_cpu_seconds()
             try:
                 subprocess.run([paths.PYLATE, ast_path, "--src", path, "-o", log_path, *extra],
-                               check=True, capture_output=True, timeout=3 * bound)
+                               check=True, capture_output=True, timeout=HANG_FACTOR * bound)
             except subprocess.TimeoutExpired:
-                failures.append(f"budget program {name}: stopped after {3 * bound} s")
+                failures.append(f"budget program {name}: stopped after {HANG_FACTOR * bound} s "
+                                "on the clock")
                 continue
-            seconds = time.monotonic() - start
+            seconds = child_cpu_seconds() - start
+            TIMED.append((name, seconds, bound))
             with open(log_path, encoding="utf-8") as handle:
                 log = json.load(handle)
         if log["status"] != status:
@@ -226,7 +247,8 @@ def budget_failures() -> list[str]:
         if steps is not None and log.get("steps") != steps:
             failures.append(f"budget program {name}: {log.get('steps')} steps, expected {steps}")
         if seconds > bound:
-            failures.append(f"budget program {name}: {seconds:.1f} s, more than {bound} s")
+            failures.append(f"budget program {name}: {seconds:.1f} s of CPU time, more than "
+                            f"{bound} s")
     return failures
 
 
@@ -235,7 +257,7 @@ def main() -> int:
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--bless", action="store_true",
                         help="rewrite the manifest from what the checker does now")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--jobs", type=int, default=paths.default_jobs())
     args = parser.parse_args()
 
     paths.guard(binary=True, corpus_dir=True)
@@ -299,7 +321,12 @@ def main() -> int:
     if not programs:
         print("FAIL no corpus programs found -- nothing was checked")
         return 1
-    print(f"{len(failures)} admission expectations violated")
+    # The summary, the line that gates.py shows, says how close the slowest timed program came to
+    # its bound.
+    slowest = max(TIMED, key=lambda t: t[1] / t[2], default=None)
+    print(f"{len(failures)} admission expectations violated"
+          + (f"; slowest timed: {slowest[0]}, {100 * slowest[1] / slowest[2]:.0f}% of "
+             f"{slowest[2]:g} CPU s" if slowest else ""))
     return 1 if failures else 0
 
 

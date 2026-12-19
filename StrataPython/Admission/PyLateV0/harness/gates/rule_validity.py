@@ -663,7 +663,7 @@ def main() -> int:
                         help="report over-approximation instead of unsoundness")
     parser.add_argument("--coverage", action="store_true",
                         help="only report which rules have no case")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--jobs", type=int, default=paths.default_jobs())
     args = parser.parse_args()
 
     broken = self_test()

@@ -35,6 +35,7 @@ from rule_validity import (  # noqa: E402
     analyze, imported_names, inventory, load_cases, run_cpython, source_of,
 )
 import cpython_conformance  # noqa: E402
+import paths  # noqa: E402
 
 
 def every_case() -> list[dict]:
@@ -177,7 +178,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--by-rule", action="store_true")
     parser.add_argument("--cause")
-    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--jobs", type=int, default=paths.default_jobs())
     args = parser.parse_args()
 
     cases = every_case()
