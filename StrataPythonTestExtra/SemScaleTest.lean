@@ -7,6 +7,7 @@ module
 
 meta import StrataPythonTest.Util.SemDiff
 meta import StrataPythonTest.Util.Python
+meta import StrataPythonTest.Util.TraceSource
 
 /-! # Loops of calls and container writes run fast, and large values fit the native stack
 Runs `pydyn run` on loops of 200000 steps: calls that each allocate a kwargs dict and a list, calls
@@ -24,6 +25,13 @@ itself on each write would take about a minute.  It measures the CPU time of `py
 on the clock, so that a busy build host doesn't make it fail.  Each run is killed if it doesn't end
 within 600 seconds on the clock, so that a run that hangs fails the test instead of stalling the
 build.
+
+The runs of `programs` and the four runs of `<` run in parallel, then those of `stackPrograms`,
+`kwargsPrograms` and `classPrograms`, list by list. Each list runs as many runs at once as fit in
+2 GB, if every run takes as much memory as the list's largest run took when measured (the counts at
+the calls of `runParallel`). The test waits for every run of a list, then reports the first failure
+in the list's order. With `SEM_SCALE_TIME=1`, and for `slowPrograms`, the runs run one at a time.
+Each run's CPU time counts only its own processes, so the 30-second limits keep their meaning.
 
 With `SEM_SCALE_TIME=1` it also checks how one cost grows: `<` of two tuples that differ only
 innermost, nested 1,000 deep, may take at most 4.5 times its time at 500 deep, as a cost in the
@@ -405,7 +413,7 @@ private meta def slowPrograms : List (String × String × Nat × String) := [
 /-- Run `program` with `pydyn run`, under `python`'s `cpuTime`, with the native stack `stackKB`
 (none: pydyn's default); fail unless it ends within 600 seconds on the clock, exits with 0, and its
 output holds the line `expected`.  Returns its CPU time in ms. -/
-private meta def runOne (python : System.FilePath) (dir : System.FilePath) (name program : String)
+private meta def measure (python : System.FilePath) (dir : System.FilePath) (name program : String)
     (stackKB : Option Nat) (expected : String) : IO Nat := do
   let file := dir / s!"{(name.replace " " "_").replace "," ""}.py"
   IO.FS.writeFile file program
@@ -424,49 +432,74 @@ private meta def runOne (python : System.FilePath) (dir : System.FilePath) (name
     | _ => throw <| .userError s!"SemScaleTest: no CPU time for the {name} run:\n{r.stdout}{r.stderr}"
   unless code == 0 && (lines.drop 1).contains expected do
     throw <| .userError s!"SemScaleTest: the {name} run failed (exit {code}):\n{r.stderr}"
-  IO.println s!"SemScaleTest: {name} {ms} ms of CPU time"
   return ms
 
-/-- `runOne`, which also fails if the run takes more than 30 seconds of CPU time. -/
-private meta def runLimited (python : System.FilePath) (dir : System.FilePath)
+/-- `measure`, which also fails if the run takes more than 30 seconds of CPU time. -/
+private meta def measureLimited (python : System.FilePath) (dir : System.FilePath)
     (name program : String) (stackKB : Option Nat) (expected : String) : IO Nat := do
-  let ms ← runOne python dir name program stackKB expected
+  let ms ← measure python dir name program stackKB expected
   if ms > 30000 then
     throw <| .userError s!"SemScaleTest: the {name} run took {ms} ms of CPU time, more than 30000"
   return ms
 
+/-- `measure`, which also prints the run's CPU time. -/
+private meta def runOne (python : System.FilePath) (dir : System.FilePath) (name program : String)
+    (stackKB : Option Nat) (expected : String) : IO Nat := do
+  let ms ← measure python dir name program stackKB expected
+  IO.println s!"SemScaleTest: {name} {ms} ms of CPU time"
+  return ms
+
+/-- Run the named `runs` with at most `workers` at once, or one at a time with `SEM_SCALE_TIME=1`,
+whose checks compare CPU times. Every run ends; then it prints the CPU times in the order of `runs`
+up to the first failure, and throws that failure. Returns the CPU times. -/
+private meta def runParallel (workers : Nat) (runs : Array (String × IO Nat)) : IO (Array Nat) := do
+  let w := if (← IO.getEnv "SEM_SCALE_TIME") == some "1" then 1 else workers
+  let results ← TraceSource.mapBounded w runs fun (_, run) => do
+    try return Except.ok (← run) catch e => return (Except.error (toString e) : Except String Nat)
+  let mut times := #[]
+  for ((name, _), r) in runs.zip results do
+    match r with
+    | .ok ms =>
+      IO.println s!"SemScaleTest: {name} {ms} ms of CPU time"
+      times := times.push ms
+    | .error e => throw <| .userError e
+  return times
+
 -- `pydyn run` parses the program with Python, so the test needs it, as the other tests do.
 #eval StrataPython.withPython fun python => do
   IO.FS.withTempDir fun dir => do
-    for (name, program, expected) in programs do
-      discard <| runLimited python dir name program none expected
-    let half ← runLimited python dir "same-shape tuples 500 deep" (sameShape 500) none "r = True"
-    let full ← runLimited python dir "same-shape tuples 1000 deep" (sameShape 1000) none "r = True"
-    if (← IO.getEnv "SEM_SCALE_TIME") != some "1" then
-      IO.println "SemScaleTest: SEM_SCALE_TIME not set; the growth of `<` is not checked."
-    else if full * 2 > half * 9 then
-      throw <| .userError s!"SemScaleTest: `<` of same-shape tuples took {full} ms at 1,000 deep and \
-        {half} ms at 500 deep, more than 4.5 times"
-    for (name, program, kb, expected) in stackPrograms do
-      discard <| runOne python dir name program (some kb) expected
-    for (name, program, expected) in kwargsPrograms do
-      discard <| runLimited python dir name program (some 8192) expected
-    for (name, program, expected) in classPrograms do
-      discard <| runOne python dir name program (some 8192) expected
     -- `<` of two tuples nested `d` deep whose members differ in size costs time quadratic in `d`, as
     -- CPython's own algorithm does: twice as deep must cost less than 6 times as long (a cubic cost
     -- gives about 8). As for the same-shape tuples, the times are compared only with
     -- `SEM_SCALE_TIME=1`.
     let deep (d : Nat) : String :=
       s!"a = 0\nb = 0\ni = 0\nwhile i < {d}:\n    a = (a,)\n    b = (b, 1)\n    i = i + 1\nr = a < b\ndel a, b\n"
-    let t₁ ← runLimited python dir "< nested 1,000 deep" (deep 1000) none "r = True"
-    let t₂ ← runLimited python dir "< nested 2,000 deep" (deep 2000) none "r = True"
+    -- Each run takes at most 320 MB, so 6 at once fit in 2 GB.
+    let limited := programs.toArray.map fun (name, program, expected) =>
+      (name, measureLimited python dir name program none expected)
+    let pairs := #[("same-shape tuples 500 deep", sameShape 500), ("same-shape tuples 1000 deep", sameShape 1000),
+      ("< nested 1,000 deep", deep 1000), ("< nested 2,000 deep", deep 2000)].map fun (name, program) =>
+        (name, measureLimited python dir name program none "r = True")
+    let times ← runParallel 6 (limited ++ pairs)
+    let [half, full, t₁, t₂] := times.toList.drop limited.size
+      | throw <| .userError "SemScaleTest: no CPU times for the four runs of `<`"
     if (← IO.getEnv "SEM_SCALE_TIME") != some "1" then
-      IO.println "SemScaleTest: SEM_SCALE_TIME not set; the growth of `<` nested 2,000 deep is \
-        not checked."
+      IO.println "SemScaleTest: SEM_SCALE_TIME not set; the growth of `<` is not checked."
+    else if full * 2 > half * 9 then
+      throw <| .userError s!"SemScaleTest: `<` of same-shape tuples took {full} ms at 1,000 deep and \
+        {half} ms at 500 deep, more than 4.5 times"
     else if t₂ > 6 * t₁ then
       throw <| .userError s!"SemScaleTest: < nested 2,000 deep took {t₂} ms, more than 6 times \
         the {t₁} ms at 1,000 deep"
+    -- Each run takes at most 841 MB, so 2 at once fit in 2 GB.
+    discard <| runParallel 2 (stackPrograms.toArray.map fun (name, program, kb, expected) =>
+      (name, measure python dir name program (some kb) expected))
+    -- Each run takes at most 278 MB, so 7 at once fit in 2 GB.
+    discard <| runParallel 7 (kwargsPrograms.toArray.map fun (name, program, expected) =>
+      (name, measureLimited python dir name program (some 8192) expected))
+    -- Each run takes at most 209 MB, so 8 at once fit in 2 GB.
+    discard <| runParallel 8 (classPrograms.toArray.map fun (name, program, expected) =>
+      (name, measure python dir name program (some 8192) expected))
     if (← IO.getEnv "SEM_SCALE").isSome then
       for (name, program, kb, expected) in slowPrograms do
         discard <| runOne python dir name program (some kb) expected
