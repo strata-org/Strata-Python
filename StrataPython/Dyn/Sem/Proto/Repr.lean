@@ -352,6 +352,19 @@ def formatResult [PyCalls m V] (r : Except Format.Failure String) : m V :=
   | .ok s => return strValue (m := m) s
   | .error f => ofFailure f
 
+/-- **`PyNumber_Float(o)`'s call of `type(o).__float__`**: the `float` it returns, or `none` when
+`o`'s class has no `__float__`. A result that isn't a `float` raises CPython's `TypeError`; an
+instance of a subclass of `float` makes CPython warn, so it stops with a gap. -/
+def floatOf? [PyCalls m V] (o : V) : m (Option V) := do
+  let t ← PyReads.classOf o
+  let some f ← lookupType t "__float__" | return none
+  let r ← callN dispatchDepth (← descrGetN dispatchDepth f (some o) t)
+    (PyPure.imm (m := m) (.tuple #[])) (← PyPure.allocDict)
+  if (← PyPure.immView r) matches some (.float _) then return some r
+  if (← PyReads.numView r) matches some (.float _) then
+    PyPure.gap "a __float__ that returns an instance of a subclass of float warns, which writes __warningregistry__"
+  raiseBuiltin "TypeError" s!"{← typeName o}.__float__ returned non-float (type {← typeName r})"
+
 /-- The `__format__` of the built-in type `b` on the value `v` of the class `t` with the spec
 `sp`, or `none` when the tables give that `__format__`'s body.  An empty spec gives `str(v)` (the
 `format_obj` of `int`, `float` and `str`, and `object.__format__`); `str`'s with another spec gives
@@ -381,7 +394,18 @@ def builtinFormat [PyCalls m V] (b : Builtin) (v t : V) (sp : String) : m (Optio
       | .error f => ofFailure f
     | _ =>
       match ← numOf? v with
-      | some (.int i) => return some (← formatResult (Format.formatInt i sp tn))
+      | some (.int i) =>
+        -- The float types format `float(v)`, which for an instance of a subclass of `int` calls its
+        -- class's `__float__` (CPython's `PyNumber_Float`) after the spec is parsed.
+        if (← PyPure.immView v).isNone then
+          match Format.parseSpec sp tn 'd' '>' with
+          | .error f => return ← ofFailure f
+          | .ok spec =>
+            if ['e', 'E', 'f', 'F', 'g', 'G', '%'].contains spec.type then
+              let some r ← floatOf? v | PyPure.modelInvariant "an instance of a subclass of int without __float__"
+              let some (.float x) ← PyPure.immView r | PyPure.modelInvariant "__float__ gave no float"
+              return some (← formatResult (Format.formatFloatWith x spec))
+        return some (← formatResult (Format.formatInt i sp tn))
       | some (.bool x) => return some (← formatResult (Format.formatInt (if x then 1 else 0) sp tn))
       | some (.float f) => return some (← formatResult (Format.formatFloat f sp tn))
       | none => PyPure.modelInvariant "a number's __format__ of a value that is not a number"

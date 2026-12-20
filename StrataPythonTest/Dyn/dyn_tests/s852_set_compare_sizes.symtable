@@ -1,0 +1,23 @@
+module top
+  FS: local (assigned, referenced)
+  K: local (assigned, referenced)
+  SS: local (assigned, referenced)
+  frozenset: global implicit (referenced)
+  print: global implicit (referenced)
+  set: global implicit (referenced)
+  class K
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    __init__: local (assigned)
+    function __init__
+      n: local (parameter, referenced)
+      self: local (parameter, referenced)
+    function __eq__
+      other: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+    function __hash__
+      self: local (parameter, referenced)
+  class SS
+  class FS
+qualnames: FS, K, K.__eq__, K.__hash__, K.__init__, SS

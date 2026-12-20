@@ -1,0 +1,22 @@
+module
+  P: local (assigned, referenced)
+  B: local (assigned, referenced)
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  class P
+  class B
+  class A
+    __add__: local (assigned)
+    function A.__add__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)
+      P: global implicit (referenced)
+      NotImplemented: global implicit (referenced)
+      lambda A.__add__.<locals>.<lambda>
+        params: s, o
+        s: local (parameter)
+        o: local (parameter)

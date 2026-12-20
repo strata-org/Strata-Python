@@ -1,0 +1,11 @@
+--- stdout 57
+TypeError unsupported operand type(s) for -: 'A' and 'C'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'

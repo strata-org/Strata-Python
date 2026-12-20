@@ -1,0 +1,31 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  I: local (assigned, referenced)
+  J: local (assigned, referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  class B
+    __radd__: local (assigned)
+    function __radd__
+      o: local (parameter)
+      self: local (parameter)
+  class A
+    __add__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter, referenced)
+      self: local (parameter)
+  class I
+  class J
+    __radd__: local (assigned)
+    function __radd__
+      I: global implicit (referenced)
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        o: local (parameter)
+        s: local (parameter)
+qualnames: A, A.__add__, B, B.__radd__, I, J, J.__radd__, J.__radd__.<locals>.<lambda>

@@ -130,6 +130,23 @@ def numPowBody [PyWrites m V] (t : Builtin) (name : String) (reflected : Bool)
   numBinBody t name .pow reflected self (PyPure.imm (m := m) (.tuple #[o]))
     (← PyPure.allocDict)
 
+/-- Whether CPython's comparison of the float `a` with `o`, whose number is `b`, may run program
+code. For an instance of a subclass of `int` of more than 48 bits with the float's sign,
+`float_richcompare` negates a negative `o` with `PyNumber_Negative`, then compares two ints with
+`PyObject_RichCompareBool`. So `__neg__` and the comparisons may run when the first class along
+the MRO that defines one isn't `int`. -/
+def floatCmpRunsCode [PyReads m V] (a o b : V) : m Bool := do
+  let some (.float f) ← PyPure.immView a | return false
+  if Arith.isNaN f || Arith.isInf f || Arith.isZero f then return false
+  if (← PyPure.immView o).isSome then return false
+  let some (.int n) ← PyPure.immView b | return false
+  -- Operands of different signs, and ints of at most 48 bits, compare without a call.
+  if Arith.isNeg f != (n < 0) || n.natAbs < 2 ^ 48 then return false
+  for name in ["__neg__", "__eq__", "__ne__", "__lt__", "__le__", "__gt__", "__ge__"] do
+    if let some c ← ownerAlongMro? o name then
+      if !((← PyPure.immView c) matches some (.builtin .int)) then return true
+  return false
+
 /-- `t.name(self, o)` for a numeric rich comparison. -/
 def numCmpBody [PyWrites m V] (t : Builtin) (name : String) (op : Arith.CmpOp)
     (self args kwargs : V) : m V := do
@@ -137,6 +154,8 @@ def numCmpBody [PyWrites m V] (t : Builtin) (name : String) (op : Arith.CmpOp)
   let some a ← numPart? self | PyPure.gap s!"{name}: the receiver is not a number"
   let some b ← numPart? o | return notImpl (m := m)
   if !(← numTakes t b) then return notImpl (m := m)
+  if ← floatCmpRunsCode a o b then
+    PyPure.gap "a comparison of a float with a large instance of a subclass of int whose class defines comparisons or __neg__ is not modelled yet"
   match ← PyPure.numCompare op a b with
   | some r => pure (PyPure.imm (m := m) (.bool r))
   | none => pure (notImpl (m := m))
@@ -187,8 +206,13 @@ def numDunder (t : Builtin) (name : String) : Option BuiltinImpl :=
     | "__index__" => if t == .float then none else some fun {_} {_} [_] [_] => intIndexBody
     | _ => none
 
-/-- The two arguments of a slot wrapper's call. -/
+/-- The two arguments of a slot wrapper's call (`__setitem__`, CPython's `wrap_objobjargproc`), whose
+count error has no name before "expected"; a keyword is reported first. -/
 def twoArgs [PyReads m V] (name : String) (args kwargs : V) : m (V × V) := do
+  let some (.tuple xs) ← PyPure.immView args | PyPure.gap "an args value that is not a tuple"
+  if xs.size != 2 then
+    if (← PyReads.dictLen kwargs) == 0 then
+      raiseBuiltin "TypeError" s!" expected 2 arguments, got {xs.size}"
   let b ← bindBuiltinArgs (wrapperSig name 2) args kwargs
   let #[some k, some v] := b.params | PyPure.modelInvariant "a slot wrapper: the binder's assumption failed"
   pure (k, v)
@@ -250,11 +274,12 @@ def valueHashBody [PyWrites m V] (self args kwargs : V) : m V := do
 /-- `t.__add__(self, o)` for a sequence: the concatenation, or CPython's `TypeError`. -/
 def seqAddBody [PyWrites m V] (t : Builtin) (self args kwargs : V) : m V := do
   let o ← oneArg "__add__" args kwargs
+  if t == .bytes then bytesBufferGap self o
   if let some r ← concatSeq self o then return r
   if t == .bytes then
     if (← lookupType (← PyReads.classOf o) "__buffer__").isSome then
       PyPure.gap "a bytes concatenation with an object that has __buffer__ is not modelled yet"
-    raiseBuiltin "TypeError" s!"can't concat {← typeName o} to bytes"
+    raiseBuiltin "TypeError" s!"can't concat {← typeName o} to {← typeName self}"
   let n := t.info.name
   raiseBuiltin "TypeError" s!"can only concatenate {n} (not \"{← typeName o}\") to {n}"
 

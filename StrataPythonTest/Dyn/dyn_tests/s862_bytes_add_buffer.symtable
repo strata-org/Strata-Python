@@ -1,0 +1,12 @@
+module top
+  R: local (assigned, referenced)
+  bytes: global implicit (referenced)
+  print: global implicit (referenced)
+  class R
+    __buffer__: local (assigned)
+    function __buffer__
+      flags: local (parameter)
+      memoryview: global implicit (referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: R, R.__buffer__

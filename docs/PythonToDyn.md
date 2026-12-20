@@ -4495,7 +4495,19 @@ is recorded as caught.
   stops with a gap, through `m.x = v`, `del m.x`, `object.__setattr__` or `object.__delattr__` (also
   as `type(m).__setattr__`).
 - The dunders of user classes for the operators, comparisons, truth, `hash`, item access and `in`,
-  tried in the order of CPython's slots.
+  tried in the order of CPython's slots. CPython reads both classes' slots of a binary operator
+  before it calls a dunder, so the operator stops with a gap when, before its second dunder call,
+  a dunder or a descriptor's `__get__` that it ran has changed either operand's class, the left
+  operand's class's entry for the forward dunder, or the right operand's class's entry for the
+  reflected dunder (`s660_rebound_dunder`). A change by the last dunder that it calls gives no gap:
+  what CPython reads after that call (a sequence's concatenation or repetition, and the type names
+  for its TypeError), the model reads after it too (`s865_operator_late_reads`).
+  A comparison of a float
+  with an instance of a subclass of `int` whose absolute value is at least 2**48, and whose
+  comparisons or `__neg__` are not `int`'s, stops with a gap too, since CPython may call them
+  there. So does a bytes concatenation with an instance of a subclass of `bytes` whose class
+  defines `__buffer__` or `__release_buffer__`, since CPython reads both operands through the
+  buffer protocol (`s661_bytes_buffer`).
 - Classes and attributes stop with a gap where the descriptor protocol depends on more than a
   value's built-in part: an instance of a subclass of `property`, `classmethod` or `staticmethod`
   (and their `__init__` on one), a class whose metaclass defines `__get__`, `__set__` or
@@ -4736,18 +4748,6 @@ These give a wrong result. Each is pinned by a program of the differential test 
   `r`'s class is a subclass of `L` whose `__rmul__` returns `NotImplemented`, CPython then calls the
   sequence's `__mul__` with `r`, but the model falls back to the sequence's repetition, so the two
   raise different `TypeError`s (`s657_list_slot_history_known`).
-- CPython's `binary_op1` reads the number slots of both operands' classes before it calls a
-  dunder, but the model looks up the second dunder only after the first one has run. This matters
-  when the first dunder gives the other operand's class a Python dunder for the operator, and that
-  class's number slot was empty or built-in. For example, when the class `B` defines no dunder for
-  `+`, and `A.__add__` sets `B.__radd__` and returns `NotImplemented`, `A() + B()` calls the new
-  `B.__radd__` in the model, where CPython raises `TypeError`. And when `J`, a subclass of the int
-  subclass `I`, has a `__radd__` that sets `I.__add__` and returns `NotImplemented`, `I(1) + J(2)`
-  gives 3 in CPython, from int's `__add__`, but the model calls the new `I.__add__`
-  (`s660_rebound_dunder_known`).
-- `b"a" + r` and `r + b"a"`, where `r` is an instance of a subclass of `bytes` with `__buffer__`,
-  read `r` through its `__buffer__` in CPython, but the model reads `r`'s bytes directly
-  (`s661_bytes_buffer_known`).
 - The parse step accepts a program that `python FILE` refuses. CPython 3.12's file reader raises
   `SystemError` on an f-string whose replacement field with `=` spans lines, such as
   `x = 1; print(f"""{x=!r` followed by a newline and `}""")`, but compiling the file's bytes

@@ -1,0 +1,10 @@
+--- stdout 5
+None
+
+--- outcome
+ok
+--- globals
+I = <class 'I'>
+__doc__ = None
+__name__ = '__main__'
+d = {9007199254740992.0: 'found'}

@@ -211,17 +211,8 @@ def numberFloat [PyWrites m V] (o : V) : m V := do
   | some (.bool b) => return PyPure.imm (m := m) (.float (if b then Arith.one else Arith.zero))
   | some (.symHash _) => PyPure.gap "float() of a hash whose number the model doesn't know"
   | _ => pure ()
+  if let some r ← floatOf? o then return r
   let t ← PyReads.classOf o
-  if let some f ← lookupType t "__float__" then
-    let r ← callN dispatchDepth (← descrGetN dispatchDepth f (some o) t)
-      (PyPure.imm (m := m) (.tuple #[])) (← PyPure.allocDict)
-    match ← PyPure.immView r with
-    | some (.float _) => return r
-    | _ =>
-      if (← PyReads.numView r) matches some (.float _) then
-        return ← warnGap "a __float__ that returns an instance of a subclass of float"
-      raiseBuiltin "TypeError"
-        s!"{← typeName o}.__float__ returned non-float (type {← typeName r})"
   if (← lookupType t "__index__").isSome then
     let some i ← indexValue? o | PyPure.modelInvariant "an __index__ that indexValue? missed"
     match Format.intToFloat i with

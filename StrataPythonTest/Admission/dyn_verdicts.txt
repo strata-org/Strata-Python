@@ -1144,8 +1144,8 @@ s657_list_slot_history_known | reject | class-body, mro-bypass, rigid-shapes, un
 s658_int_method_alias_known | reject | computed-base, unmodelled-dunder, unmodelled-member
 s659_bound_method_self_gap | reject | unmodelled-dunder
 s65_meta_class_getitem | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
-s660_rebound_dunder_known | reject | computed-base, rigid-shapes, unmodelled-builtin, unmodelled-dunder
-s661_bytes_buffer_known | reject | mro-bypass, raw-memory, unmodelled-builtin, value-constant
+s660_rebound_dunder | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s661_bytes_buffer | reject | mro-bypass, raw-memory, unmodelled-builtin, value-constant
 s662_reflected_meta_getattr_gap | reject | computed-base, dynamic-code, metaclass, mro-bypass, rigid-shapes, unmodelled-dunder
 s663_reflected_callable_gap | reject | class-body, dynamic-code, rigid-shapes, unmodelled-dunder, user-equality
 s664_reflected_cm_of_cm_gap | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder
@@ -1287,7 +1287,22 @@ s82_classmethod_static | reject | identity
 s83_descr_check | reject | class-body, unmodelled-dunder
 s84_member_other_class | reject | rigid-shapes, unmodelled-member
 s850_big_int_literals | admit
+s851_setitem_count_message | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s852_set_compare_sizes | reject | hashing, user-equality
+s853_float_cmp_int_subclass | reject | class-body, computed-base, unmodelled-builtin, unmodelled-dunder, user-equality
+s854_float_dict_int_subclass | reject | class-body, computed-base, unmodelled-builtin, unmodelled-dunder, user-equality
+s855_int_subclass_neg_float | reject | computed-base, unmodelled-builtin, unmodelled-dunder
+s856_int_format_float_types | reject | computed-base, dynamic-code, unmodelled-builtin, unmodelled-dunder
+s857_rebound_dunder_other_side | reject | computed-base, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s858_rebound_dunder_class_write | reject | frozen-class-graph, unmodelled-builtin
+s859_bytes_concat_message | reject | nested-class, unmodelled-builtin, unmodelled-dunder, value-constant
 s85_getattribute_side_isinstance | reject | global-nonlocal, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s860_bytes_release_buffer | reject | raw-memory, unmodelled-builtin, value-constant
+s861_bytes_buffer_error | reject | mro-bypass, raw-memory, unmodelled-builtin, value-constant
+s862_bytes_add_buffer | reject | mro-bypass, raw-memory, unmodelled-builtin, unmodelled-dunder, value-constant
+s863_rebound_descriptor_get | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s864_rebound_base_entry | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s865_operator_late_reads | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
 s86_get_callable_instance | reject | class-body, unmodelled-dunder
 s87_list_eq_shrink_both | reject | slice, user-equality
 s88_init_subclass_assigned | reject | rigid-shapes, unmodelled-dunder

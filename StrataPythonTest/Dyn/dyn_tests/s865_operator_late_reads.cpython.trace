@@ -1,0 +1,30 @@
+--- stdout 258
+B1.__radd__
+TypeError unsupported operand type(s) for +: 'L' and 'B1'
+A2.__add__
+D.__get__ False
+TypeError unsupported operand type(s) for +: 'A2' and 'B2'
+B3.__rmul__
+[1, 1]
+D4.__get__ B4 True
+D4.__get__ A4 True
+E.__ne__ A4 B4
+D4.__get__ B4 False
+E.call B4
+
+--- outcome
+ok
+--- globals
+A2 = <class 'A2'>
+A4 = <class 'A4'>
+B1 = <class 'B1'>
+B2 = <class 'B2'>
+B3 = <class 'B3'>
+B4 = <class 'B4'>
+D = <class 'D'>
+D4 = <class 'D4'>
+E = <class 'E'>
+L = <class 'L'>
+__doc__ = None
+__name__ = '__main__'
+t = <function object>

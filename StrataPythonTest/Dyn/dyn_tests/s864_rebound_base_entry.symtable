@@ -1,0 +1,21 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  P: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class P
+  class B
+  class A
+    __add__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      P: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        o: local (parameter)
+        s: local (parameter)
+qualnames: A, A.__add__, A.__add__.<locals>.<lambda>, B, P

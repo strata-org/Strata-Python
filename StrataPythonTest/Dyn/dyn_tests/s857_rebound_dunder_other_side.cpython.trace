@@ -1,0 +1,14 @@
+--- stdout 24
+B.__radd__
+J.__radd__
+3
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+I = <class 'I'>
+J = <class 'J'>
+__doc__ = None
+__name__ = '__main__'

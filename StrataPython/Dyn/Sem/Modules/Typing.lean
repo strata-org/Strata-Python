@@ -429,7 +429,8 @@ def unionBody [PyWrites m V] [PyNew m V] (self parameters : V) : m V := do
   if let #[p] := ps then return p
   useBuiltin "type"
   let noneT := PyPure.imm (m := m) (.builtin .NoneType)
-  let name := if ps.size == 2 && (← containsKnown ps noneT) then some "Optional" else Option.none
+  let optional ← if ps.size == 2 then containsKnown ps noneT else pure false
+  let name := if optional then some "Optional" else Option.none
   newGenericAlias' (← unionGenericAliasDecl.make) self ps true name
 
 /-- **`Optional(self, parameters)`**: `Union[arg, NoneType]`. -/

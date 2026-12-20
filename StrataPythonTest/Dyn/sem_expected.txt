@@ -1144,8 +1144,8 @@ s657_list_slot_history_known | known | §13.5: after __add__ or __radd__ (for +)
 s658_int_method_alias_known | known | §13.5: int's __floor__, __ceil__, __trunc__ and conjugate are one C function in CPython, so two of them bound to one object are equal; the model compares built-in methods by name
 s659_bound_method_self_gap | gap | == of two bound methods whose selves may be one object is not modelled yet
 s65_meta_class_getitem | agree
-s660_rebound_dunder_known | known | §13.5: CPython reads both classes' number slots before the first dunder of a binary operator runs; when that dunder gives the other operand's class a Python dunder for the operator, and that class's slot was empty or built-in, the model calls the new dunder, and CPython doesn't
-s661_bytes_buffer_known | known | §13.5: CPython reads either operand of bytes + through its __buffer__; the model reads the bytes of a bytes subclass instance directly
+s660_rebound_dunder | gap | an operator whose operand's class or method changed during the operator is not modelled yet
+s661_bytes_buffer | gap | a bytes concatenation with an instance of a subclass of bytes whose class defines __buffer__ or __release_buffer__ is not modelled yet
 s662_reflected_meta_getattr_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
 s663_reflected_callable_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
 s664_reflected_cm_of_cm_gap | gap | a number slot of the class L that CPython sets from the class's history is not modelled yet
@@ -1287,7 +1287,22 @@ s82_classmethod_static | agree
 s83_descr_check | gap | a slot wrapper bound to an object of another type is not modelled yet
 s84_member_other_class | agree
 s850_big_int_literals | agree
+s851_setitem_count_message | agree
+s852_set_compare_sizes | agree
+s853_float_cmp_int_subclass | gap | a comparison of a float with a large instance of a subclass of int whose class defines comparisons or __neg__ is not modelled yet
+s854_float_dict_int_subclass | gap | a comparison of a float with a large instance of a subclass of int whose class defines comparisons or __neg__ is not modelled yet
+s855_int_subclass_neg_float | gap | a comparison of a float with a large instance of a subclass of int whose class defines comparisons or __neg__ is not modelled yet
+s856_int_format_float_types | gap | built-in format is not modelled yet
+s857_rebound_dunder_other_side | gap | an operator whose operand's class or method changed during the operator is not modelled yet
+s858_rebound_dunder_class_write | gap | a write to the attribute object.__class__ is not modelled yet
+s859_bytes_concat_message | agree
 s85_getattribute_side_isinstance | gap | CPython's output is compared only up to its first 8 characters
+s860_bytes_release_buffer | gap | a bytes concatenation with an instance of a subclass of bytes whose class defines __buffer__ or __release_buffer__ is not modelled yet
+s861_bytes_buffer_error | gap | a bytes concatenation with an instance of a subclass of bytes whose class defines __buffer__ or __release_buffer__ is not modelled yet
+s862_bytes_add_buffer | gap | a bytes concatenation with an instance of a subclass of bytes whose class defines __buffer__ or __release_buffer__ is not modelled yet
+s863_rebound_descriptor_get | gap | an operator whose operand's class or method changed during the operator is not modelled yet
+s864_rebound_base_entry | gap | an operator whose operand's class or method changed during the operator is not modelled yet
+s865_operator_late_reads | agree
 s86_get_callable_instance | agree
 s87_list_eq_shrink_both | agree
 s88_init_subclass_assigned | agree

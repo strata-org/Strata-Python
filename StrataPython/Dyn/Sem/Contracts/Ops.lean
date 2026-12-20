@@ -168,15 +168,6 @@ def len [PyCalls m V] (v : V) : m V := do
   if ← PyPure.isUndef v then PyPure.gap "py.len: an operand is undefined"
   return PyPure.imm (m := m) (.int (← Proto.pyLen v))
 
-/-- The first class along the MRO of `type(s)` whose own namespace defines `name`, if any. -/
-def ownerAlongMro? [PyReads m V] (s : V) (name : String) : m (Option V) := do
-  let some mro ← Proto.mroOf (← PyReads.classOf s) |
-    PyPure.modelInvariant "py.reSearch: the type of a value has no MRO"
-  let k := PyPure.imm (m := m) (.str (.ofString name))
-  for c in mro do
-    if (← Proto.lookupOwnK c name k).isSome then return some c
-  return none
-
 /-- `py.reSearch pattern s`: whether `re.search(pattern, s)` finds a match. A pattern outside the
 subset that `Regex.parse` reads, an invalid one included, stops with a gap before `s` is looked at,
 as CPython compiles the pattern first; so does an undefined `s`. A `str`, or an instance of a
@@ -194,14 +185,14 @@ def reSearch [PyReads m V] (pattern : String) (s : V) : m Bool := do
     | some _ => pure none
     | none => PyReads.strView s
   if let some t := str? then return Regex.search Regex.pyClasses r t.chars.get
-  match ← ownerAlongMro? s "__buffer__" with
+  match ← Proto.ownerAlongMro? s "__buffer__" with
   | none =>
     Proto.raiseBuiltin "TypeError"
       s!"expected string or bytes-like object, got '{← Proto.typeName s}'"
   | some c =>
     if (← PyPure.immView c) matches some (.builtin .bytes) then
       -- `bytes` and `object` define no `__release_buffer__`, so an owner is a program's class.
-      if (← ownerAlongMro? s "__release_buffer__").isSome then
+      if (← Proto.ownerAlongMro? s "__release_buffer__").isSome then
         PyPure.gap "py.reSearch: a subject whose class defines __release_buffer__ is not modelled"
       Proto.raiseBuiltin "TypeError" "cannot use a string pattern on a bytes-like object"
     PyPure.gap "py.reSearch: a subject whose class defines __buffer__ is not modelled"

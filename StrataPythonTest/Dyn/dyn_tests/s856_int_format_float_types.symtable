@@ -1,0 +1,40 @@
+module top
+  I: local (assigned, referenced)
+  R: local (assigned)
+  W: local (assigned)
+  format: global implicit (referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  t: local (assigned, referenced)
+  class I
+    __float__: local (assigned)
+    function __float__
+      print: global implicit (referenced)
+      self: local (parameter)
+  class R
+    __float__: local (assigned)
+    function __float__
+      ValueError: global implicit (referenced)
+      self: local (parameter)
+  class W
+    __float__: local (assigned)
+    function __float__
+      self: local (parameter)
+  function t
+    TypeError: global implicit (referenced)
+    ValueError: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+  function lambda
+    R: global implicit (referenced)
+  function lambda
+    W: global implicit (referenced)
+  function lambda
+    W: global implicit (referenced)
+  function lambda
+    I: global implicit (referenced)
+  function lambda
+    W: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, I, I.__float__, R, R.__float__, W, W.__float__, t

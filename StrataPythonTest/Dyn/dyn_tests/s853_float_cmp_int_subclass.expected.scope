@@ -1,0 +1,17 @@
+module
+  I: local (assigned, referenced)
+  int: global implicit (referenced)
+  P: local (assigned, referenced)
+  print: global implicit (referenced)
+  float: global implicit (referenced)
+  class I
+    __eq__: local (assigned)
+    __hash__: local (assigned)
+    int: global implicit (referenced)
+    function I.__eq__
+      params: self, o
+      self: local (parameter, referenced)
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      int: global implicit (referenced)
+  class P

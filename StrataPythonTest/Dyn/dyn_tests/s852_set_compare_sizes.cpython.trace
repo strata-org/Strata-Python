@@ -1,0 +1,24 @@
+--- stdout 82
+False
+True
+False
+False
+False
+False
+False
+False
+False
+True
+eq 2 2
+True
+eq 2 2
+True
+
+--- outcome
+ok
+--- globals
+FS = <class 'FS'>
+K = <class 'K'>
+SS = <class 'SS'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,18 @@
+--- stdout 339
+' expected 2 arguments, got 1'
+' expected 2 arguments, got 0'
+' expected 2 arguments, got 3'
+' expected 2 arguments, got 3'
+' expected 2 arguments, got 1'
+'wrapper __setitem__() takes no keyword arguments'
+'wrapper __setitem__() takes no keyword arguments'
+'wrapper __setitem__() takes no keyword arguments'
+' expected 2 arguments, got 0'
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+__doc__ = None
+__name__ = '__main__'
+t = <function object>

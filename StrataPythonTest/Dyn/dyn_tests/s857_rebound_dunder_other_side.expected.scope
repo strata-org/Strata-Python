@@ -1,0 +1,34 @@
+module
+  B: local (assigned, referenced)
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  I: local (assigned, referenced)
+  int: global implicit (referenced)
+  J: local (assigned, referenced)
+  class B
+    __radd__: local (assigned)
+    function B.__radd__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+  class A
+    __add__: local (assigned)
+    function A.__add__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter, referenced)
+      NotImplemented: global implicit (referenced)
+  class I
+  class J
+    __radd__: local (assigned)
+    function J.__radd__
+      params: self, o
+      self: local (parameter)
+      o: local (parameter)
+      print: global implicit (referenced)
+      I: global implicit (referenced)
+      NotImplemented: global implicit (referenced)
+      lambda J.__radd__.<locals>.<lambda>
+        params: s, o
+        s: local (parameter)
+        o: local (parameter)

@@ -1,0 +1,11 @@
+module
+  I: local (assigned, referenced)
+  int: global implicit (referenced)
+  print: global implicit (referenced)
+  class I
+    __neg__: local (assigned)
+    function I.__neg__
+      params: self
+      self: local (parameter, referenced)
+      print: global implicit (referenced)
+      int: global implicit (referenced)

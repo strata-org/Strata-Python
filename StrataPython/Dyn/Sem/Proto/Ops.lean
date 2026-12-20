@@ -212,13 +212,14 @@ def setCompare [PyReads m V] (eqv : V → V → m Bool) (op : Arith.CmpOp) (a b 
   if (op == .eq || op == .ne) && na == nb && (← anySetLike? a) == some true &&
       (← anySetLike? b) == some true && (← mayRunUserWalk [a, b]) then
     PyPure.gap "== of two frozensets whose members may run user code is not modelled yet"
+  -- When the sizes decide, no member is compared: `(← …)` in `x && (← …)` would run first.
   match op with
-  | .eq => return na == nb && (← setIsSubset eqv a b)
-  | .ne => return !(na == nb && (← setIsSubset eqv a b))
+  | .eq => if na == nb then setIsSubset eqv a b else return false
+  | .ne => if na == nb then return !(← setIsSubset eqv a b) else return true
   | .le => setIsSubset eqv a b
   | .ge => setIsSubset eqv b a
-  | .lt => return na < nb && (← setIsSubset eqv a b)
-  | .gt => return na > nb && (← setIsSubset eqv b a)
+  | .lt => if na < nb then setIsSubset eqv a b else return false
+  | .gt => if na > nb then setIsSubset eqv b a else return false
 
 /-- Whether `v` is an object of a built-in type whose operators are not modelled yet: not a list
 or a dict, not a dict view, whose operators are its class's dunders (every operation that calls
@@ -339,6 +340,19 @@ def concatSeq [PyReads m V] (a b : V) : m (Option V) := do
   | some (.bytes x), some (.bytes y) => return some (PyPure.imm (m := m) (.bytes (x ++ y)))
   | some (.tuple x), some (.tuple y) => return some (PyPure.imm (m := m) (.tuple (x ++ y)))
   | _, _ => return none
+
+/-- A gap before `bytes`'s concatenation of `a` and `b` (CPython's `bytes_concat`), which reads each
+operand through the buffer protocol: for an instance of a subclass of `bytes` whose class's first
+`__buffer__` along its MRO isn't `bytes`'s, or whose MRO defines `__release_buffer__`, since CPython
+calls them. -/
+def bytesBufferGap [PyReads m V] (a b : V) : m Unit := do
+  for v in [a, b] do
+    if (← PyPure.immView v).isNone && (← seqImm? v) matches some (.bytes _) then
+      let own ← match ← ownerAlongMro? v "__buffer__" with
+        | some c => pure ((← PyPure.immView c) matches some (.builtin .bytes))
+        | none => pure false
+      if !own || (← ownerAlongMro? v "__release_buffer__").isSome then
+        PyPure.gap "a bytes concatenation with an instance of a subclass of bytes whose class defines __buffer__ or __release_buffer__ is not modelled yet"
 
 /-- The name of `v`'s type if it is a `str`, a `bytes`, a `tuple` or a list, or of the one of them
 that `v`'s type derives from. -/
@@ -686,19 +700,47 @@ where
 
 /-- CPython's `binary_op1` when an operand is a user object or a dict view: the forward dunder of
 `a`'s type and the reflected one of `b`'s, the reflected first when CPython's slots try it first
-(`overridesReflected`); `none` when both give `NotImplemented`. -/
+(`overridesReflected`); `none` when both give `NotImplemented`. CPython reads both number slots
+before it calls either, so before each call the operands' classes and the entries that their
+lookups of `fwd` and `rev` find must still be the ones found first, or immediates of equal value;
+otherwise the run stops with a gap. -/
 def binaryDunder [PyCalls m V] (fwd rev : String) (a b : V) : m (Option V) := do
   let ta ← PyReads.classOf a
   let tb ← PyReads.classOf b
+  let fa ← lookupType ta fwd
+  let fb ← lookupType tb rev
+  -- Two immediates of equal value count as the same entry: they act the same, and the model gives
+  -- them no identity. The other values that `identical` can't tell apart are hashes whose number
+  -- the model doesn't know, on which `immView` stops with a gap.
+  let same (x y : Option V) : m Bool := do
+    match x, y with
+    | none, none => pure true
+    | some x, some y => match ← PyPure.identical x y with
+      | .yes => pure true
+      | .no => pure false
+      | .unknown => do
+        discard <| PyPure.immView x
+        discard <| PyPure.immView y
+        pure true
+    | _, _ => pure false
+  let unchanged : m Unit := do
+    let ta' ← PyReads.classOf a
+    let tb' ← PyReads.classOf b
+    if (← PyPure.identical ta ta') != .yes || (← PyPure.identical tb tb') != .yes ||
+        !(← same fa (← lookupType ta' fwd)) || !(← same fb (← lookupType tb' rev)) then
+      PyPure.gap "an operator whose operand's class or method changed during the operator is not modelled yet"
   let sameType := (← PyPure.identical ta tb) == .yes
   let revFirst ← if sameType || !(← isUserObject b) then pure false
     else overridesReflected ta tb fwd rev
+  unchanged
   if revFirst then
     if let some r ← trySlot b a rev then return some r
+    unchanged
     trySlot a b fwd
   else
     if let some r ← trySlot a b fwd then return some r
     if sameType then return none
+    unchanged
     trySlot b a rev
 
 /-- What `binary_op1` and CPython's operator functions do after the number slots: `+` and `*` of
@@ -728,15 +770,17 @@ def binaryTail [PyCalls m V] (sym : String) (op : Arith.BinOp) (a b : V) : m V :
   match op with
   | .add =>
     let concat ← hasSeqSlot a ["__add__"]
+    let name ← if concat then seqName? a else pure none
+    if name == some "bytes" then bytesBufferGap a b
     if concat then
       if let some v ← concatSeq a b then return v
-    match ← if concat then seqName? a else pure none with
+    match name with
     | some "bytes" =>
       -- A `bytes` concatenates any object with the buffer protocol, which a class gets from
       -- `__buffer__` in 3.12.
       if (← lookupType (← PyReads.classOf b) "__buffer__").isSome then
         PyPure.gap "a bytes concatenation with an object that has __buffer__ is not modelled yet"
-      raiseBuiltin "TypeError" s!"can't concat {← typeName b} to bytes"
+      raiseBuiltin "TypeError" s!"can't concat {← typeName b} to {← typeName a}"
     | some t => raiseBuiltin "TypeError" s!"can only concatenate {t} (not \"{← typeName b}\") to {t}"
     | none => pure ()
   | .mul =>

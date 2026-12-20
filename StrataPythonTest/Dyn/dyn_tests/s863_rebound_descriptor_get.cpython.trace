@@ -1,0 +1,12 @@
+--- stdout 67
+D.__get__
+TypeError unsupported operand type(s) for +: 'A' and 'B'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+D = <class 'D'>
+__doc__ = None
+__name__ = '__main__'

@@ -135,6 +135,29 @@ a = A()
 for v in (a, ValueError(a)):
     x = str.__new__(S, v)
     print(x, type(x) is S, x is s, str.__new__(str, v) is s)
+"#),
+  ("subclassCallOfSubclassResult", r#"class S(str):
+    pass
+class S2(str):
+    pass
+class X:
+    def __str__(self):
+        return S('s')
+class Y:
+    def __repr__(self):
+        return S('r')
+def t(g):
+    try:
+        r = g()
+        print(type(r).__name__, repr(r))
+    except Exception as e:
+        print(type(e).__name__, e)
+t(lambda: S(X()))
+t(lambda: str.__new__(S, X()))
+t(lambda: S2(X()))
+t(lambda: S(Y()))
+t(lambda: S(S('a')))
+t(lambda: str(X()))
 "#)]
 
 /-- The verdict of a program that ends with an uncaught exception whose argument is not a plain

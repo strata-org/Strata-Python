@@ -1,0 +1,28 @@
+module top
+  L: local (assigned)
+  list: global implicit (referenced)
+  t: local (assigned, referenced)
+  function t
+    TypeError: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    print: global implicit (referenced)
+    repr: global implicit (referenced)
+    str: global implicit (referenced)
+  function lambda
+  function lambda
+  function lambda
+  function lambda
+  function lambda
+  function lambda
+    list: global implicit (referenced)
+  function lambda
+    dict: global implicit (referenced)
+  function lambda
+  class L
+    __iter__: local (assigned)
+    list: global implicit (referenced)
+  function lambda
+    L: global implicit (referenced)
+    list: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, <lambda>, L, t

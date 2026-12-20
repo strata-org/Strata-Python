@@ -255,6 +255,15 @@ def lookupType [PyReads m V] (t : V) (name : String) : m (Option V) := do
   let some mro ← mroOf t | PyPure.gap "a lookup on a type that is not a class"
   lookupMro mro.toList name
 
+/-- The first class along the MRO of `type(v)` whose own namespace defines `name`, if any. -/
+def ownerAlongMro? [PyReads m V] (v : V) (name : String) : m (Option V) := do
+  let some mro ← mroOf (← PyReads.classOf v) |
+    PyPure.modelInvariant "the type of a value has no MRO"
+  let k := PyPure.imm (m := m) (.str (.ofString name))
+  for c in mro do
+    if (← lookupOwnK c name k).isSome then return some c
+  return none
+
 /-- The `tp_name` of the first class along the MRO of the class `cls` that a piece makes as a C
 type (`ClassData.cType`), if there is one: a subclass of a C type is made by the C type's
 `tp_new`. -/

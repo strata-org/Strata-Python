@@ -1,0 +1,11 @@
+module
+  R: local (assigned, referenced)
+  bytes: global implicit (referenced)
+  print: global implicit (referenced)
+  class R
+    __release_buffer__: local (assigned)
+    function R.__release_buffer__
+      params: self, view
+      self: local (parameter)
+      view: local (parameter)
+      print: global implicit (referenced)

@@ -1,0 +1,10 @@
+--- stdout 45
+R.__buffer__
+TypeError can't concat int to R
+
+--- outcome
+ok
+--- globals
+R = <class 'R'>
+__doc__ = None
+__name__ = '__main__'

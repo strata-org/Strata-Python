@@ -1,0 +1,26 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  D: local (assigned)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class D
+    __get__: local (assigned)
+    function __get__
+      B: global implicit (referenced)
+      cls: local (parameter)
+      obj: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        o: local (parameter)
+        s: local (parameter)
+      function lambda
+        NotImplemented: global implicit (referenced)
+        o: local (parameter)
+  class A
+    D: global implicit (referenced)
+    __add__: local (assigned)
+  class B
+qualnames: A, B, D, D.__get__, D.__get__.<locals>.<lambda>, D.__get__.<locals>.<lambda>

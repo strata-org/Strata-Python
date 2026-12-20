@@ -1,0 +1,11 @@
+--- stdout 20
+True
+I.__neg__
+True
+
+--- outcome
+ok
+--- globals
+I = <class 'I'>
+__doc__ = None
+__name__ = '__main__'

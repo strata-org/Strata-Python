@@ -1,0 +1,16 @@
+--- stdout 58
+False
+True
+False True
+True False
+True True
+I.__eq__
+False
+
+--- outcome
+ok
+--- globals
+I = <class 'I'>
+P = <class 'P'>
+__doc__ = None
+__name__ = '__main__'

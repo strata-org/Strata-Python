@@ -1,0 +1,35 @@
+--- stdout 475
+I.__float__
+I.__float__
+I.__float__
+I.__float__
+1.2e+00 1.25 125.000000%       1.25
+I.__float__
+I.__float__
+1.250000E+00 1.25
+I.__float__
+I.__float__
+1.250000 1.250000
+I.__float__
+1.250000
+5 5 5     5
+I.__float__
+1.250000
+5.000000 1.000000 1.180592e+21
+ValueError no float
+TypeError W.__float__ returned non-float (type str)
+5
+ValueError Negative zero coercion (z) not allowed in integer format specifier
+TypeError W.__float__ returned non-float (type str)
+I.__float__
+1.250
+
+--- outcome
+ok
+--- globals
+I = <class 'I'>
+R = <class 'R'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+t = <function object>

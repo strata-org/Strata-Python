@@ -1,0 +1,114 @@
+module top
+  A2: local (assigned)
+  A4: local (assigned, referenced)
+  B1: local (assigned)
+  B2: local (assigned)
+  B3: local (assigned)
+  B4: local (assigned)
+  D: local (assigned)
+  D4: local (assigned)
+  E: local (assigned)
+  L: local (assigned)
+  list: global implicit (referenced)
+  t: local (assigned, referenced)
+  function t
+    TypeError: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    print: global implicit (referenced)
+  class L
+  class B1
+    __radd__: local (assigned)
+    function __radd__
+      L: global implicit (referenced)
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        o: local (parameter)
+        s: local (parameter)
+  function lambda
+    B1: global implicit (referenced)
+    L: global implicit (referenced)
+  class D
+    __get__: local (assigned)
+    function __get__
+      A2: global implicit (referenced)
+      cls: local (parameter)
+      obj: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        o: local (parameter)
+        s: local (parameter)
+      function lambda
+        NotImplemented: global implicit (referenced)
+        o: local (parameter)
+  class A2
+    __add__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B2
+    D: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    A2: global implicit (referenced)
+    B2: global implicit (referenced)
+  class B3
+    __rmul__: local (assigned)
+    function __rmul__
+      B3: global implicit (referenced)
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+      function lambda
+        s: local (parameter)
+  function lambda
+    B3: global implicit (referenced)
+  class E
+    __call__: local (assigned)
+    __init__: local (assigned)
+    __ne__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      tag: local (parameter, referenced)
+    function __ne__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+    function __call__
+      o: local (parameter)
+      self: local (parameter, referenced)
+  class D4
+    __get__: local (assigned)
+    __init__: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+      tag: local (parameter, referenced)
+    function __get__
+      E: global implicit (referenced)
+      cls: local (parameter)
+      obj: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+  class A4
+    D4: global implicit (referenced)
+    __add__: local (assigned)
+    __radd__: local (assigned)
+    function __add__
+      NotImplemented: global implicit (referenced)
+      o: local (parameter)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class B4
+    D4: global implicit (referenced)
+    __radd__: local (assigned)
+  function lambda
+    A4: global implicit (referenced)
+    B4: global implicit (referenced)
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, A2, A2.__add__, A4, A4.__add__, B1, B1.__radd__, B1.__radd__.<locals>.<lambda>, B2, B3, B3.__rmul__, B3.__rmul__.<locals>.<lambda>, B4, D, D.__get__, D.__get__.<locals>.<lambda>, D.__get__.<locals>.<lambda>, D4, D4.__get__, D4.__init__, E, E.__call__, E.__init__, E.__ne__, L, t

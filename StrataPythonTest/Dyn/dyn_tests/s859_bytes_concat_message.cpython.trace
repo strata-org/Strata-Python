@@ -1,0 +1,21 @@
+--- stdout 220
+can't concat int to B
+can't concat int to B
+can't concat str to B
+can't concat list to B
+can't concat int to N
+can't concat int to B
+can't concat int to bytes
+unsupported operand type(s) for +: 'int' and 'B'
+b'ab'
+b'ab'
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+Outer = <class 'Outer'>
+__doc__ = None
+__name__ = '__main__'
+t = <function object>
+x = <B object>

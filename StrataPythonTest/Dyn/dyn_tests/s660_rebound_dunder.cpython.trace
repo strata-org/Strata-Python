@@ -1,0 +1,11 @@
+--- stdout 67
+A.__add__
+TypeError unsupported operand type(s) for +: 'A' and 'B'
+
+--- outcome
+ok
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+__doc__ = None
+__name__ = '__main__'
