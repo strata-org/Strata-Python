@@ -40,11 +40,10 @@ from pathlib import Path
 def tree(dialect, text):
     # Imported here, so that the command starts its scenario's processes and sleeps without waiting
     # for these modules, which a loaded machine loads slowly.
-    import amazon.ion.simpleion as ion
     import strata_python.pythonast as pythonast
     parser = pythonast.Parser(dialect)
     (_, p) = parser.parse_module(text, Path("<script>"))
-    return ion.dumps(p.to_ion(), binary=True)
+    return pythonast.program_bytes(p)
 
 
 def plant_pyc():

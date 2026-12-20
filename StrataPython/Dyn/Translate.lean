@@ -2543,11 +2543,14 @@ def loopInvariants (invs : Array (SourceRange × expr SourceRange)) : TransM Uni
     match PyMarkers.checkInvariant ictx p with
     | .error (what, r) => reject what r
     | .ok () =>
+      -- The instruction keeps the range of `P` as written: when `P` is one `OLD(x)`, the split's
+      -- top node has `x`'s range.
+      let range := p.ann
       let p := PyMarkers.splitOld p
       -- Splitting keeps an invariant within what `checkInvariant` admits.
       if let .error (what, r) := PyMarkers.checkInvariant ictx p then
         internalError s!"splitting OLD gave an invariant that the check rejects: {what}" r
-      withRange p.ann <| withReader ({ · with contract := true }) do
+      withRange range <| withReader ({ · with contract := true }) do
         Emit.loopInvariant [Py.Value] fun fail => withHandlerTo fail do
           let yes ← build (freshLabel [] "holds")
           let no ← build (freshLabel [] "fails")

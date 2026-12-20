@@ -123,6 +123,7 @@ li_e_false_entries | reject | unmodelled-module
 li_e_head_shapes | reject | global-nonlocal, unmodelled-module
 li_e_isinstance | reject | unmodelled-module
 li_e_old_state | reject | global-nonlocal, unmodelled-module
+li_e_old_whole | reject | unmodelled-module
 li_e_raising_bool | reject | unmodelled-module
 li_except_in_body | reject | unmodelled-module
 li_finally_continue | reject | unmodelled-module
@@ -1285,6 +1286,7 @@ s81_plain_property | admit
 s82_classmethod_static | reject | identity
 s83_descr_check | reject | class-body, unmodelled-dunder
 s84_member_other_class | reject | rigid-shapes, unmodelled-member
+s850_big_int_literals | admit
 s85_getattribute_side_isinstance | reject | global-nonlocal, mro-bypass, unmodelled-builtin, unmodelled-dunder
 s86_get_callable_instance | reject | class-body, unmodelled-dunder
 s87_list_eq_shrink_both | reject | slice, user-equality

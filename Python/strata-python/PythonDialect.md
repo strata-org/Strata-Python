@@ -101,7 +101,14 @@ The output can be verified with:
 strata check --include dialects my_script.py.st.ion
 ```
 
-Exit code 100 indicates a Python parse failure. The parser also compiles the
+Exit code 100 indicates a Python parse failure, and exit code 101 a program
+nested more deeply than CPython's compiler or the conversion takes: the
+conversion takes a sum of about 4,980 terms, or about 2,490 `elif` arms, where
+CPython runs a sum of 6,000 terms and 5,000 `elif` arms. Every int is written exactly: `pythonast.program_bytes` writes
+each int of `2**63` or more alone with the `amazon.ion` C extension's writer and
+with the pure-Python writer, and a tree with an int on which the two differ, or
+deeper than the C writer's container limit, is written with the pure-Python
+writer. The parser also compiles the
 AST, without running it, and refuses with exit code 100 a module that CPython's
 compiler refuses although it parses, e.g. `x = *a` or `def f(__debug__): ...`.
 
@@ -129,8 +136,16 @@ validating the parser against a corpus.  It parses without the compile check of
 - `-q` / `--quiet` — suppress the warning about the `amazon.ion` C extension
   not being available.
 - `--recursion-limit <n>` — set the Python interpreter's maximum recursion
-  depth (default: 5000).  Increase this when parsing deeply nested Python
-  files that trigger a `RecursionError`.
+  depth (default: 1,000,000).  The command first runs in the main thread, under
+  a recursion limit of at most 5,000, which the main thread's stack holds.
+  `py_to_strata` converts a program nested too deeply for that limit again in a
+  thread with a 512 MiB stack, under this limit, which is high enough that
+  CPython's own C recursion limit, not this one, bounds how deeply nested a
+  program the conversion takes.  When that thread can't start, e.g. under a low
+  limit on the address space, `py_to_strata` refuses the program with exit
+  code 101.  Under CPython 3.11, only the recursion limit bounds the
+  compiler's recursion, so there is no such thread: `py_to_strata` refuses the
+  program with exit code 101 at once.
 
 ## Python API
 
@@ -179,14 +194,19 @@ annotations back to line/column positions.
 Converts a single Python AST node to a Strata `Operation`.  Called internally
 by `parse_module`, but available for working with individual AST nodes.
 
+#### program_bytes(program)
+
+Returns a `Program` as binary Ion, with every int exact.  Use it in place of
+`amazon.ion`'s `dump` of `program.to_ion()`, whose C writer garbles some ints of
+more than 240 bits.
+
 ### Full example
 
 Requires Python 3.13+ and the `strata` package installed (`pip install .`).
 
 ```python
 from pathlib import Path
-from strata.pythonast import gen_dialect, Parser
-import amazon.ion.simpleion as ion
+from strata.pythonast import gen_dialect, Parser, program_bytes
 
 # Generate dialect (Python 3.13+)
 dialect = gen_dialect()
@@ -196,9 +216,9 @@ source = Path("example.py").read_bytes()
 parser = Parser(dialect)
 mapping, program = parser.parse_module(source, "example.py")
 
-# Serialize to Ion
+# Serialize to Ion, with every int exact
 with open("example.py.st.ion", "wb") as f:
-    ion.dump(program.to_ion(), f, binary=True)
+    f.write(program_bytes(program))
 ```
 
 ## Python Version Compatibility

@@ -1,0 +1,8 @@
+module top
+  a: local (assigned, referenced)
+  b: local (assigned, referenced)
+  c: local (assigned, referenced)
+  d: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+qualnames: 

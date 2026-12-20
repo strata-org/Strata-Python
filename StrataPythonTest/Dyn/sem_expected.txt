@@ -123,6 +123,7 @@ li_e_false_entries | agree
 li_e_head_shapes | agree
 li_e_isinstance | agree
 li_e_old_state | agree
+li_e_old_whole | agree
 li_e_raising_bool | agree
 li_except_in_body | agree
 li_finally_continue | agree
@@ -1285,6 +1286,7 @@ s81_plain_property | agree
 s82_classmethod_static | agree
 s83_descr_check | gap | a slot wrapper bound to an object of another type is not modelled yet
 s84_member_other_class | agree
+s850_big_int_literals | agree
 s85_getattribute_side_isinstance | gap | CPython's output is compared only up to its first 8 characters
 s86_get_callable_instance | agree
 s87_list_eq_shrink_both | agree

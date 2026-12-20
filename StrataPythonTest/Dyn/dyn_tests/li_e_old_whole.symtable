@@ -1,0 +1,21 @@
+module top
+  OLD: local (imported)
+  f: local (assigned, referenced)
+  loop_invariant: local (imported)
+  print: global implicit (referenced)
+  function f
+    i: local (assigned, referenced)
+    loop_invariant: global implicit (referenced)
+    n: cell (parameter)
+    xs: cell (parameter)
+    function lambda
+      OLD: global implicit (referenced)
+      n: free (referenced)
+    function lambda
+      OLD: global implicit (referenced)
+      n: free (referenced)
+    function lambda
+      OLD: global implicit (referenced)
+      len: global implicit (referenced)
+      xs: free (referenced)
+qualnames: f, f.<locals>.<lambda>, f.<locals>.<lambda>, f.<locals>.<lambda>

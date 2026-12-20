@@ -12,9 +12,25 @@ from pathlib import Path
 from strata.base import Dialect, Program
 import strata_python.pythonast as pythonast
 import sys
+import threading
+import traceback
 
-# Default recursion limit used when none is provided on the command line.
-default_recursion_limit = 5000
+# Default recursion limit used when none is provided on the command line. It is high enough that
+# CPython's own C recursion limit, not this one, bounds how deeply nested a program the conversion
+# takes; `main` converts a program too deep for the main thread in a thread whose stack, of
+# `thread_stack_size` bytes, makes that depth safe.
+default_recursion_limit = 1_000_000
+thread_stack_size = 1 << 29
+# The recursion limit in the main thread, whose stack holds this depth.
+main_thread_recursion_limit = 5000
+# CPython 3.12 and later bound the C recursion of their compiler, of the `ast` module and of calls
+# from C into Python by a limit of their own, whatever the recursion limit is. CPython 3.11 bounds
+# it only by the recursion limit, so there the parse step converts a program only under the main
+# thread's limit.
+deep_thread_supported = sys.version_info >= (3, 12)
+
+class NeedsDeepStack(Exception):
+    """The program is nested too deeply to convert under the main thread's recursion limit."""
 
 def write_dialect(dialect : Dialect, dir : Path):
     if dir.exists():
@@ -42,6 +58,13 @@ def python_dialect(path : str|None) -> Dialect:
 # Error code for py_to_strata on parse failure.
 exit_parse_failure = 100
 
+# Error code for py_to_strata on a program nested too deeply to compile or convert.
+exit_too_deep = 101
+
+def too_deep():
+    print("the program is nested too deeply to parse", file=sys.stderr)
+    sys.exit(exit_too_deep)
+
 def py_to_strata_imp(args):
     PythonAST = python_dialect(args.dialect)
     parser = pythonast.Parser(PythonAST)
@@ -50,11 +73,23 @@ def py_to_strata_imp(args):
     try:
         (_, p) = parser.parse_module(path.read_bytes(), path,
                                      compile_check=not args.no_compile_check)
+        data = pythonast.program_bytes(p)
     except SyntaxError as e:
         print(f"Parse failure:\n  {e}", file=sys.stderr)
         sys.exit(exit_parse_failure)
+    except RecursionError:
+        if not getattr(args, 'deep', True):
+            raise NeedsDeepStack()
+        too_deep()
+    except MemoryError as e:
+        # CPython's parser raises a `MemoryError` with this message when a program is nested more
+        # deeply than its fixed-size stack allows; any other `MemoryError` means that the process
+        # ran out of memory.
+        if str(e) == "Parser stack overflowed - Python source too complex to parse":
+            too_deep()
+        raise
     with open(args.output, 'wb') as w:
-        ion.dump(p.to_ion(), w, binary=True)
+        w.write(data)
 
 def check_ast_imp(args):
     PythonAST = python_dialect(args.dialect)
@@ -125,14 +160,47 @@ def main():
     checkast_command.set_defaults(func=check_ast_imp)
 
     args = parser.parse_args()
-    sys.setrecursionlimit(args.recursion_limit)
     if not args.quiet and not ion.__IS_C_EXTENSION_SUPPORTED:
         print("warning: amazon.ion C extension is not available. "
               "Ion serialization will be significantly slower. "
               "Use -q to suppress this warning.",
               file=sys.stderr)
     if hasattr(args, 'func'):
-        args.func(args)
+        # The command runs in the main thread, under a recursion limit that the main thread's
+        # stack holds, as `python FILE` runs a program. A program too deeply nested to convert
+        # there runs again in a thread whose stack holds the recursion limit given on the command
+        # line. The process exits with the command's exit code, which is 1 unless the command
+        # finished.
+        code = [1]
+        def run():
+            try:
+                args.func(args)
+                code[0] = 0
+            except SystemExit as e:
+                code[0] = e.code
+            except NeedsDeepStack:
+                raise
+            except BaseException:
+                code[0] = 1
+                traceback.print_exc()
+        args.deep = False
+        sys.setrecursionlimit(min(args.recursion_limit, main_thread_recursion_limit))
+        try:
+            run()
+        except NeedsDeepStack:
+            if args.recursion_limit <= main_thread_recursion_limit or not deep_thread_supported:
+                too_deep()
+            args.deep = True
+            sys.setrecursionlimit(args.recursion_limit)
+            try:
+                threading.stack_size(thread_stack_size)
+                t = threading.Thread(target=run)
+                t.start()
+            except (RuntimeError, ValueError):
+                # The thread can't start, e.g. under a low limit on the address space.
+                too_deep()
+            t.join()
+        sys.exit(code[0])
     else:
         parser.print_help()
 

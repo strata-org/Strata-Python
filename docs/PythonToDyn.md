@@ -1705,6 +1705,17 @@ every other place that states one of them repeats its wording here, or links her
     CPython compiles a program module, including the compile whose `.pyc` a later run reuses.
     Under `-W error` or `PYTHONWARNINGS=error`, CPython doesn't fold `~True` (§6.3), whose `~`
     then raises `DeprecationWarning` at run time, and `x = "\d"` is a `SyntaxError`.
+12. *No standard module on `PYTHONPATH`.* No entry of `PYTHONPATH` holds a module named like a
+    standard module that the parse step imports, as for CPython itself under the same
+    `PYTHONPATH`. Apart from the entries of `PYTHONPATH`, the parse step imports nothing from the
+    current directory: it runs Python with `-P` and drops the empty entries of `PYTHONPATH`.
+13. *The Ion C writer writes an int alone and in a tree with the same bytes.* The parse step writes
+    each int of `2**63` or more alone with the `amazon.ion` C extension's writer and with the
+    pure-Python writer, and writes the whole tree with the C writer only when the bytes agree for
+    every such int (`pythonast.program_bytes`). The C writer's bytes for an int depend only on the
+    int's decimal string and its byte length. `ParseStepTest` pins this for the C extension that
+    the build uses: on a program with ints of 64 to 488 bits that the C writer writes right alone,
+    the parse step uses the C writer, and its bytes are the pure-Python writer's.
 
 *The trees that the pass checks.* The rules compare the positions of the AST's nodes, and the pass
 trusts nothing about those positions: it rejects source texts whose positions the exporter gets
@@ -4737,6 +4748,12 @@ These give a wrong result. Each is pinned by a program of the differential test 
 - `b"a" + r` and `r + b"a"`, where `r` is an instance of a subclass of `bytes` with `__buffer__`,
   read `r` through its `__buffer__` in CPython, but the model reads `r`'s bytes directly
   (`s661_bytes_buffer_known`).
+- The parse step accepts a program that `python FILE` refuses. CPython 3.12's file reader raises
+  `SystemError` on an f-string whose replacement field with `=` spans lines, such as
+  `x = 1; print(f"""{x=!r` followed by a newline and `}""")`, but compiling the file's bytes
+  works, and the parse step compiles the bytes. So `pydyn run` prints `x=1`. The differential test
+  can't pin it, since `trace.py` compiles the bytes too, so
+  `StrataPythonTestExtra/ParseStepTest.lean` pins it.
 
 (A lone surrogate in a `str` literal, such as `"\udc80"`, used to reach the
 translator as its escape text, the six characters `\udc80`, so that `"\udc80" == "\\udc80"` was

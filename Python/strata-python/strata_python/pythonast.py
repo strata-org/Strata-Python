@@ -6,12 +6,15 @@
 Strata Python dialect and `parse_ast` function for creating Strata programs.
 """
 import ast
+import io
 import warnings
 from dataclasses import dataclass
 from os import PathLike
 import typing
 from typing import Any
 import types
+import amazon.ion.simpleion as ion
+from amazon.ion.exceptions import IonException
 import strata.base as strata
 from strata.base import ArgDecl, FileMapping, Init, SourceRange, SyntaxCat, reserved
 
@@ -281,6 +284,63 @@ def check_ast(d : strata.Dialect):
         else:
             check_op(d, f"mk_{cat.__name__}", cat)
 
+
+# 2**63: from it on, the amazon.ion C extension's binary writer converts an int through its decimal
+# string. It writes some ints of more than 240 bits as other numbers, and it crashes the process on
+# an int with more digits than `str` allows. Its bytes for an int don't depend on where the int is
+# in the tree: item 13 of the trusted assumptions in docs/PythonToDyn.md §6.10.
+big_int = 2 ** 63
+
+def big_ints(tree) -> set[int] | None:
+    """The ints of magnitude `big_int` or more in the Ion value `tree`, or `None` if one of them is
+    of a subclass of `int`, whose `__str__` the C writer would call. It walks the tree with a stack
+    of its own, so a deep tree needs no deep recursion."""
+    found = set()
+    stack = [tree]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, (list, tuple)):
+            stack.extend(v)
+        elif isinstance(v, dict):
+            stack.extend(v.values())
+        elif isinstance(v, int) and abs(v) >= big_int:
+            if type(v) is not int:
+                return None
+            found.add(v)
+    return found
+
+def python_writer_bytes(v) -> bytes:
+    """The Ion value `v` as binary Ion, written by the pure-Python writer."""
+    out = io.BytesIO()
+    ion.dump_python(v, out, binary=True)
+    return out.getvalue()
+
+def c_writes_exactly(v : int) -> bool:
+    """Whether the C writer writes the int `v` with the same bytes as the pure-Python writer, which
+    writes every int exactly."""
+    # The C writer crashes the process on an int that `str` refuses.
+    try:
+        str(v)
+    except ValueError:
+        return False
+    try:
+        return ion.dumps(v, binary=True) == python_writer_bytes(v)
+    except IonException:
+        return False
+
+def program_bytes(p : strata.Program) -> bytes:
+    """The program `p` as binary Ion, with every int exact: written by the C extension's writer if
+    that writer writes each int of magnitude `big_int` or more in the tree exactly when it writes it
+    alone, and the tree is no deeper than that writer's container limit of a few hundred levels;
+    otherwise by the pure-Python writer, about 35 times slower."""
+    tree = p.to_ion()
+    ints = big_ints(tree)
+    if ints is not None and all(c_writes_exactly(v) for v in ints):
+        try:
+            return ion.dumps(tree, binary=True)
+        except IonException:
+            pass
+    return python_writer_bytes(tree)
 
 class Parser:
     PythonAST : Any

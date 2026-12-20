@@ -63,20 +63,39 @@ private def runWithOptions {α} (options : PythonToStrataOptions) (label : Strin
   let _ ← IO.eprintln s!"[perf] {label}: {elapsedMs}ms" |>.toBaseIO
   pure result
 
-/-- Runs `python -m strata_python.gen py_to_strata` to convert a Python file into a Strata file. -/
+/-- The environment entries of the parse step's Python process. `env` is the whole environment,
+or none for the caller's, whose `PYTHONPATH` is `inherited`. The entries are those of `env` other
+than `PYTHONPATH`, then `PYTHONPATH` without its empty entries, which Python reads as the current
+directory; its value is that of `env`'s last entry for it, or `inherited`. -/
+def parseStepEnv (env : Option (Array (String × Option String))) (inherited : Option String) :
+    Array (String × Option String) :=
+  let pythonPath? := match env with
+    | some e => (e.findRev? fun (kv : String × Option String) => kv.1 == "PYTHONPATH").bind (·.2)
+    | none => inherited
+  (env.getD #[]).filter (·.1 != "PYTHONPATH") ++
+    match pythonPath? with
+    | some p => #[("PYTHONPATH", some (":".intercalate ((p.splitOn ":").filter (!·.isEmpty))))]
+    | none => #[]
+
+/-- Runs `python -P -m strata_python.gen py_to_strata` to convert a Python file into a Strata file,
+in the environment `parseStepEnv` gives: apart from the entries of `PYTHONPATH`, the parse step
+imports no module from the current directory, so a module there named like a standard one
+(`warnings.py`) doesn't replace it. `-P` keeps the current directory off `sys.path`, but Python
+still reads an empty entry of `PYTHONPATH` as the current directory. -/
 private def runPyToStrata (pythonCmd : String) (extraPythonArgs : Array String)
     (env : Option (Array (String × Option String)))
     (dialectFile pythonFile strataFile : System.FilePath)
     : EIO String Unit := do
+  let env' := parseStepEnv env (← (IO.getEnv "PYTHONPATH" : BaseIO _))
   let spawnArgs : IO.Process.SpawnArgs := {
       cmd := pythonCmd
-      args := extraPythonArgs ++ #["-m", "strata_python.gen", "py_to_strata",
+      args := #["-P"] ++ extraPythonArgs ++ #["-m", "strata_python.gen", "py_to_strata",
           "--dialect", dialectFile.toString,
           pythonFile.toString,
           strataFile.toString
         ]
       cwd := none
-      env := env.getD #[]
+      env := env'
       inheritEnv := env.isNone
       stdin := .null
       stdout := .piped
@@ -102,6 +121,9 @@ private def runPyToStrata (pythonCmd : String) (extraPythonArgs : Array String)
   if exitCode = 100 then
     if let some msg := formatParseFailureStderr stderr then
       throw <| s!"{pythonFile} parse error:\n  {msg}"
+  -- A syntax tree too deep for the parse step to write: its message is the whole standard error.
+  if exitCode = 101 then
+    throw s!"{pythonFile}: {stderr.trimAscii}"
   if exitCode ≠ 0 then
     let msg := s!"Internal: Python strata_python.gen failed (exitCode = {exitCode})\n"
     let msg := s!"{msg}Standard output:\n"

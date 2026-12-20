@@ -68,6 +68,9 @@ li_e_old_state 0 compared, 4 evaluations, 4 True
 li_e_old_state 1 compared, 4 evaluations, 4 True
 li_e_old_state 2 compared, 4 evaluations, 4 True
 li_e_old_state 3 compared, 4 evaluations, 2 True
+li_e_old_whole 0 compared, 3 evaluations, 3 True
+li_e_old_whole 1 compared, 3 evaluations, 3 True
+li_e_old_whole 2 compared, 3 evaluations, 3 True
 li_p_names 0 compared, 4 evaluations, 4 True
 li_p_unbound 0 compared, 3 evaluations, 2 True
 li_p_operators 0 compared, 3 evaluations, 3 True
