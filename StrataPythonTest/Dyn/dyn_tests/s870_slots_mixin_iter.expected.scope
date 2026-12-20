@@ -1,0 +1,18 @@
+module
+  Mix: local (assigned, referenced)
+  L: local (assigned)
+  list: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  class Mix
+    __iter__: local (assigned)
+    function Mix.__iter__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+      iter: global implicit (referenced)
+  class L
+  class C
+    __slots__: local (assigned)
+    L: global implicit (referenced)

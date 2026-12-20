@@ -1,0 +1,13 @@
+--- stdout 38
+M.__new__ C
+T (<class '__main__.B'>,)
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+M = <class 'M'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'

@@ -641,6 +641,15 @@ s862_bytes_add_buffer | yes |
 s863_rebound_descriptor_get | yes |
 s864_rebound_base_entry | yes |
 s865_operator_late_reads | yes |
+s866_type_bases_tuple_subclass | yes |
+s867_mro_entries_tuple_subclass | yes |
+s868_slots_list_subclass | yes |
+s869_slots_tuple_subclass_len | yes |
+s870_slots_mixin_iter | yes |
+s871_init_subclass_qualname | yes |
+s872_init_subclass_qualname_str_raises | yes |
+s873_exception_group_list_subclass | yes |
+s874_metaclass_new_tuple_subclass_bases | yes |
 s334_comp_clauses_calls | yes |
 s335_comp_functions_calls | yes |
 s129_iter_builtins | yes |

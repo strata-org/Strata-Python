@@ -1,0 +1,53 @@
+module top
+  AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText: local (assigned, referenced)
+  C: local (assigned, referenced)
+  D: local (assigned)
+  Exception: global implicit (referenced)
+  M: local (assigned, referenced)
+  Outer: local (assigned)
+  S: local (assigned)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  mode: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  super: global implicit (referenced)
+  t: local (assigned, referenced)
+  type: global implicit (referenced)
+  class AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText
+  class Outer
+    Inner: local (assigned)
+    class Inner
+  function t
+    TypeError: global implicit (referenced)
+    e: local (assigned, referenced)
+    f: local (parameter, referenced)
+    print: global implicit (referenced)
+  function lambda
+    AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText: global implicit (referenced)
+  function lambda
+    Outer: global implicit (referenced)
+  function lambda
+    object: global implicit (referenced)
+  function lambda
+    Outer: global implicit (referenced)
+  class D
+  class S
+    __str__: local (assigned)
+    function __str__
+      print: global implicit (referenced)
+      self: local (parameter)
+  class M
+    __getattribute__: local (assigned)
+    mode: local (assigned)
+    function __getattribute__
+      AttributeError: global implicit (referenced)
+      M: global implicit (referenced)
+      S: global implicit (referenced)
+      ValueError: global implicit (referenced)
+      cls: local (parameter)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+  class C
+  class D
+qualnames: <lambda>, <lambda>, <lambda>, <lambda>, AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText, C, D, D, M, M.__getattribute__, Outer, Outer.Inner, S, S.__str__, t

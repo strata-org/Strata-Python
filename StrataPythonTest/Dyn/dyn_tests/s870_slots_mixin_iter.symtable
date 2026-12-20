@@ -1,0 +1,18 @@
+module top
+  C: local (assigned, referenced)
+  L: local (assigned)
+  Mix: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  class Mix
+    __iter__: local (assigned)
+    function __iter__
+      iter: global implicit (referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+  class L
+  class C
+    L: global implicit (referenced)
+    __slots__: local (assigned)
+qualnames: C, L, Mix, Mix.__iter__

@@ -144,14 +144,19 @@ def calculateMeta [PyReads m V] (mcls : V) (bases : Array V) : m V := do
   pure winner
 
 /-- The items of a class body's `__slots__`: a `str` as one item, or a tuple's or a list's items,
-as `type_new_get_slots` takes them. -/
+as `type_new_get_slots` takes them. `PySequence_Tuple` calls the `__iter__` of an instance of a
+subclass of `tuple` or `list`, then its `__len__` for a length hint, so the value stops with a gap
+unless both are its built-in base's own. -/
 def slotItems [PyReads m V] (v : V) : m (Array V) := do
   if (← str? v).isSome then return #[v]
-  match ← PyPure.immView v with
-  | some (.tuple xs) => pure xs
-  | _ => match ← listOf? v with
-    | some xs => pure xs
-    | none => PyPure.gap "__slots__ that is not a str, a tuple or a list"
+  let items? ← match ← seqImm? v with
+    | some (.tuple xs) => pure (some xs)
+    | some _ => pure none
+    | none => listOf? v
+  let some xs := items? | PyPure.gap "__slots__ that is not a str, a tuple or a list"
+  if (← isUserObject v) && !(← keepsOwn v ["__iter__", "__len__"]) then
+    PyPure.gap "__slots__ that is an instance of a subclass of list or tuple whose __iter__ or __len__ isn't its built-in base's own is not modelled yet"
+  pure xs
 
 /-- A slot name as CPython stores it: mangled with the class name for a private name. -/
 def mangle (cls name : String) : String :=
@@ -240,7 +245,10 @@ def typeNew [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     else raiseBuiltin "TypeError" s!"type.__new__() takes exactly 3 arguments ({xs.size - 1} given)"
   let some name ← strArg? "a class name" nameV |
     raiseBuiltin "TypeError" s!"type.__new__() argument 1 must be str, not {← argTypeName nameV}"
-  let some (.tuple bases0) ← PyPure.immView basesV |
+  let some (.tuple bases0) ← PyPure.immView basesV | do
+    -- CPython keeps an instance of a subclass of `tuple` as the class's `__bases__`.
+    if (← seqImm? basesV) matches some (.tuple _) then
+      PyPure.gap "type() with bases that are an instance of a subclass of tuple is not modelled yet"
     raiseBuiltin "TypeError" s!"type.__new__() argument 2 must be tuple, not {← argTypeName basesV}"
   if !(← isDictLike ns0) then
     raiseBuiltin "TypeError" s!"type.__new__() argument 3 must be dict, not {← argTypeName ns0}"
@@ -537,8 +545,12 @@ def buildClass [PyWrites m V] [PyNew m V] (_self args kwargs : V) : m V := do
     | some me =>
       let r ← callN dispatchDepth me (PyPure.imm (m := m) (.tuple #[PyPure.imm (m := m) (.tuple origBases)]))
         (← PyPure.allocDict)
-      let some (.tuple rs) ← PyPure.immView r |
+      let some (.tuple rs) ← seqImm? r |
         raiseBuiltin "TypeError" "__mro_entries__ must return a tuple"
+      -- `PyList_SetSlice` takes the items with `PySequence_Fast`, which iterates an instance of a
+      -- subclass of `tuple` with its `__iter__`.
+      if (← isUserObject r) && !(← keepsOwn r ["__iter__"]) then
+        PyPure.gap "an instance of a subclass of tuple from __mro_entries__ whose __iter__ isn't tuple's own is not modelled yet"
       bases := bases ++ rs
       changed := true
   -- The metaclass and the other keywords.
@@ -643,13 +655,31 @@ def objectInit [PyWrites m V] (self args kwargs : V) : m V := do
         s!"{← classTpName t}.__init__() takes exactly one argument (the instance to initialize)"
   pure (PyPure.imm (m := m) .none)
 
+/-- The name of the method `__init_subclass__` bound to `self`, for its errors, as CPython's
+`_PyObject_FunctionStr` gives it: the `__qualname__` of `self` (of its class when it isn't one),
+read with the attribute protocol (`meth_get__qualname__`) and formatted with `str()`, then
+`.__init_subclass__`. A `__qualname__` that isn't a `str` raises `TypeError`, and an
+`AttributeError` from the read or from that `str()` stops with a gap, since CPython then names the
+method by its `repr`, which shows an address. -/
+def initSubclassName [PyCalls m V] (self : V) : m String := do
+  let t ← if ← isType self then pure self else PyReads.classOf self
+  let q ← tryCatch (do
+      let q ← getAttrRaw t "__qualname__"
+      if (← str? q).isNone && !((← seqImm? q) matches some (.str _)) then
+        raiseBuiltin "TypeError" "<method>.__class__.__qualname__ is not a unicode object"
+      strTextOf q) fun x => do
+    if ← isAttributeError x then
+      PyPure.gap "the name of a method whose class's __qualname__, or its str(), raises AttributeError is not modelled yet"
+    throw x
+  return s!"{q}.__init_subclass__"
+
 /-- `object.__init_subclass__()`: no keywords. -/
 def objectInitSubclass [PyWrites m V] (self args kwargs : V) : m V := do
   if (← PyReads.dictLen kwargs) > 0 then
-    raiseBuiltin "TypeError" s!"{← classQualnameOf self}.__init_subclass__() takes no keyword arguments"
+    raiseBuiltin "TypeError" s!"{← initSubclassName self}() takes no keyword arguments"
   let xs ← tupleItems args
   if xs.size > 0 then
-    raiseBuiltin "TypeError" s!"{← classQualnameOf self}.__init_subclass__() takes no arguments ({xs.size} given)"
+    raiseBuiltin "TypeError" s!"{← initSubclassName self}() takes no arguments ({xs.size} given)"
   pure (PyPure.imm (m := m) .none)
 
 /-- `object.__setattr__(self, name, value)`, without a user `__setattr__`. -/

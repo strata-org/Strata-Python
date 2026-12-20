@@ -1,0 +1,19 @@
+--- stdout 82
+(<class '__main__.B'>,) tuple
+(<class '__main__.B'>,)
+V.__iter__
+(<class 'int'>,)
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+F = <class 'F'>
+T = <class 'T'>
+U = <class 'U'>
+V = <class 'V'>
+__doc__ = None
+__name__ = '__main__'

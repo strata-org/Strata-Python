@@ -1,0 +1,30 @@
+module
+  L: local (assigned)
+  list: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  L2: local (assigned)
+  D: local (assigned, referenced)
+  L3: local (assigned)
+  E: local (assigned, referenced)
+  class L
+  class C
+    __slots__: local (assigned)
+    L: global implicit (referenced)
+  class L2
+    __iter__: local (assigned)
+    list: global implicit (referenced)
+  class D
+    __slots__: local (assigned)
+    L2: global implicit (referenced)
+  class L3
+    __iter__: local (assigned)
+    function L3.__iter__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+      iter: global implicit (referenced)
+  class E
+    __slots__: local (assigned)
+    L3: global implicit (referenced)

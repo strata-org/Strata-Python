@@ -1,0 +1,22 @@
+module
+  L: local (assigned, referenced)
+  list: global implicit (referenced)
+  L2: local (assigned, referenced)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  ExceptionGroup: global implicit (referenced)
+  ValueError: global implicit (referenced)
+  L3: local (assigned, referenced)
+  class L
+  class L2
+    __iter__: local (assigned)
+    list: global implicit (referenced)
+    __len__: local (assigned)
+  class L3
+    __iter__: local (assigned)
+    function L3.__iter__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+      iter: global implicit (referenced)
+      KeyError: global implicit (referenced)

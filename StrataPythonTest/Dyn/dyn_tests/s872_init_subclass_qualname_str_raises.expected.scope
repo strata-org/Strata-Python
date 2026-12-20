@@ -1,0 +1,27 @@
+module
+  S: local (assigned)
+  str: global implicit (referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  D: local (assigned)
+  Exception: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  class S
+    __str__: local (assigned)
+    function S.__str__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+      AttributeError: global implicit (referenced)
+  class M
+    __getattribute__: local (assigned)
+    function M.__getattribute__
+      params: cls, name
+      cls: local (parameter)
+      name: local (parameter, referenced)
+      print: global implicit (referenced)
+      S: global implicit (referenced)
+  class C
+  class D

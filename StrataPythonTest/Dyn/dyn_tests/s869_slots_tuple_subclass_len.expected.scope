@@ -1,0 +1,22 @@
+module
+  P: local (assigned)
+  tuple: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  hasattr: global implicit (referenced)
+  c: local (assigned, referenced)
+  T: local (assigned)
+  D: local (assigned, referenced)
+  class P
+  class C
+    __slots__: local (assigned)
+    P: global implicit (referenced)
+  class T
+    __len__: local (assigned)
+    function T.__len__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+  class D
+    __slots__: local (assigned)
+    T: global implicit (referenced)

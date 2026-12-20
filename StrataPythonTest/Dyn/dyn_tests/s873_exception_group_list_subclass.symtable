@@ -1,0 +1,22 @@
+module top
+  ExceptionGroup: global implicit (referenced)
+  L: local (assigned, referenced)
+  L2: local (assigned, referenced)
+  L3: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  list: global implicit (referenced)
+  print: global implicit (referenced)
+  repr: global implicit (referenced)
+  class L
+  class L2
+    __iter__: local (assigned)
+    __len__: local (assigned)
+    list: global implicit (referenced)
+  class L3
+    __iter__: local (assigned)
+    function __iter__
+      KeyError: global implicit (referenced)
+      iter: global implicit (referenced)
+      print: global implicit (referenced)
+      self: local (parameter)
+qualnames: L, L2, L3, L3.__iter__

@@ -1303,7 +1303,16 @@ s862_bytes_add_buffer | reject | mro-bypass, raw-memory, unmodelled-builtin, unm
 s863_rebound_descriptor_get | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s864_rebound_base_entry | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
 s865_operator_late_reads | reject | class-body, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+s866_type_bases_tuple_subclass | reject | dynamic-code, unmodelled-dunder
+s867_mro_entries_tuple_subclass | reject | class-body, computed-base, dynamic-code, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s868_slots_list_subclass | reject | class-body, class-namespace, mro-bypass, unmodelled-dunder
+s869_slots_tuple_subclass_len | reject | class-body, class-namespace, mro-bypass
 s86_get_callable_instance | reject | class-body, unmodelled-dunder
+s870_slots_mixin_iter | reject | class-body, class-namespace, mro-bypass
+s871_init_subclass_qualname | reject | class-body, computed-base, dynamic-code, metaclass, mro-bypass, nested-class, rebinding, rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s872_init_subclass_qualname_str_raises | reject | computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
+s873_exception_group_list_subclass | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
+s874_metaclass_new_tuple_subclass_bases | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-dunder
 s87_list_eq_shrink_both | reject | slice, user-equality
 s88_init_subclass_assigned | reject | rigid-shapes, unmodelled-dunder
 s89_type_readonly_member | reject | rigid-shapes, unmodelled-dunder

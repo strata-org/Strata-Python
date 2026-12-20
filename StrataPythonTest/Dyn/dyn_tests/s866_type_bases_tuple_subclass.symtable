@@ -1,0 +1,12 @@
+module top
+  B: local (assigned, referenced)
+  T: local (assigned, referenced)
+  TypeError: global implicit (referenced)
+  X: local (assigned, referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  tuple: global implicit (referenced)
+  type: global implicit (referenced)
+  class T
+  class B
+qualnames: B, T

@@ -1,0 +1,14 @@
+--- stdout 61
+(ValueError(1),)
+(ValueError(2),)
+L3.__iter__
+(KeyError(3),)
+
+--- outcome
+ok
+--- globals
+L = <class 'L'>
+L2 = <class 'L2'>
+L3 = <class 'L3'>
+__doc__ = None
+__name__ = '__main__'

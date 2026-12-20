@@ -1,0 +1,12 @@
+--- stdout 49
+type.__new__() argument 1 must be str, not int
+T
+
+--- outcome
+ok
+--- globals
+B = <class 'B'>
+T = <class 'T'>
+X = <class 'X'>
+__doc__ = None
+__name__ = '__main__'

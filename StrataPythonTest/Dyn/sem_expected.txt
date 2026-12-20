@@ -1303,7 +1303,16 @@ s862_bytes_add_buffer | gap | a bytes concatenation with an instance of a subcla
 s863_rebound_descriptor_get | gap | an operator whose operand's class or method changed during the operator is not modelled yet
 s864_rebound_base_entry | gap | an operator whose operand's class or method changed during the operator is not modelled yet
 s865_operator_late_reads | agree
+s866_type_bases_tuple_subclass | gap | type() with bases that are an instance of a subclass of tuple is not modelled yet
+s867_mro_entries_tuple_subclass | gap | an instance of a subclass of tuple from __mro_entries__ whose __iter__ isn't tuple's own is not modelled yet
+s868_slots_list_subclass | gap | __slots__ that is an instance of a subclass of list or tuple whose __iter__ or __len__ isn't its built-in base's own is not modelled yet
+s869_slots_tuple_subclass_len | gap | __slots__ that is an instance of a subclass of list or tuple whose __iter__ or __len__ isn't its built-in base's own is not modelled yet
 s86_get_callable_instance | agree
+s870_slots_mixin_iter | gap | __slots__ that is an instance of a subclass of list or tuple whose __iter__ or __len__ isn't its built-in base's own is not modelled yet
+s871_init_subclass_qualname | gap | the name of a method whose class's __qualname__, or its str(), raises AttributeError is not modelled yet
+s872_init_subclass_qualname_str_raises | gap | the name of a method whose class's __qualname__, or its str(), raises AttributeError is not modelled yet
+s873_exception_group_list_subclass | gap | a looping built-in was reached inside BaseExceptionGroup.__new__
+s874_metaclass_new_tuple_subclass_bases | gap | type() with bases that are an instance of a subclass of tuple is not modelled yet
 s87_list_eq_shrink_both | agree
 s88_init_subclass_assigned | agree
 s89_type_readonly_member | gap | a class attribute write through the metaclass's data descriptor is not modelled yet

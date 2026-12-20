@@ -1,0 +1,84 @@
+--- PYTHONHASHSEED=0
+--- stdout 1309
+AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText.__init_subclass__() takes no arguments (1 given)
+Outer.Inner.__init_subclass__() takes no keyword arguments
+object.__init_subclass__() takes no arguments (1 given)
+Outer.__init_subclass__() takes no arguments (1 given)
+D.__init_subclass__() takes no keyword arguments
+M.__getattribute__ __qualname__ str
+TypeError Q.__init_subclass__() takes no keyword arguments
+M.__getattribute__ __qualname__ str
+TypeError Q.__init_subclass__() takes no arguments (1 given)
+M.__getattribute__ __qualname__ sub
+S.__str__
+TypeError FROMSTR.__init_subclass__() takes no keyword arguments
+M.__getattribute__ __qualname__ sub
+S.__str__
+TypeError FROMSTR.__init_subclass__() takes no arguments (1 given)
+M.__getattribute__ __qualname__ int
+TypeError <method>.__class__.__qualname__ is not a unicode object
+M.__getattribute__ __qualname__ int
+TypeError <method>.__class__.__qualname__ is not a unicode object
+M.__getattribute__ __qualname__ val
+ValueError val
+M.__getattribute__ __qualname__ val
+ValueError val
+M.__getattribute__ __qualname__ attr
+TypeError <built-in method __init_subclass__ of M object at 0x?> takes no keyword arguments
+M.__getattribute__ __qualname__ attr
+TypeError <built-in method __init_subclass__ of M object at 0x?> takes no arguments (1 given)
+
+--- outcome
+ok
+--- globals
+AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText = <class 'AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText'>
+C = <class 'C'>
+M = <class 'M'>
+Outer = <class 'Outer'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+mode = 'attr'
+t = <function object>
+--- PYTHONHASHSEED=1
+--- stdout 1309
+AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText.__init_subclass__() takes no arguments (1 given)
+Outer.Inner.__init_subclass__() takes no keyword arguments
+object.__init_subclass__() takes no arguments (1 given)
+Outer.__init_subclass__() takes no arguments (1 given)
+D.__init_subclass__() takes no keyword arguments
+M.__getattribute__ __qualname__ str
+TypeError Q.__init_subclass__() takes no keyword arguments
+M.__getattribute__ __qualname__ str
+TypeError Q.__init_subclass__() takes no arguments (1 given)
+M.__getattribute__ __qualname__ sub
+S.__str__
+TypeError FROMSTR.__init_subclass__() takes no keyword arguments
+M.__getattribute__ __qualname__ sub
+S.__str__
+TypeError FROMSTR.__init_subclass__() takes no arguments (1 given)
+M.__getattribute__ __qualname__ int
+TypeError <method>.__class__.__qualname__ is not a unicode object
+M.__getattribute__ __qualname__ int
+TypeError <method>.__class__.__qualname__ is not a unicode object
+M.__getattribute__ __qualname__ val
+ValueError val
+M.__getattribute__ __qualname__ val
+ValueError val
+M.__getattribute__ __qualname__ attr
+TypeError <built-in method __init_subclass__ of M object at 0x?> takes no keyword arguments
+M.__getattribute__ __qualname__ attr
+TypeError <built-in method __init_subclass__ of M object at 0x?> takes no arguments (1 given)
+
+--- outcome
+ok
+--- globals
+AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText = <class 'AVeryLongClassNameThatGoesOnAndOnAndOnPastFiftyBytesOfText'>
+C = <class 'C'>
+M = <class 'M'>
+Outer = <class 'Outer'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+mode = 'attr'
+t = <function object>

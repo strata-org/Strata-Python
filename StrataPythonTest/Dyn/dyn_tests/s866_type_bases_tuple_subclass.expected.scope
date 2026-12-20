@@ -1,0 +1,11 @@
+module
+  T: local (assigned, referenced)
+  tuple: global implicit (referenced)
+  B: local (assigned, referenced)
+  type: global implicit (referenced)
+  TypeError: global implicit (referenced)
+  e: local (assigned, referenced)
+  print: global implicit (referenced)
+  X: local (assigned, referenced)
+  class T
+  class B

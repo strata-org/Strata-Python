@@ -1,0 +1,17 @@
+--- stdout 33
+True
+True
+L3.__iter__
+True False
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+D = <class 'D'>
+E = <class 'E'>
+L = <class 'L'>
+L2 = <class 'L2'>
+L3 = <class 'L3'>
+__doc__ = None
+__name__ = '__main__'

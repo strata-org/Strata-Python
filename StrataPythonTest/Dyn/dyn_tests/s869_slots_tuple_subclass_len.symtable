@@ -1,0 +1,22 @@
+module top
+  C: local (assigned, referenced)
+  D: local (assigned, referenced)
+  P: local (assigned)
+  T: local (assigned)
+  c: local (assigned, referenced)
+  hasattr: global implicit (referenced)
+  print: global implicit (referenced)
+  tuple: global implicit (referenced)
+  class P
+  class C
+    P: global implicit (referenced)
+    __slots__: local (assigned)
+  class T
+    __len__: local (assigned)
+    function __len__
+      print: global implicit (referenced)
+      self: local (parameter)
+  class D
+    T: global implicit (referenced)
+    __slots__: local (assigned)
+qualnames: C, D, P, T, T.__len__

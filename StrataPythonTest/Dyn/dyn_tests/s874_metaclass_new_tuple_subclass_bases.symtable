@@ -1,0 +1,23 @@
+module top
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  T: local (assigned)
+  print: global implicit (referenced)
+  tuple: global implicit (referenced)
+  type: global implicit (referenced)
+  class T
+  class M
+    __new__: local (assigned)
+    function __new__
+      T: global implicit (referenced)
+      __class__: free (referenced)
+      bases: local (parameter, referenced)
+      mcls: local (parameter, referenced)
+      name: local (parameter, referenced)
+      ns: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+  class B
+  class C
+qualnames: B, C, M, M.__new__, T

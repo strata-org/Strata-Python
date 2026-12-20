@@ -1,0 +1,12 @@
+--- stdout 24
+Mix.__iter__
+False True
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+L = <class 'L'>
+Mix = <class 'Mix'>
+__doc__ = None
+__name__ = '__main__'

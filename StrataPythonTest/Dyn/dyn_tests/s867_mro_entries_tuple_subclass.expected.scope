@@ -1,0 +1,45 @@
+module
+  B: local (assigned)
+  T: local (assigned, referenced)
+  tuple: global implicit (referenced)
+  U: local (assigned, referenced)
+  E: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  D: local (assigned, referenced)
+  V: local (assigned, referenced)
+  F: local (assigned, referenced)
+  class B
+  class T
+    __len__: local (assigned)
+    function T.__len__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+  class U
+    __iter__: local (assigned)
+    tuple: global implicit (referenced)
+  class E
+    __init__: local (assigned)
+    __mro_entries__: local (assigned)
+    function E.__init__
+      params: self, cls
+      self: local (parameter, referenced)
+      cls: local (parameter, referenced)
+    function E.__mro_entries__
+      params: self, bases
+      self: local (parameter, referenced)
+      bases: local (parameter)
+      B: global implicit (referenced)
+  class C
+  class D
+  class V
+    __iter__: local (assigned)
+    function V.__iter__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+      iter: global implicit (referenced)
+      int: global implicit (referenced)
+  class F

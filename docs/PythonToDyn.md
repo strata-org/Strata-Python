@@ -4520,6 +4520,15 @@ is recorded as caught.
   `TypeError` when a class that its message names has a metaclass with its own `__getattribute__`
   or `__name__`, or, for an MRO conflict, its own `__hash__`: CPython runs these while it builds
   the message.
+- `type()` and `type.__new__` stop with a gap on bases that are an instance of a subclass of
+  `tuple`, since CPython keeps that instance as the class's `__bases__`. A class statement or
+  `type()` also stops with a gap where CPython calls a method of an instance of a subclass of
+  `tuple` or `list`: a result of `__mro_entries__` that is such an instance whose `__iter__` isn't
+  `tuple`'s own, and `__slots__` that is such an instance whose `__iter__` or `__len__` isn't its
+  built-in base's own. The errors of `object.__init_subclass__` read the class's `__qualname__`
+  with the attribute protocol, as CPython does, and stop with a gap when that read, or the `str()`
+  of an instance of a subclass of `str` that it gives, raises `AttributeError`, since CPython then
+  names the method by its `repr`.
 - A write or deletion of a class's attribute stops with a gap where the metaclass, or a class along
   its MRO, holds `object`'s own `__setattr__` or `__delattr__`, unless the metaclass's lookups of
   both names find `type`'s own. So does `type`'s `__setattr__` or `__delattr__` on an object that

@@ -1,0 +1,16 @@
+--- stdout 32
+True True
+1
+T.__len__
+True True
+
+--- outcome
+ok
+--- globals
+C = <class 'C'>
+D = <class 'D'>
+P = <class 'P'>
+T = <class 'T'>
+__doc__ = None
+__name__ = '__main__'
+c = <C object>

@@ -121,6 +121,21 @@ def builtinBase? [PyReads m V] (v : V) : m (Option Builtin) := do
     if let some (.builtin b) ← PyPure.immView c then return some b
   return none
 
+/-- Whether the lookup of each of `names` on the class of `v` finds nothing or the own entry of the
+built-in type that `v` derives from (`builtinBase?`). When that type defines each of `names`, as
+`list` and `tuple` define `__iter__` and `__len__`, its C code, which calls them through `v`'s
+type, then runs no user code. -/
+def keepsOwn [PyReads m V] (v : V) (names : List String) : m Bool := do
+  let base ← builtinBase? v
+  let t ← PyReads.classOf v
+  for n in names do
+    if let some f ← lookupType t n then
+      let own := match base, ← PyPure.immView f with
+        | some b, some (.descr t' n' _) => t' == b && n' == n
+        | _, _ => false
+      if !own then return false
+  return true
+
 /-- The number `v`, or the built-in part of `v` when it is an instance of a subclass of `int` or
 `float`, as an immediate; `none` for any other value. -/
 def numPart? [PyReads m V] (v : V) : m (Option V) := do
