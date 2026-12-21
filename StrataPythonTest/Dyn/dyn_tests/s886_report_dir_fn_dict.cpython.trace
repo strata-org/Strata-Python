@@ -1,0 +1,13 @@
+--- stdout 27
+S.__lt__
+S.__gt__
+S.__gt__
+
+--- outcome
+raised AttributeError: 'function' object has no attribute 'colour'
+--- globals
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+--- teardown after 0

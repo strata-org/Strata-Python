@@ -1,0 +1,10 @@
+--- stdout 9
+pfl read
+
+--- outcome
+raised E: x
+--- globals
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

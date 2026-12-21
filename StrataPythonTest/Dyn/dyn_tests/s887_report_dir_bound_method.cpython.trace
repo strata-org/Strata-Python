@@ -1,0 +1,17 @@
+--- stdout 43
+before
+S.__lt__
+S.__gt__
+S.__gt__
+S.__gt__
+
+--- outcome
+raised AttributeError: no colour
+--- globals
+A = <class 'A'>
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+bm = <method object>
+f = <function object>
+--- teardown after 7

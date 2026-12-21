@@ -2087,7 +2087,7 @@ def nameErrorAfterStore (key : String) : IO Unit := do
 
 --- outcome
 raised NameError
---- gap the traceback's suggestion for a NameError while a translated module's dict holds __getattr__ is not modelled yet
+--- gap the traceback's suggestion for a NameError whose hasattr(self, name) may run code is not modelled yet
 -/
 #guard_msgs in
 #eval nameErrorAfterStore "%k.0 : py.Value = py.intLit(1)"
@@ -2236,6 +2236,90 @@ gap: the str() of an uncaught E -/
 #guard !isSubBuiltin (mroStateStore strTail valueErrorTail) (.obj 4) .SystemExit
 #guard !excMayHave (mroStateStore strTail valueErrorTail) (.obj 4) none "__notes__"
 #guard isSubBuiltin (mroStateStore strTail valueErrorTail) (.obj 0) .str
+
+/-! ## The checks of the report of an uncaught exception -/
+
+/-- `n` `ValueError`s, object `i + 1` raised while handling object `i`, so that object `n - 1` is
+the last one; with `cycle`, object 0 was raised while handling object `n - 1`. -/
+def contextChain (n : Nat) (cycle : Bool) : ObjStore Run :=
+  { objs := (Array.range n).map fun i =>
+      excObj .ValueError "v"
+        { context := if i != 0 then .obj (i - 1) else if cycle then .obj (n - 1) else .none } }
+
+/-- The number of lines of an outcome, or the gap's message. -/
+def outcomeSize (r : RenderM (List String)) : String :=
+  match r with
+  | .ok ls => toString ls.length
+  | .error msg => s!"gap: {msg}"
+
+-- The report prints a chain of up to 1,000 exceptions, a cycle included, and stops on a longer
+-- one; the outcome lists the same chain.
+#guard (printedChain (contextChain 1000 false) 1000 [] 999).map (·.length) == some 1000
+#guard (printedChain (contextChain 1000 true) 1000 [] 999).map (·.length) == some 1000
+#guard printedChain (contextChain 1001 false) 1000 [] 1000 == none
+#guard printedChain (contextChain 3 true) 1000 [] 2 == some [2, 1, 0]
+/-- info: 1000
+1000
+gap: an exception chain longer than the trace prints -/
+#guard_msgs in
+#eval do
+  IO.println (outcomeSize (excLines (contextChain 1000 false) 1000 (.obj 999)))
+  IO.println (outcomeSize (excLines (contextChain 1000 true) 1000 (.obj 999)))
+  IO.println (outcomeSize (excLines (contextChain 1001 false) 1000 (.obj 1000)))
+
+-- `dir` of a value that isn't an object runs no code, but a marker's, an undefined value's and a
+-- model module attribute's `dir` may, and so may a bound method's whose function is a bound method.
+#guard [Value.int 1, .ofString "s", .none, .tuple #[]].all fun v => !dirRunsCode {} [] v
+#guard [Value.marker "m", .undef "u", .model "m" "x" 0,
+  .method (.method (.int 0) (.int 0)) (.int 0)].all (dirRunsCode {} [] ·)
+#guard !dirRunsCode {} [] (.method (.int 0) (.int 1))
+-- `dir` of the class `S` and of its instance runs no code while `S`'s MRO is finished, and may
+-- while it isn't.
+#guard !dirRunsCode (mroStateStore strTail valueErrorTail) [] (.obj 0)
+#guard !dirRunsCode (mroStateStore strTail valueErrorTail) [] (.obj 2)
+#guard [(ClassMro.readying : ClassMro Value), .failed,
+    .reset #[.builtin .str, .builtin .object]].all fun m =>
+  dirRunsCode (mroStateStore m valueErrorTail) [] (.obj 0) &&
+    dirRunsCode (mroStateStore m valueErrorTail) [] (.obj 2)
+
+/-- `mroStateStore strTail valueErrorTail` with the namespace of `S` and `E` holding the key `k`
+with the value `v`. -/
+def nsStore (k v : Value) : ObjStore Run :=
+  let st := mroStateStore strTail valueErrorTail
+  let cls : KeyClass := if k matches .obj _ then .user else .builtin
+  let h : Hash := match k with
+    | .str s => strHash s
+    | _ => .symbolic (.addr 2)
+  let ns : Obj Run :=
+    { cls := .builtin .dict, payload := .dict (DictTable.empty.insertNew ⟨h, k, cls⟩ v) }
+  { st with objs := st.objs.set! 1 ns }
+
+-- A class's own `__dir__`, or a key that isn't plain in its namespace, may run code in `dir` of
+-- the class or of its instance.
+#guard dirRunsCode (nsStore (.ofString "__dir__") (.int 0)) [] (.obj 0)
+#guard dirRunsCode (nsStore (.ofString "__dir__") (.int 0)) [] (.obj 2)
+#guard dirRunsCode (nsStore (.obj 2) (.int 0)) [] (.obj 0)
+#guard !dirRunsCode (nsStore (.ofString "x") (.int 0)) [] (.obj 0)
+-- So may a metaclass of `S` that isn't built in, here the class `E`.
+#guard let st := mroStateStore strTail valueErrorTail
+  let st : ObjStore Run := { st with objs := st.objs.modify 0 ({ · with cls := .obj 4 }) }
+  dirRunsCode st [] (.obj 0) && dirRunsCode st [] (.obj 2)
+
+-- The printer reads the `__module__` of the class `E` without running code when `E`'s namespace
+-- holds a `str` there; an object there, or a key that isn't plain, or an unfinished MRO may run
+-- code.
+#guard !moduleRunsCode (mroStateStore strTail valueErrorTail) (.obj 4)
+#guard !moduleRunsCode (nsStore (.ofString "__module__") (.ofString "m")) (.obj 4)
+#guard moduleRunsCode (nsStore (.ofString "__module__") (.obj 2)) (.obj 4)
+#guard moduleRunsCode (nsStore (.obj 2) (.int 0)) (.obj 4)
+#guard moduleRunsCode (mroStateStore strTail .readying) (.obj 4)
+
+-- Notes print without running code when they are a tuple of values with a plain `str`, or a value
+-- that isn't a sequence and has a plain `repr`; an object among them, a `range` and a `bytes` may
+-- run code in the check's view.
+#guard [Value.tuple #[.ofString "a", .int 3, .none, .tuple #[.ofString "x"]], .ofString "abc",
+  .none, .int 5].all (notesPlain {} ·)
+#guard ![Value.tuple #[.obj 0], .range 0 1 1, .bytes #[]].any (notesPlain {} ·)
 
 -- The model of `pyhard`: its `loop_invariant` and `OLD` are marker values. Each import gives the
 -- same `OLD`, and the module's attribute is the value that `from pyhard import` reads.

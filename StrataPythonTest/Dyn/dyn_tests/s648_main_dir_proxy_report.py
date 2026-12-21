@@ -1,8 +1,8 @@
 # An uncaught AttributeError on an instance whose class's __dir__ returns dir() of __main__, which
 # defines a printing __dir__: CPython's "Did you mean" suggestion calls the instance's __dir__ and
-# so the module's, but the semantics doesn't run the instance's __dir__ and gives no gap (a known
-# wrong result). The method calls dir through another name: the ref-to-reg test counts a call of
-# dir as a read of the method's frame.
+# so the module's, and the semantics stops with a gap, since the class defines __dir__. The method
+# calls dir through another name: the ref-to-reg test counts a call of dir as a read of the
+# method's frame.
 import __main__ as m
 
 names_of = dir

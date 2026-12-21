@@ -1,0 +1,74 @@
+module s891_report_chain_150 {
+  func @|s891_report_chain_150.<module>|() -> base.Except(py.Value, py.Value) {
+    #[py.loops = [{head = "head.0", done = "done.0"}]]
+
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s891_report_chain_150")
+      %str.0 : py.Value = py.strLit("s891_report_chain_150")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %ValueError.0 : py.Value = py.loadGlobal("s891_report_chain_150", "ValueError") ^propagate.0()
+      %int.0 : py.Value = py.intLit(0)
+      %tuple.0 : py.Value = py.mkTuple(%int.0)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%ValueError.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.3 : py.Value = py.strLit("prev")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %call.0) ^propagate.0()
+      %range.0 : py.Value = py.loadGlobal("s891_report_chain_150", "range") ^propagate.0()
+      %int.1 : py.Value = py.intLit(1)
+      %int.2 : py.Value = py.intLit(150)
+      %tuple.1 : py.Value = py.mkTuple(%int.1, %int.2)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%range.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %iter.0 : py.Value = py.getIter(%call.1) ^propagate.0()
+      jump ^head.0()
+    head.0():
+      %item.0 : py.Value = py.next(%iter.0) ^stop.0()
+      %str.4 : py.Value = py.strLit("i")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %item.0) ^raised.0()
+      %ValueError.1 : py.Value = py.loadGlobal("s891_report_chain_150", "ValueError") ^raised.0()
+      %i.0 : py.Value = py.loadGlobal("s891_report_chain_150", "i") ^raised.0()
+      %tuple.2 : py.Value = py.mkTuple(%i.0)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%ValueError.1, %tuple.2, %kwargs.2) ^raised.0()
+      %str.5 : py.Value = py.strLit("x")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.5, %call.2) ^raised.0()
+      %prev.0 : py.Value = py.loadGlobal("s891_report_chain_150", "prev") ^raised.0()
+      %x.0 : py.Value = py.loadGlobal("s891_report_chain_150", "x") ^raised.0()
+      %__context__.0 : base.Unit = py.setAttr(%x.0, "__context__", %prev.0) ^raised.0()
+      %x.1 : py.Value = py.loadGlobal("s891_report_chain_150", "x") ^raised.0()
+      %str.6 : py.Value = py.strLit("prev")
+      %store.5 : base.Unit = py.setItem(%globals.0, %str.6, %x.1) ^raised.0()
+      jump ^head.0()
+    stop.0(%exc.0 : py.Value):
+      %done.0 : base.Bool = py.isStopIteration(%exc.0)
+      branch(%done.0) ^normal.0() ^raised.0(%exc.0)
+    normal.0():
+      %comp.0 : py.Completion = py.completionNormal
+      jump ^done.0(%comp.0)
+    raised.0(%exc.1 : py.Value):
+      %comp.1 : py.Completion = py.completionRaise(%exc.1)
+      jump ^done.0(%comp.1)
+    done.0(%comp.2 : py.Completion):
+      py.Completion.case(%comp.2) ^exit.0() ^unreachable.0() ^propagate.0() ^unreachable.1() ^unreachable.2()
+    unreachable.0(%val.0 : py.Value):
+      unreachable
+    unreachable.1():
+      unreachable
+    unreachable.2():
+      unreachable
+    exit.0():
+      %prev.1 : py.Value = py.loadGlobal("s891_report_chain_150", "prev") ^propagate.0()
+      %exc.2 : py.Value = py.toException(%prev.1) ^propagate.0()
+      jump ^propagate.0(%exc.2)
+    propagate.0(%exc.3 : py.Value):
+      %exc.4 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.3)
+      ret(%exc.4)
+  }
+}
+

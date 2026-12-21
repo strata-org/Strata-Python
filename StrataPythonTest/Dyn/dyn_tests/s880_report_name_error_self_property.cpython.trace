@@ -1,0 +1,10 @@
+--- stdout 14
+property read
+
+--- outcome
+raised NameError: name 'total' is not defined
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

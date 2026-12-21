@@ -1,0 +1,7 @@
+module top
+  m: local (assigned, referenced)
+  print: global implicit (referenced)
+  function m
+    self: local (parameter)
+    totl: global implicit (referenced)
+qualnames: m

@@ -1,0 +1,7 @@
+module
+  m: local (assigned, referenced)
+  print: global implicit (referenced)
+  function m
+    params: self
+    self: local (parameter)
+    totl: global implicit (referenced)

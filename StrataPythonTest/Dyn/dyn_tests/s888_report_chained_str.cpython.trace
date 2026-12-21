@@ -1,0 +1,11 @@
+--- stdout 16
+A.__repr__ runs
+
+--- outcome
+raised KeyError: 'k'
+  context ValueError
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

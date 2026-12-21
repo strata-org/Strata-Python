@@ -1,0 +1,18 @@
+module
+  B: local (assigned, referenced)
+  g: local (assigned, referenced)
+  h: local (assigned, referenced)
+  property: global implicit (referenced)
+  class B
+    __bool__: local (assigned)
+    function B.__bool__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+  function g
+    params: x
+    x: local (parameter)
+  function h
+    params: self
+    self: local (parameter)
+    __isabstractmethod__: global implicit (referenced)

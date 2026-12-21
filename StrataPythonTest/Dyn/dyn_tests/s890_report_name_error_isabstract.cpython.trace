@@ -1,0 +1,12 @@
+--- stdout 16
+B.__bool__ runs
+
+--- outcome
+raised NameError: name '__isabstractmethod__' is not defined
+--- globals
+B = <class 'B'>
+__doc__ = None
+__name__ = '__main__'
+g = <function object>
+h = <function object>
+--- teardown after 0

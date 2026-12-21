@@ -1,0 +1,17 @@
+module
+  Notes: local (assigned, referenced)
+  e: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  class Notes
+    __len__: local (assigned)
+    __getitem__: local (assigned)
+    function Notes.__len__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+    function Notes.__getitem__
+      params: self, i
+      self: local (parameter)
+      i: local (parameter, referenced)
+      print: global implicit (referenced)
+      IndexError: global implicit (referenced)

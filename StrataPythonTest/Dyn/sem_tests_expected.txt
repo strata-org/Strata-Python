@@ -191,7 +191,7 @@ test_for_else_break | agree
 test_for_loop | agree
 test_for_range | agree
 test_fstrings | agree
-test_func_input_type_constraints | agree
+test_func_input_type_constraints | gap | the traceback's suggestion for a NameError whose hasattr(self, name) may run code is not modelled yet
 test_function_decorator_rejection | agree
 test_function_def_calls | gap | import of module test_helper is not modelled yet
 test_global_async_method_rejection | gap | the translator does not support async def

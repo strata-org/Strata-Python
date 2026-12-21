@@ -1,0 +1,7 @@
+module
+  B: local (assigned, referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class B
+    color: local (assigned)
+  class C

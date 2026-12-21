@@ -1,4 +1,4 @@
-=== #trace.py 78960 0
+=== #trace.py 88568 0
 """CPython's side of the differential runner: run a Python file as `__main__` and print its
 trace, in the text that `StrataPython.Dyn.Sem.runModuleThen` prints for the model's run.
 
@@ -922,43 +922,277 @@ def may_have(e, name):
         for k in mro(type(e)))
 
 
-def report_runs_code(e, module, globs, loader):
-    """Whether CPython's traceback printer, which reports the uncaught exception `e` that isn't a
-    SystemExit, can reach the program's module `module`, whose dict is `globs`, directly, and so run
-    its code, as the semantics' check (`reportGap?`) reads it.  This needs `globs` to hold
-    `__dir__`, `__getattr__` or a key that isn't an exact `str` (`holds`), or an entry that the
-    module's `repr` reads and that isn't plain: a `__name__` or `__file__` that isn't a `str`, a
-    `__spec__` that isn't None, or a `__loader__` that is neither None nor `loader`, the module's
-    own.  Then the printer may reach the module when `e` has a cause, or a context that isn't
-    suppressed, is an exception group, may have notes or `print_file_and_line`, or is exactly an
-    `AttributeError` of `module`, a `NameError` or an `ImportError` of `module` whose "Did you
-    mean" suggestion runs.  A report that first runs a user object's code, such as the `__dir__` of
-    an `AttributeError`'s `obj` that calls `dir()` of the module, isn't checked yet, as in the
-    semantics' check.  It runs none of the program's code."""
-    hooks = holds(globs, ("__dir__", "__getattr__"))
-    if not hooks:  # every key of `globs` is an exact `str`, so these reads run no program code
-        loader_now = globs.get("__loader__")
-        hooks = any(n in globs and type(globs[n]) is not str for n in ("__name__", "__file__")) or \
-            globs.get("__spec__") is not None or \
-            loader_now is not None and loader_now is not loader
-    if not hooks:
+HEAPTYPE = 1 << 9
+type_flags = type.__dict__["__flags__"].__get__
+
+
+def heap(k):
+    """Whether the class `k` is a heap type, such as one that a class statement made, whose
+    namespace may hold the program's code. It runs none of the program's code."""
+    return type_flags(k) & HEAPTYPE != 0
+
+
+def own_entry_plain(k, name):
+    """Whether the entry `name` of the namespace of the class `k` is absent, or a builtin getset
+    descriptor such as the ones that `type.__new__` makes for `__dict__` and `__weakref__`, whose
+    `__get__` runs no program code. The namespace's keys must be exact `str`s."""
+    d = namespace(k)
+    return name not in d or type(d[name]) is types.GetSetDescriptorType
+
+
+def class_holds(t, names):
+    """Whether a heap class of the MRO of the class `t` may hold one of `names`, other than a
+    builtin getset for `__dict__` or `__weakref__`, or holds a key that isn't an exact `str`,
+    whose comparison may run code (`holds`). It runs none of the program's code."""
+    for k in mro(t):
+        if not heap(k):
+            continue
+        ns = namespace(k)
+        if any(type(n) is not str for n in ns):
+            return True
+        for n in names:
+            if n in ns and not (n in ("__dict__", "__weakref__") and own_entry_plain(k, n)):
+                return True
+    return False
+
+
+def is_class(v):
+    """Whether `v` is a class, read from its type's MRO, so that no `__class__` of the program
+    runs, as `isinstance` would read it."""
+    return any(k is type for k in mro(type(v)))
+
+
+def own_dict(v):
+    """The instance dict of `v`, read through the first `__dict__` entry along its class's MRO when
+    that is a builtin descriptor, or None. The namespaces of the heap classes of that MRO must have
+    only exact `str` keys (`class_holds`). It runs none of the program's code."""
+    for k in mro(type(v)):
+        ns = namespace(k)
+        if "__dict__" not in ns:
+            continue
+        d = ns["__dict__"]
+        if type(d) is types.GetSetDescriptorType or type(d) is types.MemberDescriptorType:
+            try:
+                return d.__get__(v, type(v))
+            except Exception:
+                return None
+        return None
+    return None
+
+
+def dict_unplain(d, names=()):
+    """Whether a lookup or a sort of the instance dict `d` may run code, or `d` may hold one of
+    `names`: it isn't an exact dict, or it has a key that isn't an exact `str` or is one of
+    `names`. It runs none of the program's code."""
+    if d is None:
         return False
-    if cause(e) is not None or not suppress_context(e) and context(e) is not None:
+    if type(d) is not dict:
         return True
-    t = type(e)
-    if any(k is BaseExceptionGroup or k is SyntaxError for k in mro(t)) or \
-            may_have(e, "__notes__") or may_have(e, "print_file_and_line"):
+    return holds(dict.__iter__(d), names)
+
+
+def meta_runs_code(v):
+    """Whether `type.__dir__` of the class `v` may run code when it reads `__dict__` and
+    `__bases__` of each class along `__bases__`: a class of `v`'s MRO has a heap metaclass that
+    may hold a hook, `__dict__` or `__bases__`, or a heap class of it has a key that isn't an exact
+    `str`. It runs none of the program's code."""
+    return any(class_holds(type(k), ("__getattribute__", "__getattr__", "__dict__", "__bases__"))
+               for k in mro(v)) or class_holds(v, ())
+
+
+DIR_HOOKS = ("__dir__", "__getattribute__", "__getattr__", "__dict__", "__class__")
+
+
+def dir_runs_code(v, depth=0):
+    """Whether `dir(v)`, which the "Did you mean" suggestion of an `AttributeError` calls on its
+    `obj`, may run program code: a heap class of the MRO of `v`'s class may hold `__dir__`, an
+    attribute hook, `__dict__`, `__class__` or a key that isn't an exact `str`; for a class `v`,
+    `type.__dir__` of it may (`meta_runs_code`); for any other `v`, a class of its class's MRO may,
+    or its own dict has a key that isn't an exact `str` or, for a module, may hold `__dir__`; `v`
+    is a `super` object, which reads the MRO after its class; or `v` is a bound method, which
+    forwards to its function, whose `dir` may. It runs none of the program's code."""
+    t = type(v)
+    if t is types.MethodType:
+        return depth > 0 or dir_runs_code(v.__func__, depth + 1)
+    if any(k is super for k in mro(t)) or class_holds(t, DIR_HOOKS):
         return True
-    if t is AttributeError:
-        return type(attr_error_name(e)) is str and attr_error_obj(e) is module and \
-            holds(globs, ("__dir__",))
-    if t is NameError:
-        return type(name_error_name(e)) is str and holds(globs, ("__getattr__",))
-    if t is ImportError:
-        # `sys.modules` read without comparing a key that isn't an exact `str`, as `holds` does.
-        name = import_error_name(e)
-        return type(name) is str and type(import_error_name_from(e)) is str and \
-            any(type(k) is not str or k == name and v is module for k, v in dict.items(modules))
+    if is_class(v):
+        return meta_runs_code(v)
+    if meta_runs_code(t):
+        return True
+    names = ("__dir__",) if any(k is types.ModuleType for k in mro(t)) else ()
+    return dict_unplain(own_dict(v), names)
+
+
+# The builtin classes whose own `__getattribute__` is the generic one, as `object`'s is.
+GENERIC_GETATTR = (object, BaseException, bytearray, bytes, complex, dict, enumerate, filter, int,
+                   list, map, memoryview, property, range, reversed, set, slice, tuple, zip)
+
+
+def hasattr_runs_code(v, name, depth=0):
+    """Whether `hasattr(v, name)` may run program code: `name` is `__isabstractmethod__`, whose
+    getter on a `property`, `staticmethod` or `classmethod` calls `bool` of its function's own
+    attribute; a heap class of the MRO of `v`'s class may hold `name` or an attribute hook; the
+    first builtin class of that MRO with its own `__getattribute__` is neither one of
+    `GENERIC_GETATTR`, nor `type`, nor the module type (e.g. `super`, a weak proxy, a generic
+    alias); for a class `v`, a heap class of its MRO may hold `name`; for a module, its dict may
+    hold `__getattr__`, which a failed read calls; otherwise its own dict has a key that isn't an
+    exact `str`; or `v` is a bound method, which forwards to its function. It runs none of the
+    program's code."""
+    if name == "__isabstractmethod__":
+        return True
+    t = type(v)
+    if t is types.MethodType:
+        return depth > 0 or hasattr_runs_code(v.__func__, name, depth + 1)
+    if class_holds(t, (name, "__getattribute__", "__getattr__")):
+        return True
+    first = next(k for k in mro(t) if "__getattribute__" in namespace(k))
+    if first is type:
+        return class_holds(v, (name,))
+    if first is types.ModuleType:
+        return dict_unplain(own_dict(v), ("__getattr__",))
+    if not any(first is k for k in GENERIC_GETATTR):
+        return True
+    return dict_unplain(own_dict(v))
+
+
+def name_error_runs_code(e):
+    """Whether the "Did you mean" suggestion of the `NameError` `e` may run program code: its
+    `name` is an exact `str`, and in the innermost frame of its traceback, the globals or the
+    builtins aren't an exact dict or have a key that isn't an exact `str`, whose `repr` the
+    suggestion may write, or the frame has a local `self` among its code's variables and
+    `hasattr(self, name)` may run code. It runs none of the program's code."""
+    name = name_error_name(e)
+    tb = exc_traceback(e)
+    if type(name) is not str or type(tb) is not types.TracebackType:
+        return False
+    while type(tb.tb_next) is types.TracebackType:
+        tb = tb.tb_next
+    frame = tb.tb_frame
+    if dict_unplain(frame.f_globals) or dict_unplain(frame.f_builtins):
+        return True
+    if "self" not in frame.f_code.co_varnames:
+        return False
+    missing = object()
+    self = dict.get(frame.f_locals, "self", missing)
+    return self is not missing and hasattr_runs_code(self, name)
+
+
+def import_error_runs_code(e):
+    """Whether the "Did you mean" suggestion of the `ImportError` `e` may run program code: its
+    `name` and `name_from` are exact `str`s, and `sys.modules` has a key that isn't an exact `str`,
+    or the module that it holds under `name` may run code when CPython reads its `__spec__`, the
+    spec's attributes (`spec_runs_code`), or `dir` of it. It runs none of the program's code."""
+    name = import_error_name(e)
+    if type(name) is not str or type(import_error_name_from(e)) is not str:
+        return False
+    if any(type(k) is not str for k in dict.__iter__(modules)):
+        return True
+    missing = object()
+    mod = dict.get(modules, name, missing)
+    if mod is missing or mod is None:
+        return False
+    return hasattr_runs_code(mod, "__spec__") or spec_runs_code(mod) or dir_runs_code(mod)
+
+
+def spec_runs_code(mod):
+    """Whether CPython's reads of the `__spec__` that the dict of the module `mod` holds, of that
+    spec's `_initializing` and `_uninitialized_submodules`, and of their truth and items, which an
+    import of `mod` and a failed read of its attribute make, may run program code: the dict isn't an
+    exact dict or has a key that isn't an exact `str`, or the spec is neither None nor an object
+    whose reads run no code and whose two attributes are None or `plain`. It runs none of the
+    program's code."""
+    d = own_dict(mod)
+    if d is None:
+        return False
+    if dict_unplain(d):
+        return True
+    spec = dict.get(d, "__spec__")
+    if spec is None:
+        return False
+    if hasattr_runs_code(spec, "_initializing", 1) or \
+            hasattr_runs_code(spec, "_uninitialized_submodules", 1):
+        return True
+    sd = own_dict(spec)
+    if sd is None:
+        return False
+    if dict_unplain(sd):
+        return True
+    return not plain(dict.get(sd, "_initializing")) or \
+        not plain(dict.get(sd, "_uninitialized_submodules"))
+
+
+def notes_run_code(e):
+    """Whether the read of the `__notes__` of the exception `e`, or the printing of them, may run
+    program code: a heap class of its class's MRO may hold `__notes__` or an attribute hook, its
+    instance dict isn't an exact dict or has a key that isn't an exact `str`, or its notes aren't
+    `plain`. It runs none of the program's code."""
+    if class_holds(type(e), ("__notes__", "__getattr__", "__getattribute__")):
+        return True
+    d = exc_dict(e)
+    if dict_unplain(d):
+        return True
+    missing = object()
+    notes = dict.get(d, "__notes__", missing)
+    return notes is not missing and not plain(notes)
+
+
+def module_runs_code(t):
+    """Whether the read of the `__module__` of the exception class `t`, which the traceback printer
+    prints before its name, or its `str`, may run program code: `t`'s metaclass is a heap class, `t`
+    is a heap class with a key that isn't an exact `str`, or its `__module__` is an instance of a
+    subclass of `str`. It runs none of the program's code."""
+    if heap(type(t)):
+        return True
+    if not heap(t):
+        return False
+    ns = namespace(t)
+    if any(type(n) is not str for n in ns):
+        return True
+    m = ns.get("__module__")
+    return type(m) is not str and any(k is str for k in mro(type(m)))
+
+
+def printed_chain(e):
+    """The exceptions that CPython's traceback printer prints for `e`: `e`, then along its chain,
+    each the `__cause__` of the one before, or its `__context__` unless that is suppressed, up to
+    one already printed; None for a chain of more than 1,000 exceptions."""
+    chain, seen = [], set()
+    while e is not None and id(e) not in seen:
+        if len(chain) == 1000:
+            return None
+        chain.append(e)
+        seen.add(id(e))
+        c = cause(e)
+        if c is None and not suppress_context(e):
+            c = context(e)
+        e = c
+    return chain
+
+
+def report_runs_code(e):
+    """Whether CPython's traceback printer, which reports the uncaught exception `e` that isn't a
+    SystemExit, may run program code, as the semantics' check (`reportGap?`) reads it: the chain
+    has more than 1,000 exceptions, or for an exception that it prints, `str` of one along the
+    chain may run code, or the read of its class's `__module__`, the members of an exception group,
+    its `print_file_and_line`, its "Did you mean" suggestion or its notes may. It runs none of the
+    program's code."""
+    chain = printed_chain(e)
+    if chain is None:
+        return True
+    for x in chain:
+        t = type(x)
+        if x is not e and str_runs_code(x) or module_runs_code(t) or \
+                any(k is BaseExceptionGroup or k is SyntaxError for k in mro(t)) or \
+                may_have(x, "print_file_and_line") or notes_run_code(x):
+            return True
+        if t is AttributeError and type(attr_error_name(x)) is str and \
+                dir_runs_code(attr_error_obj(x)):
+            return True
+        if t is NameError and name_error_runs_code(x):
+            return True
+        if t is ImportError and import_error_runs_code(x):
+            return True
     return False
 
 
@@ -1305,7 +1539,7 @@ def main(path):
                     sys_vars.get("stderr") is not real_err or report_reaches_program() or
                     not is_exit(kept) and
                     sys_vars.get("excepthook") is not default_excepthook or
-                    not is_exit(kept) and report_runs_code(kept, module, globs, own_loader) or
+                    not is_exit(kept) and report_runs_code(kept) or
                     is_exit(kept) and (not plain(exit_code(kept)) or str_runs_code(kept) or
                                        exit_runs_code(kept))):
                 cut_here()

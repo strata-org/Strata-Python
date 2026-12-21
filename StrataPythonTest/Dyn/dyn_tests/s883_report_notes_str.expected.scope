@@ -1,0 +1,10 @@
+module
+  N: local (assigned, referenced)
+  e: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  class N
+    __str__: local (assigned)
+    function N.__str__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)

@@ -1,0 +1,58 @@
+module s896_report_dir_module_dunder_dir {
+  func @|s896_report_dir_module_dunder_dir.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s896_report_dir_module_dunder_dir")
+      %str.0 : py.Value = py.strLit("s896_report_dir_module_dunder_dir")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %mod.0 : py.Value = py.importModule("__main__") ^propagate.0()
+      %str.3 : py.Value = py.strLit("__main__")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.3, %mod.0) ^propagate.0()
+      %clo.0 : py.Value = py.mkClosure[[]](@s896_report_dir_module_dunder_dir.__dir__, "__dir__", "s896_report_dir_module_dunder_dir")
+      %str.4 : py.Value = py.strLit("__dir__")
+      %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %clo.0) ^propagate.0()
+      %AttributeError.0 : py.Value = py.loadGlobal("s896_report_dir_module_dunder_dir", "AttributeError") ^propagate.0()
+      %str.5 : py.Value = py.strLit("x")
+      %tuple.0 : py.Value = py.mkTuple(%str.5)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%AttributeError.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.6 : py.Value = py.strLit("e")
+      %store.4 : base.Unit = py.setItem(%globals.0, %str.6, %call.0) ^propagate.0()
+      %str.7 : py.Value = py.strLit("colour")
+      %e.0 : py.Value = py.loadGlobal("s896_report_dir_module_dunder_dir", "e") ^propagate.0()
+      %name.1 : base.Unit = py.setAttr(%e.0, "name", %str.7) ^propagate.0()
+      %__main__.0 : py.Value = py.loadGlobal("s896_report_dir_module_dunder_dir", "__main__") ^propagate.0()
+      %e.1 : py.Value = py.loadGlobal("s896_report_dir_module_dunder_dir", "e") ^propagate.0()
+      %obj.0 : base.Unit = py.setAttr(%e.1, "obj", %__main__.0) ^propagate.0()
+      %e.2 : py.Value = py.loadGlobal("s896_report_dir_module_dunder_dir", "e") ^propagate.0()
+      %exc.0 : py.Value = py.toException(%e.2) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+  func @s896_report_dir_module_dunder_dir.__dir__(%args.0 : py.Value, %kwargs.0 : py.Value) -> base.Except(py.Value, py.Value) {
+    entry.0(%args.0 : py.Value, %kwargs.0 : py.Value):
+      %defaults.0 : py.Value = py.mkTuple
+      %bound.0 : py.Value = py.bindArgs(%args.0, %kwargs.0, %defaults.0, "__dir__", 0, 0, false, false) ^propagate.0()
+      jump ^start.0()
+    start.0():
+      %print.0 : py.Value = py.loadGlobal("s896_report_dir_module_dunder_dir", "print") ^propagate.0()
+      %str.0 : py.Value = py.strLit("module __dir__ runs")
+      %tuple.0 : py.Value = py.mkTuple(%str.0)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%print.0, %tuple.0, %kwargs.1) ^propagate.0()
+      %list.0 : py.Value = py.mkList
+      %ret.0 : base.Except(py.Value, py.Value) = base.ok[py.Value, py.Value](%list.0)
+      ret(%ret.0)
+    propagate.0(%exc.0 : py.Value):
+      %exc.1 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.0)
+      ret(%exc.1)
+  }
+}
+

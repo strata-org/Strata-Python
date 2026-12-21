@@ -1,0 +1,24 @@
+module top
+  S: local (assigned, referenced)
+  classmethod: global implicit (referenced)
+  cm: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  class S
+    __gt__: local (assigned)
+    __hash__: local (assigned)
+    __lt__: local (assigned)
+    str: global implicit (referenced)
+    function __lt__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+    function __gt__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+  function f
+qualnames: S, S.__gt__, S.__lt__, f

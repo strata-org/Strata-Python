@@ -1,0 +1,6 @@
+module
+  prev: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  i: local (assigned, referenced)
+  range: global implicit (referenced)
+  x: local (assigned, referenced)

@@ -1,0 +1,25 @@
+module
+  S: local (assigned, referenced)
+  str: global implicit (referenced)
+  f: local (assigned, referenced)
+  sm: local (assigned, referenced)
+  staticmethod: global implicit (referenced)
+  print: global implicit (referenced)
+  class S
+    __lt__: local (assigned)
+    __gt__: local (assigned)
+    __hash__: local (assigned)
+    str: global implicit (referenced)
+    function S.__lt__
+      params: self, o
+      self: local (parameter, referenced)
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      str: global implicit (referenced)
+    function S.__gt__
+      params: self, o
+      self: local (parameter, referenced)
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      str: global implicit (referenced)
+  function f

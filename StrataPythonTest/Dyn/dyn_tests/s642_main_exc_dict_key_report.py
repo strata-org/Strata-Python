@@ -1,6 +1,6 @@
 # An uncaught exception whose instance dict holds a key of a subclass of str, while __main__ defines
 # __dir__: CPython runs no code of the program, but the semantics doesn't tell whether the dict
-# holds __notes__.
+# holds print_file_and_line or __notes__, so it stops with a gap.
 def __dir__():
     print("module __dir__")
     return ["total"]

@@ -814,7 +814,7 @@ s379_meta_mro_super_start | agree
 s37_rich_once | agree
 s380_meta_mro_object_first | agree
 s381_meta_mro_exc_str | gap | the str() of an uncaught E
-s382_meta_mro_exc_str_builtin_first | gap | CPython's output is compared only up to its first 84 characters
+s382_meta_mro_exc_str_builtin_first | gap | the traceback of an exception whose class's __module__ may run code is not modelled yet
 s383_meta_mro_plain_before_builtin | agree
 s384_meta_mro_slot_written | agree
 s385_meta_mro_gap_not_first | gap | an mro() result that doesn't start with the class is not modelled yet
@@ -1075,28 +1075,28 @@ s613_import_main_sub_as | gap | import of the translated module __main__ is not 
 s614_import_main_sub | gap | import of the translated module __main__ is not modelled yet
 s615_main_attr_missing_getattr | gap | the missing attribute __main__.nothere of a translated module, whose module defines __getattr__ or __spec__, is not modelled yet
 s616_main_hasattr_getattr | gap | the missing attribute __main__.nothere of a translated module, whose module defines __getattr__ or __spec__, is not modelled yet
-s617_main_dir_report | gap | the traceback's suggestion for an AttributeError of a translated module whose dict holds __dir__ is not modelled yet
-s618_main_getattr_self_report | gap | the traceback's suggestion for a NameError while a translated module's dict holds __getattr__ is not modelled yet
-s619_main_dir_group_member_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s617_main_dir_report | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s618_main_getattr_self_report | gap | the traceback's suggestion for a NameError whose hasattr(self, name) may run code is not modelled yet
+s619_main_dir_group_member_report | gap | the traceback of a chained exception whose str() the semantics doesn't give or that may run code is not modelled yet
 s61_object_setattr_type | agree
 s620_main_dir_name_none_report | agree
 s621_main_dir_suppressed_report | agree
-s622_main_dir_cause_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s622_main_dir_cause_report | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
 s623_main_dir_name_str_subclass_report | agree
-s624_main_dir_long_chain_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s624_main_dir_long_chain_report | agree
 s625_main_dir_subclass_report | agree
-s626_main_notes_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
-s627_main_name_obj_notes_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
-s628_main_file_obj_cause_report | gap | the traceback of an exception with a cause or a context, while CPython's traceback printer may run code of a translated module, is not modelled yet
-s629_main_spec_importerror_report | gap | the traceback of an ImportError whose name and name_from are str, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s626_main_notes_report | gap | the traceback of an exception whose notes may run code is not modelled yet
+s627_main_name_obj_notes_report | gap | the traceback of an exception whose notes may run code is not modelled yet
+s628_main_file_obj_cause_report | gap | the traceback of a chained exception whose str() the semantics doesn't give or that may run code is not modelled yet
+s629_main_spec_importerror_report | gap | the traceback's suggestion for an ImportError whose module's __spec__ or dir() may run code is not modelled yet
 s62_setattr_other_descr | gap | a slot wrapper bound to an object of another type is not modelled yet
-s630_main_dir_importerror_report | gap | the traceback of an ImportError whose name and name_from are str, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s630_main_dir_importerror_report | gap | the traceback's suggestion for an ImportError whose module's __spec__ or dir() may run code is not modelled yet
 s630_object_setattr_meta_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s631_main_dir_systemexit_report | agree
 s631_object_setattr_meta_base_hooks | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
-s632_main_file_and_line_report | gap | the traceback of an exception that may have print_file_and_line, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s632_main_file_and_line_report | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
 s632_object_setattr_meta_custom_mro | gap | object.__setattr__ on a class whose metaclass may use object's own write is not modelled yet
-s633_main_file_and_line_class_report | gap | the traceback of an exception that may have print_file_and_line, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s633_main_file_and_line_class_report | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
 s633_object_delattr_meta_hooks | gap | object.__delattr__ on a class whose metaclass may use object's own write is not modelled yet
 s634_main_dir_other_obj_report | agree
 s634_object_setattr_stale_meta_slot | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
@@ -1105,19 +1105,19 @@ s635_object_delattr_meta_delattr_only | gap | object.__delattr__ on a class whos
 s636_main_name_error_name_none_report | agree
 s636_object_setattr_stale_meta_init | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s637_bases_cache_undo_read | gap | an attribute write that CPython's method cache may not see is not modelled yet
-s637_main_dir_no_obj_report | gap | the traceback's suggestion for an AttributeError of a translated module whose dict holds __dir__ is not modelled yet
+s637_main_dir_no_obj_report | gap | the traceback's suggestion for an AttributeError while a translated module's dict holds __dir__ is not modelled yet
 s638_bases_cache_mro_reads | gap | an attribute write that CPython's method cache may not see is not modelled yet
 s638_main_systemexit_code_report | gap | the str() of the code of an uncaught SystemExit, which CPython prints, is not modelled yet
 s639_bases_cache_inside_mro | gap | an attribute write that CPython's method cache may not see is not modelled yet
-s639_main_loader_notes_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s639_main_loader_notes_report | gap | the traceback of an exception whose notes may run code is not modelled yet
 s63_module_class | gap | the attribute __class__ of a module, which its type gives, is not modelled yet
-s640_main_exc_class_getattr_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s640_main_exc_class_getattr_report | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
 s640_object_hooks_on_class | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
 s641_bases_sub_diamond_rollback | agree
 s641_main_importerror_no_name_from_report | agree
-s642_main_exc_dict_key_report | gap | the traceback of an exception that may have notes, while CPython's traceback printer may run code of a translated module, is not modelled yet
+s642_main_exc_dict_key_report | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
 s642_type_setattr_below_object_hooks | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
-s643_systemexit_code_user_report | gap | CPython's output is compared only up to its first 0 characters
+s643_systemexit_code_user_report | gap | the str() of the code of an uncaught SystemExit, which CPython prints, is not modelled yet
 s643_type_delattr_below_object_hooks | gap | __delattr__ on a class whose metaclass may use object's own write is not modelled yet
 s644_main_systemexit_class_code_report | gap | the str() of the code of an uncaught SystemExit, which CPython prints, is not modelled yet
 s644_object_hooks_from_mixin | gap | __setattr__ on a class whose metaclass may use object's own write is not modelled yet
@@ -1128,7 +1128,7 @@ s646_main_dict_key_dir_report | gap | an attribute name that is an instance of a
 s647_bases_sub_builtin_slot | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds list is not modelled yet
 s647_main_dict_key_getattr_report | gap | an attribute name that is an instance of a subclass of str is not modelled yet
 s648_bases_sub_wrapper_slot | gap | a __bases__ write that recomputes the type slots of a class whose MRO holds tuple.__getitem__ as B.__getitem__ is not modelled yet
-s648_main_dir_proxy_report | known | CPython's "Did you mean" suggestion calls the instance's __dir__, which calls dir() of the module, but the semantics doesn't run the instance's __dir__
+s648_main_dir_proxy_report | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
 s649_getitem_wrapper_iter | gap | whether a class whose __getitem__ is tuple's slot wrapper has sq_item is not modelled yet
 s649_main_exc_dict_subclass_report | gap | a write to the attribute BaseException.__dict__ is not modelled yet
 s64_contains_none | agree
@@ -1313,9 +1313,42 @@ s871_init_subclass_qualname | gap | the name of a method whose class's __qualnam
 s872_init_subclass_qualname_str_raises | gap | the name of a method whose class's __qualname__, or its str(), raises AttributeError is not modelled yet
 s873_exception_group_list_subclass | gap | a looping built-in was reached inside BaseExceptionGroup.__new__
 s874_metaclass_new_tuple_subclass_bases | gap | type() with bases that are an instance of a subclass of tuple is not modelled yet
+s875_report_dir_hook | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s876_report_file_and_line_property | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
+s877_report_file_and_line_getattr | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
+s878_report_exc_getattr | gap | the traceback of an exception that may have print_file_and_line is not modelled yet
+s879_report_metaclass_module | gap | the traceback of an exception whose class's __module__ may run code is not modelled yet
 s87_list_eq_shrink_both | agree
+s880_report_name_error_self_property | gap | the traceback's suggestion for a NameError whose hasattr(self, name) may run code is not modelled yet
+s881_report_notes_property | gap | the traceback of an exception whose notes may run code is not modelled yet
+s882_report_notes_sequence | gap | the traceback of an exception whose notes may run code is not modelled yet
+s883_report_notes_str | gap | the traceback of an exception whose notes may run code is not modelled yet
+s884_report_suggestion_in_context | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s885_report_dir_exc_dict | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s886_report_dir_fn_dict | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s887_report_dir_bound_method | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s888_report_chained_str | gap | the traceback of a chained exception whose str() the semantics doesn't give or that may run code is not modelled yet
+s889_report_dir_super | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
 s88_init_subclass_assigned | agree
+s890_report_name_error_isabstract | gap | the traceback's suggestion for a NameError whose hasattr(self, name) may run code is not modelled yet
+s891_report_chain_150 | agree
+s892_report_chain_long | gap | an exception chain longer than the trace prints
+s893_report_plain_notes | agree
+s894_report_plain_attribute_error | agree
+s895_report_plain_name_error | agree
+s896_report_dir_module_dunder_dir | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s897_report_notes_tuple | agree
+s898_report_notes_plain_str | agree
+s899_report_notes_none | agree
 s89_type_readonly_member | gap | a class attribute write through the metaclass's data descriptor is not modelled yet
+s900_report_notes_int | agree
+s901_report_dir_class_plain | agree
+s902_report_name_error_self_int | agree
+s903_report_dir_classmethod | agree
+s904_report_dir_staticmethod | agree
+s905_report_dir_classmethod_key_after | agree
+s906_report_dir_property | agree
+s907_report_dir_class_metaclass | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
 s90_isinstance_tuple_meta | agree
 s91_pow_messages | agree
 s92_set_name_order | agree

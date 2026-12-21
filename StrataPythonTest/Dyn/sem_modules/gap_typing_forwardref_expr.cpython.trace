@@ -8,3 +8,4 @@ raised SyntaxError: Forward reference must be an expression -- got '1 +'
 Optional = <_SpecialForm object>
 __doc__ = None
 __name__ = '__main__'
+--- teardown after 35

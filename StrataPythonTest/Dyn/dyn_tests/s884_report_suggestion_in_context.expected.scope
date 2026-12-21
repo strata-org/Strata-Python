@@ -1,0 +1,10 @@
+module
+  A: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  KeyError: global implicit (referenced)
+  class A
+    __dir__: local (assigned)
+    function A.__dir__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)

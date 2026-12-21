@@ -1,0 +1,17 @@
+module
+  B: local (assigned, referenced)
+  A: local (assigned, referenced)
+  class B
+    __dict__: local (assigned)
+    property: global implicit (referenced)
+    function B.__dict__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+  class A (needs __class__ cell)
+    m: local (assigned)
+    function A.m
+      params: self
+      self: local (parameter)
+      super: global implicit (referenced)
+      __class__: free (referenced)

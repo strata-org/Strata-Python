@@ -1,0 +1,11 @@
+--- stdout 46
+getattr __notes__
+getattr print_file_and_line
+
+--- outcome
+raised E: x
+--- globals
+E = <class 'E'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

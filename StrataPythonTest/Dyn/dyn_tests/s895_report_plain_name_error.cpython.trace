@@ -1,0 +1,9 @@
+--- stdout 7
+before
+
+--- outcome
+raised NameError: name 'totl' is not defined
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'

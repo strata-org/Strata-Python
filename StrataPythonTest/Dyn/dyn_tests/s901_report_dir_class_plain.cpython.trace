@@ -1,0 +1,10 @@
+--- stdout 7
+before
+
+--- outcome
+raised AttributeError: type object 'C' has no attribute 'colour'
+--- globals
+B = <class 'B'>
+C = <class 'C'>
+__doc__ = None
+__name__ = '__main__'

@@ -1,0 +1,12 @@
+module top
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __init__: local (assigned)
+    m: local (assigned)
+    function __init__
+      self: local (parameter, referenced)
+    function m
+      self: local (parameter)
+      totl: global implicit (referenced)
+qualnames: A, A.__init__, A.m

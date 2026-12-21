@@ -1,0 +1,12 @@
+--- stdout 22
+before
+M.__dir__ runs
+
+--- outcome
+raised AttributeError: type object 'C' has no attribute 'colour'
+--- globals
+C = <class 'C'>
+M = <class 'M'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 7

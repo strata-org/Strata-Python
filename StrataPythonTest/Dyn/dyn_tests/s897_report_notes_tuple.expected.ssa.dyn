@@ -1,0 +1,42 @@
+module s897_report_notes_tuple {
+  func @|s897_report_notes_tuple.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s897_report_notes_tuple")
+      %str.0 : py.Value = py.strLit("s897_report_notes_tuple")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %ValueError.0 : py.Value = py.loadGlobal("s897_report_notes_tuple", "ValueError") ^propagate.0()
+      %str.3 : py.Value = py.strLit("v")
+      %tuple.0 : py.Value = py.mkTuple(%str.3)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%ValueError.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.4 : py.Value = py.strLit("e")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %call.0) ^propagate.0()
+      %str.5 : py.Value = py.strLit("a")
+      %str.6 : py.Value = py.strLit("b")
+      %int.0 : py.Value = py.intLit(3)
+      %none.1 : py.Value = py.noneLit
+      %str.7 : py.Value = py.strLit("x")
+      %tuple.1 : py.Value = py.mkTuple(%str.7)
+      %tuple.2 : py.Value = py.mkTuple(%str.5, %str.6, %int.0, %none.1, %tuple.1)
+      %e.0 : py.Value = py.loadGlobal("s897_report_notes_tuple", "e") ^propagate.0()
+      %__notes__.0 : base.Unit = py.setAttr(%e.0, "__notes__", %tuple.2) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s897_report_notes_tuple", "print") ^propagate.0()
+      %str.8 : py.Value = py.strLit("before")
+      %tuple.3 : py.Value = py.mkTuple(%str.8)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%print.0, %tuple.3, %kwargs.1) ^propagate.0()
+      %e.1 : py.Value = py.loadGlobal("s897_report_notes_tuple", "e") ^propagate.0()
+      %exc.0 : py.Value = py.toException(%e.1) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+}
+

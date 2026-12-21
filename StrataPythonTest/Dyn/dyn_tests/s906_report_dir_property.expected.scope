@@ -1,0 +1,8 @@
+module
+  g: local (assigned, referenced)
+  p: local (assigned, referenced)
+  property: global implicit (referenced)
+  print: global implicit (referenced)
+  function g
+    params: self
+    self: local (parameter)

@@ -1,0 +1,10 @@
+module
+  A: local (assigned, referenced)
+  ValueError: global implicit (referenced)
+  KeyError: global implicit (referenced)
+  class A
+    __repr__: local (assigned)
+    function A.__repr__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)

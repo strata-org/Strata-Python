@@ -1313,9 +1313,42 @@ s871_init_subclass_qualname | reject | class-body, computed-base, dynamic-code, 
 s872_init_subclass_qualname_str_raises | reject | computed-base, dynamic-code, metaclass, mro-bypass, nested-class, unmodelled-dunder
 s873_exception_group_list_subclass | reject | class-body, mro-bypass, unmodelled-builtin, unmodelled-dunder
 s874_metaclass_new_tuple_subclass_bases | reject | computed-base, dynamic-code, metaclass, mro-bypass, unmodelled-dunder
+s875_report_dir_hook | reject | unmodelled-dunder
+s876_report_file_and_line_property | admit
+s877_report_file_and_line_getattr | reject | mro-bypass
+s878_report_exc_getattr | reject | mro-bypass
+s879_report_metaclass_module | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
 s87_list_eq_shrink_both | reject | slice, user-equality
+s880_report_name_error_self_property | admit
+s881_report_notes_property | reject | unmodelled-dunder
+s882_report_notes_sequence | reject | rigid-shapes, unmodelled-dunder
+s883_report_notes_str | reject | rigid-shapes, unmodelled-dunder
+s884_report_suggestion_in_context | reject | unmodelled-dunder
+s885_report_dir_exc_dict | reject | class-body, mro-bypass, rigid-shapes, unmodelled-dunder, user-equality
+s886_report_dir_fn_dict | reject | class-body, mro-bypass, rigid-shapes, unmodelled-dunder, user-equality
+s887_report_dir_bound_method | reject | class-body, mro-bypass, rigid-shapes, unmodelled-dunder, user-equality
+s888_report_chained_str | admit
+s889_report_dir_super | reject | rigid-shapes, unmodelled-builtin
 s88_init_subclass_assigned | reject | rigid-shapes, unmodelled-dunder
+s890_report_name_error_isabstract | reject | rigid-shapes, unmodelled-builtin, unmodelled-dunder
+s891_report_chain_150 | reject | rigid-shapes, unmodelled-dunder
+s892_report_chain_long | reject | rigid-shapes, unmodelled-dunder
+s893_report_plain_notes | admit
+s894_report_plain_attribute_error | admit
+s895_report_plain_name_error | admit
+s896_report_dir_module_dunder_dir | reject | dynamic-import, module-value, rigid-shapes, unmodelled-dunder, unmodelled-module
+s897_report_notes_tuple | reject | rigid-shapes, unmodelled-dunder
+s898_report_notes_plain_str | reject | rigid-shapes, unmodelled-dunder
+s899_report_notes_none | reject | rigid-shapes, unmodelled-dunder
 s89_type_readonly_member | reject | rigid-shapes, unmodelled-dunder
+s900_report_notes_int | reject | rigid-shapes, unmodelled-dunder
+s901_report_dir_class_plain | reject | class-body
+s902_report_name_error_self_int | admit
+s903_report_dir_classmethod | reject | class-body, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+s904_report_dir_staticmethod | reject | class-body, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+s905_report_dir_classmethod_key_after | reject | class-body, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
+s906_report_dir_property | reject | unmodelled-builtin
+s907_report_dir_class_metaclass | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
 s90_isinstance_tuple_meta | reject | computed-base, dynamic-code, metaclass, mro-bypass
 s91_pow_messages | reject | unmodelled-dunder
 s92_set_name_order | reject | class-body, unmodelled-dunder

@@ -1,0 +1,12 @@
+module top
+  C: local (assigned, referenced)
+  M: local (assigned, referenced)
+  print: global implicit (referenced)
+  type: global implicit (referenced)
+  class M
+    __dir__: local (assigned)
+    function __dir__
+      cls: local (parameter)
+      print: global implicit (referenced)
+  class C
+qualnames: C, M, M.__dir__

@@ -603,18 +603,18 @@ private meta def threadAtShutdown (text : String) : String :=
 #eval withPython312 fun python => IO.FS.withTempDir fun dir => do
   -- The tracer reports the program's uncaught exception as `python FILE` does, so what the report
   -- runs of the program's code (an exception's `__str__`, the lookups of a "Did you mean"
-  -- suggestion, a `SyntaxError`'s fields) prints as there.  The trace is marked where the
-  -- tracer's own `str` of the outcome's exception would run the program's code again, and where
-  -- CPython's last flush of a replaced stream runs it; up to the mark, its output is
-  -- `python FILE`'s.
+  -- suggestion, a `SyntaxError`'s fields) prints as there.  The trace is marked before a report
+  -- that may run the program's code, where the tracer's own `str` of the outcome's exception would
+  -- run it again, and where CPython's last flush of a replaced stream runs it; up to the mark, its
+  -- output is `python FILE`'s.
   let hi := "print(\"hi\")\n"
   for (name, src, mark) in [
       ("excPlain", "class E(Exception): pass\nprint(\"hi\")\nraise E(\"x\")\n", false),
       ("excChainStr", "class A(Exception):\n    def __str__(self):\n        print(\"str of A ran\")\n" ++
-        "        return \"a\"\ntry:\n    raise A()\nexcept A:\n    raise ValueError(\"v\")\n", false),
+        "        return \"a\"\ntry:\n    raise A()\nexcept A:\n    raise ValueError(\"v\")\n", true),
       ("chainOSError", "class Weird:\n    def __str__(self):\n        print(\"weird str\")\n" ++
         "        return \"w\"\ntry:\n    e = OSError(2, \"plain\")\n    e.strerror = Weird()\n" ++
-        "    raise e\nexcept OSError:\n    raise ValueError(\"outer\")\n", false),
+        "    raise e\nexcept OSError:\n    raise ValueError(\"outer\")\n", true),
       ("attrErrorPlain", "x = 1\nx.missing\n", false),
       -- The `str` of the outcome's exception, and of a SystemExit's code, prints, and the tracer's
       -- own `str` would print it again; a SystemExit whose `code` raises is reported as CPython
@@ -631,16 +631,22 @@ private meta def threadAtShutdown (text : String) : String :=
       -- `__loader__` reaches the runtime, so the trace is cut at the program's end.
       ("loaderName", "print(type(__loader__).__name__)\n", true),
       ("attrErrorDir", "class C:\n    def __dir__(self):\n        print(\"dir\")\n        return []\n" ++
-        "C().missing\n", false),
+        "C().missing\n", true),
       ("attrErrorGetattribute", "class C:\n    def __getattribute__(self, n):\n" ++
         "        if n == \"__dict__\":\n            print(\"getattribute\", n)\n" ++
         "        return object.__getattribute__(self, n)\nc = C()\nc.missing\n", true),
       ("nameErrorSelf", "class C:\n    def __getattr__(self, n):\n        print(\"getattr\", n)\n" ++
         "        raise AttributeError(n)\n    def m(self):\n        return undefined_name\nC().m()\n",
-        false),
+        true),
       ("nameSelfProperty", "class C:\n    @property\n    def size(self):\n" ++
         "        print(\"size computed\")\n        return 3\n    def m(self):\n        return size\n" ++
-        "C().m()\n", false),
+        "C().m()\n", true),
+      -- `hasattr` of an `int`, whose `__getattribute__` is the generic one, runs no code.
+      ("nameSelfInt", "def m(self):\n    return totl\n" ++ hi ++ "m(1)\n", false),
+      -- The suggestion writes the `repr` of a name that it picks from the globals.
+      ("nameGlobalKeyRepr", "class S(str):\n    def __repr__(self):\n" ++
+        "        print(\"repr of S\")\n        return \"'colour'\"\n" ++
+        "globals()[S(\"colour\")] = 1\n" ++ hi ++ "colr\n", true),
       ("lastExcAtExit", "import atexit, sys\n" ++
         "atexit.register(lambda: print(\"last\", type(sys.last_exc).__name__))\nraise KeyError(\"k\")\n",
         true),
@@ -649,7 +655,7 @@ private meta def threadAtShutdown (text : String) : String :=
         true),
       ("exitClassTrick", "class E(Exception):\n    __class__ = SystemExit\n    code = None\n" ++
         "    def __getattr__(self, name):\n        print(\"looked up\", name)\n" ++
-        "        raise AttributeError(name)\nraise E\n", false),
+        "        raise AttributeError(name)\nraise E\n", true),
       ("exitCodeSwitchesStderr", "import sys, atexit\nclass Bye(SystemExit):\n    @property\n" ++
         "    def code(self):\n        sys.stderr = sys.stdout\n        return \"bye\"\n" ++
         "atexit.register(print, \"atexit\")\nraise Bye\n", true),
@@ -662,7 +668,7 @@ private meta def threadAtShutdown (text : String) : String :=
       ("unraisableToStdout", "import sys, threading\nsys.stderr = sys.stdout\n" ++
         "def boom(): raise RuntimeError(\"cb\")\nthreading._register_atexit(boom)\n" ++ hi, true),
       ("syntaxErrorMsg", "class E(SyntaxError):\n    @property\n    def msg(self):\n" ++
-        "        print(\"msg read\")\n        return \"m\"\nraise E(\"x\")\n", false),
+        "        print(\"msg read\")\n        return \"m\"\nraise E(\"x\")\n", true),
       ("errWrite", "import sys\nw0 = sys.stderr.write\ndef w(s):\n    print(\"W\")\n" ++
         "    return w0(s)\nsys.stderr.write = w\n" ++ hi ++ "raise ValueError(\"v\")\n", true),
       ("exitPlain", "import sys\nprint(\"hi\")\nsys.exit(3)\n", true),

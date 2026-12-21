@@ -1,0 +1,45 @@
+module s893_report_plain_notes {
+  func @|s893_report_plain_notes.<module>|() -> base.Except(py.Value, py.Value) {
+    entry.0():
+      jump ^start.0()
+    start.0():
+      %globals.0 : py.Value = py.moduleDict("s893_report_plain_notes")
+      %str.0 : py.Value = py.strLit("s893_report_plain_notes")
+      %str.1 : py.Value = py.strLit("__name__")
+      %store.0 : base.Unit = py.setItem(%globals.0, %str.1, %str.0) ^propagate.0()
+      %none.0 : py.Value = py.noneLit
+      %str.2 : py.Value = py.strLit("__doc__")
+      %store.1 : base.Unit = py.setItem(%globals.0, %str.2, %none.0) ^propagate.0()
+      %ValueError.0 : py.Value = py.loadGlobal("s893_report_plain_notes", "ValueError") ^propagate.0()
+      %str.3 : py.Value = py.strLit("v")
+      %tuple.0 : py.Value = py.mkTuple(%str.3)
+      %kwargs.0 : py.Value = py.mkKwargs
+      %call.0 : py.Value = py.call(%ValueError.0, %tuple.0, %kwargs.0) ^propagate.0()
+      %str.4 : py.Value = py.strLit("e")
+      %store.2 : base.Unit = py.setItem(%globals.0, %str.4, %call.0) ^propagate.0()
+      %e.0 : py.Value = py.loadGlobal("s893_report_plain_notes", "e") ^propagate.0()
+      %add_note.0 : py.Value = py.attr(%e.0, "add_note") ^propagate.0()
+      %str.5 : py.Value = py.strLit("first note")
+      %tuple.1 : py.Value = py.mkTuple(%str.5)
+      %kwargs.1 : py.Value = py.mkKwargs
+      %call.1 : py.Value = py.call(%add_note.0, %tuple.1, %kwargs.1) ^propagate.0()
+      %e.1 : py.Value = py.loadGlobal("s893_report_plain_notes", "e") ^propagate.0()
+      %add_note.1 : py.Value = py.attr(%e.1, "add_note") ^propagate.0()
+      %str.6 : py.Value = py.strLit("second")
+      %tuple.2 : py.Value = py.mkTuple(%str.6)
+      %kwargs.2 : py.Value = py.mkKwargs
+      %call.2 : py.Value = py.call(%add_note.1, %tuple.2, %kwargs.2) ^propagate.0()
+      %print.0 : py.Value = py.loadGlobal("s893_report_plain_notes", "print") ^propagate.0()
+      %str.7 : py.Value = py.strLit("before")
+      %tuple.3 : py.Value = py.mkTuple(%str.7)
+      %kwargs.3 : py.Value = py.mkKwargs
+      %call.3 : py.Value = py.call(%print.0, %tuple.3, %kwargs.3) ^propagate.0()
+      %e.2 : py.Value = py.loadGlobal("s893_report_plain_notes", "e") ^propagate.0()
+      %exc.0 : py.Value = py.toException(%e.2) ^propagate.0()
+      jump ^propagate.0(%exc.0)
+    propagate.0(%exc.1 : py.Value):
+      %exc.2 : base.Except(py.Value, py.Value) = base.error[py.Value, py.Value](%exc.1)
+      ret(%exc.2)
+  }
+}
+

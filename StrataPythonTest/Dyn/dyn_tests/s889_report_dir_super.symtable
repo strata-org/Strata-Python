@@ -1,0 +1,16 @@
+module top
+  A: local (assigned, referenced)
+  B: local (assigned, referenced)
+  class B
+    __dict__: local (assigned)
+    property: global implicit (referenced)
+    function __dict__
+      print: global implicit (referenced)
+      self: local (parameter)
+  class A
+    m: local (assigned)
+    function m
+      __class__: free (referenced)
+      self: local (parameter)
+      super: global implicit (referenced)
+qualnames: A, A.m, B, B.__dict__

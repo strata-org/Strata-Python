@@ -4547,17 +4547,36 @@ is recorded as caught.
   built-in base than its `tp_new`, an `AttributeError` without `name` and `obj` that an
   attribute read raises, an exception whose class defines `__get__`, `__set__` or `__delete__`,
   the `str()` of an uncaught exception whose class defines `__str__`, and an uncaught exception
-  whose report in CPython may reach a translated module directly, before it runs any other code of
-  the program. That is checked while a translated module's dict holds `__dir__` or `__getattr__`, or
-  an entry that the module's `repr` reads and that isn't plain (a `__name__` or `__file__` that
-  isn't a `str`, a `__spec__` or `__loader__` that isn't `None`). Then the report stops for an
-  exception with a cause or a printed context, an exception group, an exception that may have notes
-  or `print_file_and_line`, an exception of exactly the class `AttributeError`, `NameError` or
-  `ImportError` whose "Did you mean" suggestion may call the module's `__dir__` or `__getattr__` or
-  read its `__spec__`, and a `SystemExit` whose `code`, whose `str` CPython prints, may be other
-  than `None`, an `int`, a `float` or an exact `str`. A report that first runs a user object's code,
-  such as the `__dir__` of an `AttributeError`'s `obj` that calls `dir()` of the module, isn't
-  checked yet: the run then gives no gap. A traceback is opaque: its attributes and `with_traceback`
+  whose report in CPython may run code of the program. The report prints the exception and the
+  exceptions along its chain. A chain of more than 1,000 exceptions stops: CPython's printer
+  recurses twice for each exception of the chain, and on a chain of several thousand it reaches
+  the C recursion limit of a Linux release build (10,000) and prints the `repr()` of the exception
+  instead, which may run code. A debug build, whose limit is lower, reaches it on a shorter chain.
+  For each exception that it prints, these stop:
+  - the `str()` of a chained exception whose class defines `__str__` or whose arguments aren't
+    plain, and of one whose `str()` the semantics doesn't give (an exception group, an `OSError`,
+    a `SyntaxError`, a Unicode error);
+  - a read of its class's `__module__` that may run code: the class's metaclass is a user class,
+    or its own `__module__` is an object, such as an instance of a subclass of `str`, whose `str()`
+    CPython prints;
+  - an exception group, and an exception that may have `print_file_and_line`;
+  - notes that a user class of the exception's MRO may give (it defines `__notes__`, `__getattr__`
+    or `__getattribute__`), notes read from an exception's dict that has a key that isn't a plain
+    `str`, and notes that are neither a `tuple` or an exact `list` of values with a plain `str`,
+    nor another value with a plain `repr` (a `range` and a `bytes` stop too);
+  - the "Did you mean" suggestion of an exception of exactly the class `AttributeError` whose
+    `dir(obj)` may run code (a user class that defines a hook, `__dict__` or `__class__`, a
+    metaclass that is a user class, a module whose dict may hold `__dir__`, a dict with a key that
+    isn't a plain `str`, a `super` object, a bound method by its function);
+  - that of a `NameError` while `hasattr(self, name)` may run code for some object of the run (the
+    model keeps no frame), or while a translated module's dict has a key that isn't an exact `str`,
+    whose `repr()` the suggestion prints when it picks that name from the globals. So a run that
+    ends in a `NameError` stops whenever an object of the run may run code in `hasattr`, e.g. after
+    `import typing`, whose classes define `__getattr__`;
+  - that of an `ImportError` whose module's `__spec__` or `dir()` may run code.
+
+  A `SystemExit` stops when its `code`, whose `str` CPython prints, may be other than `None`, an
+  `int`, a `float` or an exact `str`. A traceback is opaque: its attributes and `with_traceback`
   stop with a gap.
 - Iteration: `for` loops, `iter` (with a sentinel too), `next` (with a default), `len` and `range`
   (with slicing and `range.__reversed__`), over the

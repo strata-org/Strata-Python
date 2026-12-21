@@ -1,0 +1,7 @@
+module top
+  ValueError: global implicit (referenced)
+  i: local (assigned, referenced)
+  prev: local (assigned, referenced)
+  range: global implicit (referenced)
+  x: local (assigned, referenced)
+qualnames: 

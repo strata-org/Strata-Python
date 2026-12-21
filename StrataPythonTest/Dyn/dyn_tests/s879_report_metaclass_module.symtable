@@ -1,0 +1,13 @@
+module top
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  class M
+    __module__: local (assigned)
+    property: global implicit (referenced)
+    function __module__
+      cls: local (parameter)
+      print: global implicit (referenced)
+  class E
+qualnames: E, M, M.__module__

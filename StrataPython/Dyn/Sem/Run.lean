@@ -229,9 +229,10 @@ line break written as `\n`, so that two different texts never give the same line
 def escapeLine (s : String) : String := String.ofList (s.toList.flatMap escapeChar)
 
 /-- The outcome section of an exception: its type and its escaped `str`, then the types along its
-chain, a `cause` before a `context` as CPython prints them, `fuel` the links left. -/
+chain, a `cause` before a `context` as CPython prints them, `fuel` the exceptions that it prints;
+a chain of more exceptions stops with a gap. -/
 def excLines (st : ObjStore Run) : Nat → Value → RenderM (List String)
-  | 0, _ => pure []
+  | 0, _ => throw "an exception chain longer than the trace prints"
   | fuel + 1, .obj id =>
     match st.get? id with
     | some { cls, payload := .exc e, .. } => do
@@ -239,7 +240,9 @@ def excLines (st : ObjStore Run) : Nat → Value → RenderM (List String)
       -- A line break in a type's name would let it forge a section's header, such as a gap's.
       if name.contains '\n' then throw "an exception type whose name has a line break"
       let some str := excStrOf st cls e | throw s!"the str() of an uncaught {name}"
-      let lines := s!"raised {name}: {escapeLine str}" :: excChain st fuel [id] e
+      let some chain := excChain st fuel [id] e
+        | throw "an exception chain longer than the trace prints"
+      let lines := s!"raised {name}: {escapeLine str}" :: chain
       -- So would one in the name of a type along the chain.
       if lines.any (·.contains '\n') then throw "an exception type whose name has a line break"
       pure lines
@@ -247,10 +250,9 @@ def excLines (st : ObjStore Run) : Nat → Value → RenderM (List String)
   | _, v => throw s!"an exception that is not an object: {reprStr v}"
 where
   /-- The types along the chain of `e`, up to an exception of `seen`, as CPython's traceback
-  printer stops at one. -/
-  excChain (st : ObjStore Run) : Nat → List ObjId → ExcState → List String
-    | 0, _, _ => []
-    | fuel + 1, seen, e =>
+  printer stops at one, `fuel` the exceptions left to print; `none` when the chain has more. -/
+  excChain (st : ObjStore Run) : Nat → List ObjId → ExcState → Option (List String)
+    | fuel, seen, e =>
       let link : Option (String × Value) :=
         match e.cause with
         | .none => if e.suppressContext then none else match e.context with
@@ -258,12 +260,12 @@ where
           | c => some ("context", c)
         | c => some ("cause", c)
       match link with
-      | none => []
-      | some (kind, .obj id) => if seen.contains id then [] else match st.get? id with
-        | some { cls, payload := .exc e', .. } =>
-          s!"  {kind} {className st cls}" :: excChain st fuel (id :: seen) e'
-        | _ => []
-      | some _ => []
+      | some (kind, .obj id) => if seen.contains id then some [] else match st.get? id with
+        | some { cls, payload := .exc e', .. } => match fuel with
+          | 0 => none
+          | fuel + 1 => (s!"  {kind} {className st cls}" :: ·) <$> excChain st fuel (id :: seen) e'
+        | _ => some []
+      | _ => some []
 
 /-- Whether the class `cls` may be the built-in class `b` or a subclass of it: `true` also for a
 class whose MRO isn't finished (`readying`, `failed`), and for one that a running `__bases__` write
@@ -296,120 +298,298 @@ def ModuleEntry.mayHold (st : ObjStore Run) (en : ModuleEntry Run) (name : Strin
       | some _ => true
     | _ => true
 
-/-- Whether the dict of the module entry `en` may make CPython's `repr` of the module run code of
-the program, as `importlib._bootstrap._module_repr` reads it: the dict may hold a key that is not an
-exact `str`, a `__name__` or `__file__` that is not an exact `str`, or a `__spec__` or `__loader__`
-that is not `None`. Dyn's module lacks the `__file__`, `__spec__` and `__loader__` that CPython's
-runner gives it, so such an entry is the program's own. -/
-def ModuleEntry.reprMayRunCode (st : ObjStore Run) (en : ModuleEntry Run) : Bool :=
+/-- The MRO of the class `cls`, the class first: `[cls]` for a built-in class; `none` for a class
+whose MRO isn't finished (`readying`, `failed`) or that a running `__bases__` write has recomputed
+(`reset`), and for a value that isn't a class. -/
+def mroOfClass? (st : ObjStore Run) (cls : Value) : Option (List Value) :=
+  match cls with
+  | .builtin _ => some [cls]
+  | .obj cid => match st.get? cid with
+    | some { payload := .cls c, .. } => match c.mro with
+      | .c3 t | .custom t => some (cls :: t.toList)
+      | .readying | .failed | .reset _ => none
+    | _ => none
+  | _ => none
+
+/-- Whether the dict `d` may hold one of `names`, or a key whose comparison may run code: it holds
+one of them, it holds a key that isn't plain (`DictTable.plainKeys`), or it isn't a dict. -/
+def dictMayHold (st : ObjStore Run) (d : ObjId) (names : List String) : Bool :=
+  match st.get? d with
+  | some { payload := .dict t, .. } => !t.plainKeys || names.any fun n => (t.strEntry? n).isSome
+  | _ => true
+
+/-- Whether the class `cls` has a metaclass that isn't built in; `true` for a value that isn't a
+class. -/
+def userMeta (st : ObjStore Run) (cls : Value) : Bool :=
+  match cls with
+  | .builtin _ => false
+  | .obj cid => !(st.get? cid matches some { cls := .builtin _, payload := .cls _, .. })
+  | _ => true
+
+/-- Whether a lookup of one of `names` along the class `cls`'s MRO may run code: a user class of
+it, also one after a built-in class, defines one of them or has a namespace that the check can't
+read (`userDefines`), or the MRO isn't finished. -/
+def mroMayRun (st : ObjStore Run) (cls : Value) (names : List String) : Bool :=
+  match mroOfClass? st cls with
+  | none => true
+  | some mro => names.any fun n => mro.any (userDefines st n [·])
+
+/-- Whether CPython may find the attribute `name` of an exception of the class `cls` whose instance
+dict is `dict`: the dict may hold it (`dictMayHold`), or a user class of `cls`'s MRO defines it,
+`__getattr__` or `__getattribute__` (`mroMayRun`). -/
+def excMayHave (st : ObjStore Run) (cls : Value) (dict : Option ObjId) (name : String) : Bool :=
+  dict.any (dictMayHold st · [name]) || mroMayRun st cls [name, "__getattr__", "__getattribute__"]
+
+/-- Whether `dir(v)`, which the "Did you mean" suggestion of an `AttributeError` calls on its
+`obj`, may run code of the program. `dir` calls the `__dir__` of `v`'s class. `object.__dir__`
+reads `v`'s `__dict__` and `__class__`, merges the dicts of the classes along `__bases__`, reading
+each class's `__dict__` and `__bases__`, and sorts the names, which runs the `__lt__` of a key that
+isn't plain. `type.__dir__` does the same for a class, and a module's `__dir__` runs the `__dir__`
+that its dict holds. So it is `true` for:
+* a class of the MRO of `v`'s class, or of `v`'s own MRO when `v` is a class, whose metaclass isn't
+  built in, or that is a user class that defines `__dir__` or has a namespace that the check can't
+  read (`classes`), and an MRO that isn't finished;
+* a `v` that isn't a class, when a user class of its class's MRO defines `__dir__`,
+  `__getattribute__`, `__getattr__`, `__dict__` or `__class__` (`mroMayRun`);
+* an own dict of `v` that has a key that isn't plain, or, for a module, a dict of it (its own, or
+  the one that its entry in `mods` names) that may hold `__dir__`;
+* a `super` object, whose `__dict__` is read along the MRO after its class, an object whose state
+  the semantics doesn't model, a model module's attribute, a marker and an undefined value;
+* a bound method by its function, since `method_getattro` reads the function's `__dict__`. -/
+def dirRunsCode (st : ObjStore Run) (mods : List (ModuleEntry Run)) (v : Value) : Bool :=
+  match v with
+  | .method f _ => if f matches .method .. then true else core f
+  | v => core v
+where
+  /-- Whether a class of the MRO of `cls` may run code when `dir` merges its dict. -/
+  classes (cls : Value) : Bool :=
+    match mroOfClass? st cls with
+    | none => true
+    | some mro => mro.any fun k => userMeta st k || userDefines st "__dir__" [k]
+  core : Value → Bool
+    | .obj id => match st.get? id with
+      | none => true
+      | some o =>
+        let ownDict (names : List String) : Bool := match o.dict with
+          | some d => dictMayHold st d names
+          | none => false
+        match o.payload with
+        | .super _ | .opaque .. => true
+        | .cls _ => userMeta st (.obj id) || classes (.obj id) || classes o.cls
+        | .module _ => ownDict ["__dir__"] ||
+            mods.any (fun en => en.obj == id && en.mayHold st "__dir__") || classes o.cls ||
+            mroMayRun st o.cls ["__dir__", "__getattribute__", "__getattr__", "__dict__", "__class__"]
+        | _ => ownDict [] || classes o.cls ||
+            mroMayRun st o.cls ["__dir__", "__getattribute__", "__getattr__", "__dict__", "__class__"]
+    | .model .. | .marker _ | .undef _ => true
+    | _ => false
+
+/-- The exceptions that CPython's traceback printer prints for the exception `id`: `id` first, then
+the exceptions along its chain, each the `__cause__` of the one before, or its `__context__` unless
+that is suppressed, up to one already printed (one of `seen`), as `print_exception_recursive` walks
+them; `none` when the chain has more than `fuel` members. -/
+def printedChain (st : ObjStore Run) (fuel : Nat) (seen : List ObjId) (id : ObjId) :
+    Option (List ObjId) :=
+  if seen.contains id then some [] else
+  match fuel with
+  | 0 => none
+  | fuel + 1 =>
+    match st.get? id with
+    | some { payload := .exc e, .. } =>
+      let next := match e.cause with
+        | .none => if e.suppressContext then Value.none else e.context
+        | c => c
+      match next with
+      | .obj n => (id :: ·) <$> printedChain st fuel (id :: seen) n
+      | _ => some [id]
+    | _ => some [id]
+
+/-- Whether CPython's read of the `__module__` of the exception class `cls`, which the traceback
+printer prints before the class's name, may run code of the program: the class's metaclass is a
+user class, a user class of its MRO has a namespace that the check can't read, or its own
+`__module__` is an object. The printer calls the `str` of an instance of a subclass of `str`, which
+may run code; for another value that isn't a `str`, it prints `<unknown>` and calls nothing, but
+the check doesn't tell those objects apart. -/
+def moduleRunsCode (st : ObjStore Run) (cls : Value) : Bool :=
+  userMeta st cls || match mroOfClass? st cls with
+    | none => true
+    | some mro => mro.any fun k => match k with
+      | .obj cid => match st.get? cid with
+        | some { payload := .cls c, .. } => dictMayHold st c.ns [] ||
+            k == cls && (match st.get? c.ns with
+              | some { payload := .dict t, .. } => (t.strEntry? "__module__" matches some (.obj _))
+              | _ => true)
+        | _ => true
+      | _ => false
+
+/-- Whether the traceback printer prints the notes `v` without running code of the program: a
+`tuple` or an exact `list` whose items have a `str` that needs no protocol, each printed with its
+`str`, or a value that isn't a sequence and whose `repr` needs no protocol, printed with its
+`repr`. -/
+def notesPlain (st : ObjStore Run) : Value → Bool
+  | .tuple xs => xs.all fun x => (immStr x).isSome
+  | .obj id => match st.get? id with
+    | some { cls := .builtin .list, payload := .list xs _, .. } => xs.all fun x => (immStr x).isSome
+    | _ => false
+  | .range .. | .bytes _ => false
+  | v => (immRepr v).isSome
+
+/-- Whether the traceback printer's read of the `__notes__` of an exception of the class `cls`
+whose instance dict is `dict`, or its printing of them, may run code of the program: a user class
+of `cls`'s MRO defines `__notes__`, `__getattr__` or `__getattribute__`; the instance dict isn't a
+dict, or has a key that isn't plain; or the notes that it holds aren't plain (`notesPlain`). -/
+def notesRunCode (st : ObjStore Run) (cls : Value) (dict : Option ObjId) : Bool :=
+  mroMayRun st cls ["__notes__", "__getattr__", "__getattribute__"] || match dict with
+    | none => false
+    | some d => match st.get? d with
+      | some { payload := .dict t, .. } => !t.plainKeys || match t.strEntry? "__notes__" with
+        | none | some (.undef _) => false
+        | some v => !notesPlain st v
+      | _ => true
+
+/-- Whether the dict of the module entry `en` may hold a `__spec__` other than `None`, whose
+`_initializing` and `_uninitialized_submodules` CPython reads when it imports the module and when a
+read of the module's attribute fails: it holds one, it holds or has held a key that is not an exact
+`str`, or it is not a dict. -/
+def ModuleEntry.specMayRun (st : ObjStore Run) (en : ModuleEntry Run) : Bool :=
   match en.dict with
   | none => false
   | some d => match st.get? d with
-    | some { payload := .dict t, .. } =>
-      let entry (n : String) : Option Value := match t.strEntry? n with
-        | some (.undef _) => none
-        | v => v
-      !t.strKeys ||
-        ["__name__", "__file__"].any (fun n => (entry n).any fun v => !mayBeExactStr st (some v)) ||
-        ["__spec__", "__loader__"].any fun n => (entry n).any fun v => !(v matches .none)
+    | some { payload := .dict t, .. } => !t.strKeys || match t.strEntry? "__spec__" with
+      | none | some (.undef _) | some .none => false
+      | some _ => true
     | _ => true
 
-/-- Whether CPython may find the attribute `name` of an exception of the class `cls` whose instance
-dict is `dict`: the dict may hold it (it holds it or a key that is not a plain `str`, or it is not a
-dict), or a user class of `cls`'s MRO defines it, `__getattr__` or `__getattribute__`; `true` for a
-class whose MRO isn't finished (`readying`, `failed`) or that a running `__bases__` write has
-recomputed (`reset`). -/
-def excMayHave (st : ObjStore Run) (cls : Value) (dict : Option ObjId) (name : String) : Bool :=
-  let inDict := match dict with
-    | none => false
-    | some d => match st.get? d with
-      | some { payload := .dict t, .. } => !t.plainKeys || (t.strEntry? name).isSome
-      | _ => true
-  let mro : Option (List Value) := match cls with
-    | .builtin _ => some []
-    | .obj cid => match st.get? cid with
-      | some { payload := .cls c, .. } => match c.mro with
-        | .c3 t | .custom t => some (cls :: t.toList)
-        | .readying | .failed | .reset _ => none
-      | _ => none
+/-- The text of `v` if it is an exact `str`. -/
+def exactStrText? (st : ObjStore Run) : Value → Option String
+  | .str s => some s.s
+  | .obj id => match st.get? id with
+    | some { cls := .builtin .str, payload := .str s, .. } => some s.s
     | _ => none
-  inDict || match mro with
-    | none => true
-    | some mro =>
-      [name, "__getattr__", "__getattribute__"].any fun n => mro.any (userDefines st n [·])
+  | _ => none
 
-/-- A gap's message when CPython's report of the uncaught exception `e` (its traceback printer, or
-the exit message of a `SystemExit`) may reach a translated module directly, and so run its code,
-which the trace doesn't run. The check applies only while a translated module's dict holds `__dir__`
-or `__getattr__`, or may make the module's `repr` run code (`ModuleEntry.reprMayRunCode`). It covers
-the report's steps that reach such a module directly, before any other code of the program runs:
-* the printer prints the `__cause__`, or the `__context__` unless it is suppressed, and the members
-  of an exception group, each with its `str`, which may be a module's `repr`: such a report stops;
-* it prints the `str` of each of the exception's notes; when the exception has
-  `print_file_and_line` (every `SyntaxError` has it), it prints the exception's `filename`, and its
-  `msg` in place of the exception, with `msg`'s own suggestion: an exception that may have
-  `__notes__` or `print_file_and_line` stops;
-* for its "Did you mean" suggestion, it calls `dir(obj)` for an exception of exactly the class
-  `AttributeError` whose `name` is an exact `str`, which runs the `__dir__` that the dict of a
-  module `obj` holds; `hasattr(self, name)` for such a `NameError` raised in a function whose local
-  `self` is a module, which runs the module's `__getattr__`; and for such an `ImportError` whose
-  `name_from` is an exact `str` too, it reads the `__spec__` of the module `sys.modules[name]` and
-  calls `dir` on the module. The trace doesn't keep the frame, so such a `NameError` stops while a
-  translated module's dict may hold `__getattr__`, and such an `ImportError` always;
-* for a `SystemExit`, CPython prints no traceback, but the `str` of its `code` when that is neither
+/-- Whether the "Did you mean" suggestion of a `NameError` for `name` may run code of the program.
+The suggestion calls `hasattr(self, name)` when the innermost frame of the exception's traceback has
+a local `self`, and it writes the `repr` of a name that it picks from the frame's globals or
+builtins. The model keeps no frame, so the check looks at every object of the store and every
+translated module. It is `true`:
+* for the name `__isabstractmethod__`, whose getter on a `property`, `staticmethod` or
+  `classmethod` calls `bool` of the function's own attribute;
+* when the run has model modules, whose objects the model doesn't know;
+* when a translated module's dict may hold `__getattr__`, which `hasattr` of the module calls, or
+  holds or has held a key that isn't an exact `str`, whose `repr` the suggestion may write
+  (`ModuleEntry.mayHold`); a program can't change the builtins in the semantics;
+* when a user class defines `name`, `__getattribute__` or `__getattr__`, or has a namespace that
+  the check can't read, or an object has a dict with a key that isn't plain. -/
+def hasAttrMayRun (w : World Run) (name : String) : Bool :=
+  let st := w.store
+  name == "__isabstractmethod__" || !w.modules.models.modules.isEmpty ||
+    w.modules.map.toList.any (fun (_, en) => en.mayHold st "__getattr__") ||
+    st.objs.any fun o =>
+      (match o.payload with
+        | .cls c => [name, "__getattribute__", "__getattr__"].any (c.gapped.contains ·) ||
+            dictMayHold st c.ns [name, "__getattribute__", "__getattr__"]
+        | _ => false) ||
+      (match o.dict with
+        | some d => dictMayHold st d []
+        | none => false)
+
+/-- The gap's message when the "Did you mean" suggestion that CPython's traceback printer computes
+for the exception `x` of the class `cls` may run code of the program, as `_Py_Offer_Suggestions`
+computes one for an exception of exactly the class `AttributeError`, `NameError` or `ImportError`:
+* for an `AttributeError` whose `name` is an exact `str`, `dir(obj)` (`dirRunsCode`); an
+  `AttributeError` without `obj` gets the check for a translated module's `__dir__`;
+* for such a `NameError`, `hasattr(self, name)` (`hasAttrMayRun`);
+* for such an `ImportError` whose `name_from` is an exact `str` too, the read of
+  `sys.modules[name].__spec__._initializing` and `dir` of that module: the module's dict may hold
+  `__getattr__`, holds a `__spec__` that isn't `None`, or `dir` of it may run code. A module that
+  the run's modules don't hold is one that the program hasn't changed. -/
+def suggestionGap? (w : World Run) (cls : Value) (x : ExcState) : Option String :=
+  let st := w.store
+  let mods := w.modules.map.toList.map (·.2)
+  let field (n : String) : Option Value := (x.fields.find? (·.1 == n)).map (·.2)
+  let named := mayBeExactStr st (field "name")
+  let gap (what : String) : Option String :=
+    some s!"the traceback's suggestion for {what} is not modelled yet"
+  match cls with
+  | .builtin .AttributeError =>
+    if !named then none else match field "obj" with
+    | some o => if dirRunsCode st mods o then gap "an AttributeError whose obj's dir() may run code"
+      else none
+    | none => if mods.any (·.mayHold st "__dir__") then
+        gap "an AttributeError while a translated module's dict holds __dir__" else none
+  | .builtin .NameError =>
+    match (field "name").bind (exactStrText? st) with
+    | some n => if hasAttrMayRun w n then
+        gap "a NameError whose hasattr(self, name) may run code" else none
+    | none => none
+  | .builtin .ImportError =>
+    match (field "name").bind (exactStrText? st), (field "name_from").bind (exactStrText? st) with
+    | some n, some _ =>
+      let hit := match w.modules.map[n]? with
+        | some en => [en]
+        | none => if n == "__main__" then mods else []
+      let runs (en : ModuleEntry Run) : Bool :=
+        en.mayHold st "__getattr__" || en.specMayRun st || dirRunsCode st mods (.obj en.obj)
+      if hit.any runs then gap "an ImportError whose module's __spec__ or dir() may run code"
+      else none
+    | _, _ => none
+  | _ => none
+
+/-- The gap's message when CPython's report of the uncaught exception `e` (its traceback printer,
+or the exit message of a `SystemExit`) may run code of the program, which the trace doesn't run.
+* For a `SystemExit`, CPython prints no traceback, but the `str` of its `code` when that is neither
   `None` nor an `int`: a `SystemExit` whose `code` may be other than `None`, a `bool`, an `int`, a
   `float` or an exact `str` stops.
-The `str` of `e` itself is checked where its outcome line is made (`excLines`), which stops for an
-exception group and a `SyntaxError` already, so the checks for those two guard a later model of
-their `str`. The check misses a module that the report reaches only through a user object's code,
-such as an `AttributeError`'s `obj` whose `__dir__` calls `dir()` of the module: the run then gives
-no gap. -/
+* For any other exception, the printer prints `e` and the exceptions along its chain
+  (`printedChain`); a chain of more than 1,000 exceptions stops, which `excLines` already checks.
+  For each of them, it prints:
+  - its `str`, which `excLines` checks for `e`, and this check for the others (`excStrOf`);
+  - the `__module__` of its class (`moduleRunsCode`);
+  - the members of an exception group, each with its `str`: a group stops;
+  - its `filename`, and its `msg` in place of the exception, when it has `print_file_and_line`
+    (every `SyntaxError` has it): an exception that may have it stops;
+  - its "Did you mean" suggestion (`suggestionGap?`);
+  - its notes (`notesRunCode`).
+  `excStrOf` gives no `str` for an exception group or a `SyntaxError`, so the check of `str` stops
+  first on those; the checks for them still hold if `excStrOf` learns their `str`. -/
 def reportGap? (w : World Run) (e : Value) : Option String :=
-  let mods := w.modules.map.toList.map (·.2)
-  let getattrHook := mods.any (·.mayHold w.store "__getattr__")
-  if !getattrHook &&
-      !mods.any fun en => en.mayHold w.store "__dir__" || en.reprMayRunCode w.store then
-    none
-  else match e with
-    | .obj id => match w.store.get? id with
-      | some { cls, dict, payload := .exc x, .. } =>
-        let field (n : String) : Option Value := (x.fields.find? (·.1 == n)).map (·.2)
-        let named := mayBeExactStr w.store (field "name")
-        let objMods := mods.filter fun en => match field "obj" with
-          | none => true
-          | some (.obj o) => en.obj == o
+  let st := w.store
+  match e with
+  | .obj top => match st.get? top with
+    | some { cls, dict, payload := .exc x, .. } =>
+      if isSubBuiltin st cls .SystemExit then
+        let plainCode := match (x.fields.find? (·.1 == "code")).map (·.2) with
+          | none | some .none | some (.bool _) | some (.int _) | some (.float _)
+          | some (.str _) => true
           | some _ => false
-        let gap (what : String) : Option String :=
-          some s!"the traceback of {what}, while CPython's traceback printer may run code of a \
-            translated module, is not modelled yet"
-        if isSubBuiltin w.store cls .SystemExit then
-          let plainCode := match field "code" with
-            | none | some .none | some (.bool _) | some (.int _) | some (.float _)
-            | some (.str _) => true
-            | some _ => false
-          if plainCode && !excMayHave w.store cls dict "code" then none
-          else some "the str() of the code of an uncaught SystemExit, which CPython prints, \
-            is not modelled yet"
-        else if !(x.cause matches .none) || !x.suppressContext && !(x.context matches .none) then
-          gap "an exception with a cause or a context"
-        else if isSubBuiltin w.store cls .BaseExceptionGroup then gap "an exception group"
-        else if excMayHave w.store cls dict "__notes__" then gap "an exception that may have notes"
-        else if isSubBuiltin w.store cls .SyntaxError ||
-            excMayHave w.store cls dict "print_file_and_line" then
-          gap "an exception that may have print_file_and_line"
-        else if named && (cls matches .builtin .AttributeError) &&
-            objMods.any (·.mayHold w.store "__dir__") then
-          some "the traceback's suggestion for an AttributeError of a translated module whose dict \
-            holds __dir__ is not modelled yet"
-        else if named && (cls matches .builtin .NameError) && getattrHook then
-          some "the traceback's suggestion for a NameError while a translated module's dict holds \
-            __getattr__ is not modelled yet"
-        else if named && (cls matches .builtin .ImportError) &&
-            (field "name_from").any (mayBeExactStr w.store <| some ·) then
-          gap "an ImportError whose name and name_from are str"
-        else none
-      | _ => none
+        if plainCode && !excMayHave st cls dict "code" then none
+        else some "the str() of the code of an uncaught SystemExit, which CPython prints, \
+          is not modelled yet"
+      else match printedChain st 1000 [] top with
+        | none => some "the traceback of an exception chain of more than 1,000 exceptions is \
+            not modelled yet"
+        | some ids => ids.findSome? fun id => memberGap? w (id == top) id
     | _ => none
+  | _ => none
+where
+  /-- The gap's message for the printed exception `id`, `isTop` for the uncaught one. -/
+  memberGap? (w : World Run) (isTop : Bool) (id : ObjId) : Option String :=
+    let st := w.store
+    let gap (what : String) : Option String :=
+      some s!"the traceback of {what} is not modelled yet"
+    match st.get? id with
+    | some { cls, dict, payload := .exc x, .. } =>
+      if !isTop && (excStrOf st cls x).isNone then
+        gap "a chained exception whose str() the semantics doesn't give or that may run code"
+      else if moduleRunsCode st cls then gap "an exception whose class's __module__ may run code"
+      else if isSubBuiltin st cls .BaseExceptionGroup then gap "an exception group"
+      else if isSubBuiltin st cls .SyntaxError || excMayHave st cls dict "print_file_and_line" then
+        gap "an exception that may have print_file_and_line"
+      else if let some msg := suggestionGap? w cls x then some msg
+      else if notesRunCode st cls dict then gap "an exception whose notes may run code"
+      else none
+    | _ => gap "a chained object that is not an exception"
 
 /-- The lines of the globals section: every entry of the namespace dict of `module` but the dunder
 names, and `__name__`, `__doc__` and `__annotations__` if set, sorted by name, an `undef` value
@@ -471,7 +651,7 @@ def bodySections (module : String) (o : Outcome PySem.model) : List String × Bo
     | some (.ok _) => (stdout ++ ["--- outcome", "ok"] ++ globals, gapped)
     | some (.error e) =>
       let lines : RenderM (List String) := do
-        let ls ← excLines o.snapshot.world.store 100 e
+        let ls ← excLines o.snapshot.world.store 1000 e
         -- `python FILE` prints the exception with CPython's traceback printer, which may run code
         -- of the program.
         if let some msg := reportGap? o.snapshot.world e then throw msg
@@ -492,7 +672,7 @@ def resultSection (name : Name) (o : Outcome PySem.model) : List String :=
   | .fault f => [head, faultLine f]
   | .ok _ => match o.read? (Except Value Value) with
     | some (.ok v) => [head, renderOr (render o.snapshot.world v)]
-    | some (.error e) => match excLines o.snapshot.world.store 100 e with
+    | some (.error e) => match excLines o.snapshot.world.store 1000 e with
       | .ok ls => head :: ls
       | .error msg => [head, s!"--- gap {msg}"]
     | none => [head, "--- fault a result that is not an Except"]

@@ -6,3 +6,4 @@ raised SyntaxError: invalid syntax (<string>, line 1)
 __doc__ = None
 __name__ = '__main__'
 dataclass = <function object>
+--- teardown after 0

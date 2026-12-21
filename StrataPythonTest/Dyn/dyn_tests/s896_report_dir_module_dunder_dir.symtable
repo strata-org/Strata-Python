@@ -1,0 +1,8 @@
+module top
+  AttributeError: global implicit (referenced)
+  __dir__: local (assigned)
+  __main__: local (imported, referenced)
+  e: local (assigned, referenced)
+  function __dir__
+    print: global implicit (referenced)
+qualnames: __dir__

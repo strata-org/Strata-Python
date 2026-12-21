@@ -24,7 +24,7 @@ module s624_main_dir_long_chain_report {
       %store.3 : base.Unit = py.setItem(%globals.0, %str.4, %call.0) ^propagate.0()
       %range.0 : py.Value = py.loadGlobal("s624_main_dir_long_chain_report", "range") ^propagate.0()
       %int.1 : py.Value = py.intLit(1)
-      %int.2 : py.Value = py.intLit(1001)
+      %int.2 : py.Value = py.intLit(1000)
       %tuple.1 : py.Value = py.mkTuple(%int.1, %int.2)
       %kwargs.1 : py.Value = py.mkKwargs
       %call.1 : py.Value = py.call(%range.0, %tuple.1, %kwargs.1) ^propagate.0()

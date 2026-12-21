@@ -1,0 +1,14 @@
+module
+  A: local (assigned, referenced)
+  class A
+    total: local (assigned)
+    property: global implicit (referenced)
+    m: local (assigned)
+    function A.total
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+    function A.m
+      params: self
+      self: local (parameter)
+      total: global implicit (referenced)

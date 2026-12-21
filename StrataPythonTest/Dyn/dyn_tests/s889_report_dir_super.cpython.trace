@@ -1,0 +1,11 @@
+--- stdout 16
+B.__dict__ runs
+
+--- outcome
+raised AttributeError: 'super' object has no attribute 'colour'
+--- globals
+A = <class 'A'>
+B = <class 'B'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

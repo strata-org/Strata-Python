@@ -1,0 +1,11 @@
+--- stdout 11
+dir called
+
+--- outcome
+raised KeyError: 'k'
+  context AttributeError
+--- globals
+A = <class 'A'>
+__doc__ = None
+__name__ = '__main__'
+--- teardown after 0

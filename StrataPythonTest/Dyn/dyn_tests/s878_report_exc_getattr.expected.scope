@@ -1,0 +1,11 @@
+module
+  E: local (assigned, referenced)
+  Exception: global implicit (referenced)
+  class E
+    __getattr__: local (assigned)
+    function E.__getattr__
+      params: self, n
+      self: local (parameter)
+      n: local (parameter, referenced)
+      print: global implicit (referenced)
+      AttributeError: global implicit (referenced)

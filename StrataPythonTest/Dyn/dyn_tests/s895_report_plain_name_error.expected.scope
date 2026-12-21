@@ -1,0 +1,13 @@
+module
+  A: local (assigned, referenced)
+  print: global implicit (referenced)
+  class A
+    __init__: local (assigned)
+    m: local (assigned)
+    function A.__init__
+      params: self
+      self: local (parameter, referenced)
+    function A.m
+      params: self
+      self: local (parameter)
+      totl: global implicit (referenced)

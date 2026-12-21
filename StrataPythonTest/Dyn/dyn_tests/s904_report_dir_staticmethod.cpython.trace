@@ -1,0 +1,11 @@
+--- stdout 7
+before
+
+--- outcome
+raised AttributeError: 'staticmethod' object has no attribute 'colour'
+--- globals
+S = <class 'S'>
+__doc__ = None
+__name__ = '__main__'
+f = <function object>
+sm = <staticmethod object>

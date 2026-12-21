@@ -1,0 +1,12 @@
+module
+  M: local (assigned, referenced)
+  type: global implicit (referenced)
+  C: local (assigned, referenced)
+  print: global implicit (referenced)
+  class M
+    __dir__: local (assigned)
+    function M.__dir__
+      params: cls
+      cls: local (parameter)
+      print: global implicit (referenced)
+  class C

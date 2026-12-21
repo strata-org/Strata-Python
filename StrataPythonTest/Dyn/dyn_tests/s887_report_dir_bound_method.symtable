@@ -1,0 +1,26 @@
+module top
+  A: local (assigned, referenced)
+  AttributeError: global implicit (referenced)
+  S: local (assigned, referenced)
+  bm: local (assigned, referenced)
+  f: local (assigned, referenced)
+  print: global implicit (referenced)
+  str: global implicit (referenced)
+  class S
+    __gt__: local (assigned)
+    __hash__: local (assigned)
+    __lt__: local (assigned)
+    str: global implicit (referenced)
+    function __lt__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+    function __gt__
+      o: local (parameter, referenced)
+      print: global implicit (referenced)
+      self: local (parameter, referenced)
+      str: global implicit (referenced)
+  function f
+  class A
+qualnames: A, S, S.__gt__, S.__lt__, f
