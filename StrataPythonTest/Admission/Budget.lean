@@ -47,7 +47,7 @@ program before it and for 300 steps more, which covers the step's own steps but 
 run must spend the budget after it has charged more than the program before the step, and the
 unpaid step must take less than 99% of the heartbeats that it takes when its passes are paid, and
 less than half where the passes allocate more than the rest of the step: it skips them. A step that
-doesn't skip them takes as many heartbeats as the paid one, give or take a few hundred.
+doesn't skip them takes as many heartbeats as the paid one, give or take a few dozen.
 
 Two steps go over the state once, whatever `n` is: a read of a keys view of a dict that may be any
 of `n` dicts, and the check of a `tuple[int, int]` annotation on a value that may be any of `n`
