@@ -1874,6 +1874,14 @@ def programSlotsHideViolations (classes : ClassTable) (program : Program) : List
 
 -- ------------------------------------------------- functions and classes
 
+/-- Lower one top-level statement of a module to the module items it gives. -/
+def lowerItem (item : PyStmt) : Va (List ModItem) :=
+  match item with
+  | .FunctionDef .. => Va.map (fun f => [ModItem.fdef f]) (lowerFuncDef {} item)
+  | .AsyncFunctionDef p .. => viol p "async-construct" "async def"
+  | .ClassDef .. => Va.map (fun c => [ModItem.cdef c]) (lowerClassDef item)
+  | _ => Va.map (fun ss => ss.map ModItem.stmt) (lowerStmt {} item)
+
 /-- Lower a module body. `readPythonStrata` has already unwrapped `.Module`, so
     the input is the statement array; `Label.relabel` has turned every
     `SourceRange` into a `Pos`. -/
@@ -1881,18 +1889,7 @@ def lowerModule (body : Array PyStmt) : Va Program := Id.run do
   -- What the analysis would get wrong about the whole module (`Syntax/Unmodelled.lean`).
   let findings : Array Violation := (unmodelledViolations (modelledNames ++ bannedNames) body).map
     fun (p, rule, detail) => { line := p.line, col := p.col, node := p.id, rule, detail }
-  let mut itemVas : Array (Va (List ModItem)) := #[]
-  for item in body do
-    match item with
-    | .FunctionDef .. =>
-      itemVas := itemVas.push (Va.map (fun f => [ModItem.fdef f]) (lowerFuncDef {} item))
-    | .AsyncFunctionDef p .. =>
-      itemVas := itemVas.push (viol p "async-construct" "async def")
-    | .ClassDef .. =>
-      itemVas := itemVas.push (Va.map (fun c => [ModItem.cdef c]) (lowerClassDef item))
-    | _ =>
-      itemVas := itemVas.push (Va.map (fun ss => ss.map ModItem.stmt) (lowerStmt {} item))
-  match Va.map (fun xs => Program.mk xs.flatten) (Va.traverse id itemVas.toList) with
+  match Va.map (fun xs => Program.mk xs.flatten) (Va.traverseA lowerItem body) with
   | .err errors => return .err (errors ++ findings)
   | .ok program =>
     let classes := program.items.filterMap (fun item => match item with
