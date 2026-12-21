@@ -103,9 +103,13 @@ def isExactly (v : Value) (b : Builtin) : PyM σ .reads true Bool := do
   | .obj _ => return (← Prim.classOfRaw v) == .builtin b
   | _ => return (← Proto.builtinClass? v) == some b
 
-/-- Whether `v` is a class, by the registered facts of the run's classes: a class of the run is,
-an instance of one is not; any other value as Python's lookup answers (`Proto.isType`). -/
+/-- Whether `v` is a class. A symbolic hash has type `int` whatever its number. The registry
+distinguishes a model class from its instances. Other values use Python's lookup (`Proto.isType`). -/
 def isClassObj (v : Value) : PyM σ .reads true Bool := do
+  if v matches .symHash _ then
+    -- Keep the check that the hash source is address-free, without demanding its unknown number.
+    discard <| PyPure.immViewAll v
+    return false
   match ← Prim.modelObjOf? v with
   | some (.cls _) => return true
   | some (.inst _) => return false
@@ -389,6 +393,8 @@ def indexInRange (size : Nat) (index : Int) : Bool :=
   runTotalFree "pyc.excMatch" #[] (do
     let some b := if PyCoreEnv.excMatchClasses.contains cls then PyCoreEnv.builtinNamed? cls else none
       | PyPure.modelInvariant s!"pyc.excMatch: {cls} is not one of its classes"
+    -- A class object cannot be an exception instance: CPython's type and exception layouts conflict.
+    if (← Prim.modelObjOf? exc) matches some (.cls _) then return false
     Proto.excMatches exc (.builtin b) : PyM σ .reads true Bool)
 
 /-- An instance of a class of the run is an instance object, and the class is not, by the

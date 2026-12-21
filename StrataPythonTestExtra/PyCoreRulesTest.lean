@@ -32,8 +32,8 @@ is read off its row.  The cases, which the fixtures do not reach:
 * `except` matches by the MRO;
 * a total form off its domain, a downcast off its class and a dict with a key that is not a
   `str` are failures, and a total form fails before any effect, its store as it was;
-* whether a value is an instance object reads the state; an `int` whose number the model does
-  not know, a symbolic hash, is a gap of the model, not a failure;
+* whether a value is an instance object reads the state. A symbolic hash has type `int`, so
+  `isClass` returns false, while downcasting it to read its number stops at a gap;
 * a builtin class is a class, `pyc.isClass`, whose type is exactly `type`, and a class made by a
   metaclass of its own is a class whose type is not;
 * a name of no class, of a global that holds no class, or of a model's class that is a
@@ -789,6 +789,9 @@ private meta def expected : Array (String × Array Arg × String) := #[
   ("isClass", #[.val (.builtin .int)], "(True, True)"),
   ("isNone", #[.val .none], "(True, False)"),
   ("isClass", #[.val (.int 5)], "(False, False)"),
+  ("isClass", #[.val (.symHash (.buffer "abc".toUTF8))], "(False, False)"),
+  ("isClass", #[.val (.symHash (.addr 3))],
+    s!"--- gap {modelInvariantPrefix}a symbolic int whose source holds an object's address"),
   ("metaclass", #[], "(True, False)"),
   ("metaclassNamed", #[], "--- fault failure pyc.typeIs: the model's class probe.M is a metaclass"),
   ("metaclassAfter", #[], "--- fault failure pyc.typeIs: the model's class probe.M is a metaclass"),

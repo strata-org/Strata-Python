@@ -378,14 +378,16 @@ def probes : String := "module probe {\n" ++ String.join [
   probeFn "isInstanceObject"
     "      %b.0 : base.Bool = pyc.isInstanceObject(%v.0)\n      %v.1 : py.Value = py.boolLit(%b.0)",
   probeFn "isClass" "      %b.0 : base.Bool = pyc.isClass(%v.0)\n      %v.1 : py.Value = py.boolLit(%b.0)",
+  probeFn "excMatch"
+    "      %b.0 : base.Bool = pyc.excMatch(%v.0, \"Exception\")\n      %v.1 : py.Value = py.boolLit(%b.0)",
   probeFn "instanceClass"
     "      %k.0 : py.Value = pyc.instanceClass(%v.0)\n      %v.1 : py.Value = py.is(%k.0, %c.0)",
   probeFn "asDict" "      %d.0 : pyc.DictRef = pyc.asDict(%v.0)\n      %v.1 : py.Value = pyc.dictVal(%d.0)",
   probeFn "asList" "      %l.0 : pyc.ListRef = pyc.asList(%v.0)\n      %v.1 : py.Value = pyc.listVal(%l.0)"] ++ "}"
 
-/-- The outcome of `@probe.{f}` of `v` and `c` from the world `w`. -/
-def runProbe (w : World Run) (f : String) (v c : Value) : IO String := do
-  match ← Module.read PyCoreEnv.env probes "probe.dyn" with
+/-- The outcome of `@probe.{f}` of `v` and `c` from the world `w`, in the typed module `text`. -/
+def runProbe (w : World Run) (f : String) (v c : Value) (text : String := probes) : IO String := do
+  match ← Module.read PyCoreEnv.env text "probe.dyn" with
   | .error e => return s!"read: {e}"
   | .ok m => match prepare PyCoreSem.model m (.str (.str .base "probe") f) with
     | .error e => return s!"fault: {repr e}"
@@ -467,11 +469,16 @@ ordinary: False -/
 #eval typedRuns (withRows · (·.filter (·.name != "EC2")))
 
 -- The typed tests read the registered facts: an instance of a run's class is an instance object of
--- that class, and no dict or list; the class is a class.
+-- that class, and no dict or list. A registered class is a class object and cannot itself be
+-- an exception. Testing its instance or an opaque SDK attribute as an exception still gaps.
 /-- info: isInstanceObject: True
 isInstanceObject: False
 isClass: True
 isClass: False
+excMatch: False
+excMatch: False
+excMatch: --- gap a look at an instance of the model's class botocore.client.EC2, other than a read of a method it declares, is not modelled
+excMatch: --- gap a use of the model attribute boto3.client other than a call is not modelled
 instanceClass: True
 asDict: failure pyc.asDict: the value is not of its class
 asList: failure pyc.asList: the value is not of its class -/
@@ -481,9 +488,11 @@ asList: failure pyc.asList: the value is not of its class -/
   | .error e => IO.println e
   | .ok (w, e, _, _) =>
     let some ec2 := w.modules.models.classRow? "botocore.client" "EC2" | IO.println "no EC2"
+    let some ("boto3", "client", client) := w.modules.models.attrs[0]? | IO.println "no boto3.client"
     for (f, v) in [("isInstanceObject", Value.obj e), ("isInstanceObject", .obj ec2.cls),
-        ("isClass", .obj ec2.cls), ("isClass", .obj e), ("instanceClass", .obj e), ("asDict", .obj e),
-        ("asList", .obj e)] do
+        ("isClass", .obj ec2.cls), ("isClass", .obj e), ("excMatch", .builtin .Exception),
+        ("excMatch", .obj ec2.cls), ("excMatch", .obj e), ("excMatch", client),
+        ("instanceClass", .obj e), ("asDict", .obj e), ("asList", .obj e)] do
       IO.println s!"{f}: {← runProbe w f v (.obj ec2.cls)}"
 
 -- The global reader that a module of no model's class keeps: with `botocore.client` no model
