@@ -53,9 +53,13 @@ def clauseTables (low : Lowered) :
 /-- The name of the Dyn function `c`. -/
 def calleeName (c : Callee) : Name := PySpec.qualified c.module [c.function]
 
-/-- The functions of the modules `ms`, by module and name, built once. -/
+/-- The functions of the modules `ms`, by module and name, built once.  A module is keyed by its
+dotted name (`Build.nameText`), the string in a callee's `module`.  Each module that reaches the
+verifier is named by a module string split at each `.` (`PyTranslate.moduleNameOf`,
+`PySpec.dottedName`), and its dotted name gives that string back, so different module names give
+different keys. -/
 def funcTable (ms : Array (Module Py.env Info)) : Std.HashMap (String × Name) (Func Py.env Info) :=
-  ms.foldl (fun t m => m.raw.funcs.foldl (fun t f => t.insert (ToDDM.nameText m.raw.name, f.name) f) t) {}
+  ms.foldl (fun t m => m.raw.funcs.foldl (fun t f => t.insert (Build.nameText m.raw.name, f.name) f) t) {}
 
 /-- The Dyn function `c` in the table `t` (`funcTable`), if a module has it. -/
 def findFunc (t : Std.HashMap (String × Name) (Func Py.env Info)) (c : Callee) : Option (Func Py.env Info) :=

@@ -647,6 +647,8 @@ def runModels (checked : CheckedConfig) (rt : Runtime) (src : Source) (root : Sy
   -- The model modules that reach the lowering.
   let mut mms : Array ModelModule := #[]
   for mod in modelSet.modules do
+    -- A model module's name is its module string split at each `.` (`PySpec.dottedName`), so its
+    -- dotted name gives the string back.
     let n := Build.nameText mod.raw.name
     let some origin := origins[n]?
       | return withRefusals (stop "runtime" (.internal s!"PySpec gives the module '{n}', which no model file holds") base)

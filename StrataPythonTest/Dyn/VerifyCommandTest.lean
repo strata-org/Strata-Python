@@ -8,6 +8,8 @@ public import StrataPython.Dyn.Verify.Cli
 -- Core's metadata and the report run as compiled code below.
 meta import StrataPython.Dyn.Verify.Cli
 meta import Strata.Languages.Core
+-- For `PyTranslate.moduleNameOf`.
+import all StrataPython.Dyn.Translate
 
 set_option autoImplicit false
 
@@ -25,6 +27,8 @@ set_option autoImplicit false
 - The attributes of admission, which the lowering doesn't get.
 - PyHard's identity of its build: the program behind the loader's command line, `find`'s entries,
   its loop messages, the cache's text, and a folder's ancestors.
+- A module's dotted name is the module string that it was split from, and a callee of the module
+  `_` finds its function in the function table.
 - This build's lowering states nothing, and the `verify` command's own flags parser refuses `--help`,
   a flag without a value, an unknown or repeated flag and an argument that isn't a flag. -/
 
@@ -163,6 +167,29 @@ private def bareReport : String :=
 #guard BuildHash.cacheText (Std.HashMap.ofList [("k1", "".pushn 'a' 64), ("k0", "".pushn 'b' 64)]) ==
   s!"k0 {"".pushn 'b' 64}\nk1 {"".pushn 'a' 64}\n"
 #guard (BuildHash.parseCache "k short\nbad line here\n").isEmpty
+
+/-! ## The function table
+
+The dotted name of a module string split at each `.` is that string, and a callee of the module
+`_` finds its function in `funcTable`. -/
+
+def moduleStrings : List String := ["", "_", "a", "a.b", "a..b", "a.1", "__main__", "boto3.s3"]
+#guard moduleStrings.all fun s => Build.nameText (PyTranslate.moduleNameOf s) == s
+#guard moduleStrings.all fun s => Build.nameText (PySpec.dottedName s) == s
+
+/-- The module `_`, with one function, `_.f`, that returns 0. -/
+def underscoreModule : Except String (Module Py.env Info) := do
+  let f ← (Build.build (env := Py.env) (PySpec.qualified "_" ["f"]) Base.Int {} do
+    let _ ← Build.Raw.startFreshBlock #[] "entry"
+    let z ← Build.emitConst (.str .base "z") (.int 0)
+    Build.finishBlock (.ret {} z)).mapError fun _ => "not built"
+  (Module.ofChecked (PyTranslate.moduleNameOf "_") #[f] {}).mapError fun _ => "not well formed"
+
+-- The callee `_.f` finds its function.
+#guard match underscoreModule with
+  | .ok m => (findFunc (funcTable #[m]) { module := "_", function := "f" }).map (·.name) ==
+      some (PySpec.qualified "_" ["f"])
+  | .error _ => false
 
 /-! ## The lowering and the command line -/
 
