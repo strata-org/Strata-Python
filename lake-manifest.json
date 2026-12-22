@@ -2,6 +2,17 @@
   "version" : "1.1.0",
   "packagesDir" : ".lake/packages",
   "packages" : [ {
+    "url" : "https://github.com/strata-org/Strata-Dyn",
+    "type" : "git",
+    "subDir" : null,
+    "scope" : "",
+    "rev" : "f1d57169837048ce9f4e534956d9301bd347404e",
+    "name" : "StrataDyn",
+    "manifestFile" : "lake-manifest.json",
+    "inputRev" : "main",
+    "inherited" : false,
+    "configFile" : "lakefile.toml"
+  }, {
     "url" : "https://github.com/strata-org/Strata.git",
     "type" : "git",
     "subDir" : null,
