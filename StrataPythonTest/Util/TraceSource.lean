@@ -5,6 +5,7 @@
 -/
 module
 public meta import StrataPythonTest.Util.SemDiff
+public meta import StrataPythonTest.Util.Parallel
 
 /-! # Differential sources of programs
 
@@ -25,6 +26,8 @@ directories as `<python>`, so that a traces file doesn't depend on where CPython
 public meta section
 
 namespace StrataPython.TraceSource
+
+export StrataPython.Parallel (mapBounded)
 
 open Strata.Dyn.Exec
 open Strata.Dyn.Exec.Diff (Entry Verdict)
@@ -62,25 +65,6 @@ def parseTraces (text : String) : Except String (Array Record) := do
       rest := rest.drop (p + t)
     | _ => throw s!"malformed header: {String.ofList line}"
   return out
-
-/-- Run `f` on each item, with at most `workers` running at once, and keep the results in order.
-Each worker takes the next item as soon as it is free. The workers are dedicated threads, since
-they mostly wait on subprocesses. -/
-def mapBounded {α β : Type} [Inhabited β] (workers : Nat) (xs : Array α) (f : α → IO β) :
-    IO (Array β) := do
-  let next ← IO.mkRef 0
-  let out ← IO.mkRef (Array.replicate xs.size (default : β))
-  let worker : IO Unit := do
-    repeat
-      let i ← next.modifyGet fun i => (i, i + 1)
-      if h : i < xs.size then
-        let y ← f xs[i]
-        out.modify (·.setIfInBounds i y)
-      else break
-  let tasks ← (List.range (max workers 1)).mapM fun _ => IO.asTask worker (prio := .dedicated)
-  for t in tasks do
-    IO.ofExcept (← IO.wait t)
-  out.get
 
 /-- The directories of `pythonCmd`'s installation: its prefix and its base prefix, each as CPython
 names it and with its links resolved. A directory shorter than two characters (such as `/`) would

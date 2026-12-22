@@ -11,6 +11,7 @@ public meta import StrataPython.ReadPython
 public meta import StrataDDM.Util.IO
 public meta import StrataPythonTest.Util.Python
 public meta import StrataPythonTest.Dyn.TestUtil
+public meta import StrataPythonTest.Util.Parallel
 
 /-! # Admission pass tests
 
@@ -592,9 +593,10 @@ private meta def checkSurrogateExport (pythonCmd tmpDir : System.FilePath) : IO 
   return some s!"r171_surrogate_constant: the parsed \"\\ud800\" has the code points {codePoints}, not \
     [55296] (U+D800) in a ConStringCp"
 
-/-- Run every check: the checks of the whole corpus and every test of the list, each as a task, so
-that they run in parallel. Print the number of tests that pass, then each failure, in the list's
-order, and throw if any check fails. -/
+/-- Run every check: the checks of the whole corpus, each as a task, and beside them the tests of
+the list, at most 8 at once, so that the memory of their CPython processes stays small on a host
+with many cores. Print the number of tests that pass, then each failure, in the list's order, and
+throw if any check fails. -/
 public meta def runAll : IO Unit := withPython fun pythonCmd => do
   let update := (← IO.getEnv "ADMISSION_UPDATE").isSome
   let entries ← readList
@@ -607,7 +609,7 @@ public meta def runAll : IO Unit := withPython fun pythonCmd => do
         IO.FS.withTempDir fun dir => checkSurrogateExport pythonCmd dir] do
       checks := checks.push (← IO.asTask check)
     -- One directory per test: two tests may have the same name.
-    let cases ← entries.zipIdx.mapM fun (e, i) => IO.asTask do
+    let results ← Parallel.mapBounded 8 entries.zipIdx fun (e, i) => do
       try runCase pythonCmd (tmpDir / toString i) update e
       catch err => pure (some s!"{e.path}: {err}")
     let mut failures : Array String := #[]
@@ -621,7 +623,6 @@ public meta def runAll : IO Unit := withPython fun pythonCmd => do
       else if f.fileName.endsWith goldenSuffix then
         unless listed.contains (f.fileName.dropEnd goldenSuffix.length).toString do
           failures := failures.push s!"{f.path}: golden for no listed test"
-    let results ← cases.mapM fun t => do IO.ofExcept (← IO.wait t)
     failures := failures ++ results.filterMap id
     IO.println s!"AdmissionTest: {(results.filter (·.isNone)).size}/{entries.size} pass"
     if !failures.isEmpty then
