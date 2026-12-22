@@ -19,6 +19,7 @@ public import StrataPython.Admission.Analysis
 public import StrataPython.Admission.Facts
 public import StrataPython.Admission.Models
 public import StrataPython.Admission.ModelTableProps
+public import StrataPython.Admission.Interpreted
 public import StrataPython.Dyn.Scope
 
 /-! # The admission pass

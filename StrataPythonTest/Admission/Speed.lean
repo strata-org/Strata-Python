@@ -62,6 +62,14 @@ quadratic cost does, so its heartbeat bound is twenty times, which a cost worse 
 exceeds, and its time bound 32 times. The heartbeat check also checks that each run takes less than
 ten minutes (`timeLimitMs`), so that a program that takes far too long fails in the build too.
 
+The heartbeat check first checks that the admission pass's code runs in Lean's interpreter
+(`requireInterpreted`): 100,000 steps of a loop on a `UInt64`, `Admission.uint64Steps`, count at
+least 100,000 heartbeats there, and almost none in compiled code. The loop is in the `StrataPython`
+library, which holds all of the pass's code, so `requireInterpreted` fails if the heartbeat check
+runs in a compiled executable, or with that library's native code loaded. The test driver runs each
+test file with plain `lean`, which loads no native code of this package. The time check, which runs
+compiled, checks that `requireInterpreted` fails there.
+
 The time check (`runAll`) runs compiled, through the executable `admissionTests speed`
 (`Scripts/admissionTests.lean`). Each time is the CPU time of the thread that runs the check
 (`cpuNanos`), which doesn't count the time that the thread waits for a CPU on a busy machine. It is
@@ -263,14 +271,35 @@ private meta def run (modules : Array StrataPython.Admission.Module) : IO (Nat �
   let beats' ← IO.getNumHeartbeats
   return (((← cpuNanos) - start) / 1000000, beats' - beats, admitted)
 
+/-- The heartbeats that 100,000 steps of `Admission.uint64Steps` count: at least 100,000 in Lean's
+interpreter, and at most a few dozen in compiled code. -/
+private meta def canaryHeartbeats : IO Nat := do
+  let sink ← IO.mkRef (0 : UInt64)
+  let beats ← IO.getNumHeartbeats
+  -- The steps start from `beats`, so that they can't run before it is read, and their result is
+  -- stored before the heartbeats are read again, so that they can't run after.
+  sink.set (Admission.uint64Steps 100000 beats.toUInt64)
+  return (← IO.getNumHeartbeats) - beats
+
+/-- Throw unless the admission pass's code runs in Lean's interpreter, which the heartbeat check
+needs: 100,000 steps of `Admission.uint64Steps` must count at least 10,000 heartbeats. -/
+public meta def requireInterpreted (label : String) : IO Unit := do
+  let beats ← canaryHeartbeats
+  if beats < 10000 then
+    throw <| IO.userError s!"{label}: 100000 steps on a UInt64 counted {beats} heartbeats, fewer \
+      than 10000, so the admission pass runs compiled, but the heartbeat check needs it \
+      to run in Lean's interpreter"
+
 /-- The most time, in milliseconds, that a run of the heartbeat check may take. -/
 private meta def timeLimitMs : Nat := 600000
 
 /-- The heartbeat check of the programs whose `heavy` is `heavy`, for the test file `label`; it
-throws if a program's heartbeats grow more than `heartbeatFactor` times, if a run takes more than
+throws if the admission pass doesn't run in Lean's interpreter (`requireInterpreted`), if a
+program's heartbeats grow more than `heartbeatFactor` times, if a run takes more than
 `timeLimitMs`, or if a run doesn't give the program's verdict. -/
 public meta def checkHeartbeats (label : String) (heavy : Bool) : IO Unit :=
   withPython fun pythonCmd => IO.FS.withTempDir fun tmpDir => do
+  requireInterpreted label
   let progs := programs.filter (·.heavy == heavy)
   if progs.isEmpty then throw <| IO.userError s!"{label}: no program to check"
   let mut failures : Array String := #[]
@@ -308,6 +337,9 @@ public meta def timedCount (all : Bool) : Nat :=
 public meta def runAll : IO Unit := withPython fun pythonCmd => IO.FS.withTempDir fun tmpDir => do
   let all := (← IO.getEnv "ADMISSION_SPEED_TIME") == some "1"
   let mut failures : Array String := #[]
+  -- This check runs compiled, so the heartbeat check's canary must fail here.
+  if (← (requireInterpreted "AdmissionSpeedTest").toBaseIO) matches .ok () then
+    failures := failures.push "requireInterpreted passes in compiled code"
   let mut checked := 0
   for prog in programs do
     if all || prog.alwaysTimed then
