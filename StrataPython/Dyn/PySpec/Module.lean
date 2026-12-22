@@ -329,7 +329,7 @@ def translateInvariant (t : Table) (c : ModelClass) (i : Nat) (inv : ClassInvari
   -- An invariant that §12 can't represent is recorded as its source text, not rejected.
   unless st.rejections.isEmpty && !body.condAsValue do return untranslated
   let ghosts := (t.ghosts c.module).filter fun g => body.ghostsRead.contains g.name
-  let fname := (qualified c.module c.path.toList).str "<invariant>" |>.str (toString i)
+  let fname := .num ((qualified c.module c.path.toList).str "<invariant>") i
   let params := #[(nm "self", Py.Value)] ++ ghosts.map fun g => (nm g.name, Py.Value)
   let r := Build.build fname Base.Bool { range := inv.loc } do
     let ps ← params.mapM fun (n, ty) => Build.freshVal n ty

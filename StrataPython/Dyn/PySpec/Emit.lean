@@ -67,6 +67,17 @@ def strC (s : String) : EM ValId := liftPy (emitConst (nm "s") (.str s))
 /-- A Boolean constant. -/
 def boolC (b : Bool) : EM ValId := liftPy (emitConst (nm "b") (.bool b))
 
+/-- The name of the value that the binder `x` binds.  A schema's binder `what.depth`
+(`schemaBinder`) gives the segment `what` and then the numeric segment `depth`, as the printed
+text reads back.  Any other binder is a Python identifier and gives one segment. -/
+def binderName (x : String) : Strata.Dyn.Name :=
+  match x.splitOn "." with
+  | [what, depth] =>
+    match depth.toNat? with
+    | some d => if schemaBinder d what == x then .num (.str .base what) d else .str .base x
+    | none => .str .base x
+  | _ => .str .base x
+
 /-- The name of ghost `name` of module `module`: `module.<ghost>.name`. -/
 def ghostName (module name : String) : Name :=
   let m := (module.splitOn ".").foldl (init := Name.base) fun n s => n.str s
@@ -367,15 +378,15 @@ def cond (e : CExpr) (strong : Bool) : EM ValId := do
     let h ← liftPy (α := Info) checkedHandler
     match q with
     | .members all x =>
-      let item ← freshPyVal (nm x)
+      let item ← freshPyVal (binderName x)
       let r ← raisingRegion #[item] Base.Bool
         (withReader (fun ctx => { ctx with binders := (x, item.id) :: ctx.binders })
           (cond body strong))
       if all then Build.emitApplyWith (nm "all") Base.Bool Py.allIn.ref #[cv] #[h] #[pure r]
       else Build.emitApplyWith (nm "any") Base.Bool Py.anyIn.ref #[cv] #[h] #[pure r]
     | .entries all k v =>
-      let kd ← freshPyVal (nm (k.getD "key"))
-      let vd ← freshPyVal (nm (v.getD "value"))
+      let kd ← freshPyVal (binderName (k.getD "key"))
+      let vd ← freshPyVal (binderName (v.getD "value"))
       let bs := (match k with | some n => [(n, kd.id)] | none => []) ++
         (match v with | some n => [(n, vd.id)] | none => [])
       let r ← raisingRegion #[kd, vd] Base.Bool

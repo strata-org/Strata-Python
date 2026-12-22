@@ -224,9 +224,6 @@ def ghostInvariantType? (t : Table) (g : Ghost) : Option SpecType :=
     if !a.any && !a.untestable && a.classes.all (fun | .std .. => true | _ => false) then some tp
     else none
 
-/-- The binder names that schemas use, one per nesting depth. -/
-def schemaBinder (depth : Nat) (what : String) : String := s!"{what}.{depth}"
-
 mutual
 
 /-- The schema of the parameter type `tp` on `v` (§12.3): the element test of a `List[T]` or

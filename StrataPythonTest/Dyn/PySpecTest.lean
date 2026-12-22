@@ -8,14 +8,15 @@ public import StrataPython.Dyn.PySpec.Module
 meta import StrataPython.Dyn.PySpec.Module
 meta import StrataDyn.WF
 meta import StrataDyn.Env.WF
+meta import StrataDyn.DDMRead
 
 set_option autoImplicit false
 
 /-! # The PySpec translation's pure parts
 
 The model table's rejections, the format-version check, `CExpr.splitOld` on §12.4's
-examples, the declared-type tests and schemas of §12.3, float literals, and the checks of whole
-model sets. The translation of whole models is tested by `StrataPythonTestExtra/PySpecDynTest`. -/
+examples, the declared-type tests and schemas of §12.3, float literals, the checks of whole
+model sets, and the names of schema binders' values and class invariants' predicates. The translation of whole models is tested by `StrataPythonTestExtra/PySpecDynTest`. -/
 
 namespace StrataPython.PySpecTest
 
@@ -357,6 +358,52 @@ def funcNames (sigs : Array Signature) : Array String :=
 #guard (funcNames #[.classDef (cdef "B" #["__init__", "__getattr__"]), .classDef (cdef "C" #[] #["m.B"])]).filter
     (fun n => n.endsWith "__init__" || n.endsWith "__getattr__") ==
   #["m.B.__init__", "m.B.__getattr__", "m.__getattr__"]
+
+/-! ## Numbered names -/
+
+-- The value of a schema's binder is named with a numeric segment for its depth.
+#guard binderName (schemaBinder 0 "item") == .num (.str .base "item") 0
+#guard binderName (schemaBinder 12 "value") == .num (.str .base "value") 12
+-- Any other binder is one segment.
+#guard binderName "x" == .str .base "x"
+#guard binderName "_" == .str .base "_"
+#guard binderName "a.007" == .str .base "a.007"
+
+-- The value that a `List[str]` parameter's schema binds is named `item`, then its depth 0, then
+-- the builder's counter.
+def withListParam : Array Signature :=
+  #[.functionDecl { method "f" with
+    args := { args := #[{ name := "xs", type := listOf (tp "builtins.str") }], kwonly := #[] } }]
+
+def setValueNames (sigs : Array Signature) : Array Strata.Dyn.Name :=
+  match translateModelSet #[input "m" sigs] with
+  | .ok s => s.modules.flatMap fun m => m.raw.funcs.flatMap (·.names)
+  | .error _ => #[]
+
+#guard (setValueNames withListParam).contains (.num (.num (.str .base "item") 0) 0)
+
+-- A class invariant's predicate is named `m.C.<invariant>.i`, with `i` a numeric segment.
+def withInvariant : Array Signature :=
+  #[.classDef { cdef "C" #[] with
+    invariants := #[{ source := "lambda self: True", binder := "self"
+                      formula := some (.boolLit true .none) }] }]
+
+def setFuncNames (sigs : Array Signature) : Array Strata.Dyn.Name :=
+  match translateModelSet #[input "m" sigs] with
+  | .ok s => s.modules.flatMap fun m => m.raw.funcs.map (·.name)
+  | .error _ => #[]
+
+#guard (setFuncNames withInvariant).contains (.num (qualified "m" ["C", "<invariant>"]) 0)
+
+-- So each module, printed and read back, names the same functions.
+/-- info: true -/
+#guard_msgs in
+#eval show IO Bool from do
+  let .ok s := translateModelSet #[input "m" withInvariant] | return false
+  s.modules.allM fun m => do
+    match ← Strata.Dyn.Module.read StrataPython.Dyn.Py.env m.format with
+    | .error _ => return false
+    | .ok back => return back.raw.funcs.map (·.name) == m.raw.funcs.map (·.name)
 
 /-! ## Unbound binders -/
 

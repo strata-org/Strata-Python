@@ -3531,7 +3531,8 @@ The exceptions are the trusted modeling assumptions of §12.9.
 `py.invariants`, a list with one entry per `@invariant` decorator, from top to bottom. An entry
 has one of two forms.
 
-* **A predicate**, `{fn = @|m.C.<invariant>.i|}`, with `i` the entry's position in the list.
+* **A predicate**, `{fn = @|m.C.<invariant>.i|}`, where `i`, the entry's position in the list, is a
+  numeric segment.
   The invariant is a small defined function of the model module, `(%self.0 : py.Value) ->
   base.Bool`, whose body is `P` as written. The invariant's parameter, whatever its name, is
   `%self.0`.

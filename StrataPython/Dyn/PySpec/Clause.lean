@@ -52,6 +52,9 @@ inductive Quant where
   | entries (all : Bool) (key value : Option String)
 deriving Inhabited
 
+/-- The binder names that schemas use, one per nesting depth. -/
+def schemaBinder (depth : Nat) (what : String) : String := s!"{what}.{depth}"
+
 /-- A checked clause expression. A *value* is a `py.Value`; a *condition* is a base `Bool`.
 The emitter tests a value with `py.truthy` where a condition is needed. -/
 inductive CExpr where
