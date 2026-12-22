@@ -5,26 +5,29 @@ Writes `StrataPythonTest/Dyn/Sem/ArithTest.lean`: one `#guard` per case, each wi
 CPython gives for it: the result, or the exception class and its message, or "not modelled" for
 what the port doesn't model (a MemoryError, an int with more than 2^32 bits, a complex power, or
 the OverflowError of a complex power).  The cases are the binary operators, the unary operators
-and `abs`, `divmod`, the comparisons, `int()` of a float, `float()` of an int, and the indices of
-slices.  First come the corner cases of `CORNERS` and `TOO_LARGE` below, then a sample of random
-cases.
+and `abs`, `divmod`, the comparisons, `int()` of a float, `float()` of an int, the indices of
+slices, and `int`'s slot for a power with a modulus, which gives `NotImplemented` for a float.
+First come the corner cases of `CORNERS` and `TOO_LARGE` below, then a sample of random cases,
+then a sample of random powers with a modulus.
 
 Run it with CPython 3.12, from the package root:
 
     python3.12 StrataPythonTest/Dyn/Sem/gen_arith_cases.py
 
-With `--jsonl FILE --count N`, it writes the corner cases and N random cases to FILE instead, one
-JSON object per line, for a differential run of the Lean functions against CPython:
+With `--jsonl FILE --count N`, it writes the corner cases, N random cases and N / 10 random powers
+with a modulus to FILE instead, one JSON object per line, for a differential run of the Lean
+functions against CPython:
 
     {"k": "bin" | "un" | "divmod" | "cmp", "op": name, "a": num, "b": num, "r": result}
     {"k": "int", "a": num, "r": result}       -- int(a) for a float a
     {"k": "float", "a": num, "r": result}     -- float(a) for an int or a bool a
     {"k": "slice", "start": i, "stop": i, "step": i, "len": n, "r": result}
+    {"k": "powmod", "a": num, "b": num, "c": num, "r": result}   -- int's slot for pow(a, b, c)
 
 where a number is `["bool", b]`, `["int", decimal digits]` or `["float", 16 hexadecimal digits of
 its IEEE 754 bits]`, a slice bound is `null` or its decimal digits, and the result is `["ok",
 num]`, `["ok2", num, num]` (divmod), `["bool", b]` (a comparison), `["slice", start, stop, step,
-length]`, `["raise", class, message]` or `["nm", reason]`.
+length]`, `["raise", class, message]`, `["nm", reason]` or `["ni"]` (`NotImplemented`).
 
 The indices of a slice come from CPython's own `PySlice_Unpack` and `PySlice_AdjustIndices`,
 called through `ctypes`.
@@ -54,8 +57,10 @@ sys.set_int_max_str_digits(0)
 
 OUT = Path(__file__).resolve().parent / "ArithTest.lean"
 
-# The number of random cases in ArithTest.lean, and the most digits of an int in them.
+# The numbers of random cases and of random powers with a modulus in ArithTest.lean, and the most
+# digits of an int in them.
 LEAN_RANDOM_CASES = 700
+LEAN_RANDOM_POWMODS = 150
 LEAN_MAX_DIGITS = 60
 
 # The bounds of the port (`Arith.maxBits`, `Arith.maxLongDigits`, `Format.ssizeMax`).
@@ -173,6 +178,8 @@ def result_of(f, pair=False):
         return ["raise", "OverflowError", str(e)]
     except Exception as e:  # noqa: BLE001 -- every exception is a result to record
         return ["raise", type(e).__name__, str(e)]
+    if out is NotImplemented:
+        return ["ni"]
     if pair:
         return ["ok2", enc(out[0]), enc(out[1])]
     if isinstance(out, complex):
@@ -217,6 +224,20 @@ def run_int(a):
 def run_float(a):
     """What CPython gives for `float(a)`, for an int or a bool `a`."""
     return result_of(lambda: float(a))
+
+
+def run_powmod(a, b, c):
+    """What `int`'s slot for a power with a modulus gives for `a`, `b` and the modulus `c`
+    (`long_pow(a, b, c)`): `int.__pow__(a, b, c)`, or `int.__rpow__(b, a, c)` for a float `a`.
+    For three ints, it is also what `pow(a, b, c)` gives."""
+    if is_intlike(a):
+        out = result_of(lambda: int.__pow__(val(a), val(b), val(c)))
+    else:
+        assert is_intlike(b), (a, b)
+        out = result_of(lambda: int.__rpow__(val(b), val(a), val(c)))
+    if is_intlike(a) and is_intlike(b) and is_intlike(c):
+        assert out == result_of(lambda: pow(val(a), val(b), val(c))), (a, b, c)
+    return out
 
 
 Py_ssize_t = ctypes.c_ssize_t
@@ -264,6 +285,8 @@ def run(case):
         return run_int(case[1])
     if kind == "float":
         return run_float(case[1])
+    if kind == "powmod":
+        return run_powmod(*case[1:])
     return run_slice(*case[1:])
 
 
@@ -477,6 +500,26 @@ def random_case(rng):
     return random_slice(rng)
 
 
+def random_powmod_operand(rng):
+    """A random operand or modulus of a power with a modulus: an int of up to 60 digits, often
+    small, a bool, or now and then a float."""
+    pick = rng.random()
+    if pick < 0.05:
+        return rng.random() < 0.5
+    if pick < 0.1:
+        return random_float(rng)
+    n = rng.randint(0, 50) if pick < 0.5 else rng.getrandbits(rng.randint(1, 199))
+    return -n if rng.random() < 0.4 else n
+
+
+def random_powmod(rng):
+    """A random power with a modulus, with an int or a bool base or exponent."""
+    a, b, c = (random_powmod_operand(rng) for _ in range(3))
+    if not is_intlike(a) and not is_intlike(b):
+        b = rng.randint(0, 50)
+    return ("powmod", a, b, c)
+
+
 # ---------------------------------------------------------------------------------------------
 # Corner cases: groups of cases, each with what its cases show.
 
@@ -514,11 +557,18 @@ def S(start, stop, step, length):
     return ("slice", start, stop, step, length)
 
 
+def P(a, b, c):
+    """`int`'s slot for a power of `a` to `b` with the modulus `c`."""
+    return ("powmod",) + tuple(fl(x) if type(x) is float else x for x in (a, b, c))
+
+
 # The ints of the corner cases that are too long for a Lean literal.
 for _src in ["10**400", "-10**400", "10**100", "10**100 + 1", "10**90", "3**200", "3**400",
              "2**1000000", "2**1024", "-2**1024", "2**1024 - 2**970", "2**1024 - 2**970 - 1",
              "2**1074", "2**1075", "2**1075 - 1", "2**1075 + 1", "2**1076", "2**1127", "-2**2000",
-             "2**976", "-2**1000", "2**1023", "(2**53 - 1) * 2**971"]:
+             "2**976", "-2**1000", "2**1023", "(2**53 - 1) * 2**971", "-10**100",
+             "2**2**16 + 1", "2**2**20 + 777", "-(2**2**16) - 3", "2**127 - 1", "2**200 + 1",
+             "2**6500 + 1", "2**6500"]:
     E(_src)
 
 CORNERS = [
@@ -564,6 +614,34 @@ CORNERS = [
         B("pow", 2, -1), B("pow", -8, -1), B("pow", 10, -5), B("pow", 0, -1), B("pow", 7, -400),
         B("pow", -2, -1075), B("pow", 2, -(2**1000)), B("pow", 10**400, -1),
         B("pow", 2, -(10**400))]),
+    ("a power with a modulus reduces the base, and its result takes the sign of the modulus", [
+        P(2, 3, 5), P(-2, 3, 5), P(-7, 3, 10), P(2, 10, 1000), P(10**30 + 7, 5, 13),
+        P(2, 3, -5), P(-2, 3, -5), P(5, 3, -125), P(-3, 7, -1000), P(4, 2, -4)]),
+    ("a zero modulus is a ValueError, even with a negative exponent; a modulus of 1 or -1 gives 0, "
+     "before any inverse", [
+        P(2, 3, 0), P(2, -1, 0), P(0, 0, 0), P(2, 3, False), P(5, 3, 1), P(5, 3, -1), P(0, 0, 1),
+        P(0, -1, 1), P(2, -1, -1), P(2, 3, True)]),
+    ("an exponent 0 gives 1 % c: 1 for a positive modulus c, and c + 1 for a negative one", [
+        P(0, 0, 5), P(2, 0, 5), P(2, 0, -5), P(-9, 0, 2)]),
+    ("a negative exponent takes the inverse of the base, and a ValueError when there is none", [
+        P(3, -1, 7), P(3, -2, 7), P(-3, -1, 7), P(3, -1, -7), P(7, -3, -10), P(2, -1, 4),
+        P(0, -1, 5), P(6, -1, 4), P(4, -1, -4), P(False, -1, 3), P(10**20 + 1, -5, 10**18 + 9)]),
+    ("a bool acts as its int in a power with a modulus, and the result is an int", [
+        P(True, 2, 3), P(2, True, 3), P(True, True, True), P(True, -1, 2), P(3, 2, True)]),
+    ("a power with a huge exponent, of up to 2^20 bits", [
+        P(3, 10**100, 7), P(3, -(10**100), 7), P(3, 2**2**16 + 1, 1000000007),
+        P(3, 2**2**20 + 777, 1000000007), P(-5, -(2**2**16) - 3, 10**59 + 1),
+        P(2, 2**2**20 + 777, 2**127 - 1)]),
+    ("a power with a modulus or a result near 2^63 and 2^64, or with an even modulus of many "
+     "machine words", [
+        P(3, 2**200 + 1, 2**64 - 59), P(-(2**64), 7, 2**64 - 59), P(5, 10**30, 2**63 + 1),
+        P(2**64 - 1, 3, 2**63), P(7, 2**100 + 3, 2**64), P(3, -(2**65) - 1, 2**64 + 1),
+        P(3, 2**70 + 5, 2**100), P(5, 2**80 + 1, 2**70 * 3**40), P(-3, -7, 2**70 * 3**40 + 1),
+        P(2, 70, 2**65), P(5, 2**64 + 3, 3 * 2**64), P(2, 13001, 2**6500 + 1),
+        P(-2, 6500, 2**6500 + 1)]),
+    ("a float operand or modulus gives NotImplemented, before the modulus is checked", [
+        P(2, 3.0, 5), P(2, 3, 5.0), P(3.0, 2, 5), P(2, 3.0, 0), P(2, 3, 0.0), P(2, -1, 0.0),
+        P(2, INF, 5), P(-0.0, 2, 3)]),
     ("shifts by a negative count are a ValueError, even for 0", [
         B("lshift", 1, -1), B("lshift", 0, -1), B("rshift", 1, -1), B("rshift", 0, -(10**30))]),
     ("<< and >> are a multiplication and a floor division by a power of 2", [
@@ -838,8 +916,11 @@ def lean_call(case):
     if kind == "un":
         _, op, a = case
         sym = UNOPS[op][1]
-        return (["un", f".{op}", lean_num(a)],
-                f"abs({py_num(a)})" if op == "abs" else f"{sym}{py_operand(a)}")
+        if op == "invert" and isinstance(a, bool):
+            py = f"~ on {a} at run time"
+        else:
+            py = f"abs({py_num(a)})" if op == "abs" else f"{sym}{py_operand(a)}"
+        return ["un", f".{op}", lean_num(a)], py
     if kind == "divmod":
         _, a, b = case
         return ["divmod", lean_num(a), lean_num(b)], f"divmod({py_num(a)}, {py_num(b)})"
@@ -851,6 +932,11 @@ def lean_call(case):
         return ["floatToInt", f"0x{case[1].bits:016X}"], f"int({py_num(case[1])})"
     if kind == "float":
         return ["Num.toFloat", lean_num(case[1])], f"float({py_num(case[1])})"
+    if kind == "powmod":
+        _, a, b, c = case
+        py = (f"int.__pow__({py_num(a)}, {py_num(b)}, {py_num(c)})" if is_intlike(a)
+              else f"int.__rpow__({py_num(b)}, {py_num(a)}, {py_num(c)})")
+        return ["intSlotPowMod", lean_num(a), lean_num(b), lean_num(c)], py
     _, start, stop, step, length = case
 
     def bound(x):
@@ -880,10 +966,14 @@ def lean_guard(case, result):
     call, py = lean_call(case)
     words = [f"({call[0]}"] + call[1:-1] + [call[-1] + ")"] if len(call) > 1 else [f"({call[0]})"]
     tag = result[0]
-    if tag == "nm":
+    slot = case[0] == "powmod"
+    if tag == "ni":
+        words, shown = ["#guard", "notImplemented"] + words, "NotImplemented"
+    elif tag == "nm":
         words, shown = ["#guard", "unmodelled"] + words + [json.dumps(result[1])], "not modelled"
     elif tag == "raise":
-        words = ["#guard", "raises"] + words + [f'"{result[1]}"', json.dumps(result[2])]
+        words = (["#guard", "slotRaises" if slot else "raises"] + words
+                 + [f'"{result[1]}"', json.dumps(result[2])])
         shown = result[1]
     elif tag == "bool":
         words, shown = ["#guard"] + call + ["==", str(result[1]).lower()], str(result[1])
@@ -893,7 +983,7 @@ def lean_guard(case, result):
             expected = lean_int(int(result[1][1]))
         elif case[0] == "float":
             expected = f"0x{int(result[1][1], 16):016X}"
-        words = ["#guard", "gives"] + words + [expected]
+        words = ["#guard", "slotGives" if slot else "gives"] + words + [expected]
     elif tag == "ok2":
         words = ["#guard", "gives"] + words + [
             f"({bare(enc_lean(result[1]))}, {bare(enc_lean(result[2]))})"]
@@ -928,13 +1018,15 @@ set_option autoImplicit false
 
 Generated by `gen_arith_cases.py`; do not edit.  Each expected result or exception is what CPython
 3.12.15 gives for the same case: a binary operator, a unary operator or `abs`, `divmod`, a
-comparison, `int()` of a float, `float()` of an int, or the indices of a slice, which come from
-CPython's `PySlice_Unpack` and `PySlice_AdjustIndices`.  "Not modelled" stands for CPython's
-`MemoryError`, for an int with more than `2 ^ 32` bits, and for a complex power, which CPython
-computes or finds too large ("complex exponentiation").  A float is given by its bits, a NaN too,
-as CPython's `float_add` and the other slots of `float` give them on x86-64; the comment of each
-case shows it as Python writes it.  First come the corner cases, each group with what it shows,
-then the results that are too large, then random cases.
+comparison, `int()` of a float, `float()` of an int, the indices of a slice, which come from
+CPython's `PySlice_Unpack` and `PySlice_AdjustIndices`, or `int`'s slot for a power with a
+modulus, which CPython runs as `int.__pow__`, or as `int.__rpow__` for a float base.  "Not
+modelled" stands for CPython's `MemoryError`, for an int with more than `2 ^ 32` bits, and for a
+complex power, which CPython computes or finds too large ("complex exponentiation").  A float is
+given by its bits, a NaN too, as CPython's `float_add` and the other slots of `float` give them on
+x86-64; the comment of each case shows it as Python writes it.  First come the corner cases, each
+group with what it shows, then the results that are too large, then random cases, then random
+powers with a modulus.
 -/
 
 namespace StrataPython.Dyn.Sem.ArithTest
@@ -950,6 +1042,16 @@ def raises {α : Type} (r : Except Failure α) (cls msg : String) : Bool :=
   match r with
   | .error e => e == .raise cls msg
   | .ok _ => false
+
+/-- `r` is a slot's result, and that result is `x`. -/
+def slotGives {α : Type} [BEq α] (r : Option (Except Failure α)) (x : α) : Bool := r.any (gives · x)
+
+/-- `r` is a slot's result, and that result is CPython raising `cls` with the message `msg`. -/
+def slotRaises {α : Type} (r : Option (Except Failure α)) (cls msg : String) : Bool :=
+  r.any (raises · cls msg)
+
+/-- `r` is `NotImplemented`: the slot doesn't take the operands. -/
+def notImplemented {α : Type} (r : Option α) : Bool := r.isNone
 
 /-- `r` is a case that the port doesn't model, for the reason `why`. -/
 def unmodelled {α : Type} (r : Except Failure α) (why : String) : Bool :=
@@ -1027,6 +1129,20 @@ def write_lean():
         seen.add(key)
         picked.append(lean_guard(case, result))
     lines += picked
+    lines.append("")
+    lines.append("/-! ## Random powers with a modulus -/")
+    lines.append("")
+    rng = random.Random(4_623)
+    seen = set()
+    while len(seen) < LEAN_RANDOM_POWMODS:
+        case = random_powmod(rng)
+        key = json.dumps([enc(x) for x in case[1:]])
+        if key in seen:
+            continue
+        seen.add(key)
+        result = run(case)
+        assert fits(case, result), (case, result)
+        lines.append(lean_guard(case, result))
     lines.append(FOOTER.rstrip("\n"))
     OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -1043,6 +1159,8 @@ def case_json(case):
         obj.update(a=enc(case[1]), b=enc(case[2]))
     elif kind in ("int", "float"):
         obj.update(a=enc(case[1]))
+    elif kind == "powmod":
+        obj.update(a=enc(case[1]), b=enc(case[2]), c=enc(case[3]))
     else:
         _, start, stop, step, length = case
         obj.update(start=None if start is None else str(start),
@@ -1056,7 +1174,8 @@ def case_json(case):
 
 
 def write_jsonl(path, count, seed):
-    """Write the corner cases and `count` random cases to `path` as JSON lines."""
+    """Write the corner cases, `count` random cases and `count // 10` random powers with a modulus
+    to `path` as JSON lines."""
     rng = random.Random(seed)
     with open(path, "w", encoding="utf-8") as f:
         for _, group in CORNERS:
@@ -1064,6 +1183,8 @@ def write_jsonl(path, count, seed):
                 f.write(json.dumps(case_json(case)) + "\n")
         for _ in range(count):
             f.write(json.dumps(case_json(random_case(rng))) + "\n")
+        for _ in range(count // 10):
+            f.write(json.dumps(case_json(random_powmod(rng))) + "\n")
 
 
 def main():

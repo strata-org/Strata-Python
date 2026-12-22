@@ -570,6 +570,61 @@ def unary (op : UnaryOp) (a : Num) : Option (Except Failure Num) :=
     else some (.ok (.int (intUnary op (if b then 1 else 0))))
   | .int i => some (.ok (.int (intUnary op i)))
 
+/-! ## Powers with a modulus
+
+`ArithProps.lean` proves `intPowMod` equal to its plain definition, `intPowModRef`. -/
+
+/-- Euclid's algorithm on `r0` and `r1`, extended with their coefficients: for `r0 ≡ s0 * a` and
+`r1 ≡ s1 * a` modulo `m`, the gcd `g` of `r0` and `r1`, and a coefficient `s` with `g ≡ s * a`
+modulo `m`. -/
+def invModLoop (r0 r1 : Nat) (s0 s1 : Int) : Nat × Int :=
+  if r1 = 0 then (r0, s0)
+  else invModLoop r1 (r0 % r1) s1 (s0 - ((r0 / r1 : Nat) : Int) * s1)
+termination_by r1
+decreasing_by exact Nat.mod_lt _ (by omega)
+
+/-- The inverse of `a` modulo `m`, in `[0, m)`, or `none` when `a` and `m` have a common divisor
+other than 1 (`invMod_eq_find`). -/
+def invMod (a m : Nat) : Option Nat :=
+  let (g, s) := invModLoop m (a % m) 0 1
+  if g = 1 then some (s % (m : Int)).toNat else none
+
+/-- `pow(a, b, c)` for the ints `a`, `b` and `c` (`long_pow` with a modulus), in CPython's order:
+* a zero modulus is a `ValueError`, whatever the exponent;
+* a modulus of 1 or -1 gives 0, also for a negative exponent;
+* a negative exponent takes the inverse of `a` modulo `|c|`, and is a `ValueError` when there is
+  none;
+* the result is the power modulo `|c|`, with the sign of `c`, as Python's `%` gives it.
+
+The result is below `|c|`, so, unlike `intPowNat`, no result is too large to model.  The power is
+core's `Nat.powMod`, whose number of multiplications is linear in the bit length of `b`, each of
+numbers below `|c|`.  Compiled and interpreted code run it as Lean's runtime function
+`lean_nat_powmod`, which calls GMP's `mpz_powm`, and which is trusted in the same way as
+`Nat.log2`'s runtime function `lean_nat_log2`.  The theorems are about its Lean definition,
+through `Nat.powMod_def`. -/
+def intPowMod (a b c : Int) : Except Failure Int :=
+  if c == 0 then .error (valueError "pow() 3rd argument cannot be 0")
+  else
+    let m := c.natAbs
+    if m == 1 then .ok 0
+    else
+      let base := (a % (m : Int)).toNat
+      match (if b < 0 then invMod base m else some base) with
+      | none => .error (valueError "base is not invertible for the given modulus")
+      | some x =>
+        let r := Nat.powMod x b.natAbs m
+        .ok (if c < 0 && r != 0 then (r : Int) - m else r)
+
+/-- `int`'s slot for a power with the modulus `c` (`long_pow`), for the numbers `a`, `b` and `c`:
+an int for three ints or bools, and `none` when one of them is a float, for which `int`'s slot
+gives `NotImplemented`.  It is `int`'s slot only: `float`'s slot (`float.__pow__`,
+`float.__rpow__`) raises `TypeError` for any modulus other than `None`, before it reads its
+operands, so `none` is never `float`'s result. -/
+def intSlotPowMod (a b c : Num) : Option (Except Failure Num) :=
+  match a.toInt?, b.toInt?, c.toInt? with
+  | some x, some y, some z => some (.int <$> intPowMod x y z)
+  | _, _, _ => none
+
 /-! ## Comparisons -/
 
 /-- The comparison operators. -/

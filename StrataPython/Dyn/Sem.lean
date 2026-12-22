@@ -22,6 +22,7 @@ public import StrataPython.Dyn.Sem.MroProps
 public import StrataPython.Dyn.Sem.Unicode
 public import StrataPython.Dyn.Sem.Format
 public import StrataPython.Dyn.Sem.Arith
+public import StrataPython.Dyn.Sem.ArithProps
 public import StrataPython.Dyn.Sem.Store
 public import StrataPython.Dyn.Sem.StoreProps
 public import StrataPython.Dyn.Sem.World
