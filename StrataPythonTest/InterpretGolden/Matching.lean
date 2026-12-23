@@ -61,6 +61,10 @@ public def failureReason (output : String) : String :=
     | none => first
   | none => ""
 
+/-- The pattern of the `.expected` file of a case that runs to completion: the line `pyInterpret`
+    prints when every entry finished. -/
+public def passPattern : String := "Execution completed successfully\\."
+
 /-- Does `text` match the extended-regex `pattern`? The pattern comes straight from
     an `.expected` file, so matching is delegated to `grep -qE` rather than
     reimplementing ERE. The text is handed over as a temp file instead of on stdin to

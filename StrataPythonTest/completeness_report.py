@@ -34,6 +34,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 # The cases with a `.desired` run under V2 only, so both sidecars come from its set.
 EXPECTED_DIR = HERE / "expected_interpret"
 TESTS_DIR = HERE / "tests"
+# The `.expected` pattern of a case that runs to completion (`passPattern` in
+# `InterpretGolden/Matching.lean`).
+PASS_PATTERN = r"Execution completed successfully\."
 
 def is_answered(expected: str) -> bool:
     """Did the front end give an answer about the program, or decline?
@@ -62,14 +65,14 @@ def read_token(path: pathlib.Path) -> str | None:
 def classify(desired: str | None, expected: str | None) -> tuple[str, str]:
     """Classify one Desired-versus-Expected pair.
 
-    `expected` is None when no baseline exists, which means the case is expected
-    to pass.
+    `expected` is `PASS_PATTERN` when the case is expected to pass; None when no
+    baseline exists, which is read as a pass too.
     """
     if desired is None or desired == "unknown":
         return ("imprecise-sound", "unknown — Desired not yet established")
 
-    passes = expected is None
-    answered = bool(expected and is_answered(expected))
+    passes = expected is None or expected == PASS_PATTERN
+    answered = bool(expected and not passes and is_answered(expected))
 
     if desired == "clean":
         if passes:

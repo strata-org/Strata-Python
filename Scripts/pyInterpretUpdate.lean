@@ -20,10 +20,10 @@ carries the two write-side chores — re-baselining the expectations and reporti
 divergence:
 
   - `--update`: run the corpus under one front end and rewrite each
-    `<expected_dir>/<stem>.expected` from the actual failure, so a deliberate
-    pipeline change can re-baseline the goldens. A case that now passes has its
-    `.expected` removed; a case whose stored pattern still matches is kept
-    byte-for-byte, so a hand-relaxed pattern survives regeneration.
+    `<expected_dir>/<stem>.expected` from the actual outcome, so a deliberate
+    pipeline change can re-baseline the goldens. A case that passes gets `passPattern`;
+    a failing case whose stored pattern still matches is kept byte-for-byte, so a
+    hand-relaxed pattern survives regeneration.
   - the V1/V2 divergence count: how many cases differ between
     `expected_interpret_v1/` and `expected_interpret/`, printed after a `--v2` run.
 
@@ -122,11 +122,21 @@ private def update (python : String) (root : System.FilePath) (v2 : Bool)
       continue
     let .ok (exitCode, output) := r | continue
     let expectedFile := expectedDir / (stem ++ ".expected")
-    if ← expectedFile.pathExists then
-      if exitCode == 0 then
-        try IO.FS.removeFile expectedFile catch _ => pure ()
-        IO.println s!"Updated: {stem} (now passes, removed expected file)"
-      else if ← matchesPattern (rstripNewlines (← IO.FS.readFile expectedFile)) output then
+    let stored ← if ← expectedFile.pathExists then
+        pure (some (rstripNewlines (← IO.FS.readFile expectedFile))) else pure none
+    if exitCode == 0 then
+      if stored == some passPattern then
+        IO.println s!"OK:   {stem}"
+      else
+        IO.FS.writeFile expectedFile (passPattern ++ "\n")
+        IO.println s!"Updated: {stem} (passes)"
+    else if stored == some passPattern then
+      match ← writeDerived expectedFile output with
+      | some p => IO.println s!"Updated: {stem} — {p}"
+      | none   => IO.println s!"WARN: {stem} — failed but no non-empty pattern derivable; \
+          kept the pass expectation (fix by hand)"
+    else if ← expectedFile.pathExists then
+      if ← matchesPattern (rstripNewlines (← IO.FS.readFile expectedFile)) output then
         -- Still matches: keep the stored pattern byte for byte.
         IO.println s!"Kept:    {stem}"
       else
@@ -134,17 +144,15 @@ private def update (python : String) (root : System.FilePath) (v2 : Bool)
         | some p => IO.println s!"Updated: {stem} — {p}"
         | none   => IO.println s!"WARN: {stem} — no non-empty pattern derivable from \
             the failure; kept the existing .expected"
-    else if exitCode != 0 then
+    else
       match ← writeDerived expectedFile output with
       | some p => IO.println s!"Created: {stem} — {p}"
       | none   => IO.println s!"WARN: {stem} — failed but no non-empty pattern derivable; \
           wrote no .expected (fix by hand)"
-    else
-      IO.println s!"OK:   {stem}"
   return lowerFailures
 
 /-- The V1/V2 divergence count, printed after a `--v2` update. A case's state is
-    `skip`, the stored `.expected` pattern, or `pass` (no sidecar). Cases V1 does
+    `skip` or the stored `.expected` pattern (`passPattern` for a pass). Cases V1 does
     not run (the imported corpus, marked by `.desired`) are excluded. -/
 private def reportDivergence (root : System.FilePath) : IO Unit := do
   let v1Dir := root / "StrataPythonTest" / "expected_interpret_v1"

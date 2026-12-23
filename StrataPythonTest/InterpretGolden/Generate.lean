@@ -44,10 +44,11 @@ expectations live in `StrataPythonTest/expected_interpret/`. See
 regression corpus is V2-only, marked by a `.desired` sidecar in
 `expected_interpret/`; a case with that marker skips its V1 run.
 
-For one front end, the presence of `<expected_dir>/<stem>.expected` says the case
-is expected to fail (non-zero exit) with output matching the regex that file holds;
-its absence says the case is expected to pass (exit 0); a `<stem>.skip` sidecar
-skips the case. A case the Python front end cannot lower to Ion fails, so a lowering
+For one front end, every case that runs has an `<expected_dir>/<stem>.expected`, the
+regex its output must match: `passPattern` for a case expected to pass (exit 0), the
+failure's pattern for a case expected to fail (non-zero exit). A missing `.expected`
+is an error, so deleting one cannot turn an expected failure into an expected pass; a
+`<stem>.skip` sidecar skips the case. A case the Python front end cannot lower to Ion fails, so a lowering
 regression cannot turn a case green; a case that is not meant to run needs `.skip`.
 
 Requires Python with `strata_python.gen` (the build exports `PYTHON`) and the
@@ -64,7 +65,7 @@ meta section
 /-- Run one front end (`v2` selects V2 over V1) on one corpus case under `root` and
     throw on any failure, so the child `lean` process exits non-zero and `testMain`
     reports it. A `.skip` sidecar returns quietly (the case passes); a lowering
-    failure throws. Public only so `InterpretGoldenLoweringTest` can run it on a
+    failure or a missing `.expected` throws. Public only so `InterpretGoldenLoweringTest` can run it on a
     scratch root; it is test support, not an API. -/
 public def runOnePass (pythonCmd root : System.FilePath) (stem : String) (v2 : Bool)
     : IO Unit := do
@@ -78,27 +79,28 @@ public def runOnePass (pythonCmd root : System.FilePath) (stem : String) (v2 : B
   let (exitCode, output) ← IO.ofExcept <| compiled.mapError fun out =>
     s!"{stem} [{feName}]: {out}"
   let expectedFile := expectedDir / (stem ++ ".expected")
-  if ← expectedFile.pathExists then
-    let pattern := rstripNewlines (← IO.FS.readFile expectedFile)
-    if pattern.isEmpty then
-      throw <| .userError s!"{stem} [{feName}]: empty .expected file — must contain a pattern"
-    if exitCode == 0 then
-      throw <| .userError
-        s!"{stem} [{feName}]: expected a failure matching /{pattern}/ but the case passed"
-    else if ← matchesPattern pattern output then
-      return
-    else
-      throw <| .userError <|
-        s!"{stem} [{feName}]: output does not match expected pattern /{pattern}/\n"
-        ++ s!"  actual: {failureReason output}\n"
-        ++ s!"  full output:\n{output}"
+  unless ← expectedFile.pathExists do
+    throw <| .userError
+      s!"{stem} [{feName}]: no .expected file — every case that runs needs one \
+         (/{passPattern}/ for a pass); `lake exe pyInterpretUpdate` writes it"
+  let pattern := rstripNewlines (← IO.FS.readFile expectedFile)
+  if pattern.isEmpty then
+    throw <| .userError s!"{stem} [{feName}]: empty .expected file — must contain a pattern"
+  let isPass := pattern == passPattern
+  if exitCode == 0 && !isPass then
+    throw <| .userError
+      s!"{stem} [{feName}]: expected a failure matching /{pattern}/ but the case passed"
+  else if exitCode != 0 && isPass then
+    throw <| .userError
+      s!"{stem} [{feName}]: expected the case to pass but it failed — \
+         {failureReason output}\n{output}"
+  else if ← matchesPattern pattern output then
+    return
   else
-    if exitCode == 0 then
-      return
-    else
-      throw <| .userError
-        s!"{stem} [{feName}]: expected the case to pass but it failed — \
-           {failureReason output}\n{output}"
+    throw <| .userError <|
+      s!"{stem} [{feName}]: output does not match expected pattern /{pattern}/\n"
+      ++ s!"  actual: {failureReason output}\n"
+      ++ s!"  full output:\n{output}"
 
 /-- Run one corpus case under both front ends (V1 skipped for an imported V2-only
     case). `withPython` supplies the interpreter and honours `SKIP_PYTHON_TESTS`, so

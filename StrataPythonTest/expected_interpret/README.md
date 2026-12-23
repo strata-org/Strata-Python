@@ -11,19 +11,17 @@ expectations with `lake exe pyInterpretUpdate [--v2]` from the package root.
 
 ## How a case joins a suite
 
-Unlike the analyze goldens, membership is not "has a `.expected`". Every case this
-front end runs has a place in the table below, and the sidecar records the
-*outcome*, not the membership:
+Every case this front end runs has a `.expected`, which records its *outcome*:
 
 | Sidecar | Meaning |
 |---|---|
-| *(none)* | the case runs to completion and exits 0 |
-| `<case>.expected` | the case fails, and its output matches this regex |
+| `<case>.expected` holding `Execution completed successfully\.` | the case runs to completion and exits 0 |
+| `<case>.expected` holding another regex | the case fails, and its output matches this regex |
 | `<case>.skip` | the case is not run; the file holds the reason |
 
-So a case that fails under one front end and passes under the other has a file in
-only one of the two directories, and the `V1/V2 divergence` line compares whole
-cases rather than the files present in either.
+A case that runs without a `.expected` fails the suite, so deleting a file cannot turn
+an expected failure into an expected pass. The `V1/V2 divergence` line compares the
+outcomes of whole cases.
 
 ## The imported corpus is V2-only
 
@@ -134,3 +132,11 @@ differ between them, so a green local run does not prove a green dry run. And on
 mismatch the runner prints the actual failure line beside the expected pattern —
 without that, a failure reproducing only on a build host cannot be diagnosed from
 the log.
+
+## Cases that stop with "cannot decide"
+
+`test_datetime_now_tz`, `test_soundness_global_declaration_only` and
+`test_timedelta_expr` read a value the program leaves unspecified, so the default run
+(`pyInterpret` without `--pick-defaults`) stops with "cannot decide", and their
+`.expected` records that. A concrete interpreter for Core (legacy or EvalM) is not the
+right tool for these cases; the front end is deprecated.

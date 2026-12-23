@@ -14,6 +14,7 @@ public import Strata.Languages.Core.EntryPoint
 public import Strata.Languages.Core.ProgramType
 public import Strata.Languages.Core.SarifOutput
 public import Strata.Languages.Core.ProgramEval
+public import Strata.Languages.Core.ProgramEvalM
 public import Strata.Languages.Core.StatementEval
 public import Strata.Pipeline.Diagnostic
 public import StrataLaurel.Implementation.Grammar.AbstractToConcreteTreeTranslator
@@ -598,6 +599,67 @@ def pyResolveOverloadsCommand : _root_.Command where
     for m in sorted do
       IO.println m
 
+/-- What `pyInterpret` runs of `checked`, the type-checked program `core` with its preconditions
+    asserted (`Core.Program.withPrecondChecks`): its runs, and under `pickDefaults` the names of
+    the entries whose outcome may rest on a value the run picked by default. `none` when
+    `checked` has neither an entry point nor a procedure `__main__`.
+
+    The runs: each entry point of `checked` (`Core.Program.entryProcedures`), else its procedure
+    `__main__`, runs under `EvalM` at run fuel `fuel`, halting at the first false assertion,
+    ignoring assumes and running the bodies of opaque callees, under `ChoicePolicy.pickDefault`
+    when `pickDefaults` holds and `ChoicePolicy.halt` otherwise.
+
+    The environment: `E` is the environment of `checked` with its bodied functions unfolded
+    (`Core.Program.inlineBodiedFunctions`), as `Core.Program.evalEntriesEnv` builds it for
+    `laurelInterpret`. Each entry runs from `E` with each function the checks add without a body
+    (`Core.Program.addedBodiless`) given the default of its output type
+    (`Core.Program.defineAdded`), as in `Core.Program.evalEntriesEnv`. Such a function is the
+    fallback `f$unguarded` of a recursive function `f` with preconditions, which `f`'s guarded
+    body calls outside them: a run that reaches it goes on with the default under `.pickDefault`
+    and stops with "cannot decide" under `.halt`, where without a body it would stop at an
+    expression that does not evaluate.
+
+    The marked entries follow the rule of `Core.Program.interpretEntriesEval`
+    (`Core.Program.mayRestOnPickedOf`, rerun from `E` without those default bodies, and
+    `Core.Program.markedOf`). -/
+def pyInterpretOutcome (core checked : Core.Program) (E : Core.Env) (fuel : Nat)
+    (pickDefaults : Bool) : Option (List Core.Program.EvalCallResult × List String) :=
+  let E₀ := E
+  let E := Core.Program.defineAdded (Core.Program.addedBodiless core checked) E
+  -- Assumes are ignored because `new C` assumes `$tagOf(r) == C_TypeTag()`, and `$tagOf` is an
+  -- abstract function with no value, so enforcing assumes would stop every program with a class
+  -- there. The default is to stop, so that no verdict rests on a value the run picked.
+  let opts : Core.EvalOpts := { fuel := E.exprEnv.config.fuel, assertPolicy := .halt,
+                                assumePolicy := .ignore, callMode := .execute,
+                                choicePolicy := if pickDefaults then .pickDefault else .halt }
+  -- The Python→Laurel translator marks the synthetic `__main__` wrapper as the entry; the
+  -- by-name fallback keeps running a Core program from a path that does not mark it. Folding
+  -- `E` through the entries would leak one entry's post-state into the next. `P` is built once
+  -- for all of them.
+  let P := Core.Program.EvalPrep.of opts E
+  let entries? := match Core.Program.entryProcedures checked with
+    | [] => (Core.Program.Procedure.find? checked ⟨"__main__", ()⟩).map ([·])
+    | entries => some entries
+  entries?.map fun entries =>
+    let runs := entries.map fun p => (p, Core.Program.runEntryEvalIn P E p fuel)
+    let picked := if !pickDefaults then [] else
+      let names := entries.map (·.header.name.name)
+      let Ps := Core.Program.EvalPrep.of { opts with choicePolicy := .halt } E₀
+      let Pp : Thunk (Core.Env × Core.Program.EvalPrep) :=
+        .mk fun _ => Core.Program.probePrep opts E names
+      let Pl : Thunk (Core.Program.EvalPrep × Core.Env × Core.Program.EvalPrep) :=
+        .mk fun _ => Core.Program.markerPreps opts E E₀ names
+      runs.filterMap fun (p, r) =>
+        let n := p.header.name.name
+        if Core.Program.markedOf r (Core.Program.mayRestOnPickedOf Ps opts E E₀ n
+            p.header.outputs.keys [] fuel r Pp Pl) then some n else none
+    (runs.map (·.2), picked)
+
+/-- The runs of `pyInterpretOutcome`. -/
+def pyInterpretRuns (core checked : Core.Program) (E : Core.Env) (fuel : Nat)
+    (pickDefaults : Bool) : Option (List Core.Program.EvalCallResult) :=
+  (pyInterpretOutcome core checked E fuel pickDefaults).map (·.1)
+
 def pyInterpretCommand : _root_.Command where
   name := "pyInterpret"
   args := [ "file" ]
@@ -607,11 +669,18 @@ def pyInterpretCommand : _root_.Command where
               takesArg := .arg "dir" },
             { name := "v2",
               help := "Use the V2 pipeline (Resolution → Translation → Elaboration → Core).",
+              takesArg := .none },
+            { name := "pick-defaults",
+              help := "Give a value the program leaves unspecified (an uninitialized variable, \
+                       a havoc, the output of a call run as its contract, a division by zero) \
+                       the default of its type and go on, instead of stopping with \
+                       \"cannot decide\".",
               takesArg := .none }]
   help := "Interpret a Python Ion program concretely (Python → Laurel → Core → execute)."
   callback := fun v pflags => do
     let filePath := v[0]
     let useV2 := pflags.getBool "v2"
+    let pickDefaults := pflags.getBool "pick-defaults"
     let keepDir := pflags.getString "keep-all-files"
     -- Derive a prefix *inside* the directory so pipeline-emitted intermediates
     -- (`<dir>/<baseName>.<n>.<pass>.laurel.st`) land alongside the final
@@ -656,27 +725,44 @@ def pyInterpretCommand : _root_.Command where
       | .error e =>
         println!  s!"Core type checking failed: {e.message}"
         IO.Process.exit ExitCode.userError
-    match core.run (moreFns := StrataPython.RuntimeFactory) with
+    -- Assert the precondition of each call to a function that has one, so that a call outside
+    -- its function's domain is a failed assertion and not the default value `EvalM` gives it.
+    let checked ← match Core.Factory.addFactory StrataPython.RuntimeFactory >>=
+        (fun F => Core.Program.withPrecondChecks core F) with
+      | .ok prog => pure prog
+      | .error e =>
+        println! s!"Precondition checks failed: {e.message}"
+        IO.Process.exit ExitCode.userError
+    -- Unfold the bodied functions during the run, as `Core.Program.evalEntriesEnv` does for
+    -- `laurelInterpret` (`Core.Program.inlineBodiedFunctions`).
+    match (Core.Program.inlineBodiedFunctions checked).run
+        (moreFns := StrataPython.RuntimeFactory) with
     | .ok E =>
-      let E := { E with ignoreAssumes := true }
-      -- Run the entry point(s) the producer marked (the Python→Laurel
-      -- translator marks the synthetic `__main__` wrapper). Fall back to a
-      -- by-name `__main__` lookup if nothing is marked, so a Core program from
-      -- a path that predates the marker still runs as before — and a genuinely
-      -- absent `__main__` surfaces the same "procedure not found" error.
-      -- Each marked entry runs from the base `E` independently, matching
-      -- StrataCLI's `laurelInterpret`; folding `E` through them would leak the
-      -- first entry's post-state into the next.
-      let runs : List Core.Env := match Core.Program.entryProcedures core with
-        | [] => match Core.Program.Procedure.find? core ⟨"__main__", ()⟩ with
-          | some mainProc => [Core.Program.runEntry .execute E mainProc fuel]
-          | none => [Core.Statement.Command.runCall .execute [] "__main__" [] fuel E]
-        | entries => entries.map (fun p => Core.Program.runEntry .execute E p fuel)
-      match runs.findSome? (·.error) with
+      -- Run under `EvalM` (`pyInterpretOutcome`). A genuinely absent `__main__` surfaces the
+      -- "procedure not found" error.
+      let (runs, picked) ←
+        match pyInterpretOutcome core checked E fuel pickDefaults with
+        | some outcome => pure outcome
+        | none =>
+          IO.println "[ERROR] procedure '__main__' not found"
+          IO.Process.exit ExitCode.failuresFound
+      -- Under `--pick-defaults`, an entry whose outcome may rest on a value the run picked is
+      -- marked before the verdict, with the text of `laurelInterpret`.
+      for procName in picked do
+        IO.println s!"'{procName}': picked: the outcome may rest on a value the run picked \
+                       by default"
+      match runs.findSome? (·.halt) with
       | none =>
         IO.println "Execution completed successfully."
-      | some e =>
-          IO.println s!"{Std.format e}"
+      | some (Core.EvalHalt.assertFailed arg) =>
+          IO.println s!"[ASSERT ERROR] Assertion {arg.label} failed!"
+          IO.Process.exit ExitCode.failuresFound
+      | some Core.EvalHalt.nondetChoiceUnsupported =>
+          IO.println "[ERROR] cannot decide: the run reads a value the program leaves \
+                      unspecified (--pick-defaults picks a default for it)"
+          IO.Process.exit ExitCode.failuresFound
+      | some h =>
+          IO.println s!"[ERROR] {h.describe}"
           IO.Process.exit ExitCode.failuresFound
     | .error diag =>
       IO.eprintln s!"Error: {diag}"
