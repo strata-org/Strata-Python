@@ -52,15 +52,6 @@ def strPart? [PyReads m V] (v : V) : m (Option PyStr) := do
 def strText? [PyReads m V] (v : V) : m (Option String) := do
   return (← strPart? v).map (·.s)
 
-/-- The number of `v`, an `int`, `bool` or `float` or an instance of a subclass of `int` or `float`. -/
-def numOf? [PyReads m V] (v : V) : m (Option Arith.Num) := do
-  match ← PyPure.immView v with
-  | some (.int i) => pure (some (.int i))
-  | some (.bool x) => pure (some (.bool x))
-  | some (.float f) => pure (some (.float f))
-  | some _ => pure none
-  | none => PyReads.numView v
-
 /-- The octets of `v`, a `bytes` or an instance of a subclass of `bytes`. -/
 def bytesPart? [PyReads m V] (v : V) : m (Option (Array UInt8)) := do
   match ← PyPure.immView v with

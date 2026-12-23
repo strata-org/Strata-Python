@@ -4305,6 +4305,11 @@ is recorded as caught.
 
 - The values `None`, `bool`, `int`, `float`, `str`, `bytes`, `tuple`, `range`, `slice`,
   `Ellipsis` and `NotImplemented`, with their hashes, their arithmetic and their comparisons.
+  `int.__pow__` and `int.__rpow__` take a modulus, as CPython's `long_pow` does, with
+  `Arith.intSlotPowMod`. `ArithProps.lean` proves it equal to `a ** b % c` for `b ≥ 0`, and, for a
+  negative `b`, to `x ** -b % c`, where `x` is the inverse of `a` that a search of `[0, |c|)` finds.
+  `float.__pow__` and `float.__rpow__` with a modulus stop with a gap, and so does every call of the
+  built-in `pow`.
 - Lists, dicts, sets and frozensets: the displays and the operations that make them, item access,
   slices, unpacking, `in`, and the operators on them. A walk over a set whose order may differ
   from CPython's (a set display of constants, or a set built from one) stops with a gap: iteration,

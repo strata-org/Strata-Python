@@ -136,6 +136,15 @@ def keepsOwn [PyReads m V] (v : V) (names : List String) : m Bool := do
       if !own then return false
   return true
 
+/-- The number of `v`, an `int`, `bool` or `float` or an instance of a subclass of `int` or `float`. -/
+def numOf? [PyReads m V] (v : V) : m (Option Arith.Num) := do
+  match ← PyPure.immView v with
+  | some (.int i) => pure (some (.int i))
+  | some (.bool x) => pure (some (.bool x))
+  | some (.float f) => pure (some (.float f))
+  | some _ => pure none
+  | none => PyReads.numView v
+
 /-- The number `v`, or the built-in part of `v` when it is an instance of a subclass of `int` or
 `float`, as an immediate; `none` for any other value. -/
 def numPart? [PyReads m V] (v : V) : m (Option V) := do

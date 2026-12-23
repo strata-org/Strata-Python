@@ -683,6 +683,7 @@ s904_report_dir_staticmethod | yes |
 s905_report_dir_classmethod_key_after | yes |
 s906_report_dir_property | yes |
 s907_report_dir_class_metaclass | yes |
+s908_int_pow_modulus | yes |
 s334_comp_clauses_calls | yes |
 s335_comp_functions_calls | yes |
 s129_iter_builtins | yes |

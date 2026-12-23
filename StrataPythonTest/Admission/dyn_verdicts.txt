@@ -1349,6 +1349,7 @@ s904_report_dir_staticmethod | reject | class-body, mro-bypass, rigid-shapes, un
 s905_report_dir_classmethod_key_after | reject | class-body, mro-bypass, rigid-shapes, unmodelled-builtin, unmodelled-dunder, user-equality
 s906_report_dir_property | reject | unmodelled-builtin
 s907_report_dir_class_metaclass | reject | computed-base, dynamic-code, metaclass, unmodelled-dunder
+s908_int_pow_modulus | reject | class-body, computed-base, dynamic-code, unmodelled-builtin, unmodelled-dunder
 s90_isinstance_tuple_meta | reject | computed-base, dynamic-code, metaclass, mro-bypass
 s91_pow_messages | reject | unmodelled-dunder
 s92_set_name_order | reject | class-body, unmodelled-dunder

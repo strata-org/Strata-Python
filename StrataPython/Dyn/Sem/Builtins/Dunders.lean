@@ -114,8 +114,12 @@ def numBinBody [PyWrites m V] (t : Builtin) (name : String) (op : Arith.BinOp) (
       return PyPure.imm (m := m) (.int (if v then 1 else 0))
   return r
 
-/-- `t.__pow__(self, o[, mod])` and `t.__rpow__`: a ternary slot wrapper, whose third argument
-must be `None` here; a modulus gaps. -/
+/-- `t.__pow__(self, o[, mod])` and `t.__rpow__`: a ternary slot wrapper.  Without a modulus, or
+with `None`, it is the binary `**`.  With another modulus, `int`'s slot (`long_pow`) takes the
+numbers of `self`, `o` and the modulus, and swaps `self` and `o` for `__rpow__`.  An instance of a
+subclass of `int` counts as its `int` value, and its `__index__` is not called.  It gives
+`NotImplemented` when `o` or the modulus is not an `int` or a `bool`.  `float`'s slot with a
+modulus stops with a gap. -/
 def numPowBody [PyWrites m V] (t : Builtin) (name : String) (reflected : Bool)
     (self args kwargs : V) : m V := do
   if (← PyReads.dictLen kwargs) > 0 then
@@ -123,10 +127,19 @@ def numPowBody [PyWrites m V] (t : Builtin) (name : String) (reflected : Bool)
   let xs ← tupleItems args
   if xs.size < 1 then raiseBuiltin "TypeError" s!" expected at least 1 argument, got {xs.size}"
   if xs.size > 2 then raiseBuiltin "TypeError" s!" expected at most 2 arguments, got {xs.size}"
+  let some o := xs[0]? | PyPure.modelInvariant "an argument"
   if let some z := xs[1]? then
     if !((← PyPure.immView z) matches some .none) then
-      PyPure.gap "pow with a modulus is not modelled yet"
-  let some o := xs[0]? | PyPure.modelInvariant "an argument"
+      if t == .float then PyPure.gap s!"float.{name} with a modulus is not modelled yet"
+      let some a ← numOf? self | PyPure.gap s!"{name}: the receiver is not a number"
+      let some b ← numOf? o | return notImpl (m := m)
+      let some c ← numOf? z | return notImpl (m := m)
+      let (x, y) := if reflected then (b, a) else (a, b)
+      match Arith.intSlotPowMod x y c with
+      | none => return notImpl (m := m)
+      | some (.ok (.int r)) => return PyPure.imm (m := m) (.int r)
+      | some (.ok _) => PyPure.modelInvariant "a power with a modulus that is not an int"
+      | some (.error f) => ofFailure f
   numBinBody t name .pow reflected self (PyPure.imm (m := m) (.tuple #[o]))
     (← PyPure.allocDict)
 

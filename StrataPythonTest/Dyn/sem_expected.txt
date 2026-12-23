@@ -1067,7 +1067,7 @@ s606_func_globals_vars | gap | the attribute function.__globals__ is not modelle
 s607_main_super_setattr | gap | an attribute write to a module is not modelled yet
 s608_dunder_import_main | gap | built-in __import__ is not modelled yet
 s609_importlib_main | gap | import of module importlib is not modelled yet
-s60_pow_ternary | gap | pow with a modulus is not modelled yet
+s60_pow_ternary | agree
 s610_sys_modules_main | gap | import of module sys is not modelled yet
 s611_func_globals | gap | the attribute function.__globals__ is not modelled yet
 s612_frame_globals | gap | the attribute traceback.tb_frame is not modelled yet
@@ -1349,6 +1349,7 @@ s904_report_dir_staticmethod | agree
 s905_report_dir_classmethod_key_after | agree
 s906_report_dir_property | agree
 s907_report_dir_class_metaclass | gap | the traceback's suggestion for an AttributeError whose obj's dir() may run code is not modelled yet
+s908_int_pow_modulus | gap | float.__pow__ with a modulus is not modelled yet
 s90_isinstance_tuple_meta | agree
 s91_pow_messages | agree
 s92_set_name_order | agree

@@ -1,0 +1,120 @@
+module
+  I: local (assigned)
+  int: global implicit (referenced)
+  J: local (assigned)
+  F: local (assigned)
+  float: global implicit (referenced)
+  K: local (assigned)
+  P: local (assigned)
+  W: local (assigned)
+  show: local (assigned, referenced)
+  class I
+  class J
+    __index__: local (assigned)
+    function J.__index__
+      params: self
+      self: local (parameter)
+  class F
+  class K
+    __index__: local (assigned)
+    function K.__index__
+      params: self
+      self: local (parameter)
+      print: global implicit (referenced)
+  class P (needs __class__ cell)
+    __pow__: local (assigned)
+    function P.__pow__
+      params: self, o, m
+      self: local (parameter)
+      o: local (parameter, referenced)
+      m: local (parameter, referenced)
+      print: global implicit (referenced)
+      super: global implicit (referenced)
+      __class__: free (referenced)
+  class W
+    __pow__: local (assigned)
+    int: global implicit (referenced)
+  function show
+    params: f
+    f: local (parameter, referenced)
+    r: local (assigned, referenced)
+    print: global implicit (referenced)
+    type: global implicit (referenced)
+    Exception: global implicit (referenced)
+    e: local (assigned, referenced)
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+    int: global implicit (referenced)
+  lambda <lambda>
+    int: global implicit (referenced)
+  lambda <lambda>
+    I: global implicit (referenced)
+  lambda <lambda>
+    I: global implicit (referenced)
+  lambda <lambda>
+    I: global implicit (referenced)
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+    F: global implicit (referenced)
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+    I: global implicit (referenced)
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+  lambda <lambda>
+    J: global implicit (referenced)
+  lambda <lambda>
+    K: global implicit (referenced)
+  lambda <lambda>
+    K: global implicit (referenced)
+  lambda <lambda>
+  lambda <lambda>
+    P: global implicit (referenced)
+  lambda <lambda>
+    P: global implicit (referenced)
+  lambda <lambda>
+    int: global implicit (referenced)
+  lambda <lambda>
+    bool: global implicit (referenced)
+  lambda <lambda>
+    W: global implicit (referenced)
+  lambda <lambda>

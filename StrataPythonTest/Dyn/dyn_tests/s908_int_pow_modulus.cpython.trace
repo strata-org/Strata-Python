@@ -1,0 +1,77 @@
+--- stdout 1292
+int 3
+int 2
+int 7
+int -2
+int -3
+ValueError pow() 3rd argument cannot be 0
+ValueError pow() 3rd argument cannot be 0
+int 0
+int 0
+int 0
+int 0
+int 0
+int 1
+int 1
+int 5
+int 4
+int 2
+int -2
+int -3
+ValueError base is not invertible for the given modulus
+ValueError base is not invertible for the given modulus
+ValueError base is not invertible for the given modulus
+int 1
+int 0
+int 0
+int 4
+int 2
+int 78275203619974841331
+int 4
+int 4
+int 3
+int 3
+int 3
+int 3
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+TypeError  expected at most 2 arguments, got 3
+TypeError wrapper __pow__() takes no keyword arguments
+int 8
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+ValueError pow() 3rd argument cannot be 0
+ValueError pow() 3rd argument cannot be 0
+ValueError base is not invertible for the given modulus
+int 0
+int 2
+int 3
+NotImplementedType NotImplemented
+NotImplementedType NotImplemented
+int 5
+P.__pow__
+int 3
+P.__pow__
+int 8
+TypeError descriptor '__pow__' requires a 'int' object but received a 'float'
+int 3
+int 4
+TypeError pow() 3rd argument not allowed unless all arguments are integers
+
+--- outcome
+ok
+--- globals
+F = <class 'F'>
+I = <class 'I'>
+J = <class 'J'>
+K = <class 'K'>
+P = <class 'P'>
+W = <class 'W'>
+__doc__ = None
+__name__ = '__main__'
+show = <function object>
